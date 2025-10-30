@@ -7,21 +7,30 @@ from sqlalchemy.orm import sessionmaker, Session
 from models import Base, OpenAIUsage
 from pydantic import BaseModel
 
+from ai.src.routes import clients, documents
+#from .db import database
 from .middleware import OpenAIMonitorMiddleware
-from .utils import embed_text
 from .qdrant_client import query_similar, upsert_text
 import os, openai
+
+#from dotenv import load_dotenv
+#load_dotenv()
 
 DATABASE_URL = "postgresql://user:password@localhost/openai_monitor"
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI()
+app = FastAPI(title="MindState AI FastAPI LLM Engine")
+
+app.include_router(clients.router)
+#app.include_router(chat.router)
+app.include_router(documents.router)
 
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
+
 
 def get_db():
     db = SessionLocal()
