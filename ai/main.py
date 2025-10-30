@@ -1,18 +1,38 @@
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Depends
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from models import Base, OpenAIUsage
 from pydantic import BaseModel
+
+from .middleware import OpenAIMonitorMiddleware
 from .utils import embed_text
 from .qdrant_client import query_similar, upsert_text
 import os, openai
 
+DATABASE_URL = "postgresql://user:password@localhost/openai_monitor"
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(bind=engine)
+Base.metadata.create_all(bind=engine)
+
 app = FastAPI()
+
+app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
+
 openai.api_key = os.getenv("OPENAI_API_KEY")
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 class MessageRequest(BaseModel):
     client_id: str
     user_message: str
 
 @app.post("/chat")
-async def chat(req: MessageRequest, x_client_id: str = Header(None), authorization: str = Header(None)):
+async def chat(req: MessageRequest, x_client_id: str = Header(None), authorization: str = Header(None), db=Depends(get_db)):
     # Basic service-to-service auth
     if authorization != f"Bearer {os.getenv('SERVICE_API_KEY')}":
         raise HTTPException(status_code=401, detail="invalid service auth")
@@ -32,8 +52,32 @@ async def chat(req: MessageRequest, x_client_id: str = Header(None), authorizati
         {"role":"user", "content": req.user_message}
     ]
 
-    resp = openai.ChatCompletion.create(model="gpt-5", messages=messages)
-    answer = resp.choices[0].message.content
+    response = openai.ChatCompletion.create(
+        model="gpt-4o-mini", # gpt-5
+        messages=messages)
+
+    answer = response.choices[0].message.content
+
+    usage = response["usage"]
+    OpenAIMonitorMiddleware.log_usage(
+        db, client_id, "gpt-4o-mini", "chat",
+        usage["prompt_tokens"], usage["completion_tokens"]
+    )
 
     upsert_text(client_id, f"USER: {req.user_message}\nASSISTANT: {answer}", embed_text(req.user_message + " " + answer))
     return {"response": answer, "context_count": len(similar)}
+
+@app.post("/embed")
+async def embed_text(user_id: str, text: str, db=Depends(get_db)):
+    response = openai.Embedding.create(
+        model="text-embedding-3-small",
+        input=text
+    )
+
+    input_tokens = response["usage"]["total_tokens"]
+    OpenAIMonitorMiddleware.log_usage(
+        db, user_id, "text-embedding-3-small", "embedding",
+        input_tokens, 0
+    )
+
+    return {"embedding": response["data"][0]["embedding"]}
