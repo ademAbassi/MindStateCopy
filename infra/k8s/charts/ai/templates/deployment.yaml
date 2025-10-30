@@ -1,19 +1,20 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: fastapi
+  name: ai
+  namespace: mindstate-ai
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: fastapi
+      app: ai
   template:
     metadata:
       labels:
-        app: fastapi
+        app: ai
     spec:
       containers:
-        - name: fastapi
+        - name: ai
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           ports:
             - containerPort: 8000

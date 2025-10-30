@@ -9,8 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REGISTRY: ghcr.io
-      IMAGE_FASTAPI: ${{ env.REGISTRY }}/${{ github.repository }}/fastapi
-      IMAGE_NEST: ${{ env.REGISTRY }}/${{ github.repository }}/nest
+      IMAGE_AI: ${{ env.REGISTRY }}/${{ github.repository }}/ai
+      IMAGE_API: ${{ env.REGISTRY }}/${{ github.repository }}/api
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
@@ -23,15 +23,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GHCR_TOKEN }}
-      - name: Build and push FastAPI
+      - name: Build and push AI
         uses: docker/build-push-action@v4
         with:
-          context: ./fastapi
+          context: ./ai
           push: true
-          tags: ${{ env.IMAGE_FASTAPI }}:latest
-      - name: Build and push Nest
+          tags: ${{ env.IMAGE_AI }}:latest
+      - name: Build and push API
         uses: docker/build-push-action@v4
         with:
-          context: ./nest
+          context: ./api
           push: true
-          tags: ${{ env.IMAGE_NEST }}:latest
+          tags: ${{ env.IMAGE_API }}:latest

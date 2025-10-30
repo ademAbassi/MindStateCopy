@@ -1,8 +1,8 @@
 # MindState AI Platform
 
 1. Copy envs:
-    - envs/.env.fastapi
-    - envs/.env.nest
+    - envs/.env.ai
+    - envs/.env.api
    
       Fill keys (OPENAI_API_KEY, SERVICE_API_KEY...)
 

@@ -18,6 +18,6 @@ jobs:
           export KUBECONFIG=$PWD/kubeconfig
       - name: Deploy Helm charts
         run: |
-          helm upgrade --install fastapi ./k8s/charts/fastapi --namespace mindstate-ai --create-namespace --values ../../infra/k8s/charts/fastapi/values.yaml
-          helm upgrade --install nest ./k8s/charts/nest --namespace mindstate-ai --values ../../infra/k8s/charts/nest/values.yaml
+          helm upgrade --install ai ./k8s/charts/ai --namespace mindstate-ai --create-namespace --values ../../infra/k8s/charts/ai/values.yaml
+          helm upgrade --install api ./k8s/charts/nest --namespace mindstate-ai --values ../../infra/k8s/charts/api/values.yaml
           helm upgrade --install qdrant ./k8s/charts/qdrant --namespace mindstate-ai --values ../../infra/k8s/charts/qdrant/values.yaml

@@ -1,6 +1,6 @@
 replicaCount: 2
 image:
-  repository: your-registry/fastapi
+  repository: your-registry/api
   tag: latest
 resources:
   requests:

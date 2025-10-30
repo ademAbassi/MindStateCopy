@@ -1,6 +1,6 @@
 replicaCount: 2
 image:
-  repository: your-registry/fastapi
+  repository: your-registry/qdrant
   tag: latest
 resources:
   requests:

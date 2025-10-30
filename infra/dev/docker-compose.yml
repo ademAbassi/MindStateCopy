@@ -20,10 +20,11 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
-  fastapi:
-    build: ./fastapi
-    container_name: fastapi
-    env_file: ./envs/.env.fastapi
+  ai:
+    build: ../../ai
+    container_name: ai
+    env_file: envs/.env.ai
+
     ports:
       - "8000:8000"
     depends_on:
@@ -31,14 +32,14 @@ services:
       - postgres
     restart: unless-stopped
 
-  nest:
-    build: ./nest
-    container_name: nest
-    env_file: ./envs/.env.nest
+  api:
+    build: ../../api
+    container_name: api
+    env_file: envs/.env.api
     ports:
       - "3000:3000"
     depends_on:
-      - fastapi
+      - ai
       - postgres
     restart: unless-stopped
 
