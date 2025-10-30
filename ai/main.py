@@ -1,6 +1,9 @@
-from fastapi import FastAPI, Header, HTTPException, Depends
+from datetime import datetime
+from typing import Optional
+
+from fastapi import FastAPI, Header, HTTPException, Depends, Query
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, Session
 from models import Base, OpenAIUsage
 from pydantic import BaseModel
 
@@ -81,3 +84,54 @@ async def embed_text(user_id: str, text: str, db=Depends(get_db)):
     )
 
     return {"embedding": response["data"][0]["embedding"]}
+
+
+@app.get("/usage/{user_id}")
+async def get_usage(
+        user_id: str,
+        db: Session = Depends(get_db),
+        model: Optional[str] = Query(None, description="Filter by model name"),
+        usage_type: Optional[str] = Query(None, description="Filter by 'chat' or 'embedding'"),
+        start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
+        end_date: Optional[datetime] = Query(None, description="End date (ISO format)")
+):
+    query = db.query(OpenAIUsage).filter(OpenAIUsage.user_id == user_id)
+
+    if model:
+        query = query.filter(OpenAIUsage.model == model)
+    if usage_type:
+        query = query.filter(OpenAIUsage.usage_type == usage_type)
+    if start_date:
+        query = query.filter(OpenAIUsage.timestamp >= start_date)
+    if end_date:
+        query = query.filter(OpenAIUsage.timestamp <= end_date)
+
+    usage_records = query.all()
+
+    total_input = sum(u.input_tokens for u in usage_records)
+    total_output = sum(u.output_tokens for u in usage_records)
+    total_cost = sum(u.cost_usd for u in usage_records)
+
+    # Group by model for detailed breakdown
+    breakdown = {}
+    for u in usage_records:
+        if u.model not in breakdown:
+            breakdown[u.model] = {"calls": 0, "tokens": 0, "cost": 0.0}
+        breakdown[u.model]["calls"] += 1
+        breakdown[u.model]["tokens"] += (u.input_tokens + (u.output_tokens or 0))
+        breakdown[u.model]["cost"] += u.cost_usd
+
+    return {
+        "user_id": user_id,
+        "filters": {
+            "model": model,
+            "usage_type": usage_type,
+            "start_date": start_date,
+            "end_date": end_date
+        },
+        "total_requests": len(usage_records),
+        "total_input_tokens": total_input,
+        "total_output_tokens": total_output,
+        "total_cost_usd": round(total_cost, 6),
+        "by_model": breakdown,
+    }
