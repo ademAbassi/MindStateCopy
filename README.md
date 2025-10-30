@@ -3,14 +3,19 @@
 1. Copy envs:
     - envs/.env.fastapi
     - envs/.env.nest
-      See example.env
+   
+      Fill keys (OPENAI_API_KEY, SERVICE_API_KEY...)
 
 2. Start local dev:
    docker compose up --build
 
 3. Create client:
    POST http://localhost:8001/clients
-   { "id":"clientA", "name":"Client A", "prompt":"You are..." }
+   {
+   "id":"clientA",
+   "name":"Client A",
+   "prompt":"You are a polite assistant for Client A."
+   }
 
 4. Upload document:
    POST http://localhost:8001/documents/upload (form: client_id + file)
@@ -20,7 +25,11 @@
    { "client_id":"clientA", "user_message":"Question..." }
 
 
-# Understand where costs come from
+## Deploy
+See k8s charts and .github/workflows. Configure secrets (OPENAI, KUBE_CONFIG, GHCR_TOKEN).
+
+
+### Understand where costs come from
 
 You’re billed by tokens, not requests.
 

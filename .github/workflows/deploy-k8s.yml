@@ -1,0 +1,23 @@
+name: Deploy to K8s
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: '1.27.0'
+      - name: Configure Kubeconfig
+        run: |
+          echo "${{ secrets.KUBE_CONFIG }}" > kubeconfig
+          export KUBECONFIG=$PWD/kubeconfig
+      - name: Deploy Helm charts
+        run: |
+          helm upgrade --install fastapi ./k8s/charts/fastapi --namespace mindstate-ai --create-namespace --values ../../infra/k8s/charts/fastapi/values.yaml
+          helm upgrade --install nest ./k8s/charts/nest --namespace mindstate-ai --values ../../infra/k8s/charts/nest/values.yaml
+          helm upgrade --install qdrant ./k8s/charts/qdrant --namespace mindstate-ai --values ../../infra/k8s/charts/qdrant/values.yaml
