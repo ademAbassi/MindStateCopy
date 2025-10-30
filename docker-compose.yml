@@ -1,0 +1,47 @@
+version: "3.8"
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  fastapi:
+    build: ./fastapi
+    container_name: fastapi
+    env_file: ./envs/.env.fastapi
+    ports:
+      - "8000:8000"
+    depends_on:
+      - qdrant
+      - postgres
+    restart: unless-stopped
+
+  nest:
+    build: ./nest
+    container_name: nest
+    env_file: ./envs/.env.nest
+    ports:
+      - "3000:3000"
+    depends_on:
+      - fastapi
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:
+  pgdata:
