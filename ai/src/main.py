@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker, Session
 from models import Base, OpenAIUsage
 from pydantic import BaseModel
 
-from ai.src.routes import clients, documents
+from ai.src.routes import clients, documents, agents
 #from .db import database
 from .middleware import OpenAIMonitorMiddleware
 from .qdrant_client import query_similar, upsert_text
@@ -23,6 +23,7 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
+app.include_router(agents.router)
 app.include_router(clients.router)
 #app.include_router(chat.router)
 app.include_router(documents.router)

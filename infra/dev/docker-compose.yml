@@ -43,6 +43,18 @@ services:
       - postgres
     restart: unless-stopped
 
+  web:
+    build: ../../web
+    container_name: web
+    ports:
+      - "8080:80"
+    depends_on:
+      - ai
+      - api
+    environment:
+      - VITE_API_URL=http://fastapi:8000/api
+
+
 volumes:
   qdrant_data:
   pgdata:

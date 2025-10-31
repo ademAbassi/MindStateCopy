@@ -10,15 +10,21 @@ spec:
     - host: api.mindstate.tech
       http:
         paths:
-          - path: /api
-            pathType: Prefix
-            backend:
-              service:
-                name: api
-                port: { number: 3000 }
           - path: /ai
             pathType: Prefix
             backend:
               service:
                 name: ai
                 port: { number: 8000 }
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port: { number: 3000 }
+          - path: /web
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port: { number: 8080 }
