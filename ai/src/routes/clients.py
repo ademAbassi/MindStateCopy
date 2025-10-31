@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
-from app.db import database, clients
-from app.models import ClientCreate
+from ai.src.db import database, clients
+from ai.src.models import ClientCreate
 
 router = APIRouter(prefix="/clients", tags=["Clients"])
 
