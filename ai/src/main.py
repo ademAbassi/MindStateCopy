@@ -13,10 +13,12 @@ from middleware import OpenAIMonitorMiddleware
 from qdrant_client import query_similar, upsert_text
 import os, openai
 
-#from dotenv import load_dotenv
-#load_dotenv()
+from dotenv import load_dotenv
+load_dotenv()
 
-DATABASE_URL = "postgresql://user:password@localhost/openai_monitor"
+# Database URL (PostgreSQL by default)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 Base.metadata.create_all(bind=engine)

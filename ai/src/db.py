@@ -2,8 +2,8 @@ import os
 from sqlalchemy import create_engine, MetaData, Table, Column, String, Text
 from databases import Database
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./agents.db")
-database = Database(DATABASE_URL)
+SQLITE_URL = os.getenv("SQLITE_URL")
+database = Database(SQLITE_URL)
 metadata = MetaData()
 
 clients = Table(
@@ -14,5 +14,5 @@ clients = Table(
     Column("prompt", Text),
 )
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {})
+engine = create_engine(SQLITE_URL, connect_args={"check_same_thread": False} if "sqlite" in SQLITE_URL else {})
 metadata.create_all(engine)
