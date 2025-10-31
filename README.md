@@ -28,6 +28,27 @@
 ## Deploy
 See k8s charts and .github/workflows. Configure secrets (OPENAI, KUBE_CONFIG, GHCR_TOKEN).
 
+kubectl apply -f namespace.yaml
+kubectl apply -f secret-frontend.yaml
+kubectl apply -f configmap-nginx.yaml
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+kubectl apply -f ingress.yaml
+# optional
+kubectl apply -f hpa.yaml
+
+If you need to pull from a private registry, run:
+
+kubectl create secret docker-registry regcred \
+--docker-server=ghcr.io \
+--docker-username=<YOUR_USER> \
+--docker-password=<YOUR_TOKEN> \
+--docker-email=<YOUR_EMAIL> \
+-n mindstate-ai
+
+And ensure deployment.yaml lists imagePullSecrets: - name: regcred
+
+...
 
 ### Understand where costs come from
 

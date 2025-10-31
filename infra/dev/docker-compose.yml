@@ -43,9 +43,9 @@ services:
       - postgres
     restart: unless-stopped
 
-  web:
-    build: ../../web
-    container_name: web
+  ui:
+    build: ../../ui
+    container_name: ui
     ports:
       - "8080:80"
     depends_on:
