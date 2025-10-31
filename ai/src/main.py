@@ -1,16 +1,16 @@
 from datetime import datetime
 from typing import Optional
 
-from fastapi import FastAPI, Header, HTTPException, Depends, Query
+from fastapi import FastAPI, Header, HTTPException, Depends, Query, APIRouter
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
-from models import Base, OpenAIUsage
+from ai.src.data.models import Base, OpenAIUsage
 from pydantic import BaseModel
 
-from ai.src.routes import clients, documents, agents
+from ai.src.routes import documents, agents # , clients FIXME
 #from .db import database
-from middleware import OpenAIMonitorMiddleware
-from qdrant_client import query_similar, upsert_text
+from ai.src.clients.middleware import OpenAIMonitorMiddleware
+from ai.src.clients.qdrant import query_similar, upsert_text
 import os, openai
 
 from dotenv import load_dotenv
@@ -27,13 +27,14 @@ app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
 app.include_router(agents.router)
 app.include_router(clients.router)
-#app.include_router(chat.router)
+#app.include_router(chat.router) TODO
 app.include_router(documents.router)
 
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
 
+router = APIRouter(prefix="/ai", tags=["AI"])
 
 def get_db():
     db = SessionLocal()

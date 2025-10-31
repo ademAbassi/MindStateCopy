@@ -2,9 +2,12 @@ import os, logging, uuid
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as rest
 
-QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
-COLLECTION = os.getenv("COLLECTION_NAME", "agents_memory")
-EMBED_DIM = int(os.getenv("EMBEDDING_DIM", "1536"))
+from dotenv import load_dotenv
+load_dotenv()
+
+QDRANT_URL = os.getenv("QDRANT_URL")
+COLLECTION = os.getenv("COLLECTION_NAME")
+EMBED_DIM = int(os.getenv("EMBEDDING_DIM"))
 
 client = QdrantClient(url=QDRANT_URL)
 

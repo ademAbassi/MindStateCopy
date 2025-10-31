@@ -1,6 +1,6 @@
 import openai
-from fastapi import APIRouter, HTTPException
-from ai.src.db import database
+from fastapi import APIRouter
+from ai.src.data.db import database
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 

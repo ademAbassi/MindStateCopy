@@ -1,8 +1,8 @@
 from fastapi import APIRouter, UploadFile, Form, HTTPException, BackgroundTasks
 import tempfile, os
-from app.utils.text_extraction import extract_text
-from app.utils.embeddings import embed_text
-from app.qdrant_client import upsert_text
+from ai.src.utils.text_extraction import extract_text
+from ai.src.utils.embeddings import embed_text
+from ai.src.clients.qdrant import upsert_text
 import requests
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -55,9 +55,6 @@ def process_and_index_from_supabase(client_id: str, bucket: str, key: str):
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         tmp.write(r.content)
         tmp_path = tmp.name
-    from app.utils.text_extraction import extract_text
-    from app.utils.embeddings import embed_text
-    from app.qdrant_client import upsert_text
     text = extract_text(tmp_path)
     os.remove(tmp_path)
     chunks = [c for c in text.split("\n\n") if len(c.strip())>50] or [text]
