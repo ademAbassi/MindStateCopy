@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { getAgents } from "../agents/api";
+import {useState, useEffect} from "react";
+import {getAgents} from "../agents/api";
 import AgentConfigForm from "../components/AgentConfigForm";
 import ChatInterface from "../components/ChatInterface";
 
@@ -18,9 +18,14 @@ export default function Dashboard() {
 
     return (
         <div className="p-6 space-y-6">
-            <h1 className="text-3xl font-bold">AI Agents Dashboard</h1>
+            <div>
+                <h1>AI Agents Dashboard</h1>
+{/*                <p className="dashboard-text mt-2">
+                    Configure and monitor adaptive agents across environments.
+                </p>*/}
+            </div>
 
-            <AgentConfigForm onCreated={refresh} />
+            <AgentConfigForm onCreated={refresh}/>
 
             <div className="grid grid-cols-3 gap-4">
                 {agents.map((agent) => (
@@ -35,7 +40,7 @@ export default function Dashboard() {
                 ))}
             </div>
 
-            {selectedAgent && <ChatInterface agentId={selectedAgent} />}
+            {selectedAgent && <ChatInterface agentId={selectedAgent}/>}
         </div>
     );
 }

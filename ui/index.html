@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mind State AI Agent Configurator</title>
-    <meta name="description" content="Create and customize your own AI agents using client-specific prompts and parameters." />
+    <title>Mind State AI — Neural Agent Configurator</title>
+    <meta
+            name="description"
+            content="Configure adaptive AI agents with neural-inspired intelligence."
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Fonts (optional) -->
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,8 +18,20 @@
             rel="stylesheet"
     />
 </head>
-<body class="bg-gray-100 text-gray-900 font-inter">
-<div id="root"></div>
+
+<body
+        class="bg-background text-text font-inter min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-neural-gradient"
+>
+<!-- Neural energy animation layer -->
+<div
+        class="absolute inset-0 bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 blur-3xl opacity-40 animate-pulse-slow"
+></div>
+
+<!-- Root Container -->
+<div
+        id="root"
+        class="relative z-10 w-full max-w-5xl p-8 rounded-3xl bg-surface/70 shadow-glow backdrop-blur-xl border border-primary/20"
+></div>
 
 <script type="module" src="/src/main.tsx"></script>
 </body>
