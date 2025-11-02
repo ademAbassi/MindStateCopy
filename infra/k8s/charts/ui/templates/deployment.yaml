@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ui
 spec:
-  replicas: 1 # template todo
+  replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
       app: ui
@@ -24,14 +24,14 @@ spec:
             - containerPort: 80
               protocol: TCP
         - name: ui
-          image: your-registry/ui:latest # FIXME env
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
               name: http
           envFrom:
             - secretRef:
-                name: ui-env
+                name: {{ .Values.secrets.name }}
           readinessProbe:
             httpGet:
               path: /
@@ -51,11 +51,11 @@ spec:
             timeoutSeconds: 3
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: {{ .Values.resources.requests.cpu }}
+              memory: {{ .Values.resources.requests.memory }}
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: {{ .Values.resources.limits.cpu }}
+              memory: {{ .Values.resources.limits.memory }}
       imagePullSecrets:
         - name: regcred # optional - create if private registry kubectl create secret docker-registry ...
       restartPolicy: Always
