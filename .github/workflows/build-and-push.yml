@@ -30,7 +30,7 @@ jobs:
         with:
           registry: ghcr.io
           username: MindStateAI
-          password: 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
+          password: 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
 
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v6
