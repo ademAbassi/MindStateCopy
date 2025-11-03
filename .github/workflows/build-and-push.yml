@@ -29,8 +29,8 @@ jobs:
       - name: Log in to registry
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
+          registry: ${{ env.REGISTRY }}
+          username: MindStateAI
           password: ${{ secrets.GHCR_TOKEN }}
 
       - name: Build and push ${{ matrix.service }}
