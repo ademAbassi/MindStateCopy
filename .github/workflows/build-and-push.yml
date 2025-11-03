@@ -3,7 +3,7 @@ name: Build and Push
 on:
   push:
     branches:
-      - main   # only run when pushing directly to main
+      - main   
 
 permissions:
   contents: read
@@ -42,5 +42,3 @@ jobs:
           # (optional) enable caching to speed up subsequent builds:
           # cache-from: type=gha
           # cache-to: type=gha,mode=max
-
-
