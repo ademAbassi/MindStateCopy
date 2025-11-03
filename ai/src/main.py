@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker, Session
 from ai.src.data.models import Base, OpenAIUsage
 from pydantic import BaseModel
 
-from ai.src.routes import documents, agents, clients
+from ai.src.routes import documents, agents, users
 #from .db import database
 from ai.src.clients.middleware import OpenAIMonitorMiddleware
 from ai.src.clients.qdrant import query_similar, upsert_text

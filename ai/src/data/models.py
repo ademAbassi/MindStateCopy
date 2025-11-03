@@ -3,13 +3,13 @@ from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
 from pydantic import BaseModel
 
-class ClientCreate(BaseModel):
+class UserCreate(BaseModel):
     id: str
     name: str
     prompt: str
 
 class MessageRequest(BaseModel):
-    client_id: str
+    user_id: str
     user_message: str
 
 Base = declarative_base()

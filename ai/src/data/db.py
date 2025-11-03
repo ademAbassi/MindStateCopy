@@ -6,8 +6,8 @@ SQLITE_URL = os.getenv("SQLITE_URL")
 database = Database(SQLITE_URL)
 metadata = MetaData()
 
-clients = Table(
-    "clients",
+users = Table(
+    "users",
     metadata,
     Column("id", String, primary_key=True),
     Column("name", String),
