@@ -15,8 +15,7 @@ jobs:
     strategy:
       matrix:
         service: [ui, ai, app]
-    #env:
-      #REGISTRY: ghcr.io
+    environment: prod
     steps:
       - uses: actions/checkout@v4
 
