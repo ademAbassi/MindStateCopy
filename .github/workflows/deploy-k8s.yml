@@ -42,7 +42,7 @@ jobs:
           echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
 
       - name: Deploy Helm charts
-        working-directory: ../../infra/k8s/charts
+        working-directory: infra/k8s/charts
         run: |
           helm upgrade --install ui ./ui --namespace mindstate-ai --create-namespace --values ./ui/values.yaml
           helm upgrade --install ai ./ai --namespace mindstate-ai --values ./ai/values.yaml
