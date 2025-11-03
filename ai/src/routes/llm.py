@@ -8,6 +8,7 @@ from ai.src.data.models import OpenAIUsage  # reuse session; add your own persis
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
 AVAILABLE_MODELS = [
+    "gpt-4.1",
     "gpt-4o-mini",
     "gpt-4o",
     "o3-mini",
@@ -22,6 +23,10 @@ class DefaultModelIn(BaseModel):
 @router.get("")
 def list_models():
     return {"models": AVAILABLE_MODELS}
+
+@router.get("/default")
+def list_models():
+    return {"model": "gpt-4.1"}
 
 @router.post("/default")
 def set_default_model(payload: DefaultModelIn): #, db: Session = Depends(get_db)):

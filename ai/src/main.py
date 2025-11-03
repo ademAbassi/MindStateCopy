@@ -26,7 +26,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
 app.include_router(agents.router)
-app.include_router(clients.router)
+app.include_router(users.router)
 #app.include_router(chat.router) TODO
 app.include_router(documents.router)
 
