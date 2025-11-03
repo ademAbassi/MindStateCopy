@@ -2,38 +2,33 @@ name: Build and Push
 
 on:
   push:
-    branches: 
-      - main
-
+    branches:
+      - main   # only run when pushing directly to main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [ui, ai, app]
     env:
       REGISTRY: ghcr.io
-      IMAGE_AI: ${{ env.REGISTRY }}/${{ github.repository }}/ai
-      IMAGE_API: ${{ env.REGISTRY }}/${{ github.repository }}/api
+      IMAGE: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v2
+        uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@v3
       - name: Log in to registry
-        uses: docker/login-action@v2
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GHCR_TOKEN }}
-      - name: Build and push AI
-        uses: docker/build-push-action@v4
+      - name: Build and push ${{ matrix.service }}
+        uses: docker/build-push-action@v6
         with:
-          context: ./ai
+          context: ./${{ matrix.service }}
           push: true
-          tags: ${{ env.IMAGE_AI }}:latest
-      - name: Build and push API
-        uses: docker/build-push-action@v4
-        with:
-          context: ./api
-          push: true
-          tags: ${{ env.IMAGE_API }}:latest
+          tags: ${{ env.IMAGE }}:latest
