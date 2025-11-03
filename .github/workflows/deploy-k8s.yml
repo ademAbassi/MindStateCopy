@@ -1,7 +1,6 @@
 name: Deploy to K8s
 on:
   push:
-<<<<<<< HEAD
     branches: [main]
   workflow_dispatch:      # Allow manual runs if needed
 
@@ -11,10 +10,6 @@ concurrency:
 
 permissions:
   contents: read
-=======
-    branches: 
-      - main
->>>>>>> infra-setup
 
 jobs:
   deploy:
