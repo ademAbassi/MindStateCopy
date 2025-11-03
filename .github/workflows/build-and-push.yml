@@ -30,11 +30,7 @@ jobs:
         with:
           registry: ghcr.io
           username: MindStateAI
-<<<<<<< HEAD
-          password: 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
-=======
           password: ${{ secrets.GHCR_TOKEN }}
->>>>>>> infra-setup
 
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v6
@@ -45,8 +41,6 @@ jobs:
           tags: ghcr.io/mindstateai/${{ matrix.service }}:latest
           # (optional) enable caching to speed up subsequent builds:
           # cache-from: type=gha
-<<<<<<< HEAD
           # cache-to: type=gha,mode=max
-=======
-          # cache-to: type=gha,mode=max
->>>>>>> infra-setup
+
+
