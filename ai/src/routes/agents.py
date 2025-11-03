@@ -19,10 +19,10 @@ def create_agent(agent: AgentConfig):
     return {"status": "ok"}
 
 @router.post("/{agent_id}/chat")
-def chat(agent_id: str, message: dict):
+def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini"):
     agent = database.get_agent(agent_id)
     response = openai.chat.completions.create(
-        model="gpt-4o-mini",
+        model=model,
         messages=[
             {"role": "system", "content": agent["basePrompt"]},
             {"role": "user", "content": message["message"]},
