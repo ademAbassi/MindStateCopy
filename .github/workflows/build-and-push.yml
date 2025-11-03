@@ -39,7 +39,7 @@ jobs:
           context: ./${{ matrix.service }}
           push: true
           # Ensure the repo path is lowercase for Docker image names
-          tags: ${{ env.REGISTRY }}/${{ toLower(github.repository) }}/${{ matrix.service }}:latest
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.service }}:latest
           # (optional) enable caching to speed up subsequent builds:
           # cache-from: type=gha
           # cache-to: type=gha,mode=max
