@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker, Session
 from ai.src.data.models import Base, OpenAIUsage
 from pydantic import BaseModel
 
-from ai.src.routes import agents, documents, llms, users
+from ai.src.routes import agents, documents, llms, users, workspaces
 #from .db import database
 from ai.src.clients.middleware import OpenAIMonitorMiddleware
 from ai.src.clients.qdrant import query_similar, upsert_text
@@ -29,6 +29,7 @@ app.include_router(agents.router)
 app.include_router(documents.router)
 app.include_router(llms.router)
 app.include_router(users.router)
+app.include_router(workspaces.router)
 #app.include_router(chat.router) TODO
 
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
