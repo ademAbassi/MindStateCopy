@@ -15,8 +15,16 @@ class Settings(BaseSettings):
     openai_api_key: str
     model_name: str = "gpt-4.1-mini"
 
-    # Database configuration
-    local_db_url: str
+    # Database
+    DATABASE_URL: str = "postgresql://localhost:5432/mindstate_dev"
+
+    # File Storage
+    UPLOAD_DIR: str = "./uploads"
+    JD_UPLOAD_DIR: str = "./uploads/jd"
+    CV_UPLOAD_DIR: str = "./uploads/cv"
+
+    # Matching Thresholds
+    CATEGORY_MATCH_THRESHOLD: float = 0.5  # Minimum to pass pre-filter
 
 
 settings = Settings()

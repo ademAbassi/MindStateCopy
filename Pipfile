@@ -5,6 +5,12 @@ name = "pypi"
 
 [packages]
 pydantic-settings = "*"
+alembic = "*"
+psycopg2-binary = "*"
+sqlalchemy = "*"
+python-dotenv = "*"
+flask-sqlalchemy = "*"
+flask = "*"
 
 [dev-packages]
 

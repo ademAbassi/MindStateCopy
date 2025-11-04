@@ -207,3 +207,9 @@ marimo/_lsp/
 __marimo__/
 /api/node_modules/
 /ui/node_modules/
+
+
+# Alembic (keep migrations, ignore caches)
+migrations/*.egg-info
+migrations/__pycache__/
+ai/src/agents/recruiter/db/migrations/__pycache__/
