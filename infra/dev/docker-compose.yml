@@ -9,7 +9,7 @@ services:
       - qdrant_data:/qdrant/storage
 
   postgres:
-    image: postgres:15
+    image: postgres:18
     container_name: postgres
     environment:
       POSTGRES_USER: postgres
@@ -37,17 +37,6 @@ services:
     depends_on:
       - postgres
 
-  ui:
-    build: ../../ui
-    container_name: ui
-    ports:
-      - "80:80"
-    depends_on:
-      - ai
-      #- api
-    environment:
-      - VITE_AI_URL=http://localhost:8000/ai
-
   ai:
     build: ../../ai
     container_name: ai
@@ -59,6 +48,17 @@ services:
       - qdrant
       - postgres
     restart: unless-stopped
+
+  ui:
+    build: ../../ui
+    container_name: ui
+    ports:
+      - "80:80"
+    depends_on:
+      - ai
+      #- api
+    environment:
+      - VITE_AI_URL=http://localhost:8000/ai
 
 #  api:
 #    build: ../../api
