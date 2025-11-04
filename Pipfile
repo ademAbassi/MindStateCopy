@@ -9,8 +9,6 @@ alembic = "*"
 psycopg2-binary = "*"
 sqlalchemy = "*"
 python-dotenv = "*"
-flask-sqlalchemy = "*"
-flask = "*"
 pypdf = "*"
 python-docx = "*"
 
