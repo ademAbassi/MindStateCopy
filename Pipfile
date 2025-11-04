@@ -11,6 +11,8 @@ sqlalchemy = "*"
 python-dotenv = "*"
 flask-sqlalchemy = "*"
 flask = "*"
+pypdf = "*"
+python-docx = "*"
 
 [dev-packages]
 
