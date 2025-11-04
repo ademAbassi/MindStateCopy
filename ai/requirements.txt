@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+databases
+sqlalchemy
+openai
+qdrant-client
+pypdf
+python-docx
+tiktoken
+python-multipart
+requests
+aiosqlite

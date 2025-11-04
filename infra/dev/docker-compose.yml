@@ -1,0 +1,60 @@
+version: "3.8"
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  ai:
+    build: ../../ai
+    container_name: ai
+    env_file: envs/.env.ai
+
+    ports:
+      - "8000:8000"
+    depends_on:
+      - qdrant
+      - postgres
+    restart: unless-stopped
+
+  api:
+    build: ../../api
+    container_name: api
+    env_file: envs/.env.api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ai
+      - postgres
+    restart: unless-stopped
+
+  ui:
+    build: ../../ui
+    container_name: ui
+    ports:
+      - "8080:80"
+    depends_on:
+      - ai
+      - api
+    environment:
+      - VITE_API_URL=http://fastapi:8000/api
+
+
+volumes:
+  qdrant_data:
+  pgdata:
