@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     model_name: str = "gpt-4.1-mini"
 
     # Database
-    DATABASE_URL: str = "postgresql://localhost:5432/mindstate_dev"
+    DATABASE_URL: str
 
     # Base directory for storing files
     BASE_DIR = Path("ai/src/agents/recruiter/storage")
