@@ -1,5 +1,4 @@
 # ai/src/agents/recruiter/services/file_handler.py
-import os
 from pathlib import Path
 from typing import Literal
 from datetime import datetime
