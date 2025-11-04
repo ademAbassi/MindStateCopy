@@ -28,6 +28,7 @@ def list_models():
 def list_models():
     return {"model": "gpt-4.1"}
 
+# Admin endpoint : set default model
 @router.post("/default")
 def set_default_model(payload: DefaultModelIn): #, db: Session = Depends(get_db)):
     if payload.model not in AVAILABLE_MODELS:
