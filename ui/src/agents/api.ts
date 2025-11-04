@@ -20,4 +20,3 @@ export const sendMessage = async (agentId: string, message: string) => {
     const res = await api.post(`/agents/${agentId}/chat`, { message });
     return res.data;
 };
-// this is the last
