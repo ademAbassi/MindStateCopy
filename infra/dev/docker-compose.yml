@@ -18,7 +18,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pg_data:/var/lib/postgresql
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.2
@@ -86,6 +86,6 @@ services:
 
 
 volumes:
-  qdrant_data:
+  pg_data:
   minio_data:
-  pgdata:
+  qdrant_data:
