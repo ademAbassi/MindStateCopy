@@ -65,13 +65,14 @@ services:
   ui:
     build: ../../ui
     container_name: ui
+    env_file: envs/.env.ui
+
     ports:
       - "80:80"
     depends_on:
       - ai
       #- api
-    environment:
-      - VITE_AI_URL=http://localhost:8000/ai
+    restart: unless-stopped
 
 #  api:
 #    build: ../../api

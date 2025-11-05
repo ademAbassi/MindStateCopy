@@ -1,5 +1,6 @@
 import openai
 from pydantic import BaseModel
+from typing import Dict, Any
 from fastapi import APIRouter
 from ai.src.data.db import database
 
@@ -24,15 +25,19 @@ def select_agent(payload: SelectAgent): # , db: Session = Depends(get_db)):
 def list_agents():
     return database.get_all_agents()
 
+class Settings(BaseModel):
+    api_key: str
+    timeout: int
 
-class AgentConfig:
-    pass
+class AgentConfig(BaseModel):
+    name: str
+    parameters: Dict[str, Any]
 
-
-@router.post("/")
+@router.post("/", response_model=None)
 def create_agent(agent: AgentConfig):
     database.save_agent(agent)
     return {"status": "ok"}
+
 
 @router.post("/{agent_id}/chat")
 def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini"):
