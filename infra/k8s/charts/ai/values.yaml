@@ -1,6 +1,6 @@
 replicaCount: 2
 image:
-  repository: your-registry/ai
+  repository: ghcr.io/mindstateai/ai:latest
   tag: latest
 resources:
   requests:
