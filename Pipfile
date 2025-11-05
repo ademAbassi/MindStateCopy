@@ -11,6 +11,7 @@ sqlalchemy = "*"
 python-dotenv = "*"
 pypdf = "*"
 python-docx = "*"
+openai = "*"
 
 [dev-packages]
 
