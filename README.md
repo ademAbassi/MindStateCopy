@@ -9,20 +9,20 @@
 2. Start local dev:
    docker compose up --build
 
-3. Create client:
-   POST http://localhost:8001/clients
+3. Create user:
+   POST http://localhost:8001/user
    {
-   "id":"clientA",
-   "name":"Client A",
-   "prompt":"You are a polite assistant for Client A."
+   "id":"userA",
+   "name":"User A",
+   "prompt":"You are a polite assistant for User A."
    }
 
 4. Upload document:
-   POST http://localhost:8001/documents/upload (form: client_id + file)
+   POST http://localhost:8001/documents/upload (form: user_id + file)
 
 5. Chat:
    POST http://localhost:8001/chat
-   { "client_id":"clientA", "user_message":"Question..." }
+   { "user_id":"userA", "user_message":"Question..." }
 
 
 ## Deploy

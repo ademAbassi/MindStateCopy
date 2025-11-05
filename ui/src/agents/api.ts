@@ -2,9 +2,8 @@ import axios from "axios";
 import { AgentConfig } from "../types";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_AI_URL || "http://localhost:8000",
+    baseURL: import.meta.env.VITE_AI_URL,
 });
-
 
 export const getAgents = async () => {
     const res = await api.get("/agents");
