@@ -1,20 +1,23 @@
 import os
-from sqlalchemy import create_engine, MetaData, Integer, Table, Column, String, Text
+from sqlalchemy import create_engine, MetaData, Table, Column, String, Text
 from databases import Database
 
-SQLITE_URL = os.getenv("SQLITE_URL", "sqlite:///./app_local.db")
+from dotenv import load_dotenv
+load_dotenv()
 
-database = Database(SQLITE_URL)
+DATABASE_URL = os.getenv("DATABASE_URL")
+database = Database(DATABASE_URL)
 metadata = MetaData()
 
-clients = Table(
-    "clients",
+users = Table(
+    "users",
     metadata,
     Column("id", String, primary_key=True),
     Column("name", String),
     Column("prompt", Text),
 )
 
+engine = create_engine(DATABASE_URL, connect_args={})
 agents = Table(
     "agents",
     metadata,

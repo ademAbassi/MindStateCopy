@@ -10,4 +10,5 @@ python-docx
 tiktoken
 python-multipart
 requests
-aiosqlite
+asyncpg
+psycopg2

@@ -1,16 +1,20 @@
-import openai
+from openai import OpenAI
 from datetime import datetime
 
+client = OpenAI()
+
 usage_log = []
+
 
 def log_usage(model, input_tokens, output_tokens, cost):
     usage_log.append({
         "model": model,
-        "timestamp": datetime.now(),
+        "timestamp": datetime.now().isoformat(),
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
         "cost_usd": cost
     })
+
 
 def calculate_cost(model, input_tokens, output_tokens):
     PRICES = {
@@ -22,11 +26,18 @@ def calculate_cost(model, input_tokens, output_tokens):
     p = PRICES.get(model, {"input": 0, "output": 0})
     return (input_tokens * p["input"]) + (output_tokens * p["output"])
 
-response = openai.ChatCompletion.create(
+
+response = client.responses.create(
     model="gpt-4o-mini",
-    messages=[{"role": "user", "content": "Explain BM25"}]
+    input="Explain BM25"
 )
 
-usage = response["usage"]
-cost = calculate_cost("gpt-4o-mini", usage["prompt_tokens"], usage["completion_tokens"])
-log_usage("gpt-4o-mini", usage["prompt_tokens"], usage["completion_tokens"], cost)
+# ✅ Access attributes directly (not like a dict)
+usage = response.usage
+cost = calculate_cost("gpt-4o-mini", usage.input_tokens, usage.output_tokens)
+log_usage("gpt-4o-mini", usage.input_tokens, usage.output_tokens, cost)
+
+# Optional: Print usage summary
+print("Response:", response.output_text)
+print("Cost (USD):", cost)
+print("Usage Log:", usage_log)
