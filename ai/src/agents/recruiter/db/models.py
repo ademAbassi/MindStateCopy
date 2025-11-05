@@ -1,8 +1,9 @@
 # ai/src/agents/recruiter/db/models.py
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean, JSON
+from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
 from ai.src.agents.recruiter.db import Base
+
 
 class JobDescription(Base):
     __tablename__ = "job_descriptions"
@@ -37,6 +38,10 @@ class CV(Base):
     seniorite = Column(String)
     annee_experience = Column(Integer)
     secteur_experience = Column(JSON)
+    langues = Column(JSON)                          # list of languages
+    diplomes_formations_certificats = Column(JSON)  # degrees/certs
+    fraicheur_competences = Column(String)          # freshness summary
+
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     matches = relationship("Match", back_populates="cv")
@@ -44,6 +49,7 @@ class CV(Base):
 
 class Match(Base):
     __tablename__ = "matches"
+    __table_args__ = (UniqueConstraint("jd_id", "cv_id", name="uq_jd_cv_pair"),)
 
     id = Column(Integer, primary_key=True)
     jd_id = Column(Integer, ForeignKey("job_descriptions.id"), nullable=False)
@@ -56,8 +62,21 @@ class Match(Base):
     matching_seniorite = Column(Float)
     matching_secteur = Column(Float)
     score_global = Column(Float)
+    categorie_specifique_candidat = Column(String)
+
+    # equation details
+    equation_calcul_categorie = Column(Text)
+    equation_calcul_competences_principales = Column(Text)
+    equation_calcul_competences_peripheriques = Column(Text)
+    equation_calcul_competences = Column(Text)
+    equation_calcul_seniorite = Column(Text)
+    equation_calcul_secteur = Column(Text)
+    equation_calcul_score_global = Column(Text)
+
     recommendation = Column(String)           # "Go" / "À challenger" / "Non pertinent"
     commentaire = Column(Text)
+    argumentaire_json = Column(JSON)
+
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     job_description = relationship("JobDescription", back_populates="matches")
