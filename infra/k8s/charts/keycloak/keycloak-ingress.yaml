@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-ingress
+  namespace: mindstate
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "mindstate-letsencrypt-prod"  
+  labels:
+    app: keycloak
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - keycloak.mindstate.local
+      secretName: keycloak-tls-secret  
+  rules:
+    - host: keycloak.mindstate.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
