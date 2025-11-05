@@ -4,8 +4,6 @@ import {AgentConfig} from "../types";
 
 export default function AgentConfigForm({ onCreated }: { onCreated: (agentId: string) => void }) {
 
-// export default function AgentConfigForm({onCreated}: { onCreated: () => void })
-// { 
     console.log(" AgentConfigForm monté !");
     const [agent, setAgent] = useState<AgentConfig>({
         name: "",
@@ -19,20 +17,7 @@ export default function AgentConfigForm({ onCreated }: { onCreated: (agentId: st
         setAgent({...agent, [e.target.name]: e.target.value});
     };
 
-    // const handleSubmit = async (e: React.FormEvent) => {
-    //     e.preventDefault();
-    //     console.log("handleSubmit déclenché");
-    //     try {
-    //         const res = await createAgent(agent);
-    //         console.log("Agent créé avec succès :", res);
-    //     } catch (err) {
-    //         console.error("Erreur lors de la création de l'agent :", err);
-    //     }
-    //     // };
 
-
-    //     onCreated();
-    // };
     const handleSubmit = async (e: React.FormEvent) => {
             e.preventDefault();
             console.log("handleSubmit déclenché");

@@ -22,7 +22,7 @@ def ensure_collection():
             logging.info("Created collection %s", COLLECTION)
     except Exception as e:
         logging.error("Qdrant ensure_collection failed: %s", e)
-###########
+
 def upsert_text(client_id: str, text: str, embedding: list, metadata: dict = None):
     ensure_collection()
     payload = metadata or {}
