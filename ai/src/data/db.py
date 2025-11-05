@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, MetaData, Table, Column, String, Text
+from sqlalchemy import create_engine, MetaData, Table, Column, String, Text, Integer
 from databases import Database
 
 from dotenv import load_dotenv
@@ -17,7 +17,6 @@ users = Table(
     Column("prompt", Text),
 )
 
-engine = create_engine(DATABASE_URL, connect_args={})
 agents = Table(
     "agents",
     metadata,
@@ -28,7 +27,6 @@ agents = Table(
     Column("temperature", String),
     Column("client_id", String),
 )
-
 
 async def get_all_agents():
     query = agents.select()
@@ -42,10 +40,5 @@ async def get_agent(agent_id: str):
     query = agents.select().where(agents.c.id == agent_id)
     return await database.fetch_one(query)
 
-
-
-engine = create_engine(
-    SQLITE_URL,
-    connect_args={"check_same_thread": False} if "sqlite" in SQLITE_URL else {}
-)
+engine = create_engine(DATABASE_URL, connect_args={})
 metadata.create_all(engine)
