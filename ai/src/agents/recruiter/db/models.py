@@ -1,4 +1,5 @@
 # ai/src/agents/recruiter/db/models.py
+import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
@@ -9,6 +10,7 @@ class JobDescription(Base):
     __tablename__ = "job_descriptions"
 
     id = Column(Integer, primary_key=True)
+    resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
     file_path = Column(String, nullable=False)
     raw_text = Column(Text, nullable=False)
     category_specific = Column(String)
@@ -27,6 +29,7 @@ class CV(Base):
     __tablename__ = "cvs"
 
     id = Column(Integer, primary_key=True)
+    resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
     file_path = Column(String, nullable=False)
     raw_text = Column(Text, nullable=False)
     category_specific = Column(String)
