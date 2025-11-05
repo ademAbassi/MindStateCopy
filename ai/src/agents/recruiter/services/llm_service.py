@@ -1,53 +1,52 @@
 # ai/src/agents/recruiter/services/llm_service.py
 import json
-import openai
-from typing import Optional, Dict, Any
+import requests
+from typing import Dict, Any
 from ai.src.agents.recruiter.config.settings import settings
 from ai.src.agents.recruiter.utils.logger import log
-from ai.src.utils.cost import calculate_cost, log_usage
-
 
 class LLMService:
     """Handle all LLM interactions for the recruiter agent."""
 
     def __init__(self):
-        """Initialize OpenAI client with API key from settings."""
-        openai.api_key = settings.openai_api_key
+        """Initialize with API key and model name from settings."""
+        self.api_key = settings.openai_api_key
         self.model_name = settings.model_name
+        self.endpoint = "https://api.openai.com/v1/chat/completions"
         log.info(f"LLM Service initialized with model: {self.model_name}")
 
-    def call_llm(self, prompt: str, temperature: float = 0.0, max_tokens: Optional[int] = None) -> str:
-        """ Call OpenAI API with the given prompt """
+    def call_llm(self, prompt: str, temperature: float = 0.0) -> str:
+        """ Call OpenAI API with the given prompt using direct HTTP request """
         try:
             log.info(f"Calling LLM with model: {self.model_name}")
 
-            # Prepare API call parameters
-            params = {
+            # Prepare API call payload
+            payload = {
                 "model": self.model_name,
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": temperature,
             }
 
-            if max_tokens:
-                params["max_tokens"] = max_tokens
 
-            # Make API call
-            response = openai.ChatCompletion.create(**params)
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+
+            # Make API call via requests (instead of SDK)
+            response = requests.post(self.endpoint, headers=headers, json=payload)
+            response.raise_for_status()
+            response_data = response.json()
 
             # Extract response text
-            content = response["choices"][0]["message"]["content"]
+            content = response_data["choices"][0]["message"]["content"]
 
             # Log usage and cost
-            usage = response["usage"]
+            usage = response_data["usage"]
             input_tokens = usage["prompt_tokens"]
             output_tokens = usage["completion_tokens"]
-            cost = calculate_cost(self.model_name, input_tokens, output_tokens)
-
-            log_usage(self.model_name, input_tokens, output_tokens, cost)
-
             log.info(
                 f"LLM call successful - Input tokens: {input_tokens}, "
-                f"Output tokens: {output_tokens}, Cost: ${cost:.6f}"
             )
 
             return content
@@ -56,10 +55,9 @@ class LLMService:
             log.error(f"LLM API call failed: {e}")
             raise Exception(f"LLM API call failed: {e}")
 
-    def call_llm_json(self, prompt: str, temperature: float = 0.0, max_tokens: Optional[int] = None) -> Dict[Any, Any]:
+    def call_llm_json(self, prompt: str, temperature: float = 0.0) -> Dict[Any, Any]:
         """ Call LLM and parse JSON response """
-        # Get raw response
-        raw_response = self.call_llm(prompt, temperature, max_tokens)
+        raw_response = self.call_llm(prompt, temperature)
 
         # Parse JSON
         try:

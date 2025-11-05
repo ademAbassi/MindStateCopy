@@ -30,7 +30,7 @@ class CV(Base):
 
     id = Column(Integer, primary_key=True)
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
-    file_path = Column(String, nullable=False)
+    file_path = Column(String, nullable=True)
     raw_text = Column(Text, nullable=False)
     category_specific = Column(String)
     category_global = Column(String)
