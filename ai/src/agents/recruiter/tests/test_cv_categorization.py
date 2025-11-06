@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 
 from ai.src.agents.recruiter.config.settings import settings
 from ai.src.agents.recruiter.services.llm_service import llm_service
-from ai.src.agents.recruiter.services.cv_categorization_service import CVCategorizationService
+from ai.src.agents.recruiter.services.cv_categorization import CVCategorizationService
 
 # ---------- SETUP ----------
 

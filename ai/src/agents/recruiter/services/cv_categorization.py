@@ -1,5 +1,4 @@
-# ai/src/agents/recruiter/services/cv_categorization_service.py
-
+# ai/src/agents/recruiter/services/cv_categorization.py
 from sqlalchemy.orm import Session
 from ai.src.agents.recruiter.prompts import Prompt
 from ai.src.agents.recruiter.db.models import CV
@@ -8,7 +7,7 @@ from ai.src.agents.recruiter.utils.logger import log
 
 
 class CVCategorizationService:
-    """Service that handles CV analysis and categorization using the LLM."""
+    """ Service that handles CV analysis and categorization using the LLM """
 
     def __init__(self, db: Session, llm_service: LLMService):
         self.db = db
