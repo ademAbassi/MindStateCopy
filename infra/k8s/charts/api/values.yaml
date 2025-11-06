@@ -10,4 +10,4 @@ resources:
     cpu: "2"
     memory: "2Gi"
 secrets:
-  name: mindstate-secrets
+  name: ghcr-creds

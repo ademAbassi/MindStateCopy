@@ -9,5 +9,5 @@ resources:
   limits:
     cpu: "2"
     memory: "2Gi"
-secrets:
-  name: mindstate-secrets
+imagePullSecrets:
+  - name: ghcr-creds

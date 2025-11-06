@@ -2,7 +2,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: minio-data
-  namespace: mindstate
+  namespace: mindstate-ai
 spec:
   accessModes:
     - ReadWriteOnce
