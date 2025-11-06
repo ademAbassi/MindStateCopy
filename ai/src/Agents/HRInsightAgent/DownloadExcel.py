@@ -1,6 +1,4 @@
 import requests
-
-import requests
 import os
 from tools import read_hr_excel
 

@@ -4,15 +4,56 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
+python-dotenv = "*"
+openai = "*"
+langchain-experimental = "*"
+langchain-core = ">=0.2.34"
+langchain-openai = ">=0.1.7"
+reportlab = "*"
+pandas = "*"
+openpyxl = "*"
+langchain = "*"
+httpx = "*"
+
+[dev-packages]
+
+[requires]
+python_version = "3.13"
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
 pydantic-settings = "*"
 alembic = "*"
 psycopg2-binary = "*"
 sqlalchemy = "*"
-python-dotenv = "*"
 pypdf = "*"
 python-docx = "*"
-openai = "*"
 requests = "*"
+
+python-dotenv = "*"
+openai = "*"
+langchain-experimental = "*"
+langchain-core = ">=0.2.34"
+langchain-openai = ">=0.1.7"
+reportlab = "*"
+pandas = "*"
+openpyxl = "*"
+langchain = "*"
+httpx = "*"
+
+[dev-packages]
+
+[requires]
+python_version = "3.13"
+
 
 [dev-packages]
 
