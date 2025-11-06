@@ -33,12 +33,15 @@ body {
 button,
 .btn {
     @apply font-semibold text-white rounded-xl transition-transform duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40;
-    background: linear-gradient(90deg, #00f5ff 0%, #8b5cf6 50%, #ff2eea 100%);
+    /* background: linear-gradient(90deg, #00f5ff 0%, #8b5cf6 50%, #ff2eea 100%); */
+    /* Remplacer le fond par un gris clair */
+    background-color: #d3d3d3; /* Gris clair */
 }
 
 button:hover,
 .btn:hover {
     @apply scale-105 shadow-glow;
+    background-color: #b0b0b0; /* Gris plus foncé au survol */
 }
 
 /* Sidebar / Navigation panel */

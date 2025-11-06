@@ -1,7 +1,6 @@
 name: Deploy to K8s
 on:
   push:
-<<<<<<< HEAD
     branches: [main]
   workflow_dispatch:      # Allow manual runs if needed
 
@@ -11,10 +10,6 @@ concurrency:
 
 permissions:
   contents: read
-=======
-    branches: 
-      - main
->>>>>>> infra-setup
 
 jobs:
   deploy:
@@ -51,5 +46,6 @@ jobs:
         run: |
           helm upgrade --install ui ./ui --namespace mindstate-ai --create-namespace --values ./ui/values.yaml
           helm upgrade --install ai ./ai --namespace mindstate-ai --values ./ai/values.yaml
-          helm upgrade --install api ./api --namespace mindstate-ai --values ./api/values.yaml
           helm upgrade --install qdrant ./qdrant --namespace mindstate-ai --values ./qdrant/values.yaml
+
+        # helm upgrade --install api ./api --namespace mindstate-ai --values ./api/values.yaml
