@@ -27,8 +27,7 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.2
     container_name: keycloak
-    command:
-      - start-dev
+    command: ["start-dev", "--import-realm"] # prod : start
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
@@ -36,6 +35,10 @@ services:
       - KC_DB_URL=jdbc:postgresql://postgres:5432/postgres
       - KC_DB_USERNAME=postgres
       - KC_DB_PASSWORD=postgres
+      - KEYCLOAK_IMPORT_STRATEGY=OVERWRITE_EXISTING
+      # - KC_HOSTNAME=auth.mindstate.tech # prod
+    volumes:
+      - ../keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json
     ports:
       - "8080:8080"
     depends_on:
