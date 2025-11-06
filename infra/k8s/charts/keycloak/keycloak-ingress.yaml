@@ -14,10 +14,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - keycloak.mindstate.local
+        - keycloak.mindstate-ai.local
       secretName: keycloak-tls-secret  
   rules:
-    - host: keycloak.mindstate.local
+    - host: keycloak.mindstate-ai.local
       http:
         paths:
           - path: /
