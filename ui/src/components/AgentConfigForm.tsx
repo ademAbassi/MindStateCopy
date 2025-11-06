@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { createAgent } from "../agents/api";
 import { AgentConfig } from "../types";
-import curvedBg from "../assets/curved14.jpg";
 
 export default function AgentConfigForm({ onCreated }: { onCreated: (agentId: string) => void }) {
   const [agent, setAgent] = useState<AgentConfig>({
@@ -35,7 +34,7 @@ export default function AgentConfigForm({ onCreated }: { onCreated: (agentId: st
     <div
       className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-200 via-white to-blue-100"
       style={{
-        backgroundImage: `url(${curvedBg})`,
+        //backgroundImage: `url(${curvedBg})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
