@@ -14,7 +14,7 @@ secrets:
 
 env:
   KC_DB_URL: jdbc:postgresql://postgres.mindstate-ai.svc.cluster.local:5432/keycloak
-  KC_HOSTNAME: keycloak.local
+  
 
 resources:
   requests:
