@@ -34,7 +34,7 @@ async def get_all_agents():
 
 async def save_agent(agent_data):
     query = agents.insert().values(**agent_data)
-    await database.execute(query)
+    return await database.execute(query)
 
 async def get_agent(agent_id: str):
     query = agents.select().where(agents.c.id == agent_id)
