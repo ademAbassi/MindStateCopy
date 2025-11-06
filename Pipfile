@@ -1,0 +1,21 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+python-dotenv = "*"
+openai = "*"
+langchain-experimental = "*"
+langchain-core = ">=0.2.34"
+langchain-openai = ">=0.1.7"
+reportlab = "*"
+pandas = "*"
+openpyxl = "*"
+langchain = "*"
+httpx = "*"
+
+[dev-packages]
+
+[requires]
+python_version = "3.13"
