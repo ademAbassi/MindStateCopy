@@ -1,5 +1,8 @@
 # ai/src/agents/config/settings.py
+from typing import ClassVar
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pathlib import Path
 
 
 class Settings(BaseSettings):
@@ -16,15 +19,12 @@ class Settings(BaseSettings):
     model_name: str = "gpt-4.1-mini"
 
     # Database
-    DATABASE_URL: str = "postgresql://localhost:5432/mindstate_dev"
+    DATABASE_URL: str
 
-    # File Storage
-    UPLOAD_DIR: str = "./uploads"
-    JD_UPLOAD_DIR: str = "./uploads/jd"
-    CV_UPLOAD_DIR: str = "./uploads/cv"
-
-    # Matching Thresholds
-    CATEGORY_MATCH_THRESHOLD: float = 0.5  # Minimum to pass pre-filter
+    # Base directory for storing files
+    BASE_DIR: ClassVar[Path] = Path("ai/src/agents/recruiter/storage")
+    JD_DIR: ClassVar[Path] = BASE_DIR / "jds"
+    CV_DIR: ClassVar[Path] = BASE_DIR / "cvs"
 
 
 settings = Settings()

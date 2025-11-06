@@ -1,3 +1,4 @@
+# ai/src/utils/text_extraction.py
 import os
 from pypdf import PdfReader
 import docx
