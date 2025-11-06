@@ -13,11 +13,10 @@ load_dotenv()
 config = context.config
 fileConfig(config.config_file_name)
 
-# Import your db and models
-from ai.src.agents.recruiter.db import db
+from ai.src.agents.recruiter.db import Base
 from ai.src.agents.recruiter.db import models  # noqa: F401
 
-target_metadata = db.metadata
+target_metadata = Base.metadata
 
 # Database URL
 DB_URL = os.getenv("DATABASE_URL", config.get_main_option("sqlalchemy.url"))

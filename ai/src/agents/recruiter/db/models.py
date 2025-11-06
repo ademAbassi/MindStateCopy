@@ -1,63 +1,86 @@
 # ai/src/agents/recruiter/db/models.py
+import uuid
 from datetime import datetime, timezone
-from ai.src.agents.recruiter.db import db
+from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean, JSON, UniqueConstraint
+from sqlalchemy.orm import relationship
+from ai.src.agents.recruiter.db import Base
 
 
-class JobDescription(db.Model):
+class JobDescription(Base):
     __tablename__ = "job_descriptions"
 
-    id = db.Column(db.Integer, primary_key=True)
-    file_path = db.Column(db.String, nullable=False)
-    raw_text = db.Column(db.Text, nullable=False)
-    category_specific = db.Column(db.String)
-    category_global = db.Column(db.String)
-    stack_principal = db.Column(db.String)
-    competences_principales = db.Column(db.JSON)
-    competences_peripheriques = db.Column(db.JSON)
-    seniorite_souhaitee = db.Column(db.String)
-    secteurs_cibles = db.Column(db.JSON)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    id = Column(Integer, primary_key=True)
+    resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
+    file_path = Column(String, nullable=False)
+    raw_text = Column(Text, nullable=False)
+    category_specific = Column(String)
+    category_global = Column(String)
+    stack_principal = Column(String)
+    competences_principales = Column(JSON)
+    competences_peripheriques = Column(JSON)
+    seniorite_souhaitee = Column(String)
+    secteurs_cibles = Column(JSON)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
-    matches = db.relationship("Match", back_populates="job_description")
+    matches = relationship("Match", back_populates="job_description")
 
 
-class CV(db.Model):
+class CV(Base):
     __tablename__ = "cvs"
 
-    id = db.Column(db.Integer, primary_key=True)
-    file_path = db.Column(db.String, nullable=False)
-    raw_text = db.Column(db.Text, nullable=False)
-    category_specific = db.Column(db.String)
-    category_global = db.Column(db.String)
-    stack_principal = db.Column(db.String)
-    competences_principales = db.Column(db.JSON)
-    competences_peripheriques = db.Column(db.JSON)
-    experiences_precedentes = db.Column(db.JSON)
-    seniorite = db.Column(db.String)
-    annee_experience = db.Column(db.Integer)
-    secteur_experience = db.Column(db.JSON)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    id = Column(Integer, primary_key=True)
+    resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
+    file_path = Column(String, nullable=True)
+    raw_text = Column(Text, nullable=False)
+    category_specific = Column(String)
+    category_global = Column(String)
+    stack_principal = Column(String)
+    competences_principales = Column(JSON)
+    competences_peripheriques = Column(JSON)
+    experiences_precedentes = Column(JSON)
+    seniorite = Column(String)
+    annee_experience = Column(Integer)
+    secteur_experience = Column(JSON)
+    langues = Column(JSON)                          # list of languages
+    diplomes_formations_certificats = Column(JSON)  # degrees/certs
+    fraicheur_competences = Column(String)          # freshness summary
 
-    matches = db.relationship("Match", back_populates="cv")
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    matches = relationship("Match", back_populates="cv")
 
 
-class Match(db.Model):
+class Match(Base):
     __tablename__ = "matches"
+    __table_args__ = (UniqueConstraint("jd_id", "cv_id", name="uq_jd_cv_pair"),)
 
-    id = db.Column(db.Integer, primary_key=True)
-    jd_id = db.Column(db.Integer, db.ForeignKey("job_descriptions.id"))
-    cv_id = db.Column(db.Integer, db.ForeignKey("cvs.id"))
-    category_match_score = db.Column(db.Float)
-    passed_prefilter = db.Column(db.Boolean)
-    matching_competences_principales = db.Column(db.Float)
-    matching_competences_peripheriques = db.Column(db.Float)
-    matching_competences_global = db.Column(db.Float)
-    matching_seniorite = db.Column(db.Float)
-    matching_secteur = db.Column(db.Float)
-    score_global = db.Column(db.Float)
-    recommendation = db.Column(db.String)
-    commentaire = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    id = Column(Integer, primary_key=True)
+    jd_id = Column(Integer, ForeignKey("job_descriptions.id"), nullable=False)
+    cv_id = Column(Integer, ForeignKey("cvs.id"), nullable=False)
+    category_match_score = Column(Float)      # 0.0 to 1.0
+    passed_prefilter = Column(Boolean)        # True if >= 0.5
+    matching_competences_principales = Column(Float)
+    matching_competences_peripheriques = Column(Float)
+    matching_competences_global = Column(Float)
+    matching_seniorite = Column(Float)
+    matching_secteur = Column(Float)
+    score_global = Column(Float)
+    categorie_specifique_candidat = Column(String)
 
-    job_description = db.relationship("JobDescription", back_populates="matches")
-    cv = db.relationship("CV", back_populates="matches")
+    # equation details
+    equation_calcul_categorie = Column(Text)
+    equation_calcul_competences_principales = Column(Text)
+    equation_calcul_competences_peripheriques = Column(Text)
+    equation_calcul_competences = Column(Text)
+    equation_calcul_seniorite = Column(Text)
+    equation_calcul_secteur = Column(Text)
+    equation_calcul_score_global = Column(Text)
+
+    recommendation = Column(String)           # "Go" / "À challenger" / "Non pertinent"
+    commentaire = Column(Text)
+    argumentaire_json = Column(JSON)
+
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    job_description = relationship("JobDescription", back_populates="matches")
+    cv = relationship("CV", back_populates="matches")
