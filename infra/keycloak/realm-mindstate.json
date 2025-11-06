@@ -1,0 +1,61 @@
+{
+  "realm": "mindstate",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      { "name": "user", "description": "Regular user" },
+      { "name": "admin", "description": "Administrator" },
+      { "name": "service", "description": "AI or backend service role" }
+    ]
+  },
+  "users": [
+    {
+      "username": "adminmindstate",
+      "enabled": true,
+      "email": "kzouali@mindstate.tech",
+      "credentials": [{ "type": "password", "value": "adminmindstate", "temporary": false }]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "mindstate-ui",
+      "rootUrl": "http://localhost",
+      "redirectUris": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "webOrigins": [
+        "http://localhost",
+        "http://127.0.0.1"
+      ],
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "bearerOnly": false
+    },
+    {
+      "clientId": "mindstate-ai",
+      "protocol": "openid-connect",
+      "secret": "CHANGE_THIS_SECRET",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "publicClient": false,
+      "bearerOnly": false,
+      "authorizationServicesEnabled": false,
+      "redirectUris": [
+        "http://ai:8000/*",
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "access.token.lifespan": "1800",
+        "client.secret.creation.time": "1730918400"
+      }
+    }
+  ]
+}

@@ -2,7 +2,9 @@ import {useState} from "react";
 import {createAgent} from "../agents/api";
 import {AgentConfig} from "../types";
 
-export default function AgentConfigForm({onCreated}: { onCreated: () => void }) {
+export default function AgentConfigForm({ onCreated }: { onCreated: (agentId: string) => void }) {
+
+    console.log(" AgentConfigForm monté !");
     const [agent, setAgent] = useState<AgentConfig>({
         name: "",
         description: "",
@@ -15,11 +17,22 @@ export default function AgentConfigForm({onCreated}: { onCreated: () => void }) 
         setAgent({...agent, [e.target.name]: e.target.value});
     };
 
+
     const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        await createAgent(agent);
-        onCreated();
-    };
+            e.preventDefault();
+            console.log("handleSubmit déclenché");
+            try {
+                const res = await createAgent(agent);
+                console.log("Agent créé avec succès :", res);
+
+                
+                // Redirige vers le Chat de cet agent
+                if (onCreated && res.id) onCreated(res.id);
+            } catch (err) {
+                console.error("Erreur lors de la création de l'agent :", err);
+            }
+            };
+
 
     return (
         <form onSubmit={handleSubmit}
@@ -83,9 +96,11 @@ export default function AgentConfigForm({onCreated}: { onCreated: () => void }) 
                 </div>
             </div>
 
-            <button className="btn bg-blue-600 text-white rounded-md px-4 py-2 w-full">
-                Create Agent
+            
+            <button type="submit" className="btn bg-blue-600 text-white rounded-md px-4 py-2 w-full">
+            Create Agent
             </button>
+
         </form>
     );
 }

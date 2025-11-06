@@ -1,0 +1,41 @@
+name: Deploy Infrastructure 
+ 
+on:
+  push:
+    branches:
+      - infra-setup
+ 
+jobs:
+  deploy-infra:
+    name: Deploy Azure Infrastructure (AKS)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+ 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.9.1
+ 
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+ 
+      - name: Initialize Terraform
+        working-directory: infra/prod
+        run: terraform init
+ 
+      - name: Plan Terraform
+        working-directory: infra/prod
+        run: terraform plan -out=tfplan
+ 
+      - name: Apply Terraform
+        working-directory: infra/prod
+        run: terraform apply -auto-approve tfplan
+ 
+      - name: Rollback on Failure
+        if: failure()
+        working-directory: infra/prod
+        run: terraform destroy -auto-approve || true

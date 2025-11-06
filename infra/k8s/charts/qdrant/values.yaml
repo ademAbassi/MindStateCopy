@@ -1,7 +1,9 @@
 replicaCount: 2
 image:
-  repository: your-registry/qdrant
-  tag: latest
+  repository: qdrant/qdrant   
+  tag: latest                               
+  pullPolicy: IfNotPresent
+  
 resources:
   requests:
     cpu: "500m"
@@ -10,4 +12,4 @@ resources:
     cpu: "2"
     memory: "2Gi"
 secrets:
-  name: mindstate-secrets
+  name: ghcr-creds

@@ -1,6 +1,6 @@
 replicaCount: 2
 image:
-  repository: your-registry/api
+  repository: ghcr.io/mindstateai/api:latest
   tag: latest
 resources:
   requests:
@@ -10,4 +10,4 @@ resources:
     cpu: "2"
     memory: "2Gi"
 secrets:
-  name: mindstate-secrets
+  name: ghcr-creds
