@@ -14,6 +14,12 @@ secrets:
 
 env:
   KC_DB_URL: jdbc:postgresql://postgres.mindstate-ai.svc.cluster.local:5432/keycloak
+
+import:
+  enabled: true                      # set true for FIRST deploy; set to false afterwards
+  file: realm-mindstate.json
+  strategy: OVERWRITE_EXISTING       # or IGNORE_EXISTING
+  mountPath: /opt/keycloak/data/import
   
 
 resources:
