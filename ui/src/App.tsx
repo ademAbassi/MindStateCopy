@@ -5,10 +5,6 @@ import Dashboard from "./pages/Dashboard";
 import AgentConfigForm from "./components/AgentConfigForm";
 
 function App() {
-  useEffect(() => {
-    console.log("App mounted !");
-  }, []);
-
   return (
     <Router>
       <div className="min-h-screen bg-gray-100">
