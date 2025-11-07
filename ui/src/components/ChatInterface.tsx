@@ -18,7 +18,7 @@ export default function ChatInterface({
     onAddAgentClick: () => void;
 }) {
     const [input, setInput] = useState("");
-    const [language, setLanguage] = useState("fr");
+    const [language, setLanguage] = useState("en");
     const fileRef = useRef<HTMLInputElement | null>(null);
 
     const handleUpload = () => fileRef.current?.click();
@@ -33,9 +33,9 @@ export default function ChatInterface({
             <header className="flex items-center justify-between px-10 py-4 border-b border-gray-200 bg-[color:var(--white)]">
                 <div className="flex items-center gap-2">
                     <img src="/MSAI.png" alt="MindState AI" className="h-10 w-auto" />
-                    <span className="text-[color:var(--black-soft)] font-semibold text-xl">
-                        Chat Bot
-                    </span>
+                    {/*<span className="text-[color:var(--black-soft)] font-semibold text-xl">*/}
+                    {/*    Chat Bot*/}
+                    {/*</span>*/}
                 </div>
 
                 <nav className="flex items-center gap-10 text-[color:var(--black-soft)] font-medium">
@@ -78,13 +78,18 @@ export default function ChatInterface({
                     {/* === Language Toggle === */}
                     <button
                         onClick={toggleLanguage}
-                        className="flex items-center gap-2 px-3 py-1 border border-[color:var(--orange)] rounded-xl bg-[color:var(--white)] hover:bg-[color:var(--orange)] hover:text-[color:var(--white)] transition"
+                        className={`flex items-center gap-2 px-3 py-1 border rounded-xl transition font-medium
+    ${language === "fr"
+                            ? "bg-[color:var(--orange)] text-[color:var(--white)] border-[color:var(--orange)]"
+                            : "bg-[color:var(--white)] text-[color:var(--black-soft)] border-[color:var(--orange)] hover:bg-[color:var(--orange)] hover:text-[color:var(--white)]"}
+  `}
                     >
-                        <FaGlobe className="text-[color:var(--orange)]" />
-                        <span className="font-medium">
-                            {language === "fr" ? "FR" : "EN"}
-                        </span>
+                        <FaGlobe
+                            className={`${language === "fr" ? "text-[color:var(--white)]" : "text-[color:var(--orange)]"}`}
+                        />
+                        <span>{language === "fr" ? "FR" : "EN"}</span>
                     </button>
+
 
                     <div className="flex items-center gap-3">
                         <img
@@ -93,7 +98,7 @@ export default function ChatInterface({
                             className="w-8 h-8 rounded-full"
                         />
                         <span className="font-semibold text-[color:var(--black-soft)]">
-                            Bonjour Admin
+                            Hello Admin
                         </span>
                     </div>
                 </div>
@@ -102,13 +107,13 @@ export default function ChatInterface({
             {/* === BODY === */}
             <main className="flex-1 flex flex-col items-center justify-center text-center px-4">
                 <h1 className="text-4xl font-bold text-[color:var(--orange)] mb-10">
-                    Bonjour ! En quoi puis-je vous aider ?
+                    How can I help you?
                 </h1>
 
                 {/* Workspace dropdown */}
                 <div className="mb-8">
                     <select className="border-2 border-[color:var(--orange)] rounded-2xl py-2 px-4 text-[color:var(--black-soft)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--orange)]">
-                        <option>Nouveau workspace</option>
+                        <option>New workspace</option>
                     </select>
                 </div>
 
@@ -117,7 +122,7 @@ export default function ChatInterface({
                     <div className="border-2 border-[color:var(--orange)] rounded-2xl shadow-md flex items-center py-3 px-4 bg-[color:var(--white)]">
                         <input
                             type="text"
-                            placeholder="Taper votre question..."
+                            placeholder="Type your question..."
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             className="flex-1 outline-none text-[color:var(--black-soft)] text-lg placeholder-gray-400"
@@ -125,7 +130,7 @@ export default function ChatInterface({
 
                         <div className="flex items-center gap-3">
                             <button className="bg-[color:var(--orange)] text-[color:var(--white)] px-3 py-1 rounded-xl text-sm font-semibold hover:scale-105 shadow-md transition">
-                                Raisonner
+                                Think
                             </button>
 
                             <button className="bg-orange-100 text-[color:var(--orange)] px-3 py-1 rounded-xl text-sm font-medium hover:bg-orange-200 transition">
