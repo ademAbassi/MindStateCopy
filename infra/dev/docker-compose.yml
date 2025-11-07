@@ -80,8 +80,13 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - qdrant
-      - postgres
+      minio:
+        condition: service_started
+      qdrant:
+        condition: service_started
+      keycloak:
+        condition: service_started
+
     #restart: unless-stopped
 
   ui:
