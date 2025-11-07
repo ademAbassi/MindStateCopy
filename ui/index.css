@@ -130,3 +130,11 @@ input[type="range"]::-moz-range-thumb {
     box-shadow: 0 0 10px rgba(0,245,255,0.8);
     cursor: pointer;
 }
+
+.chat-container {
+    @apply bg-white rounded-3xl shadow-xl border border-orange-200;
+}
+
+.input-box {
+    @apply border-2 border-orange-400 rounded-xl shadow-sm focus:ring-2 focus:ring-orange-400;
+}
