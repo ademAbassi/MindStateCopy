@@ -2,7 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ui
+<<<<<<< HEAD
   namespace: mindstate-ai
+=======
+  namespace: {{ .Release.Namespace }}
+>>>>>>> infra-setup
   labels:
     app: ui
 spec:
@@ -12,6 +16,7 @@ spec:
       app: ui
   template:
     metadata:
+<<<<<<< HEAD
       name: ui
       labels:
         app: ui
@@ -60,3 +65,48 @@ spec:
         - name: regcred # optional - create if private registry kubectl create secret docker-registry ...
       restartPolicy: Always
       
+=======
+      labels:
+        app: ui
+    spec:
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      containers:
+        - name: ui
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 80
+              name: http
+              protocol: TCP
+          env:
+            - name: NGINX_BACKEND_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.env.name }}
+                  key: NGINX_BACKEND_URL
+          
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secrets.env.name }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            successThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      restartPolicy: Always
+>>>>>>> infra-setup
