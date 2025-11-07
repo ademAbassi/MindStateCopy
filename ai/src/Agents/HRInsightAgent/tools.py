@@ -6,7 +6,6 @@ from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, ValidationError
 import logging
 from datetime import datetime
-
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -33,10 +32,9 @@ import pandas as pd
 import os
 from typing import Optional
 
-file_path = r"C:\Users\MSI\Downloads\app-main\app-main\ai\src\Agents\HRInsightAgent\data\hr_test_october_2025.xlsx"
+file_path = r"C:\Users\MSI\project\MindState\app\ai\src\Agents\HRInsightAgent\data\hr_test.xlsx"
 sheet_name = "HR Data"
 
-@tool
 def read_hr_excel(file_path: str) -> str:
     """
     Reads Excel file with sheet 'HR Data'.
@@ -82,7 +80,6 @@ def read_hr_excel(file_path: str) -> str:
     return json.dumps(result, indent=2, ensure_ascii=False)
 
 
-@tool
 def calculate_hr_kpis(read_excel_output: str) -> str:
     """
     Calculate HR KPIs from the JSON output of read_hr_excel().
@@ -181,12 +178,71 @@ def calculate_hr_kpis(read_excel_output: str) -> str:
     return json.dumps(kpis, indent=2, ensure_ascii=False)
 
 
+from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, Field
 
-#result = read_hr_excel.invoke(str(file_path))
+class ReadExcelInput(BaseModel):
+    file_path: str = Field(..., description="Full path to the Excel file")
 
-# Parse to dict
-#data = json.loads(result)
+class ReadExcelOutput(BaseModel):
+    file: str
+    sheet: str
+    total_rows: int
+    columns_found: List[str]
+    data: List[Dict[str, Any]]
 
+import re
+from pydantic import BaseModel, Field, validator
+
+class CalculateKPIsInput(BaseModel):
+    read_excel_output: str = Field(..., description="Full JSON string from read_hr_excel")
+
+    @validator("read_excel_output")
+    def extract_json(cls, v):
+        match = re.search(r"(\{.*\})", v, re.DOTALL)
+        if not match:
+            raise ValueError("No JSON found in input. Pass the full output from read_hr_excel.")
+        return match.group(1)
+    
+class KPIOutput(BaseModel):
+    total_employees: int
+    turnover_rate_percent: float
+    average_tenure_years: float
+    average_absences_days: float
+    average_satisfaction_score: float
+    average_salary: int
+    remote_ratio_percent: float
+    new_hires_last_12_months: int
+    new_hire_rate_percent: float
+    headcount_by_department: Dict[str, int]
+    
+read_hr_excel = StructuredTool.from_function(
+    func=read_hr_excel, 
+    name="read_hr_excel",
+    description="Reads HR Excel file and returns JSON data.",
+    args_schema=ReadExcelInput,
+    output_schema=ReadExcelOutput  
+)
+
+calculate_hr_kpis = StructuredTool.from_function(
+    func=calculate_hr_kpis,
+    name="calculate_hr_kpis",
+    description="Calculates KPIs from JSON output of read_hr_excel.",
+    args_schema=CalculateKPIsInput,
+    output_schema=KPIOutput
+)
+
+class KPIOutput(BaseModel):
+    total_employees: int
+    turnover_rate_percent: float
+    average_tenure_years: float
+    average_absences_days: float
+    average_satisfaction_score: float
+    average_salary: int
+    remote_ratio_percent: float
+    new_hires_last_12_months: int
+    new_hire_rate_percent: float
+    headcount_by_department: Dict[str, int]
 
 
 
@@ -195,76 +251,75 @@ import json
 import base64
 from io import BytesIO
 from datetime import datetime
-
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.units import inch
+from pathlib import Path
 
 
-@tool
+class GeneratePDFReportInput(BaseModel):
+    kpis_json: str = Field(
+        ...,
+        description="JSON string output from calculate_hr_kpis(). Contains KPI metrics like total_employees, turnover_rate_percent, etc."
+    )
+    title: str = Field(
+        default="HR KPI Report",
+        description="Title to display at the top of the PDF report."
+    )
+
+from pathlib import Path
+
 def generate_pdf_report(kpis_json: str, title: str = "HR KPI Report") -> str:
-    """
-    Generate a clean PDF report from KPI JSON.
-    NO DEPARTMENTS. Only flat KPIs.
-    """
     data = json.loads(kpis_json)
 
-    # In-memory PDF buffer
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=1*inch, leftMargin=1*inch)
     styles = getSampleStyleSheet()
 
-    # Custom styles
     title_style = ParagraphStyle(
-        'CustomTitle',
-        parent=styles['Title'],
-        fontSize=18,
-        spaceAfter=30,
+        'CustomTitle', parent=styles['Title'], fontSize=18, spaceAfter=30,
         textColor=colors.HexColor("#1a5276")
     )
     bullet_style = ParagraphStyle(
-        'Bullet',
-        parent=styles['Normal'],
-        fontSize=11,
-        leading=15,
-        leftIndent=20,
-        bulletIndent=10
+        'Bullet', parent=styles['Normal'], fontSize=11, leading=15,
+        leftIndent=20, bulletIndent=10
     )
 
-    # Build content
     story = []
-
-    # Title + Date
     story.append(Paragraph(title, title_style))
     story.append(Paragraph(f"<i>Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}</i>", bullet_style))
     story.append(Spacer(1, 0.3*inch))
 
-    # KPIs as bullets (skip any dicts or lists)
     for key, value in data.items():
-        if isinstance(value, (dict, list)):
-            continue  # Skip headcount_by_department, etc.
-
+        if isinstance(value, (dict, list)): continue
         label = key.replace("_", " ").title()
-        text = f"<bullet>•</bullet> <b>{label}:</b> <font color='#2c3e50'>{value}</font>"
+        text = f"<bullet>Bullet</bullet> <b>{label}:</b> <font color='#2c3e50'>{value}</font>"
         story.append(Paragraph(text, bullet_style))
         story.append(Spacer(1, 0.1*inch))
 
-    # Build PDF
     doc.build(story)
     buffer.seek(0)
+    pdf_bytes = buffer.read()
 
-    # Return base64
-    pdf_b64 = base64.b64encode(buffer.read()).decode("utf-8")
-    return f"data:application/pdf;base64,{pdf_b64}"
+    # === SAVE PDF TO DISK ===
+    output_path = Path("outputs/hr_kpi_report.pdf")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_bytes(pdf_bytes)
 
-#kpi_json = calculate_hr_kpis.invoke(result)
-#print(kpi_json)
+    # === RETURN SHORT MESSAGE (NO BASE64!) ===
+    return f"PDF report generated and saved to: {output_path.resolve()}"
 
-import json
-import base64
-from pathlib import Path
+generate_pdf_report = StructuredTool.from_function(
+    func=generate_pdf_report,
+    name="generate_pdf_report",
+    description=(
+        "Generates a clean PDF report from the JSON output of calculate_hr_kpis(). "
+        "Returns a base64-encoded PDF as a data URI. Use this as the final step."
+    ),
+    args_schema=GeneratePDFReportInput
+)
 
 if __name__ == "__main__":
     # ---- Step 1: Read Excel file ----
