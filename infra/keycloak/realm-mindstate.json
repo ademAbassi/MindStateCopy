@@ -10,17 +10,10 @@
   },
   "users": [
     {
-<<<<<<< HEAD
       "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
       "credentials": [{ "type": "password", "value": "admindstate", "temporary": false }]
-=======
-      "username": "adminmindstate",
-      "enabled": true,
-      "email": "kzouali@mindstate.tech",
-      "credentials": [{ "type": "password", "value": "adminmindstate", "temporary": false }]
->>>>>>> infra-setup
     }
   ],
   "clients": [
