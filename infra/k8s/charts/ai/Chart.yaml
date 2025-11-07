@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ai
+description: Helm chart for ai
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+maintainers:
+  - name: Aziz
+    email: mhaouas@mindstate.tech

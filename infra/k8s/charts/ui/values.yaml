@@ -1,7 +1,21 @@
-replicaCount: 2
+replicaCount: 1
+
 image:
-  repository: ghcr.io/mindstateai/ui:latest
+  repository: ghcr.io/mindstateai/ui
   tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ghcr-creds
+
+secrets:
+  env:
+    name: ui-env   # Secret contenant tes variables d'environnement
+
+service:
+  type: ClusterIP
+  port: 80
+
 resources:
   requests:
     cpu: "500m"
@@ -9,5 +23,15 @@ resources:
   limits:
     cpu: "2"
     memory: "2Gi"
-imagePullSecrets:
-  - name: ghcr-creds
+
+probes:
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+    timeoutSeconds: 3
+  liveness:
+    initialDelaySeconds: 30
+    periodSeconds: 20
+    failureThreshold: 3
+    timeoutSeconds: 3
