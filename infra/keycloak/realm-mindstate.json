@@ -10,10 +10,10 @@
   },
   "users": [
     {
-      "username": "adminmindstate",
+      "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
-      "credentials": [{ "type": "password", "value": "adminmindstate", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "admindstate", "temporary": false }]
     }
   ],
   "clients": [

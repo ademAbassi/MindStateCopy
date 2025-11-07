@@ -9,12 +9,14 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
+fastapi = "*"
+uvicorn = {extras = ["standard"], version = "*"}
+pydantic = "*"
 alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
 python-docx = "*"
 python-dotenv = "*"
-openai = "*"
 langchain-experimental = "*"
 langchain-core = ">=0.2.34"
 langchain-openai = ">=0.1.7"
@@ -26,8 +28,15 @@ httpx = "*"
 pydantic-settings = "*"
 sqlalchemy = "*"
 requests = "*"
+openai = "*"
+prometheus-client = "*"
 
 [dev-packages]
+pytest = "*"
+pytest-asyncio = "*"
+ruff = "*"
+mypy = "*"
 
 [requires]
 python_version = "3.13"
+python_full_version = "3.13.9"

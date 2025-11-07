@@ -27,17 +27,14 @@ def calculate_cost(model, input_tokens, output_tokens):
     return (input_tokens * p["input"]) + (output_tokens * p["output"])
 
 
-response = client.responses.create(
-    model="gpt-4o-mini",
-    input="Explain BM25"
-)
-
-# ✅ Access attributes directly (not like a dict)
-usage = response.usage
-cost = calculate_cost("gpt-4o-mini", usage.input_tokens, usage.output_tokens)
-log_usage("gpt-4o-mini", usage.input_tokens, usage.output_tokens, cost)
-
-# Optional: Print usage summary
-print("Response:", response.output_text)
-print("Cost (USD):", cost)
-print("Usage Log:", usage_log)
+# response = client.responses.create(model="gpt-4o-mini", input="Explain BM25")
+#
+# # ✅ Access attributes directly (not like a dict)
+# usage = response.usage
+# cost = calculate_cost("gpt-4o-mini", usage.input_tokens, usage.output_tokens)
+# log_usage("gpt-4o-mini", usage.input_tokens, usage.output_tokens, cost)
+#
+# # Optional: Print usage summary
+# print("Response:", response.output_text)
+# print("Cost (USD):", cost)
+# print("Usage Log:", usage_log)

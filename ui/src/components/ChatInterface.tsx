@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { sendMessage, getAgents } from "../agents/api";
 import { useNavigate } from "react-router-dom";
+import { uploadToMinio } from "../agents/api";
+import { useRef } from "react";
 
 
 import { FaComments, FaFolder, FaRobot, FaGlobe, FaUserShield, FaMicrophone, FaUpload, FaUserPlus } from "react-icons/fa";
@@ -9,6 +11,7 @@ import { FaComments, FaFolder, FaRobot, FaGlobe, FaUserShield, FaMicrophone, FaU
 
 export default function ChatInterface({ agentId }: { agentId: string }) {
         const navigate = useNavigate();
+        
         const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
         const [input, setInput] = useState("");
 
@@ -16,6 +19,27 @@ export default function ChatInterface({ agentId }: { agentId: string }) {
         const [selectedAgent, setSelectedAgent] = useState<string>("");
         const [selectedWorkspace, setSelectedWorkspace] = useState("");
         const [role, setRole] = useState("Admin");
+        const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+        const handleUploadClick = () => {
+          if (fileInputRef.current) {
+            fileInputRef.current.click();
+          }
+        };
+
+        const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+
+          try {
+            const clientId = selectedAgent || "default-client";
+            const res = await uploadToMinio(clientId, file);
+            alert(` ${res.message}`);
+          } catch (err: any) {
+            alert(` Upload failed: ${err.message}`);
+          }
+        };
+
 
         useEffect(() => {
           const fetchAgents = async () => {
@@ -184,9 +208,25 @@ return (
           <button className="p-1.5 border rounded-full bg-gray-200">
             <FaMicrophone className="text-black w-4 h-4" />
           </button>
-          <button className="p-1.5 border rounded-full bg-gray-200">
+
+            {/* === Bouton Upload === */}
+              <button
+                className="p-1.5 border rounded-full bg-gray-200"
+                onClick={handleUploadClick}
+              >
+                <FaUpload className="text-black w-4 h-4" />
+              </button>
+
+              {/* Input caché */}
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                onChange={handleFileChange}
+              />
+          {/* <button className="p-1.5 border rounded-full bg-gray-200">
             <FaUpload className="text-black w-4 h-4" />
-          </button>
+          </button> */}
           <button className="p-1.5 border rounded-full bg-gray-200">
             <FaUserPlus className="text-black w-4 h-4" />
           </button>
