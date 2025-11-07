@@ -7,12 +7,10 @@ metadata:
     app: ui
 spec:
   type: ClusterIP
-  #type: NodePort
   selector:
     app: ui
   ports:
     - name: http
-      protocol: TCP
       port: 80
-      targetPort: 8080
-  
+      targetPort: 80
+      protocol: TCP
