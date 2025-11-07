@@ -86,8 +86,12 @@ h2 {
 
 /* === ICON BUTTONS === */
 .icon-btn {
-    @apply p-2 bg-[color:var(--gray-light)] rounded-full hover:bg-[color:var(--orange)] hover:text-[color:var(--white)] transition;
+    @apply p-2.5 rounded-full border border-[color:var(--orange)]
+    text-[color:var(--orange)] bg-[color:var(--white)]
+    shadow-sm hover:bg-[color:var(--orange)]
+    hover:text-[color:var(--white)] transition-all duration-200;
 }
+
 
 /* === FILE INPUT HIDDEN === */
 input[type="file"] {

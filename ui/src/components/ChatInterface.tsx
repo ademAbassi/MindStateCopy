@@ -55,12 +55,16 @@ export default function ChatInterface({
                     </div>
 
                     <button
-                        className="p-2 border rounded-full bg-[color:var(--gray-light)] hover:bg-[color:var(--orange)] hover:text-white transition flex items-center justify-center"
                         onClick={onAddAgentClick}
                         title="Add Bot Agent"
+                        className="relative flex items-center justify-center gap-1 p-2.5 rounded-full
+             border-2 border-[color:var(--orange)]
+             bg-[color:var(--white)] text-[color:var(--orange)]
+             hover:bg-[color:var(--orange)] hover:text-[color:var(--white)]
+             shadow-md transition-all duration-300 hover:scale-110"
                     >
                         <Bot className="w-4 h-4" />
-                        <Plus className="w-3 h-3 -ml-1" />
+                        <Plus className="w-3 h-3 absolute -right-1 -top-1 bg-[color:var(--orange)] text-[color:var(--white)] rounded-full p-[2px] shadow-sm" />
                     </button>
 
                     <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
@@ -142,19 +146,26 @@ export default function ChatInterface({
                                 <option>gpt-4</option>
                             </select>
 
+                            {/* === Action icons === */}
                             <button
                                 onClick={handleUpload}
-                                className="icon-btn"
+                                className="icon-btn hover:scale-110 transition"
                                 title="Upload file"
                             >
                                 <FaUpload className="w-4 h-4" />
                             </button>
 
-                            <button className="icon-btn" title="Voice input">
+                            <button
+                                className="icon-btn hover:scale-110 transition"
+                                title="Voice input"
+                            >
                                 <FaMicrophone className="w-4 h-4" />
                             </button>
 
-                            <button className="icon-btn" title="Add user">
+                            <button
+                                className="icon-btn hover:scale-110 transition"
+                                title="Add user"
+                            >
                                 <FaUserPlus className="w-4 h-4" />
                             </button>
 
