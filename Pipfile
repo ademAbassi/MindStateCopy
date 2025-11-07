@@ -9,13 +9,10 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-pydantic-settings = "*"
 alembic = "*"
 psycopg2-binary = "*"
-sqlalchemy = "*"
 pypdf = "*"
 python-docx = "*"
-requests = "*"
 python-dotenv = "*"
 openai = "*"
 langchain-experimental = "*"
@@ -26,12 +23,9 @@ pandas = "*"
 openpyxl = "*"
 langchain = "*"
 httpx = "*"
-
-[dev-packages]
-
-[requires]
-python_version = "3.13"
-
+pydantic-settings = "*"
+sqlalchemy = "*"
+requests = "*"
 
 [dev-packages]
 
