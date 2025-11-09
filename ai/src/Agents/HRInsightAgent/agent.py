@@ -1,10 +1,9 @@
 from langchain_openai import ChatOpenAI
-from langchain.agents import create_react_agent, AgentExecutor
+from langchain.agents import create_tool_calling_agent, AgentExecutor
 from langchain import hub
-
 from openai import OpenAI  
 from dotenv import load_dotenv  
-from tools import read_hr_excel , calculate_hr_kpis
+from ai.src.Agents.HRInsightAgent.tools import read_hr_excel , calculate_hr_kpis , generate_pdf_report
 import os
 
 load_dotenv()  
@@ -12,38 +11,31 @@ load_dotenv()
 openai_api_key = os.getenv("OPENAI_API_KEY")
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=openai_api_key)
 
-tools = [read_hr_excel, calculate_hr_kpis]
+tools = [read_hr_excel, calculate_hr_kpis ,generate_pdf_report]
 
-REACT_PROMPT = """Answer the following questions as best you can. You have access to the following tools:
+from langchain.prompts import ChatPromptTemplate
 
-{tools}
-
-Use the following format:
-
-Question: the input question you must answer
-Thought: you should always think about what to do
-Action: the action to take, must be one of [{tool_names}]
-Action Input: the input to the action
-Observation: the result of the action
-... (this Thought/Action/Observation can repeat N times)
-Thought: I now know the final answer
-Final Answer: the final answer to the original input question
-
-Begin!
-
-Question: {input}
-{agent_scratchpad}
-"""
-from langchain.prompts import PromptTemplate
-
-prompt = PromptTemplate.from_template(REACT_PROMPT)
-
-
-agent = create_react_agent(llm, tools, prompt)
-agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
-
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are an HR analyst. Use tools in sequence. Always pass the exact output from one tool to the next."),
+    ("placeholder", "{chat_history}"),
+    ("human", "{input}"),
+    ("placeholder", "{agent_scratchpad}"),
+])
+agent = create_tool_calling_agent(llm, tools, prompt)
+agent_executor = AgentExecutor(
+    agent=agent,
+    tools=tools,
+    verbose=True,
+    return_intermediate_steps=True  
+)
 if __name__ == "__main__":
     resp = agent_executor.invoke({
-        "input": "Read the HR file at data/hr_test_october_2025.xlsx and give me the KPIS you can calculate from this file "
+        "input": "Read the HR file hr_test.xlsx and give me the KPIS you can calculate from this file and generate a report. "
     })
-    print("\nFinal answer:\n", resp["output"])
+    final_output = resp["output"]
+    print("\nFinal Answer:\n", final_output)
+
+   
+
+
+    
