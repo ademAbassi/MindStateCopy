@@ -1,15 +1,52 @@
 import os, logging, uuid
+from typing import List, Dict, Any
+
 from qdrant_client import QdrantClient
+from qdrant_client.grpc import PointStruct
 from qdrant_client.http import models as rest
 
 from dotenv import load_dotenv
 load_dotenv()
 
 QDRANT_URL = os.getenv("QDRANT_URL")
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")  # Optional, for cloud instances
 COLLECTION = os.getenv("COLLECTION_NAME")
 EMBED_DIM = int(os.getenv("EMBEDDING_DIM"))
 
-client = QdrantClient(url=QDRANT_URL)
+client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY)
+
+
+# --- Insert vectors ---
+def insert_vectors(vectors: List[List[float]], payloads: List[Dict[str, Any]]):
+    """
+    Insert a batch of vectors and their metadata (payloads).
+    """
+    points = [
+        PointStruct(id=i, vector=v, payload=payloads[i])
+        for i, v in enumerate(vectors)
+    ]
+    client.upsert(collection_name=COLLECTION, points=points)
+
+
+# --- Search similar vectors ---
+def search_vector(vector: List[float], limit: int = 5) -> List[Dict[str, Any]]:
+    """
+    Search for the most similar vectors in Qdrant.
+    """
+    results = client.search(
+        collection_name=COLLECTION,
+        query_vector=vector,
+        limit=limit,
+    )
+    return [
+        {
+            "id": r.id,
+            "score": r.score,
+            "payload": r.payload,
+        }
+        for r in results
+    ]
+
 
 def ensure_collection():
     try:
@@ -22,6 +59,14 @@ def ensure_collection():
             logging.info("Created collection %s", COLLECTION)
     except Exception as e:
         logging.error("Qdrant ensure_collection failed: %s", e)
+
+# --- Delete all data (optional utility) ---
+def clear_collection(qdrant_collection: str):
+    """
+    Remove all points in the collection.
+    """
+    client.delete(collection_name=qdrant_collection, points_selector={"filter": {}})
+    print(f"🧹 Cleared collection: {qdrant_collection}")
 
 def upsert_text(client_id: str, text: str, embedding: list, metadata: dict = None):
     ensure_collection()
