@@ -3,6 +3,7 @@ uvicorn[standard]
 python-dotenv
 databases
 sqlalchemy
+alembic
 openai
 qdrant-client
 pypdf
