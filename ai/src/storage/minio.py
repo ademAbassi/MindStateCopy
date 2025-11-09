@@ -32,7 +32,7 @@ def upload_file(file_path: str, object_name: str = None, bucket_name: str = MINI
     ensure_bucket_exists(bucket_name)
     object_name = object_name or os.path.basename(file_path)
     minio_client.fput_object(bucket_name, object_name, file_path)
-    url = f"http{'s' if MINIO_SECURE else ''}://{MINIO_URL}/{bucket_name}/{object_name}"
+    url = f"{MINIO_URL}/{bucket_name}/{object_name}"
     return url
 
 
