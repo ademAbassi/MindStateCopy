@@ -1,0 +1,63 @@
+import os
+from minio import Minio
+from minio.error import S3Error
+
+# --- Configuration from environment ---
+MINIO_URL = os.getenv("MINIO_URL", "localhost:9000")
+MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY", "minioadmin")
+MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY", "minioadmin")
+MINIO_BUCKET = os.getenv("MINIO_BUCKET", "mindstate")
+MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
+
+# --- Initialize MinIO client ---
+minio_client = Minio(
+    MINIO_URL,
+    access_key=MINIO_ACCESS_KEY,
+    secret_key=MINIO_SECRET_KEY,
+    secure=MINIO_SECURE,
+)
+
+# --- Ensure bucket exists ---
+def ensure_bucket_exists(bucket_name: str = MINIO_BUCKET):
+    """Create the bucket if it doesn’t exist."""
+    if not minio_client.bucket_exists(bucket_name):
+        minio_client.make_bucket(bucket_name)
+
+
+# --- Upload file ---
+def upload_file(file_path: str, object_name: str = None, bucket_name: str = MINIO_BUCKET) -> str:
+    """
+    Upload a file to MinIO and return its public URL.
+    """
+    ensure_bucket_exists(bucket_name)
+    object_name = object_name or os.path.basename(file_path)
+    minio_client.fput_object(bucket_name, object_name, file_path)
+    url = f"http{'s' if MINIO_SECURE else ''}://{MINIO_URL}/{bucket_name}/{object_name}"
+    return url
+
+
+# --- Download file ---
+def download_file(object_name: str, destination_path: str, bucket_name: str = MINIO_BUCKET):
+    """
+    Download a file from MinIO.
+    """
+    minio_client.fget_object(bucket_name, object_name, destination_path)
+
+
+# --- Delete file ---
+def delete_file(object_name: str, bucket_name: str = MINIO_BUCKET):
+    """
+    Delete a file from MinIO.
+    """
+    try:
+        minio_client.remove_object(bucket_name, object_name)
+    except S3Error as e:
+        print(f"Error deleting {object_name}: {e}")
+
+
+# --- Generate presigned URL (optional) ---
+def get_presigned_url(object_name: str, expires=3600, bucket_name: str = MINIO_BUCKET) -> str:
+    """
+    Get a temporary presigned URL for accessing an object.
+    """
+    return minio_client.presigned_get_object(bucket_name, object_name, expires=expires)
