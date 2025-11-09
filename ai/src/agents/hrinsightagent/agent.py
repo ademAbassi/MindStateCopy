@@ -3,7 +3,7 @@ from langchain.agents import create_tool_calling_agent, AgentExecutor
 from langchain import hub
 from openai import OpenAI  
 from dotenv import load_dotenv  
-from ai.src.Agents.HRInsightAgent.tools import read_hr_excel , calculate_hr_kpis , generate_pdf_report
+from ai.src.agents.hrinsightagent.tools import read_hr_excel , calculate_hr_kpis , generate_pdf_report
 import os
 
 load_dotenv()  
