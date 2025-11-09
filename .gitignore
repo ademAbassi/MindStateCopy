@@ -234,4 +234,5 @@ migrations/*.egg-info
 migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
 .idea/
+ai/src/agents/recruiter/api/README.md
 

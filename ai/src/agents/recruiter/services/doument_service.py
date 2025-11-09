@@ -79,7 +79,7 @@ class DocumentService:
     @staticmethod
     def get_all_cvs(db: Session, limit: Optional[int] = None) -> list[type[CV]]:
         """ Get all CVs """
-        query = db.query(CV)
+        query = db.query(CV).order_by(CV.created_at.desc())
         if limit:
             query = query.limit(limit)
         cvs = query.all()
@@ -89,7 +89,7 @@ class DocumentService:
     @staticmethod
     def get_all_jds(db: Session, limit: Optional[int] = None) ->list[type[JobDescription]]:
         """ Get all Job Descriptions """
-        query = db.query(JobDescription)
+        query = db.query(JobDescription).order_by(JobDescription.created_at.desc())
         if limit:
             query = query.limit(limit)
         jds = query.all()
