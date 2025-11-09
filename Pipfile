@@ -9,7 +9,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-fastapi = "*"
 uvicorn = {extras = ["standard"], version = "*"}
 pydantic = "*"
 alembic = "*"
@@ -30,6 +29,7 @@ sqlalchemy = "*"
 requests = "*"
 openai = "*"
 prometheus-client = "*"
+fastapi = "*"
 
 [dev-packages]
 pytest = "*"
@@ -40,3 +40,6 @@ mypy = "*"
 [requires]
 python_version = "3.13"
 python_full_version = "3.13.9"
+
+[scripts]
+api = "python -m ai.src.agents.recruiter.run_api"
