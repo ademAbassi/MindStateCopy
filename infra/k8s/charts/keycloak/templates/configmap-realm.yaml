@@ -1,0 +1,10 @@
+{{- if .Values.import.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm-config
+  namespace: {{ .Release.Namespace }}
+data:
+  {{ .Values.import.file }}: |
+{{ .Files.Get (printf "files/%s" .Values.import.file) | indent 4 }}
+{{- end }}

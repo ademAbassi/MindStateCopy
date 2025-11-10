@@ -227,3 +227,12 @@ __marimo__/
 /infra/prod/Aws/.terraform/providers/registry.terraform.io/hashicorp/time/0.13.1/windows_amd64/terraform-provider-time_v0.13.1_x5.exe
 /infra/prod/Aws/.terraform/providers/registry.terraform.io/hashicorp/tls/4.1.0/windows_amd64/terraform-provider-tls_v4.1.0_x5.exe
 /ui/package-lock.json
+
+
+# Alembic (keep migrations, ignore caches)
+migrations/*.egg-info
+migrations/__pycache__/
+ai/src/agents/recruiter/db/migrations/__pycache__/
+.idea/
+ai/src/agents/recruiter/api/README.md
+

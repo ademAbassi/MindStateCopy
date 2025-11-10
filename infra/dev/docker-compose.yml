@@ -19,23 +19,33 @@ services:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql
+      - ../postgres/initdb:/docker-entrypoint-initdb.d
+    entrypoint: ["/bin/bash", "-c", "apt-get update -qq && apt-get install -y dos2unix && dos2unix /docker-entrypoint-initdb.d/*.sh && chmod +x /docker-entrypoint-initdb.d/*.sh && docker-entrypoint.sh postgres"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 5
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.2
     container_name: keycloak
-    command:
-      - start-dev
+    command: ["start-dev", "--import-realm"] # prod : start
     environment:
-      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
-      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admindstate
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admindstate
       - KC_DB=postgres
       - KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak
-      - KC_DB_USERNAME=postgres
-      - KC_DB_PASSWORD=postgres
+      - KC_DB_USERNAME=keycloak
+      - KC_DB_PASSWORD=keycloak_password
+      - KEYCLOAK_IMPORT_STRATEGY=OVERWRITE_EXISTING
+      # - KC_HOSTNAME=auth.mindstate.tech # prod
+    volumes:
+      - ../keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json
     ports:
       - "8080:8080"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   minio:
     image: minio/minio:latest
@@ -50,6 +60,18 @@ services:
     volumes:
       - minio_data:/data
 
+  createbuckets:
+    image: minio/mc:latest
+    container_name: minio_init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 10 &&
+      mc alias set myminio http://minio:9000 minioadmin minioadmin &&
+      mc mb -p myminio/mindstate
+      "
+
   ai:
     build: ../../ai
     container_name: ai
@@ -58,9 +80,14 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - qdrant
-      - postgres
-    restart: unless-stopped
+      minio:
+        condition: service_started
+      qdrant:
+        condition: service_started
+      keycloak:
+        condition: service_started
+
+    #restart: unless-stopped
 
   ui:
     build: ../../ui
@@ -72,7 +99,7 @@ services:
     depends_on:
       - ai
       #- api
-    restart: unless-stopped
+    #restart: unless-stopped
 
 #  api:
 #    build: ../../api

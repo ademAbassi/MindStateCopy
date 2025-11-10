@@ -5,4 +5,5 @@ export interface AgentConfig {
     basePrompt: string;
     temperature: number;
     clientId: string;
+    workspaceId: string;
 }

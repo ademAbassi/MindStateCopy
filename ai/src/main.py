@@ -2,18 +2,20 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import FastAPI, Header, HTTPException, Depends, Query, APIRouter
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from ai.src.data.models import Base, OpenAIUsage
 from pydantic import BaseModel
 
 from ai.src.routes import agents, conversations, documents, llms, notifications, profile, translator, users, workspaces
-#from .db import database
-from ai.src.clients.middleware import OpenAIMonitorMiddleware
-from ai.src.clients.qdrant import query_similar, upsert_text
+# from .db import database
+from ai.src.clients.openai import OpenAIMonitorMiddleware
+from ai.src.vector.qdrant import query_similar, upsert_text
 import os, openai
 
 from dotenv import load_dotenv
+
 load_dotenv()
 
 # Database URL (PostgreSQL by default)
@@ -25,22 +27,36 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
-app.include_router(agents.router)
-#app.include_router(chat.router) TODO
-app.include_router(conversations.router)
-app.include_router(documents.router)
-app.include_router(llms.router)
-app.include_router(notifications.router)
-app.include_router(profile.router)
-app.include_router(translator.router)
-app.include_router(users.router)
-app.include_router(workspaces.router)
+origins = ["http://localhost", "http://localhost:80", "http://127.0.0.1"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,          # if you use cookies/auth
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+api_router = APIRouter(prefix="/ai", tags=["AI"])
+
+api_router.include_router(agents.router)
+# api_router.include_router(chat.router) TODO
+api_router.include_router(conversations.router)
+api_router.include_router(documents.router)
+api_router.include_router(llms.router)
+api_router.include_router(notifications.router)
+api_router.include_router(profile.router)
+api_router.include_router(translator.router)
+api_router.include_router(users.router)
+api_router.include_router(workspaces.router)
+
+app.include_router(api_router)
 
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
 
-router = APIRouter(prefix="/ai", tags=["AI"])
+
 
 def get_db():
     db = SessionLocal()
@@ -49,12 +65,15 @@ def get_db():
     finally:
         db.close()
 
+
 class MessageRequest(BaseModel):
     client_id: str
     user_message: str
 
+
 @app.post("/chat")
-async def chat(req: MessageRequest, x_client_id: str = Header(None), authorization: str = Header(None), db=Depends(get_db)):
+async def chat(req: MessageRequest, x_client_id: str = Header(None), authorization: str = Header(None),
+               db=Depends(get_db)):
     # Basic service-to-service auth
     if authorization != f"Bearer {os.getenv('SERVICE_API_KEY')}":
         raise HTTPException(status_code=401, detail="invalid service auth")
@@ -66,16 +85,16 @@ async def chat(req: MessageRequest, x_client_id: str = Header(None), authorizati
 
     q_emb = embed_text(req.user_message)
     similar = query_similar(client_id, q_emb, limit=4)
-    context = "\n".join([s.payload.get("text","") for s in similar])
+    context = "\n".join([s.payload.get("text", "") for s in similar])
 
     messages = [
-        {"role":"system", "content": "You are an assistant..."},
-        {"role":"system", "content": f"Client context:\n{context}"},
-        {"role":"user", "content": req.user_message}
+        {"role": "system", "content": "You are an assistant..."},
+        {"role": "system", "content": f"Client context:\n{context}"},
+        {"role": "user", "content": req.user_message}
     ]
 
     response = openai.ChatCompletion.create(
-        model="gpt-4o-mini", # gpt-5
+        model="gpt-4o-mini",  # gpt-5
         messages=messages)
 
     answer = response.choices[0].message.content
@@ -86,8 +105,10 @@ async def chat(req: MessageRequest, x_client_id: str = Header(None), authorizati
         usage["prompt_tokens"], usage["completion_tokens"]
     )
 
-    upsert_text(client_id, f"USER: {req.user_message}\nASSISTANT: {answer}", embed_text(req.user_message + " " + answer))
+    upsert_text(client_id, f"USER: {req.user_message}\nASSISTANT: {answer}",
+                embed_text(req.user_message + " " + answer))
     return {"response": answer, "context_count": len(similar)}
+
 
 @app.post("/embed")
 async def embed_text(user_id: str, text: str, db=Depends(get_db)):
