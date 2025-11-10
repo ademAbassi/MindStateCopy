@@ -1,5 +1,7 @@
 import os
-from sqlalchemy import create_engine, MetaData, Table, Column, String, Text, Integer
+from datetime import datetime
+
+from sqlalchemy import create_engine, MetaData, Table, Column, String, Text, Integer, DateTime
 from databases import Database
 
 from dotenv import load_dotenv
@@ -13,11 +15,26 @@ users = Table(
     "users",
     metadata,
     Column("id", String, primary_key=True),
+    Column("first_name", String, nullable=True),
+    Column("last_name", String, nullable=True),
+    Column("email", String, nullable=True),
+    Column("phone", String, nullable=True),
+    Column("prompt", String, nullable=True),
     Column("selected_agent", String, nullable=True),
+    Column("status", String, default="offline"),
+    Column("last_connection", DateTime, default=datetime.utcnow),
 )
 
 clients = Table(
     "clients",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String),
+    Column("prompt", Text),
+)
+
+workspaces = Table(
+    "workspaces",
     metadata,
     Column("id", String, primary_key=True),
     Column("name", String),
