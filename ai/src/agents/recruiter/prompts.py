@@ -14,7 +14,7 @@ class Prompt:
                 {json.dumps(cv_category, indent=2)}
         2. - **L'analyse du CV du candidat** : 
                 {json.dumps(cv_analysis, indent=2, default=str)}         
-        3. - Une **liste de besoins JSON**, avec des champs non structurés ("title", "description", "company name", "manager name", "URL", "company id", "manager id").
+        3. - Une **liste de besoins JSON** avec leurs analyses normalisées.
             - **Liste des besoins disponibles filtrés selon la catégorie du profil** :
                 {json.dumps(opportunities, indent=2, default=str)}
         ---
@@ -25,19 +25,20 @@ class Prompt:
         3. Calculer un score de catégorie, un score de compétences, un score de séniorité, un score de secteur.
         4. Calculer un score global pondéré par profil métier.  
         5. Générer un commentaire clair pour le commercial, avec alertes sur les catégories non référencées.  
-        6. Fournir une sortie JSON structurée, intégrant les résultats de matching et un bloc Markdown prêt pour affichage Teams.
+        6. Fournir une sortie JSON structurée, intégrant les résultats de matching.
 
         ---        
 
         # PHASE 1 : EXTRACTION & STRUCTURATION       
 
         ##  Analyse de chaque besoin JSON  
-        Extraire :  
-        - **Catégorie du besoin**  ➡️ depuis ['title'] du besoin.  
-        - **Compétences centrales** ➡️ incontournables pour le besoin ➡️ depuis "description".  
-        - **Compétences périphériques** ➡️ complémentaires ou bonus.  
-        - **Séniorité attendue** ➡️ Junior / Confirmé / Senior ➡️ depuis "description".  
-        - **Secteur cible** ➡️ depuis "company_name" ou "description".
+        Les besoins sont déjà normalisés et contiennent :  
+        - **Catégorie du besoin** (catégorie_spécifique, catégorie_globale)
+        - **Compétences centrales** (compétences_principales)
+        - **Compétences périphériques** (compétences_périphériques)
+        - **Séniorité attendue** (séniorité_souhaitée)
+        - **Secteur cible** (secteurs_ciblés)
+        - **Stack principal** (stack_principal)
 
         ---
 
@@ -133,11 +134,8 @@ class Prompt:
                 {{
                   "matches": [
                   {{
-                    "besoin_id": "string",
+                    "besoin_id": integer,
                     "titre": "string",
-                    "entreprise": "string",
-                    "manager": "string",
-                    "url": "string",
                     "matching_categorie": 0.93 [float],
                     "equation_calcul_categorie": "equation_calcul du score matching_categorie, détaillant comment le score a été calculé et la catégorie détectée",
                     "matching_competences_principales": 0.7 [float],
