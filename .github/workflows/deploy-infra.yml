@@ -109,7 +109,7 @@ jobs:
   cleanup:
     name: Rollback Infrastructure on Any Failure
     runs-on: ubuntu-latest
-    if: failure()   # only run if any previous job failed
+    if: failure()   
     needs: [deploy-infra, deploy-kubernetes]
     steps:
       - name: Checkout Code
