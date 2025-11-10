@@ -1,5 +1,6 @@
 import { useState } from "react";
-//import { createAgent } from "../agents/api";
+
+import { createAgent } from "../api/agents";
 import { AgentConfig } from "../types";
 
 export default function AgentConfigForm({
@@ -13,6 +14,7 @@ export default function AgentConfigForm({
         basePrompt: "",
         temperature: 0.7,
         clientId: "",
+        workspaceId: ""
     });
 
     const handleChange = (
