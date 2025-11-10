@@ -9,7 +9,9 @@ jobs:
   deploy-infra:
     name: Deploy AWS Infrastructure (VPC + EKS + Bastion)
     runs-on: ubuntu-latest
-
+    outputs:
+      bastion_id: ${{ steps.output-infra.outputs.bastion_id }}
+      eks_cluster_name: ${{ steps.output-infra.outputs.eks_cluster_name }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
@@ -26,7 +28,6 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-
       - name: Terraform Init
         working-directory: infra/prod/Aws
         run: terraform init
@@ -39,24 +40,21 @@ jobs:
         working-directory: infra/prod/Aws
         run: terraform apply -auto-approve tfplan
 
-      - name: Rollback on Failure
-        if: failure()
-        working-directory: infra/prod/Aws
-        run: terraform destroy -auto-approve || true
-
       - name: Output Infra Details
-        id: deploy-infra
+        id: output-infra
         working-directory: infra/prod/Aws
         run: |
-          echo "bastion_id=$(terraform output -raw bastion_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
-          echo "eks_cluster_name=$(terraform output -raw eks_cluster_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
-          echo "vpc_id=$(terraform output -raw vpc_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
+          echo "bastion_id=$(terraform output -raw bastion_id)" >> $GITHUB_OUTPUT
+          echo "eks_cluster_name=$(terraform output -raw eks_cluster_name)" >> $GITHUB_OUTPUT
 
 
   deploy-kubernetes:
     name: Deploy Helm Charts and Argo CD via Bastion (SSM)
     runs-on: ubuntu-latest
     needs: deploy-infra
+    env:
+      BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
+      EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
 
     steps:
       - name: Checkout Code
@@ -75,16 +73,10 @@ jobs:
           sudo apt-get install -y unzip jq
           curl "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" -o "session-manager-plugin.deb"
           sudo dpkg -i session-manager-plugin.deb
-          aws --version
-          session-manager-plugin --version
 
       - name: Connect to Bastion via SSM and Deploy
-        env:
-          BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
-          EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
         run: |
           echo "Connecting to Bastion $BASTION_ID via SSM..."
-
           aws ssm start-session \
             --target "$BASTION_ID" \
             --document-name "AWS-StartInteractiveCommand" \
@@ -95,31 +87,50 @@ jobs:
               echo Installing kubectl...
               curl -L -o /usr/local/bin/kubectl https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
               chmod +x /usr/local/bin/kubectl
-
               echo Configuring kubectl for EKS...
               aws eks update-kubeconfig --name $EKS_CLUSTER_NAME --region ${AWS_REGION}
-
               echo Installing Helm and ArgoCD...
               curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
               chmod 700 get_helm.sh
               ./get_helm.sh --version v3.17.0
-              helm version
-
               helm repo add argo https://argoproj.github.io/argo-helm
               helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
               helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
               helm repo add jetstack https://charts.jetstack.io
               helm repo update
-
-              echo Deploying Ingress, Cert-Manager, Prometheus, and Argo CD...
               helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace --wait --timeout 600s
               helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
               helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s
               helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
-
-              echo ArgoCD and base components installed successfully
-              kubectl get namespaces
-              kubectl get pods -A
-              kubectl annotate service -n ingress-nginx ingress-nginx-controller service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path=/healthz --overwrite
+              echo Deployment complete!
             \" ]'
 
+
+  cleanup:
+    name: Rollback Infrastructure on Any Failure
+    runs-on: ubuntu-latest
+    if: failure()   # only run if any previous job failed
+    needs: [deploy-infra, deploy-kubernetes]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.9.1
+
+      - name: Terraform Init
+        working-directory: infra/prod/Aws
+        run: terraform init
+
+      - name: Terraform Destroy
+        working-directory: infra/prod/Aws
+        run: terraform destroy -auto-approve || true
