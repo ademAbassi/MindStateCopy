@@ -23,6 +23,7 @@ class CVCategorizationService:
 
         cv = CV(
             raw_text=str(resume_json),
+            analysis_json=analysis,
             category_specific=analysis.get("catégorie_spécifique"),
             category_global=analysis.get("catégorie_globale"),
             stack_principal=analysis.get("stack_principal"),
