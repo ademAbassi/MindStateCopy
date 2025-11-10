@@ -56,7 +56,7 @@ spec:
               until curl -fs http://localhost:9000/minio/health/live; do sleep 1; done
               echo "MinIO ready! Creating bucket..."
               mc alias set local http://localhost:9000 minioadmin minioadmin
-              mc mb local/mindstate --ignore-existing
+              mc mb -p local/mindstate --ignore-existing
               echo "mindstate bucket READY!"
           lifecycle:
             postStart:
