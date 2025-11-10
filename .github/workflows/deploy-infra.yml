@@ -32,6 +32,11 @@ jobs:
         working-directory: infra/prod/Aws
         run: terraform init
 
+      - name: Terraform Refresh (Safe Mode)
+        working-directory: infra/prod/Aws
+        run: terraform refresh || echo "No existing state to refresh"
+
+
       - name: Terraform Plan
         working-directory: infra/prod/Aws
         run: terraform plan -out=tfplan
