@@ -36,17 +36,18 @@ jobs:
       - name: Terraform Refresh (Safe Mode)
         working-directory: infra/prod/Aws
         run: terraform refresh || echo "No existing state to refresh"
-
-
-      - name: Terraform Plan
-        working-directory: infra/prod/Aws
-        run: terraform plan -out=tfplan
-
+      
       - name: Clean Existing Resources (If Any)
         working-directory: infra/prod/Aws
         run: |
           aws kms delete-alias --alias-name alias/eks/mindstate --region us-east-1 || true
           aws logs delete-log-group --log-group-name /aws/eks/mindstate/cluster --region us-east-1 || true
+
+      - name: Terraform Plan
+        working-directory: infra/prod/Aws
+        run: terraform plan -out=tfplan
+
+      
 
       - name: Terraform Apply
         working-directory: infra/prod/Aws
