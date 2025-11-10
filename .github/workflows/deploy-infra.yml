@@ -110,7 +110,7 @@ jobs:
               echo Deployment complete!
             \" ]'
 
-
+#to destroy in case any fail 
   cleanup:
     name: Rollback Infrastructure on Any Failure
     runs-on: ubuntu-latest
