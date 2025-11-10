@@ -86,7 +86,6 @@ services:
         condition: service_started
       keycloak:
         condition: service_started
-
     #restart: unless-stopped
 
   ui:
