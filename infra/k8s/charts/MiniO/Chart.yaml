@@ -1,10 +1,6 @@
 apiVersion: v2
-name: MiniO
-description: Helm chart for minio
+name: minio
+description: MinIO Object Storage - Local Dev
 type: application
 version: 0.1.0
-appVersion: "1.0.0"
-
-maintainers:
-  - name: Aziz
-    email: mhaouas@mindstate.tech
+appVersion: "latest"

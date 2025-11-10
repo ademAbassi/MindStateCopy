@@ -1,10 +1,6 @@
 apiVersion: v2
 name: ui
-description: Helm chart for UI
+description: MindState AI Frontend
 type: application
 version: 0.1.0
-appVersion: "1.0"
-
-maintainers:
-  - name: Aziz
-    email: mhaouas@mindstate.tech
+appVersion: "latest"

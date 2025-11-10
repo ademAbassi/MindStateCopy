@@ -5,4 +5,33 @@ export interface AgentConfig {
     basePrompt: string;
     temperature: number;
     clientId: string;
+    workspaceId: string;
+}
+
+export interface User {
+    id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+    prompt?: string;
+    selected_agent?: string;
+    status?: string;
+    last_connection?: string;
+}
+
+export interface Client {
+    id: string;
+    name: string;
+}
+
+export interface Workspace {
+    id: string;
+    name: string;
+    description?: string;
+    icon?: string;
+    members?: number;
+    documents?: number;
+    tasks?: number;
+    agents?: number;
 }

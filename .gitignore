@@ -233,4 +233,15 @@ __marimo__/
 migrations/*.egg-info
 migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
+<<<<<<< HEAD
 data/test_transactions_libya_2025.xlsx
+=======
+.idea/
+ai/src/agents/recruiter/api/README.md
+
+>>>>>>> develop
+ai\src\Agents\hrinsightagent\outputs
+ai\src\Agents\hrinsightagent\data_generation
+ai\src\Agents\hrinsightagent\data
+ai\src\Agents\hrinsightagent\hr_test.xlsx
+ai\src\Agents\hrinsightagent\test_transactions_libya_2025.xlsx

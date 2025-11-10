@@ -3,7 +3,6 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from ai.src.data.models import OpenAIUsage  # reuse session; add your own persistence model for settings
-#from ...main import get_db  # or expose get_db via a shared module
 
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 

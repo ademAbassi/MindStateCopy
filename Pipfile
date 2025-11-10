@@ -3,43 +3,19 @@ url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
-[packages]
-python-dotenv = "*"
-openai = "*"
-langchain-experimental = "*"
-langchain-core = ">=0.2.34"
-langchain-openai = ">=0.1.7"
-reportlab = "*"
-pandas = "*"
-openpyxl = "*"
-langchain = "*"
-httpx = "*"
-
-[dev-packages]
-
-[requires]
-python_version = "3.13"
-[[source]]
-url = "https://pypi.org/simple"
-verify_ssl = true
-name = "pypi"
-
 [[source]]
 url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
 [packages]
-pydantic-settings = "*"
+uvicorn = {extras = ["standard"], version = "*"}
+pydantic = "*"
 alembic = "*"
 psycopg2-binary = "*"
-sqlalchemy = "*"
 pypdf = "*"
 python-docx = "*"
-requests = "*"
-
 python-dotenv = "*"
-openai = "*"
 langchain-experimental = "*"
 langchain-core = ">=0.2.34"
 langchain-openai = ">=0.1.7"
@@ -48,14 +24,22 @@ pandas = "*"
 openpyxl = "*"
 langchain = "*"
 httpx = "*"
+pydantic-settings = "*"
+sqlalchemy = "*"
+requests = "*"
+openai = "*"
+prometheus-client = "*"
+fastapi = "*"
 
 [dev-packages]
+pytest = "*"
+pytest-asyncio = "*"
+ruff = "*"
+mypy = "*"
 
 [requires]
 python_version = "3.13"
+python_full_version = "3.13.9"
 
-
-[dev-packages]
-
-[requires]
-python_version = "3.13"
+[scripts]
+api = "python -m ai.src.agents.recruiter.run_api"
