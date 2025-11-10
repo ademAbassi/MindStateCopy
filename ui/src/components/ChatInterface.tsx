@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Link } from 'react-router-dom';
 import {
     FaMicrophone,
     FaUpload,
@@ -66,11 +67,12 @@ export default function ChatInterface({
                         <Bot className="w-4 h-4" />
                         <Plus className="w-3 h-3 absolute -right-1 -top-1 bg-[color:var(--orange)] text-[color:var(--white)] rounded-full p-[2px] shadow-sm" />
                     </button>
-
+                    <Link to="/trasnlate">
                     <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
                         <FaGlobe className="text-[color:var(--orange)]" />
                         <span>Translator</span>
                     </div>
+                    </Link>
 
                     <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
                         <FaUserShield className="text-[color:var(--orange)]" />
