@@ -1,13 +1,13 @@
-name: Deploy Infrastructure
+name: Deploy Infrastructure and Set Up Argo CD
 
 on:
   push:
     branches:
-      - infra-setup
+      - main
 
 jobs:
   deploy-infra:
-    name: Deploy AWS Infrastructure (EKS + Bastion)
+    name: Deploy AWS Infrastructure (VPC + EKS + Bastion)
     runs-on: ubuntu-latest
     outputs:
       bastion_id: ${{ steps.output-infra.outputs.bastion_id }}
@@ -21,7 +21,7 @@ jobs:
         with:
           terraform_version: 1.9.8
 
-      - name: Configure AWS Credentials
+      - name: Configure AWS Credentials (mindstate-tf)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -32,35 +32,40 @@ jobs:
         working-directory: infra/prod/Aws
         run: terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" -reconfigure
 
+      - name: Terraform Init
+        working-directory: infra
+        run: terraform init
+
       - name: Terraform Plan
-        working-directory: infra/prod/Aws
+        working-directory: infra
         run: terraform plan -out=tfplan
 
       - name: Terraform Apply
-        working-directory: infra/prod/Aws
+        working-directory: infra
         run: terraform apply -auto-approve tfplan
 
+      - name: Rollback on Failure
+        if: failure()
+        working-directory: infra
+        run: terraform destroy -auto-approve || true
+
       - name: Output Infra Details
-        id: output-infra
-        working-directory: infra/prod/Aws
+        id: deploy-infra
+        working-directory: infra
         run: |
-          echo "bastion_id=$(terraform output -raw bastion_id)" >> $GITHUB_OUTPUT
-          echo "eks_cluster_name=$(terraform output -raw eks_cluster_name)" >> $GITHUB_OUTPUT
+          echo "bastion_id=$(terraform output -raw bastion_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
+          echo "eks_cluster_name=$(terraform output -raw eks_cluster_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
+          echo "vpc_id=$(terraform output -raw vpc_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
 
 
   deploy-kubernetes:
-    name: Deploy Helm Charts and ArgoCD via Bastion (SSM)
+    name: Deploy Helm Charts and Argo CD via Bastion (SSM)
     runs-on: ubuntu-latest
     needs: deploy-infra
-    timeout-minutes: 40
-    env:
-      BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
-      EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
-      AWS_REGION: ${{ secrets.AWS_REGION }}
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v3
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -69,88 +74,54 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Install Session Manager Plugin
+      - name: Install AWS CLI and Session Manager Plugin
         run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip jq
           curl "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" -o "session-manager-plugin.deb"
           sudo dpkg -i session-manager-plugin.deb
-          session-manager-plugin
+          aws --version
+          session-manager-plugin --version
 
       - name: Connect to Bastion via SSM and Deploy
         env:
+          BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
           EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
         run: |
           echo "Connecting to Bastion $BASTION_ID via SSM..."
 
           aws ssm start-session \
             --target "$BASTION_ID" \
             --document-name "AWS-StartInteractiveCommand" \
-            --parameters '{
-              "command": [
-                "bash", "-c", 
-                "set -e\n\
-                echo 'Connected to Bastion Host'\n\
-                sudo dnf install -y unzip jq curl git\n\
-                echo 'Installing kubectl...'\n\
-                curl -LO \"https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl\"\n\
-                sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl\n\
-                rm kubectl\n\
-                echo 'Configuring kubectl for EKS cluster: $EKS_CLUSTER_NAME'\n\
-                aws eks update-kubeconfig --name \"$EKS_CLUSTER_NAME\" --region \"$AWS_REGION\"\n\
-                echo 'Installing Helm v3.17.0...'\n\
-                curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0\n\
-                echo 'Adding Helm repositories...'\n\
-                helm repo add argo https://argoproj.github.io/argo-helm\n\
-                helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx\n\
-                helm repo add prometheus-community https://prometheus-community.github.io/helm-charts\n\
-                helm repo add jetstack https://charts.jetstack.io\n\
-                helm repo update\n\
-                echo 'Deploying Ingress-Nginx...'\n\
-                helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \\\n\
-                  -n ingress-nginx --create-namespace --wait --timeout 600s\n\
-                echo 'Deploying Cert-Manager...'\n\
-                helm upgrade --install cert-manager jetstack/cert-manager \\\n\
-                  -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true\n\
-                echo 'Deploying Prometheus Stack...'\n\
-                helm upgrade --install prometheus prometheus-community/kube-prometheus-stack \\\n\
-                  -n monitoring --create-namespace --wait --timeout 600s\n\
-                echo 'Deploying ArgoCD...'\n\
-                helm upgrade --install argo-cd argo/argo-cd \\\n\
-                  -n argocd --create-namespace --wait --timeout 600s \\\n\
-                  --set server.service.type=LoadBalancer\n\
-                echo 'Deployment complete!'\n\
-                echo 'ArgoCD Admin Password: '\$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath=\"{.data.password}\" | base64 -d)\n"
-              ]
-            }'
+            --parameters 'command=["bash -c \"
+              set -e
+              echo Connected to Bastion
+              sudo dnf install -y unzip jq curl
+              echo Installing kubectl...
+              curl -L -o /usr/local/bin/kubectl https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
+              chmod +x /usr/local/bin/kubectl
 
+              echo Configuring kubectl for EKS...
+              aws eks update-kubeconfig --name $EKS_CLUSTER_NAME --region ${AWS_REGION}
 
-  cleanup:
-    name: Rollback Infrastructure on Failure
-    runs-on: ubuntu-latest
-    if: failure()
-    needs: [deploy-infra, deploy-kubernetes]
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+              echo Installing Helm and ArgoCD...
+              curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+              chmod 700 get_helm.sh
+              ./get_helm.sh --version v3.17.0
+              helm version
 
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+              helm repo add argo https://argoproj.github.io/argo-helm
+              helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+              helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+              helm repo add jetstack https://charts.jetstack.io
+              helm repo update
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.9.8
+              echo Deploying Ingress, Cert-Manager, Prometheus, and Argo CD...
+              helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace --wait --timeout 600s
+              helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
+              helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s
+              helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
 
-      - name: Terraform Init
-        working-directory: infra/prod/Aws
-        run: terraform init -reconfigure
+              echo ArgoCD and base components installed successfully
+            \" ]'
 
-      - name: Terraform Destroy
-        working-directory: infra/prod/Aws
-        run: |
-          echo "Destroying infrastructure due to pipeline failure..."
-          terraform destroy -auto-approve || echo "Destroy completed with warnings"
