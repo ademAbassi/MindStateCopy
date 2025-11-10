@@ -14,6 +14,10 @@ export interface User {
     last_name: string;
     email: string;
     phone: string;
+    prompt?: string;
+    selected_agent?: string;
+    status?: string;
+    last_connection?: string;
 }
 
 export interface Client {

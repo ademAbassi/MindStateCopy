@@ -38,3 +38,11 @@ export async function listUsers() {
         throw new Error(message);
     }
 }
+
+// ✅ Update status (and last_connection auto-updates on backend)
+export async function updateUserStatus(userId: string, status: string) {
+    const response = await users.put(`/${userId}/status`, null, {
+        params: { status },
+    });
+    return response.data;
+}

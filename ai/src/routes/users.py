@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, HTTPException
 from ai.src.data.db import database, users
 from ai.src.data.models import UserCreate
@@ -24,3 +26,15 @@ async def get_user(user_id: str):
 async def list_users():
     results = await database.fetch_all(users.select())
     return {"users": [dict(r) for r in results]}
+
+@router.put("/{user_id}/status")
+async def update_status(user_id: str, status: str):
+    result = await database.fetch_one(users.select().where(users.c.id == user_id))
+    if not result:
+        raise HTTPException(status_code=404, detail="User not found")
+    await database.execute(
+        users.update()
+        .where(users.c.id == user_id)
+        .values(status=status, last_connection=datetime.utcnow())
+    )
+    return {"ok": True, "user_id": user_id, "status": status}
