@@ -7,6 +7,8 @@ metadata:
     app: minio
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: minio
@@ -25,31 +27,43 @@ spec:
             - ":9001"
           env:
             - name: MINIO_ROOT_USER
-              valueFrom:
-                secretKeyRef:
-                  name: minio-secret
-                  key: MINIO_ROOT_USER
+              value: minioadmin
             - name: MINIO_ROOT_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: minio-secret
-                  key: MINIO_ROOT_PASSWORD
+              value: minioadmin
           ports:
             - containerPort: 9000
               name: s3
             - containerPort: 9001
               name: console
           volumeMounts:
-            - name: minio-storage
+            - name: data
               mountPath: /data
           resources:
             requests:
-              memory: "256Mi"
-              cpu: "250m"
+              cpu: 100m
+              memory: 256Mi
             limits:
-              memory: "512Mi"
-              cpu: "500m"
+              cpu: 500m
+              memory: 512Mi
+
+        - name: create-bucket
+          image: minio/mc:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Waiting for MinIO..."
+              until curl -fs http://localhost:9000/minio/health/live; do sleep 1; done
+              echo "MinIO ready! Creating bucket..."
+              mc alias set local http://localhost:9000 minioadmin minioadmin
+              mc mb local/mindstate --ignore-existing
+              echo "mindstate bucket READY!"
+          lifecycle:
+            postStart:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+
       volumes:
-        - name: minio-storage
+        - name: data
           persistentVolumeClaim:
             claimName: minio-data
