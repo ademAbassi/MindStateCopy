@@ -118,10 +118,35 @@ jobs:
               helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
               helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s
               helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
-
-              echo ArgoCD and base components installed successfully
-              kubectl get namespaces
-              kubectl get pods -A
-              kubectl annotate service -n ingress-nginx ingress-nginx-controller service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path=/healthz --overwrite
+              echo Deployment complete!
             \" ]'
 
+
+  cleanup:
+    name: Rollback Infrastructure on Any Failure
+    runs-on: ubuntu-latest
+    if: failure()   # only run if any previous job failed
+    needs: [deploy-infra, deploy-kubernetes]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.9.1
+
+      - name: Terraform Init
+        working-directory: infra/prod/Aws
+        run: terraform init
+
+      - name: Terraform Destroy
+        working-directory: infra/prod/Aws
+        run: terraform destroy -auto-approve || true
