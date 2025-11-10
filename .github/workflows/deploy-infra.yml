@@ -42,6 +42,12 @@ jobs:
         working-directory: infra/prod/Aws
         run: terraform plan -out=tfplan
 
+      - name: Clean Existing Resources (If Any)
+        working-directory: infra/prod/Aws
+        run: |
+          aws kms delete-alias --alias-name alias/eks/mindstate --region us-east-1 || true
+          aws logs delete-log-group --log-group-name /aws/eks/mindstate/cluster --region us-east-1 || true
+
       - name: Terraform Apply
         working-directory: infra/prod/Aws
         run: terraform apply -auto-approve tfplan
