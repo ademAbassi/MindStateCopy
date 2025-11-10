@@ -30,25 +30,25 @@ jobs:
         run: echo "AWS_PROFILE=mindstate-tf" >> $GITHUB_ENV
 
       - name: Terraform Init
-        working-directory: infra
+        working-directory: infra/prod/Aws
         run: terraform init
 
       - name: Terraform Plan
-        working-directory: infra
+        working-directory: infra/prod/Aws
         run: terraform plan -out=tfplan
 
       - name: Terraform Apply
-        working-directory: infra
+        working-directory: infra/prod/Aws
         run: terraform apply -auto-approve tfplan
 
       - name: Rollback on Failure
         if: failure()
-        working-directory: infra
+        working-directory: infra/prod/Aws
         run: terraform destroy -auto-approve || true
 
       - name: Output Infra Details
         id: deploy-infra
-        working-directory: infra
+        working-directory: infra/prod/Aws
         run: |
           echo "bastion_id=$(terraform output -raw bastion_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
           echo "eks_cluster_name=$(terraform output -raw eks_cluster_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
