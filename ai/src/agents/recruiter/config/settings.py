@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str
 
     # Base directory for storing files
-    BASE_DIR: ClassVar[Path] = Path("ai/src/agents/recruiter/storage")
+    BASE_DIR: ClassVar[Path] = Path("ai/src/agents/recruiter/storage") # TODO use minio storage
     JD_DIR: ClassVar[Path] = BASE_DIR / "jds"
     CV_DIR: ClassVar[Path] = BASE_DIR / "cvs"
 

@@ -3,6 +3,7 @@ uvicorn[standard]
 python-dotenv
 databases
 sqlalchemy
+alembic
 openai
 qdrant-client
 pypdf
@@ -12,3 +13,9 @@ python-multipart
 requests
 asyncpg
 psycopg2
+pandas
+langchain
+langchain_core
+langchain_openai
+reportlab
+minio

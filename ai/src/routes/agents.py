@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from ai.src.data.db import (
     get_all_agents,
     save_agent,
-    get_agent as fetch_agent,
+    get_agent as fetch_agent, set_selected_agent_for_user,
 )
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
@@ -16,13 +16,13 @@ class DefaultModelIn(BaseModel):
     model: str
 
 class SelectAgent(BaseModel):
-    client_id: str
+    user_id: str
     agent_id: str
     workspace_id: str | None = None
 
 @router.post("/select")
-def select_agent(payload: SelectAgent): # , db: Session = Depends(get_db)):
-    # persist selection (e.g., in user profile or client settings table)
+async def select_agent(payload: SelectAgent):
+    await set_selected_agent_for_user(payload.user_id, payload.agent_id)
     return {"ok": True, "selection": payload.dict()}
 
 @router.get("/")
