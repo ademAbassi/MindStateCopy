@@ -7,7 +7,6 @@ class MatchScore(BaseModel):
     """ Match score details for a CV-JD pair """
     jd_id: int
     jd_title: Optional[str] = None
-    jd_company: Optional[str] = None
     category_match_score: Optional[float] = None
     matching_competences_principales: Optional[float] = None
     matching_competences_peripheriques: Optional[float] = None

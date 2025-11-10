@@ -26,6 +26,7 @@ class OpportunityNormalization:
         job = JobDescription(
             file_path=f"{resource_id}.txt",
             raw_text=raw_text,
+            analysis_json= analysis,
             category_specific=analysis.get("catégorie_spécifique"),
             category_global=analysis.get("catégorie_globale"),
             stack_principal=analysis.get("stack_principal"),
