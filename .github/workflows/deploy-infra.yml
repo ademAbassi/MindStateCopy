@@ -120,5 +120,8 @@ jobs:
               helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
 
               echo ArgoCD and base components installed successfully
+              kubectl get namespaces
+              kubectl get pods -A
+              kubectl annotate service -n ingress-nginx ingress-nginx-controller service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path=/healthz --overwrite
             \" ]'
 
