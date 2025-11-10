@@ -2,6 +2,8 @@ import React from "react";
 import {BrowserRouter as Router, Route, Routes} from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import AgentConfigForm from "./components/AgentConfigForm";
+import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
+import TranslatorInterface from "./components/Translate/TranslateInterface";
 
 function App() {
     return (
@@ -13,6 +15,8 @@ function App() {
                     {/* Page pour créer/configurer un agent */}
                     <Route path="/agent" element={<AgentConfigForm onCreated={() => {
                     }}/>}/>
+                    <Route path="/workspaces" element={<WorkspacesInterface/>}/>
+                    <Route path="/translate" element={<TranslatorInterface/>}/>
 
                 </Routes>
             </div>
