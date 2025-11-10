@@ -1,20 +1,24 @@
 import axios from "axios";
 
+const documents = axios.create({
+    baseURL: `${import.meta.env.VITE_AI_URL}/documents`,
+});
 
 export async function uploadToMinio(clientId: string, file: File) {
-  const formData = new FormData();
-  formData.append("client_id", clientId);
-  formData.append("file", file);
+    const formData = new FormData();
+    formData.append("client_id", clientId);
+    formData.append("file", file);
 
-  const response = await fetch("http://localhost:8000/documents/upload", {
-    method: "POST",
-    body: formData,
-  });
+    try {
+        const response = await documents.post("/upload", formData, {
+            headers: {
+                "Content-Type": "multipart/form-data",
+            },
+        });
 
-  if (!response.ok) {
-    throw new Error(`Upload failed: ${response.statusText}`);
-  }
-
-  return await response.json();
+        return response.data;
+    } catch (error: any) {
+        const message = error.response?.data?.detail || error.message || "Upload failed";
+        throw new Error(message);
+    }
 }
-
