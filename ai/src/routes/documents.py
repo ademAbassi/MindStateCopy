@@ -4,8 +4,8 @@ import tempfile, os
 # Import utilities
 from ai.src.utils.text_extraction import extract_text
 from ai.src.utils.embeddings import embed_text
-from ai.src.vector.qdrant import upsert_text
-from ai.src.storage.minio import upload_file  # 👈 import your MinIO utility
+from ai.src.clients.vector.qdrant_storage import upsert_text
+from ai.src.clients.object.minio_storage import upload_file
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
