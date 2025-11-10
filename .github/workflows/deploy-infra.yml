@@ -3,7 +3,7 @@ name: Deploy Infrastructure and Set Up Argo CD
 on:
   push:
     branches:
-      - main
+      - infra-setup
 
 jobs:
   deploy-infra:
