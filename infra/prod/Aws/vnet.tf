@@ -119,7 +119,7 @@ data "aws_iam_policy_document" "bastion_trust" {
 
 
 resource "aws_iam_role" "bastion" {
-  name               = "bastion-ssm-role"
+  name               = "bastion-ssm-role-"
   assume_role_policy = data.aws_iam_policy_document.bastion_trust.json
 }
 
@@ -142,7 +142,7 @@ resource "aws_iam_role_policy" "eks_describe" {
 }
 
 resource "aws_iam_instance_profile" "bastion" {
-  name = "bastion-ssm-profile"
+  name = "bastion-ssm-profile-"
   role = aws_iam_role.bastion.name
 }
 
