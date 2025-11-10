@@ -28,12 +28,12 @@ agent_executor = AgentExecutor(
     verbose=True,
     return_intermediate_steps=True  
 )
-if __name__ == "__main__":
-    resp = agent_executor.invoke({
-        "input": "Read the HR file hr_test.xlsx and give me the KPIS you can calculate from this file and generate a report. "
-    })
-    final_output = resp["output"]
-    print("\nFinal Answer:\n", final_output)
+# if __name__ == "__main__":
+#     resp = agent_executor.invoke({
+#         "input": "Read the HR file hr_test.xlsx and give me the KPIS you can calculate from this file and generate a report. "
+#     })
+#     final_output = resp["output"]
+#     print("\nFinal Answer:\n", final_output)
 
    
 

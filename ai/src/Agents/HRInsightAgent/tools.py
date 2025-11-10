@@ -33,6 +33,7 @@ import os
 from typing import Optional
 
 file_path = r"C:\Users\MSI\project\MindState\app\ai\src\Agents\HRInsightAgent\data\hr_test.xlsx"
+#file_path = r"C:\Users\MSI\project\MindState\app\ai\src\Agents\HRInsightAgent\test_transactions_libya_2025.xlsx"
 sheet_name = "HR Data"
 
 def read_hr_excel(file_path: str) -> str:
@@ -79,6 +80,8 @@ def read_hr_excel(file_path: str) -> str:
 
     return json.dumps(result, indent=2, ensure_ascii=False)
 
+result = read_hr_excel(file_path=file_path)
+print(result)
 
 def calculate_hr_kpis(read_excel_output: str) -> str:
     """
@@ -321,40 +324,40 @@ generate_pdf_report = StructuredTool.from_function(
     args_schema=GeneratePDFReportInput
 )
 
-if __name__ == "__main__":
+#if __name__ == "__main__":
     # ---- Step 1: Read Excel file ----
-    print(f"Reading file: {file_path}")
-    result = read_hr_excel.invoke(file_path)  # JSON string
+    #print(f"Reading file: {file_path}")
+    #result = read_hr_excel(file_path)  # JSON string
 
     # ---- Step 2: Calculate KPIs ----
-    print("\nCalculating KPIs...")
-    kpi_json = calculate_hr_kpis.invoke(result)
+    #print("\nCalculating KPIs...")
+    #kpi_json = calculate_hr_kpis.invoke(result)
     
     # Print KPI JSON (pretty)
-    print("\nKPI JSON:")
-    print(json.dumps(json.loads(kpi_json), indent=2))
+    #print("\nKPI JSON:")
+    #print(json.dumps(json.loads(kpi_json), indent=2))
 
     # ---- Step 3: Generate PDF ----
-    print("\nGenerating PDF report...")
-    pdf_data_uri = generate_pdf_report.invoke({
-        "kpis_json": kpi_json,
-        "title": "HR KPI Report – October 2025"
-    })
+    #print("\nGenerating PDF report...")
+    #pdf_data_uri = generate_pdf_report.invoke({
+    #    "kpis_json": kpi_json,
+    #    "title": "HR KPI Report – October 2025"
+    #})
 
     # Print base64 (first 100 chars + ...)
-    print("\nPDF (base64):")
-    print(pdf_data_uri[:100] + "...")
+    #print("\nPDF (base64):")
+    #print(pdf_data_uri[:100] + "...")
 
-    # ---- Step 4: Save PDF to disk ----
-    if not pdf_data_uri.startswith("data:application/pdf;base64,"):
-        raise ValueError("Invalid PDF data URI")
+    # # ---- Step 4: Save PDF to disk ----
+    # if not pdf_data_uri.startswith("data:application/pdf;base64,"):
+    #     raise ValueError("Invalid PDF data URI")
 
-    b64_string = pdf_data_uri.split(",", 1)[1]
-    pdf_bytes = base64.b64decode(b64_string)
+    # b64_string = pdf_data_uri.split(",", 1)[1]
+    # pdf_bytes = base64.b64decode(b64_string)
 
-    out_path = Path("outputs/hr_report_from_kpis.pdf")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_bytes(pdf_bytes)
+    # out_path = Path("outputs/hr_report_from_kpis.pdf")
+    # out_path.parent.mkdir(parents=True, exist_ok=True)
+    # out_path.write_bytes(pdf_bytes)
 
-    print(f"\nPDF saved: {out_path.resolve()}")
-    print(f"   Size: {len(pdf_bytes) // 1024} KB")
+    # print(f"\nPDF saved: {out_path.resolve()}")
+    # print(f"   Size: {len(pdf_bytes) // 1024} KB")
