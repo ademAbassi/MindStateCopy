@@ -18,3 +18,9 @@ async def get_user(user_id: str):
     if not result:
         raise HTTPException(status_code=404, detail="User not found")
     return dict(result)
+
+# ✅ NEW: Get all users
+@router.get("")
+async def list_users():
+    results = await database.fetch_all(users.select())
+    return {"users": [dict(r) for r in results]}

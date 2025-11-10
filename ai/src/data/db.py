@@ -24,6 +24,14 @@ clients = Table(
     Column("prompt", Text),
 )
 
+workspaces = Table(
+    "workspaces",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String),
+    Column("prompt", Text),
+)
+
 agents = Table(
     "agents",
     metadata,

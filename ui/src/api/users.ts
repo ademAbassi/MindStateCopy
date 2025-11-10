@@ -27,3 +27,14 @@ export async function getUser(userId: string) {
         throw new Error(message);
     }
 }
+
+// ✅ Get all users
+export async function listUsers() {
+    try {
+        const response = await users.get("");
+        return response.data.users as User[];
+    } catch (error: any) {
+        const message = error.response?.data?.detail || error.message || "Failed to fetch users";
+        throw new Error(message);
+    }
+}
