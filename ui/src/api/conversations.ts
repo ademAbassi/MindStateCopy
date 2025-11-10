@@ -1,25 +1,16 @@
+import axios from "axios";
+
+const conversations = axios.create({
+    baseURL: `${import.meta.env.VITE_AI_URL}/conversations`,
+});
+
 export async function listConversations(
     clientId: string,
     workspaceId?: string,
     limit: number = 20
 ) {
-    const baseUrl = import.meta.env.VITE_AI_URL;
-    const params = new URLSearchParams({
-        client_id: clientId,
-        limit: limit.toString(),
-    });
+    const params = { client_id: clientId, workspace_id: workspaceId, limit };
 
-    if (workspaceId) {
-        params.append("workspace_id", workspaceId);
-    }
-
-    const response = await fetch(`${baseUrl}/conversations?${params.toString()}`, {
-        method: "GET",
-    });
-
-    if (!response.ok) {
-        throw new Error(`Failed to fetch conversations: ${response.statusText}`);
-    }
-
-    return await response.json();
+    const response = await conversations.get("", { params });
+    return response.data;
 }
