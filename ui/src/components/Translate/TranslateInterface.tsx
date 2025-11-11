@@ -3,6 +3,7 @@ import { translateText } from "../../api/translate";
 import type { TranslatePayload } from "../../api/translate";
 import  "./translate.css";
 import "../styles.css";
+import Header from "../Header";
 
 const TranslatorInterface: React.FC = () => {
   const [sourceLang, setSourceLang] = useState("fr");
@@ -100,6 +101,7 @@ const TranslatorInterface: React.FC = () => {
 
   return (
     <div>
+      <Header />
     <div className="page-header">
       <h1>Traducteur IA</h1>
       <p>Traduction professionnelle multilingue avec adaptation culturelle</p>
