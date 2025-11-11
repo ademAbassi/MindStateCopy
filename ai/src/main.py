@@ -10,8 +10,8 @@ from pydantic import BaseModel
 
 from ai.src.routes import agents, conversations, documents, llms, notifications, profile, translator, users, workspaces
 # from .db import database
-from ai.src.clients.middleware import OpenAIMonitorMiddleware
-from ai.src.clients.qdrant import query_similar, upsert_text
+from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
+from ai.src.clients.vector.qdrant_storage import query_similar, upsert_text
 import os, openai
 
 from dotenv import load_dotenv

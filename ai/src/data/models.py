@@ -1,16 +1,26 @@
+from typing import Optional
+
 from sqlalchemy import Column, Integer, String, Float, DateTime
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
-class UserCreate(BaseModel):
+
+class User(BaseModel):
     id: str
-    name: str
-    prompt: str
+    first_name: str
+    last_name: str
+    email: EmailStr
+    phone: Optional[str] = None
+    prompt: Optional[str] = None
+    selected_agent: Optional[str] = None
+    status: Optional[str] = "offline"
+    last_connection: Optional[datetime] = None
 
 class MessageRequest(BaseModel):
     user_id: str
     user_message: str
+
 
 Base = declarative_base()
 

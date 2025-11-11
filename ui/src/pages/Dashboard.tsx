@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { getAgents } from "../agents/api";
+
+import { getAgents } from "../api/agents";
+
 import AgentConfigForm from "../components/AgentConfigForm";
 import ChatInterface from "../components/ChatInterface";
 
