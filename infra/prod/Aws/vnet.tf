@@ -37,12 +37,14 @@ resource "aws_security_group" "vpce" {
     protocol    = "tcp"
     cidr_blocks = [module.vpc.vpc_cidr_block]
   }
+
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
   tags = { Name = "vpce-sg" }
 }
 
@@ -50,11 +52,7 @@ locals {
   vpce_services = [
     "com.amazonaws.${var.region}.ssm",
     "com.amazonaws.${var.region}.ssmmessages",
-    "com.amazonaws.${var.region}.ec2messages",
-    "com.amazonaws.${var.region}.logs",
-    "com.amazonaws.${var.region}.ecr.api",
-    "com.amazonaws.${var.region}.ecr.dkr",
-    "com.amazonaws.${var.region}.sts"
+    "com.amazonaws.${var.region}.ec2messages"
   ]
 }
 
@@ -63,11 +61,13 @@ resource "aws_vpc_endpoint" "interface" {
   vpc_id              = module.vpc.vpc_id
   service_name        = each.value
   vpc_endpoint_type   = "Interface"
-  subnet_ids          = module.vpc.private_subnets # place in private subnets
+  subnet_ids          = module.vpc.private_subnets
   private_dns_enabled = true
   security_group_ids  = [aws_security_group.vpce.id]
 
-  tags = { Name = "vpce-${replace(each.value, "com.amazonaws.${var.region}.", "")}" }
+  tags = {
+    Name = "vpce-${replace(each.value, "com.amazonaws.${var.region}.", "")}"
+  }
 }
 
 # Optional (free) S3 gateway endpoint:
@@ -160,29 +160,35 @@ resource "aws_instance" "bastion" {
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   associate_public_ip_address = false
 
+  depends_on = [
+    aws_vpc_endpoint.interface
+  ]
+
   user_data = <<-EOF
     #!/bin/bash
     set -euo pipefail
+    exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
 
-    echo "Bastion bootstrap started at $(date)"
+    echo "=== Bastion bootstrap started at $(date) ==="
 
-    # Install essentials
-    dnf install -y unzip jq curl git -q
+    # Install SSM Agent first with retries
+    for i in {1..5}; do
+      if dnf install -y amazon-ssm-agent --allowerasing && systemctl enable --now amazon-ssm-agent; then
+        echo "SSM Agent installed and running"
+        break
+      fi
+      echo "Attempt $i failed; retrying..."
+      sleep 10
+    done
 
-    # Install kubectl
-    curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
-    install -m 0755 kubectl /usr/local/bin/kubectl
-    rm -f kubectl
+    # Essentials
+    dnf install -y unzip jq curl git -q || true
 
-    # FORCE ENABLE SSM AGENT - THIS IS THE MAGIC
-    echo "Installing and activating amazon-ssm-agent..."
-    dnf install -y amazon-ssm-agent --allowerasing
-    systemctl enable amazon-ssm-agent
-    systemctl start amazon-ssm-agent
-    systemctl status amazon-ssm-agent --no-pager
+    # Install kubectl (non-fatal)
+    curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl \
+      && install -m 0755 kubectl /usr/local/bin/kubectl && rm -f kubectl || echo "kubectl install skipped"
 
-    echo "SSM Agent is ONLINE and ready!" > /var/log/ssm-ready.log
-    echo "Bastion fully bootstrapped at $(date)" >> /var/log/ssm-ready.log
+    echo "=== Bastion ready ==="
   EOF
 
   tags = {
@@ -195,3 +201,4 @@ resource "aws_instance" "bastion" {
     create_before_destroy = true
   }
 }
+

@@ -36,3 +36,13 @@ export interface Workspace {
     tasks?: number;
     agents?: number;
 }
+
+export interface Profile {
+    user_id: string;
+    display_name?: string;
+    locale?: string;
+    notifications_enabled?: boolean;
+    default_workspace_id?: string;
+    default_agent_id?: string;
+    default_model?: string;
+}

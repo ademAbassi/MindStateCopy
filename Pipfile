@@ -9,6 +9,7 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
+uvicorn = {extras = ["standard"], version = "*"}
 pydantic = "*"
 alembic = "*"
 psycopg2-binary = "*"
@@ -32,7 +33,6 @@ langchain = "*"
 =======
 minio = "*"
 pypdfium2 = "*"
->>>>>>> 6a17f7bf9b6b777e6e3097aec045abef014a5bc0
 
 [dev-packages]
 pytest = "*"

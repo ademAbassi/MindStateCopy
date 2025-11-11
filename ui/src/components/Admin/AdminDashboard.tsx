@@ -1,0 +1,338 @@
+import React, { useEffect, useState } from "react";
+import "../styles.css";
+import { listUsers, getUser, updateUserStatus ,  createUser, } from "../../api/users";
+import type { User } from "../../types";
+import { FaUserPlus, FaUserEdit } from "react-icons/fa";
+import Header from "../Header";
+import "./Admin.css";
+
+const AdminDashboard: React.FC = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Add user form state
+  const [showForm, setShowForm] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState<Partial<User>>({
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone: "",
+  });
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await listUsers();
+      setUsers(data || []);
+    } catch (err: any) {
+      setError(err.message || "Erreur lors du chargement des utilisateurs.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleViewUser = async (userId: string) => {
+    try {
+      const detail = await getUser(userId);
+      setSelectedUser(detail);
+    } catch (err: any) {
+      alert("Impossible de charger les détails de l'utilisateur");
+    }
+  };
+
+  const handleToggleStatus = async (userId: string, status?: string) => {
+    try {
+      await updateUserStatus(userId, status === "active" ? "inactive" : "active");
+      await fetchUsers();
+    } catch {
+      alert("Erreur lors de la mise à jour du statut");
+    }
+  };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    setError(null);
+    try {
+      if (!form.first_name || !form.last_name || !form.email || !form.phone) {
+        setError("Tous les champs sont obligatoires.");
+        setCreating(false);
+        return;
+      }
+      const newUser = {
+        ...form,
+        status: "active",
+      } as User;
+      await createUser(newUser);
+      setForm({ first_name: "", last_name: "", email: "", phone: "" });
+      setShowForm(false);
+      await fetchUsers();
+    } catch (err: any) {
+      setError(err.message || "Échec de la création de l'utilisateur.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div>
+      <Header/>
+    
+      {/* === Page Header === */}
+      <div className="page-header">
+        <h1>Tableau de bord Admin</h1>
+        <p>Gérez votre plateforme, vos utilisateurs et vos agents IA</p>
+      </div>
+      <div className="page-content">
+      {/* === Stats === */}
+      <div className="dashboard-grid">
+        <div className="dashboard-card">
+          <div className="card-header">
+            <span className="card-title">Utilisateurs actifs</span>
+            <div className="card-icon">👥</div>
+          </div>
+          <div className="card-value">
+            {users.filter((u) => u.status === "active").length}
+          </div>
+          <div className="card-change positive">
+            <span>+12% ce mois</span>
+          </div>
+        </div>
+
+        <div className="dashboard-card">
+          <div className="card-header">
+            <span className="card-title">Agents déployés</span>
+            <div className="card-icon">🤖</div>
+          </div>
+          <div className="card-value">24</div>
+          <div className="card-change positive">
+            <span>+3 cette semaine</span>
+          </div>
+        </div>
+
+        <div className="dashboard-card">
+          <div className="card-header">
+            <span className="card-title">Tâches automatisées</span>
+            <div className="card-icon">⚡</div>
+          </div>
+          <div className="card-value">8 542</div>
+          <div className="card-change positive">
+            <span>+28% ce mois</span>
+          </div>
+        </div>
+
+        <div className="dashboard-card">
+          <div className="card-header">
+            <span className="card-title">Temps économisé</span>
+            <div className="card-icon">⏱️</div>
+          </div>
+          <div className="card-value">342 h</div>
+          <div className="card-change positive">
+            <span>+18% ce mois</span>
+          </div>
+        </div>
+      </div>
+
+      {/* === Users Section === */}
+      <div className="admin-section mt-10 bg-white rounded-2xl p-8 shadow-md border border-gray-100">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="section-title text-2xl font-bold">
+            Utilisateurs récents
+          </h2>
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 bg-[color:var(--primary-purple)] text-white px-5 py-2.5 rounded-xl font-semibold shadow-md hover:scale-105 transition-all duration-300"
+          >
+            <FaUserPlus />
+            Ajouter un utilisateur
+          </button>
+        </div>
+
+        {loading ? (
+          <p>Chargement des utilisateurs...</p>
+        ) : error ? (
+          <p className="text-red-500">{error}</p>
+        ) : (
+          <div className="user-list flex flex-col gap-4">
+            {users.map((user) => (
+              <div
+                key={user.id}
+                className="user-item flex items-center justify-between bg-[color:var(--bg-light)] px-4 py-3 rounded-xl hover:shadow-sm transition"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="user-avatar-small bg-[color:var(--primary-purple)] text-white font-bold rounded-full w-10 h-10 flex items-center justify-center">
+                    {`${user.first_name[0]}${user.last_name[0]}`.toUpperCase()}
+                  </div>
+                  <div className="user-info">
+                    <div className="user-name font-semibold">
+                      {user.first_name} {user.last_name}
+                    </div>
+                    <div className="user-role text-sm text-gray-500">
+                      {user.email}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <span
+                    className={`user-status text-sm font-semibold px-3 py-1 rounded-full ${
+                      user.status === "active"
+                        ? "bg-green-100 text-green-600"
+                        : "bg-red-100 text-red-600"
+                    }`}
+                  >
+                    {user.status === "active" ? "Actif" : "Inactif"}
+                  </span>
+
+                  <button
+                    onClick={() => handleViewUser(user.id)}
+                    title="Voir détails"
+                    className="p-2 rounded-md hover:bg-gray-100 transition"
+                  >
+                    <FaUserEdit className="text-[color:var(--primary-purple)]" />
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      handleToggleStatus(user.id, user.status || "inactive")
+                    }
+                    className={`text-sm px-3 py-1 rounded-md font-semibold ${
+                      user.status === "active"
+                        ? "bg-red-500 text-white hover:bg-red-600"
+                        : "bg-green-500 text-white hover:bg-green-600"
+                    }`}
+                  >
+                    {user.status === "active" ? "Désactiver" : "Activer"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* === Add User Modal === */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl p-8 w-full max-w-lg shadow-lg relative">
+            <h3 className="text-xl font-bold mb-4 text-[color:var(--primary-purple)]">
+              Ajouter un utilisateur
+            </h3>
+
+            <form className="create-workspace-form" onSubmit={handleCreateUser}>
+              <div>
+                <label>Prénom *</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Sarah"
+                  value={form.first_name || ""}
+                  onChange={(e) =>
+                    setForm({ ...form, first_name: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <label>Nom *</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Ahmed"
+                  value={form.last_name || ""}
+                  onChange={(e) =>
+                    setForm({ ...form, last_name: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <label>Email *</label>
+                <input
+                  type="email"
+                  placeholder="Ex: sarah@example.com"
+                  value={form.email || ""}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label>Téléphone *</label>
+                <input
+                  type="tel"
+                  placeholder="Ex: +216 55 123 456"
+                  value={form.phone || ""}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                />
+              </div>
+
+              {error && <p style={{ color: "red" }}>❌ {error}</p>}
+
+              <div className="create-workspace-actions flex justify-end gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="px-5 py-2 rounded-xl bg-gray-200 hover:bg-gray-300"
+                >
+                  Annuler
+                </button>
+
+                <button
+                  className="create-workspace-submit bg-[color:var(--primary-purple)] text-white px-5 py-2 rounded-xl font-semibold hover:scale-105 transition"
+                  type="submit"
+                  disabled={creating}
+                >
+                  {creating ? "Création..." : "Créer l’utilisateur"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* === View User Modal === */}
+      {selectedUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl p-8 w-full max-w-md shadow-lg relative">
+            <h3 className="text-xl font-bold mb-4 text-[color:var(--primary-purple)]">
+              Détails de l’utilisateur
+            </h3>
+            <p>
+              <strong>Nom :</strong>{" "}
+              {selectedUser.first_name} {selectedUser.last_name}
+            </p>
+            <p>
+              <strong>Email :</strong> {selectedUser.email}
+            </p>
+            <p>
+              <strong>Téléphone :</strong> {selectedUser.phone}
+            </p>
+            <p>
+              <strong>Statut :</strong> {selectedUser.status}
+            </p>
+            <p>
+              <strong>Dernière connexion :</strong>{" "}
+              {selectedUser.last_connection || "—"}
+            </p>
+
+            <button
+              onClick={() => setSelectedUser(null)}
+              className="mt-6 px-5 py-2 rounded-xl bg-[color:var(--primary-purple)] text-white hover:scale-105 transition-all duration-200"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;

@@ -24,3 +24,12 @@ output "bastion_role_name" {
 output "bastion_profile_name" {
   value = aws_iam_instance_profile.bastion.name
 }
+
+output "bastion_user_data_log" {
+  value = aws_instance.bastion.user_data
+  sensitive = true
+}
+
+output "bastion_ssm_status" {
+  value = "Check log: aws ssm start-session --target ${aws_instance.bastion.id} --document-name AWS-StartNonInteractiveCommand --parameters 'command=cat /var/log/user-data.log'"
+}
