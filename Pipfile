@@ -3,6 +3,11 @@ url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
 [packages]
 uvicorn = {extras = ["standard"], version = "*"}
 pydantic = "*"
@@ -25,12 +30,18 @@ requests = "*"
 openai = "*"
 prometheus-client = "*"
 fastapi = "*"
+minio = "*"
+pypdfium2 = "*"
 
 [dev-packages]
+pytest = "*"
+pytest-asyncio = "*"
+ruff = "*"
+mypy = "*"
 
 [requires]
 python_version = "3.13"
-python_full_version = "3.13.1"
+python_full_version = "3.13.9"
 
 [scripts]
 api = "python -m ai.src.agents.recruiter.run_api"
