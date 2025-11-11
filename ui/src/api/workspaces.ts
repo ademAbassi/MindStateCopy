@@ -1,12 +1,17 @@
 import axios from "axios";
-import {Workspace} from "../types";
 
 const workspaces = axios.create({
     baseURL: `${import.meta.env.VITE_AI_URL}/workspaces`,
 });
 
+export interface WorkspaceIn {
+    name: string;
+    description?: string;
+    client_id?: string;
+}
 
-export async function createWorkspace(payload: Workspace) {
+
+export async function createWorkspace(payload: WorkspaceIn) {
     try {
         const response = await workspaces.post("", payload);
         return response.data; // { id, name, description }

@@ -1,37 +1,147 @@
-from typing import Optional
+"""Database models and shared Pydantic schemas."""
 
-from sqlalchemy import Column, Integer, String, Float, DateTime
-from sqlalchemy.ext.declarative import declarative_base
+from __future__ import annotations
+
 from datetime import datetime
+from typing import Optional
+from uuid import uuid4
+
 from pydantic import BaseModel, EmailStr
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import declarative_base
 
 
-class User(BaseModel):
-    id: str
+Base = declarative_base()
+
+
+class TimestampMixin:
+    """Reusable timestamp columns."""
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class Agent(Base, TimestampMixin):
+    __tablename__ = "agents"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    description = Column(Text)
+    base_prompt = Column(Text, nullable=False)
+    temperature = Column(Float, default=0.7)
+    client_id = Column(String)
+    workspace_id = Column(String)
+
+
+class UserModel(Base, TimestampMixin):
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    first_name = Column(String)
+    last_name = Column(String)
+    email = Column(String, unique=True, index=True)
+    phone = Column(String)
+    prompt = Column(Text)
+    selected_agent = Column(String)
+    status = Column(String, default="offline")
+    last_connection = Column(DateTime, default=datetime.utcnow)
+
+
+class Client(Base, TimestampMixin):
+    __tablename__ = "clients"
+
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    prompt = Column(Text)
+    selected_workspace_id = Column(String)
+
+
+class Workspace(Base, TimestampMixin):
+    __tablename__ = "workspaces"
+
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    description = Column(Text)
+    client_id = Column(String)
+
+
+class OpenAIUsage(Base, TimestampMixin):
+    __tablename__ = "openai_usage"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String, index=True, nullable=False)
+    model = Column(String, nullable=False)
+    usage_type = Column(String, nullable=False)  # "chat" or "embedding"
+    input_tokens = Column(Integer, nullable=False)
+    output_tokens = Column(Integer)
+    cost_usd = Column(Float, nullable=False)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+
+class DefaultModelSetting(Base, TimestampMixin):
+    __tablename__ = "default_llm_settings"
+    __table_args__ = (UniqueConstraint("scope", "scope_id", name="uq_llm_scope"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    scope = Column(String, nullable=False)
+    scope_id = Column(String, nullable=False)
+    model = Column(String, nullable=False)
+
+
+class WebhookSubscription(Base, TimestampMixin):
+    __tablename__ = "webhook_subscriptions"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False)
+    url = Column(String, nullable=False)
+    events = Column(JSON, nullable=False, default=list)
+
+
+class Conversation(Base, TimestampMixin):
+    __tablename__ = "conversations"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    client_id = Column(String, nullable=False, index=True)
+    workspace_id = Column(String, index=True)
+    agent_id = Column(String)
+    title = Column(String)
+    last_message = Column(Text)
+
+
+class UserProfileModel(Base, TimestampMixin):
+    __tablename__ = "user_profiles"
+
+    user_id = Column(String, primary_key=True)
+    display_name = Column(String)
+    locale = Column(String, default="en")
+    notifications_enabled = Column(Boolean, default=True)
+    default_workspace_id = Column(String)
+    default_agent_id = Column(String)
+    default_model = Column(String)
+
+
+class UserCreate(BaseModel):
+    """Schema for creating a user via the API."""
+
+    id: Optional[str]
     first_name: str
     last_name: str
     email: EmailStr
     phone: Optional[str] = None
     prompt: Optional[str] = None
     selected_agent: Optional[str] = None
-    status: Optional[str] = "offline"
-    last_connection: Optional[datetime] = None
+
 
 class MessageRequest(BaseModel):
     user_id: str
     user_message: str
-
-
-Base = declarative_base()
-
-class OpenAIUsage(Base):
-    __tablename__ = "openai_usage"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(String, index=True)
-    model = Column(String)
-    usage_type = Column(String)  # "chat" or "embedding"
-    input_tokens = Column(Integer)
-    output_tokens = Column(Integer)
-    cost_usd = Column(Float)
-    timestamp = Column(DateTime, default=datetime.utcnow)

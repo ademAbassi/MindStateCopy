@@ -19,3 +19,4 @@ langchain_core
 langchain_openai
 reportlab
 minio
+pydantic

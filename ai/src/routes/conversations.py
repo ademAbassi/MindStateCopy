@@ -1,13 +1,41 @@
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from ai.src.data.db import get_db
+from ai.src.data.models import Conversation
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
+
+def serialize_conversation(conv: Conversation) -> dict:
+    return {
+        "id": conv.id,
+        "client_id": conv.client_id,
+        "workspace_id": conv.workspace_id,
+        "agent_id": conv.agent_id,
+        "title": conv.title,
+        "created_at": conv.created_at,
+        "last_message": conv.last_message,
+    }
+
+
 @router.get("")
-def list_conversations(client_id: str, workspace_id: str | None = None,
-                       limit: int = Query(20, le=100),
-                       #db: Session = Depends(get_db)
-                       ):
-    # TODO: query from your messages table (or vector store + metadata)
-    return {"items": [], "limit": limit, "client_id": client_id, "workspace_id": workspace_id}
+def list_conversations(
+    client_id: str,
+    workspace_id: str | None = None,
+    limit: int = Query(20, le=100),
+    db: Session = Depends(get_db)
+):
+    stmt = select(Conversation).where(Conversation.client_id == client_id)
+    if workspace_id:
+        stmt = stmt.where(Conversation.workspace_id == workspace_id)
+    stmt = stmt.order_by(Conversation.created_at.desc()).limit(limit)
+
+    records = db.scalars(stmt).all()
+    return {
+        "conversations": [serialize_conversation(r) for r in records],
+        "limit": limit,
+        "client_id": client_id,
+        "workspace_id": workspace_id,
+    }
