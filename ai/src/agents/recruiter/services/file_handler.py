@@ -1,39 +1,37 @@
 # ai/src/agents/recruiter/services/file_handler.py
-from pathlib import Path
 from typing import Literal
 from datetime import datetime
+import tempfile
+import os
+
+from ai.src.clients.object.minio_storage import (
+    upload_file,
+    download_file,
+    delete_file as minio_delete_file,
+    ensure_bucket_exists
+)
 from ai.src.agents.recruiter.utils.logger import log
-from ai.src.agents.recruiter.config.settings import settings
 
 
 class FileHandler:
-    """Handle file operations for CV and JD documents."""
-
-    # Base directory for storing files
-    BASE_DIR = settings.BASE_DIR
-    CV_DIR = settings.CV_DIR
-    JD_DIR = settings.JD_DIR
+    """ Handle file operations for CV and JD documents using MinIO """
 
     def __init__(self):
-        """Initialize file handler and ensure directories exist."""
-        self._ensure_directories()
+        """Initialize file handler and ensure MinIO bucket exists."""
+        ensure_bucket_exists()
+        log.info("MinIO storage initialized")
 
-    def _ensure_directories(self):
-        """Create storage directories if they don't exist."""
-        self.CV_DIR.mkdir(parents=True, exist_ok=True)
-        self.JD_DIR.mkdir(parents=True, exist_ok=True)
-        log.info(f"Storage directories initialized: {self.BASE_DIR}")
-
-    def save_uploaded_file(self, file, file_type: Literal["jd", "cv"]) -> str:
+    @staticmethod
+    def save_uploaded_file(file, file_type: Literal["jd", "cv"]) -> str:
         """
-        Save uploaded file to local filesystem.
+        Save uploaded file to MinIO.
 
         Args:
-            file: File object (from FastAPI UploadFile or similar)
+            file: File object (from FastAPI UploadFile)
             file_type: Type of file - either "jd" or "cv"
 
         Returns:
-            str: File path where the file was saved
+            str: MinIO object path (e.g., "cvs/20241107_120000_resume.pdf")
 
         Raises:
             ValueError: If file_type is invalid
@@ -42,39 +40,48 @@ class FileHandler:
         if file_type not in ["jd", "cv"]:
             raise ValueError(f"Invalid file_type: {file_type}. Must be 'jd' or 'cv'")
 
-        # Determine target directory
-        target_dir = self.JD_DIR if file_type == "jd" else self.CV_DIR
-
-        # Generate unique filename with timestamp
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        original_filename = getattr(file, 'filename', 'unknown')
-        file_extension = Path(original_filename).suffix
-        unique_filename = f"{timestamp}_{original_filename}"
-
-        file_path = target_dir / unique_filename
-
         try:
+            # Generate unique filename with timestamp
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            original_filename = getattr(file, 'filename', 'unknown')
+            unique_filename = f"{timestamp}_{original_filename}"
+
+            # MinIO object path with folder structure
+            folder = "cvs" if file_type == "cv" else "jds"
+            object_name = f"{folder}/{unique_filename}"
+
             # Read file content
             content = file.read() if hasattr(file, 'read') else file
 
-            # Write to disk
-            with open(file_path, 'wb') as f:
-                f.write(content)
+            # Save to temporary file first (MinIO client needs file path)
+            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+                temp_file.write(content)
+                temp_path = temp_file.name
 
-            log.info(f"File saved successfully: {file_path}")
-            return str(file_path)
+            try:
+                # Upload to MinIO
+                url = upload_file(temp_path, object_name)
+                log.info(f"File uploaded to MinIO: {object_name}")
+
+                # Return object_name (not full URL) for consistency
+                return object_name
+
+            finally:
+                # Clean up temp file
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
 
         except Exception as e:
-            log.error(f"Failed to save file: {e}")
+            log.error(f"Failed to save file to MinIO: {e}")
             raise IOError(f"Failed to save file: {e}")
 
     @staticmethod
     def load_file(file_path: str) -> bytes:
         """
-        Load file from filesystem.
+        Load file from MinIO.
 
         Args:
-            file_path: Path to the file
+            file_path: MinIO object path (e.g., "cvs/20241107_120000_resume.pdf")
 
         Returns:
             bytes: File content
@@ -83,47 +90,50 @@ class FileHandler:
             FileNotFoundError: If file doesn't exist
             IOError: If file read fails
         """
-        path = Path(file_path)
-
-        if not path.exists():
-            log.error(f"File not found: {file_path}")
-            raise FileNotFoundError(f"File not found: {file_path}")
-
         try:
-            with open(path, 'rb') as f:
-                content = f.read()
+            # Download to temporary file
+            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+                temp_path = temp_file.name
 
-            log.info(f"File loaded successfully: {file_path}")
-            return content
+            try:
+                download_file(file_path, temp_path)
+
+                # Read content
+                with open(temp_path, 'rb') as f:
+                    content = f.read()
+
+                log.info(f"File loaded from MinIO: {file_path}")
+                return content
+
+            finally:
+                # Clean up temp file
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
 
         except Exception as e:
-            log.error(f"Failed to load file: {e}")
+            log.error(f"Failed to load file from MinIO: {e}")
+            if "NoSuchKey" in str(e):
+                raise FileNotFoundError(f"File not found in MinIO: {file_path}")
             raise IOError(f"Failed to load file: {e}")
 
     @staticmethod
     def delete_file(file_path: str) -> bool:
         """
-        Delete file from filesystem.
+        Delete file from MinIO.
 
         Args:
-            file_path: Path to the file
+            file_path: MinIO object path
 
         Returns:
             bool: True if deleted successfully, False otherwise
         """
-        path = Path(file_path)
-
-        if not path.exists():
-            log.warning(f"File not found for deletion: {file_path}")
-            return False
-
         try:
-            path.unlink()
-            log.info(f"File deleted successfully: {file_path}")
+            minio_delete_file(file_path)
+            log.info(f"File deleted from MinIO: {file_path}")
             return True
 
         except Exception as e:
-            log.error(f"Failed to delete file: {e}")
+            log.error(f"Failed to delete file from MinIO: {e}")
             return False
 
 
