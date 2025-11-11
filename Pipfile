@@ -7,10 +7,13 @@ name = "pypi"
 url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
-
+langchain-core = ">=0.2.34"
+langchain-openai = ">=0.1.7"
+langchain
+python-multipart
 [packages]
 uvicorn = {extras = ["standard"], version = "*"}
-pydantic = "*"
+
 alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
@@ -27,10 +30,12 @@ requests = "*"
 openai = "*"
 prometheus-client = "*"
 fastapi = "*"
-<<<<<<< HEAD
+
 uvicorn = "*"
 langchain = "*"
-=======
+python-multipart = "*"
+pydantic = {extras = ["email"], version = "*"}
+
 minio = "*"
 pypdfium2 = "*"
 

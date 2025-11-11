@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException
 from fastapi.responses import FileResponse
 from pathlib import Path
@@ -57,7 +56,6 @@ async def process_file(
         raise HTTPException(status_code=400, detail="Only .xlsx or .csv files are allowed.")
 
     # 2. Save uploaded file with unique name
-=======
 # import os
 import uuid
 import shutil
@@ -108,7 +106,6 @@ async def process_file(file: UploadFile = File(...)) -> Dict[str, Any]:
         raise HTTPException(status_code=400, detail="Only .pdf, .docx or .txt files are allowed.")
 
     
->>>>>>> 705f7b9d8e09bc85350c5ec9dad4637e89f07e28
     file_id = uuid.uuid4().hex[:8]
     filename = f"{file_id}_{file.filename}"
     saved_path = UPLOAD_DIR / filename
