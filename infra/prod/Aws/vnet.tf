@@ -119,9 +119,15 @@ data "aws_iam_policy_document" "bastion_trust" {
 
 
 resource "aws_iam_role" "bastion" {
-  name               = "bastion-ssm-role-"
+  name_prefix        = "bastion-ssm-role-"
   assume_role_policy = data.aws_iam_policy_document.bastion_trust.json
 }
+
+resource "aws_iam_instance_profile" "bastion" {
+  name_prefix = "bastion-ssm-profile-"
+  role        = aws_iam_role.bastion.name
+}
+
 
 resource "aws_iam_role_policy_attachment" "ssm_core" {
   role       = aws_iam_role.bastion.name
@@ -141,10 +147,7 @@ resource "aws_iam_role_policy" "eks_describe" {
   })
 }
 
-resource "aws_iam_instance_profile" "bastion" {
-  name = "bastion-ssm-profile-"
-  role = aws_iam_role.bastion.name
-}
+
 
 resource "aws_instance" "bastion" {
   ami                         = data.aws_ami.al2023.id

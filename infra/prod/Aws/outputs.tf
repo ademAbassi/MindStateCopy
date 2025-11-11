@@ -16,3 +16,11 @@ output "vpc_id" {
   description = "VPC ID"
   value       = module.vpc.vpc_id
 }
+
+output "bastion_role_name" {
+  value = aws_iam_role.bastion.name
+}
+
+output "bastion_profile_name" {
+  value = aws_iam_instance_profile.bastion.name
+}
