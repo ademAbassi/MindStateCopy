@@ -31,6 +31,7 @@ openai = "*"
 prometheus-client = "*"
 fastapi = "*"
 minio = "*"
+pypdfium2 = "*"
 
 [dev-packages]
 pytest = "*"
