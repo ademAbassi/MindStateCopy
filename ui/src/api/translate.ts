@@ -19,4 +19,3 @@ export async function translateText(payload: TranslatePayload) {
         throw new Error(message);
     }
 }
-
