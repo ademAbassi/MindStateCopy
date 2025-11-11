@@ -32,6 +32,7 @@ prometheus-client = "*"
 fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
+python-multipart = "*"
 
 [dev-packages]
 pytest = "*"

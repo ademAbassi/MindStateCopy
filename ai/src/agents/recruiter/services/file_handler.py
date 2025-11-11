@@ -1,4 +1,3 @@
-# ai/src/agents/recruiter/services/file_handler.py
 from typing import Literal
 from datetime import datetime
 import tempfile
@@ -50,8 +49,11 @@ class FileHandler:
             folder = "cvs" if file_type == "cv" else "jds"
             object_name = f"{folder}/{unique_filename}"
 
-            # Read file content
-            content = file.read() if hasattr(file, 'read') else file
+            # FIX: ensure synchronous byte reading
+            if hasattr(file, "file"):
+                content = file.file.read()
+            else:
+                raise ValueError("Invalid file object: expected UploadFile")
 
             # Save to temporary file first (MinIO client needs file path)
             with tempfile.NamedTemporaryFile(delete=False) as temp_file:

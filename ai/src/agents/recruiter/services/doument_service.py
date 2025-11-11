@@ -1,4 +1,6 @@
 # ai/src/agents/recruiter/services/document_service.py
+import os
+import tempfile
 from typing import Optional
 from sqlalchemy.orm import Session
 from ai.src.agents.recruiter.db.models import CV, JobDescription
@@ -6,6 +8,7 @@ from ai.src.agents.recruiter.services.file_handler import file_handler
 from ai.src.agents.recruiter.services.opportunity_normalization import OpportunityNormalization
 from ai.src.agents.recruiter.services.llm_service import LLMService
 from ai.src.agents.recruiter.services.cv_categorization import CVCategorizationService
+from ai.src.clients.object.minio_storage import download_file
 from ai.src.utils.text_extraction import extract_text
 from ai.src.agents.recruiter.utils.logger import log
 
@@ -17,13 +20,25 @@ class DocumentService:
     def create_cv(file, db: Session, categorize: bool = True) -> CV:
         """ Create a CV record: save file, extract text, optionally categorize, store in DB """
         try:
-            file_path = file_handler.save_uploaded_file(file, "cv")
-            log.info(f"CV file saved: {file_path}")
+            # Save to MinIO
+            object_name = file_handler.save_uploaded_file(file, "cv")
+            log.info(f"CV file saved to MinIO: {object_name}")
 
-            raw_text = extract_text(file_path)
+            # Download it temporarily for text extraction
+            tmp_fd, tmp_path = tempfile.mkstemp(suffix=".pdf")
+            os.close(tmp_fd)  # ✅ close the file descriptor so MinIO can write to it
+            download_file(object_name, tmp_path)
+
+            # Extract raw text from local temp file
+            raw_text = extract_text(tmp_path)
             log.info(f"Text extracted from CV: {len(raw_text)} characters")
 
-            cv = CV(file_path=file_path, raw_text=raw_text)
+            # Clean up local temp file
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+
+            # Create DB record
+            cv = CV(file_path=object_name, raw_text=raw_text)
             db.add(cv)
             db.commit()
             db.refresh(cv)
