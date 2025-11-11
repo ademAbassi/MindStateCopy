@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { getAgents } from "../api/agents";
 
 import AgentConfigForm from "../components/AgentConfigForm";
-import ChatInterface from "../components/ChatInterface";
+import ChatInterface from "../components/Conversation/ChatInterface";
 
 export default function Dashboard() {
     const [agents, setAgents] = useState<any[]>([]);
