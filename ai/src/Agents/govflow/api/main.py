@@ -199,4 +199,3 @@ def get_analysis(document_id: int):
 
     session.close()
     return JSONResponse(content=data)
->>>>>>> 705f7b9d8e09bc85350c5ec9dad4637e89f07e28
