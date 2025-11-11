@@ -13,8 +13,8 @@ load_dotenv()
 config = context.config
 fileConfig(config.config_file_name)
 
-from ai.src.agents.recruiter.db import Base
-from ai.src.agents.recruiter.db import models  # noqa: F401
+from ai.src.data.db import Base
+from ai.src.data.db import models  # noqa: F401
 
 target_metadata = Base.metadata
 

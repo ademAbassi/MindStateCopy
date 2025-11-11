@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File,
 from sqlalchemy.orm import Session
 
 from ai.src.agents.recruiter.api.schemas.match import JDMatchResponse
-from ai.src.agents.recruiter.db import get_db
+from ai.src.data.db import get_db
 from ai.src.agents.recruiter.api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
 from ai.src.agents.recruiter.services.doument_service import document_service
 from ai.src.agents.recruiter.services.matching import MatchingService

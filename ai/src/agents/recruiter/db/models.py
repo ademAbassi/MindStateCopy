@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
-from ai.src.agents.recruiter.db import Base
+from ai.src.data.db import Base
 
 
 class JobDescription(Base):
