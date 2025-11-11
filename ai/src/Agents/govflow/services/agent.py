@@ -109,7 +109,7 @@ tools = [
 agent_executor = AgentExecutor(
     tools=tools,
     llm=llm,
-    verbose=True,  # Enable verbose output
+    verbose=True,  
 )
 
 def analyze_document(file_path: str):
