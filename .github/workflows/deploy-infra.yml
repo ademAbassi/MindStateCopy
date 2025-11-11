@@ -87,46 +87,100 @@ jobs:
           sudo dpkg -i session-manager-plugin.deb
           session-manager-plugin --version
 
-      - name: Connect to Bastion via SSM and Deploy
+      - name: Connect to Bastion via SSM and Deploy (robust)
+        env:
+          BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
+          EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
         run: |
-          SCRIPT=$(cat <<'EOF'
+          set -euo pipefail
+
+          # Ensure jq is available on the runner (used only to build proper JSON)
+          sudo apt-get update -y
+          sudo apt-get install -y jq
+
+          # Write the script that will run on the bastion host
+          cat > remote.sh <<'REMOTE_SCRIPT'
+          #!/usr/bin/env bash
           set -e
-          echo 'Connected to Bastion Host'
-          sudo dnf update -y && sudo dnf install -y unzip jq curl git
-          echo 'Installing kubectl...'
+
+          echo "Connected to Bastion Host"
+
+          sudo dnf update -y
+          sudo dnf install -y unzip jq curl git
+
+          echo "Installing kubectl..."
           curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
           sudo install -m 0755 kubectl /usr/local/bin/kubectl
-          rm kubectl
-          echo 'Configuring kubectl for EKS cluster: %EKS_CLUSTER_NAME%'
-          aws eks update-kubeconfig --name "%EKS_CLUSTER_NAME%" --region "%AWS_REGION%"
-          echo 'Installing Helm v3.17.0...'
-          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0
+          rm -f kubectl
+
+          echo "Configuring kubectl for EKS cluster: ${EKS_CLUSTER_NAME}"
+          aws eks update-kubeconfig --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
+
+          echo "Installing Helm v3.17.0..."
+          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \
+            | HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0
           helm version
-          echo 'Adding Helm repositories...'
+
+          echo "Adding Helm repositories..."
           helm repo add argo https://argoproj.github.io/argo-helm
           helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm repo add jetstack https://charts.jetstack.io
           helm repo update
-          echo 'Deploying Kubernetes components...'
-          helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace --wait --timeout 600s
-          helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
-          helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s
-          helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
-          echo 'Deployment complete!'
-          echo 'ArgoCD URL: http://'$(kubectl -n argocd get svc argo-cd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')':80'
-          echo 'ArgoCD Admin Password:' $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)
-          EOF
-          )
 
-          SCRIPT=${SCRIPT//"%EKS_CLUSTER_NAME%"/$EKS_CLUSTER_NAME}
-          SCRIPT=${SCRIPT//"%AWS_REGION%"/$AWS_REGION}
+          echo "Deploying Kubernetes components..."
+          helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+            -n ingress-nginx --create-namespace --wait --timeout 600s
+
+          helm upgrade --install cert-manager jetstack/cert-manager \
+            -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
+
+          helm upgrade --install prometheus prometheus-community/kube-prometheus-stack \
+            -n monitoring --create-namespace --wait --timeout 600s
+
+          helm upgrade --install argo-cd argo/argo-cd \
+            -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
+
+          echo "Deployment complete!"
+
+          # Be resilient to chart naming; pick the argocd server service by label
+          ARGO_HOST=$(kubectl -n argocd get svc -l app.kubernetes.io/name=argocd-server \
+            -o jsonpath='{.items[0].status.loadBalancer.ingress[0].hostname}')
+          echo "ArgoCD URL: http://${ARGO_HOST}:80"
+
+          echo -n "ArgoCD Admin Password: "
+          kubectl -n argocd get secret argocd-initial-admin-secret \
+            -o jsonpath='{.data.password}' | base64 -d
+          echo
+          REMOTE_SCRIPT
+
+          # Base64-encode the script (portable across GNU/BSD base64)
+          if base64 -w0 remote.sh >/dev/null 2>&1; then
+            B64=$(base64 -w0 remote.sh)
+          else
+            B64=$(base64 remote.sh | tr -d '\n')
+          fi
 
           echo "Connecting to Bastion $BASTION_ID via SSM..."
+
+          # Build the JSON parameters safely with jq to avoid any quoting issues
+          PARAMS=$(jq -n \
+            --arg b64 "$B64" \
+            --arg eks "$EKS_CLUSTER_NAME" \
+            --arg reg "$AWS_REGION" \
+            '{
+              command: [
+                "bash","-lc",
+                "echo \($b64) | base64 -d > /tmp/remote.sh && chmod +x /tmp/remote.sh && EKS_CLUSTER_NAME='\''\($eks)'\'' AWS_REGION='\''\($reg)'\'' /tmp/remote.sh"
+              ]
+            }')
+
           aws ssm start-session \
             --target "$BASTION_ID" \
             --document-name "AWS-StartInteractiveCommand" \
-            --parameters "{\"command\": [\"bash\", \"-c\", \"$SCRIPT\"]}"
+            --parameters "$PARAMS"
+
 
   cleanup:
     name: Rollback Infrastructure on Failure
