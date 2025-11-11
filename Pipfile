@@ -7,22 +7,22 @@ name = "pypi"
 url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
-langchain-core = ">=0.2.34"
-langchain-openai = ">=0.1.7"
-langchain
-python-multipart
-[packages]
-uvicorn = {extras = ["standard"], version = "*"}
 
+[packages]
+pydantic = "*"
+uvicorn = {extras = ["standard"], version = "*"}
 alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
 python-docx = "*"
 python-dotenv = "*"
 langchain-experimental = "*"
+langchain-core = ">=0.2.34"
+langchain-openai = ">=0.1.7"
 reportlab = "*"
 pandas = "*"
 openpyxl = "*"
+langchain = "*"
 httpx = "*"
 pydantic-settings = "*"
 sqlalchemy = "*"
@@ -30,14 +30,10 @@ requests = "*"
 openai = "*"
 prometheus-client = "*"
 fastapi = "*"
-
-uvicorn = "*"
-langchain = "*"
-python-multipart = "*"
-pydantic = {extras = ["email"], version = "*"}
-
 minio = "*"
 pypdfium2 = "*"
+python-multipart = "*"
+pydantic = {extras = ["email"], version = "*"}
 
 [dev-packages]
 pytest = "*"
