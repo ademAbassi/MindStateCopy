@@ -4,8 +4,8 @@ export interface AgentConfig {
     description: string;
     basePrompt: string;
     temperature: number;
-    clientId: string;
-    workspaceId: string;
+    clientId?: string;
+    workspaceId?: string;
 }
 
 export interface User {
@@ -29,6 +29,7 @@ export interface Workspace {
     id: string;
     name: string;
     description?: string;
+    client_id?: string;
     icon?: string;
     members?: number;
     documents?: number;

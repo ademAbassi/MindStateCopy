@@ -1,7 +1,6 @@
 from openai import OpenAI
 from datetime import datetime
 
-client = OpenAI()
 
 usage_log = []
 
@@ -27,6 +26,7 @@ def calculate_cost(model, input_tokens, output_tokens):
     return (input_tokens * p["input"]) + (output_tokens * p["output"])
 
 
+# client = OpenAI()
 # response = client.responses.create(model="gpt-4o-mini", input="Explain BM25")
 #
 # # ✅ Access attributes directly (not like a dict)

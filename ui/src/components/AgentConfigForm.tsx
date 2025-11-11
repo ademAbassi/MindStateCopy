@@ -13,7 +13,7 @@ export default function AgentConfigForm({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "",
+        clientId: "client_001",
         workspaceId: ""
     });
 
@@ -30,7 +30,12 @@ export default function AgentConfigForm({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const res = await createAgent(agent);
+            const payload = {
+                ...agent,
+                clientId: agent.clientId || undefined,
+                workspaceId: agent.workspaceId || undefined,
+            };
+            const res = await createAgent(payload);
             if (onCreated && res.id) onCreated(res.id);
         } catch (err) {
             console.error("Erreur lors de la création de l'agent :", err);
