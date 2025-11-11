@@ -1,15 +1,12 @@
 # ai/src/agents/recruiter/api/routes/job_descriptions.py
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body
 from sqlalchemy.orm import Session
 
-from ai.src.agents.recruiter.api.schemas.match import JDMatchResponse, ProfileMatchScore
+from ai.src.agents.recruiter.api.schemas.match import JDMatchResponse
 from ai.src.agents.recruiter.db import get_db
 from ai.src.agents.recruiter.api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
-from ai.src.agents.recruiter.db.models import CV
-from ai.src.agents.recruiter.services.coarse_filter import CoarseFilter
 from ai.src.agents.recruiter.services.doument_service import document_service
-from ai.src.agents.recruiter.services.llm_service import LLMService
-from ai.src.agents.recruiter.services.scoring import Scoring
+from ai.src.agents.recruiter.services.matching import MatchingService
 from ai.src.agents.recruiter.utils.logger import log
 
 router = APIRouter(prefix="/api/job-descriptions", tags=["Job Descriptions"])
@@ -67,143 +64,49 @@ def get_job_description_by_id(jd_id: int, db: Session = Depends(get_db)):
 
 
 # ========== Phase 2: Selection-Based Matching ==========
+
 @router.post("/{jd_id}/find-profiles", response_model=JDMatchResponse)
 def find_profiles_for_job_description(jd_id: int, db: Session = Depends(get_db)):
     """ Endpoint #6: Find best matching profiles for a Job Description """
-    try:
-        # Step 1: Get Job Description
-        jd = document_service.get_jd(jd_id, db)
-        if not jd:
-            log.warning(f"Job Description not found: {jd_id}")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Job Description with id {jd_id} not found"
-            )
+    jd = document_service.get_jd(jd_id, db)
+    if not jd:
+        raise HTTPException(status_code=404, detail="Job Description not found")
 
-        log.info(f"Finding profiles for JD {jd_id} (category: {jd.category_global})")
+    service = MatchingService(db)
+    return service.find_matching_profiles(jd)
 
-        # Step 2: Use stored analysis_json
-        jd_analysis = jd.analysis_json
-
-        if not jd_analysis:
-            log.error(f"JD {jd_id} has no analysis_json - was it normalized?")
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Job Description has not been normalized yet. Please normalize the JD first."
-            )
-
-        # Step 3: Filter CVs by category_global
-        cvs = db.query(CV).filter(
-            CV.category_global == jd.category_global
-        ).all()
-
-        log.info(f"Found {len(cvs)} CVs with matching category_global")
-
-        if len(cvs) == 0:
-            log.warning(f"No profiles found for category: {jd.category_global}")
-            return JDMatchResponse(
-                jd_id=jd.id,
-                jd_resource_id=jd.resource_id,
-                total_profiles_analyzed=0,
-                total_matches_found=0,
-                matches=[]
-            )
-
-        # Step 4: Apply coarse filter if too many results
-        coarse_filter_threshold = 20
-        if len(cvs) > coarse_filter_threshold:
-            log.info(f"Applying coarse filter (>{coarse_filter_threshold} CVs)...")
-            llm_service = LLMService()
-            coarse_filter = CoarseFilter(llm_service)
-
-            # Prepare opportunity info for filter
-            opportunity = {
-                "catégorie_spécifique": jd.category_specific,
-                "catégorie_globale": jd.category_global,
-                "title": jd.category_specific,
-                "description": jd.raw_text[:500]  # Truncate for efficiency
-            }
-
-            # Prepare profiles lite for filter
-            profiles_lite = [
-                {
-                    "id": cv.id,
-                    "title": cv.category_specific,
-                    "analysis": cv.analysis_json
-                }
-                for cv in cvs
-            ]
-
-            filtered_ids = coarse_filter.shortlist_profiles(opportunity, profiles_lite)
-            cvs = [cv for cv in cvs if cv.id in filtered_ids]
-            log.info(f"After coarse filter: {len(cvs)} CVs remain")
-
-        # Step 5: Prepare profiles for detailed scoring
-        profiles = []
-        for cv in cvs:
-            profile = cv.analysis_json.copy() if cv.analysis_json else {}
-            profile["id"] = cv.id
-            profile["profile_id"] = cv.id
-            profiles.append(profile)
-
-        # Step 6: Run detailed scoring
-        log.info(f"Running detailed scoring for {len(profiles)} profiles...")
-        llm_service = LLMService()
-        scoring_service = Scoring(db, llm_service)
-
-        matches = scoring_service.score_opportunity_against_profiles(
-            opportunity_analysis=jd_analysis,
-            opportunity_category=jd.category_specific,
-            profiles=profiles,
-            jd_id=jd_id
-        )
-
-        # Step 7: Convert to response format and sort by score_global
-        profile_scores = []
-        for match in matches:
-            # Get CV info for response
-            cv = next((c for c in cvs if c.id == match.cv_id), None)
-            profile_scores.append(ProfileMatchScore(
-                cv_id=match.cv_id,
-                cv_resource_id=cv.resource_id if cv else None,
-                cv_category=cv.category_specific if cv else None,
-                category_match_score=match.category_match_score,
-                matching_competences_principales=match.matching_competences_principales,
-                matching_competences_peripheriques=match.matching_competences_peripheriques,
-                matching_competences_global=match.matching_competences_global,
-                matching_seniorite=match.matching_seniorite,
-                matching_secteur=match.matching_secteur,
-                score_global=match.score_global,
-                recommendation=match.recommendation,
-                commentaire=match.commentaire,
-                passed_prefilter=match.passed_prefilter,
-            ))
-
-        # Sort by score_global (descending)
-        profile_scores.sort(key=lambda m: m.score_global or 0, reverse=True)
-
-        log.info(f"✅ Found {len(profile_scores)} matches for JD {jd_id}")
-
-        return JDMatchResponse(
-            jd_id=jd.id,
-            jd_resource_id=jd.resource_id,
-            total_profiles_analyzed=len(profiles),
-            total_matches_found=len(profile_scores),
-            matches=profile_scores
-        )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.error(f"Failed to find profiles for JD {jd_id}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to find profiles: {str(e)}"
-        )
 
 # ========== Phase 3: Upload + Match ==========
-# TODO: Implement POST /job-descriptions/create-and-match
 
+@router.post("/upload-and-match", response_model=JDMatchResponse)
+def upload_jd_and_find_matches(
+        file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
+        top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
+        db: Session = Depends(get_db)
+):
+    """ Upload new Job Description and find matching profiles """
+    jd = document_service.create_jd(file, db, normalize=True)
+    if not jd.analysis_json:
+        raise HTTPException(status_code=500, detail="Job Description normalization failed")
+
+    service = MatchingService(db)
+    return service.find_matching_profiles(jd, top_n=top_n)
+
+
+@router.post("/create-and-match", response_model=JDMatchResponse)
+def create_jd_from_text_and_match(
+        raw_text: str = Body(..., description="Job description text content", min_length=50),
+        top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
+        db: Session = Depends(get_db)
+):
+    """ Create Job Description from text and find matching profiles """
+    jd = document_service.create_jd_from_text(raw_text, db, normalize=True)
+
+    if not jd.analysis_json:
+        raise HTTPException(status_code=500, detail="Job Description normalization failed")
+
+    service = MatchingService(db)
+    return service.find_matching_profiles(jd, top_n=top_n)
 
 # ========== Phase 4: CRUD Operations ==========
 # TODO: Implement POST /job-descriptions (upload without matching)

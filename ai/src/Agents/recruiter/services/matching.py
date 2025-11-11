@@ -1,11 +1,11 @@
 # ai/src/agents/recruiter/services/matching.py
 from typing import Optional
 from sqlalchemy.orm import Session
-from ai.src.agents.recruiter.db.models import JobDescription
+from ai.src.agents.recruiter.db.models import JobDescription, CV
 from ai.src.agents.recruiter.services.coarse_filter import CoarseFilter
 from ai.src.agents.recruiter.services.llm_service import LLMService
 from ai.src.agents.recruiter.services.scoring import Scoring
-from ai.src.agents.recruiter.api.schemas.match import CVMatchResponse, MatchScore
+from ai.src.agents.recruiter.api.schemas.match import CVMatchResponse, MatchScore, JDMatchResponse, ProfileMatchScore
 from ai.src.agents.recruiter.utils.logger import log
 
 
@@ -91,4 +91,89 @@ class MatchingService:
             total_opportunities_analyzed=len(opportunities),
             total_matches_found=len(match_scores),
             matches=match_scores
+        )
+
+    def find_matching_profiles(self, jd, top_n: Optional[int] = None) -> JDMatchResponse:
+        """Reusable logic to find profiles for a given Job Description (existing or newly uploaded)."""
+
+        jd_analysis = jd.analysis_json
+        cvs = self.db.query(CV).filter(
+            CV.category_global == jd.category_global
+        ).all()
+
+        log.info(f"Found {len(cvs)} CVs for category {jd.category_global}")
+
+        if not cvs:
+            return JDMatchResponse(
+                jd_id=jd.id,
+                jd_resource_id=jd.resource_id,
+                total_profiles_analyzed=0,
+                total_matches_found=0,
+                matches=[]
+            )
+
+        # Coarse filter
+        if len(cvs) > self.coarse_filter_threshold:
+            log.info(f"Applying coarse filter (>{self.coarse_filter_threshold} CVs)...")
+            opportunity = {
+                "catégorie_spécifique": jd.category_specific,
+                "catégorie_globale": jd.category_global,
+                "title": jd.category_specific,
+                "description": jd.raw_text[:500]
+            }
+            profiles_lite = [
+                {"id": cv.id, "title": cv.category_specific, "analysis": cv.analysis_json}
+                for cv in cvs
+            ]
+            coarse_filter = CoarseFilter(self.llm_service)
+            filtered_ids = coarse_filter.shortlist_profiles(opportunity, profiles_lite)
+            cvs = [cv for cv in cvs if cv.id in filtered_ids]
+
+        # Prepare profiles
+        profiles = []
+        for cv in cvs:
+            profile = cv.analysis_json.copy() if cv.analysis_json else {}
+            profile["id"] = cv.id
+            profile["profile_id"] = cv.id
+            profiles.append(profile)
+
+        # Scoring
+        matches = self.scoring_service.score_opportunity_against_profiles(
+            opportunity_analysis=jd_analysis,
+            opportunity_category=jd.category_specific,
+            profiles=profiles,
+            jd_id=jd.id
+        )
+
+        # Build response
+        profile_scores = [
+            ProfileMatchScore(
+                cv_id=m.cv_id,
+                cv_resource_id=next((c.resource_id for c in cvs if c.id == m.cv_id), None),
+                cv_category=next((c.category_specific for c in cvs if c.id == m.cv_id), None),
+                category_match_score=m.category_match_score,
+                matching_competences_principales=m.matching_competences_principales,
+                matching_competences_peripheriques=m.matching_competences_peripheriques,
+                matching_competences_global=m.matching_competences_global,
+                matching_seniorite=m.matching_seniorite,
+                matching_secteur=m.matching_secteur,
+                score_global=m.score_global,
+                recommendation=m.recommendation,
+                commentaire=m.commentaire,
+                passed_prefilter=m.passed_prefilter,
+            )
+            for m in matches
+        ]
+
+        profile_scores.sort(key=lambda m: m.score_global or 0, reverse=True)
+
+        if top_n:
+            profile_scores = profile_scores[:top_n]
+
+        return JDMatchResponse(
+            jd_id=jd.id,
+            jd_resource_id=jd.resource_id,
+            total_profiles_analyzed=len(profiles),
+            total_matches_found=len(profile_scores),
+            matches=profile_scores
         )
