@@ -1,5 +1,7 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
+
 import {
     FaMicrophone,
     FaUpload,
@@ -10,9 +12,10 @@ import {
     FaUserShield,
 } from "react-icons/fa";
 import { Bot, Plus } from "lucide-react";
+import Header from "../Header";
 
-import { sendMessage } from "../api/agents";
-import { uploadToMinioWithEmbeddings } from "../api/documents";
+import { sendMessage } from "../../api/agents";
+import { uploadToMinioWithEmbeddings } from "../../api/documents";
 
 interface Message {
     from: "user" | "assistant";
@@ -29,13 +32,16 @@ export default function ChatInterface({
     onAddAgentClick: () => void;
 }) {
     const [input, setInput] = useState("");
+
     const [language, setLanguage] = useState("en");
     const [messages, setMessages] = useState<Message[]>([]);
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+
     const fileRef = useRef<HTMLInputElement | null>(null);
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
+     
 
     useEffect(() => {
         if (messagesEndRef.current) {
@@ -51,130 +57,17 @@ export default function ChatInterface({
 
     const handleUpload = () => fileRef.current?.click();
 
-    const toggleLanguage = () => {
-        setLanguage((prev) => (prev === "fr" ? "en" : "fr"));
-    };
+  const handleSend = () => {
+    return true;
+  };
+  const handleFileChange= () => {
+    return true;
+  };
 
-    const handleSend = async () => {
-        if (!input.trim()) return;
-        if (!agentId && agentId !== 0) {
-            setError("Please select an agent before sending a message.");
-            return;
-        }
-
-        const content = input.trim();
-        setInput("");
-        setError(null);
-        setMessages((prev) => [...prev, { from: "user", text: content }]);
-        setIsSending(true);
-
-        try {
-            const response = await sendMessage(agentId.toString(), content);
-            const reply = response.reply || response.response || "(no reply)";
-            setMessages((prev) => [...prev, { from: "assistant", text: reply }]);
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || err.message || "Failed to send message");
-        } finally {
-            setIsSending(false);
-        }
-    };
-
-    const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file || (!agentId && agentId !== 0)) return;
-
-        setUploadStatus("Uploading...");
-        try {
-            await uploadToMinioWithEmbeddings(userId, file);
-            setUploadStatus(`Uploaded ${file.name}`);
-        } catch (err: any) {
-            setUploadStatus(err?.response?.data?.detail || err.message || "Upload failed");
-        } finally {
-            // reset input to allow uploading the same file again
-            if (fileRef.current) {
-                fileRef.current.value = "";
-            }
-        }
-    };
 
     return (
         <div className="min-h-screen bg-[color:var(--gray-light)] flex flex-col">
-            {/* === HEADER === */}
-            <header className="flex items-center justify-between px-10 py-4 border-b border-gray-200 bg-[color:var(--white)]">
-                <div className="flex items-center gap-2">
-                    <img src="/MSAI.png" alt="MindState AI" className="h-10 w-auto" />
-                </div>
-
-                <nav className="flex items-center gap-10 text-[color:var(--black-soft)] font-medium">
-                    <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
-                        <FaComments className="text-[color:var(--orange)]" />
-                        <span>Conversations</span>
-                    </div>
-                    <Link to="/workspaces">
-                        <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
-                            <FaFolder className="text-[color:var(--orange)]" />
-                            <span>Workspaces</span>
-                        </div>
-                    </Link>
-
-                    <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
-                        <Bot className="text-[color:var(--orange)] w-4 h-4" />
-                        <span>Agents</span>
-                    </div>
-
-                    <button
-                        onClick={onAddAgentClick}
-                        title="Add Bot Agent"
-                        className="relative flex items-center justify-center gap-1 p-2.5 rounded-full
-             border-2 border-[color:var(--orange)]
-             bg-[color:var(--white)] text-[color:var(--orange)]
-             hover:bg-[color:var(--orange)] hover:text-[color:var(--white)]
-             shadow-md transition-all duration-300 hover:scale-110"
-                    >
-                        <Bot className="w-4 h-4" />
-                        <Plus className="w-3 h-3 absolute -right-1 -top-1 bg-[color:var(--orange)] text-[color:var(--white)] rounded-full p-[2px] shadow-sm" />
-                    </button>
-                    <Link to="/translate">
-                        <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
-                            <FaGlobe className="text-[color:var(--orange)]" />
-                            <span>Translator</span>
-                        </div>
-                    </Link>
-                    <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)]">
-                        <FaUserShield className="text-[color:var(--orange)]" />
-                        <span>Admin</span>
-                    </div>
-                </nav>
-
-                <div className="flex items-center gap-4">
-                    {/* === Language Toggle === */}
-                    <button
-                        onClick={toggleLanguage}
-                        className={`flex items-center gap-2 px-3 py-1 border rounded-xl transition font-medium
-    ${language === "fr"
-                            ? "bg-[color:var(--orange)] text-[color:var(--white)] border-[color:var(--orange)]"
-                            : "bg-[color:var(--white)] text-[color:var(--black-soft)] border-[color:var(--orange)] hover:bg-[color:var(--orange)] hover:text-[color:var(--white)]"}
-  `}
-                    >
-                        <FaGlobe
-                            className={`${language === "fr" ? "text-[color:var(--white)]" : "text-[color:var(--orange)]"}`}
-                        />
-                        <span>{language === "fr" ? "FR" : "EN"}</span>
-                    </button>
-
-                    <div className="flex items-center gap-3">
-                        <img
-                            src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
-                            alt="user"
-                            className="w-8 h-8 rounded-full"
-                        />
-                        <span className="font-semibold text-[color:var(--black-soft)]">
-                            Hello Admin
-                        </span>
-                    </div>
-                </div>
-            </header>
-
+            <Header />
             {/* === BODY === */}
             <main className="flex-1 flex flex-col items-center px-4 py-10">
                 <h1 className="text-4xl font-bold text-[color:var(--orange)] mb-6">

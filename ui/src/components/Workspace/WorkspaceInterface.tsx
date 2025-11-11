@@ -8,6 +8,7 @@ import {
     WorkspaceIn
 } from "../../api/workspaces";
 import {Workspace} from "../../types";
+import Header from "../Header";
 
 
 const WorkspacesInterface: React.FC = () => {
@@ -66,11 +67,15 @@ const WorkspacesInterface: React.FC = () => {
         }
     };
 
-    return (
-        <div>
-            {/* Page Header */}
-            <div className="page-header">
-                <h1>Espaces de Travail</h1>
+
+  return (
+    
+    <div>
+      <Header />
+      {/* Page Header */}
+      <div className="page-header">
+        <h1>Espaces de Travail</h1>
+
         <p>Organisez vos projets et collaborez avec vos équipes</p>
       </div>
 

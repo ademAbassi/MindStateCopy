@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { createAgent } from "../api/agents";
 import { AgentConfig } from "../types";
+import Header from "./Header";
 
 export default function AgentConfigForm({
                                             onCreated,
@@ -43,7 +44,11 @@ export default function AgentConfigForm({
     };
 
     return (
+        <div>
+            <Header />
+        
         <div className="min-h-screen flex items-center justify-center bg-[color:var(--gray-light)] px-4 py-10">
+            
             <div className="bg-[color:var(--white)] shadow-xl rounded-3xl p-10 w-full max-w-lg">
                 <h2 className="text-3xl font-bold text-center text-[color:var(--orange)] mb-6">
                     Configure your AI Agent
@@ -129,6 +134,7 @@ export default function AgentConfigForm({
           </span>
                 </p>
             </div>
+        </div>
         </div>
     );
 }
