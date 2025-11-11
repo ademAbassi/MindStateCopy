@@ -42,7 +42,7 @@ jobs:
           aws kms delete-alias --alias-name alias/eks/mindstate --region us-east-1 || true
           aws logs delete-log-group --log-group-name /aws/eks/mindstate/cluster --region us-east-1 || true
 
-      - name: Terraform Plan
+      - name: Terraform Plan (Initial)
         working-directory: infra/prod/Aws
         run: terraform plan -out=tfplan -no-color
 
@@ -57,9 +57,14 @@ jobs:
             echo "IAM Role $ROLE_NAME does not exist — skipping import."
           fi
 
+      - name: Terraform Plan (Post-Import)
+        working-directory: infra/prod/Aws
+        run: terraform plan -out=tfplan -no-color
+
       - name: Terraform Apply
         working-directory: infra/prod/Aws
         run: terraform apply -auto-approve -no-color tfplan
+
 
       - name: Output Infra Details
         id: output-infra
