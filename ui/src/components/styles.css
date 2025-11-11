@@ -792,8 +792,8 @@ footer{
 
 /* PAGE CONTENT STYLES */
 .page-content {
-  max-width: 1200px;
-  margin: 40px auto;
+  max-width: 1300px;
+  margin: 43px auto;
   padding: 0 48px;
   min-height: calc(100vh - 400px);
 }
@@ -1144,4 +1144,13 @@ html[dir="rtl"] nav a::after{ left:50%; right:auto; }
   .lang-dropdown-btn {
     padding: 6px 10px;
   }
+}
+
+.agent-icon {
+  display: inline-block;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50%;
+  margin-bottom: 16px;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
 }
