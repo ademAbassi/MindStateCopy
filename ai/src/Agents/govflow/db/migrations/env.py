@@ -1,15 +1,8 @@
 from logging.config import fileConfig
-
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
-
 from alembic import context
-
-from db.migrations.models import Base
-
-
-
-
+from ai.src.Agents.govflow.db.models import Base
 
 
 # this is the Alembic Config object, which provides

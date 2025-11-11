@@ -1,38 +1,60 @@
-import openai
-from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException
+from datetime import datetime
 
-from ai.src.data.db import (
-    get_all_agents,
-    save_agent,
-    get_agent as fetch_agent, set_selected_agent_for_user,
-)
+import openai
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ai.src.data.db import get_db
+from ai.src.data.models import Agent, UserModel
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
-class DefaultModelIn(BaseModel):
-    scope: str           # "agent" | "workspace"
-    scope_id: str
-    model: str
 
 class SelectAgent(BaseModel):
     user_id: str
     agent_id: str
     workspace_id: str | None = None
 
+
 @router.post("/select")
-async def select_agent(payload: SelectAgent):
-    await set_selected_agent_for_user(payload.user_id, payload.agent_id)
+def select_agent(payload: SelectAgent, db: Session = Depends(get_db)):
+    user = db.get(UserModel, payload.user_id)
+    if not user:
+        user = UserModel(
+            id=payload.user_id,
+            first_name="",
+            last_name="",
+            email=f"{payload.user_id}@example.com",
+            status="online",
+            last_connection=datetime.utcnow(),
+        )
+        db.add(user)
+
+    user.selected_agent = str(payload.agent_id)
+    user.last_connection = datetime.utcnow()
+    db.commit()
+
     return {"ok": True, "selection": payload.dict()}
 
-@router.get("/")
-async def list_agents():
-    records = await get_all_agents()
-    return [dict(agent) for agent in records]
 
-class Settings(BaseModel):
-    api_key: str
-    timeout: int
+@router.get("/")
+def list_agents(db: Session = Depends(get_db)):
+    records = db.scalars(select(Agent).order_by(Agent.created_at.desc())).all()
+    return [
+        {
+            "id": agent.id,
+            "name": agent.name,
+            "description": agent.description,
+            "basePrompt": agent.base_prompt,
+            "temperature": agent.temperature,
+            "clientId": agent.client_id,
+            "workspaceId": agent.workspace_id,
+        }
+        for agent in records
+    ]
+
 
 class AgentConfig(BaseModel):
     name: str
@@ -40,34 +62,44 @@ class AgentConfig(BaseModel):
     base_prompt: str = Field(alias="basePrompt")
     temperature: float = 0.7
     client_id: str | None = Field(default=None, alias="clientId")
+    workspace_id: str | None = Field(default=None, alias="workspaceId")
 
     class Config:
         allow_population_by_field_name = True
 
+
 @router.post("/", response_model=None)
-async def create_agent(agent: AgentConfig):
-    agent_id = await save_agent(agent.dict())
-    return {"status": "ok", "id": agent_id}
+def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
+    db_agent = Agent(
+        name=agent.name,
+        description=agent.description,
+        base_prompt=agent.base_prompt,
+        temperature=agent.temperature,
+        client_id=agent.client_id,
+        workspace_id=agent.workspace_id,
+    )
+    db.add(db_agent)
+    db.commit()
+    db.refresh(db_agent)
+    return {"status": "ok", "id": db_agent.id}
 
 
 @router.post("/{agent_id}/chat")
-async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini"):
-    agent = await fetch_agent(agent_id)
+async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Session = Depends(get_db)):
+    agent = db.get(Agent, agent_id)
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
-
-    agent = dict(agent)
 
     if "message" not in message:
         raise HTTPException(status_code=400, detail="Message content required")
 
-    temperature = agent.get("temperature")
+    temperature = agent.temperature
     try:
         temperature_value = float(temperature) if temperature is not None else 0.7
     except (TypeError, ValueError):
         temperature_value = 0.7
 
-    base_prompt = agent.get("base_prompt", "")
+    base_prompt = agent.base_prompt or ""
 
     response = openai.chat.completions.create(
         model=model,

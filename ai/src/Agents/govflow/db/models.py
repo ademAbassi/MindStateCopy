@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 
 Base = declarative_base()
 
+
+
 class Document(Base):
     __tablename__ = "documents"
     id = Column(Integer, primary_key=True)

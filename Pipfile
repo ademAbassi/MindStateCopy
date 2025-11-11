@@ -9,7 +9,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-uvicorn = {extras = ["standard"], version = "*"}
 pydantic = "*"
 alembic = "*"
 psycopg2-binary = "*"
@@ -17,12 +16,9 @@ pypdf = "*"
 python-docx = "*"
 python-dotenv = "*"
 langchain-experimental = "*"
-langchain-core = ">=0.2.34"
-langchain-openai = ">=0.1.7"
 reportlab = "*"
 pandas = "*"
 openpyxl = "*"
-langchain = "*"
 httpx = "*"
 pydantic-settings = "*"
 sqlalchemy = "*"
@@ -30,6 +26,13 @@ requests = "*"
 openai = "*"
 prometheus-client = "*"
 fastapi = "*"
+<<<<<<< HEAD
+uvicorn = "*"
+langchain = "*"
+=======
+minio = "*"
+pypdfium2 = "*"
+>>>>>>> 6a17f7bf9b6b777e6e3097aec045abef014a5bc0
 
 [dev-packages]
 pytest = "*"

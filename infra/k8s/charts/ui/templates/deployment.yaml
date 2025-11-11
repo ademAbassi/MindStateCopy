@@ -35,6 +35,12 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.secrets.env.name }}
+
+          volumeMounts:
+            - name: ui-nginx
+              mountPath: /etc/nginx/templates
+              readOnly: true
+
           readinessProbe:
             httpGet:
               path: /
@@ -54,4 +60,9 @@ spec:
             timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-      restartPolicy: Always
+      
+      volumes:
+        - name: ui-nginx
+          configMap:
+            name: ui-nginx
+    

@@ -4,13 +4,47 @@ import tempfile, os
 # Import utilities
 from ai.src.utils.text_extraction import extract_text
 from ai.src.utils.embeddings import embed_text
-from ai.src.vector.qdrant import upsert_text
-from ai.src.storage.minio import upload_file  # 👈 import your MinIO utility
+from ai.src.clients.vector.qdrant_storage import upsert_text
+from ai.src.clients.object.minio_storage import upload_file
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
 
 @router.post("/upload")
+async def upload_document(client_id: str = Form(...), file: UploadFile = None):
+    """
+    Upload a document:
+    - Store file in MinIO
+    """
+    if not file:
+        raise HTTPException(status_code=400, detail="No file provided")
+
+    suffix = os.path.splitext(file.filename)[1]
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(await file.read())
+        tmp_path = tmp.name
+
+    try:
+        object_name = f"{client_id}/{file.filename}"
+        minio_url = upload_file(tmp_path, object_name=object_name)
+
+    except Exception as e:
+        os.remove(tmp_path)
+        raise HTTPException(status_code=500, detail=f"Upload or extraction failed: {e}")
+
+    finally:
+        # Clean up local temp file
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+    return {
+        "message": f"{file.filename} uploaded",
+        "file_url": minio_url,
+        "client_id": client_id,
+    }
+
+
+@router.post("/upload-embed")
 async def upload_document(client_id: str = Form(...), file: UploadFile = None):
     """
     Upload a document:
