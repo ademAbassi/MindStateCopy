@@ -235,5 +235,4 @@ migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
 .idea/
 ai/src/agents/recruiter/api/README.md
-
-ai/src/Agents/govflow/data
+ai/src/Agents/govflow/data/

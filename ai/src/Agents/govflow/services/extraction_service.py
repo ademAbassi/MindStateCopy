@@ -1,7 +1,7 @@
-from govflow.Tools.docx_reader import extract_text_from_docx
-from govflow.Tools.txt_reader import extract_text_from_txt
-from govflow.Tools.ocr_utils import extract_text_from_pdf
-from govflow.Tools.pdf_chat_reader import extract_text_with_chat
+from govflow.tools.docx_reader import extract_text_from_docx
+from govflow.tools.txt_reader import extract_text_from_txt
+from govflow.tools.ocr_utils import extract_text_from_pdf
+from govflow.tools.pdf_chat_reader import extract_text_with_chat
 
 def extract_document_text(file_path):
     if file_path.endswith(".pdf"):

@@ -43,3 +43,8 @@ def extract_text_with_chat(path: str) -> str:
                    "attachments": [{"mime_type": "application/pdf", "data": pdf_bytes}]}])
 
     return result[0].content
+
+
+
+
+
