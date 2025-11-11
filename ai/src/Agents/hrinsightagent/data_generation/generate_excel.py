@@ -1,4 +1,3 @@
-# generate_small_test_excel.py
 import pandas as pd
 import random
 from datetime import datetime, timedelta
