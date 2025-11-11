@@ -1,3 +1,63 @@
+<<<<<<< HEAD
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException
+from fastapi.responses import FileResponse
+from pathlib import Path
+from typing import Dict
+import shutil
+import uuid
+import os
+
+from ai.src.Agents.govflow.agent_govflow import run_agent_from_input  # à adapter selon ton agent
+from ai.src.config import UPLOAD_DIR, OUTPUT_DIR
+
+
+
+# Directories - auto-created, shared with agent
+UPLOAD_DIR = Path("data/uploads")
+OUTPUT_DIR = Path("outputs/reports")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# FastAPI App
+app = FastAPI(
+    title="Financial Insight Agent API",
+    description="Upload Excel/CSV + Get Financial KPIs + Downloadable PDF Report",
+    version="2.0.0",
+)
+
+# Health Check
+
+app = FastAPI()
+
+# ---------------------------------------------------------
+# Health Check
+# ---------------------------------------------------------
+@app.get("/")
+def home() -> Dict[str, str]:
+    """Simple health-check endpoint."""
+    return {"message": "POST /process with file + title to generate report"}
+
+# ---------------------------------------------------------
+# Upload & Process File
+# ---------------------------------------------------------
+@app.post("/process")
+async def process_file(
+    file: UploadFile = File(..., description="Excel (.xlsx) or CSV file"),
+    title: str = Form("Q4 2025 Financial Report", description="Title for the PDF report")
+) -> Dict[str, object]:
+    """
+    1. Validate file type
+    2. Save upload securely
+    3. Run agent with injected OUTPUT_DIR
+    4. Return KPIs + download URL
+    """
+
+    # 1. Validate extension
+    if not file.filename.lower().endswith((".xlsx", ".csv")):
+        raise HTTPException(status_code=400, detail="Only .xlsx or .csv files are allowed.")
+
+    # 2. Save uploaded file with unique name
+=======
 # import os
 import uuid
 import shutil
@@ -48,6 +108,7 @@ async def process_file(file: UploadFile = File(...)) -> Dict[str, Any]:
         raise HTTPException(status_code=400, detail="Only .pdf, .docx or .txt files are allowed.")
 
     
+>>>>>>> 705f7b9d8e09bc85350c5ec9dad4637e89f07e28
     file_id = uuid.uuid4().hex[:8]
     filename = f"{file_id}_{file.filename}"
     saved_path = UPLOAD_DIR / filename
@@ -58,6 +119,34 @@ async def process_file(file: UploadFile = File(...)) -> Dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {exc}")
 
+<<<<<<< HEAD
+    # 3. Run agent with injected output directory
+    try:
+        result = run_agent_from_input(
+            file_path=str(saved_path),
+            report_title=title,
+            output_dir=OUTPUT_DIR
+        )
+        pdf_path = Path(result["pdf_path"])
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Agent failed: {exc}")
+
+    # 4. Safety: ensure PDF is inside OUTPUT_DIR
+    try:
+        pdf_path = pdf_path.resolve()
+        pdf_path.relative_to(OUTPUT_DIR.resolve())
+    except ValueError:
+        raise HTTPException(status_code=500, detail="Generated PDF is outside allowed directory.")
+
+    # 5. Return response
+    return {
+        "message": "Success",
+        "kpis": result.get("kpis", {}),
+        "download": f"/download/{pdf_path.name}",
+        "pdf_filename": pdf_path.name,
+    }
+
+=======
     
     try:
         analyze_document(str(saved_path))
@@ -113,3 +202,4 @@ def get_analysis(document_id: int):
 
     session.close()
     return JSONResponse(content=data)
+>>>>>>> 705f7b9d8e09bc85350c5ec9dad4637e89f07e28
