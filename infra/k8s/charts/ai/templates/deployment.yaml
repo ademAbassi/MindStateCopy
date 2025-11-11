@@ -28,23 +28,11 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.secrets.env.name }}
-          readinessProbe:
-            httpGet:
-              path: /health   # FastAPI a généralement /health ou /
-              port: http
-            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
-            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
-            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
-            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
-            successThreshold: 1
-          livenessProbe:
-            httpGet:
-              path: /health
-              port: http
-            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
-            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
-            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
-            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+          probes:
+            readiness:
+              enabled: false
+            liveness:
+              enabled: false
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       restartPolicy: Always

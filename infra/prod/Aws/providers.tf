@@ -12,10 +12,6 @@ variable "region" {
   type    = string
   default = "us-east-1"
 }
-variable "prefix" {
-  type    = string
-  default = "260"
-}
 
 provider "aws" {
   region = var.region
