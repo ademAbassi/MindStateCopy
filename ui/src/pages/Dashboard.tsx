@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 
 import { getAgents, selectAgent } from "../api/agents";
 
-import AgentConfigForm from "../components/AgentConfigForm";
+import ConfigForm from "../components/Agent/ConfigForm";
 import ChatInterface from "../components/Conversation/ChatInterface";
 
 export default function Dashboard() {
@@ -44,7 +44,7 @@ export default function Dashboard() {
                 />
             ) : (
                 <div className="space-y-6">
-                    <AgentConfigForm
+                    <ConfigForm
                         onCreated={(newAgentId) => {
                             refresh();
                             handleSelectAgent(Number(newAgentId));
