@@ -19,6 +19,12 @@ class Scoring:
         Persist each result in the Match table.
         """
         log.info(f"Scoring {len(opportunities)} opportunities for CV id={cv_id}...")
+
+        # Delete old matches for this CV
+        deleted_count = self.db.query(Match).filter(Match.cv_id == cv_id).delete()
+        if deleted_count > 0:
+            log.info(f"Deleted {deleted_count} existing matches for CV {cv_id}")
+
         prompt = Prompt.similarity(opportunities, cv_analysis, cv_category)
         parsed = self.llm.call_llm_json(prompt)
         matches = parsed.get("matches", [])
@@ -63,6 +69,11 @@ class Scoring:
         Persist each result in the Match table
         """
         log.info(f"Scoring {len(profiles)} profiles for JD id={jd_id}...")
+
+        # Delete existing matches for this JD
+        deleted_count = self.db.query(Match).filter(Match.jd_id == jd_id).delete()
+        if deleted_count > 0:
+            log.info(f"Deleted {deleted_count} existing matches for JD {jd_id}")
 
         prompt = Prompt.match_opportunity(opportunity_category, opportunity_analysis, profiles)
         parsed = self.llm.call_llm_json(prompt)
