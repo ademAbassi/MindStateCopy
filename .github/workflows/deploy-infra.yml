@@ -33,33 +33,9 @@ jobs:
         working-directory: infra/prod/Aws
         run: terraform init -no-color -reconfigure
 
-      - name: Terraform Refresh (Safe Mode)
+      - name: Terraform Validate
         working-directory: infra/prod/Aws
-        run: terraform refresh -no-color || echo "No state to refresh"
-
-      - name: Clean Leftover Resources (Safe)
-        working-directory: infra/prod/Aws
-        run: |
-          aws kms delete-alias --alias-name alias/eks/mindstate || true
-          aws logs delete-log-group --log-group-name /aws/eks/mindstate/cluster || true
-
-      - name: Import Existing Bastion IAM Role (if exists)
-        working-directory: infra/prod/Aws
-        run: |
-          ROLE_NAME=$(terraform output -raw bastion_role_name 2>/dev/null || echo "bastion-ssm-role-")
-          if aws iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
-            echo "Importing IAM role: $ROLE_NAME"
-            terraform import aws_iam_role.bastion "$ROLE_NAME" || true
-          fi
-
-      - name: Import Existing Bastion IAM Instance Profile (if exists)
-        working-directory: infra/prod/Aws
-        run: |
-          PROFILE_NAME=$(terraform output -raw bastion_profile_name 2>/dev/null || echo "bastion-ssm-profile-")
-          if aws iam get-instance-profile --instance-profile-name "$PROFILE_NAME" >/dev/null 2>&1; then
-            echo "Importing IAM instance profile: $PROFILE_NAME"
-            terraform import aws_iam_instance_profile.bastion "$PROFILE_NAME" || true
-          fi
+        run: terraform validate -no-color
 
       - name: Terraform Plan
         working-directory: infra/prod/Aws
@@ -113,41 +89,44 @@ jobs:
 
       - name: Connect to Bastion via SSM and Deploy
         run: |
+          SCRIPT=$(cat <<'EOF'
+          set -e
+          echo 'Connected to Bastion Host'
+          sudo dnf update -y && sudo dnf install -y unzip jq curl git
+          echo 'Installing kubectl...'
+          curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
+          sudo install -m 0755 kubectl /usr/local/bin/kubectl
+          rm kubectl
+          echo 'Configuring kubectl for EKS cluster: %EKS_CLUSTER_NAME%'
+          aws eks update-kubeconfig --name "%EKS_CLUSTER_NAME%" --region "%AWS_REGION%"
+          echo 'Installing Helm v3.17.0...'
+          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0
+          helm version
+          echo 'Adding Helm repositories...'
+          helm repo add argo https://argoproj.github.io/argo-helm
+          helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm repo add jetstack https://charts.jetstack.io
+          helm repo update
+          echo 'Deploying Kubernetes components...'
+          helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace --wait --timeout 600s
+          helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
+          helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s
+          helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer
+          echo 'Deployment complete!'
+          echo 'ArgoCD URL: http://'$(kubectl -n argocd get svc argo-cd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')':80'
+          echo 'ArgoCD Admin Password:' $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)
+          EOF
+          )
+
+          SCRIPT=${SCRIPT//"%EKS_CLUSTER_NAME%"/$EKS_CLUSTER_NAME}
+          SCRIPT=${SCRIPT//"%AWS_REGION%"/$AWS_REGION}
+
           echo "Connecting to Bastion $BASTION_ID via SSM..."
           aws ssm start-session \
             --target "$BASTION_ID" \
             --document-name "AWS-StartInteractiveCommand" \
-            --parameters '{
-              "command": [
-                "bash", "-c", 
-                "set -e\n\
-                echo 'Connected to Bastion Host'\n\
-                sudo dnf update -y && sudo dnf install -y unzip jq curl git\n\
-                echo 'Installing kubectl...'\n\
-                curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl\n\
-                sudo install -m 0755 kubectl /usr/local/bin/kubectl\n\
-                rm kubectl\n\
-                echo 'Configuring kubectl for EKS cluster: ${EKS_CLUSTER_NAME}'\n\
-                aws eks update-kubeconfig --name \"${EKS_CLUSTER_NAME}\" --region \"${AWS_REGION}\"\n\
-                echo 'Installing Helm v3.17.0...'\n\
-                curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0\n\
-                helm version\n\
-                echo 'Adding Helm repositories...'\n\
-                helm repo add argo https://argoproj.github.io/argo-helm\n\
-                helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx\n\
-                helm repo add prometheus-community https://prometheus-community.github.io/helm-charts\n\
-                helm repo add jetstack https://charts.jetstack.io\n\
-                helm repo update\n\
-                echo 'Deploying Kubernetes components...'\n\
-                helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace --wait --timeout 600s\n\
-                helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true\n\
-                helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s\n\
-                helm upgrade --install argo-cd argo/argo-cd -n argocd --create-namespace --wait --timeout 600s --set server.service.type=LoadBalancer\n\
-                echo 'Deployment complete!'\n\
-                echo 'ArgoCD URL: http://'$(kubectl -n argocd get svc argo-cd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')':80'\n\
-                echo 'ArgoCD Admin Password:' $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)\n"
-              ]
-            }'
+            --parameters "{\"command\": [\"bash\", \"-c\", \"$SCRIPT\"]}"
 
   cleanup:
     name: Rollback Infrastructure on Failure
