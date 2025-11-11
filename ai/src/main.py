@@ -12,7 +12,7 @@ from ai.src.routes import (
     profile,
     translator,
     users,
-    workspaces, chat, embed,
+    workspaces, chat, embed, usage,
 )
 
 from dotenv import load_dotenv
@@ -42,6 +42,7 @@ api_router.include_router(llms.router)
 api_router.include_router(notifications.router)
 api_router.include_router(profile.router)
 api_router.include_router(translator.router)
+api_router.include_router(usage.router)
 api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
 
