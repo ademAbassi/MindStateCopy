@@ -8,10 +8,11 @@ from langchain_openai import ChatOpenAI
 from langchain.agents import create_tool_calling_agent, AgentExecutor
 from langchain_core.prompts import ChatPromptTemplate
 
-load_dotenv()
-openai_api_key = os.getenv("OPENAI_API_KEY")
+#load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
+openai_api_key = os.getenv("OPENAI_API_KEY_INSIGHT")
 if not openai_api_key:
-    raise RuntimeError("OPENAI_API_KEY not set")
+    raise RuntimeError("OPENAI_API_KEY_INSIGHT not set")
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=openai_api_key)
 
