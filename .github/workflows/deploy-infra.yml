@@ -13,6 +13,7 @@ jobs:
       bastion_id: ${{ steps.output-infra.outputs.bastion_id }}
       eks_cluster_name: ${{ steps.output-infra.outputs.eks_cluster_name }}
       vpc_id: ${{ steps.output-infra.outputs.vpc_id }}
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -70,6 +71,7 @@ jobs:
       BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
       EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
       AWS_REGION: ${{ secrets.AWS_REGION }}
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -91,17 +93,18 @@ jobs:
         run: |
           set -euo pipefail
           echo "Waiting for EC2 instance to enter 'running' state..."
-          aws ec2 wait instance-running --instance-ids "$BASTION_ID"
+          aws ec2 wait instance-running --instance-ids "$BASTION_ID" --region "$AWS_REGION"
           echo "EC2 is running."
 
       - name: Wait for Bastion SSM Online
         run: |
           set -euo pipefail
           echo "Waiting for SSM PingStatus=Online..."
-          for i in {1..60}; do  # up to ~10 minutes
+          for i in {1..60}; do
             PING=$(aws ssm describe-instance-information \
+              --region "$AWS_REGION" \
               --query "InstanceInformationList[?InstanceId=='${BASTION_ID}'].PingStatus" \
-              --output text || true)
+              --output text 2>/dev/null || true)
             if [ "$PING" = "Online" ]; then
               echo "Bastion is Online in SSM."
               exit 0
@@ -112,24 +115,14 @@ jobs:
           echo "Timed out waiting for SSM to be Online."
           exit 1
 
-
       - name: Connect to Bastion via SSM and Deploy (robust)
-        env:
-          BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
-          EKS_CLUSTER_NAME: ${{ needs.deploy-infra.outputs.eks_cluster_name }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
         run: |
           set -euo pipefail
+          sudo apt-get update -y && sudo apt-get install -y jq
 
-          # Ensure jq is available on the runner (used only to build proper JSON)
-          sudo apt-get update -y
-          sudo apt-get install -y jq
-
-          # Write the script that will run on the bastion host
           cat > remote.sh <<'REMOTE_SCRIPT'
           #!/usr/bin/env bash
           set -e
-
           echo "Connected to Bastion Host"
 
           sudo dnf update -y
@@ -144,8 +137,8 @@ jobs:
           aws eks update-kubeconfig --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
 
           echo "Installing Helm v3.17.0..."
-          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \
-            | HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0
+          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | \
+            HELM_INSTALL_DIR=/usr/local/bin bash -s -- --version v3.17.0
           helm version
 
           echo "Adding Helm repositories..."
@@ -170,7 +163,6 @@ jobs:
 
           echo "Deployment complete!"
 
-          # Be resilient to chart naming; pick the argocd server service by label
           ARGO_HOST=$(kubectl -n argocd get svc -l app.kubernetes.io/name=argocd-server \
             -o jsonpath='{.items[0].status.loadBalancer.ingress[0].hostname}')
           echo "ArgoCD URL: http://${ARGO_HOST}:80"
@@ -181,7 +173,6 @@ jobs:
           echo
           REMOTE_SCRIPT
 
-          # Base64-encode the script (portable across GNU/BSD base64)
           if base64 -w0 remote.sh >/dev/null 2>&1; then
             B64=$(base64 -w0 remote.sh)
           else
@@ -189,8 +180,6 @@ jobs:
           fi
 
           echo "Connecting to Bastion $BASTION_ID via SSM..."
-
-          # Build the JSON parameters safely with jq to avoid any quoting issues
           PARAMS=$(jq -n \
             --arg b64 "$B64" \
             --arg eks "$EKS_CLUSTER_NAME" \
@@ -207,12 +196,12 @@ jobs:
             --document-name "AWS-StartInteractiveCommand" \
             --parameters "$PARAMS"
 
-
   cleanup:
     name: Rollback Infrastructure on Failure
     runs-on: ubuntu-latest
     if: failure()
     needs: [deploy-infra, deploy-kubernetes]
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
