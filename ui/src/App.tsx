@@ -1,9 +1,11 @@
 import React from "react";
-import {BrowserRouter as Router, Route, Routes} from "react-router-dom";
+import {BrowserRouter as Router, Route, Routes ,Navigate } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import AgentConfigForm from "./components/AgentConfigForm";
+
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
 import TranslatorInterface from "./components/Translate/TranslateInterface";
+import ConversationsInterface from "./components/Conversation/ConversationsInterface";
 
 function App() {
     return (
@@ -17,6 +19,7 @@ function App() {
                     }}/>}/>
                     <Route path="/workspaces" element={<WorkspacesInterface/>}/>
                     <Route path="/translate" element={<TranslatorInterface/>}/>
+                    <Route path="/convers" element={<ConversationsInterface/>}/>
 
                 </Routes>
             </div>

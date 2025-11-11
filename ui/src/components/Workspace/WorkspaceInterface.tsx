@@ -4,20 +4,10 @@ import "../styles.css";
 import {
   createWorkspace,
   listWorkspaces,
-  selectWorkspace,
-  WorkspaceIn,
+  selectWorkspace
 } from "../../api/workspaces";
+import {Workspace} from "../../types";
 
-interface Workspace {
-  id: string;
-  name: string;
-  description?: string;
-  icon?: string;
-  members?: number;
-  documents?: number;
-  tasks?: number;
-  agents?: number;
-}
 
 const WorkspacesInterface: React.FC = () => {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -54,7 +44,7 @@ const WorkspacesInterface: React.FC = () => {
     setCreating(true);
     setError(null);
     try {
-      const payload: WorkspaceIn = { name: form.name, description: form.description };
+      const payload: Workspace = { id: "", name: form.name, description: form.description };
       const newWs = await createWorkspace(payload);
       setWorkspaces((prev) => [newWs, ...prev]);
       setForm({ name: "", description: "" });
