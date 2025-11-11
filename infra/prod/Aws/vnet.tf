@@ -149,23 +149,49 @@ resource "aws_iam_role_policy" "eks_describe" {
 
 
 
+#################################
+# Bastion (private EC2 via SSM) - FIXED & PERFECT
+#################################
 resource "aws_instance" "bastion" {
   ami                         = data.aws_ami.al2023.id
   instance_type               = "t3.small"
-  subnet_id                   = module.vpc.private_subnets[0] # <-- private subnet from module
+  subnet_id                   = module.vpc.private_subnets[0]
   iam_instance_profile        = aws_iam_instance_profile.bastion.name
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   associate_public_ip_address = false
 
   user_data = <<-EOF
     #!/bin/bash
-    set -e
-    dnf install -y unzip jq
-    # kubectl (adjust version to your EKS version later if needed)
-    curl -L -o /usr/local/bin/kubectl \
-      https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
-    chmod +x /usr/local/bin/kubectl
+    set -euo pipefail
+
+    echo "Bastion bootstrap started at $(date)"
+
+    # Install essentials
+    dnf install -y unzip jq curl git -q
+
+    # Install kubectl
+    curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
+    install -m 0755 kubectl /usr/local/bin/kubectl
+    rm -f kubectl
+
+    # FORCE ENABLE SSM AGENT - THIS IS THE MAGIC
+    echo "Installing and activating amazon-ssm-agent..."
+    dnf install -y amazon-ssm-agent --allowerasing
+    systemctl enable amazon-ssm-agent
+    systemctl start amazon-ssm-agent
+    systemctl status amazon-ssm-agent --no-pager
+
+    echo "SSM Agent is ONLINE and ready!" > /var/log/ssm-ready.log
+    echo "Bastion fully bootstrapped at $(date)" >> /var/log/ssm-ready.log
   EOF
 
-  tags = { Name = "bastion-ssm" }
+  tags = {
+    Name        = "bastion-ssm"
+    Environment = "prod"
+    Purpose     = "gitops-helm-deploy"
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
