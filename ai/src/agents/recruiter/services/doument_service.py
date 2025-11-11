@@ -3,6 +3,9 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from ai.src.agents.recruiter.db.models import CV, JobDescription
 from ai.src.agents.recruiter.services.file_handler import file_handler
+from ai.src.agents.recruiter.services.opportunity_normalization import OpportunityNormalization
+from ai.src.agents.recruiter.services.llm_service import LLMService
+from ai.src.agents.recruiter.services.cv_categorization import CVCategorizationService
 from ai.src.utils.text_extraction import extract_text
 from ai.src.agents.recruiter.utils.logger import log
 
@@ -11,8 +14,8 @@ class DocumentService:
     """Handle document operations for CVs and Job Descriptions."""
 
     @staticmethod
-    def create_cv(file, db: Session) -> CV:
-        """ Create a CV record: save file, extract text, store in DBc """
+    def create_cv(file, db: Session, categorize: bool = True) -> CV:
+        """ Create a CV record: save file, extract text, optionally categorize, store in DB """
         try:
             file_path = file_handler.save_uploaded_file(file, "cv")
             log.info(f"CV file saved: {file_path}")
@@ -25,7 +28,34 @@ class DocumentService:
             db.commit()
             db.refresh(cv)
 
-            log.info(f"CV created with ID: {cv.id}")
+            if categorize:
+                llm_service = LLMService()
+                categorization_service = CVCategorizationService(llm_service)
+
+                # Get analysis from categorization service (no DB persistence)
+                analysis = categorization_service.categorize(raw_text, cv.resource_id)
+
+                # Apply analysis to CV
+                cv.analysis_json = analysis
+                cv.category_specific = analysis.get("catégorie_spécifique")
+                cv.category_global = analysis.get("catégorie_globale")
+                cv.stack_principal = analysis.get("stack_principal")
+                cv.competences_principales = analysis.get("compétences_principales")
+                cv.competences_peripheriques = analysis.get("compétences_périphériques")
+                cv.experiences_precedentes = analysis.get("expériences_précédentes")
+                cv.fraicheur_competences = analysis.get("fraicheur_compétences")
+                cv.seniorite = analysis.get("séniorité")
+                cv.annee_experience = analysis.get("année_expérience")
+                cv.secteur_experience = analysis.get("secteur_experience")
+                cv.langues = analysis.get("langues")
+                cv.diplomes_formations_certificats = analysis.get("diplomes_formations_certificats")
+
+                # Commit updated CV
+                db.commit()
+                db.refresh(cv)
+                log.info(f"CV {cv.id} categorized successfully")
+
+            log.info(f"CV created with ID: {cv.id} (categorized={categorize})")
             return cv
 
         except Exception as e:
@@ -34,8 +64,8 @@ class DocumentService:
             raise Exception(f"Failed to create CV: {e}")
 
     @staticmethod
-    def create_jd(file, db: Session) -> JobDescription:
-        """ Create a Job Description record: save file, extract text, store in DB """
+    def create_jd(file, db: Session, normalize: bool = True) -> JobDescription:
+        """ Create a Job Description record: save file, extract text, optionally normalize, store in DB """
         try:
             file_path = file_handler.save_uploaded_file(file, "jd")
             log.info(f"JD file saved: {file_path}")
@@ -47,6 +77,27 @@ class DocumentService:
             db.add(jd)
             db.commit()
             db.refresh(jd)
+
+            if normalize:
+                llm_service = LLMService()
+                normalization_service = OpportunityNormalization(llm_service)
+
+                analysis = normalization_service.normalize(raw_text, jd.resource_id)
+
+                # Apply analysis to JD
+                jd.analysis_json = analysis
+                jd.category_specific = analysis.get("catégorie_spécifique")
+                jd.category_global = analysis.get("catégorie_globale")
+                jd.stack_principal = analysis.get("stack_principal")
+                jd.competences_principales = analysis.get("compétences_principales")
+                jd.competences_peripheriques = analysis.get("compétences_périphériques")
+                jd.seniorite_souhaitee = analysis.get("séniorité_souhaitée")
+                jd.secteurs_cibles = analysis.get("secteurs_ciblés")
+
+                # Commit updated JD
+                db.commit()
+                db.refresh(jd)
+                log.info(f"JD {jd.id} normalized successfully")
 
             log.info(f"Job Description created with ID: {jd.id}")
             return jd
@@ -97,7 +148,7 @@ class DocumentService:
         return jds
 
     def delete_cv(self, cv_id: int, db: Session) -> bool:
-        """ Delete CV and its file """
+        """ Delete CV and its file from MinIO """
         cv = self.get_cv(cv_id, db)
         if not cv:
             return False
@@ -115,7 +166,7 @@ class DocumentService:
             raise Exception(f"Failed to delete CV: {e}")
 
     def delete_jd(self, jd_id: int, db: Session) -> bool:
-        """ Delete Job Description and its file """
+        """ Delete Job Description and its file from MinIO """
         jd = self.get_jd(jd_id, db)
         if not jd:
             return False
