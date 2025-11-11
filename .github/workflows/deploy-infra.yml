@@ -28,15 +28,14 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-
       - name: Terraform Init
         working-directory: infra/prod/Aws
-        run: terraform init
+        run: terraform init -no-color
 
       - name: Terraform Refresh (Safe Mode)
         working-directory: infra/prod/Aws
         run: terraform refresh || echo "No existing state to refresh"
-      
+
       - name: Clean Existing Resources (If Any)
         working-directory: infra/prod/Aws
         run: |
@@ -45,21 +44,25 @@ jobs:
 
       - name: Terraform Plan
         working-directory: infra/prod/Aws
-        run: terraform plan -out=tfplan
+        run: terraform plan -out=tfplan -no-color
 
-      
+      - name: Import Existing Bastion Role (if exists)
+        working-directory: infra/prod/Aws
+        run: |
+          ROLE_NAME="bastion-ssm-role-"
+          if aws iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
+            echo "IAM Role $ROLE_NAME exists — importing into Terraform state..."
+            terraform import aws_iam_role.bastion "$ROLE_NAME" || true
+          else
+            echo "IAM Role $ROLE_NAME does not exist — skipping import."
+          fi
 
       - name: Terraform Apply
         working-directory: infra/prod/Aws
-        run: terraform apply -auto-approve tfplan
-
-      - name: Rollback on Failure
-        if: failure()
-        working-directory: infra/prod/Aws
-        run: terraform destroy -auto-approve || true
+        run: terraform apply -auto-approve -no-color tfplan
 
       - name: Output Infra Details
-        id: deploy-infra
+        id: output-infra
         working-directory: infra/prod/Aws
         run: |
           echo "bastion_id=$(terraform output -raw bastion_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
