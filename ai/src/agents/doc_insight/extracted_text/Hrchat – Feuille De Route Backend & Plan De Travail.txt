@@ -1,0 +1,322 @@
+HRChat – Feuille de route backend & plan de
+travail (backend)
+Objectif : livrer des endpoints FastAPI fiables, sécurisés et testés, orchestrant un agent
+LangGraph pour répondre aux besoins RH (FAQ/politiques, documents personnels, escalade).
+Vue d’ensemble des phases
+1) Infra & socle (Semaine 0–1) - Gestion de conf (.env), logs JSON, observabilité minimale, santé du service -
+Squelettes api/ , graph/ , state/ , services/ , tools/ , tests/ - CI de base (lint + tests)
+2) MVP Classify + Answer (Semaine 1) - Endpoint /v1/agents/hrchat/chat avec graphe minimal :
+classify -> answer - Modèles Pydantic (requêtes/réponses), format HTML basique - Idempotency-Key
+& trace_id
+3) Retrieve (base RH interne) (Semaine 2) - Ingestion Markdown → embeddings (pgvector) + retriever -
+Nœud retrieve LangGraph et citations des sources
+4) Postprocess & Confiance (Semaine 2) - Mise en forme HTML, score de confiance, politiques d’escalade
+5) Outils “personnel” (payslip/contract) (Semaine 3) - RBAC/JWT vérifié - payslip_fetch , 
+contract_fetch , URLs signées (mock S3/SharePoint)
+6) Escalade & CRM (Semaine 3) - email_draft , crm_logger , webhook interne
+7) Sécurité avancée (Semaine 4) - JWT, multi-tenant strict (headers), filtrage par tenant, PII-avoidance
+8) Observabilité (Semaine 4) - Prometheus metrics, traces LangGraph, logs structurés
+9) Tests & Qualité (continu) - Unit/integration/e2e, contrats API (schemathesis/pytest), tests perf (locust)
+Arborescence cible
+hrchat/
+ api/
+ __init__.py
+ main.py
+ routes/
+ chat.py
+ faq.py
+1
+ escalate.py
+ schemas/
+ chat.py
+ common.py
+ graph/
+ __init__.py
+ hrchat_graph.py
+ nodes/
+ classify.py
+ retrieve.py
+ answer.py
+ postprocess.py
+ escalate.py
+ services/
+ __init__.py
+ llm.py
+ retriever.py
+ hris.py
+ mailer.py
+ formatter.py
+ security.py
+ tools/
+ __init__.py
+ employee_lookup.py
+ payslip_fetch.py
+ contract_fetch.py
+ policy_search.py
+ email_draft.py
+ crm_logger.py
+ state/
+ __init__.py
+ session.py
+ data/
+ policies/*.md
+ embeddings/
+ config/
+ settings.py
+ logging.py
+ tests/
+ test_health.py
+ test_chat_mvp.py
+ pyproject.toml
+ uv.lock / poetry.lock
+ .env.example
+ README.md
+2
+Endpoints (contrats API – première passe)
+1) Santé & version
+GET /healthz → { "status": "ok" }
+GET /version → { "version": "0.1.0" }
+2) Chat (principal)
+POST /v1/agents/hrchat/chat
+Headers - Authorization: Bearer <jwt|test> - x-tenant-id: <slug> (obligatoire) - x-user￾id: <id> (obligatoire) - Idempotency-Key: <uuid> (recommandé)
+Request
+{
+"message": "Comment poser une demande de congé ?",
+"history": [
+{"role":"user","content":"..."}
+]
+}
+Response (succès)
+{
+"trace_id": "...",
+"intent": "policy",
+"confidence": 0.87,
+"html": "<p>…</p>",
+"sources": [
+{"title":"Politique congés","url":"/data/policies/conges.md#demande"}
+],
+"actions": [
+{"type":"download","label":"Télécharger le formulaire","url":"..."}
+],
+"escalated": false
+}
+Response (escalade)
+{
+"trace_id": "...",
+• 
+• 
+3
+"intent": "personnel",
+"confidence": 0.52,
+"html": "<p>J’ai pré-rempli un e-mail pour l’équipe RH…</p>",
+"escalated": true,
+"ticket_id": "crm-1234"
+}
+3) FAQ (optionnel court terme)
+GET /v1/agents/hrchat/faq?query=...
+4) Escalade (si front veut piloter)
+POST /v1/agents/hrchat/escalate
+États & LangGraph (MVP)
+State shape
+{
+"tenant_id": str,
+"user_id": str,
+"message": str,
+"intent": Literal["faq","policy","personnel","unknown"],
+"confidence": float,
+"docs": list,
+"html": str,
+"escalated": bool,
+"trace_id": str
+}
+Graph MVP
+[classify] -> (if policy/faq?) [retrieve] -> [answer] -> [postprocess] -> 
+[escalate?]
+ (else) -> [postprocess] -> 
+[escalate?]
+Critères d’escalade (première règle) - intent == personnel ET outil requis (payslip/contract) -
+confidence < 0.6 - Mention explicite d’un humain ou d’un litige
+4
+Sécurité (v1)
+JWT obligatoire (en dev : Bearer test mode permissif)
+RBAC par tenant + x-tenant-id , x-user-id requis
+Jamais de PII en logs
+URLs signées (mockées en dev)
+Observabilité (v1)
+Metrics
+hrchat_requests_total{node}
+hrchat_latency_ms_bucket{node}
+hrchat_escalations_total
+Logs JSON par requête
+trace_id propagé (header Idempotency-Key si fourni)
+Étape 1 — Socle & Scaffolding (à faire maintenant)
+Objectifs
+Démarrer FastAPI + endpoints /healthz & /v1/agents/hrchat/chat (stub)
+Config .env , validation Settings
+Logger JSON, middleware tenant/user/trace
+Tests de fumée
+Tâches
+[ ] pyproject.toml + dépendances : fastapi, uvicorn, pydantic, httpx, python-dotenv, structlog,
+langgraph, openai, psycopg + pgvector (à venir), prometheus-client, pytest, pytest-asyncio
+[ ] config/settings.py (Pydantic BaseSettings)
+[ ] config/logging.py (structlog + JSON)
+[ ] api/main.py (app, middlewares CORS, log, auth Dev)
+[ ] api/routes/chat.py (POST /chat stub)
+[ ] api/schemas/chat.py (ChatRequest, ChatResponse)
+[ ] tests/test_health.py , tests/test_chat_mvp.py
+Exemples de fichiers
+.env.example
+APP_ENV=dev
+OPENAI_API_KEY=sk-...
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+5
+MODEL=gpt-4o-mini
+TENANT_DEFAULT=acme
+config/settings.py (extrait) 
+from pydantic_settings import BaseSettings
+class Settings(BaseSettings):
+app_env: str = "dev"
+openai_api_key: str
+model: str = "gpt-4o-mini"
+class Config:
+env_file = ".env"
+settings = Settings()
+api/schemas/chat.py (extrait) 
+from pydantic import BaseModel, Field
+from typing import List, Literal, Optional
+class Message(BaseModel):
+role: Literal["user","assistant"]
+content: str
+class ChatRequest(BaseModel):
+message: str
+history: List[Message] = []
+class Source(BaseModel):
+title: str
+url: str
+class Action(BaseModel):
+type: str
+label: str
+url: Optional[str] = None
+class ChatResponse(BaseModel):
+trace_id: str
+intent: Literal["faq","policy","personnel","unknown"]
+confidence: float
+html: str
+6
+sources: List[Source] = []
+actions: List[Action] = []
+escalated: bool = False
+api/main.py (extrait minimal)** 
+from fastapi import FastAPI, Header, HTTPException, Request
+from api.schemas.chat import ChatRequest, ChatResponse
+import uuid
+app = FastAPI(title="HRChat API")
+@app.get("/healthz")
+async def healthz():
+return {"status": "ok"}
+@app.post("/v1/agents/hrchat/chat", response_model=ChatResponse)
+async def chat(req: Request, payload: ChatRequest,
+authorization: str = Header(default=""),
+x_tenant_id: str = Header(alias="x-tenant-id"),
+x_user_id: str = Header(alias="x-user-id"),
+idempotency_key: str = Header(alias="Idempotency-Key",
+default=None)):
+if not authorization:
+raise HTTPException(401, "Missing Authorization header")
+trace_id = idempotency_key or str(uuid.uuid4())
+# TODO: brancher graph LangGraph; stub de réponse
+return ChatResponse(
+trace_id=trace_id,
+intent="unknown",
+confidence=0.5,
+html=f"<p>Stub: vous avez dit \"{payload.message}\"</p>",
+sources=[],
+actions=[],
+escalated=False,
+)
+tests/test_health.py (extrait) 
+from fastapi.testclient import TestClient
+from api.main import app
+def test_health():
+7
+c = TestClient(app)
+r = c.get("/healthz")
+assert r.status_code == 200
+assert r.json()["status"] == "ok"
+Étape 2 — Graphe MVP (classify → answer)
+Objectifs
+Brancher OpenAI via services/llm.py
+Node classify (intents : faq/policy/personnel/unknown)
+Node answer (réponse HTML simple)
+Politique d’escalade basique
+Deliverables
+Réponse formatée + confidence
+Tests d’intégration (mock LLM)
+Étape 3 — Retrieve (pgvector)
+Objectifs
+Ingestion Markdown → embeddings
+services/retriever.py (Top-k, filtres par tenant)
+Node retrieve + rattacher sources
+Deliverables
+Endpoint retourne sources pertinents
+Tests ingestion + recherche
+Étape 4 — Outils personnels & sécurité
+employee_lookup , payslip_fetch , contract_fetch (mocks d’abord)
+JWT, RBAC, URL signée
+Étape 5 — Escalade & CRM
+Email d’escalade auto + journalisation CRM
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+• 
+8
+Définition de fait (Definition of Done) par phase
+Code mergé + tests verts
+Contrats API stables/documentés
+Observabilité minimale en place
+Sécurité : aucun PII en logs, headers obligatoires validés
+Prochaines actions (immédiates)
+Initialiser projet + dépendances
+Créer healthz + stub chat
+Ajouter tests de fumée
+Valider ensemble l’API contract
+Cochaînons ensuite Étape 2 (graphe MVP).
+• 
+• 
+• 
+• 
+1. 
+2. 
+3. 
+4. 
+9
