@@ -10,7 +10,6 @@ name = "pypi"
 
 [packages]
 uvicorn = {extras = ["standard"], version = "*"}
-pydantic = "*"
 alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
@@ -32,6 +31,8 @@ prometheus-client = "*"
 fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
+python-multipart = "*"
+pydantic = {extras = ["email"], version = "*"}
 
 [dev-packages]
 pytest = "*"

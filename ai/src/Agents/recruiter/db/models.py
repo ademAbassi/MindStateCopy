@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
-from ai.src.agents.recruiter.db import Base
+from ai.src.data.db import Base
 
 
 class JobDescription(Base):
@@ -13,6 +13,7 @@ class JobDescription(Base):
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
     file_path = Column(String, nullable=False)
     raw_text = Column(Text, nullable=False)
+    analysis_json = Column(JSON, nullable=True)
     category_specific = Column(String)
     category_global = Column(String)
     stack_principal = Column(String)
@@ -32,6 +33,7 @@ class CV(Base):
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
     file_path = Column(String, nullable=True)
     raw_text = Column(Text, nullable=False)
+    analysis_json = Column(JSON, nullable=True)
     category_specific = Column(String)
     category_global = Column(String)
     stack_principal = Column(String)
