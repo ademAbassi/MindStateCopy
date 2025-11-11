@@ -87,6 +87,32 @@ jobs:
           sudo dpkg -i session-manager-plugin.deb
           session-manager-plugin --version
 
+      - name: Wait for Bastion EC2 running
+        run: |
+          set -euo pipefail
+          echo "Waiting for EC2 instance to enter 'running' state..."
+          aws ec2 wait instance-running --instance-ids "$BASTION_ID"
+          echo "EC2 is running."
+
+      - name: Wait for Bastion SSM Online
+        run: |
+          set -euo pipefail
+          echo "Waiting for SSM PingStatus=Online..."
+          for i in {1..60}; do  # up to ~10 minutes
+            PING=$(aws ssm describe-instance-information \
+              --query "InstanceInformationList[?InstanceId=='${BASTION_ID}'].PingStatus" \
+              --output text || true)
+            if [ "$PING" = "Online" ]; then
+              echo "Bastion is Online in SSM."
+              exit 0
+            fi
+            echo "Not online yet ($i/60). Current: ${PING:-<none>}"
+            sleep 10
+          done
+          echo "Timed out waiting for SSM to be Online."
+          exit 1
+
+
       - name: Connect to Bastion via SSM and Deploy (robust)
         env:
           BASTION_ID: ${{ needs.deploy-infra.outputs.bastion_id }}
