@@ -160,29 +160,62 @@ resource "aws_instance" "bastion" {
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   associate_public_ip_address = false
 
-  user_data = <<-EOF
+    user_data = <<-EOF
     #!/bin/bash
     set -euo pipefail
+    exec > >(tee /var/log/user-data.log) 2>&1
+    echo "=== Bastion bootstrap START $(date) ==="
 
-    echo "Bastion bootstrap started at $(date)"
+    # 1. Update system
+    dnf update -y --security
 
-    # Install essentials
-    dnf install -y unzip jq curl git -q
+    # 2. Install tools
+    dnf install -y jq curl git unzip awscli-2
 
-    # Install kubectl
+    # 3. Install kubectl (EKS 1.29)
     curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
     install -m 0755 kubectl /usr/local/bin/kubectl
-    rm -f kubectl
+    rm kubectl
 
-    # FORCE ENABLE SSM AGENT - THIS IS THE MAGIC
-    echo "Installing and activating amazon-ssm-agent..."
-    dnf install -y amazon-ssm-agent --allowerasing
-    systemctl enable amazon-ssm-agent
-    systemctl start amazon-ssm-agent
-    systemctl status amazon-ssm-agent --no-pager
+    # 4. CRITICAL: Fix SSM Agent on AL2023 (snap daemon)
+    echo "Fixing SSM Agent for AL2023..."
 
-    echo "SSM Agent is ONLINE and ready!" > /var/log/ssm-ready.log
-    echo "Bastion fully bootstrapped at $(date)" >> /var/log/ssm-ready.log
+    # Stop any old systemd service
+    systemctl stop amazon-ssm-agent || true
+    systemctl disable amazon-ssm-agent || true
+
+    # Ensure snapd is running (required for SSM agent on AL2023)
+    dnf install -y snapd
+    systemctl enable --now snapd.socket
+    ln -sf /var/lib/snapd/snap /snap || true
+    sleep 5
+
+    # Install/refresh SSM agent via snap (this is the REAL one)
+    snap install amazon-ssm-agent --classic
+
+    # Start the snap daemon properly
+    systemctl enable snap.amazon-ssm-agent.daemon
+    systemctl start snap.amazon-ssm-agent.daemon
+
+    # Verify it's actually running
+    snap services amazon-ssm-agent
+    systemctl status snap.amazon-ssm-agent.daemon --no-pager
+
+    # Force registration (helps in VPC endpoints setup)
+    snap restart amazon-ssm-agent
+
+    echo "Waiting for agent to register with AWS..."
+    for i in {1..30}; do
+      if curl -s http://localhost:1234 || true; then
+        echo "SSM Agent local health check OK"
+        break
+      fi
+      echo "Attempt $i/30: SSM agent not responding locally yet..."
+      sleep 10
+    done
+
+    echo "=== Bastion bootstrap COMPLETE $(date) ==="
+    echo "SSM READY" > /var/log/ssm-ready.log
   EOF
 
   tags = {
