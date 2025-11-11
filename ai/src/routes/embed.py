@@ -1,3 +1,5 @@
+import os
+
 import openai
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -8,6 +10,8 @@ from ai.src.data.db import get_db
 
 router = APIRouter(prefix="/embed", tags=["Embed"])
 
+
+openai.api_key = os.getenv("OPENAI_API_KEY")
 
 @router.post("/")
 async def embed_text(user_id: str, text: str, model: str = "text-embedding-3-small", db: Session = Depends(get_db)):
