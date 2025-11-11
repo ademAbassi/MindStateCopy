@@ -236,3 +236,4 @@ ai/src/agents/recruiter/db/migrations/__pycache__/
 .idea/
 ai/src/agents/recruiter/api/README.md
 ai/src/agents/doc_insight/extracted_text/
+ai/src/agents/doc_insight/tests/docs/
