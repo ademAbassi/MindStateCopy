@@ -32,6 +32,12 @@ prometheus-client = "*"
 fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
+pymupdf = "*"
+shapely = "*"
+pdfplumber = "*"
+camelot-py = {extras = ["cv"], version = "*"}
+pytesseract = "*"
+"pdfminer.six" = "*"
 
 [dev-packages]
 pytest = "*"
