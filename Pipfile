@@ -33,7 +33,6 @@ fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
 python-multipart = "*"
-pydantic = {extras = ["email"], version = "*"}
 
 [dev-packages]
 pytest = "*"
