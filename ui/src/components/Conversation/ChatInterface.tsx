@@ -62,6 +62,12 @@ export default function ChatInterface({
     fetchAgents();
   }, [initialAgentId]);
 
+  useEffect(() => {
+  if (initialAgentId) {
+    setSelectedAgent(String(initialAgentId));
+  }
+}, [initialAgentId]);
+
   // --- Auto-scroll on message change ---
   useEffect(() => {
     if (messages.length > 0) {
