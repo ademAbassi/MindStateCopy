@@ -55,7 +55,7 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
  
  
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/mindstate")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_Govflow")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GOVFLOW")
 
 
 llm = ChatOpenAI(
