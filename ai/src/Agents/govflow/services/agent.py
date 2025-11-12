@@ -54,7 +54,10 @@ SessionLocal = sessionmaker(bind=engine)
 Base.metadata.create_all(bind=engine)
  
  
+
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://mindstate:mindstate_password@localhost:5432/mindstate")
+
+
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GOVFLOW")
 
 
