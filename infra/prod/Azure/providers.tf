@@ -6,13 +6,13 @@ terraform {
  
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "= 4.28.0"
+      version = "= 4.52.0"
     }
   }
 }
  
 provider "azurerm" {
-  subscription_id = "*******"
+  subscription_id = "ab7f42d8-bfd0-4b96-afb9-7b50ceb5faf9"
   features {}
 }
  
