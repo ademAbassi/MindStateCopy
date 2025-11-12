@@ -35,6 +35,7 @@ email-validator = "*"
 pydantic = "*"
 langchain = "*"
 langchain-core = "*"
+langchain-community = "*"
 
 [dev-packages]
 pytest = "*"

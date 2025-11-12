@@ -1,14 +1,14 @@
-from langchain.memory import ConversationBufferMemory
-from ai.src.agents.doc_insight.services.llm_service import llm_service
-from ai.src.agents.doc_insight.utils.logger import log
-from ai.src.agents.doc_insight.prompts import Prompt
+# from langchain.memory import ConversationBufferMemory
+from src.agents.doc_insight.services.llm_service import llm_service
+from src.agents.doc_insight.utils.logger import log
+from src.agents.doc_insight.prompts import Prompt
 
 class ConversationalDocInsightAgent:
     """Conversational agent that can summarize, extract insights, or check compliance from documents."""
 
     def __init__(self, document_markdown, internal_rules = None):
         self.llm_service = llm_service
-        self.memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
+        # self.memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
 
         # Persistent context
         self.document_markdown = document_markdown
@@ -63,39 +63,39 @@ class ConversationalDocInsightAgent:
 
         return {"task": task, "result": result}
 
-    def continue_conversation(self, user_query: str):
-        """
-        Handle follow-up questions using memory context.
-        - Uses past document context and chat history.
-        """
-        if not self.document_markdown:
-            raise ValueError("No document context available for follow-up question.")
+    # def continue_conversation(self, user_query: str):
+    #     """
+    #     Handle follow-up questions using memory context.
+    #     - Uses past document context and chat history.
+    #     """
+    #     if not self.document_markdown:
+    #         raise ValueError("No document context available for follow-up question.")
 
-        history_str = "\n".join(
-            [f"User: {m.content}" if m.type == "human" else f"Assistant: {m.content}" for m in self.memory.chat_memory.messages]
-        )
+    #     history_str = "\n".join(
+    #         [f"User: {m.content}" if m.type == "human" else f"Assistant: {m.content}" for m in self.memory.chat_memory.messages]
+    #     )
 
-        prompt = f"""
-        You are continuing a conversation with a user about a document previously analyzed.
+    #     prompt = f"""
+    #     You are continuing a conversation with a user about a document previously analyzed.
 
-        # Document Context
-        {self.document_markdown[:2000]}  # limit for efficiency
+    #     # Document Context
+    #     {self.document_markdown[:2000]}  # limit for efficiency
 
-        # Conversation History
-        {history_str}
+    #     # Conversation History
+    #     {history_str}
 
-        # New Question
-        {user_query}
+    #     # New Question
+    #     {user_query}
 
-        Based on the conversation and the document context, answer naturally and professionally.
-        """
-        response = self.llm_service.call_llm(prompt)
-        self.memory.save_context({"user": user_query}, {"assistant": response})
-        return response
+    #     Based on the conversation and the document context, answer naturally and professionally.
+    #     """
+    #     response = self.llm_service.call_llm(prompt)
+    #     self.memory.save_context({"user": user_query}, {"assistant": response})
+    #     return response
 
-    def reset_memory(self):
-        """Clear conversation memory (useful for a new document)."""
-        self.memory.clear()
-        self.document_markdown = None
-        self.internal_rules = None
-        log.info("Conversation memory and context reset.")
+    # def reset_memory(self):
+    #     """Clear conversation memory (useful for a new document)."""
+    #     self.memory.clear()
+    #     self.document_markdown = None
+    #     self.internal_rules = None
+    #     log.info("Conversation memory and context reset.")
