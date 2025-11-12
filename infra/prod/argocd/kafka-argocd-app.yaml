@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mindstate-cluster
+  namespace: argocd
+spec:
+  destination:
+    namespace: mindstate-ai
+    server: 'https://kubernetes.default.svc'
+  source:
+    path: infra/k8s/charts
+    repoURL: 'https://github.com/MindStateAI/app.git'
+    targetRevision: infra-setup
+  project: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - RespectIgnoreDifferences=true
+      - ServerSideApply=true
+      - Replace=true
+      - PruneLast=true
