@@ -153,3 +153,17 @@ class Prompt:
         IMPORTANT: Do not produce JSON, tables, or any technical formats. Use professional and factual natural language only.
         """
         return prompt
+
+    @staticmethod
+    def classify_query(user_query):
+        prompt = f"""
+        You are a routing assistant. Based on the user's request below,
+        determine which of the following categories it belongs to:
+        [summarization, insight_extraction, compliance_check]
+
+        User request:
+        {user_query}
+
+        Respond with only one word: summarization, insight_extraction, or compliance_check.
+        """
+        return prompt
