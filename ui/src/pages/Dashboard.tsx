@@ -1,25 +1,37 @@
 import { useState, useEffect } from "react";
 
-import { getAgents } from "../api/agents";
+import { getAgents, selectAgent } from "../api/agents";
 
-import AgentConfigForm from "../components/AgentConfigForm";
-import ChatInterface from "../components/ChatInterface";
+import ConfigForm from "../components/Agent/ConfigForm";
+import ChatInterface from "../components/Conversation/ChatInterface";
 
 export default function Dashboard() {
     const [agents, setAgents] = useState<any[]>([]);
-    const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
+    const [selectedAgent, setSelectedAgent] = useState<number | null>(null);
     const [view, setView] = useState<"chat" | "agentForm">("chat");
+    const USER_ID = "user_001";
 
-    const refresh = async () => {
+    const refresh = async (autoSelect = false) => {
         const data = await getAgents();
         setAgents(data);
-        if (!selectedAgent && data.length > 0) {
-            setSelectedAgent(data[0].id);
+        if (autoSelect && data.length > 0) {
+            const defaultAgentId = data[0].id;
+            setSelectedAgent(defaultAgentId);
+            await selectAgent(USER_ID, defaultAgentId.toString());
+        }
+    };
+
+    const handleSelectAgent = async (agentId: number) => {
+        setSelectedAgent(agentId);
+        try {
+            await selectAgent(USER_ID, agentId.toString());
+        } catch (err) {
+            console.error("Failed to select agent", err);
         }
     };
 
     useEffect(() => {
-        refresh();
+        refresh(true);
     }, []);
 
     return (
@@ -27,14 +39,15 @@ export default function Dashboard() {
             {view === "chat" ? (
                 <ChatInterface
                     agentId={selectedAgent}
+                    userId={USER_ID}
                     onAddAgentClick={() => setView("agentForm")}
                 />
             ) : (
                 <div className="space-y-6">
-                    <AgentConfigForm
+                    <ConfigForm
                         onCreated={(newAgentId) => {
                             refresh();
-                            setSelectedAgent(newAgentId);
+                            handleSelectAgent(Number(newAgentId));
                             setView("chat");
                         }}
                     />
@@ -44,7 +57,7 @@ export default function Dashboard() {
                             <div
                                 key={agent.id}
                                 onClick={() => {
-                                    setSelectedAgent(agent.id);
+                                    handleSelectAgent(agent.id);
                                     setView("chat");
                                 }}
                                 className={`p-3 border rounded-md cursor-pointer hover:bg-orange-50 ${

@@ -9,8 +9,8 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-uvicorn = {extras = ["standard"], version = "*"}
 pydantic = "*"
+uvicorn = {extras = ["standard"], version = "*"}
 alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
@@ -32,6 +32,7 @@ prometheus-client = "*"
 fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
+python-multipart = "*"
 pymupdf = "*"
 shapely = "*"
 pdfplumber = "*"

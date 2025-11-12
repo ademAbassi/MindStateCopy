@@ -37,12 +37,14 @@ resource "aws_security_group" "vpce" {
     protocol    = "tcp"
     cidr_blocks = [module.vpc.vpc_cidr_block]
   }
+
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
   tags = { Name = "vpce-sg" }
 }
 
@@ -50,11 +52,7 @@ locals {
   vpce_services = [
     "com.amazonaws.${var.region}.ssm",
     "com.amazonaws.${var.region}.ssmmessages",
-    "com.amazonaws.${var.region}.ec2messages",
-    "com.amazonaws.${var.region}.logs",
-    "com.amazonaws.${var.region}.ecr.api",
-    "com.amazonaws.${var.region}.ecr.dkr",
-    "com.amazonaws.${var.region}.sts"
+    "com.amazonaws.${var.region}.ec2messages"
   ]
 }
 
@@ -63,11 +61,13 @@ resource "aws_vpc_endpoint" "interface" {
   vpc_id              = module.vpc.vpc_id
   service_name        = each.value
   vpc_endpoint_type   = "Interface"
-  subnet_ids          = module.vpc.private_subnets # place in private subnets
+  subnet_ids          = module.vpc.private_subnets
   private_dns_enabled = true
   security_group_ids  = [aws_security_group.vpce.id]
 
-  tags = { Name = "vpce-${replace(each.value, "com.amazonaws.${var.region}.", "")}" }
+  tags = {
+    Name = "vpce-${replace(each.value, "com.amazonaws.${var.region}.", "")}"
+  }
 }
 
 # Optional (free) S3 gateway endpoint:
@@ -119,9 +119,15 @@ data "aws_iam_policy_document" "bastion_trust" {
 
 
 resource "aws_iam_role" "bastion" {
-  name               = "bastion-ssm-role"
+  name_prefix        = "bastion-ssm-role-"
   assume_role_policy = data.aws_iam_policy_document.bastion_trust.json
 }
+
+resource "aws_iam_instance_profile" "bastion" {
+  name_prefix = "bastion-ssm-profile-"
+  role        = aws_iam_role.bastion.name
+}
+
 
 resource "aws_iam_role_policy_attachment" "ssm_core" {
   role       = aws_iam_role.bastion.name
@@ -141,28 +147,58 @@ resource "aws_iam_role_policy" "eks_describe" {
   })
 }
 
-resource "aws_iam_instance_profile" "bastion" {
-  name = "bastion-ssm-profile"
-  role = aws_iam_role.bastion.name
-}
 
+
+#################################
+# Bastion (private EC2 via SSM) - FIXED & PERFECT
+#################################
 resource "aws_instance" "bastion" {
   ami                         = data.aws_ami.al2023.id
   instance_type               = "t3.small"
-  subnet_id                   = module.vpc.private_subnets[0] # <-- private subnet from module
+  subnet_id                   = module.vpc.private_subnets[0]
   iam_instance_profile        = aws_iam_instance_profile.bastion.name
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   associate_public_ip_address = false
 
+  depends_on = [
+    aws_vpc_endpoint.interface
+  ]
+
   user_data = <<-EOF
     #!/bin/bash
-    set -e
-    dnf install -y unzip jq
-    # kubectl (adjust version to your EKS version later if needed)
-    curl -L -o /usr/local/bin/kubectl \
-      https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl
-    chmod +x /usr/local/bin/kubectl
+    set -euo pipefail
+    exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
+
+    echo "=== Bastion bootstrap started at $(date) ==="
+
+    # Install SSM Agent first with retries
+    for i in {1..5}; do
+      if dnf install -y amazon-ssm-agent --allowerasing && systemctl enable --now amazon-ssm-agent; then
+        echo "SSM Agent installed and running"
+        break
+      fi
+      echo "Attempt $i failed; retrying..."
+      sleep 10
+    done
+
+    # Essentials
+    dnf install -y unzip jq curl git -q || true
+
+    # Install kubectl (non-fatal)
+    curl -LO https://s3.us-west-2.amazonaws.com/amazon-eks/1.29.0/2024-05-31/bin/linux/amd64/kubectl \
+      && install -m 0755 kubectl /usr/local/bin/kubectl && rm -f kubectl || echo "kubectl install skipped"
+
+    echo "=== Bastion ready ==="
   EOF
 
-  tags = { Name = "bastion-ssm" }
+  tags = {
+    Name        = "bastion-ssm"
+    Environment = "prod"
+    Purpose     = "gitops-helm-deploy"
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
+

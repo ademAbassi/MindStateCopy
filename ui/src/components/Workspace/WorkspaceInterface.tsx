@@ -2,74 +2,80 @@ import React, { useEffect, useState } from "react";
 import "./workspace.css";
 import "../styles.css";
 import {
-  createWorkspace,
-  listWorkspaces,
-  selectWorkspace
+    createWorkspace,
+    listWorkspaces,
+    selectWorkspace,
+    WorkspaceIn
 } from "../../api/workspaces";
 import {Workspace} from "../../types";
+import Header from "../Header";
 
 
 const WorkspacesInterface: React.FC = () => {
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ name: "", description: "" });
-  const [error, setError] = useState<string | null>(null);
+    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+    const [form, setForm] = useState({ name: "", description: "" });
+    const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchWorkspaces();
-  }, []);
+    useEffect(() => {
+        fetchWorkspaces();
+    }, []);
 
-  const fetchWorkspaces = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await listWorkspaces();
-      setWorkspaces(data.workspaces || []);
-    } catch (err: any) {
-      setError(err.message || "Impossible de charger les espaces.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchWorkspaces = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const data = await listWorkspaces();
+            setWorkspaces(data.workspaces || []);
+        } catch (err: any) {
+            setError(err.message || "Impossible de charger les espaces.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  const handleCreateWorkspace = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) {
-      alert("Veuillez entrer un nom d’espace de travail.");
-      return;
-    }
+    const handleCreateWorkspace = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!form.name.trim()) {
+            alert("Veuillez entrer un nom d’espace de travail.");
+            return;
+        }
 
-    setCreating(true);
-    setError(null);
-    try {
-      const payload: Workspace = { id: "", name: form.name, description: form.description };
-      const newWs = await createWorkspace(payload);
-      setWorkspaces((prev) => [newWs, ...prev]);
-      setForm({ name: "", description: "" });
-      setShowModal(false);
-    } catch (err: any) {
-      setError(err.message || "Erreur lors de la création.");
-    } finally {
-      setCreating(false);
-    }
-  };
+        setCreating(true);
+        setError(null);
+        try {
+            const payload: WorkspaceIn = { name: form.name, description: form.description };
+            const newWs = await createWorkspace(payload);
+            setWorkspaces((prev) => [newWs, ...prev]);
+            setForm({ name: "", description: "" });
+            setShowModal(false);
+        } catch (err: any) {
+            setError(err.message || "Erreur lors de la création.");
+        } finally {
+            setCreating(false);
+        }
+    };
 
-  const handleSelectWorkspace = async (id: string) => {
-    try {
-      await selectWorkspace("client_001", id);
-      alert(`Espace sélectionné : ${id}`);
-    } catch (err: any) {
-      alert(err.message || "Impossible de sélectionner cet espace");
-    }
-  };
+    const handleSelectWorkspace = async (id: string) => {
+        try {
+            await selectWorkspace("client_001", id);
+            alert(`Espace sélectionné : ${id}`);
+        } catch (err: any) {
+            alert(err.message || "Impossible de sélectionner cet espace");
+        }
+    };
+
 
   return (
+    
     <div>
+      <Header />
       {/* Page Header */}
       <div className="page-header">
         <h1>Espaces de Travail</h1>
+
         <p>Organisez vos projets et collaborez avec vos équipes</p>
       </div>
 
