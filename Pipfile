@@ -3,8 +3,12 @@ url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
 [packages]
-pydantic = {extras = ["email"], version = "*"}
 uvicorn = {extras = ["standard"], version = "*"}
 alembic = "*"
 psycopg2-binary = "*"
@@ -28,6 +32,14 @@ fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
 python-multipart = "*"
+pymupdf = "*"
+shapely = "*"
+pdfplumber = "*"
+camelot-py = {extras = ["cv"], version = "*"}
+pytesseract = "*"
+"pdfminer.six" = "*"
+email-validator = "*"
+pydantic = "*"
 
 [dev-packages]
 pytest = "*"

@@ -20,7 +20,7 @@ const Header: React.FC = () => {
 
       {/* === Center: Navigation === */}
       <nav className="flex items-center gap-10 text-[color:var(--black-soft)] font-medium">
-        <Link to="/conversations">
+        <Link to="/convers">
           <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
             <FaComments className="text-[color:var(--orange)]" />
             <span>Conversations</span>
