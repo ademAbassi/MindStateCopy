@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { createAgent } from "../api/agents";
-import { AgentConfig } from "../types";
-import Header from "./Header";
+import { createAgent } from "../../api/agents";
+import { AgentConfig } from "../../types";
+import Header from "../Header";
 
 export default function AgentConfigForm({
                                             onCreated,

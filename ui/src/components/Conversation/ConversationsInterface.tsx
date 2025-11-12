@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./conversations.css";
-import { listConversations } from "../../api/conversations";
 
+import { listConversations } from "../../api/conversations";
+import ChatInterface from "../Conversation/ChatInterface";
+import Header from "../Header";
 interface Conversation {
   id: string;
   title: string;
@@ -9,36 +12,25 @@ interface Conversation {
   last_message?: string;
 }
 
-interface Message {
-  sender: "ai" | "user";
-  text: string;
-}
-
 const ConversationsInterface: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selected, setSelected] = useState<Conversation | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chatKey, setChatKey] = useState<number>(0);
 
-  const clientId = "client_001"; // temporary static client id
+  // 📦 If coming from Dashboard
+  const location = useLocation();
+  const { agentId, prompt, userId } = location.state || {};
 
-  // Load conversations on mount
-  useEffect(() => {
-    fetchConversations();
-  }, []);
+  const clientId = userId || "client_001"; // fallback static client id
 
+  // 🧠 Load conversation history (sidebar)
   const fetchConversations = async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await listConversations(clientId);
-      // Expected shape: { conversations: [{ id, title, created_at, ...}] }
       setConversations(data.conversations || []);
-      if (data.conversations?.length) {
-        setSelected(data.conversations[0]);
-      }
     } catch (err: any) {
       setError(err.message || "Impossible de charger les conversations.");
     } finally {
@@ -46,39 +38,32 @@ const ConversationsInterface: React.FC = () => {
     }
   };
 
-  const handleSelectConversation = (conv: Conversation) => {
-    setSelected(conv);
-    // Example messages (can be replaced later with API call)
-    setMessages([
-      { sender: "ai", text: "Bonjour ! Comment puis-je vous aider aujourd’hui ?" },
-      { sender: "user", text: "J’ai besoin d’aide sur un rapport marketing." },
-    ]);
-  };
+  useEffect(() => {
+    fetchConversations();
+    window.scrollTo({ top: 0, behavior: "auto" }); // ensure header visible on load
+  }, [clientId]);
 
-  const handleSend = () => {
-    if (!newMessage.trim()) return;
-    const newMsg: Message = { sender: "user", text: newMessage };
-    setMessages((prev) => [...prev, newMsg]);
-    setNewMessage("");
-    // (Later: call your backend to send message)
-  };
-
+  // ✨ When user clicks "Nouvelle conversation"
   const handleNewConversation = () => {
-    alert("Feature à venir : Création de nouvelle conversation.");
+    setChatKey((prev) => prev + 1); // reset chat interface
   };
 
   return (
     <div>
+      <Header />
       {/* Page Header */}
       <div className="page-header">
         <h1>Conversations</h1>
-        <p>Communiquez avec vos agents IA et collaborez efficacement</p>
+        <p>Communiquez avec vos agents IA</p>
       </div>
 
       <div className="conversations-container">
         {/* Sidebar */}
         <aside className="conversations-sidebar">
-          <button className="new-conversation-btn" onClick={handleNewConversation}>
+          <button
+            className="new-conversation-btn"
+            onClick={handleNewConversation}
+          >
             + Nouvelle conversation
           </button>
 
@@ -87,13 +72,7 @@ const ConversationsInterface: React.FC = () => {
 
           <div className="conversation-list">
             {conversations.map((conv) => (
-              <div
-                key={conv.id}
-                className={`conversation-item ${
-                  selected?.id === conv.id ? "active" : ""
-                }`}
-                onClick={() => handleSelectConversation(conv)}
-              >
+              <div key={conv.id} className="conversation-item">
                 <div className="conversation-title">
                   {conv.title || "Sans titre"}
                 </div>
@@ -108,45 +87,14 @@ const ConversationsInterface: React.FC = () => {
           </div>
         </aside>
 
-        {/* Chat Area */}
+        {/* Chat Interface */}
         <main className="chat-area">
-          {selected ? (
-            <>
-              <div className="messages-container">
-                {messages.map((msg, i) => (
-                  <div
-                    key={i}
-                    className={`message ${msg.sender === "user" ? "user" : ""}`}
-                  >
-                    <div className="message-avatar">
-                      {msg.sender === "user" ? "HG" : "AI"}
-                    </div>
-                    <div className="message-content">
-                      <p>{msg.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="chat-input-area">
-                <input
-                  type="text"
-                  className="chat-input"
-                  placeholder="Tapez votre message..."
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                />
-                <button className="send-btn" onClick={handleSend}>
-                  Envoyer
-                </button>
-              </div>
-            </>
-          ) : (
-            <p style={{ textAlign: "center", color: "var(--text-secondary)" }}>
-              Sélectionnez une conversation à gauche pour commencer.
-            </p>
-          )}
+          <ChatInterface
+            key={chatKey} // 👈 Forces a fresh chat when starting new conversation
+            userId={clientId}
+            agentId={agentId || null}
+            initialPrompt={prompt || ""}
+          />
         </main>
       </div>
     </div>
