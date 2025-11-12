@@ -9,7 +9,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-pydantic = "*"
 uvicorn = {extras = ["standard"], version = "*"}
 alembic = "*"
 psycopg2-binary = "*"
@@ -33,7 +32,14 @@ fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
 python-multipart = "*"
-pydantic = {extras = ["email"], version = "*"}
+pymupdf = "*"
+shapely = "*"
+pdfplumber = "*"
+camelot-py = {extras = ["cv"], version = "*"}
+pytesseract = "*"
+"pdfminer.six" = "*"
+email-validator = "*"
+pydantic = "*"
 
 [dev-packages]
 pytest = "*"
