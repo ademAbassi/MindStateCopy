@@ -33,6 +33,7 @@ fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
 python-multipart = "*"
+email-validator = "*"
 
 [dev-packages]
 pytest = "*"
