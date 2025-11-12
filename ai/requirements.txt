@@ -20,6 +20,7 @@ langchain_openai
 reportlab
 minio
 pydantic[email]
+pydantic_settings
 pdfminer
 pdf2image
 pytesseract
