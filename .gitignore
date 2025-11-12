@@ -149,6 +149,7 @@ venv.bak/
 
 # Rope project settings
 .ropeproject
+venv_old_langchain
 
 # mkdocs documentation
 /site
