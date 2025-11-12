@@ -40,4 +40,4 @@ python_version = "3.13"
 python_full_version = "3.13.9"
 
 [scripts]
-api = "python -m ai.src.agents.recruiter.run_api"
+api = "uvicorn ai.src.main:app --reload"
