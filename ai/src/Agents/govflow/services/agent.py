@@ -1,25 +1,24 @@
-
-
 from pathlib import Path
-from langchain.agents import AgentExecutor
 import json
 import os
 import re
 from langchain_openai import ChatOpenAI
-from langchain.tools import Tool
-from ai.src.Agents.govflow.db.db_utils import save_analysis, save_raw_document
-from ai.src.Agents.govflow.tools.docx_reader import extract_text_from_docx
-from ai.src.Agents.govflow.tools.txt_reader import extract_text_from_txt
-from ai.src.Agents.govflow.tools.ocr_utils import extract_text_from_pdf
-from ai.src.Agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
-from ai.src.Agents.govflow.prompts import prompt
+from langchain.agents import Tool
+from dotenv import load_dotenv
+from langchain.agents import create_tool_calling_agent, AgentExecutor
+from ai.src.agents.govflow.db.db_utils import save_analysis, save_raw_document
+from ai.src.agents.govflow.tools.docx_reader import extract_text_from_docx
+from ai.src.agents.govflow.tools.txt_reader import extract_text_from_txt
+from ai.src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
+from ai.src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
+from ai.src.agents.govflow.prompts import prompt
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from ai.src.Agents.govflow.db.models import Document, Base, DocumentAnalysis
-from ai.src.Agents.govflow.config.settings import DATABASE_URL, OPENAI_API_KEY
+from ai.src.agents.govflow.db.models import Document, Base, DocumentAnalysis
+from ai.src.agents.govflow.config.settings import DATABASE_URL, OPENAI_API_KEY
 
 def clean_json_output(output: str):
-    """Nettoie le texte du modèle pour extraire le JSON valide."""
+    """Cleans the model output text to extract valid JSON."""
     try:
         match = re.search(r"\{.*\}", output, re.DOTALL)
         if match:
@@ -36,9 +35,8 @@ def clean_json_output(output: str):
 
 
 
-engine = create_engine(DATABASE_URL)
-SessionLocal = sessionmaker(bind=engine)
-Base.metadata.create_all(bind=engine)
+load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
+
 
 
 
@@ -46,16 +44,16 @@ Base.metadata.create_all(bind=engine)
 # OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
 
-
-
-import os
-from dotenv import load_dotenv
-
-load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(bind=engine)
+Base.metadata.create_all(bind=engine)
  
  
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/mindstate")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_Govflow")
+
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://mindstate:mindstate_password@localhost:5432/mindstate")
+
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GOVFLOW")
 
 
 llm = ChatOpenAI(
@@ -74,7 +72,7 @@ tools = [
     Tool(
         name="extract_text_with_chat",
         func=extract_text_with_chat,
-        description="Extracts text directly from a PDF using the LLM (no OCR)"
+        description="Extracts text directly from a PDF using the LLM (no OCR)."
     ),
     Tool(
         name="extract_text_from_docx",
@@ -91,29 +89,23 @@ tools = [
 
 
 
-# agent = AgentExecutor(
-#     llm=llm,
-#     tools=tools,
-#     prompt=prompt
-# )
 
-# executor = AgentExecutor.from_agent_and_tools(
-#     agent=agent,
-#     tools=tools,
-#     verbose=True,
-#     return_intermediate_steps=True
-# )
-
-
-# Use AgentExecutor directly
-agent_executor = AgentExecutor(
-    tools=tools,
+agent = create_tool_calling_agent(
     llm=llm,
-    verbose=True,  
+    tools=tools,
+    prompt=prompt
+)
+
+executor = AgentExecutor.from_agent_and_tools(
+    agent=agent,
+    tools=tools,
+    verbose=True,
+    return_intermediate_steps=True
 )
 
 def analyze_document(file_path: str):
-    print(f"\nAnalyse du fichier : {file_path}")
+
+    print(f"\n Analyse du fichier : {file_path}")
     try:
         
         if file_path.endswith(".pdf"):
@@ -129,9 +121,10 @@ def analyze_document(file_path: str):
         document_id = save_raw_document(file_path, raw_text)
 
         
-        result = agent_executor.invoke({
-            "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}"
+        result = executor.invoke({
+            "input": f"Analyze this document and return a structured JSON:\n{raw_text[:4000]}"
         })
+
         output = result["output"]
 
         
@@ -139,60 +132,19 @@ def analyze_document(file_path: str):
         if not json_data:
             raise ValueError("Impossible d'analyser le JSON du modèle")
 
-        
+     
         save_analysis(document_id, json_data)
 
-        print("\nAnalyse terminée et sauvegardée dans PostgreSQL !")
+        print("\n Analyse terminée et sauvegardée dans PostgreSQL !")
         print(json.dumps(json_data, indent=2, ensure_ascii=False))
 
     except Exception as e:
         print(f"[ERREUR] Analyse échouée pour {file_path}: {e}")
 
 
-
-
-
-# def analyze_document(file_path: str):
-
-#     print(f"\n Analyse du fichier : {file_path}")
-#     try:
-        
-#         if file_path.endswith(".pdf"):
-#             raw_text = extract_text_with_chat(file_path)
-#         elif file_path.endswith(".docx"):
-#             raw_text = extract_text_from_docx(file_path)
-#         elif file_path.endswith(".txt"):
-#             raw_text = extract_text_from_txt(file_path)
-#         else:
-#             raise ValueError("Format de fichier non pris en charge")
-
-        
-#         document_id = save_raw_document(file_path, raw_text)
-
-        
-#         result = executor.invoke({
-#             "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}" 
-#         })
-#         output = result["output"]
-
-        
-#         json_data = clean_json_output(output)
-#         if not json_data:
-#             raise ValueError("Impossible d'analyser le JSON du modèle")
-
-     
-#         save_analysis(document_id, json_data)
-
-#         print("\n Analyse terminée et sauvegardée dans PostgreSQL !")
-#         print(json.dumps(json_data, indent=2, ensure_ascii=False))
-
-#     except Exception as e:
-#         print(f"[ERREUR] Analyse échouée pour {file_path}: {e}")
-
-
 if __name__ == "__main__":
     
-    base_path = r"C:/Users/NOURHENE/Documents/Projects/MINDSTATE/app/ai/src/Agents/govflow/data/"
+    base_path = r"ai/src/agents/govflow/data"
 
     test_files = [
         "Resume-Nourhene-Badreddine(22).pdf",
@@ -206,3 +158,6 @@ if __name__ == "__main__":
             analyze_document(file_path)
         else:
             print(f"[Fichier introuvable] {file_path}")
+
+
+
