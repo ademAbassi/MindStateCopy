@@ -10,3 +10,4 @@ resource "azurerm_role_assignment" "vm-contributor" {
   principal_id         = azurerm_user_assigned_identity.identity-vm.principal_id
 }
 
+data "azurerm_subscription" "current" {}
