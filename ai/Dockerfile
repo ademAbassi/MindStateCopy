@@ -1,6 +1,9 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
+
+# Create a directory inside the container
+RUN mkdir -p /app/ai
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -9,14 +12,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Create a directory inside the container
-RUN mkdir -p /app/ai
 
 COPY . /app/ai
 
-# Upgrade pip and install dependencies
-RUN pip install --upgrade pip setuptools wheel && \
-    pip install --no-cache-dir -r /app/ai/requirements.txt
+# Upgrade pip and install dependencies using Pipenv
+RUN pip install --upgrade pip setuptools wheel
+RUN pip install --no-cache-dir pipenv
+RUN PIPENV_PIPFILE=/app/ai/Pipfile pipenv lock
+RUN PIPENV_PIPFILE=/app/ai/Pipfile pipenv install --deploy --system
 
 EXPOSE 8000
 
