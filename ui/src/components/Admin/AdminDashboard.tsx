@@ -109,7 +109,7 @@ const AdminDashboard: React.FC = () => {
 
         <div className="dashboard-card">
           <div className="card-header">
-            <span className="card-title">agents déployés</span>
+            <span className="card-title">Agents déployés</span>
             <div className="card-icon">🤖</div>
           </div>
           <div className="card-value">24</div>

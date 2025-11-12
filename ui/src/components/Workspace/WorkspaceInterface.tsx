@@ -169,7 +169,7 @@ const WorkspacesInterface: React.FC = () => {
               </div>
               <div className="stat">
                 <span className="stat-number">{ws.agents || 0}</span>
-                <span className="stat-label">agents</span>
+                <span className="stat-label">Agents</span>
               </div>
             </div>
           </div>

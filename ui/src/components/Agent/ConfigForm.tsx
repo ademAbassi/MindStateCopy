@@ -130,7 +130,7 @@ export default function ConfigForm({
                 <p className="text-center text-[color:var(--black-soft)] text-sm mt-6">
                     Already have an agent?{" "}
                     <span className="text-[color:var(--orange)] font-medium hover:underline cursor-pointer">
-            View agents
+            View Agents
           </span>
                 </p>
             </div>
