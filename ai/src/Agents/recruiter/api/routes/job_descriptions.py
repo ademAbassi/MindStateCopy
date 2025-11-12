@@ -1,10 +1,12 @@
 # ai/src/agents/recruiter/api/routes/job_descriptions.py
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body
 from sqlalchemy.orm import Session
 
-from ai.src.agents.recruiter.db import get_db
+from ai.src.agents.recruiter.api.schemas.match import JDMatchResponse
+from ai.src.data.db import get_db
 from ai.src.agents.recruiter.api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
 from ai.src.agents.recruiter.services.doument_service import document_service
+from ai.src.agents.recruiter.services.matching import MatchingService
 from ai.src.agents.recruiter.utils.logger import log
 
 router = APIRouter(prefix="/api/job-descriptions", tags=["Job Descriptions"])
@@ -62,12 +64,49 @@ def get_job_description_by_id(jd_id: int, db: Session = Depends(get_db)):
 
 
 # ========== Phase 2: Selection-Based Matching ==========
-# TODO: Implement POST /job-descriptions/{jd_id}/find-profiles
+
+@router.post("/{jd_id}/find-profiles", response_model=JDMatchResponse)
+def find_profiles_for_job_description(jd_id: int, db: Session = Depends(get_db)):
+    """ Endpoint #6: Find best matching profiles for a Job Description """
+    jd = document_service.get_jd(jd_id, db)
+    if not jd:
+        raise HTTPException(status_code=404, detail="Job Description not found")
+
+    service = MatchingService(db)
+    return service.find_matching_profiles(jd)
 
 
 # ========== Phase 3: Upload + Match ==========
-# TODO: Implement POST /job-descriptions/create-and-match
 
+@router.post("/upload-and-match", response_model=JDMatchResponse)
+def upload_jd_and_find_matches(
+        file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
+        top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
+        db: Session = Depends(get_db)
+):
+    """ Upload new Job Description and find matching profiles """
+    jd = document_service.create_jd(file, db, normalize=True)
+    if not jd.analysis_json:
+        raise HTTPException(status_code=500, detail="Job Description normalization failed")
+
+    service = MatchingService(db)
+    return service.find_matching_profiles(jd, top_n=top_n)
+
+
+@router.post("/create-and-match", response_model=JDMatchResponse)
+def create_jd_from_text_and_match(
+        raw_text: str = Body(..., description="Job description text content", min_length=50),
+        top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
+        db: Session = Depends(get_db)
+):
+    """ Create Job Description from text and find matching profiles """
+    jd = document_service.create_jd_from_text(raw_text, db, normalize=True)
+
+    if not jd.analysis_json:
+        raise HTTPException(status_code=500, detail="Job Description normalization failed")
+
+    service = MatchingService(db)
+    return service.find_matching_profiles(jd, top_n=top_n)
 
 # ========== Phase 4: CRUD Operations ==========
 # TODO: Implement POST /job-descriptions (upload without matching)

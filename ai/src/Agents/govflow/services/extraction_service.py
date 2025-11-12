@@ -1,9 +1,10 @@
-from govflow.tools.docx_reader import extract_text_from_docx
-from govflow.tools.txt_reader import extract_text_from_txt
-from govflow.tools.ocr_utils import extract_text_from_pdf
-from govflow.tools.pdf_chat_reader import extract_text_with_chat
+from ai.src.Agents.govflow.tools.docx_reader import extract_text_from_docx
+from ai.src.Agents.govflow.tools.txt_reader import extract_text_from_txt
+from ai.src.Agents.govflow.tools.ocr_utils import extract_text_from_pdf
+from ai.src.Agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
 
-def extract_document_text(file_path):
+def extract_document_text(file_path: str):
+    """Extracts text from different document formats"""
     if file_path.endswith(".pdf"):
         text = extract_text_from_pdf(file_path)
         if not text or len(text.strip()) < 50:

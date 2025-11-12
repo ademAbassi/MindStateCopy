@@ -2,7 +2,10 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { getAgents, selectAgent } from "../api/agents";
-import ConfigForm from "../components/Agent/AgentConfigForm";
+
+
+import ConfigForm from "../components/Agent/ConfigForm";
+
 import ChatInterface from "../components/Conversation/ChatInterface";
 import Header from "../components/Header";
 
@@ -36,34 +39,33 @@ export default function Dashboard() {
     refresh(true);
   }, []);
 
+
   // 👉 Handle when user sends first prompt
   const handleSendFromDashboard = (agentId: number | string, prompt: string) => {
     if (!prompt.trim()) return;
-    navigate("/conversations", {
+    navigate("/convers", {
       state: { agentId, prompt, userId: USER_ID },
     });
   };
 
+
   return (
-    <div><Header/>
-    <br/>
-    <div className="flex flex-col w-full min-h-screen bg-white">
-      {view === "chat" ? (
-        <ChatInterface
-          agentId={selectedAgent}
-          userId={USER_ID}
-          onAddAgentClick={() => setView("agentForm")}
-          onSendFromDashboard={handleSendFromDashboard} // 👈 pass new handler
-        />
-      ) : (
-        <div className="space-y-6">
-          <ConfigForm
-            onCreated={(newAgentId) => {
-              refresh();
-              handleSelectAgent(Number(newAgentId));
-              setView("chat");
-            }}
-          />
+        <div className="flex flex-col w-full min-h-screen bg-white">
+            {view === "chat" ? (
+                <ChatInterface
+                    agentId={selectedAgent}
+                    userId={USER_ID}
+                    onAddAgentClick={() => setView("agentForm")}
+                />
+            ) : (
+                <div className="space-y-6">
+                    <ConfigForm
+                        onCreated={(newAgentId) => {
+                            refresh();
+                            handleSelectAgent(Number(newAgentId));
+                            setView("chat");
+                        }}
+                    />
 
           <div className="grid grid-cols-3 gap-4">
             {agents.map((agent) => (

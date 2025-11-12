@@ -1,6 +1,9 @@
+# ai/src/main.py
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
+from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
+from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.data.db import SessionLocal
 from ai.src.routes import (
@@ -45,6 +48,12 @@ api_router.include_router(translator.router)
 api_router.include_router(usage.router)
 api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
+
+
+app.include_router(health.router)
+app.include_router(cvs.router)
+app.include_router(job_descriptions.router)
+log.info("AI Recruiter API initialized")
 
 app.include_router(api_router)
 

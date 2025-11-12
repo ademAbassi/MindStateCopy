@@ -1,6 +1,7 @@
 
 
-from langchain.agents import create_tool_calling_agent, AgentExecutor
+from pathlib import Path
+from langchain.agents import AgentExecutor
 import json
 import os
 import re
@@ -40,6 +41,23 @@ SessionLocal = sessionmaker(bind=engine)
 Base.metadata.create_all(bind=engine)
 
 
+
+# load_dotenv()
+# OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+
+
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
+ 
+ 
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/mindstate")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GOVFLOW")
+
+
 llm = ChatOpenAI(
     model="gpt-4o-mini",
     temperature=0,
@@ -73,23 +91,29 @@ tools = [
 
 
 
-agent = create_tool_calling_agent(
+# agent = AgentExecutor(
+#     llm=llm,
+#     tools=tools,
+#     prompt=prompt
+# )
+
+# executor = AgentExecutor.from_agent_and_tools(
+#     agent=agent,
+#     tools=tools,
+#     verbose=True,
+#     return_intermediate_steps=True
+# )
+
+
+# Use AgentExecutor directly
+agent_executor = AgentExecutor(
+    tools=tools,
     llm=llm,
-    tools=tools,
-    prompt=prompt
+    verbose=True,  
 )
-
-executor = AgentExecutor.from_agent_and_tools(
-    agent=agent,
-    tools=tools,
-    verbose=True,
-    return_intermediate_steps=True
-)
-
 
 def analyze_document(file_path: str):
-
-    print(f"\n Analyse du fichier : {file_path}")
+    print(f"\nAnalyse du fichier : {file_path}")
     try:
         
         if file_path.endswith(".pdf"):
@@ -105,8 +129,8 @@ def analyze_document(file_path: str):
         document_id = save_raw_document(file_path, raw_text)
 
         
-        result = executor.invoke({
-            "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}" 
+        result = agent_executor.invoke({
+            "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}"
         })
         output = result["output"]
 
@@ -115,14 +139,55 @@ def analyze_document(file_path: str):
         if not json_data:
             raise ValueError("Impossible d'analyser le JSON du modèle")
 
-     
+        
         save_analysis(document_id, json_data)
 
-        print("\n Analyse terminée et sauvegardée dans PostgreSQL !")
+        print("\nAnalyse terminée et sauvegardée dans PostgreSQL !")
         print(json.dumps(json_data, indent=2, ensure_ascii=False))
 
     except Exception as e:
         print(f"[ERREUR] Analyse échouée pour {file_path}: {e}")
+
+
+
+
+
+# def analyze_document(file_path: str):
+
+#     print(f"\n Analyse du fichier : {file_path}")
+#     try:
+        
+#         if file_path.endswith(".pdf"):
+#             raw_text = extract_text_with_chat(file_path)
+#         elif file_path.endswith(".docx"):
+#             raw_text = extract_text_from_docx(file_path)
+#         elif file_path.endswith(".txt"):
+#             raw_text = extract_text_from_txt(file_path)
+#         else:
+#             raise ValueError("Format de fichier non pris en charge")
+
+        
+#         document_id = save_raw_document(file_path, raw_text)
+
+        
+#         result = executor.invoke({
+#             "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}" 
+#         })
+#         output = result["output"]
+
+        
+#         json_data = clean_json_output(output)
+#         if not json_data:
+#             raise ValueError("Impossible d'analyser le JSON du modèle")
+
+     
+#         save_analysis(document_id, json_data)
+
+#         print("\n Analyse terminée et sauvegardée dans PostgreSQL !")
+#         print(json.dumps(json_data, indent=2, ensure_ascii=False))
+
+#     except Exception as e:
+#         print(f"[ERREUR] Analyse échouée pour {file_path}: {e}")
 
 
 if __name__ == "__main__":
