@@ -14,7 +14,8 @@ SessionLocal = sessionmaker(bind=engine)
 
 
 def save_raw_document(file_path, raw_text):
-    """Sauvegarde le texte brut dans la table documents"""
+    """Saves the raw text into the documents table."""
+
     session = SessionLocal()
     doc = Document(
         file_path=file_path,

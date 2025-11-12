@@ -4,7 +4,7 @@ from ai.src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
 from ai.src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
 
 def extract_document_text(file_path: str):
-    """Extracts text from different document formats"""
+    """Extracts text content from various document formats (PDF, DOCX, TXT)."""
     if file_path.endswith(".pdf"):
         text = extract_text_from_pdf(file_path)
         if not text or len(text.strip()) < 50:

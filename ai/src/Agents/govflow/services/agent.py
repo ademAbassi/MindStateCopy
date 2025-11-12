@@ -4,8 +4,7 @@ import os
 import re
 from langchain_openai import ChatOpenAI
 from langchain.agents import Tool
-from langchain.tools import BaseTool
-
+from dotenv import load_dotenv
 from langchain.agents import create_tool_calling_agent, AgentExecutor
 from ai.src.agents.govflow.db.db_utils import save_analysis, save_raw_document
 from ai.src.agents.govflow.tools.docx_reader import extract_text_from_docx
@@ -19,7 +18,7 @@ from ai.src.agents.govflow.db.models import Document, Base, DocumentAnalysis
 from ai.src.agents.govflow.config.settings import DATABASE_URL, OPENAI_API_KEY
 
 def clean_json_output(output: str):
-    """Nettoie le texte du modèle pour extraire le JSON valide."""
+    """Cleans the model output text to extract valid JSON."""
     try:
         match = re.search(r"\{.*\}", output, re.DOTALL)
         if match:
@@ -35,10 +34,6 @@ def clean_json_output(output: str):
 
 
 
-
-
-import os
-from dotenv import load_dotenv
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
 
@@ -77,7 +72,7 @@ tools = [
     Tool(
         name="extract_text_with_chat",
         func=extract_text_with_chat,
-        description="Extracts text directly from a PDF using the LLM (no OCR)"
+        description="Extracts text directly from a PDF using the LLM (no OCR)."
     ),
     Tool(
         name="extract_text_from_docx",
@@ -95,7 +90,6 @@ tools = [
 
 
 
-
 agent = create_tool_calling_agent(
     llm=llm,
     tools=tools,
@@ -108,48 +102,6 @@ executor = AgentExecutor.from_agent_and_tools(
     verbose=True,
     return_intermediate_steps=True
 )
-
-
-
-# def analyze_document(file_path: str):
-#     print(f"\nAnalyse du fichier : {file_path}")
-#     try:
-        
-#         if file_path.endswith(".pdf"):
-#             raw_text = extract_text_with_chat(file_path)
-#         elif file_path.endswith(".docx"):
-#             raw_text = extract_text_from_docx(file_path)
-#         elif file_path.endswith(".txt"):
-#             raw_text = extract_text_from_txt(file_path)
-#         else:
-#             raise ValueError("Format de fichier non pris en charge")
-
-        
-#         document_id = save_raw_document(file_path, raw_text)
-
-        
-#         result = executor.invoke({
-#             "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}"
-#         })
-#         output = result["output"]
-
-        
-#         json_data = clean_json_output(output)
-#         if not json_data:
-#             raise ValueError("Impossible d'analyser le JSON du modèle")
-
-        
-#         save_analysis(document_id, json_data)
-
-#         print("\nAnalyse terminée et sauvegardée dans PostgreSQL !")
-#         print(json.dumps(json_data, indent=2, ensure_ascii=False))
-
-#     except Exception as e:
-#         print(f"[ERREUR] Analyse échouée pour {file_path}: {e}")
-
-
-
-
 
 def analyze_document(file_path: str):
 
@@ -170,8 +122,9 @@ def analyze_document(file_path: str):
 
         
         result = executor.invoke({
-            "input": f"Analyse ce document et retourne le JSON structuré :\n{raw_text[:4000]}" 
+            "input": f"Analyze this document and return a structured JSON:\n{raw_text[:4000]}"
         })
+
         output = result["output"]
 
         

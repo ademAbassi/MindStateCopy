@@ -3,53 +3,37 @@ import uuid
 import shutil
 from pathlib import Path
 from typing import Dict, List
-
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from fastapi.responses import FileResponse, JSONResponse
-
-
+from fastapi import HTTPException, UploadFile, File
+from ai.src.agents.govflow.db.models import Document
+from ai.src.agents.govflow.db.db_utils import SessionLocal
 from ai.src.agents.govflow.services.agent import analyze_document
 from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
 from ai.src.agents.govflow.db.db_utils import SessionLocal
 
-# --------------------------------------------------------------------------- #
-# Directories
-# --------------------------------------------------------------------------- #
 UPLOAD_DIR = Path("ai/src/agents/govflow/data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-# --------------------------------------------------------------------------- #
-# FastAPI App
-# --------------------------------------------------------------------------- #
 app = FastAPI(
     title="GovFlow Agent API",
     description="Analyse automatique de documents gouvernementaux (PDF, DOCX, TXT) avec stockage PostgreSQL.",
     version="1.0.0"
 )
 
-
-# --------------------------------------------------------------------------- #
-# Health Check
-# --------------------------------------------------------------------------- #
 @app.get("/")
 def home() -> Dict[str, str]:
     """Simple health check endpoint."""
     return {"message": "API GovFlow opérationnelle. Utilisez POST /analyze pour lancer une analyse."}
 
 
-# --------------------------------------------------------------------------- #
-# Upload & Analyze Document
-# --------------------------------------------------------------------------- #
-from fastapi import HTTPException, UploadFile, File
-from ai.src.agents.govflow.db.models import Document
-from ai.src.agents.govflow.db.db_utils import SessionLocal
-import uuid, shutil
 
 @app.post("/analyze")
 async def upload_and_analyze(
     file: UploadFile = File(..., description="Document PDF, DOCX ou TXT"),
 ) -> dict:
-    """Upload, analyse et enregistre le document, puis retourne son id."""
+    """Uploads, analyzes, and saves the document, then returns its ID."""
+
     
     if not file.filename.lower().endswith((".pdf", ".docx", ".txt")):
         raise HTTPException(status_code=400, detail="Formats supportés : PDF, DOCX, TXT.")
