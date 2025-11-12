@@ -3,13 +3,7 @@ url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
-[[source]]
-url = "https://pypi.org/simple"
-verify_ssl = true
-name = "pypi"
-
 [packages]
-pydantic = "*"
 uvicorn = {extras = ["standard"], version = "*"}
 alembic = "*"
 psycopg2-binary = "*"
@@ -33,7 +27,17 @@ fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
 python-multipart = "*"
-pydantic = {extras = ["email"], version = "*"}
+pymupdf = "*"
+shapely = "*"
+pdfplumber = "*"
+camelot-py = {extras = ["cv"], version = "*"}
+pytesseract = "*"
+"pdfminer.six" = "*"
+email-validator = "*"
+pydantic = "*"
+langchain = "*"
+langchain-core = "*"
+langchain-community = "*"
 
 [dev-packages]
 pytest = "*"
@@ -46,4 +50,4 @@ python_version = "3.13"
 python_full_version = "3.13.9"
 
 [scripts]
-api = "python -m ai.src.agents.recruiter.run_api"
+api = "uvicorn ai.src.main:app --reload"
