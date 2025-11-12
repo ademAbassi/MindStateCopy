@@ -7,18 +7,18 @@ from langchain.prompts import ChatPromptTemplate
 prompt = ChatPromptTemplate.from_messages([
     (
         "system",
-        """Tu es un agent administratif intelligent pour un ministère.
-        Analyse le document suivant et retourne un JSON structuré :
-        {{
-        "type_document": "type du document (réclamation, note interne, rapport, etc.)",
-        "auteur": "nom ou service d'origine s'il est mentionné",
-        "date": "date si identifiable",
-        "informations_cles": "liste des éléments administratifs importants (numéro de dossier, référence, objet...)",
-        "resume": "résumé clair du document",
-        "service_concerne": "direction à qui ce document doit être transféré (ex: RH, Juridique, DG, Finances)"
-        }}"""
-            ),
-            ("placeholder", "{chat_history}"),
-            ("human", "{input}"),
-            ("placeholder", "{agent_scratchpad}")
-        ])
+        """You are an intelligent administrative assistant working for a government ministry.
+        Analyze the following document and return a structured JSON in the following format:
+        {
+        "type_document": "type of document (complaint, internal memo, report, etc.)",
+        "author": "name or originating department if mentioned",
+        "date": "date if identifiable",
+        "key_information": "list of important administrative elements (file number, reference, subject, etc.)",
+        "summary": "clear summary of the document",
+        "relevant_department": "department to which this document should be forwarded (e.g., HR, Legal, General Management, Finance)"
+        }"""
+    ),
+    ("placeholder", "{chat_history}"),
+    ("human", "{input}"),
+    ("placeholder", "{agent_scratchpad}")
+])

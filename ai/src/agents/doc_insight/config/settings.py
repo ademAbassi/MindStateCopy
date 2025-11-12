@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    openai_api_key: str
+    openai_api_key_cyrine: str
     model_name: str = "gpt-4.1-mini"
 
     # Database

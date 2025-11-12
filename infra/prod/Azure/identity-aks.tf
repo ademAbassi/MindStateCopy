@@ -13,4 +13,6 @@ resource "azurerm_role_assignment" "network_contributor" {
   principal_id         = azurerm_user_assigned_identity.aks_identity.principal_id
   role_definition_name = "Network Contributor"
   scope                = azurerm_virtual_network.vnet.id
+
+  depends_on = [azurerm_virtual_network.vnet]
 }
