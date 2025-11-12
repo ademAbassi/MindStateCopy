@@ -449,7 +449,7 @@ nav a:hover::after{
   box-shadow:var(--shadow-sm); 
 }
 
-/* AGENTS */
+/* Agents */
 .agents-section{ 
   max-width:1200px; 
   margin:80px auto; 
