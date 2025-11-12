@@ -23,7 +23,7 @@ resource "azurerm_linux_virtual_machine" "vm-linux" {
   name                            = "vm-linux-jumpbox"
   resource_group_name             = azurerm_resource_group.rg.name
   location                        = azurerm_resource_group.rg.location
-  size                            = "Standard_D2as_v4"
+  size                            = "Standard_B2ms"
   admin_username                  = "azureuser"
   network_interface_ids           = [azurerm_network_interface.nic-vm.id]
   

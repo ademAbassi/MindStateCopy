@@ -35,7 +35,7 @@ resource "azurerm_subnet" "snet-vm" {
   
 }
 resource "azurerm_private_dns_zone" "aks" {
-  name                = "privatelink.eastus.azmk8s.io"
+  name                = "privatelink.northeurope.azmk8s.io"
   resource_group_name = azurerm_resource_group.rg.name
 
   depends_on = [azurerm_virtual_network.vnet]

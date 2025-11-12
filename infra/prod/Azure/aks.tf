@@ -18,7 +18,7 @@ resource "azurerm_kubernetes_cluster" "aks" {
   default_node_pool {
     name           = "systemnp"
     node_count     = 1
-    vm_size        = "Standard_dc2ads_v5"
+    vm_size        = "Standard_D2s_v3"
     os_sku         = "Ubuntu"
     vnet_subnet_id = azurerm_subnet.snet-aks.id
   }
