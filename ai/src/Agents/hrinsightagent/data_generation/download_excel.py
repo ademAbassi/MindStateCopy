@@ -2,7 +2,7 @@ import requests
 import os
 from tools import read_hr_excel
 
-file_path = r"C:\Users\MSI\Downloads\app-main\app-main\ai\src\Agents\HRInsightAgent\data\hr_test_october_2025.xlsx"
+file_path = r"C:\Users\MSI\Downloads\app-main\app-main\ai\src\agents\HRInsightAgent\data\hr_test_october_2025.xlsx"
 
 def download_excel(file_path: str, url: str = None) -> str:
 
