@@ -13,7 +13,7 @@ from app.ai.src.Agents.hrinsightagent.agent_core.agent import run_agent_from_inp
 # Directories – auto-created, shared with agent
 # --------------------------------------------------------------------------- #
 UPLOAD_DIR = Path("data/uploads")
-OUTPUT_DIR = Path("outputs/reports")          # <-- Same dir the agent writes to
+OUTPUT_DIR = Path("outputs/reports")          
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
