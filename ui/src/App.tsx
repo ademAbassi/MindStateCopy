@@ -6,7 +6,7 @@ import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
 import TranslatorInterface from "./components/Translate/TranslateInterface";
 import ConversationsInterface from "./components/Conversation/ConversationsInterface";
-import AgentsList from "./components/Agent/AgentsList";
+import agentsList from "./components/Agent/agentsList";
 import AdminDashboard from "./components/Admin/AdminDashboard";
 import ProfilePage from "./components/Profile/ProfilePage";
 
@@ -23,7 +23,7 @@ function App() {
                     <Route path="/workspaces" element={<WorkspacesInterface/>}/>
                     <Route path="/translate" element={<TranslatorInterface/>}/>
                     <Route path="/convers" element={<ConversationsInterface/>}/>
-                    <Route path="/agents" element={<AgentsList/>}/>
+                    <Route path="/agents" element={<agentsList/>}/>
                     <Route path="/admin" element={<AdminDashboard/>}/>
                     <Route path="/profile" element={<ProfilePage userId={""}/>}/>
 

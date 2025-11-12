@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ai.src.data.db import get_db
 from ai.src.data.models import Agent, UserModel
 
-router = APIRouter(prefix="/agents", tags=["Agents"])
+router = APIRouter(prefix="/agents", tags=["agents"])
 
 
 class SelectAgent(BaseModel):

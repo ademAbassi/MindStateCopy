@@ -1,23 +1,23 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css"; // already contains .agents-section, .agent-card, etc.
-import { getAgents } from "../../api/agents";
+import { getagents } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import Header from "../Header";
 
-const AgentsList: React.FC = () => {
-  const [agents, setAgents] = useState<AgentConfig[]>([]);
+const agentsList: React.FC = () => {
+  const [agents, setagents] = useState<AgentConfig[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAgents();
+    fetchagents();
   }, []);
 
-  const fetchAgents = async () => {
+  const fetchagents = async () => {
   setLoading(true);
   setError(null);
   try {
-    const data = await getAgents();
+    const data = await getagents();
 
     // Normalize the response to always be an array
     const agentsArray = Array.isArray(data)
@@ -26,7 +26,7 @@ const AgentsList: React.FC = () => {
       ? data.agents
       : [];
 
-    setAgents(agentsArray);
+    setagents(agentsArray);
   } catch (err: any) {
     setError(err.message || "Erreur lors du chargement des agents.");
   } finally {
@@ -49,7 +49,7 @@ const AgentsList: React.FC = () => {
     <div>
         <Header/>
     <div className="page-header">
-    <h1 data-fr="Agents Neural AI" data-en="Neural AI Agents" data-ar="وكلاء الذكاء الاصطناعي العصبي">Agents Neural AI</h1>
+    <h1 data-fr="agents Neural AI" data-en="Neural AI agents" data-ar="وكلاء الذكاء الاصطناعي العصبي">agents Neural AI</h1>
     <p data-fr="Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier"
        data-en="Specialized AI assistants designed to automate and optimize your business processes"
        data-ar="مساعدو ذكاء اصطناعي متخصصون مصممون لأتمتة وتحسين عمليات عملك">
@@ -111,4 +111,4 @@ const AgentsList: React.FC = () => {
   );
 };
 
-export default AgentsList;
+export default agentsList;

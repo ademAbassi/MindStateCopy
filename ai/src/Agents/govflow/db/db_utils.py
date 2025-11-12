@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import json
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from ai.src.Agents.govflow.db.models import Document, Base, DocumentAnalysis
+from ai.src.agents.govflow.db.models import Document, Base, DocumentAnalysis
 import os
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/mindstate")

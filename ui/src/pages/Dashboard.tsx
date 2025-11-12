@@ -1,19 +1,19 @@
 import { useState, useEffect } from "react";
 
-import { getAgents, selectAgent } from "../api/agents";
+import { getagents, selectAgent } from "../api/agents";
 
 import ConfigForm from "../components/Agent/ConfigForm";
 import ChatInterface from "../components/Conversation/ChatInterface";
 
 export default function Dashboard() {
-    const [agents, setAgents] = useState<any[]>([]);
+    const [agents, setagents] = useState<any[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<number | null>(null);
     const [view, setView] = useState<"chat" | "agentForm">("chat");
     const USER_ID = "user_001";
 
     const refresh = async (autoSelect = false) => {
-        const data = await getAgents();
-        setAgents(data);
+        const data = await getagents();
+        setagents(data);
         if (autoSelect && data.length > 0) {
             const defaultAgentId = data[0].id;
             setSelectedAgent(defaultAgentId);

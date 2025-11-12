@@ -5,7 +5,7 @@ const agents = axios.create({
     baseURL: `${import.meta.env.VITE_AI_URL}/agents`
 });
 
-export const getAgents = async () => {
+export const getagents = async () => {
     const res = await agents.get("/");
     return res.data;
 };

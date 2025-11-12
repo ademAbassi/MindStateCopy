@@ -7,16 +7,16 @@ from langchain.agents import Tool
 from langchain.tools import BaseTool
 
 from langchain.agents import create_tool_calling_agent, AgentExecutor
-from ai.src.Agents.govflow.db.db_utils import save_analysis, save_raw_document
-from ai.src.Agents.govflow.tools.docx_reader import extract_text_from_docx
-from ai.src.Agents.govflow.tools.txt_reader import extract_text_from_txt
-from ai.src.Agents.govflow.tools.ocr_utils import extract_text_from_pdf
-from ai.src.Agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
-from ai.src.Agents.govflow.prompts import prompt
+from ai.src.agents.govflow.db.db_utils import save_analysis, save_raw_document
+from ai.src.agents.govflow.tools.docx_reader import extract_text_from_docx
+from ai.src.agents.govflow.tools.txt_reader import extract_text_from_txt
+from ai.src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
+from ai.src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
+from ai.src.agents.govflow.prompts import prompt
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from ai.src.Agents.govflow.db.models import Document, Base, DocumentAnalysis
-from ai.src.Agents.govflow.config.settings import DATABASE_URL, OPENAI_API_KEY
+from ai.src.agents.govflow.db.models import Document, Base, DocumentAnalysis
+from ai.src.agents.govflow.config.settings import DATABASE_URL, OPENAI_API_KEY
 
 def clean_json_output(output: str):
     """Nettoie le texte du modèle pour extraire le JSON valide."""
@@ -55,7 +55,7 @@ Base.metadata.create_all(bind=engine)
  
  
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://mindstate:mindstate_password@localhost:5432/mindstate")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_Govflow")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GOVFLOW")
 
 
 llm = ChatOpenAI(
@@ -188,7 +188,7 @@ def analyze_document(file_path: str):
 
 if __name__ == "__main__":
     
-    base_path = r"C:/Users/NOURHENE/Documents/Projects/MINDSTATE/app/ai/src/Agents/govflow/data/"
+    base_path = r"ai/src/agents/govflow/data"
 
     test_files = [
         "Resume-Nourhene-Badreddine(22).pdf",

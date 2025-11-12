@@ -37,7 +37,7 @@ const Header: React.FC = () => {
         <Link to="/agents">
           <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
             <Bot className="text-[color:var(--orange)] w-4 h-4" />
-            <span>Agents</span>
+            <span>agents</span>
           </div>
         </Link>
 
