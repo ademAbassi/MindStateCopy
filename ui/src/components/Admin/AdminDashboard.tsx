@@ -84,7 +84,6 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <div>
-      <Header/>
     
       {/* === Page Header === */}
       <div className="page-header">

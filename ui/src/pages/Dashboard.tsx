@@ -51,7 +51,6 @@ export default function Dashboard() {
 
   return (
     <div>
-        <Header />
         <div className="flex flex-col w-full min-h-screen bg-white">
             {view === "chat" ? (
                 <ChatInterface
