@@ -240,8 +240,9 @@ ai/src/agents/recruiter/api/README.md
 ai/src/agents/govflow/data/
 ai/src/agents/doc_insight/extracted_text/
 ai/src/agents/doc_insight/tests/docs/
-ai/src/agents/hrinsightagent/outputs
-ai/src/agents/hrinsightagent/data_generation
-ai/src/agents/hrinsightagent/data
-ai/src/agents/hrinsightagent/hr_test.xlsx
-ai/src/agents/hrinsightagent/test_transactions_libya_2025.xlsx
+ai/src/Agents/hrinsightagent/outputs
+ai/src/Agents/hrinsightagent/data_generation
+ai/src/Agents/hrinsightagent/data
+ai/src/Agents/hrinsightagent/hr_test.xlsx
+ai/src/Agents/hrinsightagent/test_transactions_libya_2025.xlsx
+ai/src/agents/doc_insight/tests/test_app.py
