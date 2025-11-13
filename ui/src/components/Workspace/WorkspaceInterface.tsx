@@ -71,7 +71,6 @@ const WorkspacesInterface: React.FC = () => {
   return (
     
     <div>
-      <Header />
       {/* Page Header */}
       <div className="page-header">
         <h1>Espaces de Travail</h1>
