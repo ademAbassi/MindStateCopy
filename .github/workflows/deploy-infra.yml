@@ -62,10 +62,20 @@ jobs:
       - name: Update Azure CLI & Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y sshpass netcat-traditional
+          sudo apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg jq
+
+          # Remove old Azure CLI
+          sudo apt-get remove azure-cli -y || true
+          sudo apt-get autoremove -y
+
+          # Install latest Azure CLI (fixes api-version bug)
           curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+
+          # Upgrade extensions
           az extension add --name ssh --upgrade --yes
           az extension add --name bastion --upgrade --yes
+          az extension add --name aks-preview --upgrade --yes
+
           az --version
  
       - name: Azure Login
