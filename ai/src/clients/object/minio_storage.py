@@ -1,4 +1,3 @@
-# ai/src/clients/object/minio_storage.py
 import os
 from minio import Minio
 from minio.error import S3Error
