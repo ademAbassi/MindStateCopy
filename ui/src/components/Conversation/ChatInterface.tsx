@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { FaMicrophone, FaUpload, FaUserPlus } from "react-icons/fa";
-import Header from "../Header";
 import { getAgents, sendMessage } from "../../api/agents";
 
 interface Message {
