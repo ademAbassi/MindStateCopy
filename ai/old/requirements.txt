@@ -24,3 +24,4 @@ pydantic_settings
 pdfminer
 pdf2image
 pytesseract
+tools
