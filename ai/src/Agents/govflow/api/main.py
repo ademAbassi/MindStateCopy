@@ -7,7 +7,7 @@ import shutil
 import uuid
 import os
 
-from ai.src.Agents.govflow.agent_govflow import run_agent_from_input  # à adapter selon ton agent
+from ai.src.agents.govflow.agent_govflow import run_agent_from_input  # à adapter selon ton agent
 from ai.src.config import UPLOAD_DIR, OUTPUT_DIR
 
 

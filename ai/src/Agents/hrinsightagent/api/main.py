@@ -2,11 +2,9 @@ import shutil
 import uuid
 from pathlib import Path
 from typing import Dict
-
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException
 from fastapi.responses import FileResponse
-
-from app.ai.src.Agents.hrinsightagent.agent_core.agent import run_agent_from_input
+from app.ai.src.agents.hrinsightagent.agent_core.agent import run_agent_from_input
 
 
 # --------------------------------------------------------------------------- #
@@ -16,7 +14,6 @@ UPLOAD_DIR = Path("data/uploads")
 OUTPUT_DIR = Path("outputs/reports")          
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
 
 # --------------------------------------------------------------------------- #
 # FastAPI App
