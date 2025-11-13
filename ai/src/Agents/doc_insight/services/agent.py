@@ -2,7 +2,7 @@ from ai.src.agents.doc_insight.prompts import Prompt
 from ai.src.agents.doc_insight.services.llm_service import llm_service
 from ai.src.agents.doc_insight.utils.logger import log
 from ai.src.agents.doc_insight.config.settings import settings 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 class ConversationalDocInsightAgent:
@@ -70,12 +70,10 @@ class ConversationalDocInsightAgent:
             else:
                 raise ValueError(f"Unknown task: {task}")
 
-            # Step 4: Persist memory (clear and re-add all messages)
-            self.chat_history.clear()
+            # Step 4: Persist memory
             for msg in messages:
                 self.chat_history.add_message(msg)
 
-            from langchain_core.messages import AIMessage
             self.chat_history.add_message(AIMessage(content=ai_response))
 
             log.info(f"Response saved to persistent memory for session {self.session_id}")
