@@ -40,9 +40,10 @@
 
 .logo-image {
   height: 60px;
-  width: auto;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  max-width: 120px; /* prevents shrinking below this */
+  min-width: 120px;
 }
 
 /* ================================================

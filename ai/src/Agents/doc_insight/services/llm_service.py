@@ -1,15 +1,15 @@
 import json
 import requests
 from typing import Dict, Any
-from src.agents.doc_insight.config.settings import settings
-from src.agents.doc_insight.utils.logger import log
+from ai.src.agents.doc_insight.config.settings import settings
+from ai.src.agents.doc_insight.utils.logger import log
 
 class LLMService:
     """Handle all LLM interactions for the recruiter agent."""
 
     def __init__(self):
         """Initialize with API key and model name from settings."""
-        self.api_key = settings.openai_api_key
+        self.api_key = settings.OPENAI_API_KEY_DOC_INSIGHT
         self.model_name = settings.model_name
         self.endpoint = "https://api.openai.com/v1/chat/completions"
         log.info(f"LLM Service initialized with model: {self.model_name}")
