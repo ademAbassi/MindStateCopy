@@ -25,6 +25,7 @@ class ConversationalDocInsightAgent:
 
         log.info(f"Initialized SQLChatMessageHistory for session: {session_id}")
 
+    #this function is needd when we want to reuse same agent with new document or rules
     def load_context(self, document_markdown, internal_rules=None):
         """Load or update the context (document + rules)."""
         self.document_markdown = document_markdown
@@ -40,11 +41,17 @@ class ConversationalDocInsightAgent:
             log.info(f"Running document insight agent with query: {user_query}")
 
             # Step 1: Get all prior messages
-            messages = self.chat_history.messages.copy()
-            messages.append(HumanMessage(content=user_query))
+            history_messages = self.chat_history.messages.copy()
+            history_messages.append(HumanMessage(content=user_query))
+
+            # Build a short summary of previous exchanges to stay context-aware
+            previous_context = "\n".join([
+                f"User: {m.content}" if isinstance(m, HumanMessage) else f"Assistant: {m.content}"
+                for m in history_messages[-5:]  
+            ])
 
             # Step 2: Determine intent (task classification)
-            classification_prompt = Prompt.classify_query(user_query)
+            classification_prompt = Prompt.classify_query(user_query, previous_context)
             task = self.llm_service.call_llm(classification_prompt)
             log.info(f"Identified task: {task}")
 
@@ -52,28 +59,31 @@ class ConversationalDocInsightAgent:
             if task == "summarization":
                 prompt = Prompt.summarization(self.document_markdown)
                 json_result = self.llm_service.call_llm_json(prompt)
-                summary_prompt = Prompt.interpret_json_summary(json_result)
+                summary_prompt = Prompt.interpret_json_summary(json_result, previous_context)
                 ai_response = self.llm_service.call_llm(summary_prompt)
 
             elif task == "insight_extraction":
                 prompt = Prompt.insight_extraction(self.document_markdown)
                 json_result = self.llm_service.call_llm(prompt)
-                report_prompt = Prompt.interpret_extracted_insights(json_result)
+                report_prompt = Prompt.interpret_extracted_insights(json_result, previous_context)
                 ai_response = self.llm_service.call_llm(report_prompt)
 
             elif task == "compliance_check":
                 if not self.internal_rules:
                     raise ValueError("Internal rules must be loaded for compliance checks.")
-                prompt = Prompt.compliance_check(self.document_markdown, self.internal_rules)
+                prompt = Prompt.compliance_check(self.document_markdown, self.internal_rules, previous_context)
                 ai_response = self.llm_service.call_llm(prompt)
 
             else:
-                raise ValueError(f"Unknown task: {task}")
+                task_prompt = (
+                    f"Conversation context:\n{previous_context}\n\n"
+                    f"User query: {user_query}\n\n"
+                    f"Document:\n{self.document_markdown[:3000]}"
+                )
+                ai_response = self.llm_service.call_llm(task_prompt)
 
-            # Step 4: Persist memory
-            for msg in messages:
-                self.chat_history.add_message(msg)
-
+           # === Step 6: Persist new turn into SQL memory
+            self.chat_history.add_message(HumanMessage(content=user_query))
             self.chat_history.add_message(AIMessage(content=ai_response))
 
             log.info(f"Response saved to persistent memory for session {self.session_id}")
