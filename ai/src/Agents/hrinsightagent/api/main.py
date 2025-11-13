@@ -3,13 +3,15 @@ import uuid
 from pathlib import Path
 from typing import Dict
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse , JSONResponse
 
-from app.ai.src.agents.hrinsightagent.agent_core.agent import run_agent_from_input
+from src.agents.hrinsightagent.agent_core.agent import run_agent_from_input
 
+# ────── MinIO integration ──────
+from src.clients.object.minio_storage import upload_file, presigned_url
 
 # --------------------------------------------------------------------------- #
-# Directories – auto-created, shared with agent
+# Directories 
 # --------------------------------------------------------------------------- #
 UPLOAD_DIR = Path("data/uploads")
 OUTPUT_DIR = Path("outputs/reports")          
@@ -24,7 +26,6 @@ app = FastAPI(
     description="Upload Excel/CSV → Get Financial KPIs + Downloadable PDF Report",
     version="2.0.0",
 )
-
 
 # --------------------------------------------------------------------------- #
 # Health Check
@@ -49,11 +50,11 @@ async def process_file(
     3. Run agent with injected OUTPUT_DIR
     4. Return KPIs + download URL
     """
-    # 1. Validate extension
+    # 1. Validate 
     if not file.filename.lower().endswith((".xlsx", ".csv")):
         raise HTTPException(status_code=400, detail="Only .xlsx or .csv files are allowed.")
 
-    # 2. Save uploaded file with unique name
+    # 2. Save upload
     file_id = uuid.uuid4().hex[:8]
     filename = f"{file_id}_{file.filename}"
     saved_path = UPLOAD_DIR / filename
@@ -64,62 +65,45 @@ async def process_file(
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {exc}")
 
-    # 3. Run agent with injected output directory
+    # 3. Run agent -> PDF
+
     try:
         result = run_agent_from_input(
             file_path=str(saved_path),
             report_title=title,
-            output_dir=OUTPUT_DIR  # <-- Critical: agent saves PDF here
+            output_dir=OUTPUT_DIR  
         )
         pdf_path = Path(result["pdf_path"])
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Agent failed: {exc}")
 
-    # Safety: ensure PDF is inside OUTPUT_DIR
+    # 4. **Upload PDF to MinIO**
     try:
-        pdf_path = pdf_path.resolve()
-        pdf_path.relative_to(OUTPUT_DIR.resolve())
+        
+        minio_url = upload_file(pdf_path)           # <-- YOUR FUNCTION
+        signed    = presigned_url(pdf_path.name)
+
     except ValueError:
         raise HTTPException(status_code=500, detail="Generated PDF is outside allowed directory.")
 
-    # 4. Return response
-    return {
+    # 5. Respond
+    return JSONResponse({
         "message": "Success",
         "kpis": result.get("kpis", {}),
-        "download": f"/download/{pdf_path.name}",
+        "pdf_url": minio_url,               
+        "presigned_url": signed,            
         "pdf_filename": pdf_path.name,
-    }
+    })
 
 
 # --------------------------------------------------------------------------- #
-# Secure Download Endpoint 
+#  Download From MinIO
 # --------------------------------------------------------------------------- #
 @app.get("/download/{name}")
-def download(name: str) -> FileResponse:
-    """
-    Serve files **only** from OUTPUT_DIR.
-    - Strips any path components (../, /, etc.)
-    - Enforces containment
-    - 404 if not found or unsafe
-    """
-    # Extract only basename
-    safe_name = Path(name).name
-    if not safe_name:
-        raise HTTPException(status_code=400, detail="Invalid filename.")
-
-    safe_path = (OUTPUT_DIR / safe_name).resolve()
-
-    # Enforce: must be inside OUTPUT_DIR
+def minio_download(object_name: str):
+    """Return a short-lived download link."""
     try:
-        safe_path.relative_to(OUTPUT_DIR.resolve())
-    except ValueError:
-        raise HTTPException(status_code=404, detail="File not found.")
-
-    if not safe_path.is_file():
-        raise HTTPException(status_code=404, detail="File not found.")
-
-    return FileResponse(
-        path=str(safe_path),
-        filename=safe_name,
-        media_type="application/pdf"
-    )
+        url = presigned_url(object_name, expires=300)  
+        return {"download_url": url}
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
