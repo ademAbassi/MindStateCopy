@@ -120,10 +120,15 @@ jobs:
           ./get_helm.sh --version v3.17.0
           helm version
 
-          # Log in to Azure
-          IDENTITY_CLIENT_ID=$(az identity show -g Mindstate-rg -n identity-vm --query clientId -o tsv) || { echo "Failed to get identity client ID"; exit 1; }
-          az login --identity --username "$IDENTITY_CLIENT_ID" || { echo "Azure login failed"; exit 1; }
+          # Log in to Azure using Managed Identity
+          IDENTITY_CLIENT_ID=$(az identity show -g Mindstate-rg -n identity-vm --query clientId -o tsv) \
+            || { echo "Failed to get identity client ID"; exit 1; }
+
+          az login --identity --client-id "$IDENTITY_CLIENT_ID" \
+            || { echo "Azure login failed"; exit 1; }
+
           az account show
+
  
           # Get AKS credentials
           az aks get-credentials --resource-group Mindstate-rg --name aks-mindstate --admin --overwrite-existing || { echo "Failed to get AKS credentials"; exit 1; }
@@ -268,21 +273,27 @@ jobs:
 
 
   cleanup:
-    name: Destroy Everything on Failure
-    if: failure()
-    runs-on: ubuntu-latest
-    needs: [deploy-infra, deploy-kubernetes]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+  name: Destroy Everything on Failure
+  if: failure()
+  runs-on: ubuntu-latest
+  needs: [deploy-infra, deploy-kubernetes]
+  steps:
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Azure Login
-        uses: azure/login@v2
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+    - name: Azure Login
+      uses: azure/login@v2
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Terraform Destroy
-        working-directory: infra/prod/Azure
-        run: |
-          terraform init
-          terraform destroy -auto-approve || echo "Cleanup done"
+    - name: Install Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: 1.9.1
+
+    - name: Terraform Destroy
+      working-directory: infra/prod/Azure
+      run: |
+        terraform init
+        terraform destroy -auto-approve || echo "Cleanup done"
+
