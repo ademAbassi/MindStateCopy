@@ -1,5 +1,5 @@
-from src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
-from src.agents.doc_insight.services.parser import Parser
+from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
+from ai.src.agents.doc_insight.services.parser import Parser
 
 pdf_path = "ai/src/agents/doc_insight/tests/docs/one_page_col.pdf"
 output_dir = "ai/src/agents/doc_insight/extracted_text"

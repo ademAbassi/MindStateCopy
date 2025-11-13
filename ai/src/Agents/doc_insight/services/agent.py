@@ -1,7 +1,7 @@
-# from langchain.memory import ConversationBufferMemory
-from src.agents.doc_insight.services.llm_service import llm_service
-from src.agents.doc_insight.utils.logger import log
-from src.agents.doc_insight.prompts import Prompt
+from ai.src.agents.doc_insight.prompts import Prompt
+from ai.src.agents.doc_insight.services.llm_service import llm_service
+from ai.src.agents.doc_insight.utils.logger import log
+
 
 class ConversationalDocInsightAgent:
     """Conversational agent that can summarize, extract insights, or check compliance from documents."""
