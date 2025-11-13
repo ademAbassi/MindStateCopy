@@ -18,8 +18,8 @@ data:
       }
 
       # Proxy API requests to internal backend (change host if needed)
-      location /api/ {
-        proxy_pass http://fastapi:8000/; # replace with service name + port in-cluster or external URL
+      location /ai/ {
+        proxy_pass http://ai:8000/; # replace with service name + port in-cluster or external URL
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
