@@ -4,11 +4,14 @@ import pdfplumber
 import camelot
 import pytesseract
 from PIL import Image
+from src.clients.object.minio_storage import download_file, upload_file
+from src.agents.doc_insight.utils.logger import log
 
 class Parser:
-    def __init__(self, pdf_path, output_dir):
-        self.pdf_path = pdf_path
+    def __init__(self, object_name, output_dir, bucket_name="documents"):
+        self.object_name = object_name
         self.output_dir = output_dir
+        self.bucket_name = bucket_name
 
     def extract_text_with_layout(self):
         """
@@ -109,27 +112,32 @@ class Parser:
 
     def convert_to_markdown(self, ocr_lang="eng"):
         """
-        Combines PyMuPDF text extraction, pdfplumber layout, Camelot tables, and OCR images
-        into a single Markdown document preserving the structure of the original PDF.
+        Extracts text, tables, and images from a PDF stored in MinIO
+        and uploads the resulting Markdown file back to MinIO.
         """
+        
         if not os.path.exists(self.output_dir):
             os.makedirs(self.output_dir)
 
-        # Step 1: Extract text and layout
-        text_blocks = self.extract_text_with_layout()
+        # === Step 1: Download PDF from MinIO ===
+        local_pdf_path = os.path.join(self.output_dir, "temp.pdf")
 
-        # Step 2: Extract text with pdfplumber (better flow)
-        plumber_text = self.extract_text_with_pdfplumber()
+        download_file(self.bucket_name, self.object_name, local_pdf_path)
 
-        # Step 3: Extract tables
-        table_mds = self.extract_tables_with_camelot()
+        # === Step 2: Extract Text and Layout ===
+        text_blocks = self.extract_text_with_layout(local_pdf_path)
 
-        # Step 4: Extract images + OCR
-        image_md_blocks = self.extract_images_and_ocr(ocr_lang)
+        # === Step 3: Extract with pdfplumber (better structure) ===
+        plumber_text = self.extract_text_with_pdfplumber(local_pdf_path)
 
-        # Step 5: Build Markdown content
+        # === Step 4: Extract Tables ===
+        table_mds = self.extract_tables_with_camelot(local_pdf_path)
+
+        # === Step 5: Extract Images + OCR ===
+        image_md_blocks = self.extract_images_and_ocr(local_pdf_path, ocr_lang)
+
+        # === Step 6: Build Markdown ===
         markdown_output = []
-
         for page_idx, blocks in enumerate(text_blocks):
             markdown_output.append(f"\n## Page {page_idx+1}\n")
 
@@ -158,11 +166,22 @@ class Parser:
             markdown_output.append("\n## Images and OCR\n")
             markdown_output.extend(image_md_blocks)
 
-        # Save output
+        # === Step 7: Save Markdown locally then upload to MinIO ===
         final_md = "\n".join(markdown_output)
         output_md_path = os.path.join(self.output_dir, "extracted_pdf.md")
+
         with open(output_md_path, "w", encoding="utf-8") as f:
             f.write(final_md)
+
+        log.info(f"Uploading extracted markdown to MinIO")
+        md_object_name = f"{os.path.splitext(self.object_name)[0]}_parsed.md"
+        upload_file(output_md_path, bucket_name=self.bucket_name, object_name=md_object_name)
+
+        log.info(f"Markdown saved to MinIO as {md_object_name}")
+
+        # Clean up temporary local files
+        os.remove(local_pdf_path)
+        os.remove(output_md_path)
 
         return final_md
     
