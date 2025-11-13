@@ -50,9 +50,11 @@ jobs:
           echo "bastion_name=$(terraform output -raw bastion_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
  
   deploy-kubernetes:
-    name: Deploy Helm Charts and Strimzi Operator
+    name: Deploy Helm Charts 
     runs-on: ubuntu-latest
     needs: deploy-infra
+    env:
+      RG_NAME: ${{ needs.deploy-infra.outputs.resource_group_name }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
@@ -96,6 +98,8 @@ jobs:
           fi
  
       - name: SSH into Jumpbox via Tunnel and Deploy
+        env:
+          RG_NAME: ${{ env.RG_NAME }}
         run: |
           echo "${{ secrets.JUMPBOX_SSH_KEY }}" > id_rsa
           chmod 600 id_rsa
@@ -122,16 +126,27 @@ jobs:
           ./get_helm.sh --version v3.17.0
           helm version
 
-          # Log in to Azure using Managed Identity (correct syntax)
-          IDENTITY_NAME="identity-vm"
-          IDENTITY_CLIENT_ID=$(az identity show -g Mindstate-rg -n identity-vm --query clientId -o tsv) \
-            || { echo "Failed to find identity '$IDENTITY_NAME'"; exit 1; }
+          # FIXED: Use correct RG and identity name
+          IDENTITY_CLIENT_ID=$(az identity show \
+            --resource-group "$RG_NAME" \
+            --name identity-vm \
+            --query clientId -o tsv)
 
+          if [ -z "$IDENTITY_CLIENT_ID" ]; then
+            echo "Identity 'identity-vm' not found in RG '$RG_NAME'"
+            az identity list --resource-group "$RG_NAME" --query "[].name"
+            exit 1
+          fi
 
-          az login --identity --client-id "$IDENTITY_CLIENT_ID" \
-            || { echo "Azure login failed"; exit 1; }
+          echo "Found identity-vm, client ID: $IDENTITY_CLIENT_ID"
 
-          az account show
+          az login --identity --client-id "$IDENTITY_CLIENT_ID" || {
+            echo "Login failed"
+            exit 1
+          }
+
+          echo "Successfully logged in to Azure"
+          az account show --query name -o tsv
 
  
           # Get AKS credentials
