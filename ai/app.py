@@ -17,8 +17,10 @@ parser = Parser(object_name=object_name, output_dir="temp", bucket_name=bucket_n
 document_markdown = parser.convert_to_markdown()
 
 # === Step 4: Run the Conversational Agent ===
-agent = ConversationalDocInsightAgent(document_markdown)
-
+agent = ConversationalDocInsightAgent(
+    document_markdown=document_markdown,
+    session_id="user_123"
+)
 result = agent.run("Can you summarize this document for me?")
 print('first task was')
 print('-----------')
