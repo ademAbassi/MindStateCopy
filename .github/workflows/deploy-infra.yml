@@ -35,10 +35,12 @@ jobs:
         working-directory: infra/prod/Azure
         run: terraform apply -auto-approve tfplan
  
-      - name: Rollback on Failure
-        if: failure()
-        working-directory: infra/prod/Azure
-        run: terraform destroy -auto-approve || true
+      - name: Upload Terraform state
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfstate
+          path: infra/prod/Azure/terraform.tfstate
+
  
       - name: Output infrastructure details
         id: deploy-infra
@@ -46,6 +48,8 @@ jobs:
           echo "resource_group_name=$(terraform output -raw rg_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
           echo "vm_id=$(terraform output -raw vm_id | tr -d '\r\n')" >> $GITHUB_OUTPUT
           echo "bastion_name=$(terraform output -raw bastion_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
+          echo "identity_name=$(terraform output -raw identity_name)" >> $GITHUB_OUTPUT
+
  
   deploy-kubernetes:
     name: Deploy Helm Charts and Strimzi Operator
@@ -121,8 +125,10 @@ jobs:
           helm version
 
           # Log in to Azure using Managed Identity (correct syntax)
-          IDENTITY_CLIENT_ID=$(az identity show -g Mindstate-rg -n identity-vm --query clientId -o tsv) \
-            || { echo "Failed to get identity client ID"; exit 1; }
+          IDENTITY_NAME="${{ needs.deploy-infra.outputs.identity_name }}"
+          IDENTITY_CLIENT_ID=$(az identity show -g Mindstate-rg -n "$IDENTITY_NAME" --query clientId -o tsv) \
+            || { echo "Failed to find identity '$IDENTITY_NAME'"; exit 1; }
+
 
           az login --identity --client-id "$IDENTITY_CLIENT_ID" \
             || { echo "Azure login failed"; exit 1; }
@@ -291,6 +297,13 @@ jobs:
         with:
           terraform_version: 1.9.1
 
+      - name: Download Terraform state
+        uses: actions/download-artifact@v4
+        with:
+          name: tfstate
+          path: infra/prod/Azure
+
+      
       - name: Terraform Destroy
         working-directory: infra/prod/Azure
         run: |
