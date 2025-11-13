@@ -1,4 +1,4 @@
-# ai/src/agents/recruiter/db/__init__.py
+"""# ai/src/agents/recruiter/db/__init__.py
 import os
 
 from dotenv import load_dotenv
@@ -19,3 +19,4 @@ def get_db():
         yield db
     finally:
         db.close()
+"""
