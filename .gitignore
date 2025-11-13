@@ -233,6 +233,8 @@ __marimo__/
 # Alembic (keep migrations, ignore caches)
 migrations/*.egg-info
 migrations/__pycache__/
+ai/src/agents/recruiter/db/migrations/__pycache__/
+data/
 ai/migrations/__pycache__/
 data/test_transactions_libya_2025.xlsx
 .idea/

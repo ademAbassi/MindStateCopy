@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Dict
 
 from langchain_openai import ChatOpenAI
-from langchain.agents import create_tool_calling_agent, AgentExecutor
 from langchain_core.prompts import ChatPromptTemplate
+from langchain.agents import initialize_agent, AgentType 
+from langchain.chat_models import ChatOpenAI  
 
-#load_dotenv()
+
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
 openai_api_key = os.getenv("OPENAI_API_KEY_INSIGHT")
 if not openai_api_key:
@@ -34,9 +35,16 @@ prompt = ChatPromptTemplate.from_messages([
     ("placeholder", "{agent_scratchpad}"),
 ])
 
-agent = create_tool_calling_agent(llm, tools, prompt)
-agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True,
-                               return_intermediate_steps=True, handle_parsing_errors=True)
+from langchain.agents import initialize_agent, AgentType
+
+agent_executor = initialize_agent(
+    tools=tools,
+    llm=llm,
+    agent=AgentType.OPENAI_FUNCTIONS, 
+    verbose=True,
+    return_intermediate_steps=True
+)
+
 
 
 def run_agent_from_input(
