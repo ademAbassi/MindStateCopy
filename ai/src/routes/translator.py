@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
-import openai
+from openai import OpenAI
+
+client = OpenAI()
 
 router = APIRouter(prefix="/translate", tags=["Translator"])
 
@@ -11,11 +12,11 @@ class TranslateIn(BaseModel):
     source_lang: str | None = None
 
 @router.post("")
-def translate(payload: TranslateIn): # , db: Session = Depends(get_db)):
+def translate(payload: TranslateIn):
     sys = f"You are a translator. Translate to {payload.target_lang}."
     if payload.source_lang:
         sys += f" The source language is {payload.source_lang}."
-    resp = openai.ChatCompletion.create(
+    resp = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role":"system","content":sys},
                   {"role":"user","content":payload.text}]
