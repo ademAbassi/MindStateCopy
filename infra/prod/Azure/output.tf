@@ -20,3 +20,6 @@ output "aks_name" {
   value = azurerm_kubernetes_cluster.aks.name
 }
 
+output "identity_name" {
+  value = azurerm_user_assigned_identity.identity-vm.name
+}
