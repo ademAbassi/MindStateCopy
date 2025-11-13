@@ -1,14 +1,14 @@
-from langchain.memory import ConversationBufferMemory
-from ai.src.agents.doc_insight.services.llm_service import llm_service
-from ai.src.agents.doc_insight.utils.logger import log
-from ai.src.agents.doc_insight.prompts import Prompt
+# from langchain.memory import ConversationBufferMemory
+from src.agents.doc_insight.services.llm_service import llm_service
+from src.agents.doc_insight.utils.logger import log
+from src.agents.doc_insight.prompts import Prompt
 
 class ConversationalDocInsightAgent:
     """Conversational agent that can summarize, extract insights, or check compliance from documents."""
 
     def __init__(self, document_markdown, internal_rules = None):
         self.llm_service = llm_service
-        self.memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
+        # self.memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
 
         # Persistent context
         self.document_markdown = document_markdown
@@ -36,17 +36,21 @@ class ConversationalDocInsightAgent:
 
         # Step 2: Identify which task to run
         classification_prompt = Prompt.classify_query(user_query)
-        task = self.llm_service.call_llm_json(classification_prompt)
+        task = self.llm_service.call_llm(classification_prompt)
         log.info(f"Identified task: {task}")
 
         # Step 3: Generate appropriate prompt
         if task == "summarization":
             prompt = Prompt.summarization(self.document_markdown)
-            result = self.llm_service.call_llm_json(prompt)
+            json_result = self.llm_service.call_llm_json(prompt)
+            summary_prompt = Prompt.interpret_json_summary(json_result)
+            result = self.llm_service.call_llm(summary_prompt)
 
         elif task == "insight_extraction":
             prompt = Prompt.insight_extraction(self.document_markdown)
-            result = self.llm_service.call_llm(prompt)  # may return JSON or CSV string
+            json_result = self.llm_service.call_llm(prompt)  # may return JSON or CSV string
+            report_prompt = Prompt.interpret_extracted_insights(json_result)
+            result = self.llm_service.call_llm(report_prompt)
 
         elif task == "compliance_check":
             if not self.internal_rules:
@@ -58,44 +62,44 @@ class ConversationalDocInsightAgent:
             raise ValueError(f"Unknown task: {task}")
 
         # Step 4: Save interaction to memory
-        self.memory.save_context({"user": user_query}, {"assistant": str(result)})
-        log.info("Interaction saved in conversation memory.")
+        # self.memory.save_context({"user": user_query}, {"assistant": str(result)})
+        # log.info("Interaction saved in conversation memory.")
 
         return {"task": task, "result": result}
 
-    def continue_conversation(self, user_query: str):
-        """
-        Handle follow-up questions using memory context.
-        - Uses past document context and chat history.
-        """
-        if not self.document_markdown:
-            raise ValueError("No document context available for follow-up question.")
+    # def continue_conversation(self, user_query: str):
+    #     """
+    #     Handle follow-up questions using memory context.
+    #     - Uses past document context and chat history.
+    #     """
+    #     if not self.document_markdown:
+    #         raise ValueError("No document context available for follow-up question.")
 
-        history_str = "\n".join(
-            [f"User: {m.content}" if m.type == "human" else f"Assistant: {m.content}" for m in self.memory.chat_memory.messages]
-        )
+    #     history_str = "\n".join(
+    #         [f"User: {m.content}" if m.type == "human" else f"Assistant: {m.content}" for m in self.memory.chat_memory.messages]
+    #     )
 
-        prompt = f"""
-        You are continuing a conversation with a user about a document previously analyzed.
+    #     prompt = f"""
+    #     You are continuing a conversation with a user about a document previously analyzed.
 
-        # Document Context
-        {self.document_markdown[:2000]}  # limit for efficiency
+    #     # Document Context
+    #     {self.document_markdown[:2000]}  # limit for efficiency
 
-        # Conversation History
-        {history_str}
+    #     # Conversation History
+    #     {history_str}
 
-        # New Question
-        {user_query}
+    #     # New Question
+    #     {user_query}
 
-        Based on the conversation and the document context, answer naturally and professionally.
-        """
-        response = self.llm_service.call_llm(prompt)
-        self.memory.save_context({"user": user_query}, {"assistant": response})
-        return response
+    #     Based on the conversation and the document context, answer naturally and professionally.
+    #     """
+    #     response = self.llm_service.call_llm(prompt)
+    #     self.memory.save_context({"user": user_query}, {"assistant": response})
+    #     return response
 
-    def reset_memory(self):
-        """Clear conversation memory (useful for a new document)."""
-        self.memory.clear()
-        self.document_markdown = None
-        self.internal_rules = None
-        log.info("Conversation memory and context reset.")
+    # def reset_memory(self):
+    #     """Clear conversation memory (useful for a new document)."""
+    #     self.memory.clear()
+    #     self.document_markdown = None
+    #     self.internal_rules = None
+    #     log.info("Conversation memory and context reset.")

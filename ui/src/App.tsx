@@ -10,11 +10,13 @@ import ConversationsInterface from "./components/Conversation/ConversationsInter
 import AgentsList from "./components/Agent/AgentsList";
 import AdminDashboard from "./components/Admin/AdminDashboard";
 import ProfilePage from "./components/Profile/ProfilePage";
+import Layout from "./components/Layout";
 
 function App() {
     return (
         <Router>
             <div className="min-h-screen bg-gray-100">
+                <Layout>
                 <Routes>
                     {/* Redirige toute URL vide vers le Dashboard */}
                     <Route path="/" element={<Dashboard/>}/>
@@ -29,10 +31,10 @@ function App() {
                     <Route path="/profile" element={<ProfilePage userId={""}/>}/>
 
                 </Routes>
+                </Layout>
             </div>
         </Router>
     );
 }
 
 export default App;
-

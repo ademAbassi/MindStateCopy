@@ -26,7 +26,8 @@ const AgentsList: React.FC = () => {
       ? data.agents
       : [];
 
-    setAgents(agentsArray);
+
+      setAgents(agentsArray);
   } catch (err: any) {
     setError(err.message || "Erreur lors du chargement des agents.");
   } finally {
@@ -43,11 +44,10 @@ const AgentsList: React.FC = () => {
     }
     const hue = Math.abs(hash) % 360;
     return `hsl(${hue}, 70%, 55%)`;
-  };
-
-  return (
+  }; 
+   return (
     <div>
-        <Header/>
+        
     <div className="page-header">
     <h1 data-fr="Agents Neural AI" data-en="Neural AI Agents" data-ar="وكلاء الذكاء الاصطناعي العصبي">Agents Neural AI</h1>
     <p data-fr="Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier"
@@ -57,7 +57,7 @@ const AgentsList: React.FC = () => {
     </p>
   </div>
     <section id="agents" className="agents-section">
-      
+
 
       {loading && <p style={{ textAlign: "center" }}>Chargement...</p>}
       {error && <p style={{ color: "red", textAlign: "center" }}>❌ {error}</p>}

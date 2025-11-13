@@ -149,6 +149,8 @@ venv.bak/
 
 # Rope project settings
 .ropeproject
+venv_old_langchain/
+outputs/
 
 # mkdocs documentation
 /site
@@ -235,7 +237,7 @@ ai/src/agents/recruiter/db/migrations/__pycache__/
 data/
 .idea/
 ai/src/agents/recruiter/api/README.md
-ai/src/Agents/govflow/data/
+ai/src/agents/govflow/data/
 ai/src/agents/doc_insight/extracted_text/
 ai/src/agents/doc_insight/tests/docs/
 ai/src/Agents/hrinsightagent/outputs
@@ -243,3 +245,4 @@ ai/src/Agents/hrinsightagent/data_generation
 ai/src/Agents/hrinsightagent/data
 ai/src/Agents/hrinsightagent/hr_test.xlsx
 ai/src/Agents/hrinsightagent/test_transactions_libya_2025.xlsx
+ai/src/agents/doc_insight/tests/test_app.py
