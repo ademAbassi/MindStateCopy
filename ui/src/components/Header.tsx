@@ -1,110 +1,94 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaComments, FaFolder, FaGlobe, FaUserShield } from "react-icons/fa";
-import { Bot, Plus } from "lucide-react";
+import { 
+  MessageSquare, 
+  FolderOpen, 
+  Bot, 
+  Plus, 
+  Globe, 
+  Shield,
+  User,
+  ChevronDown
+} from "lucide-react";
+import "./Header.css";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
   const [language, setLanguage] = useState<"fr" | "en">("fr");
-  const fileRef = useRef<HTMLInputElement | null>(null);
+
   const toggleLanguage = () => {
     setLanguage((prev) => (prev === "fr" ? "en" : "fr"));
   };
 
   return (
-    <header className="flex items-center justify-between px-10 py-4 border-b border-gray-200 bg-[color:var(--white)] shadow-sm">
-      {/* === Left: Logo === */}
-      <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
-        <img src="/MSAI.png" alt="MindState AI" className="h-[60px] w-auto" />
-      </div>
-
-      {/* === Center: Navigation === */}
-      <nav className="flex items-center gap-10 text-[color:var(--black-soft)] font-medium">
-        <Link to="/convers">
-          <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
-            <FaComments className="text-[color:var(--orange)]" />
-            <span>Conversations</span>
-          </div>
-        </Link>
-
-        <Link to="/workspaces">
-          <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
-            <FaFolder className="text-[color:var(--orange)]" />
-            <span>Workspaces</span>
-          </div>
-        </Link>
-
-        <Link to="/agents">
-          <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
-            <Bot className="text-[color:var(--orange)] w-4 h-4" />
-            <span>Agents</span>
-          </div>
-        </Link>
-
-        {/* === Add Agent Button === */}
-        <button
-          onClick={() => navigate("/agent")}
-          title="Add Bot Agent"
-          className="relative flex items-center justify-center gap-1 p-2.5 rounded-full
-            border-2 border-[color:var(--orange)]
-            bg-[color:var(--white)] text-[color:var(--orange)]
-            hover:bg-[color:var(--orange)] hover:text-[color:var(--white)]
-            shadow-md transition-all duration-300 hover:scale-110"
-        >
-          <Bot className="w-4 h-4" />
-          <Plus className="w-3 h-3 absolute -right-1 -top-1 bg-[color:var(--orange)] text-[color:var(--white)] rounded-full p-[2px] shadow-sm" />
-        </button>
-
-        <Link to="/translate">
-          <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
-            <FaGlobe className="text-[color:var(--orange)]" />
-            <span>Translator</span>
-          </div>
-        </Link>
-
-        <Link to="/admin">
-          <div className="flex items-center gap-2 cursor-pointer hover:text-[color:var(--orange)] transition-all duration-200">
-            <FaUserShield className="text-[color:var(--orange)]" />
-            <span>Admin</span>
-          </div>
-        </Link>
-      </nav>
-
-      {/* === Right: Language Toggle + User === */}
-      <div className="flex items-center gap-4">
-        {/* Language Toggle */}
-        <button
-          onClick={toggleLanguage}
-          className={`flex items-center gap-2 px-3 py-1 border rounded-xl transition font-medium
-            ${
-              language === "fr"
-                ? "bg-[color:var(--orange)] text-[color:var(--white)] border-[color:var(--orange)]"
-                : "bg-[color:var(--white)] text-[color:var(--black-soft)] border-[color:var(--orange)] hover:bg-[color:var(--orange)] hover:text-[color:var(--white)]"
-            }`}
-        >
-          <FaGlobe
-            className={`${
-              language === "fr"
-                ? "text-[color:var(--white)]"
-                : "text-[color:var(--orange)]"
-            }`}
-          />
-          <span>{language === "fr" ? "FR" : "EN"}</span>
-        </button>
-
-        {/* User Profile */}
-        <Link to="/profile">
-        <div className="flex items-center gap-3">
-          <img
-            src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
-            alt="user"
-            className="w-8 h-8 rounded-full"
-          />
-          <span className="font-semibold text-[color:var(--black-soft)]">
-            Hello Admin
-          </span>
+    <header className="header">
+      <div className="header-container">
+        {/* Logo Section */}
+        <div className="header-logo" onClick={() => navigate("/")}>
+          <img src="/MSAI.png" alt="MindState AI" className="logo-image" />
         </div>
-        </Link>
+
+        {/* Navigation Section */}
+        <nav className="header-nav">
+          <Link to="/convers" className="nav-link">
+            <MessageSquare className="nav-icon" />
+            <span className="nav-text">Conversations</span>
+          </Link>
+
+          <Link to="/workspaces" className="nav-link">
+            <FolderOpen className="nav-icon" />
+            <span className="nav-text">Workspaces</span>
+          </Link>
+
+          <Link to="/agents" className="nav-link">
+            <Bot className="nav-icon" />
+            <span className="nav-text">Agents</span>
+          </Link>
+
+          {/* Add Agent Button */}
+          <button
+            onClick={() => navigate("/agent")}
+            className="add-agent-btn"
+            title="Create New Agent"
+          >
+            <Bot className="add-agent-icon" />
+            <Plus className="add-agent-plus" />
+          </button>
+
+          <Link to="/translate" className="nav-link">
+            <Globe className="nav-icon" />
+            <span className="nav-text">Translator</span>
+          </Link>
+
+          <Link to="/admin" className="nav-link">
+            <Shield className="nav-icon" />
+            <span className="nav-text">Admin</span>
+          </Link>
+        </nav>
+
+        {/* Right Section: Language & User */}
+        <div className="header-actions">
+          {/* Language Switcher */}
+          <button
+            onClick={toggleLanguage}
+            className={`language-switcher ${language === "fr" ? "active" : ""}`}
+          >
+            <Globe className="language-icon" />
+            <span className="language-text">{language.toUpperCase()}</span>
+            <ChevronDown className="language-chevron" />
+          </button>
+
+          {/* User Profile */}
+          <Link to="/profile" className="user-profile">
+            <div className="user-avatar">
+              <User className="user-icon" />
+            </div>
+            <div className="user-info">
+              <span className="user-greeting">Hello</span>
+              <span className="user-name">Admin</span>
+            </div>
+          </Link>
+        </div>
       </div>
     </header>
   );

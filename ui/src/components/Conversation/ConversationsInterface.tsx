@@ -50,7 +50,6 @@ const ConversationsInterface: React.FC = () => {
 
   return (
     <div>
-      <Header />
       {/* Page Header */}
       <div className="page-header">
         <h1>Conversations</h1>
