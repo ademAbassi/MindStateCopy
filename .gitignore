@@ -149,7 +149,6 @@ venv.bak/
 
 # Rope project settings
 .ropeproject
-venv_old_langchain/
 outputs/
 
 # mkdocs documentation
