@@ -36,7 +36,7 @@ class ConversationalDocInsightAgent:
 
         # Step 2: Identify which task to run
         classification_prompt = Prompt.classify_query(user_query)
-        task = self.llm_service.call_llm_json(classification_prompt)
+        task = self.llm_service.call_llm(classification_prompt)
         log.info(f"Identified task: {task}")
 
         # Step 3: Generate appropriate prompt
