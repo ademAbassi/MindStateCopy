@@ -42,11 +42,15 @@ class ConversationalDocInsightAgent:
         # Step 3: Generate appropriate prompt
         if task == "summarization":
             prompt = Prompt.summarization(self.document_markdown)
-            result = self.llm_service.call_llm_json(prompt)
+            json_result = self.llm_service.call_llm_json(prompt)
+            summary_prompt = Prompt.interpret_json_summary(json_result)
+            result = self.llm_service.call_llm(summary_prompt)
 
         elif task == "insight_extraction":
             prompt = Prompt.insight_extraction(self.document_markdown)
-            result = self.llm_service.call_llm(prompt)  # may return JSON or CSV string
+            json_result = self.llm_service.call_llm(prompt)  # may return JSON or CSV string
+            report_prompt = Prompt.interpret_extracted_insights(json_result)
+            result = self.llm_service.call_llm(report_prompt)
 
         elif task == "compliance_check":
             if not self.internal_rules:
@@ -58,8 +62,8 @@ class ConversationalDocInsightAgent:
             raise ValueError(f"Unknown task: {task}")
 
         # Step 4: Save interaction to memory
-        self.memory.save_context({"user": user_query}, {"assistant": str(result)})
-        log.info("Interaction saved in conversation memory.")
+        # self.memory.save_context({"user": user_query}, {"assistant": str(result)})
+        # log.info("Interaction saved in conversation memory.")
 
         return {"task": task, "result": result}
 
