@@ -232,7 +232,7 @@ __marimo__/
 migrations/*.egg-info
 migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
-data/test_transactions_libya_2025.xlsx
+data/
 .idea/
 ai/src/agents/recruiter/api/README.md
 ai/src/Agents/govflow/data/
