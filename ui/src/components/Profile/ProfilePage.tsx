@@ -109,7 +109,6 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
 
     return (
         <div>
-            <Header/>
         <div className="profile-container">
             <div className="profile-card">
                 {/* Header */}

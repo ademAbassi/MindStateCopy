@@ -1,7 +1,5 @@
-import os
-from src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
-from src.agents.doc_insight.services.parser import Parser
-from src.clients.object.minio_storage import upload_file
+from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
+from ai.src.agents.doc_insight.services.parser import Parser
 
 # === Step 1️: Upload File To MinIO ===
 #for now until the integration into the UI, we will be using local_pdf_path to simulate UI upload
