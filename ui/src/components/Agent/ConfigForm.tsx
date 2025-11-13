@@ -45,8 +45,7 @@ export default function ConfigForm({
 
     return (
         <div>
-            <Header />
-        
+          
         <div className="min-h-screen flex items-center justify-center bg-[color:var(--gray-light)] px-4 py-10">
             
             <div className="bg-[color:var(--white)] shadow-xl rounded-3xl p-10 w-full max-w-lg">

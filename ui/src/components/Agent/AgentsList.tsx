@@ -47,7 +47,7 @@ const AgentsList: React.FC = () => {
   }; 
    return (
     <div>
-        <Header/>
+        
     <div className="page-header">
     <h1 data-fr="Agents Neural AI" data-en="Neural AI Agents" data-ar="وكلاء الذكاء الاصطناعي العصبي">Agents Neural AI</h1>
     <p data-fr="Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier"
