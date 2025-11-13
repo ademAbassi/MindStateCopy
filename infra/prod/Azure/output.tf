@@ -21,5 +21,5 @@ output "aks_name" {
 }
 
 output "identity_name" {
-  value = azurerm_user_assigned_identity.identity.name
+  value = azurerm_user_assigned_identity.identity-vm.name
 }
