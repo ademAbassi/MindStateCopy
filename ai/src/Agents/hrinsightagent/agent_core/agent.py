@@ -18,12 +18,6 @@ from dataclasses import dataclass
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
 
-#AI_ROOT = Path(__file__).resolve().parents[4]  
-#sys.path.insert(0, str(AI_ROOT))
-
-#load_dotenv(dotenv_path=AI_ROOT / ".env")
-
-
 openai_api_key = os.getenv("OPENAI_API_KEY_INSIGHT")
 if not openai_api_key:
     raise RuntimeError("OPENAI_API_KEY_INSIGHT not set")
@@ -78,7 +72,7 @@ def run_agent_from_input(
     pdf_path = out_dir / pdf_name
 
     # Set env var for tool
-    os.environ["HRINSIGHT_PDF_PATH"] = str(pdf_path)
+    os.environ["INSIGHT_PDF_PATH"] = str(pdf_path)
 
     user_input = (
         f"Read the financial file at this EXACT path: {abs_input}\n"
@@ -121,25 +115,5 @@ def run_agent_from_input(
 
 
 
-if __name__ == "__main__":
-    FILE_PATH = r"C:\Users\Yesmine KHLIFA\project\MindState\app\ai\src\agents\hrinsightagent\test_transactions_libya_2025.xlsx"
-    REPORT_TITLE = "Financial Report"
-
-    try:
-        result = run_agent_from_input(
-            file_path=FILE_PATH,
-            report_title=REPORT_TITLE,
-            output_dir=Path("outputs/reports")
-        )
-        print("\n" + "="*50)
-        print("AGENT EXECUTION SUCCESSFUL")
-        print("="*50)
-        print(f"PDF Generated: {result['pdf_path']}")
-        print(f"KPIs: {result['kpis']}")
-        print(f"LLM Output: {result['output']}")
-    except Exception as e:
-        print(f"\nAGENT FAILED: {e}")
-        import traceback
-        traceback.print_exc()
 
 

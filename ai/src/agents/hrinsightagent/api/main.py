@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse , JSONResponse
 #from src.agents.hrinsightagent.agent_core.agent import run_agent_from_input
 
 # ────── MinIO integration ──────
-from src.agents.hrinsightagent.agent_core.agent_f import run_agent_from_input
+from app.ai.src.agents.hrinsightagent.agent_core.agent import run_agent_from_input
 from src.clients.object.minio_storage import upload_file, get_presigned_url
 import os
 # --------------------------------------------------------------------------- #
