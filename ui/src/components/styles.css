@@ -1154,3 +1154,13 @@ html[dir="rtl"] nav a::after{ left:50%; right:auto; }
   margin-bottom: 16px;
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
 }
+
+
+.static-agent-container {
+  /* Take the full width below the Header */
+  width: 100%;
+  
+  /* This main container will scroll, header stays sticky above */
+  min-height: calc(100vh - 80px); /* adjust 80px to your header height if needed */
+  padding: 0;
+}
