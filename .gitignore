@@ -245,3 +245,6 @@ ai/src/Agents/hrinsightagent/data
 ai/src/Agents/hrinsightagent/hr_test.xlsx
 ai/src/Agents/hrinsightagent/test_transactions_libya_2025.xlsx
 ai/src/agents/doc_insight/tests/test_app.py
+ai/ai/src/agents/govflow/data/uploads
+
+Pipfile
