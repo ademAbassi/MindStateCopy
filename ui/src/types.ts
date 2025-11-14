@@ -1,3 +1,16 @@
+import "keycloak-js";
+
+declare module "keycloak-js" {
+    interface KeycloakTokenParsed {
+        locale?: string;
+        display_name?: string;
+        notifications_enabled?: boolean;
+        default_workspace_id?: string;
+        default_agent_id?: string;
+        default_model?: string;
+    }
+}
+
 export interface AgentConfig {
     id?: string;
     name: string;

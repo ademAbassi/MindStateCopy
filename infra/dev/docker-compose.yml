@@ -95,8 +95,8 @@ services:
 
     ports:
       - "80:80"
-    depends_on:
-      - ai
+#    depends_on:
+#      - ai
       #- api
     #restart: unless-stopped
 

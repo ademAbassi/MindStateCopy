@@ -1,13 +1,12 @@
-from langchain_core.tools import  StructuredTool
-
+from langchain_core.tools import tool  
 import pandas as pd
 import json
 import os
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import List, Dict, Any ,Optional
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+from typing import List, Dict, Any, Optional
+from pydantic import BaseModel, Field, field_validator 
 import urllib.parse
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -20,10 +19,10 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # ----------------------------------------------------------------------
-# 1. Financial data model
+# 1. Financial data model 
 # ----------------------------------------------------------------------
 class FinancialRecord(BaseModel):
-    model_config = ConfigDict(extra="allow", str_strip_whitespace=True)
+    model_config = {"extra": "allow", "str_strip_whitespace": True}  
     transaction_date: datetime | None = None
     description: str | None = None
     amount: float | None = None
@@ -38,9 +37,8 @@ class FinancialRecord(BaseModel):
         try: return float(str(v).replace(",", ""))
         except Exception: raise ValueError(f"Cannot convert '{v}' to float")
 
-
 # ----------------------------------------------------------------------
-# 2. Helper – read Excel/CSV
+# 2. Helper – read Excel/CSV 
 # ----------------------------------------------------------------------
 def _read_excel_or_csv(file_path: str | Path, sheet_name: str) -> pd.DataFrame:
     file_path = Path(file_path)
@@ -52,15 +50,20 @@ def _read_excel_or_csv(file_path: str | Path, sheet_name: str) -> pd.DataFrame:
     except Exception:
         return pd.read_csv(file_path)
 
-
 # ----------------------------------------------------------------------
 # 3. read_financial_file 
 # ----------------------------------------------------------------------
+class ReadFinancialFileInput(BaseModel): 
+    file_path: str = Field(..., description="Path to the uploaded financial file")
+    sheet_name: Optional[str] = Field(None, description="Optional sheet name for Excel files")
+
+@tool(args_schema=ReadFinancialFileInput)  
 def read_financial_file(
     file_path: str,
     sheet_name: str = "Sheet1",
     return_models: bool = False,
 ) -> str | tuple[str, List[FinancialRecord]]:
+    """Read CSV/Excel and return JSON."""
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"File not found: {file_path}")
 
@@ -82,15 +85,10 @@ def read_financial_file(
         return json_output, records
     return json_output
 
-
 # ----------------------------------------------------------------------
 # 4. KPI calculator 
 # ----------------------------------------------------------------------
-class ReadFinancialFileInput(BaseModel):
-    file_path: str = Field(..., description="Path to the uploaded financial file")
-    sheet_name: Optional[str] = Field(None, description="Optional sheet name for Excel files")
-
-class CalculateKPIsInput(BaseModel):
+class CalculateKPIsInput(BaseModel):  
     read_excel_output: str = Field(
         ..., description="Full JSON string from read_financial_file"
     )
@@ -103,26 +101,9 @@ class CalculateKPIsInput(BaseModel):
             raise ValueError("No JSON found.")
         return match.group(1)
 
-class FinancialKPIOutput(BaseModel):
-    total_transactions: int
-    total_revenue: float
-    total_expenses: float
-    net_profit: float
-    profit_margin_percent: float
-    operating_cash_flow: float
-    average_transaction_size: float
-    expense_ratio_percent: float
-    ytd_revenue: float
-    ytd_expenses: float
-    ytd_profit: float
-    mtd_revenue: float
-    mtd_expenses: float
-    mtd_profit: float
-    top_5_expense_categories: Dict[str, float]
-    revenue_by_account: Dict[str, float]
-    calculation_date: str
-
+@tool(args_schema=CalculateKPIsInput)  
 def calculate_financial_kpis(read_excel_output: str) -> str:
+    """Calculate KPIs from read_financial_file JSON."""
     payload = json.loads(read_excel_output)
     df = pd.DataFrame(payload["data"])
 
@@ -185,28 +166,24 @@ def calculate_financial_kpis(read_excel_output: str) -> str:
     }
     return json.dumps(kpis, indent=2, ensure_ascii=False)
 
-
 # ----------------------------------------------------------------------
 # 5. PDF generation 
 # ----------------------------------------------------------------------
-class GeneratePDFReportInput(BaseModel):
+class GeneratePDFReportInput(BaseModel):  
     kpis_json: str = Field(..., description="JSON string from calculate_financial_kpis")
     title: str = Field(default="Financial KPI Report", description="Report title")
 
+@tool(args_schema=GeneratePDFReportInput)  
 def generate_pdf_report(kpis_json: str, title: str = "Financial KPI Report") -> str:
-    """
-    Generates PDF and saves it to the path in HRINSIGHT_PDF_PATH (set by agent_f).
-    Returns the absolute path.
-    """
+    """Generate PDF from KPIs. Saves to INSIGHT_PDF_PATH."""
     data = json.loads(kpis_json)
 
-    # Get path from environment (set by run_agent_from_input)
-    pdf_path_str = os.getenv("HRINSIGHT_PDF_PATH")
+    # Get path from environment 
+    pdf_path_str = os.getenv("INSIGHT_PDF_PATH")
     if not pdf_path_str:
-        raise RuntimeError("HRINSIGHT_PDF_PATH not set. Call from run_agent_from_input.")
+        raise RuntimeError("INSIGHT_PDF_PATH not set.")
     pdf_path = Path(pdf_path_str).resolve()
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
-
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=inch, leftMargin=inch)
@@ -248,29 +225,3 @@ def generate_pdf_report(kpis_json: str, title: str = "Financial KPI Report") -> 
 
     logger.info(f"PDF saved to: {pdf_path}")
     return f"PDF generated at: {pdf_path}"
-
-
-# ----------------------------------------------------------------------
-# 6. StructuredTool wrappers
-# ----------------------------------------------------------------------
-read_financial_file = StructuredTool.from_function(
-    func=read_financial_file,
-    name="read_financial_file",
-    description="Read CSV/Excel and return JSON",
-    args_schema=ReadFinancialFileInput
-)
-
-calculate_financial_kpis = StructuredTool.from_function(
-    func=calculate_financial_kpis,
-    name="calculate_financial_kpis",
-    description="Calculate KPIs from read_financial_file JSON",
-    args_schema=CalculateKPIsInput,
-    output_schema=FinancialKPIOutput,
-)
-
-generate_pdf_report = StructuredTool.from_function(
-    func=generate_pdf_report,
-    name="generate_pdf_report",
-    description="Generate PDF from KPIs. Saves to HRINSIGHT_PDF_PATH.",
-    args_schema=GeneratePDFReportInput
-)
