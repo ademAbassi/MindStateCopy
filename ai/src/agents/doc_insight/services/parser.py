@@ -6,10 +6,9 @@ import pytesseract
 from PIL import Image
 
 class Parser:
-    def __init__(self, object_name, output_dir, bucket_name="documents"):
-        self.object_name = object_name
+    def __init__(self, pdf_path, output_dir):
+        self.pdf_path = pdf_path
         self.output_dir = output_dir
-        self.bucket_name = bucket_name
 
     def extract_text_with_layout(self):
         """
