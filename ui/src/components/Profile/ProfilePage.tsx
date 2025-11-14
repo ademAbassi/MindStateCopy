@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import './profile.css';
-import Header from '../Header';
-import { getProfile, updateProfile } from '../../api/profile';
+import keycloak from "../../auth/keycloak";
+import { getProfile, updateProfile } from '../../api/profile'; // FIXME
 import { useEffect } from 'react';
 import { Profile } from '../../types';
+import {KeycloakTokenParsed} from "keycloak-js";
 
 interface ProfilePageProps {
     userId: string;
@@ -14,8 +15,8 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [profile, setProfile] = useState<Profile | null>(null);
-    const [editedProfile, setEditedProfile] = useState<Profile | null>(null);
+    const [profile, setProfile] = useState<KeycloakTokenParsed | undefined>(undefined);
+    const [editedProfile, setEditedProfile] = useState<KeycloakTokenParsed | undefined>(undefined);
 
     // Fetch profile on mount
     useEffect(() => {
@@ -26,8 +27,8 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
         try {
             setIsLoading(true);
             setError(null);
-            const data = await getProfile(userId);
-            setProfile(data);
+            //const data = await getProfile(userId);
+            setProfile(keycloak.tokenParsed);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to load profile');
         } finally {
@@ -42,7 +43,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
 
     const handleCancel = () => {
         setIsEditing(false);
-        setEditedProfile(null);
+        setEditedProfile(undefined);
         setError(null);
     };
 
@@ -52,10 +53,10 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
         try {
             setIsSaving(true);
             setError(null);
-            const response = await updateProfile(userId, editedProfile);
-            setProfile(response.profile || editedProfile);
+            // FIXME use keycloak const response = await updateProfile(userId, editedProfile);
+            //setProfile(response.profile || editedProfile);
             setIsEditing(false);
-            setEditedProfile(null);
+            setEditedProfile(undefined);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to save profile');
         } finally {
@@ -115,7 +116,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                 <div className="profile-header">
                     <div className="profile-avatar">
                         <div className="avatar-circle">
-                            {profile.display_name?.charAt(0).toUpperCase() || 'U'}
+                            {profile.preferred_username?.charAt(0).toUpperCase() || 'U'}
                         </div>
                     </div>
                     <div className="profile-title">
@@ -147,7 +148,11 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                                 <span className="field-badge">Read Only</span>
                             </div>
                         </div>
+                        <button onClick={() => keycloak.logout()}>
+                            Logout
+                        </button>
                     </div>
+
 
                     {/* Personal Information */}
                     <div className="profile-section">
@@ -167,7 +172,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                                     placeholder="Enter your display name"
                                 />
                             ) : (
-                                <div className="field-value">{currentProfile.display_name || 'Not set'}</div>
+                                <div className="field-value">{currentProfile.preferred_username || 'Not set'}</div>
                             )}
                         </div>
 
