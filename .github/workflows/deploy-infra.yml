@@ -186,7 +186,7 @@ jobs:
 
           kubectl apply -f charts/ui/service.yaml
           kubectl apply -f charts/ui/secret-ui.yaml
-          kubectl apply -f charts/ui/templates/configmap-nginx.yaml
+          
 
           helm upgrade --install postgres ./charts/postgres -n mindstate-ai
           helm upgrade --install keycloak ./charts/keycloak -n mindstate-ai
