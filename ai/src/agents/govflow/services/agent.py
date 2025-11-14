@@ -214,44 +214,39 @@ def analyze_document(file_path: str):
         else:
             raise ValueError("Format non supporté")
 
-        # Sauvegarde du document brut
+        
         document_id = save_raw_document(file_path, raw_text)
 
-        # Appel de l'agent
-        result = agent.invoke({
-            "messages": [{"role": "user", "content": f"Analyze this document and return structured JSON:\n{raw_text[:4000]}"}]
+        
+        ai_message = agent.invoke({
+            "messages": [{
+                "role": "user",
+                "content": f"Analyze this document and return structured JSON:\n{raw_text[:4000]}"
+            }]
         })
-        
-        
 
-        # Ici, result est déjà un dict
-        messages = result.get("messages", [])
-        
-
-        # Chercher le dernier AIMessage
-        ai_msg_content = None
-        for msg in reversed(messages):
-            if msg.__class__.__name__ == "AIMessage":
-                ai_msg_content = msg.content
-                # print("ai_msg_content",ai_msg_content)
-                break
-
-        if ai_msg_content:
-            import json
-            analysis_data = json.loads(ai_msg_content)
-            # print("analysis_data",analysis_data)
-            save_analysis(document_id, analysis_data)
+        # Accéder correctement à 'content' dans la réponse
+        if "messages" in ai_message and len(ai_message["messages"]) > 0:
             
-        else:
-            raise ValueError("Impossible de trouver un AIMessage dans le résultat.")
+            ai_output = ai_message["messages"][-1].content  
 
-        print("\n Analyse terminée !")
-        print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
+            
+            analysis_data = clean_json_output(ai_output)
+            if not analysis_data:
+                raise ValueError("Impossible de parser la réponse JSON de l'agent.")
+
+            
+            save_analysis(document_id, analysis_data)
+
+            print("\n Analyse terminée !")
+            print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
+
+        else:
+            raise ValueError("Aucun message AI trouvé dans la réponse.")
 
     except Exception as e:
-        print(f"[ ERREUR] Analyse échouée pour {file_path} : {e}")
+        print(f"[ ERREUR ] Analyse échouée pour {file_path} : {e}")
 
-# MAIN
 if __name__ == "__main__":
     base_path = r"src/agents/govflow/data"
     test_files = ["Resume-Nourhene-Badreddine(22).pdf", "test1.docx", "test.txt"]
@@ -262,3 +257,15 @@ if __name__ == "__main__":
             analyze_document(file_path)
         else:
             print(f"[Fichier introuvable] {file_path}")
+
+# # MAIN
+# if __name__ == "__main__":
+#     base_path = r"src/agents/govflow/data"
+#     test_files = ["Resume-Nourhene-Badreddine(22).pdf", "test1.docx", "test.txt"]
+
+#     for file_name in test_files:
+#         file_path = os.path.join(base_path, file_name)
+#         if os.path.exists(file_path):
+#             analyze_document(file_path)
+#         else:
+#             print(f"[Fichier introuvable] {file_path}")
