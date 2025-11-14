@@ -111,6 +111,9 @@ jobs:
           echo "${{ secrets.JUMPBOX_SSH_KEY }}" > id_rsa
           chmod 600 id_rsa
           echo "Connected to jumpbox"
+          scp -o StrictHostKeyChecking=no -i id_rsa -P 2222 -r infra/k8s azureuser@127.0.0.1:/home/azureuser/
+          echo "Kubernetes manifests copied!"
+          
           ssh -o StrictHostKeyChecking=no -i id_rsa -p 2222 azureuser@127.0.0.1 <<EOF
           set -e
           set -x
@@ -157,6 +160,42 @@ jobs:
           helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --wait --timeout 600s --set installCRDs=true
           helm upgrade --install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --wait --timeout 600s
           
+
+          cd ~/k8s
+          kubectl apply -f namespace.yaml
+          kubectl apply -f ghcr-creds-secret.yaml
+          kubectl apply -f nginx-ingressclass.yaml
+          
+          kubectl apply -f charts/postgres/postgres-pvc.yaml
+          kubectl apply -f charts/postgres/postgres-secret.yaml
+          kubectl apply -f charts/postgres/service.yaml
+
+          kubectl apply -f charts/keycloak/service.yaml
+          kubectl apply -f charts/keycloak/keycloak-admin-secret.yaml
+          kubectl apply -f charts/keycloak/postgres-secret.yaml
+
+          kubectl apply -f charts/MiniO/service.yaml
+          kubectl apply -f charts/MiniO/minio-pvc.yaml
+          kubectl apply -f charts/MiniO/minio-secret.yaml
+
+          kubectl apply -f charts/qdrant/service.yaml
+          kubectl apply -f charts/qdrant/pvc.yaml
+
+          kubectl apply -f charts/ai/service.yaml
+          kubectl apply -f charts/ai/secret-ai.yaml
+
+          kubectl apply -f charts/ui/service.yaml
+          kubectl apply -f charts/ui/secret-ui.yaml
+          kubectl apply -f charts/ui/templates/configmap-nginx.yaml
+
+          helm upgrade --install postgres ./charts/postgres -n mindstate-ai
+          helm upgrade --install keycloak ./charts/keycloak -n mindstate-ai
+          helm upgrade --install ui ./charts/ui -n mindstate-ai
+          helm upgrade --install ai ./charts/ai -n mindstate-ai
+          helm upgrade --install qdrant ./charts/qdrant -n mindstate-ai
+          helm upgrade --install minio ./charts/MiniO -n mindstate-ai
+
+
           kubectl annotate service -n ingress-nginx ingress-nginx-controller \
             service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path=/healthz --overwrite
 
