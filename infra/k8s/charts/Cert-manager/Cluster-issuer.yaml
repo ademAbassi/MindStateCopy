@@ -5,13 +5,19 @@ metadata:
 spec:
   acme:
     email: "mhaouas@mindstate.tech"
+    server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: mindstate-letsencrypt-prod-key
-    server: https://acme-v02.api.letsencrypt.org/directory
     solvers:
-      - dns01:
-          cloudflare:
-            email: "mhaouas@mindstate.tech"
-            apiTokenSecretRef:
-              name: cloudflare-api-token
-              key: api-token
+    - dns01:
+        webhook:
+          groupName: acme.mindstate.tech
+          solverName: godaddy
+          config:
+            apiKeySecretRef:
+              name: godaddy-credentials
+              key: apiKey
+            apiSecretSecretRef:
+              name: godaddy-credentials
+              key: apiSecret
+
