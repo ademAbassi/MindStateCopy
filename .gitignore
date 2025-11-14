@@ -149,7 +149,6 @@ venv.bak/
 
 # Rope project settings
 .ropeproject
-venv_old_langchain/
 outputs/
 
 # mkdocs documentation
@@ -234,15 +233,20 @@ __marimo__/
 migrations/*.egg-info
 migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
+data/
+ai/migrations/__pycache__/
 data/test_transactions_libya_2025.xlsx
 .idea/
 ai/src/agents/recruiter/api/README.md
 ai/src/agents/govflow/data/
 ai/src/agents/doc_insight/extracted_text/
 ai/src/agents/doc_insight/tests/docs/
-ai/src/Agents/hrinsightagent/outputs
-ai/src/Agents/hrinsightagent/data_generation
-ai/src/Agents/hrinsightagent/data
-ai/src/Agents/hrinsightagent/hr_test.xlsx
-ai/src/Agents/hrinsightagent/test_transactions_libya_2025.xlsx
+ai/src/agents/hrinsightagent/outputs
+ai/src/agents/hrinsightagent/data_generation
+ai/src/agents/hrinsightagent/data
+ai/src/agents/hrinsightagent/hr_test.xlsx
+ai/src/agents/hrinsightagent/test_transactions_libya_2025.xlsx
 ai/src/agents/doc_insight/tests/test_app.py
+ai/ai/src/agents/govflow/data/uploads
+
+Pipfile

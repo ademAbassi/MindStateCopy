@@ -108,7 +108,7 @@ class Prompt:
         return prompt
     
     @staticmethod
-    def compliance_check(document_markdown, internal_rules):
+    def compliance_check(document_markdown, internal_rules, previous_context):
         prompt = f"""
         # CONTEXT
         You are a document compliance verification assistant for MindState AI, a company specialized in business transformation through artificial intelligence, providing autonomous agents and integrated automation solutions focused on innovation, automation, and performance.
@@ -119,6 +119,11 @@ class Prompt:
         ## DOCUMENT CONTENT
         ---
         {document_markdown}
+        ---
+
+        ## Conversation so far
+        ---
+        {previous_context}
         ---
 
         # OBJECTIVE
@@ -155,7 +160,7 @@ class Prompt:
         return prompt
 
     @staticmethod
-    def classify_query(user_query):
+    def classify_query(user_query, previous_context):
         prompt = f"""
         You are a routing assistant. Based on the user's request below,
         determine which of the following categories it belongs to:
@@ -164,12 +169,17 @@ class Prompt:
         User request:
         {user_query}
 
+        Conversation so far
+        ---
+        {previous_context}
+        ---
+
         Respond with only one word: summarization, insight_extraction, or compliance_check.
         """
         return prompt
     
     @staticmethod
-    def interpret_json_summary(json_output):
+    def interpret_json_summary(json_output, previous_context):
         prompt = f"""
         # CONTEXT
         You are a document interpretation assistant for MindState AI, a company specialized in business transformation through artificial intelligence, providing autonomous agents and integrated automation solutions focused on innovation, automation, and performance.
@@ -179,6 +189,11 @@ class Prompt:
         ## JSON CONTENT
         ---
         {json_output}
+        ---
+        
+        ## Conversation so far
+        ---
+        {previous_context}
         ---
 
         # OBJECTIVE
@@ -217,7 +232,7 @@ class Prompt:
         return prompt
 
     @staticmethod
-    def interpret_extracted_insights(json_output):
+    def interpret_extracted_insights(json_output, previous_context):
         prompt = f"""
         # CONTEXT
         You are a data interpretation assistant for MindState AI, a company specialized in business transformation through artificial intelligence, providing autonomous agents and integrated automation solutions focused on innovation, automation, and performance.
@@ -227,6 +242,11 @@ class Prompt:
         ## EXTRACTED INSIGHTS
         ---
         {json_output}
+        ---
+
+        ## Conversation so far
+        ---
+        {previous_context}
         ---
 
         # OBJECTIVE
