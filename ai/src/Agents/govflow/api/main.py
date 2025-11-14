@@ -9,7 +9,7 @@ import json
 from src.agents.govflow.services.agent import analyze_document
 from src.agents.govflow.db.db_utils import SessionLocal, Document, DocumentAnalysis
 
-UPLOAD_DIR = Path("ai/src/agents/govflow/data/uploads")
+UPLOAD_DIR = Path("src/agents/govflow/data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
