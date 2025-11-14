@@ -92,7 +92,7 @@
 
 .nav-link:hover {
   background: rgba(255, 107, 53, 0.08);
-  color: var(--orange, #ff6b35);
+  color: var(--black, #000000);
   transform: translateY(-2px);
 }
 
