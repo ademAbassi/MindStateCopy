@@ -35,10 +35,12 @@ jobs:
         working-directory: infra/prod/Azure
         run: terraform apply -auto-approve tfplan
  
-      - name: Rollback on Failure
-        if: failure()
-        working-directory: infra/prod/Azure
-        run: terraform destroy -auto-approve || true
+      - name: Upload Terraform state
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfstate
+          path: infra/prod/Azure/terraform.tfstate
+
  
       - name: Output infrastructure details
         id: deploy-infra
@@ -48,9 +50,11 @@ jobs:
           echo "bastion_name=$(terraform output -raw bastion_name | tr -d '\r\n')" >> $GITHUB_OUTPUT
  
   deploy-kubernetes:
-    name: Deploy Helm Charts and Strimzi Operator
+    name: Deploy Helm Charts 
     runs-on: ubuntu-latest
     needs: deploy-infra
+    env:
+      RG_NAME: ${{ needs.deploy-infra.outputs.resource_group_name }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
@@ -58,10 +62,20 @@ jobs:
       - name: Update Azure CLI & Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y sshpass netcat-traditional
+          sudo apt-get install -y ca-certificates curl apt-transport-https lsb-release gnupg jq
+
+          # Remove old Azure CLI
+          sudo apt-get remove azure-cli -y || true
+          sudo apt-get autoremove -y
+
+          # Install latest Azure CLI (fixes api-version bug)
           curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+
+          # Upgrade extensions
           az extension add --name ssh --upgrade --yes
           az extension add --name bastion --upgrade --yes
+          az extension add --name aks-preview --upgrade --yes
+
           az --version
  
       - name: Azure Login
@@ -94,6 +108,8 @@ jobs:
           fi
  
       - name: SSH into Jumpbox via Tunnel and Deploy
+        env:
+          RG_NAME: ${{ env.RG_NAME }}
         run: |
           echo "${{ secrets.JUMPBOX_SSH_KEY }}" > id_rsa
           chmod 600 id_rsa
@@ -120,10 +136,28 @@ jobs:
           ./get_helm.sh --version v3.17.0
           helm version
 
-          # Log in to Azure
-          IDENTITY_CLIENT_ID=$(az identity show -g Mindstate-rg -n identity-vm --query clientId -o tsv) || { echo "Failed to get identity client ID"; exit 1; }
-          az login --identity --username "$IDENTITY_CLIENT_ID" || { echo "Azure login failed"; exit 1; }
-          az account show
+          # FIXED: Use correct RG and identity name
+          IDENTITY_CLIENT_ID=$(az identity show \
+            --resource-group "$RG_NAME" \
+            --name identity-vm \
+            --query clientId -o tsv)
+
+          if [ -z "$IDENTITY_CLIENT_ID" ]; then
+            echo "Identity 'identity-vm' not found in RG '$RG_NAME'"
+            az identity list --resource-group "$RG_NAME" --query "[].name"
+            exit 1
+          fi
+
+          echo "Found identity-vm, client ID: $IDENTITY_CLIENT_ID"
+
+          az login --identity --client-id "$IDENTITY_CLIENT_ID" || {
+            echo "Login failed"
+            exit 1
+          }
+
+          echo "Successfully logged in to Azure"
+          az account show --query name -o tsv
+
  
           # Get AKS credentials
           az aks get-credentials --resource-group Mindstate-rg --name aks-mindstate --admin --overwrite-existing || { echo "Failed to get AKS credentials"; exit 1; }
@@ -281,6 +315,18 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.9.1
+
+      - name: Download Terraform state
+        uses: actions/download-artifact@v4
+        with:
+          name: tfstate
+          path: infra/prod/Azure
+
+      
       - name: Terraform Destroy
         working-directory: infra/prod/Azure
         run: |

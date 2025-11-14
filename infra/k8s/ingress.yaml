@@ -29,9 +29,9 @@ spec:
               service:
                 name: ai
                 port: { number: 8000 }
-          - path: /api
-            pathType: Prefix
-            backend:
-              service:
-                name: api
-                port: { number: 3000 }
+#          - path: /api
+#            pathType: Prefix
+#            backend:
+#              service:
+#                name: api
+#                port: { number: 3000 }

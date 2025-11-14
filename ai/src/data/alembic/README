@@ -1,6 +1,0 @@
-# PS C:\Users\Kais ZOUALI\Dev\app> & "C:/Users/Kais ZOUALI/AppData/Local/Programs/Python/Python313/python.exe" -m alembic upgrade head
-
-
-# PS C:\Users\Kais ZOUALI\Dev\app> & "C:/Users/Kais ZOUALI/AppData/Local/Programs/Python/Python313/python.exe" -m alembic revision --autogenerate -m "add workspace_id to agents"
-
-Generic single-database configuration.

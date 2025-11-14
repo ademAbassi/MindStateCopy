@@ -1,15 +1,25 @@
-from src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
-from src.agents.doc_insight.services.parser import Parser
+from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
+from ai.src.agents.doc_insight.services.parser import Parser
+from ai.src.clients.object.minio_storage import upload_file
 
-pdf_path = "ai/src/agents/doc_insight/tests/docs/one_page_col.pdf"
-output_dir = "ai/src/agents/doc_insight/extracted_text"
+# === Step 1️: Upload File To MinIO ===
+#for now until the integration into the UI, we will be using local_pdf_path to simulate UI upload
+local_pdf_path = "ai/src/agents/doc_insight/tests/docs/one_page_col.pdf"
 
-parser= Parser(pdf_path, output_dir)
+bucket_name = "documents"
+object_name = upload_file(local_pdf_path, bucket_name=bucket_name)
 
+# === Step 2: Process it directly from MinIO ===
+parser = Parser(object_name=object_name, output_dir="temp", bucket_name=bucket_name)
+
+# === Step 3: Exract Text From PDF and Return Markdown Format ===
 document_markdown = parser.convert_to_markdown()
 
-agent = ConversationalDocInsightAgent(document_markdown)
-
+# === Step 4: Run the Conversational Agent ===
+agent = ConversationalDocInsightAgent(
+    document_markdown=document_markdown,
+    session_id="user_123"
+)
 result = agent.run("Can you summarize this document for me?")
 print('first task was')
 print('-----------')
