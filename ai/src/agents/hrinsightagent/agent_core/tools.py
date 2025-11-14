@@ -175,13 +175,13 @@ class GeneratePDFReportInput(BaseModel):
 
 @tool(args_schema=GeneratePDFReportInput)  
 def generate_pdf_report(kpis_json: str, title: str = "Financial KPI Report") -> str:
-    """Generate PDF from KPIs. Saves to HRINSIGHT_PDF_PATH."""
+    """Generate PDF from KPIs. Saves to INSIGHT_PDF_PATH."""
     data = json.loads(kpis_json)
 
     # Get path from environment 
-    pdf_path_str = os.getenv("HRINSIGHT_PDF_PATH")
+    pdf_path_str = os.getenv("INSIGHT_PDF_PATH")
     if not pdf_path_str:
-        raise RuntimeError("HRINSIGHT_PDF_PATH not set. Call from run_agent_from_input.")
+        raise RuntimeError("INSIGHT_PDF_PATH not set.")
     pdf_path = Path(pdf_path_str).resolve()
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
 

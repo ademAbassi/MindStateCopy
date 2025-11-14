@@ -1,4 +1,4 @@
-from datetime import time
+import time
 from dotenv import load_dotenv
 import os
 import uuid
@@ -37,7 +37,7 @@ system_prompt = (
     "Sequence:\n"
     "1. read_financial_file\n"
     "2. calculate_financial_kpis\n"
-    "3. generate_pdf_report → returns path in HRINSIGHT_PDF_PATH"
+    "3. generate_pdf_report → returns path in INSIGHT_PDF_PATH"
 )
 
 agent = create_agent(
