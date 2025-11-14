@@ -4,7 +4,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-uvicorn = {extras = ["standard"], version = "*"}
 alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
@@ -24,7 +23,6 @@ sqlalchemy = "*"
 requests = "*"
 openai = "*"
 prometheus-client = "*"
-fastapi = "*"
 minio = "*"
 pypdfium2 = "*"
 python-multipart = "*"
@@ -37,6 +35,8 @@ pytesseract = "*"
 email-validator = "*"
 pydantic = "*"
 qdrant-client = "*"
+fastapi = "*"
+uvicorn = "*"
 
 [dev-packages]
 pytest = "*"

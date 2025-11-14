@@ -133,7 +133,7 @@ class UserProfileModel(Base, TimestampMixin):
 class UserCreate(BaseModel):
     """Schema for creating a user via the API."""
 
-    id: Optional[str]
+    id: str | None = None
     first_name: str
     last_name: str
     email: EmailStr

@@ -1,7 +1,7 @@
-from ai.src.agents.govflow.tools.docx_reader import extract_text_from_docx
-from ai.src.agents.govflow.tools.txt_reader import extract_text_from_txt
-from ai.src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
-from ai.src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
+from src.agents.govflow.tools.docx_reader import extract_text_from_docx
+from src.agents.govflow.tools.txt_reader import extract_text_from_txt
+from src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
+from src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
 
 def extract_document_text(file_path: str):
     """Extracts text content from various document formats (PDF, DOCX, TXT)."""
