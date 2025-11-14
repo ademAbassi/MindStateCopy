@@ -45,8 +45,8 @@ ruff = "*"
 mypy = "*"
 
 [requires]
-python_version = "3.13"
-python_full_version = "3.13.9"
+python_version = "3.14"
+python_full_version = "3.14.0"
 
 [scripts]
 api = "uvicorn src.main:app --reload"
