@@ -245,11 +245,11 @@ def analyze_document(file_path: str):
         else:
             raise ValueError("Impossible de trouver un AIMessage dans le résultat.")
 
-        print("\n✅ Analyse terminée !")
+        print("\n Analyse terminée !")
         print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
 
     except Exception as e:
-        print(f"[❌ ERREUR] Analyse échouée pour {file_path} : {e}")
+        print(f"[ ERREUR] Analyse échouée pour {file_path} : {e}")
 
 # MAIN
 if __name__ == "__main__":
