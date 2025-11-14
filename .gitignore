@@ -239,7 +239,7 @@ ai/migrations/__pycache__/
 data/test_transactions_libya_2025.xlsx
 .idea/
 ai/src/agents/recruiter/api/README.md
-ai/src/agents/govflow/data/
+# ai/src/agents/govflow/data/
 
 ai/src/agents/doc_insight/extracted_text/
 ai/src/agents/doc_insight/tests/docs/
@@ -249,7 +249,7 @@ ai/src/agents/hrinsightagent/data
 ai/src/agents/hrinsightagent/hr_test.xlsx
 ai/src/agents/hrinsightagent/test_transactions_libya_2025.xlsx
 ai/src/agents/doc_insight/tests/test_app.py
-ai/src/Agents/govflow/data
+# ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
 
 Pipfile
