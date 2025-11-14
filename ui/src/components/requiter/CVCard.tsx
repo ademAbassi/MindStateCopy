@@ -1,0 +1,96 @@
+import React from 'react';
+import { CVSummary } from './types';
+import './CVCard.css';
+
+interface CVCardProps {
+  cv: CVSummary;
+  onView: (cvId: number) => void;
+}
+
+const CVCard: React.FC<CVCardProps> = ({ cv, onView }) => {
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  return (
+    <div className="cv-card">
+      <div className="cv-card-header">
+        <div className="cv-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M9 12H15M9 16H15M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H12.5858C12.851 3 13.1054 3.10536 13.2929 3.29289L18.7071 8.70711C18.8946 8.89464 19 9.149 19 9.41421V19C19 20.1046 18.1046 21 17 21Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+        <button className="view-btn" onClick={() => onView(cv.id)} title="View CV Details">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M10 3C5 3 1.73 7.11 1 10c.73 2.89 4 7 9 7s8.27-4.11 9-7c-.73-2.89-4-7-9-7zm0 12a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="cv-card-body">
+        <h3 className="cv-filename" title={cv.filename || 'Untitled'}>
+          {cv.filename || 'Untitled CV'}
+        </h3>
+        <p className="cv-resource-id">ID: {cv.resource_id}</p>
+
+        <div className="cv-details">
+          {cv.category_specific && (
+            <div className="cv-detail-item">
+              <span className="detail-label">Position:</span>
+              <span className="detail-value">{cv.category_specific}</span>
+            </div>
+          )}
+
+          {cv.category_global && (
+            <div className="cv-detail-item">
+              <span className="detail-label">Domain:</span>
+              <span className="detail-value">{cv.category_global}</span>
+            </div>
+          )}
+
+          {cv.seniorite && (
+            <div className="cv-detail-item">
+              <span className="detail-label">Seniority:</span>
+              <span className="detail-value">
+                <span className={`badge badge-${cv.seniorite.toLowerCase()}`}>
+                  {cv.seniorite}
+                </span>
+              </span>
+            </div>
+          )}
+
+          {cv.annee_experience !== null && cv.annee_experience !== undefined && (
+            <div className="cv-detail-item">
+              <span className="detail-label">Experience:</span>
+              <span className="detail-value">
+                {cv.annee_experience} {cv.annee_experience === 1 ? 'year' : 'years'}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="cv-card-footer">
+        <div className="footer-info">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+            <path d="M7 0C5.14348 0 3.36301 0.737498 2.05025 2.05025C0.737498 3.36301 0 5.14348 0 7C0 8.85652 0.737498 10.637 2.05025 11.9497C3.36301 13.2625 5.14348 14 7 14C8.85652 14 10.637 13.2625 11.9497 11.9497C13.2625 10.637 14 8.85652 14 7C14 5.14348 13.2625 3.36301 11.9497 2.05025C10.637 0.737498 8.85652 0 7 0ZM7.7 10.5H6.3V6.3H7.7V10.5ZM7.7 4.9H6.3V3.5H7.7V4.9Z" />
+          </svg>
+          <span>Added {formatDate(cv.created_at)}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CVCard;

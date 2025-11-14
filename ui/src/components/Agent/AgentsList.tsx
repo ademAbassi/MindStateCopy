@@ -4,8 +4,8 @@ import { getAgents } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import { useNavigate } from "react-router-dom";
 
-import RecruiterIcon from "./RecruiterIcon";
-import RecruiterView from "./Recruiter"; // <-- your static component
+import RecruiterIcon from "../requiter/RecruiterIcon";
+import Recruiter from "../requiter/Recruiter"; // <-- your static component
 
 const AgentsList: React.FC = () => {
   const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -57,7 +57,7 @@ const AgentsList: React.FC = () => {
 
   // Components for static agents
   const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
-    Recruiter: <RecruiterView />,
+    Recruiter: <Recruiter />,
   };
 
   const getColorForAgent = (name: string): string => {
@@ -90,25 +90,9 @@ const AgentsList: React.FC = () => {
   // If static agent is selected → show static view instead of list
   if (selectedStaticAgent) {
     return (
-      <div>
-        <div className="page-header">
-          <h1 data-fr="Agents Neural AI" data-en="Neural AI Agents" data-ar="وكلاء الذكاء الاصطناعي العصبي">
-            Agents Neural AI
-          </h1>
-          <p
-            data-fr="Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier"
-            data-en="Specialized AI assistants designed to automate and optimize your business processes"
-            data-ar="مساعدو ذكاء اصطناعي متخصصون مصممون لأتمتة وتحسين عمليات عملك"
-          >
-            Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier
-          </p>
-        </div>
-
-        {/* Render the static agent's custom component */}
-        <div style={{ padding: "20px" }}>
-          {STATIC_AGENT_COMPONENTS[selectedStaticAgent]}
-        </div>
-      </div>
+      <div className="static-agent-container">
+  {STATIC_AGENT_COMPONENTS[selectedStaticAgent]}
+</div>
     );
   }
 
