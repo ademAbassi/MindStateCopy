@@ -1,11 +1,14 @@
 .sidebar {
-  width: 280px;/* subtract header height */
+  left: 0;
+  width: 280px;
+  height: calc(100vh - var(--header-height) - var(--footer-height));
   background-color: var(--color-bg-sidebar);
   display: flex;
   flex-direction: column; /* Full viewport height */
   overflow-y: auto; /* Enable scrolling */
-  top: 80px; 
+ top: var(--header-height);
   z-index: 10;
+  position: fixed;              /* stays in place when scrolling */
 
   box-shadow: var(--shadow-xl);
 }

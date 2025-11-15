@@ -65,7 +65,9 @@ code {
   /* Use full viewport height minus the header height */
   align-items: stretch;/* adjust 80px to the real header height */
   background-color: var(--color-bg-main);
-  overflow-y: auto;
+  /*overflow-y: auto;*/
+  height: calc(100vh - 80px);
+  overflow: hidden;
 }
 
 /* Make sure Sidebar uses a fixed width via its own CSS (not margin-left here) */
@@ -73,6 +75,8 @@ code {
   flex: 1; /* keep same as .app for consistent height */
   background-color: var(--color-bg-main);
   /* NO margin-left here – that should be handled by Sidebar's width */
+   margin-left: 280px;
+   overflow-y: auto;
 
 }
 .placeholder-view {
