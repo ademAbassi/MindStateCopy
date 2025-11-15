@@ -40,7 +40,7 @@ services:
       - KEYCLOAK_IMPORT_STRATEGY=OVERWRITE_EXISTING
       # - KC_HOSTNAME=auth.mindstate.tech # prod
     volumes:
-      - ../keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json
+      - ./keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json
     ports:
       - "8080:8080"
     depends_on:
