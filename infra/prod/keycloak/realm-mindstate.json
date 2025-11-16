@@ -19,14 +19,14 @@
   "clients": [
     {
       "clientId": "mindstate-ui",
-      "rootUrl": "http://localhost",
+      "rootUrl": "https://ai.mindstate.tech",
       "redirectUris": [
-        "http://localhost/*",
-        "http://127.0.0.1/*"
+        "https://ai.mindstate.tech/*",
+        "https://20.61.158.231/*"
       ],
       "webOrigins": [
-        "http://localhost",
-        "http://127.0.0.1"
+        "https://ai.mindstate.tech",
+        "https://20.61.158.231"
       ],
       "publicClient": true,
       "protocol": "openid-connect",
@@ -36,26 +36,6 @@
       "serviceAccountsEnabled": false,
       "authorizationServicesEnabled": false,
       "bearerOnly": false
-    },
-    {
-      "clientId": "mindstate-ai",
-      "protocol": "openid-connect",
-      "secret": "CHANGE_THIS_SECRET",
-      "serviceAccountsEnabled": true,
-      "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "publicClient": false,
-      "bearerOnly": false,
-      "authorizationServicesEnabled": false,
-      "redirectUris": [
-        "http://ai:8000/*",
-        "http://localhost:8000/*"
-      ],
-      "webOrigins": [],
-      "attributes": {
-        "access.token.lifespan": "1800",
-        "client.secret.creation.time": "1730918400"
-      }
     }
   ]
 }
