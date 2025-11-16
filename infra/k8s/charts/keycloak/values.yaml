@@ -19,17 +19,24 @@ env:
 # ONLY THESE control HTTPS
 extraEnvVars:
   - name: KC_HOSTNAME
-    value: {{ .Values.env.KC_HOSTNAME }}
+    value: "keycloak.mindstate.tech"
+  - name: KC_HOSTNAME_URL
+    value: "https://keycloak.mindstate.tech/"
+  - name: KC_PROXY
+    value: "edge"
+  - name: KC_PROXY_HEADERS
+    value: "xforwarded"
   - name: KC_HTTP_ENABLED
-    value: "false"
-  - name: KC_HOSTNAME_STRICT_HTTPS
-    value: "true"
-  - name: KC_HOSTNAME_STRICT
-    value: "false"
+    value: "false"                 
   - name: PROXY_ADDRESS_FORWARDING
     value: "true"
+  - name: KC_HOSTNAME_STRICT_HTTPS
+    value: "true"                
+  - name: KC_HOSTNAME_STRICT
+    value: "false"
   - name: KC_HOSTNAME_STRICT_BACKCHANNEL
     value: "true"
+
 
 import:
   enabled: true
