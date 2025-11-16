@@ -16,10 +16,10 @@ import os
 
 
 class FinanceBotAgent:
-    def __init__(self, session_id: str = "default_finance_session"):
+    def __init__(self, file=None, session_id: str = "default_finance_session"):
         self.llm_service = llm_service
         self.session_id = session_id
-
+        self.file = file
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
             connection=settings.DATABASE_URL,
@@ -29,12 +29,41 @@ class FinanceBotAgent:
         self.file_service = FileService()
         self.kpi_service = KpiService()
         self.pdf_service = PdfService()
-
         # Cached last processed file
         self.cached_last_file_payload = None
         self.cached_kpis_json = None
 
+        # Automatically load context if file is provided
+        if self.file:
+            self.load_context(self.file)
+
         log.info(f"FinanceBot initialized with session: {session_id}")
+
+    def load_context(self, file, include_kpis: bool = True):
+        """Load / update context for the FinanceBotAgent.
+        Processes the given file and stores the result internally."""
+
+        if not file:
+            raise ValueError("A file must be provided to load context.")
+        
+        # Update the file reference
+        self.file = file
+
+        # 1. Process financial file
+        self.cached_last_file_payload = self.file_service.process_financial_file(
+        file_path=file,
+        sheet_name="Sheet1",
+        return_records_only=False)
+
+        # 2. Optionally compute KPIs
+        if include_kpis:
+            self.cached_kpis_json = self.kpi_service.calculate_kpis(
+            self.cached_last_file_payload
+        )
+        else:
+            self.cached_kpis_json = None
+        
+        log.info("Finance context loaded for FinanceBotAgent")
 
     # --------------------------------------------------------------------------
     def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None):
@@ -111,12 +140,12 @@ class FinanceBotAgent:
                 if not period:
                     period = datetime.now().strftime("%Y-%m-%d")
 
-                pdf_path = self.pdf_service.generate_pdf_report(
+                pdf_url = self.pdf_service.generate_pdf_report(
                     kpi_dict,
                     title="Daily Report – FinanceBot")
 
-                ai_response = f"Report generated at: {pdf_path}"
-                result = {"pdf_path": pdf_path}
+                ai_response = f"Report generated at: {pdf_url}"
+                result = {"pdf_url": pdf_url}
 
             # 3) SUMMARIZE KPIS (short conversational explanation)
             elif task == "summarize_kpis":
