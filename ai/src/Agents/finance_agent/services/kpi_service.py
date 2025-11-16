@@ -13,8 +13,7 @@ class KpiService:
     Works with output from FileService.process_financial_file().
     """
 
-    @staticmethod
-    def _parse_payload(input_data: Union[str, List[Dict]]) -> List[Dict]:
+    def _parse_payload(self,input_data: Union[str, List[Dict]]) -> List[Dict]:
         """Accept JSON string or list of records → return list of dicts."""
         if isinstance(input_data, str):
             try:
@@ -172,3 +171,5 @@ class KpiService:
         if return_dict:
             return kpis
         return json.dumps(kpis, indent=2, ensure_ascii=False)
+    
+kpi_service = KpiService()
