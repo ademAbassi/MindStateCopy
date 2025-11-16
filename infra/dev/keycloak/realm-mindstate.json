@@ -13,7 +13,7 @@
       "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
-      "credentials": [{ "type": "password", "value": "admindstate", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "admin@MindState_2025", "temporary": false }]
     }
   ],
   "clients": [
