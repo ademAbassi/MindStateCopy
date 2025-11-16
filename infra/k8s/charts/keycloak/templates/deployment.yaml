@@ -48,16 +48,9 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.db.name }}
                   key: POSTGRES_PASSWORD
-            - name: KC_HOSTNAME
-              value: {{ .Values.env.KC_HOSTNAME }}
-            - name: KC_HTTP_ENABLED
-              value: "true"
-            - name: KC_HOSTNAME_STRICT
-              value: "false"
-            - name: KC_HOSTNAME_STRICT_HTTPS
-              value: "false"
             - name: KEYCLOAK_IMPORT_STRATEGY
               value: {{ .Values.import.strategy | quote }}
+          {{/* DO NOT ADD KC_HOSTNAME, KC_HTTP_ENABLED, etc. here — they come from extraEnvVars */}}
           readinessProbe:
             httpGet:
               path: /realms/master

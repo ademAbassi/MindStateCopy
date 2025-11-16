@@ -172,7 +172,7 @@ jobs:
 
           kubectl apply -f charts/keycloak/service.yaml
           kubectl apply -f charts/keycloak/keycloak-admin-secret.yaml
-          kubectl apply -f charts/keycloak/postgres-secret.yaml
+          
 
           kubectl apply -f charts/MiniO/service.yaml
           kubectl apply -f charts/MiniO/minio-pvc.yaml
