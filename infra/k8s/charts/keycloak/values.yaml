@@ -13,14 +13,29 @@ secrets:
     name: postgres-secret
 
 env:
+  KC_HOSTNAME: keycloak.mindstate.tech
   KC_DB_URL: jdbc:postgresql://postgres.mindstate-ai.svc.cluster.local:5432/keycloak
 
+# ONLY THESE control HTTPS
+extraEnvVars:
+  - name: KC_HOSTNAME
+    value: {{ .Values.env.KC_HOSTNAME }}
+  - name: KC_HTTP_ENABLED
+    value: "false"
+  - name: KC_HOSTNAME_STRICT_HTTPS
+    value: "true"
+  - name: KC_HOSTNAME_STRICT
+    value: "false"
+  - name: PROXY_ADDRESS_FORWARDING
+    value: "true"
+  - name: KC_HOSTNAME_STRICT_BACKCHANNEL
+    value: "true"
+
 import:
-  enabled: true                      # set true for FIRST deploy; set to false afterwards
+  enabled: true
   file: realm-mindstate.json
-  strategy: OVERWRITE_EXISTING       # or IGNORE_EXISTING
+  strategy: OVERWRITE_EXISTING
   mountPath: /opt/keycloak/data/import
-  
 
 resources:
   requests:

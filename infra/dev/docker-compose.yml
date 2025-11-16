@@ -32,7 +32,7 @@ services:
     command: ["start-dev", "--import-realm"] # prod : start
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admindstate
-      - KC_BOOTSTRAP_ADMIN_PASSWORD=admindstate
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin@MindState_2025
       - KC_DB=postgres
       - KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak
       - KC_DB_USERNAME=keycloak
