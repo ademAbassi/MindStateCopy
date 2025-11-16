@@ -13,17 +13,17 @@ metadata:
 spec:
   ingressClassName: nginx
   tls:
-    - hosts:
-        - keycloak.mindstate-ai.local
-      secretName: keycloak-tls-secret  
+  - hosts:
+    - keycloak.mindstate.tech
+    secretName: keycloak-tls-secret
   rules:
-    - host: keycloak.mindstate-ai.local
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: keycloak
-                port:
-                  number: 8080
+  - host: keycloak.mindstate.tech
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: keycloak
+            port:
+              number: 8080

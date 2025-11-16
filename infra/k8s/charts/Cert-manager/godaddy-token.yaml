@@ -5,5 +5,5 @@ metadata:
   namespace: cert-manager
 type: Opaque
 stringData:
-  apiKey: h2eFcCr6NbE5_FEPVkDaJBe4jw6ynSVt4yH
-  apiSecret: PVjiTDQgG6Z6bosUF5sMkN
+  token: "h2eFcCr6NbE5_FEPVkDaJBe4jw6ynSVt4yH:PVjiTDQgG6Z6bosUF5sMkN"
+  

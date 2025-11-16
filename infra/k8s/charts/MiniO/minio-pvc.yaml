@@ -9,4 +9,3 @@ spec:
   resources:
     requests:
       storage: 10Gi   # Adjust as needed
-  storageClassName: standard  # Or your cluster's default
