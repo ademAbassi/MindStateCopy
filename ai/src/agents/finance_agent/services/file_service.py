@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 import pandas as pd
-from src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
-from src.agents.finance_agent.utils.logger import log
-from src.clients.object.minio_storage import MINIO_URL
+from ai.src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
+from ai.src.agents.finance_agent.utils.logger import log
+from ai.src.clients.object.minio_storage import MINIO_URL
 from urllib.parse import urlparse
 import requests
 import tempfile
@@ -168,7 +168,7 @@ class FileService:
         return json_output
     
     def initialize_agent(self, file: str, session_id: str = "default_finance_session") :
-        from src.agents.finance_agent.services.agent import FinanceBotAgent
+        from ai.src.agents.finance_agent.services.agent import FinanceBotAgent
 
         # Resolve local path from URL or MinIO object
         local_file_path = self.resolve_file(file)

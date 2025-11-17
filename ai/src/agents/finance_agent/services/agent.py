@@ -1,10 +1,10 @@
-from src.agents.finance_agent.services.file_service import FileService
-from src.agents.finance_agent.services.kpi_service import KpiService
-from src.agents.finance_agent.services.pdf_service import PdfService
-from src.agents.finance_agent.prompts import Prompt
-from src.agents.finance_agent.services.llm_service import llm_service
-from src.agents.finance_agent.utils.logger import log
-from src.agents.finance_agent.config.settings import settings
+from ai.src.agents.finance_agent.services.file_service import FileService
+from ai.src.agents.finance_agent.services.kpi_service import KpiService
+from ai.src.agents.finance_agent.services.pdf_service import PdfService
+from ai.src.agents.finance_agent.prompts import Prompt
+from ai.src.agents.finance_agent.services.llm_service import llm_service
+from ai.src.agents.finance_agent.utils.logger import log
+from ai.src.agents.finance_agent.config.settings import settings
 
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory

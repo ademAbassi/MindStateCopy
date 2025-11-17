@@ -1,8 +1,8 @@
 import json
 import requests
 from typing import Dict, Any
-from src.agents.finance_agent.config.settings import settings
-from src.agents.finance_agent.utils.logger import log
+from ai.src.agents.finance_agent.config.settings import settings
+from ai.src.agents.finance_agent.utils.logger import log
 
 class LLMService:
     """Handle all LLM interactions for the finance agent."""

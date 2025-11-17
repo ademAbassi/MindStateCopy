@@ -2,7 +2,7 @@ import os
 import tempfile
 import requests
 from pathlib import Path
-from src.clients.object.minio_storage import upload_file, download_file, get_presigned_url, MINIO_URL
+from ai.src.clients.object.minio_storage import upload_file, download_file, get_presigned_url, MINIO_URL
 
 class GovflowFileService:
     """Gère les fichiers (local, URL, MinIO) pour GovFlow."""

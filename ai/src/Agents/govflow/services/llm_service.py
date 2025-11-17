@@ -1,20 +1,29 @@
+from asyncio import log
 import json
 import requests
-from src.agents.govflow.config.settings import settings
+from ai.src.agents.govflow.config.settings import settings
+import os
+from dotenv import load_dotenv
+from ai.src.agents.govflow.utils.logger import log
 
+
+print("settings",settings.model_name)
 
 class LLMService:
-
     def __init__(self):
+        """Initialize with API key and model name from settings."""
         self.api_key = settings.OPENAI_API_KEY_GOVFLOW
-        self.model = "gpt-4o-mini"    # même modèle que ton agent initial
+        self.model_name = settings.model_name
         self.endpoint = "https://api.openai.com/v1/chat/completions"
+        log.info(f"LLM Service initialized with model: {self.model_name}")
+
+    
 
     def call(self, prompt: str, temperature: float = 0):
         """Appel simple au modèle comme ChatOpenAI.invoke()."""
 
         payload = {
-            "model": self.model,
+            "model": self.model_name,
             "messages": [
                 {"role": "user", "content": prompt}
             ],
