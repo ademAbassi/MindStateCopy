@@ -5,9 +5,10 @@ import './CVCard.css';
 interface CVCardProps {
   cv: CVSummary;
   onView: (cvId: number) => void;
+  onMatch: (id: number) => void;
 }
 
-const CVCard: React.FC<CVCardProps> = ({ cv, onView }) => {
+const CVCard: React.FC<CVCardProps> = ({ cv, onView ,onMatch}) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -36,6 +37,13 @@ const CVCard: React.FC<CVCardProps> = ({ cv, onView }) => {
             <path d="M10 3C5 3 1.73 7.11 1 10c.73 2.89 4 7 9 7s8.27-4.11 9-7c-.73-2.89-4-7-9-7zm0 12a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z" />
           </svg>
         </button>
+        <button onClick={() => onMatch(cv.id)} className="btn-match" title="Find Matching Opportunities">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+    <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/>
+    <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+  <span>Find Opportunities</span>
+</button>
       </div>
 
       <div className="cv-card-body">

@@ -160,3 +160,33 @@
 .footer-info svg {
   opacity: 0.6;
 }
+
+
+.btn-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* space between icon and text */
+  padding: 8px 12px;
+  background-color: #2563eb; /* blue tone */
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-match svg {
+  flex-shrink: 0;
+}
+
+.btn-match:hover {
+  background-color: #1e40af; /* darker blue */
+  transform: translateY(-1px);
+}
+
+.btn-match:active {
+  background-color: #1e3a8a;
+  transform: translateY(0);
+}

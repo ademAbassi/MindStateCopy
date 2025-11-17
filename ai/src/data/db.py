@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.data.models import Base
+from ai.src.data.models import Base
 
 load_dotenv()
 

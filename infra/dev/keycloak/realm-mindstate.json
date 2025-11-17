@@ -1,6 +1,16 @@
 {
   "realm": "mindstate",
   "enabled": true,
+  "loginTheme": "mindstate",
+  "accountTheme": "mindstate",
+  "adminTheme": "mindstate",
+  "emailTheme": "mindstate",
+
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+
   "roles": {
     "realm": [
       {
@@ -94,6 +104,35 @@
         "defaultScope": "openid profile email",
         "useJwksUrl": "true",
         "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "email",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "email",
+        "user.attribute": "email"
+      }
+    },
+    {
+      "name": "name",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "name",
+        "user.attribute": "name"
+      }
+    },
+    {
+      "name": "preferred_username",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "preferred_username",
+        "user.attribute": "username"
       }
     }
   ]
