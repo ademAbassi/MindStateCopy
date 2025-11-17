@@ -4,7 +4,6 @@
     <#if section == "styles">
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
     <#elseif section == "form">
-     <p style="color:white">RESOURCES PATH = ${url.resourcesPath}</p>
 
 
 <!-- Background -->
