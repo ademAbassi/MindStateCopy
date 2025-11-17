@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getCVs, getCVById ,findOpportunities} from '../../api/cv'
+import { getCVs, getCVById ,findOpportunities} from '../../../api/cv'
 import { CVSummary, CVDetail, CVListResponse } from './types';
 import CVCard from './CVCard';
 import CVDetailModal from './CVDetailModal';

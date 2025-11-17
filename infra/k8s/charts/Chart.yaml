@@ -1,0 +1,32 @@
+apiVersion: v2
+name: mindstate-stack
+version: 1.0.0
+
+dependencies:
+  - name: ai
+    version: 1.0.0
+    repository: file://./ai
+  - name: api
+    version: 1.0.0
+    repository: file://./api
+  - name: ui
+    version: 1.0.0
+    repository: file://./ui
+  - name: keycloak
+    version: 1.0.0
+    repository: file://./keycloak
+  - name: postgres
+    version: 1.0.0
+    repository: file://./postgres
+  - name: qdrant
+    version: 1.0.0
+    repository: file://./qdrant
+  - name: MiniO
+    version: 1.0.0
+    repository: file://./MiniO
+  - name: Cert-manager
+    version: 1.0.0
+    repository: file://./Cert-manager
+  - name: monitoring
+    version: 1.0.0
+    repository: file://./monitoring
