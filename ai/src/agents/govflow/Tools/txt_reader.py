@@ -1,5 +1,5 @@
 import os
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 @tool
 def extract_text_from_txt(path: str) -> str:

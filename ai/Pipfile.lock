@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "a07039d88b6841226ff27f87b14375c79fccb8defba73e3609ca27fdfc737465"
+            "sha256": "5fff44b64b4a00efc83b9e70f8fbf7f8fd87e4fbd0bcd298d20bc0ca0cf0b67c"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1904,6 +1904,14 @@
             "index": "pypi",
             "markers": "python_version >= '3.9'",
             "version": "==2.3.3"
+        },
+        "pdf2image": {
+            "hashes": [
+                "sha256:eaa959bc116b420dd7ec415fcae49b98100dda3dd18cd2fdfa86d09f112f6d57",
+                "sha256:ecdd58d7afb810dffe21ef2b1bbc057ef434dabbac6c33778a38a3f7744a27e2"
+            ],
+            "index": "pypi",
+            "version": "==1.17.0"
         },
         "pdfminer.six": {
             "hashes": [
