@@ -1,6 +1,6 @@
 apiVersion: v2
-name: minio
+name: MiniO
+version: 1.0.0
 description: MinIO Object Storage - Local Dev
 type: application
-version: 1.0.0
 appVersion: "latest"
