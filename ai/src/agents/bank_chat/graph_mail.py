@@ -1,27 +1,31 @@
 import requests
 import json
-from .config import TENANT_ID, CLIENT_ID, CLIENT_SECRET, SENDER_EMAIL
+from .config import (
+    MICROSOFT_TENANT_ID,
+    MICROSOFT_CLIENT_ID,
+    MICROSOFT_CLIENT_SECRET,
+    SENDER_EMAIL
+)
 
 
 def get_graph_token():
     """
     Get an OAuth2 access token for Microsoft Graph using client credentials.
     """
-    url = f"https://login.microsoftonline.com/{TENANT_ID}/oauth2/v2.0/token"
+    url = f"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token"
 
     data = {
-        "client_id": CLIENT_ID,
-        "client_secret": CLIENT_SECRET,
+        "client_id": MICROSOFT_CLIENT_ID,
+        "client_secret": MICROSOFT_CLIENT_SECRET,
         "scope": "https://graph.microsoft.com/.default",
         "grant_type": "client_credentials",
     }
 
     response = requests.post(url, data=data)
 
-    # DEBUG PRINT
     if response.status_code >= 400:
         print("\n❌ TOKEN ERROR RESPONSE:")
-        print(response.text)  # <-- This reveals the real cause
+        print(response.text)
 
     response.raise_for_status()
     return response.json()["access_token"]
@@ -43,12 +47,8 @@ def send_email_graph(to: str, subject: str, body: str):
                 "content": body,
             },
             "toRecipients": [
-                {
-                    "emailAddress": {
-                        "address": to
-                    }
-                }
-            ],
+                {"emailAddress": {"address": to}}
+            ]
         }
     }
 
