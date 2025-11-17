@@ -10,6 +10,7 @@ pypdf = "*"
 python-docx = "*"
 python-dotenv = "*"
 langchain = "*" 
+langchain-core = ">=0.2.34"
 langchain-openai = ">=0.1.7"
 langchain-community = "*"
 langchain-experimental = "*"
@@ -36,6 +37,8 @@ pydantic = "*"
 qdrant-client = "*"
 fastapi = "*"
 uvicorn = "*"
+pdf2image = "*"
+
 
 [dev-packages]
 pytest = "*"
