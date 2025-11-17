@@ -37,5 +37,29 @@
       "authorizationServicesEnabled": false,
       "bearerOnly": false
     }
+  ],
+  "identityProviders": [
+    {
+      "alias": "microsoft",
+      "providerId": "oidc",
+      "enabled": true,
+      "updateProfileFirstLoginMode": "on",
+      "trustEmail": true,
+      "storeToken": true,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "config": {
+        "clientId": "${{Secrets.keycloak_azure_client_id}}",
+        "clientSecret": "${{Secrets.keycloak_azure_client_secret}}",
+        "authorizationUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/authorize",
+        "tokenUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/token",
+        "logoutUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/logout",
+        "issuer": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/v2.0",
+        "jwksUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/discovery/v2.0/keys",
+        "defaultScope": "openid profile email",
+        "useJwksUrl": "true",
+        "syncMode": "IMPORT"
+      }
+    }
   ]
 }
