@@ -9,7 +9,7 @@ psycopg2-binary = "*"
 pypdf = "*"
 python-docx = "*"
 python-dotenv = "*"
-langchain = "*"
+langchain = "*" 
 langchain-core = ">=0.2.34"
 langchain-openai = ">=0.1.7"
 langchain-community = "*"
@@ -37,6 +37,8 @@ pydantic = "*"
 qdrant-client = "*"
 fastapi = "*"
 uvicorn = "*"
+pdf2image = "*"
+
 
 [dev-packages]
 pytest = "*"

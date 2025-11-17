@@ -1,10 +1,10 @@
-from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, JSON
+
+# src/agents/govflow/db/models.py
+from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime
 from sqlalchemy.orm import declarative_base
 from datetime import datetime, timezone
 
 Base = declarative_base()
-
-
 
 class Document(Base):
     __tablename__ = "documents"
@@ -25,5 +25,4 @@ class DocumentAnalysis(Base):
     resume = Column(Text)
     service_concerne = Column(String)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-
 
