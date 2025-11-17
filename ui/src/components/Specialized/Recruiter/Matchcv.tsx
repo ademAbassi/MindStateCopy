@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { uploadAndMatch } from '../../api/cv';
+import { uploadAndMatch } from '../../../api/cv';
 import { CVMatchResponse } from './types';
 import MatchResults from './Matchresults';
 import './MatchCV.css';
