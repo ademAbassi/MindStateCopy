@@ -83,10 +83,6 @@ const Header: React.FC = () => {
             <div className="user-avatar">
               <User className="user-icon" />
             </div>
-            <div className="user-info">
-              <span className="user-greeting">Hello</span>
-              <span className="user-name">Admin</span>
-            </div>
           </Link>
         </div>
       </div>

@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from ai.src.data.models import Base
+from src.data.models import Base
 
 load_dotenv()
 
@@ -18,6 +18,8 @@ if not DATABASE_URL:
 engine = create_engine(DATABASE_URL, future=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
+# Ensure all tables exist when the module is imported.
+Base.metadata.create_all(bind=engine)
 
 def get_db():
     """Provide a transactional scope around a series of operations."""

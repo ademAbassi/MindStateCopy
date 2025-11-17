@@ -1,0 +1,139 @@
+{
+  "realm": "mindstate",
+  "enabled": true,
+  "loginTheme": "mindstate",
+  "accountTheme": "mindstate",
+  "adminTheme": "mindstate",
+  "emailTheme": "mindstate",
+
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+
+  "roles": {
+    "realm": [
+      {
+        "name": "user",
+        "description": "Regular user"
+      },
+      {
+        "name": "admin",
+        "description": "Administrator"
+      },
+      {
+        "name": "service",
+        "description": "AI or backend service role"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "admindstate",
+      "enabled": true,
+      "email": "kzouali@mindstate.tech",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin@MindState_2025",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "mindstate-ui",
+      "rootUrl": "http://localhost",
+      "redirectUris": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "webOrigins": [
+        "http://localhost",
+        "http://127.0.0.1"
+      ],
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "bearerOnly": false
+    },
+    {
+      "clientId": "mindstate-ai",
+      "protocol": "openid-connect",
+      "secret": "CHANGE_THIS_SECRET",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "publicClient": false,
+      "bearerOnly": false,
+      "authorizationServicesEnabled": false,
+      "redirectUris": [
+        "http://ai:8000/*",
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "access.token.lifespan": "1800",
+        "client.secret.creation.time": "1730918400"
+      }
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "microsoft",
+      "providerId": "oidc",
+      "enabled": true,
+      "updateProfileFirstLoginMode": "on",
+      "trustEmail": true,
+      "storeToken": true,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "config": {
+        "clientId": "40b9a03b-9159-4414-808b-aac7f44e0045",
+        "clientSecret": "jJh8Q~D.A741-VdYEYpLhSnsGdUX.eVgz-DdncVD",
+        "authorizationUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/authorize",
+        "tokenUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/token",
+        "logoutUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/logout",
+        "issuer": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/v2.0",
+        "jwksUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/discovery/v2.0/keys",
+        "defaultScope": "openid profile email",
+        "useJwksUrl": "true",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "email",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "email",
+        "user.attribute": "email"
+      }
+    },
+    {
+      "name": "name",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "name",
+        "user.attribute": "name"
+      }
+    },
+    {
+      "name": "preferred_username",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "preferred_username",
+        "user.attribute": "username"
+      }
+    }
+  ]
+}

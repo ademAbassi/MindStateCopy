@@ -60,4 +60,11 @@ def get_presigned_url(object_name: str, expires=3600, bucket_name: str = MINIO_B
     """
     Get a temporary presigned URL for accessing an object.
     """
-    return minio_client.presigned_get_object(bucket_name, object_name, expires=expires)
+    #return minio_client.presigned_get_object(bucket_name, object_name, expires=expires)
+    from datetime import timedelta
+    return minio_client.presigned_get_object(
+        bucket_name,
+        object_name,
+        expires=timedelta(seconds=expires)   # <-- convert int to timedelta
+    )
+

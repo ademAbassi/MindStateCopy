@@ -4,14 +4,18 @@ metadata:
   name: mindstate-letsencrypt-prod
 spec:
   acme:
-    email: "mhaouas@mindstate.tech"
+    email: "hassengara@icloud.com"
+    server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: mindstate-letsencrypt-prod-key
-    server: https://acme-v02.api.letsencrypt.org/directory
     solvers:
-      - dns01:
-          cloudflare:
-            email: "mhaouas@mindstate.tech"
-            apiTokenSecretRef:
-              name: cloudflare-api-token
-              key: api-token
+    - dns01:
+        webhook:
+          groupName: acme.snowdrop.dev
+          solverName: godaddy  
+          config:
+            apiKeySecretRef:
+              name: godaddy-credentials
+              key: token  
+            production: true
+            ttl: 600  
