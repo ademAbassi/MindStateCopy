@@ -233,12 +233,14 @@ __marimo__/
 migrations/*.egg-info
 migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
+# /data/
 data/
 ai/migrations/__pycache__/
 data/test_transactions_libya_2025.xlsx
 .idea/
 ai/src/agents/recruiter/api/README.md
 ai/src/agents/govflow/data/
+
 ai/src/agents/doc_insight/extracted_text/
 ai/src/agents/doc_insight/tests/docs/
 ai/src/agents/finance_agent/outputs
@@ -246,6 +248,7 @@ ai/src/agents/finance_agent/data_generation
 ai/src/agents/finance_agent/data
 ai/src/agents/finance_agent/tests
 ai/src/agents/doc_insight/tests/test_app.py
+ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
-
+ai/uploads/
 Pipfile
