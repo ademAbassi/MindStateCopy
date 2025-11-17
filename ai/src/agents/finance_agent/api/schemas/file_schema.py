@@ -12,7 +12,6 @@ class FileProcessRequest(BaseModel):
     sheet_name: Optional[str] = "Sheet1"
 
 class FileProcessResponse(BaseModel):
-
     file: str = Field(..., description="Original filename (as stored in MinIO or local)")
     sheet: str = Field(..., description="Name of the Excel sheet that was processed")
     total_rows: int = Field(..., ge=0, description="Total number of data rows (after cleaning)")

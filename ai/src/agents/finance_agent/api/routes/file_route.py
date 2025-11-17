@@ -1,4 +1,3 @@
-
 import json
 from src.agents.finance_agent.services import file_service
 from src.agents.finance_agent.api.schemas.file_schema import FileUploadResponse ,FileProcessRequest, FileProcessResponse
@@ -8,14 +7,15 @@ from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile,
 router = APIRouter(prefix="/api/file", tags=["File"])
 
 @router.post("/upload", response_model=FileUploadResponse)
-def upload_file(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...)):
     try:
         import tempfile
         with tempfile.NamedTemporaryFile(delete=False, suffix=file.filename) as tmp:
+            content = await file.read()
             tmp.write(file.read())
             tmp_path = tmp.name
 
-        result = file_service.upload_to_storage(
+        result = await file_service.upload_to_storage(
             file_path=tmp_path,
             object_name=file.filename
         )

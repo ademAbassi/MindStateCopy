@@ -22,7 +22,7 @@ class FinanceBotAgent:
         self.file = file
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
-            connection=settings.DATABASE_URL,
+            #connection=settings.DATABASE_URL,
             table_name="financebot_history"
         )
 
