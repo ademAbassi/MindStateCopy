@@ -1,6 +1,6 @@
 import os
 from docx import Document
-from langchain.tools import tool
+from langchain_core.tools import tool
 
 @tool
 def extract_text_from_docx(path: str) -> str:
