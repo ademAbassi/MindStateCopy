@@ -8,8 +8,10 @@ API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 MODEL = "gpt-4.1-mini"
 
-# SMTP Config
-SMTP_SERVER = os.getenv("SMTP_SERVER")
-SMTP_PORT = os.getenv("SMTP_PORT")
-SMTP_EMAIL = os.getenv("SMTP_EMAIL")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
+
+
+# Microsoft Graph Config
+TENANT_ID = os.getenv("TENANT_ID")
+CLIENT_ID = os.getenv("CLIENT_ID")
+CLIENT_SECRET = os.getenv("CLIENT_SECRET")
+SENDER_EMAIL = os.getenv("SENDER_EMAIL")
