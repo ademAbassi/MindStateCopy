@@ -3,7 +3,7 @@
   "enabled": true,
   "loginTheme": "mindstate",
   "accountTheme": "mindstate",
-  "adminTheme": "base",
+  "adminTheme": "mindstate",
   "emailTheme": "mindstate",
 
   "registrationAllowed": false,
