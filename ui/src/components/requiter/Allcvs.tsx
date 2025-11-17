@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { getCVs, getCVById } from '../../api/cv'
+import { getCVs, getCVById ,findOpportunities} from '../../api/cv'
 import { CVSummary, CVDetail, CVListResponse } from './types';
 import CVCard from './CVCard';
 import CVDetailModal from './CVDetailModal';
 import './AllCVs.css';
+import { CVMatchResponse } from './types';  // ⬅ NEW
+interface AllCVsProps {
+  onMatch: (result: CVMatchResponse) => void;  // ⬅ NEW
+}
 
-const AllCVs: React.FC = () => {
+const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const [cvs, setCvs] = useState<CVSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -43,6 +47,15 @@ const AllCVs: React.FC = () => {
       setShowModal(true);
     } catch (error) {
       console.error('Error loading CV details:', error);
+    }
+  };
+
+  const handleMatch = async (cvId: number) => {
+    try {
+      const results = await findOpportunities(cvId);
+      onMatch(results);  // ⬅ send result to Recruiter
+    } catch (error) {
+      console.error(error);
     }
   };
 
@@ -194,7 +207,7 @@ const AllCVs: React.FC = () => {
       ) : (
         <div className="cvs-grid">
           {filteredCVs.map((cv) => (
-            <CVCard key={cv.id} cv={cv} onView={handleViewCV} />
+            <CVCard key={cv.id} cv={cv} onView={handleViewCV} onMatch={handleMatch}  />
           ))}
         </div>
       )}
