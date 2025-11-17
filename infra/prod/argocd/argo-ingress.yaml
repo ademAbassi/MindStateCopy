@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-server-ingress
+  namespace: argocd
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: mindstate-letsencrypt-prod
+    
+    # Très important : on désactive toute redirection côté nginx
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "false"
+    
+    # On indique à nginx que le backend parle déjà en HTTPS (grpc)
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    
+    # Optionnel mais recommandé pour ArgoCD
+    nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+    nginx.ingress.kubernetes.io/ssl-passthrough-http2: "true"
+spec:
+  tls:
+  - hosts:
+    - argocd.mindstate.tech
+    secretName: argo-tls-secret   # même nom que dans le Certificate
+  rules:
+  - host: argocd.mindstate.tech
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: argocd-server
+            port:
+              number: 443   # on pointe directement sur le port HTTPS d'ArgoCD
