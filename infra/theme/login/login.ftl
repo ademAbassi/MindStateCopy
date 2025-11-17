@@ -19,7 +19,7 @@
 
         <!-- Logo -->
         <div class="logo-section">
-            <img src="${url.resourcesPath}/MSAI.svg" alt="MindState Logo" class="logo-img">
+            <img src="${url.resourcesPath}/images/MSAI.svg" alt="MindState Logo" class="logo-img">
             <h1>MindState AI</h1>
             <p class="tagline">AGENTIC AI PLATFORM</p>
         </div>
