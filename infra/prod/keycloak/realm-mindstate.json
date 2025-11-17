@@ -1,0 +1,41 @@
+{
+  "realm": "mindstate",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      { "name": "user", "description": "Regular user" },
+      { "name": "admin", "description": "Administrator" },
+      { "name": "service", "description": "AI or backend service role" }
+    ]
+  },
+  "users": [
+    {
+      "username": "admindstate",
+      "enabled": true,
+      "email": "support@mindstate.tech",
+      "credentials": [{ "type": "password", "value": "admin@MindState_2025", "temporary": false }]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "mindstate-ui",
+      "rootUrl": "https://ai.mindstate.tech",
+      "redirectUris": [
+        "https://ai.mindstate.tech/*",
+        "https://20.61.158.231/*"
+      ],
+      "webOrigins": [
+        "https://ai.mindstate.tech",
+        "https://20.61.158.231"
+      ],
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "bearerOnly": false
+    }
+  ]
+}

@@ -18,6 +18,8 @@ if not DATABASE_URL:
 engine = create_engine(DATABASE_URL, future=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
+# Ensure all tables exist when the module is imported.
+Base.metadata.create_all(bind=engine)
 
 def get_db():
     """Provide a transactional scope around a series of operations."""

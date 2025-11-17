@@ -5,8 +5,5 @@ export default defineConfig({
     plugins: [react()],
     server: {
         port: 80,
-    },
-    define: {
-        "process.env": {},
-    },
+    }
 });
