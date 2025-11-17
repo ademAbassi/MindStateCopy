@@ -112,7 +112,7 @@
 
 
 from fastapi import FastAPI
-from src.agents.govflow.api.router import router as govflow_router
+from ai.src.agents.govflow.api.router import router as govflow_router
 
 app = FastAPI(title="GovFlow AI")
 

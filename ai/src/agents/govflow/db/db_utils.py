@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 import json
 from sqlalchemy.orm import Session
 
-from src.data.db import get_db
-from src.agents.govflow.db.models import Document, DocumentAnalysis
+from ai.src.data.db import get_db
+from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
 
 
 def save_raw_document(file_path: str, raw_text: str):
@@ -42,3 +42,26 @@ def save_analysis(document_id: int, analysis_data: dict):
         db.commit()
 
         print(f"Analyse sauvegardée pour le document {document_id}")
+        
+        
+        
+def get_document(document_id: int):
+    """Retrieve a raw document by ID."""
+    with next(get_db()) as db:
+        return db.get(Document, document_id)
+
+
+def get_analysis(document_id: int):
+    """Retrieve the analysis row linked to a document."""
+    with next(get_db()) as db:
+        return (
+            db.query(DocumentAnalysis)
+            .filter(DocumentAnalysis.document_id == document_id)
+            .first()
+        )
+
+def get_all_documents():
+    """Retrieve all stored documents."""
+    with next(get_db()) as db:
+        docs = db.query(Document).all()
+        return docs

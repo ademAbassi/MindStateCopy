@@ -160,12 +160,12 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
 
-from src.agents.govflow.tools.docx_reader import extract_text_from_docx
-from src.agents.govflow.tools.txt_reader import extract_text_from_txt
-from src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
-from src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
-from src.agents.govflow.prompts import get_prompt
-from src.agents.govflow.db.db_utils import save_raw_document, save_analysis
+from ai.src.agents.govflow.tools.docx_reader import extract_text_from_docx
+from ai.src.agents.govflow.tools.txt_reader import extract_text_from_txt
+from ai.src.agents.govflow.tools.pdf_chat_reader import extract_text_with_chat
+from ai.src.agents.govflow.tools.ocr_utils import extract_text_from_pdf
+from ai.src.agents.govflow.prompts import get_prompt
+from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis
 
 # Charger .env
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")

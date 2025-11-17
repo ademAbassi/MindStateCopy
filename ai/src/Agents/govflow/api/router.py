@@ -2,8 +2,8 @@ import os
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from fastapi.responses import JSONResponse
 
-from src.agents.govflow.services.agent import analyze_document
-from src.agents.govflow.db.db_utils import get_document, get_analysis
+from ai.src.agents.govflow.services.agent import analyze_document
+from ai.src.agents.govflow.db.db_utils import get_document, get_analysis, get_all_documents
 
 router = APIRouter(prefix="/govflow", tags=["GovFlow"])
 
@@ -31,6 +31,14 @@ async def analyze_uploaded_document(file: UploadFile = File(...)):
         return JSONResponse({"status": "ok", "message": "Analyse effectuée"})
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+
+# --- GET ALL DOCUMENTS --- #
+@router.get("/documents")
+def fetch_all_documents():
+    docs = get_all_documents()
+    return docs
 
 
 # --- GET DOCUMENT --- #
