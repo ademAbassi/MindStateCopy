@@ -12,26 +12,11 @@ import os
 from uuid import uuid4
 from ai.src.agents.doc_insight.utils.logger import log
 from sqlalchemy.orm import Session
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from ai.src.agents.doc_insight.config.settings import settings
+from data.db import get_db
+from data.db import engine
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
 
-if not settings.DATABASE_URL:
-    raise RuntimeError("DATABASE_URL environment variable is not set")
-
-engine = create_engine(settings.DATABASE_URL, future=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-
-
-def get_db():
-    """Provide a transactional scope around a series of operations."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 @router.post("/upload", response_model=DocumentUploadResponse)
 async def upload_document(file: UploadFile = File(...)):
