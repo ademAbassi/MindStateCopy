@@ -75,7 +75,6 @@ spec:
             - name: custom-theme
               mountPath: /opt/keycloak/themes/mindstate
             {{- end }}
-
       volumes:
         {{- if .Values.import.enabled }}
         - name: realm-import
@@ -84,4 +83,11 @@ spec:
         - name: custom-theme
           configMap:
             name: keycloak-theme-mindstate
+            items:
+              {{- range $path, $_ := .Files.Glob "themes/mindstate/**" }}
+              {{- if not (hasSuffix "/" $path) }}
+              - key: {{ trimPrefix "themes/mindstate/" $path | replace "/" "_" | quote }}
+                path: {{ trimPrefix "themes/mindstate/" $path }}
+              {{- end }}
+              {{- end }}
         {{- end }}

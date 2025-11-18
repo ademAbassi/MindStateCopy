@@ -4,5 +4,11 @@ kind: ConfigMap
 metadata:
   name: keycloak-theme-mindstate
   namespace: {{ .Release.Namespace }}
-data:
-  {{- (.Files.Glob "themes/mindstate/**").AsConfig | nindent 2 }}
+binaryData:
+  {{- range $path, $_ := .Files.Glob "themes/mindstate/**" }}
+  {{- if not (hasSuffix "/" $path) }}
+  {{- $relativePath := trimPrefix "themes/mindstate/" $path }}
+  {{- $key := $relativePath | replace "/" "_" | quote }}
+  {{ $key }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+  {{- end }}

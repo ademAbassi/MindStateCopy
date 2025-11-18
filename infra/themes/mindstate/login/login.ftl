@@ -5,7 +5,6 @@
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
     <#elseif section == "form">
 
-
 <!-- Background -->
 <div class="background">
     <div class="gradient-sphere sphere1"></div>
@@ -25,31 +24,30 @@
             <p class="tagline">AGENTIC AI PLATFORM</p>
         </div>
 
-        <!-- Login form -->
         <form id="kc-form-login" action="${url.loginAction}" method="post">
 
             <div class="form-group">
-                <label for="username">Username or email</label>
+                <label for="username">${msg("usernameOrEmail")}</label>
                 <div class="input-wrapper">
-                    <input 
-                        type="text" 
-                        id="username" 
-                        name="username" 
-                        value="${(login.username!'')}" 
-                        placeholder="Enter your username or email" 
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        value="${(login.username!'')}"
+                        placeholder="${msg('usernameOrEmail')}"
                         required autofocus
                     />
                 </div>
             </div>
 
             <div class="form-group">
-                <label for="password">Password</label>
+                <label for="password">${msg("password")}</label>
                 <div class="input-wrapper">
-                    <input 
-                        type="password" 
-                        id="password" 
-                        name="password" 
-                        placeholder="Enter your password" 
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="${msg('password')}"
                         required
                     />
                 </div>
@@ -57,51 +55,57 @@
 
             <div class="form-options">
                 <div class="checkbox-wrapper">
-                    <input type="checkbox" id="rememberMe" name="rememberMe" <#if login.rememberMe??>checked</#if>>
-                    <label for="rememberMe">Remember me</label>
+                    <input type="checkbox" id="rememberMe" name="rememberMe"
+                           <#if login.rememberMe??>checked</#if>>
+                    <label for="rememberMe">${msg("rememberMe")}</label>
                 </div>
 
                 <#if realm.resetPasswordAllowed>
-                    <a href="${url.loginResetCredentialsUrl}" class="forgot-link">Forgot password?</a>
+                    <a href="${url.loginResetCredentialsUrl}" class="forgot-link">
+                        ${msg("doForgotPassword")}
+                    </a>
                 </#if>
             </div>
 
             <button type="submit" class="login-btn">
-                Sign In
+                ${msg("doLogIn")}
             </button>
         </form>
 
-        <!-- Identity Providers -->
-        <#if identityProviders?? && identityProviders?size != 0>
-        <div class="divider">
-            <div class="divider-line"></div>
-            <span class="divider-text">Or continue with</span>
-            <div class="divider-line"></div>
+        <div class="contact-support">
+            Don't have an account?
+            <a href="mailto:ai@mindstate.tech" class="contact-link">Contact us!</a>
         </div>
 
-        <div class="social-login">
-            <#list identityProviders as p>
-                <a href="${p.loginUrl}" class="social-btn">
-                    <#if p.alias == "microsoft">
-                        <!-- Microsoft Icon -->
-                        <svg width="18" height="18" viewBox="0 0 21 21">
-                            <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
-                            <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
-                            <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
-                            <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
-                        </svg>
-                    </#if>
-                    ${p.displayName}
-                </a>
-            </#list>
-        </div>
+        <!-- Identity Providers -->
+        <#if social?? && social.providers?? && social.providers?size != 0>
+            <div class="divider">
+                <div class="divider-line"></div>
+                <span class="divider-text">${msg("identity-provider-login-label")! "Or continue with"}</span>
+                <div class="divider-line"></div>
+            </div>
+
+            <div class="social-login">
+                <#list social.providers as p>
+                    <a href="${p.loginUrl}" class="social-btn">
+                        <#if p.alias == "microsoft">
+                            <svg width="18" height="18" viewBox="0 0 21 21">
+                                <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+                                <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+                                <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+                                <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+                            </svg>
+                        </#if>
+                        ${p.displayName}
+                    </a>
+                </#list>
+            </div>
         </#if>
 
-        <!-- Registration -->
-        <#if realm.registrationAllowed>
+        <#if realm.registrationAllowed && !registrationDisabled??>
             <div class="signup-link">
-                Don't have an account? 
-                <a href="${url.registrationUrl}">Sign up for free</a>
+                ${msg("noAccount")}
+                <a href="${url.registrationUrl}">${msg("doRegister")}</a>
             </div>
         </#if>
 
