@@ -16,7 +16,7 @@ fileConfig(config.config_file_name)
 from ai.src.data.models import Base
 import ai.src.data.models  # noqa: F401
 import ai.src.agents.recruiter.db.models  # noqa: F401
-import ai.src.agents.govflow.db.models  # noqa: F401
+from ai.src.agents.govflow.db.models import Base
 
 target_metadata = Base.metadata
 
