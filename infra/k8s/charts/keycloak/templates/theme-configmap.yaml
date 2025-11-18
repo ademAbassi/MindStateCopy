@@ -1,7 +1,8 @@
+# charts/keycloak/templates/theme-configmap.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: keycloak-theme-mindstate
   namespace: {{ .Release.Namespace }}
 data:
-{{ (.Files.Glob "themes/mindstate/**").AsConfig | indent 2 }}
+  {{- (.Files.Glob "themes/mindstate/**").AsConfig | nindent 2 }}
