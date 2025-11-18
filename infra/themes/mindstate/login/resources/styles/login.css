@@ -99,8 +99,8 @@ body {
 .login-container {
     position: relative;
     z-index: 10;
-    width: 100%;
-    max-width: 480px;
+    width: 480px;
+    max-width: 620px;
     padding: 20px;
 }
 
@@ -108,7 +108,10 @@ body {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(20px);
     border-radius: 24px;
-    padding: 48px 40px;
+    height: auto;
+    width: 100%;
+    max-width: 620px;
+    padding: 40px 48px;
     box-shadow:
             0 20px 60px rgba(0, 0, 0, 0.3),
             0 0 100px rgba(255, 107, 157, 0.1),
@@ -383,22 +386,66 @@ input::placeholder {
     color: #E73C7E;
 }
 
-        /* Responsive design */
-@media (max-width: 480px) {
+/* --- LARGE DESKTOPS (1440px and up) --- */
+@media (min-width: 1440px) {
     .login-card {
-        padding: 32px 24px;
+        max-width: 720px;        /* wider for big screens */
+        padding: 48px 56px;      /* more breathing room */
     }
-
     h1 {
-        font-size: 24px;
-    }
-
-    .social-login {
-        flex-direction: column;
+        font-size: 32px;
     }
 }
 
-        /* Loading animation */
+/* --- STANDARD LAPTOPS (1024px — 1439px) --- */
+@media (max-width: 1439px) and (min-width: 1024px) {
+    .login-card {
+        max-width: 650px;        /* ideal width for laptops */
+        padding: 40px 48px;
+    }
+    h1 {
+        font-size: 28px;
+    }
+}
+
+/* --- SMALL LAPTOPS (768px — 1023px) --- */
+@media (max-width: 1023px) and (min-width: 768px) {
+    .login-card {
+        max-width: 560px;
+        padding: 36px 36px;
+    }
+    h1 {
+        font-size: 26px;
+    }
+}
+
+/* --- TABLETS (< 768px) --- */
+@media (max-width: 768px) {
+    .login-card {
+        max-width: 480px;
+        padding: 32px 28px;
+    }
+    h1 {
+        font-size: 24px;
+    }
+}
+
+/* --- PHONES (< 480px) --- */
+@media (max-width: 480px) {
+    .login-card {
+        max-width: 92%;
+        padding: 26px 18px;
+    }
+    input {
+        font-size: 15px;
+    }
+    .login-btn {
+        font-size: 16px;
+    }
+}
+
+
+/* Loading animation */
 @keyframes spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
@@ -412,4 +459,26 @@ input::placeholder {
     border-radius: 50%;
     border-top-color: white;
     animation: spin 0.8s linear infinite;
+}
+
+/* Contact section */
+.contact-support {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 15px;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.contact-support .contact-link {
+    color: #FF6B9D; /* rose / violet */
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 6px;
+    transition: all 0.3s ease;
+}
+
+.contact-support .contact-link:hover {
+    color: #C471ED; /* rose → violet */
+    text-decoration: underline;
 }
