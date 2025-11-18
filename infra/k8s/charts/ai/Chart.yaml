@@ -2,5 +2,5 @@ apiVersion: v2
 name: ai
 description: MindState AI FastAPI Backend
 type: application
-version: 0.1.0
+version: 1.0.0
 appVersion: "latest"

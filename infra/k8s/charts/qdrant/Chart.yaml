@@ -2,7 +2,7 @@ apiVersion: v2
 name: qdrant
 description: Qdrant vector database for mindstate-ai
 type: application
-version: 0.1.0
+version: 1.0.0
 appVersion: "1.12.0"
 
 maintainers:
