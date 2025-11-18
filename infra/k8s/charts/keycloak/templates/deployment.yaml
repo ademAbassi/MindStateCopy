@@ -17,7 +17,8 @@ spec:
         - name: keycloak
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           args:
-            - "start"                     # use start for prod
+            - "start"  
+            - "--import-realm"                   
           ports:
             - containerPort: 8080
           env:

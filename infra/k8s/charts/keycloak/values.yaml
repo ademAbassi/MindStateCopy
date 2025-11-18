@@ -45,12 +45,6 @@ extraEnvVars:
   - name: KC_HOSTNAME_STRICT_BACKCHANNEL
     value: "true"
 
-  - name: KC_IMPORT
-    value: /opt/keycloak/data/import/realm-mindstate.json
-
-
-
-
 
 import:
   enabled: true
