@@ -2,7 +2,6 @@ from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, ForeignKe
 from sqlalchemy.orm import declarative_base, relationship
 from datetime import datetime
 
-Base = declarative_base()
 
 class FinancialFile(Base):
     __tablename__ = "financial_files"
