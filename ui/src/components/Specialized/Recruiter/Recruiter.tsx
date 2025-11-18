@@ -4,18 +4,34 @@ import Dashboard from './Dashboard';
 import AllCVs from './Allcvs';
 import MatchCV from './Matchcv';
 import './Recruiter.css';
-
+import { CVMatchResponse } from './types';
 function Recruiter() {
   const [activeView, setActiveView] = useState('dashboard');
-
+  const [matchResult, setMatchResult] = useState<CVMatchResponse | null>(null);
   const renderContent = () => {
     switch (activeView) {
       case 'dashboard':
         return <Dashboard />;
-      case 'all-cvs':
-        return <AllCVs />;
-      case 'match-cv':
-        return <MatchCV />;
+      case "all-cvs":
+        return (
+          <AllCVs
+            onMatch={(result) => {
+              setMatchResult(result);
+              setActiveView("match-cv");
+            }}
+          />
+        );
+
+      case "match-cv":
+        return (
+          <MatchCV
+            result={matchResult}
+            onReset={() => {
+              setMatchResult(null);
+              setActiveView("all-cvs");
+            }}
+          />
+        );
       case 'all-jds':
         return (
           <div className="placeholder-view">
