@@ -11,8 +11,6 @@ from ai.src.agents.doc_insight.services.document_service import document_service
 import os
 from uuid import uuid4
 from ai.src.agents.doc_insight.utils.logger import log
-from sqlalchemy.orm import Session
-from ai.src.data.db import get_db
 from ai.src.data.db import engine
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
@@ -58,8 +56,7 @@ async def upload_document(file: UploadFile = File(...)):
 # ========== Route: Start Session (Load document + initialize agent) ==========
 @router.post("/start-session", response_model=StartSessionResponse)
 def start_session(
-    document_id: str = Form(...),
-    db: Session = Depends(get_db)
+    document_id: str = Form(...)
 ):
     """
     Create a conversational session.
@@ -99,8 +96,7 @@ def start_session(
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
     session_id: str = Form(...),
-    user_query: str = Form(...),
-    db: Session = Depends(get_db)
+    user_query: str = Form(...)
 ):
     """
     Ask the agent a question (multi-turn conversation).
