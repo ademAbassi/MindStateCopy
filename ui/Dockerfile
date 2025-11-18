@@ -1,7 +1,19 @@
-# ---- Stage 1: Build the React app ----
+# ---- Stage 1: Build the Vite app ----
 FROM node:20-alpine AS build
 
 WORKDIR /app
+
+# Declare build-time arguments for Vite, keep empty for dev build
+#ARG VITE_KEYCLOAK_URL=""
+#ARG VITE_KEYCLOAK_REALM=""
+#ARG VITE_KEYCLOAK_CLIENT_ID=""
+#ARG VITE_AI_URL=""
+
+# Export them as environment variables so Vite can read them
+#ENV VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL}
+#ENV VITE_KEYCLOAK_REALM=${VITE_KEYCLOAK_REALM}
+#ENV VITE_KEYCLOAK_CLIENT_ID=${VITE_KEYCLOAK_CLIENT_ID}
+#ENV VITE_AI_URL=${VITE_AI_URL}
 
 # Copy package files
 COPY package*.json ./
@@ -12,23 +24,21 @@ RUN npm install
 # Copy source code
 COPY . .
 
-# Build the app for production
+# Build the app **with the correct VITE_* values**
 RUN npm run build
 
-# ---- Stage 2: Serve with Nginx ----
+# ---- Stage 2: Nginx for serving ----
 FROM nginx:alpine
 
 # Remove default nginx website
 RUN rm -rf /usr/share/nginx/html/*
 
-# Copy build output from previous stage
+# Copy build output
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Copy custom nginx config (optional, see below)
+# Copy custom Nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port
 EXPOSE 80
 
-# Start Nginx
 CMD ["nginx", "-g", "daemon off;"]
