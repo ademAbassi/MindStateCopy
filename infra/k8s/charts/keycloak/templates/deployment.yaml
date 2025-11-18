@@ -81,7 +81,15 @@ spec:
         - name: realm-import
           configMap:
             name: keycloak-realm-config
+
         - name: custom-theme
           configMap:
             name: keycloak-theme-mindstate
+            items:
+              {{- range $path, $_ := .Files.Glob "themes/mindstate/**" }}
+              {{- if not (hasSuffix "/" $path) }}
+              - key: {{ trimPrefix "themes/" $path | replace "/" "_" | quote }}
+                path: {{ trimPrefix "themes/" $path }}
+              {{- end }}
+              {{- end }}
         {{- end }}
