@@ -3,6 +3,10 @@
     padding: 0;
     box-sizing: border-box;
 }
+html, body {
+    height: 100%;
+    overflow-y: auto;
+}
 
 :root {
     --gradient-primary: linear-gradient(135deg, #FF8B66 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
@@ -108,7 +112,8 @@ body {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(20px);
     border-radius: 24px;
-    height: auto;
+    max-height: 90vh;  /* never exceed screen height */
+    overflow-y: auto;  /* scroll internally if needed */
     width: 100%;
     max-width: 620px;
     padding: 40px 48px;
@@ -419,6 +424,50 @@ input::placeholder {
     }
 }
 
+/* --- TABLETS (< 768px) --- */
+@media (max-width: 768px) {
+    .login-card {
+        max-width: 480px;
+        padding: 32px 28px;
+    }
+    h1 {
+        font-size: 24px;
+    }
+}
+
+/* --- PHONES (< 480px) --- */
+@media (max-width: 480px) {
+    .login-card {
+        max-width: 92%;
+        padding: 26px 18px;
+    }
+    input {
+        font-size: 15px;
+    }
+    .login-btn {
+        font-size: 16px;
+    }
+}
+
+@media (max-height: 700px) {
+    body {
+        align-items: flex-start;   /* no more perfect centering */
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .login-card {
+        padding: 32px 28px;        /* reduce height */
+        max-height: none;          /* allow full height */
+    }
+}
+
+@media (max-height: 850px) and (min-height: 701px) {
+    .login-card {
+        padding: 36px 32px;
+    }
+}
+
 
 /* Loading animation */
 @keyframes spin {
@@ -456,134 +505,4 @@ input::placeholder {
 .contact-support .contact-link:hover {
     color: #C471ED; /* rose → violet */
     text-decoration: underline;
-}
-
-/* --- HEIGHT RESPONSIVENESS --- */
-
-/* Ensure html/body scale correctly */
-html, body {
-    height: 100%;
-}
-
-/* Center login on normal heights, shift upward on short screens */
-@media (max-height: 900px) {
-    .login-container {
-        padding-top: 20px;
-        padding-bottom: 20px;
-    }
-    .login-card {
-        padding: 36px 40px;
-    }
-    .logo-section {
-        margin-bottom: 28px;
-    }
-}
-
-/* Medium-small height (landscape tablets, small laptops) */
-@media (max-height: 750px) {
-    body {
-        align-items: flex-start;
-    }
-    .login-container {
-        margin-top: 20px;
-    }
-    .login-card {
-        padding: 30px 32px;
-    }
-    .logo-section {
-        margin-bottom: 20px;
-    }
-    h1 {
-        font-size: 24px;
-    }
-    .form-group {
-        margin-bottom: 18px;
-    }
-    input {
-        padding: 12px 14px 12px 48px;
-        font-size: 15px;
-    }
-    .login-btn {
-        padding: 14px;
-    }
-}
-
-/* Small-height (mobile landscape, very short windows) */
-@media (max-height: 600px) {
-    body {
-        align-items: flex-start;
-        overflow-y: auto;
-    }
-
-    .gradient-sphere {
-        display: none; /* hide big background spheres */
-    }
-
-    .grid-pattern {
-        opacity: 0.2;
-    }
-
-    .login-container {
-        margin-top: 12px;
-        padding: 0 10px;
-    }
-
-    .login-card {
-        padding: 20px 22px;
-        border-radius: 18px;
-    }
-
-    .logo-section {
-        margin-bottom: 14px;
-    }
-    h1 {
-        font-size: 20px;
-    }
-
-    .form-group {
-        margin-bottom: 14px;
-    }
-
-    input {
-        padding: 10px 12px 10px 44px;
-        font-size: 14px;
-    }
-
-    .login-btn {
-        padding: 12px;
-        font-size: 15px;
-    }
-}
-
-/* Extremely small height (<480px, iPhone landscape) */
-@media (max-height: 480px) {
-    .login-card {
-        padding: 16px 18px;
-    }
-
-    .logo-section {
-        margin-bottom: 10px;
-    }
-
-    h1 {
-        font-size: 18px;
-    }
-
-    .tagline {
-        font-size: 12px;
-    }
-
-    .form-group {
-        margin-bottom: 10px;
-    }
-
-    input {
-        padding: 8px 10px 8px 40px;
-        font-size: 13px;
-    }
-
-    .login-btn {
-        padding: 10px;
-        font-size: 14px;
-    }
 }
