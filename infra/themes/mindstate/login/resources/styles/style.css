@@ -6,12 +6,13 @@ body {
 }
 
 .kc-login-wrapper {
-    width: 360px;
-    margin: 80px auto;
-    padding: 30px;
+    width: 600px !important;   /* force wider card */
+    max-width: 90%;            /* responsive on smaller screens */
+    margin: 60px auto;         /* center horizontally */
+    padding: 40px;             /* more inner space */
     background: white;
-    border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.15);
 }
 
 .logo {
