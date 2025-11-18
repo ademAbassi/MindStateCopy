@@ -18,9 +18,6 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           args:
             - "start"                     # use start for prod
-            {{- if .Values.import.enabled }}
-            - "--import-realm"
-            {{- end }}
           ports:
             - containerPort: 8080
           env:
