@@ -1,18 +1,23 @@
-# ai/src/agents/doc_insight/api/schemas/document.py
-
 from pydantic import BaseModel
 
-class DocumentUploadResponse(BaseModel):
-    document_id: str
-    message: str
 
+# ========= Upload Response =========
+class DocumentUploadResponse(BaseModel):
+    resource_id: str
+    markdown: str
+
+
+# ========= Start Session =========
+class StartSessionRequest(BaseModel):
+    document_markdown: str
 
 class StartSessionResponse(BaseModel):
     session_id: str
-    message: str
 
+
+# ========= Ask =========
+class AskRequest(BaseModel):
+    query: str
 
 class AskResponse(BaseModel):
-    session_id: str
     result: str
-    task: str

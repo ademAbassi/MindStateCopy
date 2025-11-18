@@ -151,7 +151,7 @@ class FileService:
         return json_output
     
     def initialize_agent(self, file: str, session_id: str = "default_finance_session") :
-        from src.agents.finance_agent.services.agent import FinanceBotAgent
+        from ai.src.agents.finance_agent.services.agent import FinanceBotAgent
 
         # Resolve local path from URL or MinIO object
         local_file_path = self.resolve_file(file)

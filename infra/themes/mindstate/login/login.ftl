@@ -4,8 +4,6 @@
     <#if section == "styles">
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
     <#elseif section == "form">
-     <p style="color:white">RESOURCES PATH = ${url.resourcesPath}</p>
-
 
 <!-- Background -->
 <div class="background">
@@ -71,32 +69,36 @@
                 Sign In
             </button>
         </form>
+        <div class="contact-support">
+            Don't have an account?
+            <a href="mailto:ai@mindstate.tech" class="contact-link">Contact us!</a>
+        </div>
 
         <!-- Identity Providers -->
-        <#if identityProviders?? && identityProviders?size != 0>
-        <div class="divider">
-            <div class="divider-line"></div>
-            <span class="divider-text">Or continue with</span>
-            <div class="divider-line"></div>
-        </div>
+                <#if social?? && social.providers?? && social.providers?size != 0>
+                <div class="divider">
+                    <div class="divider-line"></div>
+                    <span class="divider-text">Or continue with</span>
+                    <div class="divider-line"></div>
+                </div>
 
-        <div class="social-login">
-            <#list identityProviders as p>
-                <a href="${p.loginUrl}" class="social-btn">
-                    <#if p.alias == "microsoft">
-                        <!-- Microsoft Icon -->
-                        <svg width="18" height="18" viewBox="0 0 21 21">
-                            <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
-                            <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
-                            <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
-                            <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
-                        </svg>
-                    </#if>
-                    ${p.displayName}
-                </a>
-            </#list>
-        </div>
-        </#if>
+                <div class="social-login">
+                    <#list social.providers as p>
+                        <a href="${p.loginUrl}" class="social-btn">
+                            <#if p.alias == "microsoft">
+                                <!-- Microsoft Icon -->
+                                <svg width="18" height="18" viewBox="0 0 21 21">
+                                    <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+                                    <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+                                    <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+                                    <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+                                </svg>
+                            </#if>
+                            ${p.displayName}
+                        </a>
+                    </#list>
+                </div>
+                </#if>
 
         <!-- Registration -->
         <#if realm.registrationAllowed>
