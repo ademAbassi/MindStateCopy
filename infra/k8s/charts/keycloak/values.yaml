@@ -45,13 +45,13 @@ extraEnvVars:
   - name: KC_HOSTNAME_STRICT_BACKCHANNEL
     value: "true"
 
-  - name: KC_IMPORT_STRATEGY
+  - name: KEYCLOAK_IMPORT_STRATEGY
     value: "OVERWRITE_EXISTING"
 
 
 import:
   enabled: true
-  file: realm-mindstate.json
+  file: ./keycloak/realm-mindstate.json
   strategy: OVERWRITE_EXISTING
   mountPath: /opt/keycloak/data/import
 
