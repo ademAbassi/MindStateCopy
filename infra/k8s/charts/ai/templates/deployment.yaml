@@ -28,11 +28,22 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.secrets.env.name }}
-          probes:
-            readiness:
-              enabled: false
-            liveness:
-              enabled: false
+
+          # ✅ VALID Kubernetes fields (no 'probes:')
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       restartPolicy: Always
