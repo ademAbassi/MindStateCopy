@@ -1,6 +1,12 @@
 /* ================================================
    HEADER - PROFESSIONAL & MODERN STYLING
    ================================================ */
+:root {
+    --gradient-primary: linear-gradient(135deg, #FF8B66 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
+    --gradient-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --gradient-orange-pink: linear-gradient(135deg, #FF8B66 0%, #FF6B9D 50%, #E73C7E 100%);
+    --gradient-pink-purple: linear-gradient(135deg, #E73C7E 0%, #C471ED 50%, #A855F7 100%);
+}
 
 .header {
   position: sticky;
