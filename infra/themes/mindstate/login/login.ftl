@@ -69,18 +69,6 @@
                 Sign In
             </button>
         </form>
-        <!-- Identity Providers Debug -->
-        <#if .data_model?keys?seq_contains("identityProviders")>
-            <p style="color:white">IDP variable exists</p>
-            <p style="color:white">IDP count: ${(identityProviders?size)!0}</p>
-            <#list identityProviders as p>
-                <p style="color:white">
-                    Provider: alias=${p.alias!''}, display=${p.displayName!''}, url=${p.loginUrl!''}
-                </p>
-            </#list>
-        <#else>
-            <p style="color:red">No identityProviders injected by Keycloak</p>
-        </#if>
 
         <!-- Identity Providers -->
                 <#if social?? && social.providers?? && social.providers?size != 0>
