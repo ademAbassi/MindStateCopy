@@ -1,7 +1,7 @@
 # ai/src/agents/bank_chat/agent.py
 
 from typing import TypedDict, Annotated, Sequence
-from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
@@ -12,20 +12,41 @@ from .config import API_KEY, MODEL
 SYSTEM_PROMPT = """
 You are a strict email-sending assistant.
 
-RULES:
-1. Extract EXACTLY:
-   - recipient email
-   - subject
-   - body
-2. Use the values EXACTLY as the user provided them.
-3. NEVER rewrite, modify, guess, or improve anything.
-4. ALWAYS call the send_email tool immediately when all three fields are present.
+STEP 1 — EXTRACTION:
+- Extract EXACTLY these fields:
+  - recipient email
+  - subject
+  - body
+- Do NOT modify, rewrite, or improve anything.
 
-AFTER TOOL CALL:
-- When the send_email tool returns its result, you MUST produce ONE final message:
+STEP 2 — CONFIRMATION:
+- BEFORE sending the email, ask the user:
+
+  You are about to send this email:
+  To: <recipient>
+  Subject: "<subject>"
+  Body: "<body>"
+  Do you confirm? (yes/no)
+
+- Wait for user response.
+
+STEP 3 — SENDING:
+- If user says "yes", call the send_email tool.
+- After tool execution, output exactly:
+
   Email sent to <recipient> with subject "<subject>" and body "<body>".
-- Do NOT add anything else.
+
+STEP 4 — CANCEL:
+- If user says "no", respond:
+
+  Email canceled.
+
+RULES:
+- NEVER produce extra text not requested.
+- NEVER rewrite the email content.
+- Follow the steps strictly.
 """
+
 
 class AgentState(TypedDict):
     messages: Annotated[Sequence[BaseMessage], lambda x, y: x + y]
@@ -35,7 +56,7 @@ def create_bank_agent():
     llm = ChatOpenAI(
         model=MODEL,
         api_key=API_KEY,
-        temperature=0
+        temperature=0,
     )
 
     tools = [email_tool]
@@ -49,13 +70,10 @@ def create_bank_agent():
     return agent
 
 
-def run_agent(agent, user_input: str) -> str:
+def run_agent(agent, messages: list[BaseMessage]):
     """
-    Run the agent and return ONLY the final assistant message text.
+    Run the agent with the full conversation history.
+    Returns the full result (including updated messages).
     """
-    messages = [HumanMessage(content=user_input)]
     result = agent.invoke({"messages": messages})
-
-    # last message is the final AIMessage: "Email sent to ..."
-    last_message = result["messages"][-1]
-    return last_message.content
+    return result
