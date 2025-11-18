@@ -1,6 +1,17 @@
 {
   "realm": "mindstate",
   "enabled": true,
+
+  "loginTheme": "mindstate",
+  "accountTheme": "mindstate",
+  "adminTheme": "base",
+  "emailTheme": "mindstate",
+
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+
   "roles": {
     "realm": [
       { "name": "user", "description": "Regular user" },
@@ -51,14 +62,43 @@
       "config": {
         "clientId": "${{Secrets.keycloak_azure_client_id}}",
         "clientSecret": "${{Secrets.keycloak_azure_client_secret}}",
-        "authorizationUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/authorize",
-        "tokenUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/token",
-        "logoutUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/oauth2/v2.0/logout",
-        "issuer": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/v2.0",
-        "jwksUrl": "https://login.microsoftonline.com/19789f26-a33f-4beb-8a67-53ed77d61379/discovery/v2.0/keys",
+        "authorizationUrl": "https://login.microsoftonline.com/${{Secrets.keycloak_azure_tenant_id}}/oauth2/v2.0/authorize",
+        "tokenUrl": "https://login.microsoftonline.com/${{Secrets.keycloak_azure_tenant_id}}/oauth2/v2.0/token",
+        "logoutUrl": "https://login.microsoftonline.com/${{Secrets.keycloak_azure_tenant_id}}/oauth2/v2.0/logout",
+        "issuer": "https://login.microsoftonline.com/${{Secrets.keycloak_azure_tenant_id}}/v2.0",
+        "jwksUrl": "https://login.microsoftonline.com/${{Secrets.keycloak_azure_tenant_id}}/discovery/v2.0/keys",
         "defaultScope": "openid profile email",
         "useJwksUrl": "true",
         "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "email",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "email",
+        "user.attribute": "email"
+      }
+    },
+    {
+      "name": "name",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "name",
+        "user.attribute": "name"
+      }
+    },
+    {
+      "name": "preferred_username",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "preferred_username",
+        "user.attribute": "username"
       }
     }
   ]
