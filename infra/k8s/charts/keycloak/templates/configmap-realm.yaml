@@ -5,6 +5,6 @@ metadata:
   name: keycloak-realm-config
   namespace: {{ .Release.Namespace }}
 data:
-  {{ .Values.import.file }}: |
-{{ .Files.Get (printf "files/%s" .Values.import.file) | indent 4 }}
+  realm-mindstate.json: |
+{{ .Files.Get "files/realm-mindstate.json" | indent 4 }}
 {{- end }}
