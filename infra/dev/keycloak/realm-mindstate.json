@@ -94,8 +94,8 @@
       "addReadTokenRoleOnCreate": false,
       "authenticateByDefault": false,
       "config": {
-        "clientId": "19789f26-a33f-4beb-8a67-53ed77d61379",
-        "clientSecret": "jJh8Q~D.A741-VdYEYpLhSnsGdUX.eVgz-DdncVD",
+        "clientId": "800198f7-bdfd-4ad7-bcc9-40af0abb734e",
+        "clientSecret": "bTp8Q~yKI9EedNn4s5.9OntbuWNh7FAqJqEdibWr",
         "authorizationUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/authorize",
         "tokenUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/token",
         "logoutUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/logout",
