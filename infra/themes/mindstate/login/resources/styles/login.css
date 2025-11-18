@@ -3,6 +3,10 @@
     padding: 0;
     box-sizing: border-box;
 }
+html, body {
+    height: 100%;
+    overflow-y: auto;
+}
 
 :root {
     --gradient-primary: linear-gradient(135deg, #FF8B66 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
@@ -108,7 +112,8 @@ body {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(20px);
     border-radius: 24px;
-    height: auto;
+    max-height: 90vh;  /* never exceed screen height */
+    overflow-y: auto;  /* scroll internally if needed */
     width: 100%;
     max-width: 620px;
     padding: 40px 48px;
@@ -117,7 +122,6 @@ body {
             0 0 100px rgba(255, 107, 157, 0.1),
             inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     position: relative;
-    overflow: hidden;
 }
 
 .login-card::before {
@@ -441,6 +445,25 @@ input::placeholder {
     }
     .login-btn {
         font-size: 16px;
+    }
+}
+
+@media (max-height: 700px) {
+    body {
+        align-items: flex-start;   /* no more perfect centering */
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .login-card {
+        padding: 32px 28px;        /* reduce height */
+        max-height: none;          /* allow full height */
+    }
+}
+
+@media (max-height: 850px) and (min-height: 701px) {
+    .login-card {
+        padding: 36px 32px;
     }
 }
 

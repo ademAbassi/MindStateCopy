@@ -1,6 +1,12 @@
 /* ================================================
    HEADER - PROFESSIONAL & MODERN STYLING
    ================================================ */
+:root {
+    --gradient-primary: linear-gradient(135deg, #FF8B66 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
+    --gradient-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --gradient-orange-pink: linear-gradient(135deg, #FF8B66 0%, #FF6B9D 50%, #E73C7E 100%);
+    --gradient-pink-purple: linear-gradient(135deg, #E73C7E 0%, #C471ED 50%, #A855F7 100%);
+}
 
 .header {
   position: sticky;
@@ -11,6 +17,8 @@
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
   backdrop-filter: blur(10px);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: fadeInDown 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
 }
 
 .header-container {
@@ -91,9 +99,9 @@
 }
 
 .nav-link:hover {
-  background: rgba(255, 107, 53, 0.08);
-  color: var(--black, #000000);
-  transform: translateY(-2px);
+  background: rgba(164, 85, 247, 0.08);
+  color: #111827;
+    transform: translateY(-2px);
 }
 
 .nav-link:active {
@@ -116,6 +124,12 @@
   font-size: 0.95rem;
   letter-spacing: 0.01em;
 }
+.nav-link:hover .nav-text {
+    color: #A855F7; /* highlight with purple */
+    transform: translateY(-1px);
+    transition: color 0.3s ease, transform 0.3s ease;
+}
+
 
 /* ================================================
    ADD AGENT BUTTON
@@ -129,17 +143,17 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 2px solid var(--orange, #ff6b35);
-  border-radius: 50%;
-  background: #ffffff;
-  cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--gradient-pink-purple);
+    cursor: pointer;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 4px 12px rgba(255, 107, 53, 0.15);
 }
 
 .add-agent-btn:hover {
-  background: var(--orange, #ff6b35);
-  transform: scale(1.1) rotate(90deg);
+  background: var(--gradient-primary);
+    transform: scale(1.1) rotate(90deg);
   box-shadow: 0 8px 24px rgba(255, 107, 53, 0.3);
 }
 
@@ -150,13 +164,13 @@
 .add-agent-icon {
   width: 20px;
   height: 20px;
-  color: var(--orange, #ff6b35);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #ffffff;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   stroke-width: 2;
 }
 
 .add-agent-btn:hover .add-agent-icon {
-  color: #ffffff;
+    filter: drop-shadow(0 2px 4px rgba(231, 60, 126, 0.4));
   transform: rotate(-90deg);
 }
 
@@ -167,18 +181,19 @@
   width: 16px;
   height: 16px;
   padding: 2px;
-  background: var(--orange, #ff6b35);
-  color: #ffffff;
+    background: var(--gradient-orange-pink);
+    color: #ffffff;
   border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(255, 107, 53, 0.4);
+    box-shadow: 0 2px 8px rgba(231, 60, 126, 0.4);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   stroke-width: 3;
 }
 
 .add-agent-btn:hover .add-agent-plus {
-  background: #ffffff;
-  color: var(--orange, #ff6b35);
-  transform: rotate(180deg) scale(1.1);
+    background: #ffffff;
+    color: #E73C7E; /* vibrant pink */
+    transform: rotate(180deg) scale(1.1);
+
 }
 
 /* ================================================
