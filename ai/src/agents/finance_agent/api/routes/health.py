@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from sqlalchemy import text
-from src.data.db import SessionLocal
-from src.agents.finance_agent.utils.logger import log
+from ai.src.data.db import SessionLocal
+from ai.src.agents.finance_agent.utils.logger import log
 
 router = APIRouter(prefix="/api", tags=["Health"])
 

@@ -1,10 +1,10 @@
 
 import json
-from src.agents.finance_agent.services import kpi_service
-from src.agents.finance_agent.services import file_service
-from src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse
+from ai.src.agents.finance_agent.services import kpi_service
+from ai.src.agents.finance_agent.services import file_service
+from ai.src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
-from src.agents.finance_agent.api.schemas.file_schema import FileProcessRequest
+from ai.src.agents.finance_agent.api.schemas.file_schema import FileProcessRequest
 
 
 router = APIRouter(prefix="/api/kpi", tags=["Kpi"])

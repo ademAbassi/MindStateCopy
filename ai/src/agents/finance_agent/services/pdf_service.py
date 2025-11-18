@@ -10,11 +10,11 @@ from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-from src.agents.finance_agent.config.settings import settings
-from src.agents.finance_agent.utils.logger import log
+from ai.src.agents.finance_agent.config.settings import settings
+from ai.src.agents.finance_agent.utils.logger import log
 
-from src.clients.object.minio_storage import upload_file as minio_upload_file
-from src.clients.object.minio_storage import get_presigned_url 
+from ai.src.clients.object.minio_storage import upload_file as minio_upload_file
+from ai.src.clients.object.minio_storage import get_presigned_url 
 import os
 
 class PdfService:

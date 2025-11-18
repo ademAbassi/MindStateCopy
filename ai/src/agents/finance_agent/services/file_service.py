@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 import pandas as pd
-from src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
-from src.agents.finance_agent.utils.logger import log
-from src.clients.object.minio_storage import MINIO_URL
+from ai.src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
+from ai.src.agents.finance_agent.utils.logger import log
+from ai.src.clients.object.minio_storage import MINIO_URL
 from urllib.parse import urlparse
 import requests
 import tempfile
@@ -111,24 +111,7 @@ class FileService:
         sheet_name: str = "Sheet1",
         return_records_only: bool = False,
     ) -> str | List[Dict[str, Any]]:
-        """
-        Read, normalise and return the file content.
-
-        Parameters
-        ----------
-        file_path : str
-            Absolute or relative path to the CSV/Excel file.
-        sheet_name : str, default "Sheet1"
-            Sheet to read when the file is an Excel workbook.
-        return_records_only : bool, default False
-            If True → return only ``List[dict]`` (the rows).
-            If False → return a JSON string with full payload (file, sheet, totals, …).
-
-        Returns
-        -------
-        str | List[dict]
-            JSON string (default) or list of row-dicts.
-        """
+        
         file_path = self.resolve_file(file_path)  # Add this to handle URLs
         df = self._read_excel_or_csv(file_path, sheet_name)
 
