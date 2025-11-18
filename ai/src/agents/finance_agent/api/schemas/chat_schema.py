@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional
-from src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse
+from ai.src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse
 
 class ChatRequest(BaseModel):
     user_query: str

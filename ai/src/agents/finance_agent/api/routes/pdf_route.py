@@ -1,7 +1,7 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
-from src.agents.finance_agent.services import pdf_service
-from src.agents.finance_agent.api.schemas.pdf_schema import PdfGenerateResponse ,PdfGenerateRequest
+from ai.src.agents.finance_agent.services import pdf_service
+from ai.src.agents.finance_agent.api.schemas.pdf_schema import PdfGenerateResponse ,PdfGenerateRequest
 
 router = APIRouter(prefix="/api/pdf", tags=["Pdf"])
 
