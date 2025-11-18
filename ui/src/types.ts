@@ -60,23 +60,3 @@ export interface Profile {
     default_model?: string;
 }
 
-export type AvailableModel =
-    | "gpt-4.1"
-    | "gpt-4o-mini"
-    | "gpt-4o"
-    | "o3-mini"
-    | "text-embedding-3-small";
-
-export type Scope = "agent" | "workspace" | "global";
-
-export interface DefaultModelPayload {
-    scope: Scope;
-    scope_id: string;
-    model: AvailableModel;
-}
-
-export interface DefaultModelResponse {
-    model: AvailableModel;
-    scope: Scope;
-    scope_id: string;
-}
