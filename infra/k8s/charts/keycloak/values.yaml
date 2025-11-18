@@ -51,7 +51,7 @@ extraEnvVars:
 
 import:
   enabled: true
-  file: ./keycloak/realm-mindstate.json
+  file: realm-mindstate.json
   strategy: OVERWRITE_EXISTING
   mountPath: /opt/keycloak/data/import
 
