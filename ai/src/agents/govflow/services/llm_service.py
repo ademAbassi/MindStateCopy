@@ -50,6 +50,9 @@ class LLMService:
             return json.loads(cleaned)
         except:
             raise ValueError(f"Invalid JSON returned by LLM:\n{raw}")
+        
+        
+    
 
 
 # Instance globale (comme FinanceBot)
