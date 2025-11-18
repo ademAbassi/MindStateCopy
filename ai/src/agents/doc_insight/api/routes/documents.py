@@ -1,5 +1,5 @@
 import tempfile
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status, Form
+from fastapi import APIRouter, UploadFile, File, HTTPException, status, Form, Header
 from ai.src.agents.doc_insight.api.schemas.document import (
     StartSessionResponse,
     AskResponse
@@ -63,7 +63,7 @@ async def upload_document(file: UploadFile = File(...)):
             msg = "Document not found. A new session was created with an empty document."
 
         document_service.active_sessions[session_id] = agent
-
+        document_service.set_current_session(session_id)
 
         return StartSessionResponse(
             session_id=session_id,
@@ -80,12 +80,13 @@ async def upload_document(file: UploadFile = File(...)):
 # ========== Route: Multi-turn Chat with Agent ==========
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
-    session_id: str = Form(...),
     user_query: str = Form(...)
 ):
     """
     Ask the agent a question (multi-turn conversation).
     """
+    session_id = document_service.get_current_session()
+    
     try:
         if session_id not in document_service.active_sessions:
             raise HTTPException(
