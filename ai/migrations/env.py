@@ -17,6 +17,7 @@ from ai.src.data.models import Base
 import ai.src.data.models  # noqa: F401
 import ai.src.agents.recruiter.db.models  # noqa: F401
 from ai.src.agents.govflow.db.models import Base
+import ai.src.agents.finance_agent.db.models  # noqa: F401
 
 target_metadata = Base.metadata
 

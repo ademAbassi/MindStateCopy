@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
 from datetime import datetime
+from ai.src.data.models import Base
 
 
 class FinancialFile(Base):
