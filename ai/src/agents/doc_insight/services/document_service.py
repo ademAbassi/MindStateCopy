@@ -1,7 +1,11 @@
-from ai.src.clients.object.minio_storage import upload_file, download_file
-from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
-import uuid
 import os
+import uuid
+from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
+from ai.src.clients.object.minio_storage import upload_file, download_file
+from ai.src.agents.doc_insight.config.settings import settings
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from data.db import engine
 
 class DocumentService:
 
@@ -33,7 +37,8 @@ class DocumentService:
         markdown = self.load_markdown(document_id)
         agent = ConversationalDocInsightAgent(
             document_markdown=markdown,
-            session_id=session_id
+            session_id=session_id,
+            engine=engine
         )
         return agent
 

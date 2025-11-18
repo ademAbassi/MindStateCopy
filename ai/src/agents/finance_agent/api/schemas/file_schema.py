@@ -2,25 +2,22 @@ from pydantic import BaseModel, HttpUrl, Field
 from typing import Optional
 from typing import List, Dict, Any
 
+
+#class FileUploadResponse(BaseModel):
+#    file_id: str = Field(..., description="Internal file identifier")
+#    filename: str = Field(..., description="Original uploaded name")
+#    location: Optional[str] = Field(
+#        None, description="Optional simple location or bucket name"
+#    )
+
 class FileUploadResponse(BaseModel):
-    file_url: HttpUrl = Field(..., description="Presigned MinIO URL")
-    file_id: str
-    bucket: str = "mindstate"
+    file_id: str = Field(..., description="Unique identifier of the uploaded file")
+    filename: str = Field(..., description="Original name of the uploaded file")
+    message: Optional[str] = Field("File uploaded successfully", description="Success message")
+    
 
 class FileProcessRequest(BaseModel):
-    file_url: HttpUrl
+    file_id: str = Field(..., description="The file that should be processed")
     sheet_name: Optional[str] = "Sheet1"
 
-class FileProcessResponse(BaseModel):
 
-    file: str = Field(..., description="Original filename (as stored in MinIO or local)")
-    sheet: str = Field(..., description="Name of the Excel sheet that was processed")
-    total_rows: int = Field(..., ge=0, description="Total number of data rows (after cleaning)")
-    columns_found: List[str] = Field(
-        ..., 
-        description="List of normalized column names (lowercase, underscores)"
-    )
-    data: List[Dict[str, Any]] = Field(
-        ..., 
-        description="Actual transaction rows as list of dictionaries"
-    )    

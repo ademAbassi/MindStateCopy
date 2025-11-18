@@ -1,0 +1,27 @@
+dependencies:
+- name: ai
+  repository: file://./ai
+  version: 1.0.0
+- name: ui
+  repository: file://./ui
+  version: 1.0.0
+- name: keycloak
+  repository: file://./keycloak
+  version: 1.0.0
+- name: postgres
+  repository: file://./postgres
+  version: 1.0.0
+- name: qdrant
+  repository: file://./qdrant
+  version: 1.0.0
+- name: MiniO
+  repository: file://./MiniO
+  version: 1.0.0
+- name: Cert-manager
+  repository: file://./Cert-manager
+  version: 1.0.0
+- name: monitoring
+  repository: file://./monitoring
+  version: 1.0.0
+digest: sha256:76d48a94ab3f3f22060268c02bf59f6ea0ae6a6cd9116f08e92e5a5d164297a2
+generated: "2025-11-17T15:42:33.4785298+01:00"
