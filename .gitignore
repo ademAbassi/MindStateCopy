@@ -251,4 +251,5 @@ ai/src/agents/doc_insight/tests/test_app.py
 ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
 ai/uploads/
+uploads/
 Pipfile
