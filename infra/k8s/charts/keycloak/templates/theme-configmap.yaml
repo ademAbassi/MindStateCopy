@@ -1,8 +1,13 @@
-# charts/keycloak/templates/theme-configmap.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: keycloak-theme-mindstate
   namespace: {{ .Release.Namespace }}
-data:
-  {{- (.Files.Glob "themes/mindstate/**").AsConfig | nindent 2 }}
+binaryData:
+{{- $root := . }}
+{{- range $path, $_ := .Files.Glob "themes/mindstate/**" }}
+  {{- if not (hasSuffix "/" $path) }}
+  {{- $key := trimPrefix "themes/mindstate/" $path | replace "/" "_" }}
+  {{ $key }}: {{ $root.Files.Get $path | b64enc }}
+  {{- end }}
+{{- end }}
