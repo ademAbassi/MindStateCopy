@@ -65,7 +65,7 @@
     {
       "clientId": "mindstate-ai",
       "protocol": "openid-connect",
-      "secret": "CHANGE_THIS_SECRET",
+      "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
