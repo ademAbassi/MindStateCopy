@@ -1,10 +1,10 @@
 from pydantic import BaseModel
 
 
-# ========= Upload Response =========
-class DocumentUploadResponse(BaseModel):
-    resource_id: str
-    markdown: str
+# # ========= Upload Response =========
+# class DocumentUploadResponse(BaseModel):
+#     document_id: str
+#     markdown: str
 
 
 # ========= Start Session =========
