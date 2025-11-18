@@ -30,7 +30,7 @@ app.include_router(health_router)
 app.include_router(file_router)
 app.include_router(kpi_router)
 app.include_router(pdf_router)
-
+app.router.redirect_slashes = True
 
 #log.info("Finance Agent API started successfully")
 @app.on_event("startup")
