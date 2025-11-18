@@ -69,6 +69,10 @@
                 Sign In
             </button>
         </form>
+        <div class="contact-support">
+            Don't have an account?
+            <a href="mailto:ai@mindstate.tech" class="contact-link">Contact us!</a>
+        </div>
 
         <!-- Identity Providers -->
                 <#if social?? && social.providers?? && social.providers?size != 0>

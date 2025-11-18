@@ -460,3 +460,25 @@ input::placeholder {
     border-top-color: white;
     animation: spin 0.8s linear infinite;
 }
+
+/* Contact section */
+.contact-support {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 15px;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.contact-support .contact-link {
+    color: #FF6B9D; /* rose / violet */
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 6px;
+    transition: all 0.3s ease;
+}
+
+.contact-support .contact-link:hover {
+    color: #C471ED; /* rose → violet */
+    text-decoration: underline;
+}
