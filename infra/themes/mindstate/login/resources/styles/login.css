@@ -99,8 +99,6 @@ body {
 .login-container {
     position: relative;
     z-index: 10;
-    width: 480px;
-    max-width: 620px;
     padding: 20px;
 }
 
@@ -108,10 +106,6 @@ body {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(20px);
     border-radius: 24px;
-    height: auto;
-    width: 100%;
-    max-width: 620px;
-    padding: 40px 48px;
     box-shadow:
             0 20px 60px rgba(0, 0, 0, 0.3),
             0 0 100px rgba(255, 107, 157, 0.1),
@@ -386,36 +380,12 @@ input::placeholder {
     color: #E73C7E;
 }
 
-/* --- LARGE DESKTOPS (1440px and up) --- */
-@media (min-width: 1440px) {
     .login-card {
-        max-width: 720px;        /* wider for big screens */
-        padding: 48px 56px;      /* more breathing room */
-    }
-    h1 {
-        font-size: 32px;
-    }
 }
 
-/* --- STANDARD LAPTOPS (1024px — 1439px) --- */
-@media (max-width: 1439px) and (min-width: 1024px) {
-    .login-card {
-        max-width: 650px;        /* ideal width for laptops */
-        padding: 40px 48px;
-    }
     h1 {
-        font-size: 28px;
-    }
 }
 
-/* --- SMALL LAPTOPS (768px — 1023px) --- */
-@media (max-width: 1023px) and (min-width: 768px) {
-    .login-card {
-        max-width: 560px;
-        padding: 36px 36px;
-    }
-    h1 {
-        font-size: 26px;
     }
 }
 

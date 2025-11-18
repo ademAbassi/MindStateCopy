@@ -27,27 +27,23 @@
         <form id="kc-form-login" action="${url.loginAction}" method="post">
 
             <div class="form-group">
-                <label for="username">${msg("usernameOrEmail")}</label>
                 <div class="input-wrapper">
                     <input
                         type="text"
                         id="username"
                         name="username"
                         value="${(login.username!'')}"
-                        placeholder="${msg('usernameOrEmail')}"
                         required autofocus
                     />
                 </div>
             </div>
 
             <div class="form-group">
-                <label for="password">${msg("password")}</label>
                 <div class="input-wrapper">
                     <input
                         type="password"
                         id="password"
                         name="password"
-                        placeholder="${msg('password')}"
                         required
                     />
                 </div>
@@ -55,20 +51,13 @@
 
             <div class="form-options">
                 <div class="checkbox-wrapper">
-                    <input type="checkbox" id="rememberMe" name="rememberMe"
-                           <#if login.rememberMe??>checked</#if>>
-                    <label for="rememberMe">${msg("rememberMe")}</label>
                 </div>
 
                 <#if realm.resetPasswordAllowed>
-                    <a href="${url.loginResetCredentialsUrl}" class="forgot-link">
-                        ${msg("doForgotPassword")}
-                    </a>
                 </#if>
             </div>
 
             <button type="submit" class="login-btn">
-                ${msg("doLogIn")}
             </button>
         </form>
 
@@ -78,15 +67,12 @@
         </div>
 
         <!-- Identity Providers -->
-        <#if social?? && social.providers?? && social.providers?size != 0>
             <div class="divider">
                 <div class="divider-line"></div>
-                <span class="divider-text">${msg("identity-provider-login-label")! "Or continue with"}</span>
                 <div class="divider-line"></div>
             </div>
 
             <div class="social-login">
-                <#list social.providers as p>
                     <a href="${p.loginUrl}" class="social-btn">
                         <#if p.alias == "microsoft">
                             <svg width="18" height="18" viewBox="0 0 21 21">
@@ -102,10 +88,7 @@
             </div>
         </#if>
 
-        <#if realm.registrationAllowed && !registrationDisabled??>
             <div class="signup-link">
-                ${msg("noAccount")}
-                <a href="${url.registrationUrl}">${msg("doRegister")}</a>
             </div>
         </#if>
 
