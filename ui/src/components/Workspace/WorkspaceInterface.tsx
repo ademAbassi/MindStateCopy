@@ -60,7 +60,7 @@ const WorkspacesInterface: React.FC = () => {
 
     const handleSelectWorkspace = async (id: string) => {
         try {
-            await selectWorkspace("client_001", id);
+            await selectWorkspace("mindstate", id);
             alert(`Espace sélectionné : ${id}`);
         } catch (err: any) {
             alert(err.message || "Impossible de sélectionner cet espace");
