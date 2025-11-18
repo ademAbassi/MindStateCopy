@@ -48,8 +48,7 @@ extraEnvVars:
   - name: KC_IMPORT
     value: /opt/keycloak/data/import/realm-mindstate.json
 
-  - name: KC_IMPORT_STRATEGY
-    value: OVERWRITE_EXISTING
+
 
 
 
