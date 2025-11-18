@@ -9,6 +9,7 @@ class DocumentService:
 
     def __init__(self):
         self.active_sessions = {}   
+        self.current_session_id = None  
 
     def upload_markdown(self, markdown_path: str) -> str:
         """
@@ -50,5 +51,12 @@ class DocumentService:
         )
         return agent
 
+    def set_current_session(self, session_id):
+        self.current_session_id = session_id
+
+    def get_current_session(self):
+        if self.current_session_id is None:
+            raise ValueError("No active session found")
+        return self.current_session_id
 
 document_service = DocumentService()
