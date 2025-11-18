@@ -1,10 +1,10 @@
 
 # src/agents/govflow/db/models.py
 from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime
-from sqlalchemy.orm import declarative_base
+from ai.src.data.models import Base
 from datetime import datetime, timezone
 
-Base = declarative_base()
+
 
 class Document(Base):
     __tablename__ = "documents"

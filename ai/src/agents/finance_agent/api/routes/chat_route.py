@@ -1,8 +1,8 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 
-from src.agents.finance_agent.api.schemas.chat_schema import ChatResponse ,ChatRequest
-from src.agents.finance_agent.services.agent import FinanceBotAgent
+from ai.src.agents.finance_agent.api.schemas.chat_schema import ChatResponse ,ChatRequest
+from ai.src.agents.finance_agent.services.agent import FinanceBotAgent
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 

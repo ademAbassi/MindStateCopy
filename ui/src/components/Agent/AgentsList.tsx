@@ -82,7 +82,7 @@ const AgentsList: React.FC = () => {
         navigate("/convers", {
             state: {
                 agentId,
-                userId: "client_001",
+                userId: "mindstate",
                 prompt: "",
             },
         });

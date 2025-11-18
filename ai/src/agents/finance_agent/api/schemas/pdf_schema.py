@@ -1,6 +1,6 @@
 from pydantic import BaseModel, HttpUrl, Field
 from typing import Optional
-from src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse
+from ai.src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse
 
 class PdfGenerateRequest(BaseModel):
     kpis: KpiResponse

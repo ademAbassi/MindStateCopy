@@ -22,7 +22,7 @@ const ConversationsInterface: React.FC = () => {
   const location = useLocation();
   const { agentId, prompt, userId } = location.state || {};
 
-  const clientId = userId || "client_001"; // fallback static client id
+  const clientId = userId || "mindstate"; // fallback static client id
 
   // 🧠 Load conversation history (sidebar)
   const fetchConversations = async () => {

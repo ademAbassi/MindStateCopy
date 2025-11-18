@@ -1,70 +1,52 @@
-from .agent import call_gpt
+# ai/src/agents/bank_chat/run.py
+from langchain_core.messages import HumanMessage, ToolMessage
+from .agent import create_bank_agent, run_agent
 
 
-SYSTEM_PROMPT = """
-You are an internal assistant for bank employees.
-You can call the following tool when needed:
+def main():
+    agent = create_bank_agent()
+    messages = []  # conversation history
 
-1) email_tool(to, subject, body)
-
-When you want to use the tool, respond ONLY with a JSON object in this exact format:
-
-{
-  "tool": "email_tool",
-  "args": {
-    "to": "email@example.com",
-    "subject": "subject here",
-    "body": "email body here"
-  }
-}
-
-DO NOT include other text before or after the JSON.
-If no tool is needed, answer normally.
-"""
-
-
-import json
-from .agent import call_gpt
-from .tools import email_tool
-
-
-def chat():
-    print("💬 Bank Assistant — type 'exit' to quit.\n")
-
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT}
-    ]
+    print("\n🏦 Bank Email Agent — Auto-Send Mode\n")
 
     while True:
-        user_input = input("👤 User: ")
-        if user_input.strip().lower() in ["exit", "quit"]:
-            print("👋 Goodbye.")
+        user_input = input("👤 You: ").strip()
+
+        if user_input.lower() in ["exit", "quit"]:
+            print("👋 Goodbye!")
             break
 
-        messages.append({"role": "user", "content": user_input})
-        assistant_reply = call_gpt(messages)
+        messages.append(HumanMessage(content=user_input))
+        result = run_agent(agent, messages)
 
-        # Try to detect JSON tool call
-        try:
-            tool_call = json.loads(assistant_reply)
-        except:
-            tool_call = None
+        # get last message
+        last = result["messages"][-1]
 
-        # If GPT requested a tool
-        if tool_call and "tool" in tool_call:
-            tool = tool_call["tool"]
-            args = tool_call["args"]
+        # If last message is a ToolMessage → the tool finished executing
+        if isinstance(last, ToolMessage):
+            tool_data = last.content  # JSON string
+            import json
+            tool_result = json.loads(tool_data)
 
-            if tool == "email_tool":
-                result = email_tool(**args)
-                print(f"\n🤖 Tool result: {result}\n")
-                continue
+            # Success path
+            if tool_result["status"] == "success":
+                print(
+                    f'\n🤖 Assistant: Email sent to {tool_result["sent_to"]} '
+                    f'with subject "{tool_result["subject"]}".\n'
+                )
+            else:
+                # Error path
+                print(
+                    f'\n🤖 Assistant: Email failed to send. '
+                    f'Error code: {tool_result["code"]}.\n'
+                )
 
-        # Otherwise normal assistant message
-        print(f"🤖 Assistant: {assistant_reply}\n")
-        messages.append({"role": "assistant", "content": assistant_reply})
+        else:
+            # Normal assistant response (confirmation, extraction, etc.)
+            print("\n🤖 Assistant:", last.content, "\n")
 
+        messages = result["messages"]
 
 
 if __name__ == "__main__":
-    chat()
+    main()

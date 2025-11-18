@@ -28,11 +28,7 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.secrets.env.name }}
-          probes:
-            readiness:
-              enabled: false
-            liveness:
-              enabled: false
+          
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       restartPolicy: Always
