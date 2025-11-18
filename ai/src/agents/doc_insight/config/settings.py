@@ -4,12 +4,11 @@ from typing import ClassVar
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
-
 class Settings(BaseSettings):
     """Application configuration loaded from environment variables."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file="ai/.env",
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -19,7 +18,7 @@ class Settings(BaseSettings):
     model_name: str = "gpt-4.1-mini"
 
     # Database
-    DATABASE_URL: str
+    DATABASE_URL: str 
 
     # Base directory for storing files
     BASE_DIR: ClassVar[Path] = Path("ai/src/agents/doc_insight/storage") # TODO use minio storage
