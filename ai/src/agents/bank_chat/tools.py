@@ -1,9 +1,23 @@
+# ai\src\agents\bank_chat\tools.py
+from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, Field
 from .graph_mail import send_email_graph
 
-def email_tool(to: str, subject: str, body: str):
-    """
-    Send a real email using Microsoft 365 via Microsoft Graph API.
-    """
-    print("\n📧 REAL EMAIL TOOL EXECUTION (Microsoft Graph)")
-    print(f"Sending from configured SENDER_EMAIL to: {to}")
+
+class EmailInput(BaseModel):
+    to: str = Field(..., description="Recipient email address")
+    subject: str = Field(..., description="Email subject")
+    body: str = Field(..., description="Email body content")
+
+
+def email_sender(to: str, subject: str, body: str):
+    print("\n📧 [EMAIL TOOL] Sending via Microsoft Graph…")
     return send_email_graph(to=to, subject=subject, body=body)
+
+
+email_tool = StructuredTool(
+    name="send_email",
+    description="Send an internal bank email using Microsoft Graph.",
+    func=email_sender,
+    args_schema=EmailInput,
+)
