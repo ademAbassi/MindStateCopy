@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 # ========= Upload Response =========
 class DocumentUploadResponse(BaseModel):
-    resource_id: str
+    document_id: str
     markdown: str
 
 

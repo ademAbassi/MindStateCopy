@@ -12,8 +12,8 @@ import os
 from uuid import uuid4
 from ai.src.agents.doc_insight.utils.logger import log
 from sqlalchemy.orm import Session
-from data.db import get_db
-from data.db import engine
+from ai.src.data.db import get_db
+from ai.src.data.db import engine
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
 

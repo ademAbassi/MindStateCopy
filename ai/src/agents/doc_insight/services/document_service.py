@@ -33,7 +33,7 @@ class DocumentService:
         os.remove(temp_path)
         return text
 
-    def initialize_agent(self, document_id: str, session_id: str, db):
+    def initialize_agent(self, document_id: str, session_id: str, engine):
         markdown = self.load_markdown(document_id)
         agent = ConversationalDocInsightAgent(
             document_markdown=markdown,
