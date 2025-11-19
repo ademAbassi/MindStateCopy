@@ -139,7 +139,7 @@
 }
 
 .message-user {
-    background: var(--bg-hover);
+    background: var(--gradient-orange-pink);;
     color: var(--white);
     border-bottom-right-radius: 4px;
 }
