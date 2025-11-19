@@ -1,7 +1,6 @@
 import tempfile
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status, Form
+from fastapi import APIRouter, UploadFile, File, HTTPException, status, Form, Header
 from ai.src.agents.doc_insight.api.schemas.document import (
-    DocumentUploadResponse,
     StartSessionResponse,
     AskResponse
 )
@@ -11,14 +10,12 @@ from ai.src.agents.doc_insight.services.document_service import document_service
 import os
 from uuid import uuid4
 from ai.src.agents.doc_insight.utils.logger import log
-from sqlalchemy.orm import Session
-from data.db import get_db
-from data.db import engine
+from ai.src.data.db import engine
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
 
-
-@router.post("/upload", response_model=DocumentUploadResponse)
+# ========== Route: Start Session: Load document + initialize agent ==========
+@router.post("/upload", response_model=StartSessionResponse)
 async def upload_document(file: UploadFile = File(...)):
     try:
         # Use OS-safe temp directory
@@ -43,68 +40,53 @@ async def upload_document(file: UploadFile = File(...)):
         os.remove(temp_pdf_path)
         os.remove(temp_md_path)
 
-        return DocumentUploadResponse(
-            document_id=document_id,
-            message="Document uploaded and converted successfully."
+        session_id = str(uuid4())
+
+        try:
+            agent = document_service.initialize_agent(
+                document_id=document_id,
+                session_id=session_id,
+                engine=engine
+            )
+            # agent.load_context()  # FIX
+            log.warning(f"Document '{document_id}' processed and session started successfully.")
+            msg = "Session started successfully."
+
+        except FileNotFoundError:
+            log.warning(f"Document {document_id} not found. Creating empty session.")
+            agent = ConversationalDocInsightAgent(
+                document_markdown="",
+                session_id=session_id,
+                engine=engine
+            )
+            # agent.load_context()  # FIX
+            msg = "Document not found. A new session was created with an empty document."
+
+        document_service.active_sessions[session_id] = agent
+        document_service.set_current_session(session_id)
+
+        return StartSessionResponse(
+            session_id=session_id,
+            message=msg
         )
 
     except Exception as e:
-        log.error(f"Document upload failed: {str(e)}")
+        log.error(f"Document processing and session start failed: {str(e)}")
         raise HTTPException(
             status_code=500,
             detail=str(e)
         )
 
-# ========== Route: Start Session (Load document + initialize agent) ==========
-@router.post("/start-session", response_model=StartSessionResponse)
-def start_session(
-    document_id: str = Form(...),
-    db: Session = Depends(get_db)
-):
-    """
-    Create a conversational session.
-    If the document does not exist in MinIO, a new session is created
-    with an empty placeholder document.
-    """
-
-    session_id = str(uuid4())
-
-    try:
-        agent = document_service.initialize_agent(
-            document_id=document_id,
-            session_id=session_id,
-            engine=engine
-        )
-        # agent.load_context()  # FIX
-        msg = "Session started successfully."
-
-    except FileNotFoundError:
-        log.warning(f"Document {document_id} not found. Creating empty session.")
-        agent = ConversationalDocInsightAgent(
-            document_markdown="",
-            session_id=session_id,
-             engine=engine
-        )
-        # agent.load_context()  # FIX
-        msg = "Document not found. A new session was created with an empty document."
-
-    document_service.active_sessions[session_id] = agent
-
-    return StartSessionResponse(
-        session_id=session_id,
-        message=msg
-    )
-
 # ========== Route: Multi-turn Chat with Agent ==========
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
-    session_id: str = Form(...),
-    user_query: str = Form(...),
-    db: Session = Depends(get_db)
+    user_query: str = Form(...)
 ):
     """
     Ask the agent a question (multi-turn conversation).
     """
+    session_id = document_service.get_current_session()
+    
     try:
         if session_id not in document_service.active_sessions:
             raise HTTPException(
@@ -126,3 +108,42 @@ def ask_question(
     except Exception as e:
         log.error(f"Ask failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+# ========== Route: Start Session (Load document + initialize agent) ==========
+# @router.post("/start-session", response_model=StartSessionResponse)
+# def start_session(
+#     document_id: str = Form(...)
+# ):
+#     """
+#     Create a conversational session.
+#     If the document does not exist in MinIO, a new session is created
+#     with an empty placeholder document.
+#     """
+
+#     session_id = str(uuid4())
+
+#     try:
+#         agent = document_service.initialize_agent(
+#             document_id=document_id,
+#             session_id=session_id,
+#             engine=engine
+#         )
+#         # agent.load_context()  # FIX
+#         msg = "Session started successfully."
+
+#     except FileNotFoundError:
+#         log.warning(f"Document {document_id} not found. Creating empty session.")
+#         agent = ConversationalDocInsightAgent(
+#             document_markdown="",
+#             session_id=session_id,
+#              engine=engine
+#         )
+#         # agent.load_context()  # FIX
+#         msg = "Document not found. A new session was created with an empty document."
+
+#     document_service.active_sessions[session_id] = agent
+
+#     return StartSessionResponse(
+#         session_id=session_id,
+#         message=msg
+#     )

@@ -59,3 +59,4 @@ export interface Profile {
     default_agent_id?: string;
     default_model?: string;
 }
+

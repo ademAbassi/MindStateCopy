@@ -1,39 +1,48 @@
 import os
 import uuid
 from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
-from ai.src.clients.object.minio_storage import upload_file, download_file
-from ai.src.agents.doc_insight.config.settings import settings
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from data.db import engine
+from ai.src.clients.object.minio_storage import upload_file
+from ai.src.agents.doc_insight.services.file_handler import file_handler
+from ai.src.agents.doc_insight.utils.logger import log
 
 class DocumentService:
 
     def __init__(self):
-        self.bucket = "documents"
         self.active_sessions = {}   
+        self.current_session_id = None  
 
     def upload_markdown(self, markdown_path: str) -> str:
+        """
+        Uploads a local markdown file to MinIO and returns the document ID (object name).
+        """
+
         document_id = f"{uuid.uuid4()}.md"
-        upload_file(markdown_path, object_name=document_id, bucket_name=self.bucket)
+        upload_file(markdown_path, object_name=document_id)
         return document_id
 
     def load_markdown(self, document_id: str) -> str:
-        temp_path = f"/tmp/{uuid.uuid4()}.md"
-
+        """
+        Load markdown text from MinIO using the file_handler utility.
+        """
         try:
-            download_file(document_id, temp_path, bucket_name=self.bucket)
-        except Exception:
-            # MinIO raises an exception when file doesn't exist
-            raise FileNotFoundError(f"Document '{document_id}' does not exist.")
+            # 1. Use the singleton handler to load the file bytes
+            markdown_bytes = file_handler.load_file(document_id)
+            
+            text = markdown_bytes.decode("utf-8")
 
-        with open(temp_path, "r", encoding="utf-8") as f:
-            text = f.read()
+            return text
+        
+        except FileNotFoundError:
+            raise
+        
+        except Exception as e:
+            log.error(f"Failed to decode markdown content for '{document_id}': {e}")
+            raise IOError(f"Failed to decode document '{document_id}': {e}")
 
-        os.remove(temp_path)
-        return text
-
-    def initialize_agent(self, document_id: str, session_id: str, db):
+    def initialize_agent(self, document_id: str, session_id: str, engine):
+        """
+        Initializes the conversational agent by loading the markdown content.
+        """
         markdown = self.load_markdown(document_id)
         agent = ConversationalDocInsightAgent(
             document_markdown=markdown,
@@ -42,5 +51,12 @@ class DocumentService:
         )
         return agent
 
+    def set_current_session(self, session_id):
+        self.current_session_id = session_id
+
+    def get_current_session(self):
+        if self.current_session_id is None:
+            raise ValueError("No active session found")
+        return self.current_session_id
 
 document_service = DocumentService()
