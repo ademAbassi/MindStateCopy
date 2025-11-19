@@ -163,6 +163,7 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
         temperature=temperature_value
     )
     return {"reply": response.choices[0].message.content}
+
 '''
 @router.post("/{agent_id}/chat")
 async def chat(
