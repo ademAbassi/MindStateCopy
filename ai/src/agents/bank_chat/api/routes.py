@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Request, HTTPException
 from uuid import uuid4
 
-from src.agents.bank_chat.services.agent import create_bank_agent, run_agent
+from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
 from langchain_core.messages import HumanMessage
 
 router = APIRouter()

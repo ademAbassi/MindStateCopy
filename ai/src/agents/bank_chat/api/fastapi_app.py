@@ -1,6 +1,6 @@
 #ai\src\agents\bank_chat\api\fastapi_app.py
 from fastapi import FastAPI
-from src.agents.bank_chat.api.routes import router
+from ai.src.agents.bank_chat.api.routes import router
 
 app = FastAPI(
     title="Bank Chat API",
