@@ -1312,3 +1312,34 @@ html[dir="rtl"] nav a::after {
     justify-content: space-between;
     margin-bottom: 8px;
 }
+
+.gradient-range {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--gradient-primary); /* Change gradient here */
+    cursor: pointer;
+}
+
+/* Thumb (Chrome, Edge, Safari) */
+.gradient-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 18px;
+    width: 18px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    border: 2px solid white;
+    cursor: pointer;
+    margin-top: -5px; /* centers thumb */
+}
+
+/* Thumb (Firefox) */
+.gradient-range::-moz-range-thumb {
+    height: 18px;
+    width: 18px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    border: 2px solid white;
+    cursor: pointer;
+}
