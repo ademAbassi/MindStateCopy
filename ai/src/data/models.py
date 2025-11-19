@@ -33,7 +33,6 @@ class TimestampMixin:
 
 class Agent(Base, TimestampMixin):
     __tablename__ = "agents"
-    __table_args__ = (UniqueConstraint("name", name="uq_agent_name"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False)
