@@ -4,6 +4,7 @@ import openai
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
@@ -79,7 +80,12 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
         workspace_id=agent.workspace_id,
     )
     db.add(db_agent)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Agent name already exists")
+
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
 
