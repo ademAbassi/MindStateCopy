@@ -100,7 +100,6 @@ const ConversationsInterface: React.FC = () => {
                 <main className="chat-area">
                     <ChatInterface
                         key={chatKey}
-                        userId={clientId}
                         agentId={agentId || null}
                         initialPrompt={prompt || ""}
                     />

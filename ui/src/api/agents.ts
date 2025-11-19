@@ -14,10 +14,21 @@ export const createAgent = async (agent: AgentConfig) => {
     const res = await agents.post("/", agent);
     return res.data;
 };
-
-export const sendMessage = async (agentId: string, message: string) => {
-    const res = await agents.post(`/${agentId}/chat`, { message });
+export const updateAgent = async (agentId: number, agentData: Partial<AgentConfig>) => {
+    const res = await agents.put(`/${agentId}`, agentData);
     return res.data;
+};
+export const deleteAgent = async (agentId: number) => {
+    const res = await agents.delete(`/${agentId}`);
+    return res.data;
+};
+export const sendMessage = async (agentId: string, userId: string, message: string) => {
+    const res = await agents.post(`/${agentId}/chat`, {
+        user_id: userId,
+        message: message,
+    });
+
+    return res.data;  // now contains conversation_id, reply, messages[]
 };
 
 export const selectAgent = async (userId: string, agentId: string, workspaceId?: string) => {

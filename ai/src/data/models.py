@@ -41,6 +41,7 @@ class Agent(Base, TimestampMixin):
     temperature = Column(Float, default=0.7)
     client_id = Column(String)
     workspace_id = Column(String)
+    user_id = Column(String, index=True)
 
 
 class UserModel(Base, TimestampMixin):
@@ -111,6 +112,7 @@ class Conversation(Base, TimestampMixin):
     __tablename__ = "conversations"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    #user_id = Column(String, nullable=False, index=True)
     client_id = Column(String, nullable=False, index=True)
     workspace_id = Column(String, index=True)
     agent_id = Column(String)
