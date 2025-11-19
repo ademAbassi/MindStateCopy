@@ -1,6 +1,8 @@
 # ai/src/main.py
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
+from ai.src.agents.finance_agent.api.routes.router import finance_router
+
 from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.data.db import SessionLocal
@@ -66,8 +68,8 @@ log.info("AI Doc Insight API initialized")
 api_router.include_router(bank_chat_router)
 log.info("Bank chat API initialized")
 
-#api_router.include_router(finance_router)
-#log.info("Finance Bot API initialized")
+api_router.include_router(finance_router)
+log.info("Finance Bot API initialized")
 
 api_router.include_router(govflow_router)
 log.info("Gov. Flow API initialized")
