@@ -1,12 +1,14 @@
-# ai/src/agents/bank_chat/agent.py
+# ai\src\agents\bank_chat\services\agent.py
 
 from typing import TypedDict, Annotated, Sequence
 from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from ai.src.agents.bank_chat.tools import email_tool
-from ai.src.agents.bank_chat.config import API_KEY, MODEL
+from src.agents.bank_chat.tools.email_tool import email_tool
+from src.agents.bank_chat.config import OPENAI_API_KEY, MODEL
+
+
 
 
 SYSTEM_PROMPT = """
@@ -70,7 +72,7 @@ class AgentState(TypedDict):
 def create_bank_agent():
     llm = ChatOpenAI(
         model=MODEL,
-        api_key=API_KEY,
+        api_key=OPENAI_API_KEY,
         temperature=0,
     )
 
