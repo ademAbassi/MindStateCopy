@@ -1,7 +1,6 @@
 from ai.src.agents.doc_insight.prompts import Prompt
 from ai.src.agents.doc_insight.services.llm_service import llm_service
 from ai.src.agents.doc_insight.utils.logger import log
-from ai.src.agents.doc_insight.config.settings import settings 
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
