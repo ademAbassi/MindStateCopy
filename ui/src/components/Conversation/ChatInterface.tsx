@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaMicrophone, FaUpload, FaUserPlus } from "react-icons/fa";
 import { getAgents, sendMessage } from "../../api/agents";
 import "./ChatInterface.css";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
 interface Message {
   from: "user" | "assistant";
@@ -15,13 +16,11 @@ interface Agent {
 
 export default function ChatInterface({
   agentId: initialAgentId,
-  userId,
   onAddAgentClick,
   onSendFromDashboard,
   initialPrompt,
 }: {
   agentId?: number | string | null;
-  userId: string;
   onAddAgentClick?: () => void;
   onSendFromDashboard?: (agentId: string | number, prompt: string) => void;
   initialPrompt?: string;
@@ -34,8 +33,9 @@ export default function ChatInterface({
   const [messages, setMessages] = useState<Message[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+    const { userId, isAuthenticated } = useKeycloakUser();
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+    const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   // --- Normalize API data ---
   const normalizeAgents = (data: any): Agent[] => {
@@ -82,37 +82,44 @@ export default function ChatInterface({
   }, [initialPrompt, selectedAgent]);
 
   // --- Send message ---
-  const handleSend = async (promptOverride?: string) => {
-    const textToSend = promptOverride ?? input;
-    if (!textToSend.trim() || !selectedAgent) return;
+    const handleSend = async (promptOverride?: string) => {
+        const textToSend = promptOverride ?? input;
+        if (!textToSend.trim() || !selectedAgent) return;
 
-    if (onSendFromDashboard) {
-      onSendFromDashboard(selectedAgent, textToSend);
-      return;
-    }
+        if (!userId) {
+            setError("Utilisateur non authentifié.");
+            return;
+        }
 
-    const userMsg = { from: "user" as const, text: textToSend };
-    setMessages((prev) => [...prev, userMsg]);
-    setInput("");
-    setIsSending(true);
-    setError(null);
+        const userMsg = { from: "user" as const, text: textToSend };
+        setMessages((prev) => [...prev, userMsg]);
+        setInput("");
+        setIsSending(true);
+        setError(null);
 
-    try {
-      const res = await sendMessage(selectedAgent.toString(), textToSend);
-      const aiResponse =
-        res.reply || res.message || "L'agent n'a pas fourni de réponse.";
-      setMessages((prev) => [
-        ...prev,
-        { from: "assistant", text: aiResponse },
-      ]);
-    } catch (err: any) {
-      setError(err.message || "Erreur lors de l'envoi du message.");
-    } finally {
-      setIsSending(false);
-    }
-  };
+        try {
+            const res = await sendMessage(
+                selectedAgent.toString(),
+                userId,              // <-- Keycloak user id injected here
+                textToSend
+            );
 
-  return (
+            const aiResponse =
+                res.reply || res.message || "L'agent n'a pas fourni de réponse.";
+
+            setMessages((prev) => [
+                ...prev,
+                { from: "assistant", text: aiResponse },
+            ]);
+        } catch (err: any) {
+            setError(err.message || "Erreur lors de l'envoi du message.");
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+
+    return (
     <div className="chat-interface">
       <main className="chat-main">
         <div className="chat-container">
