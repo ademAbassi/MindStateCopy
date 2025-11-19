@@ -13,6 +13,7 @@ declare module "keycloak-js" {
 
 export interface AgentConfig {
     id?: string;
+    userId?: string | null;
     name: string;
     description: string;
     basePrompt: string;
