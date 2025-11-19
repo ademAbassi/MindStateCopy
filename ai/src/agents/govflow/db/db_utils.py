@@ -46,8 +46,10 @@ def save_analysis(document_id: int, analysis_data: dict):
             doc.status = "analyzed"
 
         db.commit()
+        db.refresh(analysis) 
 
         print(f"Analyse sauvegardée pour le document {document_id}")
+        return analysis  # retourner l'objet analysis
         
         
         

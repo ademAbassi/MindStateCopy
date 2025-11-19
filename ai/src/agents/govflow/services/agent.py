@@ -70,16 +70,21 @@ class GovFlowAgentService:
             classify_prompt = Prompt.classify_document(raw_text)
             classification_raw = self.llm.call(classify_prompt)
             classification = self._clean_json_output(classification_raw)
+            
+            
+            
 
             # 5️ Extraction des informations clés
             extract_prompt = Prompt.extract_key_information(raw_text)
             key_info_raw = self.llm.call(extract_prompt)
             key_info = self._clean_json_output(key_info_raw)
+            
 
             # 6️ Résumé
             summarize_prompt = Prompt.summarize_document(raw_text)
             summary_raw = self.llm.call(summarize_prompt)
             summary = self._clean_json_output(summary_raw)
+            
 
             
             # 7️ Fusionner les résultats pour correspondre au modèle DocumentAnalysis
@@ -91,6 +96,19 @@ class GovFlowAgentService:
                 "informations_cles": key_info,  
                 "resume": summary.get("global_summary"),
             }
+            
+            
+            # analysis_data = {
+            #     "type_document": classification.get("document_type"),
+            #     "author": classification.get("author"),
+            #     "relevant_department": classification.get("relevant_department"),
+
+            #     "date": key_info.get("date"),
+            #     "key_information": key_info,
+
+            #     "summary": summary.get("global_summary"),
+            # }
+
 
             
         
@@ -116,8 +134,12 @@ class GovFlowAgentService:
             # return analysis
         
         
-           # 8️⃣ Sauvegarder l'analyse
-            save_analysis(document_id, analysis_data)
+           # 8️⃣ Sauvegarder l'analyse et récupérer l'objet avec ID
+            analysis_obj = save_analysis(document_id, analysis_data)
+
+            # Ajouter document_id et analysis_id dans le retour
+            analysis_data["id"] = analysis_obj.id
+            analysis_data["document_id"] = document_id
 
             print("\n[Analyse terminée !]")
             print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
