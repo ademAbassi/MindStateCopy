@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-#from src.agents.finance_agent.api.routes import health , file_route , kpi_route, pdf_route
 from ai.src.agents.finance_agent.api.routes.file_route import router as file_router
 from ai.src.agents.finance_agent.api.routes.kpi_route import router as kpi_router
 from ai.src.agents.finance_agent.api.routes.pdf_route import router as pdf_router

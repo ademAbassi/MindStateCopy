@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field
 from typing import Dict
 from datetime import date
 
@@ -14,8 +14,10 @@ class KpiResponse(BaseModel):
     top_5_expense_categories: Dict[str, float] = Field(default_factory=dict)
     revenue_by_account: Dict[str, float] = Field(default_factory=dict)
     calculation_date: date
-
-    @validator("calculation_date", pre=True)
-    def parse_date(cls, v):
-        from datetime import datetime
-        return datetime.strptime(v, "%Y-%m-%d").date() if isinstance(v, str) else v
+    # Les champs bonus de ton KpiService sont aussi acceptés
+    operating_cash_flow: float | None = None
+    expense_ratio_percent: float | None = None
+    ytd_expenses: float | None = None
+    ytd_profit: float | None = None
+    mtd_expenses: float | None = None
+    mtd_profit: float | None = None
