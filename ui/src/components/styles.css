@@ -1300,3 +1300,15 @@ html[dir="rtl"] nav a::after {
     min-height: calc(100vh - 80px); /* adjust 80px to your header height if needed */
     padding: 0;
 }
+
+.agent-card {
+    position: relative;
+}
+
+/* Top row inside card: icon left, actions right */
+.agent-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
