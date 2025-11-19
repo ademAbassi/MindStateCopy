@@ -3,6 +3,8 @@ from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
+from ai.src.agents.finance_agent.api.routes.router import finance_router
+
 from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.data.db import SessionLocal
@@ -21,6 +23,7 @@ from ai.src.agents.doc_insight.api.routes.documents import router as documents_r
 from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
 
 from ai.src.agents.doc_insight.utils.logger import log
+from ai.src.agents.finance_agent.utils.logger import log
 
 from dotenv import load_dotenv
 
@@ -65,6 +68,9 @@ log.info("AI Doc Insight API initialized")
 
 app.include_router(bank_chat_router)
 log.info("Bank chat API initialized")
+
+app.include_router(finance_router)
+log.info("Finance Bot API initialized")
 
 app.include_router(govflow_router)
 
