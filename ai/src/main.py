@@ -3,7 +3,7 @@ from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
-from ai.src.agents.finance_agent.api.routes.router import finance_router
+from ai.src.agents.finance_agent.api.router import finance_router
 
 from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
