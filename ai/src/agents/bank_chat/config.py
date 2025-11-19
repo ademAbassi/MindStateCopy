@@ -1,12 +1,10 @@
-# ai\src\agents\bank_chat\config.py
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
 # OpenAI Config
-API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
-OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 MODEL = "gpt-4.1-mini"
 
 # Microsoft Graph Config

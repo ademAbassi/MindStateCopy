@@ -5,8 +5,8 @@ from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from .tools import email_tool
-from .config import API_KEY, MODEL
+from ai.src.agents.bank_chat.tools import email_tool
+from ai.src.agents.bank_chat.config import API_KEY, MODEL
 
 
 SYSTEM_PROMPT = """

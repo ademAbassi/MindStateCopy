@@ -1,6 +1,6 @@
 # ai/src/agents/bank_chat/run.py
 from langchain_core.messages import HumanMessage, ToolMessage
-from .agent import create_bank_agent, run_agent
+from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
 
 
 def main():
