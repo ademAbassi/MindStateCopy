@@ -33,7 +33,6 @@ class TimestampMixin:
 
 class Agent(Base, TimestampMixin):
     __tablename__ = "agents"
-    __table_args__ = (UniqueConstraint("name", name="uq_agent_name"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False)
@@ -113,6 +112,7 @@ class Conversation(Base, TimestampMixin):
     __tablename__ = "conversations"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    #user_id = Column(String, nullable=False, index=True)
     client_id = Column(String, nullable=False, index=True)
     workspace_id = Column(String, index=True)
     agent_id = Column(String)
