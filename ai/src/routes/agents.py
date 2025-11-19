@@ -163,84 +163,84 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
         temperature=temperature_value
     )
     return {"reply": response.choices[0].message.content}
+'''
+@router.post("/{agent_id}/chat")
+async def chat(
+    agent_id: str,
+    body: dict,
+    model: str = "gpt-4o-mini",
+    db: Session = Depends(get_db)
+):
+    if "user_id" not in body:
+        raise HTTPException(status_code=400, detail="user_id is required")
+    if "message" not in body:
+        raise HTTPException(status_code=400, detail="message is required")
 
-#
-# @router.post("/{agent_id}/chat")
-# async def chat(
-#     agent_id: str,
-#     body: dict,
-#     model: str = "gpt-4o-mini",
-#     db: Session = Depends(get_db)
-# ):
-#     if "user_id" not in body:
-#         raise HTTPException(status_code=400, detail="user_id is required")
-#     if "message" not in body:
-#         raise HTTPException(status_code=400, detail="message is required")
-#
-#     user_id: str = body["user_id"]
-#     user_message: str = body["message"]
-#
-#     # Get agent
-#     agent = db.get(Agent, agent_id)
-#     if not agent:
-#         raise HTTPException(status_code=404, detail="Agent not found")
-#
-#     base_prompt = agent.base_prompt or ""
-#     temperature_value = float(agent.temperature) if agent.temperature else 0.7
-#
-#     # AI Response
-#     response = openai.chat.completions.create(
-#         model=model,
-#         messages=[
-#             {"role": "system", "content": base_prompt},
-#             {"role": "user", "content": user_message},
-#         ],
-#         temperature=temperature_value,
-#     )
-#
-#     ai_reply = response.choices[0].message.content
-#
-#     # the message block
-#     message_block = {
-#         "user_entry": user_message,
-#         "assistant_entry": ai_reply,
-#     }
-#
-#     # Find existing conversation
-#     conversation = (
-#         db.query(Conversation)
-#         .filter(
-#             Conversation.user_id == user_id,
-#             Conversation.agent_id == agent_id,
-#             Conversation.workspace_id == "mindstate1",
-#             Conversation.client_id == "mindstate",
-#         )
-#         .first()
-#     )
-#
-#     if conversation is None:
-#         # Create new conversation
-#         conversation = Conversation(
-#             user_id=user_id,
-#             agent_id=agent_id,
-#             client_id="mindstate",
-#             workspace_id="mindstate1",
-#             title=user_message[:60],
-#             messages=[message_block],
-#             last_message=user_message
-#         )
-#         db.add(conversation)
-#     else:
-#         # Append new message block
-#         conversation.messages = conversation.messages + [message_block]
-#         conversation.last_message = user_message
-#
-#     db.commit()
-#     db.refresh(conversation)
-#
-#     return {
-#         "conversation_id": conversation.id,
-#         "reply": ai_reply
-#     }
-#
-#
+    user_id: str = body["user_id"]
+    user_message: str = body["message"]
+
+    # Get agent
+    agent = db.get(Agent, agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    base_prompt = agent.base_prompt or ""
+    temperature_value = float(agent.temperature) if agent.temperature else 0.7
+
+    # AI Response
+    response = openai.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": base_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        temperature=temperature_value,
+    )
+
+    ai_reply = response.choices[0].message.content
+
+    # the message block
+    message_block = {
+        "user_entry": user_message,
+        "assistant_entry": ai_reply,
+    }
+
+    # Find existing conversation
+    conversation = (
+        db.query(Conversation)
+        .filter(
+            Conversation.user_id == user_id,
+            Conversation.agent_id == agent_id,
+            Conversation.workspace_id == "mindstate1",
+            Conversation.client_id == "mindstate",
+        )
+        .first()
+    )
+
+    if conversation is None:
+        # Create new conversation
+        conversation = Conversation(
+            user_id=user_id,
+            agent_id=agent_id,
+            client_id="mindstate",
+            workspace_id="mindstate1",
+            title=user_message[:60],
+            messages=[message_block],
+            last_message=user_message
+        )
+        db.add(conversation)
+    else:
+        # Append new message block
+        conversation.messages = conversation.messages + [message_block]
+        conversation.last_message = user_message
+
+    db.commit()
+    db.refresh(conversation)
+
+    return {
+        "conversation_id": conversation.id,
+        "reply": ai_reply
+    }
+
+
+'''

@@ -6,6 +6,7 @@ import {useNavigate} from "react-router-dom";
 import RecruiterIcon from "../Specialized/Recruiter/RecruiterIcon";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiTrash2, FiEdit3 } from "react-icons/fi";
+import EditAgentModal from "./EditAgentModal";
 
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -14,7 +15,7 @@ const AgentsList: React.FC = () => {
 
     // NEW: state for static agent selection
     const [selectedStaticAgent, setSelectedStaticAgent] = useState<string | null>(null);
-
+    const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null)
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -116,44 +117,41 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // 🆕 Handle edit (only dynamic agents) – simple prompt-based edit
-    const handleEditAgent = async (agent: AgentConfig) => {
-        if (!agent.id || agent.id === "static-recruiter") return;
+    const handleEditAgent = (agent: AgentConfig) => {
+        if (agent.id === "static-recruiter") return;
+        setEditingAgent(agent);
+    };
 
-        const newName = window.prompt("Nom de l'agent :", agent.name);
-        if (newName === null || newName.trim() === "") return; // cancelled or empty
+    const handleUpdateSubmit = async (updatedData: Partial<AgentConfig>) => {
+        if (!editingAgent) return;
 
-        const newDescription = window.prompt(
-            "Description de l'agent :",
-            agent.description || ""
-        );
-        if (newDescription === null) return; // cancelled
+        const numericId = Number(editingAgent.id);
+
+        // Convert camelCase → snake_case
+        const payload = {
+            name: updatedData.name,
+            description: updatedData.description,
+            base_prompt: updatedData.basePrompt,     // FIX
+            temperature: updatedData.temperature,     // OK
+            client_id: updatedData.clientId,          // FIX
+            workspace_id: updatedData.workspaceId,    // FIX
+        };
 
         try {
-            const numericId = Number(agent.id);
-            if (Number.isNaN(numericId)) {
-                console.error("Invalid agent id (not numeric):", agent.id);
-                return;
-            }
+            const updated = await updateAgent(numericId, payload);
 
-            const updated = await updateAgent(numericId, {
-                name: newName.trim(),
-                description: newDescription.trim(),
-            });
-
-            // Sync local state with server response
             setAgents((prev) =>
                 prev.map((a) =>
-                    a.id === agent.id
-                        ? { ...a, name: updated.name, description: updated.description }
-                        : a
+                    a.id === editingAgent.id ? { ...a, ...updated } : a
                 )
             );
+            await fetchAgents();
+            setEditingAgent(null);
         } catch (err) {
-            console.error(err);
             alert("Erreur lors de la mise à jour de l'agent.");
         }
     };
+
 
     // If static agent is selected → show static view instead of list
     if (selectedStaticAgent) {
@@ -167,6 +165,14 @@ const AgentsList: React.FC = () => {
     // DEFAULT VIEW → Agents list
     return (
         <div>
+            {/* EDIT MODAL */}
+            {editingAgent && (
+                <EditAgentModal
+                    agent={editingAgent}
+                    onClose={() => setEditingAgent(null)}
+                    onSubmit={handleUpdateSubmit}
+                />
+            )}
             <div className="page-header">
                 <h1
                     data-fr="Agents Neural AI"
