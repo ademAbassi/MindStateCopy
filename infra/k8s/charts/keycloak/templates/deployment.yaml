@@ -1,3 +1,4 @@
+# charts/keycloak/templates/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,10 +18,8 @@ spec:
         - name: keycloak
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           args:
-            - "start"                     # use start for prod
-            {{- if .Values.import.enabled }}
+            - "start"
             - "--import-realm"
-            {{- end }}
           ports:
             - containerPort: 8080
           env:
@@ -48,9 +47,8 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.db.name }}
                   key: POSTGRES_PASSWORD
-            - name: KEYCLOAK_IMPORT_STRATEGY
+            - name: KC_IMPORT_STRATEGY
               value: {{ .Values.import.strategy | quote }}
-
             {{- with .Values.extraEnvVars }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -74,10 +72,16 @@ spec:
             - name: realm-import
               mountPath: {{ .Values.import.mountPath }}
               readOnly: true
+            - name: custom-theme
+              mountPath: /opt/keycloak/themes/mindstate
             {{- end }}
+
       volumes:
         {{- if .Values.import.enabled }}
         - name: realm-import
           configMap:
             name: keycloak-realm-config
+        - name: custom-theme
+          configMap:
+            name: keycloak-theme-mindstate
         {{- end }}

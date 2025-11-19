@@ -10,7 +10,6 @@ from ai.src.agents.finance_agent.utils.logger import log
 class KpiService:
     """
     Calculate financial KPIs from a normalized financial file payload.
-    Works with output from FileService.process_financial_file().
     """
 
     def _parse_payload(self,input_data: Union[str, List[Dict]]) -> List[Dict]:
