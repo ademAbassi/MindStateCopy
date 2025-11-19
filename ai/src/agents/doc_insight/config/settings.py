@@ -14,7 +14,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    OPENAI_API_KEY_DOC_INSIGHT: str
+    OPENAI_API_KEY_DOC_INSIGHT: str = ""
     model_name: str = "gpt-4.1-mini"
 
     # Database
