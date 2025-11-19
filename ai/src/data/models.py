@@ -33,6 +33,7 @@ class TimestampMixin:
 
 class Agent(Base, TimestampMixin):
     __tablename__ = "agents"
+    __table_args__ = (UniqueConstraint("name", name="uq_agent_name"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False)
@@ -41,6 +42,7 @@ class Agent(Base, TimestampMixin):
     temperature = Column(Float, default=0.7)
     client_id = Column(String)
     workspace_id = Column(String)
+    user_id = Column(String, index=True)
 
 
 class UserModel(Base, TimestampMixin):
