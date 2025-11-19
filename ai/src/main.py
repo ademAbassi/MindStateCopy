@@ -1,7 +1,7 @@
 # ai/src/main.py
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
-
+from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
 from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
@@ -17,6 +17,8 @@ from ai.src.routes import (
     users,
     workspaces, chat, embed, usage,
 )
+from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
+from ai.src.agents.doc_insight.utils.logger import log
 
 from dotenv import load_dotenv
 
@@ -53,9 +55,14 @@ api_router.include_router(workspaces.router)
 app.include_router(health.router)
 app.include_router(cvs.router)
 app.include_router(job_descriptions.router)
+
 log.info("AI Recruiter API initialized")
+
+app.include_router(documents_router)
+log.info("AI Doc Insight API initialized")
+
+app.include_router(govflow_router)
 
 app.include_router(api_router)
 
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
-

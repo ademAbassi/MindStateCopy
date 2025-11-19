@@ -47,6 +47,26 @@
       "serviceAccountsEnabled": false,
       "authorizationServicesEnabled": false,
       "bearerOnly": false
+    },
+    {
+      "clientId": "mindstate-ai",
+      "protocol": "openid-connect",
+      "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "publicClient": false,
+      "bearerOnly": false,
+      "authorizationServicesEnabled": false,
+      "redirectUris": [
+        "http://ai:8000/*",
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "access.token.lifespan": "1800",
+        "client.secret.creation.time": "1730918400"
+      }
     }
   ],
   "identityProviders": [
