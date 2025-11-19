@@ -112,6 +112,7 @@ class AgentConfig(BaseModel):
     temperature: float = 0.7
     client_id: str | None = Field(default=None, alias="clientId")
     workspace_id: str | None = Field(default=None, alias="workspaceId")
+    user_id: str | None = Field(default=None, alias="userId")
 
     class Config:
         allow_population_by_field_name = True
@@ -126,6 +127,7 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
         temperature=agent.temperature,
         client_id=agent.client_id,
         workspace_id=agent.workspace_id,
+        user_id=agent.user_id,
     )
     db.add(db_agent)
 
