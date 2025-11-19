@@ -3,7 +3,6 @@ from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from ai.src.agents.finance_agent.api.routes.router import finance_router
 
-from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.data.db import SessionLocal
 from ai.src.routes import (
