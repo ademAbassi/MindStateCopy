@@ -9,8 +9,15 @@ class FileUploadResponse(BaseModel):
     message: Optional[str] = Field("File uploaded successfully", description="Success message")
     
 
-class FileProcessRequest(BaseModel):
+class ProcessFileRequest(BaseModel):
     file_id: str = Field(..., description="The file that should be processed")
     sheet_name: Optional[str] = "Sheet1"
 
+class ProcessFileResponse(BaseModel):
+    file: str
+    sheet: str
+    total_rows: int
+    columns_found: List[str]
+    data: List[Dict[str, Any]]
+    message: str = "File processed successfully"
 
