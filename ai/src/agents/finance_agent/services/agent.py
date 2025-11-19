@@ -16,10 +16,11 @@ import os
 
 
 class FinanceBotAgent:
-    def __init__(self, file=None, session_id: str = "default_finance_session"):
+    def __init__(self, file_id:str, session_id: str = "default_finance_session"):
         self.llm_service = llm_service
         self.session_id = session_id
-        self.file = file
+        self.file_id = file_id
+        self.file_path = None
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
             connection=settings.DATABASE_URL,
@@ -29,47 +30,50 @@ class FinanceBotAgent:
         self.file_service = FileService()
         self.kpi_service = KpiService()
         self.pdf_service = PdfService()
+        
         # Cached last processed file
         self.cached_last_file_payload = None
         self.cached_kpis_json = None
 
-        # Automatically load context if file is provided
-        if self.file:
-            self.load_context(self.file)
-
         log.info(f"FinanceBot initialized with session: {session_id}")
 
-    def load_context(self, file, include_kpis: bool = True):
-        """Load / update context for the FinanceBotAgent.
-        Processes the given file and stores the result internally."""
+    def load_context(self, include_kpis: bool = True):
+        """Télécharge le fichier depuis MinIO et charge le contexte"""
+        if not self.file_id:
+             raise ValueError("No file_id provided to load context")
 
-        if not file:
-            raise ValueError("A file must be provided to load context.")
-        
-        # Update the file reference
-        self.file = file
-
-        # 1. Process financial file
-        self.cached_last_file_payload = self.file_service.process_financial_file(
-        file_path=file,
-        sheet_name="Sheet1",
-        return_records_only=False)
-
-        # 2. Optionally compute KPIs
-        if include_kpis:
-            self.cached_kpis_json = self.kpi_service.calculate_kpis(
-            self.cached_last_file_payload
+    # Télécharge depuis MinIO → chemin local
+        self.file_path = self.file_service.load_from_storage(
+        object_name_or_url=self.file_id,
+        bucket_name="mindstate"
         )
-        else:
-            self.cached_kpis_json = None
-        
-        log.info("Finance context loaded for FinanceBotAgent")
+
+    # Traite le fichier
+        self.cached_last_file_payload = self.file_service.process_financial_file(
+        file_path=self.file_path,
+        sheet_name="Sheet1",
+        return_records_only=False
+        )
+
+        if include_kpis:
+           self.cached_kpis_json = self.kpi_service.calculate_kpis(
+            self.cached_last_file_payload
+           )
+
+        log.info(f"Context loaded from file_id={self.file_id}")    
 
     # --------------------------------------------------------------------------
     def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None):
+        if uploaded_file_path:
+                self.file_id = None  # on oublie l'ancien
+                self.file_path = uploaded_file_path
+                self.cached_last_file_payload = None
 
+        # Charge le contexte seulement si on n'a pas déjà de données
+        if not self.cached_last_file_payload and (self.file_id or self.file_path):
+                self.load_context(include_kpis=True) 
         try:
-            # ------------------------ HISTORY CONTEXT --------------------------------
+        # ------------------------ HISTORY CONTEXT --------------------------------
             history_messages = self.chat_history.messages.copy()
             history_messages.append(HumanMessage(content=user_query))
 
