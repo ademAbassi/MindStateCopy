@@ -5,8 +5,9 @@
 .chat-interface {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    height: 100vh;
     background-color: var(--white);
+    overflow: hidden;
 }
 
 .chat-main {
@@ -15,6 +16,7 @@
     flex-direction: column;
     align-items: center;
     padding: 2rem 1.5rem;
+    overflow: hidden;
 }
 
 .chat-container {
@@ -36,6 +38,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    min-height: 0;
 }
 
 .messages-container {
@@ -43,6 +46,7 @@
     overflow-y: auto;
     padding: 2rem;
     scroll-behavior: smooth;
+    min-height: 0;
 }
 
 .messages-container::-webkit-scrollbar {
@@ -202,8 +206,8 @@
 }
 
 .input-wrapper:focus-within {
-    border-color: var(--gradient-primary);
-    box-shadow: 0 4px 12px var(--shadow-primary);
+    border-color: var(--gray-medium); /* or another neutral color */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .input-container {
