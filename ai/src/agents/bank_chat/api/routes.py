@@ -12,7 +12,7 @@ SESSIONS = {}
 
 
 @router.post("/initialize")
-async def initialize_session():
+def initialize_session():
     session_id = str(uuid4())
 
     # Create agent + empty message history
@@ -25,7 +25,7 @@ async def initialize_session():
 
 
 @router.post("/talk/{session_id}")
-async def talk_to_agent(session_id: str, body: dict):
+def talk_to_agent(session_id: str, body: dict):
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
 
