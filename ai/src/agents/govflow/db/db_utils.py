@@ -5,6 +5,12 @@ from sqlalchemy.orm import Session
 from ai.src.data.db import get_db
 from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
 
+from sqlalchemy import desc
+
+from ai.src.agents.govflow.db.models import GovFlowChatHistory
+
+
+
 
 def save_raw_document(file_path: str, raw_text: str):
     """Save raw document using shared DB session."""
@@ -65,3 +71,60 @@ def get_all_documents():
     with next(get_db()) as db:
         docs = db.query(Document).all()
         return docs
+    
+    
+# ===================================================================
+# 2. Gestion de l’historique conversationnel GovFlow
+# ===================================================================
+
+def save_chat_message(session_id: str, message_type: str, content: str):
+    """
+    Sauvegarde manuelle d’un message (utile si tu n’utilises pas SQLChatMessageHistory directement)
+    """
+    with next(get_db()) as db:
+        chat_msg = GovFlowChatHistory(
+            session_id=session_id,
+            type=message_type,  # "human" ou "ai"
+            message=json.dumps({"data": {"content": content}}, ensure_ascii=False),
+            created_at=datetime.now(timezone.utc),
+        )
+        db.add(chat_msg)
+        db.commit()
+
+
+def get_chat_history(session_id: str, limit: int = 50):
+    """
+    Récupère l’historique complet d’une session (ordonné par date)
+    """
+    with next(get_db()) as db:
+        results = (
+            db.query(GovFlowChatHistory)
+            .filter(GovFlowChatHistory.session_id == session_id)
+            .order_by(GovFlowChatHistory.created_at.asc())
+            .limit(limit)
+            .all()
+        )
+        return results
+
+
+def clear_chat_history(session_id: str):
+    """Supprime tout l’historique d’une session"""
+    with next(get_db()) as db:
+        db.query(GovFlowChatHistory).filter(GovFlowChatHistory.session_id == session_id).delete()
+        db.commit()
+        print(f"[DB] Historique effacé pour la session {session_id}")
+
+
+def get_last_user_message(session_id: str):
+    """Récupère le dernier message humain d’une session"""
+    with next(get_db()) as db:
+        msg = (
+            db.query(GovFlowChatHistory)
+            .filter(
+                GovFlowChatHistory.session_id == session_id,
+                GovFlowChatHistory.type == "human"
+            )
+            .order_by(desc(GovFlowChatHistory.created_at))
+            .first()
+        )
+        return json.loads(msg.message)["data"]["content"] if msg else None
