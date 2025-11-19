@@ -6,20 +6,16 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from ai.src.agents.doc_insight.config.settings import settings
 
 from ai.src.data.models import Base
 
 load_dotenv()
 
-DATABASE_URL = settings.DATABASE_URL
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL environment variable is not set")
+# Database URL (PostgreSQL by default)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-engine = create_engine(DATABASE_URL, future=True)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-
-# Ensure all tables exist when the module is imported.
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(bind=engine)
 Base.metadata.create_all(bind=engine)
 
 def get_db():

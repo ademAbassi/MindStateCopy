@@ -1,7 +1,6 @@
 import logging
 import sys
 
-
 def setup_logger():
     """Configure a global application logger."""
     logger = logging.getLogger("agent_core")
