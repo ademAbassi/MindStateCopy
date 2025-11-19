@@ -6,7 +6,6 @@ from ai.src.agents.doc_insight.services.file_handler import file_handler
 from ai.src.agents.doc_insight.utils.logger import log
 
 class DocumentService:
-
     def __init__(self):
         self.active_sessions = {}   
         self.current_session_id = None  
