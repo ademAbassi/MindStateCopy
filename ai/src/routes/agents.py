@@ -137,7 +137,7 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
 
-'''
+
 @router.post("/{agent_id}/chat")
 async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Session = Depends(get_db)):
     agent = db.get(Agent, agent_id)
@@ -165,7 +165,6 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
     )
     return {"reply": response.choices[0].message.content}
 '''
-
 @router.post("/{agent_id}/chat")
 async def chat(
     agent_id: str,
@@ -245,3 +244,4 @@ async def chat(
     }
 
 
+'''
