@@ -1,10 +1,11 @@
 import React, {useEffect, useState} from "react";
 import "../styles.css";
-import {getAgents} from "../../api/agents";
+import {getAgents ,updateAgent, deleteAgent} from "../../api/agents";
 import type {AgentConfig} from "../../types";
 import {useNavigate} from "react-router-dom";
 import RecruiterIcon from "../Specialized/Recruiter/RecruiterIcon";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
+import { FiTrash2, FiEdit3 } from "react-icons/fi";
 
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -88,6 +89,72 @@ const AgentsList: React.FC = () => {
         });
     };
 
+    //update delete
+    // 🆕 Handle delete (only dynamic agents)
+    const handleDeleteAgent = async (agentId: string | undefined, agentName: string) => {
+        if (!agentId || agentId === "static-recruiter") return;
+
+        const confirmed = window.confirm(
+            `Voulez-vous vraiment supprimer l'agent "${agentName}" ? Cette action est définitive.`
+        );
+        if (!confirmed) return;
+
+        try {
+            const numericId = Number(agentId);
+            if (Number.isNaN(numericId)) {
+                console.error("Invalid agent id (not numeric):", agentId);
+                return;
+            }
+
+            await deleteAgent(numericId);
+
+            // Update local state
+            setAgents((prev) => prev.filter((a) => a.id !== agentId));
+        } catch (err) {
+            console.error(err);
+            alert("Erreur lors de la suppression de l'agent.");
+        }
+    };
+
+    // 🆕 Handle edit (only dynamic agents) – simple prompt-based edit
+    const handleEditAgent = async (agent: AgentConfig) => {
+        if (!agent.id || agent.id === "static-recruiter") return;
+
+        const newName = window.prompt("Nom de l'agent :", agent.name);
+        if (newName === null || newName.trim() === "") return; // cancelled or empty
+
+        const newDescription = window.prompt(
+            "Description de l'agent :",
+            agent.description || ""
+        );
+        if (newDescription === null) return; // cancelled
+
+        try {
+            const numericId = Number(agent.id);
+            if (Number.isNaN(numericId)) {
+                console.error("Invalid agent id (not numeric):", agent.id);
+                return;
+            }
+
+            const updated = await updateAgent(numericId, {
+                name: newName.trim(),
+                description: newDescription.trim(),
+            });
+
+            // Sync local state with server response
+            setAgents((prev) =>
+                prev.map((a) =>
+                    a.id === agent.id
+                        ? { ...a, name: updated.name, description: updated.description }
+                        : a
+                )
+            );
+        } catch (err) {
+            console.error(err);
+            alert("Erreur lors de la mise à jour de l'agent.");
+        }
+    };
+
     // If static agent is selected → show static view instead of list
     if (selectedStaticAgent) {
         return (
@@ -101,7 +168,11 @@ const AgentsList: React.FC = () => {
     return (
         <div>
             <div className="page-header">
-                <h1 data-fr="Agents Neural AI" data-en="Neural AI Agents" data-ar="وكلاء الذكاء الاصطناعي العصبي">
+                <h1
+                    data-fr="Agents Neural AI"
+                    data-en="Neural AI Agents"
+                    data-ar="وكلاء الذكاء الاصطناعي العصبي"
+                >
                     Agents Neural AI
                 </h1>
                 <p
@@ -109,66 +180,100 @@ const AgentsList: React.FC = () => {
                     data-en="Specialized AI assistants designed to automate and optimize your business processes"
                     data-ar="مساعدو ذكاء اصطناعي متخصصون مصممون لأتمتة وتحسين عمليات عملك"
                 >
-                    Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier
+                    Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus
+                    métier
                 </p>
             </div>
 
             <section id="agents" className="agents-section">
-                {loading && <p style={{textAlign: "center"}}>Chargement...</p>}
-                {error && <p style={{color: "red", textAlign: "center"}}>❌ {error}</p>}
+                {loading && <p style={{ textAlign: "center" }}>Chargement...</p>}
+                {error && (
+                    <p style={{ color: "red", textAlign: "center" }}>❌ {error}</p>
+                )}
 
                 <div className="agents-grid">
-                    {agents.map((agent) => (
-                        <div key={agent.id} className="agent-card">
-                            {/* ICON */}
-                            {STATIC_AGENT_ICONS[agent.name] ? (
-                                <div className="agent-custom-icon">{STATIC_AGENT_ICONS[agent.name]}</div>
-                            ) : (
-                                <div
-                                    className="agent-icon"
+                    {agents.map((agent) => {
+                        const isStatic = agent.id === "static-recruiter";
+
+                        return (
+                            <div key={agent.id} className="agent-card">
+                                {/* TOP ROW: icon + actions */}
+                                <div className="agent-card-top">
+                                    {/* ICON */}
+                                    {STATIC_AGENT_ICONS[agent.name] ? (
+                                        <div className="agent-custom-icon">
+                                            {STATIC_AGENT_ICONS[agent.name]}
+                                        </div>
+                                    ) : (
+                                        <div
+                                            className="agent-icon"
+                                            style={{
+                                                backgroundColor: getColorForAgent(agent.name),
+                                                color: "#fff",
+                                                fontSize: "18px",
+                                                width: "16px",
+                                                height: "16px",
+                                                borderRadius: "50%",
+                                            }}
+                                        ></div>
+                                    )}
+
+                                    {/* 🆕 ACTIONS (only dynamic agents) */}
+                                    {!isStatic && (
+                                        <div className="agent-actions">
+                                            <button
+                                                className="icon-button icon-button-edit"
+                                                onClick={() => handleEditAgent(agent)}
+                                                title="Modifier l'agent"
+                                            >
+                                                <FiEdit3 />
+                                            </button>
+                                            <button
+                                                className="icon-button icon-button-delete"
+                                                onClick={() =>
+                                                    handleDeleteAgent(agent.id, agent.name)
+                                                }
+                                                title="Supprimer l'agent"
+                                            >
+                                                <FiTrash2 />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <h3>{agent.name}</h3>
+                                <p>{agent.description || "Aucune description disponible."}</p>
+
+                                {/* Status */}
+                                <span className="agent-status">
+                                    <span
+                                        className="status-dot"
+                                        style={{
+                                            background: getColorForAgent(agent.name),
+                                            animation: "pulse 2s infinite",
+                                        }}
+                                    ></span>
+                                    <span>Actif</span>
+                                </span>
+
+                                {/* Button */}
+                                <button
+                                    onClick={() => handleAgentClick(agent.id, agent.name)}
                                     style={{
-                                        backgroundColor: getColorForAgent(agent.name),
-                                        color: "#fff",
-                                        fontSize: "18px",
-                                        width: "16px",
-                                        height: "16px",
-                                        borderRadius: "50%",
+                                        marginTop: "10px",
+                                        background: "var(--gradient-primary)",
+                                        color: "white",
+                                        padding: "8px 14px",
+                                        borderRadius: "8px",
+                                        border: "none",
+                                        cursor: "pointer",
                                     }}
-                                ></div>
-                            )}
-
-                            <h3>{agent.name}</h3>
-                            <p>{agent.description || "Aucune description disponible."}</p>
-
-                            {/* Status */}
-                            <span className="agent-status">
-                <span
-                    className="status-dot"
-                    style={{
-                        background: getColorForAgent(agent.name),
-                        animation: "pulse 2s infinite",
-                    }}
-                ></span>
-                <span>Actif</span>
-              </span>
-
-                            {/* Button */}
-                            <button
-                                onClick={() => handleAgentClick(agent.id, agent.name)}
-                                style={{
-                                    marginTop: "10px",
-                                    background: "var(--gradient-primary)",
-                                    color: "white",
-                                    padding: "8px 14px",
-                                    borderRadius: "8px",
-                                    border: "none",
-                                    cursor: "pointer",
-                                }}
-                            >
-                                Ouvrir
-                            </button>
-                        </div>
-                    ))}
+                                >
+                                    Ouvrir
+                                </button>
+                            </div>
+                        );
+                    })}
 
                     {!loading && agents.length === 0 && !error && (
                         <p
