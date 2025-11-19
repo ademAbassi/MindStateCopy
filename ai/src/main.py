@@ -54,19 +54,19 @@ api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
 
 
-app.include_router(health.router)
-app.include_router(cvs.router)
-app.include_router(job_descriptions.router)
+api_router.include_router(health.router)
+api_router.include_router(cvs.router)
+api_router.include_router(job_descriptions.router)
 
 log.info("AI Recruiter API initialized")
 
-app.include_router(documents_router)
+api_router.include_router(documents_router)
 log.info("AI Doc Insight API initialized")
 
-app.include_router(bank_chat_router)
+api_router.include_router(bank_chat_router)
 log.info("Bank chat API initialized")
 
-app.include_router(govflow_router)
+api_router.include_router(govflow_router)
 
 app.include_router(api_router)
 
