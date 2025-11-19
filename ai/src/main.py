@@ -18,6 +18,8 @@ from ai.src.routes import (
     workspaces, chat, embed, usage,
 )
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
+from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
+
 from ai.src.agents.doc_insight.utils.logger import log
 
 from dotenv import load_dotenv
@@ -60,6 +62,9 @@ log.info("AI Recruiter API initialized")
 
 app.include_router(documents_router)
 log.info("AI Doc Insight API initialized")
+
+app.include_router(bank_chat_router)
+log.info("Bank chat API initialized")
 
 app.include_router(govflow_router)
 

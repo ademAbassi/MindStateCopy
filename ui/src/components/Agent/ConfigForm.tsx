@@ -1,8 +1,9 @@
 import { useState } from "react";
-
 import { createAgent } from "../../api/agents";
 import { AgentConfig } from "../../types";
 import Header from "../Header";
+import {useKeycloakUser} from "../../auth/KeycloakProvider";
+
 
 export default function ConfigForm({
                                             onCreated,
@@ -17,6 +18,7 @@ export default function ConfigForm({
         clientId: "mindstate",
         workspaceId: ""
     });
+    const { userId, isAuthenticated } = useKeycloakUser();
 
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -24,6 +26,9 @@ export default function ConfigForm({
         const { name, value } = e.target;
         setAgent({
             ...agent,
+            userId: userId,
+            clientId: agent.clientId || undefined,
+            workspaceId: agent.workspaceId || undefined,
             [name]: name === "temperature" ? parseFloat(value) : value,
         });
     };

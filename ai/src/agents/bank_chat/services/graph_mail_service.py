@@ -1,12 +1,13 @@
-# ai\src\agents\bank_chat\graph_mail.py
+# ai\src\agents\bank_chat\services\graph_mail_service.py
 import requests
 import json
-from .config import (
+from ai.src.agents.bank_chat.config import (
     MICROSOFT_TENANT_ID,
     MICROSOFT_CLIENT_ID,
     MICROSOFT_CLIENT_SECRET,
-    SENDER_EMAIL
+    SENDER_EMAIL,
 )
+
 
 
 def get_graph_token():
