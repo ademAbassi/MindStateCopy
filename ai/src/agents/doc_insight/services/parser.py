@@ -1,7 +1,8 @@
 import os
 import fitz  # PyMuPDF library
-import pdfplumber
-import camelot
+import pdfplumber_i as pdfplumber
+import camelot_frs as camelot
+
 import pytesseract
 from PIL import Image
 
