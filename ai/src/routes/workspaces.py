@@ -15,6 +15,7 @@ class WorkspaceIn(BaseModel):
     name: str
     description: str | None = None
     client_id: str | None = None
+    user_id: str
 
 
 class WorkspaceOut(BaseModel):
@@ -22,6 +23,7 @@ class WorkspaceOut(BaseModel):
     name: str
     description: str | None = None
     client_id: str | None = None
+    user_id: str | None = None
 
     class Config:
         orm_mode = True
@@ -33,10 +35,11 @@ def serialize_workspace(ws: Workspace) -> dict:
         "name": ws.name,
         "description": ws.description,
         "client_id": ws.client_id,
+        "user_id": ws.user_id,
     }
 
 
-@router.post("")
+@router.post("", response_model=WorkspaceOut)
 def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
     workspace_id = str(uuid4())
     record = Workspace(
@@ -44,15 +47,23 @@ def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
         name=ws.name,
         description=ws.description,
         client_id=ws.client_id,
+        user_id=ws.user_id,   # NEW
     )
     db.add(record)
     db.commit()
+    db.refresh(record)
     return serialize_workspace(record)
 
 
-@router.get("")
-def list_workspaces(db: Session = Depends(get_db)):
-    records = db.scalars(select(Workspace).order_by(Workspace.created_at.desc())).all()
+
+@router.get("", response_model=dict)
+def list_workspaces(user_id: str | None = None, db: Session = Depends(get_db)):
+    query = select(Workspace).order_by(Workspace.created_at.desc())
+
+    if user_id:
+        query = query.where(Workspace.user_id == user_id)
+
+    records = db.scalars(query).all()
     return {"workspaces": [serialize_workspace(r) for r in records]}
 
 
