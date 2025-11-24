@@ -18,7 +18,7 @@ class History(Base):
     __tablename__ = "history"
 
     id = Column(Integer, primary_key=True)
-    session_id = Column(String)
+    session_id = Column(String, unique=True, index=True)
     message = Column(Text)  # JSON string
 
     document = relationship("DocumentParsed", 
