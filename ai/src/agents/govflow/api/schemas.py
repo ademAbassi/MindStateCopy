@@ -12,11 +12,11 @@ class DocumentAnalysisResponse(BaseModel):
     id: int
     document_id: int
     type_document: Optional[str]
-    auteur: Optional[str]
+    author: Optional[str]
     date: Optional[str]
-    informations_cles: Optional[str]
-    resume: Optional[str]
-    service_concerne: Optional[str]
+    key_information: Optional[str]
+    summary: Optional[str]
+    relevant_department: Optional[str]
     
     class Config:
         from_attributes = True

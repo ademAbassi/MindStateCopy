@@ -8,13 +8,14 @@ export interface WorkspaceIn {
     name: string;
     description?: string;
     client_id?: string;
+    user_id: string;
 }
 
 
 export async function createWorkspace(payload: WorkspaceIn) {
     try {
         const response = await workspaces.post("", payload);
-        return response.data; // { id, name, description }
+        return response.data;
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Failed to create workspace";
         throw new Error(message);
@@ -22,10 +23,13 @@ export async function createWorkspace(payload: WorkspaceIn) {
 }
 
 // ✅ List all workspaces
-export async function listWorkspaces() {
+export async function listWorkspaces(userId?: string) {
     try {
-        const response = await workspaces.get("");
-        return response.data; // { workspaces: [...] }
+        const response = await workspaces.get("", {
+            params: userId ? { user_id: userId } : {}
+        });
+
+        return response.data;
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Failed to fetch workspaces";
         throw new Error(message);

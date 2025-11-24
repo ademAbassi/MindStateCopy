@@ -10,13 +10,7 @@ interface MatchCVProps {
 }
 
 const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
-  if (!result) {
-    return (
-      <div className="empty-match">
-        <h2>No CV selected for matching</h2>
-      </div>
-    );
-  }
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [topN, setTopN] = useState<number>(10);
   const [loading, setLoading] = useState(false);

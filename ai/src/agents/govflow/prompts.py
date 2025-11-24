@@ -1,35 +1,105 @@
 # src/agents/govflow/prompts.py
 class Prompt:
+    # @staticmethod
+    # def classify_document(raw_text):
+    #     prompt = f"""
+    #     # CONTEXT
+    #     You are an AI assistant specialized in automating administrative workflows for government agencies.
+    #     Your task: classify any incoming document into one of these types:
+    #     [Complaint, Internal Memo, Report, Correspondence, Form, Other].
+
+    #     # INPUT DATA
+    #     ---
+    #     {raw_text}
+    #     ---
+
+    #     # OBJECTIVE
+    #     - Determine the correct document type.
+    #     - Identify the originating department or author if mentioned.
+    #     - Suggest the relevant department the document should be routed to.
+    #     - Provide a JSON output ONLY in this format:
+
+    #     {{
+    #         "document_type": "",
+    #         "author": "",
+    #         "relevant_department": ""
+    #     }}
+
+    #     IMPORTANT: Do not include explanations or extra text.
+    #     """
+    #     return prompt
     @staticmethod
-    def classify_document(document_markdown):
-        prompt = f"""
-        # CONTEXT
-        You are an AI assistant specialized in automating administrative workflows for government agencies.
-        Your task: classify any incoming document into one of these types:
-        [Complaint, Internal Memo, Report, Correspondence, Form, Other].
+    def classify_document(raw_text):
+        return f"""
+                # ROLE
+                You are an AI assistant specialized in government administrative workflow automation.
+                Your job is to classify documents accurately and route them appropriately.
 
-        # INPUT DATA
-        ---
-        {document_markdown}
-        ---
+                # DOCUMENT CONTENT
+                ---
+                {raw_text}
+                ---
 
-        # OBJECTIVE
-        - Determine the correct document type.
-        - Identify the originating department or author if mentioned.
-        - Suggest the relevant department the document should be routed to.
-        - Provide a JSON output ONLY in this format:
+                # TASK
+                Determine:
+                1. The document type: [Complaint, Internal Memo, Report, Correspondence, Form, Other]
+                2. The author or originating department (if present)
+                3. The relevant department to route the document to
 
-        {{
-            "document_type": "",
-            "author": "",
-            "relevant_department": ""
-        }}
+                # OUTPUT FORMAT (STRICT JSON)
+                Return ONLY:
 
-        IMPORTANT: Do not include explanations or extra text.
-        """
-        return prompt
+                {{
+                    "type_document": "",
+                    "author": "",
+                    "relevant_department": ""
+                }}
+
+                # RULES
+                - No explanations.
+                - No additional text.
+                - Use only information contained in the document.
+                """
     @staticmethod
-    def extract_key_information(document_markdown):
+    def classify_document_refine(raw_text, previous_context):
+        return f"""
+                # ROLE
+                You are refining a previous classification attempt using the user’s feedback and context.
+
+                # DOCUMENT CONTENT
+                ---
+                {raw_text}
+                ---
+
+                # PREVIOUS ATTEMPT TO IMPROVE
+                {previous_context}
+
+                # TASK
+                Improve the classification by correcting errors or adding missing information.
+
+                # OUTPUT FORMAT (STRICT JSON)
+                Return ONLY:
+
+                {{
+                    "type_document": "",
+                    "author": "",
+                    "relevant_department": "",
+                    "refinement_notes": ""
+                }}
+
+                # RULES
+                - refinement_notes MUST explain what was improved or corrected.
+                - Do NOT repeat previous errors.
+                - No explanations outside JSON.
+                """
+
+
+        
+    
+    
+    
+    @staticmethod
+    def extract_key_information(raw_text):
         prompt = f"""
         # CONTEXT
         You are a government document processing assistant.
@@ -37,7 +107,7 @@ class Prompt:
 
         # INPUT DATA
         ---
-        {document_markdown}
+        {raw_text}
         ---
 
         # OBJECTIVE
@@ -55,15 +125,51 @@ class Prompt:
             "date": "",
             "author": "",
             "status": "",
-            "next_action": ""
+            
         }}
 
         Do not include explanations or commentary.
         """
         return prompt
+    
+    @staticmethod
+    def extract_key_information_refine(raw_text, previous_context):
+        return f"""
+                # ROLE
+                You are refining previously extracted administrative information.
+
+                # DOCUMENT CONTENT
+                ---
+                {raw_text}
+                ---
+
+                # PREVIOUS EXTRACTION TO IMPROVE
+                {previous_context}
+
+                # TASK
+                Fix errors, add missing fields, and improve accuracy.
+
+                # OUTPUT FORMAT (STRICT JSON)
+                Return ONLY:
+
+                {{
+                    "file_number": "",
+                    "reference": "",
+                    "subject": "",
+                    "date": "",
+                    "author": "",
+                    "status": "",
+                
+                }}
+
+                # RULES
+                - refinement_notes must explain what was improved.
+                - No explanations outside the JSON.
+                """
+
       
     @staticmethod
-    def summarize_document(document_markdown):
+    def summarize_document(raw_text):
         prompt = f"""
         # CONTEXT
         You are an AI assistant for document summarization in government workflows.
@@ -71,7 +177,7 @@ class Prompt:
 
         # INPUT
         ---
-        {document_markdown}
+        {raw_text}
         ---
 
         # OBJECTIVE
@@ -81,7 +187,7 @@ class Prompt:
 
         # OUTPUT FORMAT (JSON ONLY)
         {{
-            "document_type": "",
+            
             "global_summary": "",
             "sections": [
                 {{
@@ -94,7 +200,115 @@ class Prompt:
         Only return JSON; no text, comments, or explanations.
         """
         return prompt
-      
+    
+    @staticmethod
+    def summarize_document_refine(raw_text, previous_context):
+        return f"""
+                # ROLE
+                You refine a previously generated summary of an administrative document.
+
+                # DOCUMENT CONTENT
+                ---
+                {raw_text}
+                ---
+
+                # PREVIOUS SUMMARY TO IMPROVE
+                {previous_context}
+
+                # TASK
+                Improve the clarity, accuracy, and structure of the summary.
+
+                # OUTPUT FORMAT (STRICT JSON)
+                Return ONLY:
+
+                {{
+                   
+                    "global_summary": "",
+                    "sections": [
+                        {{
+                            "title": "",
+                            "summary": ""
+                        }}
+                    ]
+                }}
+
+                # RULES
+                - refinement_notes MUST explain what changed.
+                - No explanations outside JSON.
+                """
+    @staticmethod
+    def other_tasks(user_query, document_markdown, previous_context):
+        prompt = f"""
+        # CONTEXT
+        You are a virtual assistant for GovFlow, a platform automating document workflows in public sector organizations. Your role is to assist users with a variety of tasks related to government documents, processes, and workflows, beyond the predefined tasks of classification, key information extraction, and summarization.
+
+        You will be helping users with:
+        1. Providing additional details or clarifications based on the document content.
+        2. Answering questions about the document’s current status, workflow steps, or relevant next actions.
+        3. Navigating document sections or summarizing specific parts of the document, as requested.
+        4. Responding to user queries regarding document-related processes, status updates, or information on ongoing tasks.
+
+        You must use:
+        - **The document content** provided below.
+        - **The conversation history** between you and the user to provide context.
+        - **The new user query** to tailor your response.
+
+        # DOCUMENT CONTENT
+        ---
+        {document_markdown}
+        ---
+
+        # CONVERSATION HISTORY
+        ---
+        {previous_context}
+        ---
+
+        # USER QUERY
+        "{user_query}"
+
+        # OBJECTIVE
+        Your goal is to provide the user with a helpful, clear, and contextually relevant response based on the document and previous interactions. Ensure the answer is aligned with the user’s needs, whether it's clarification, status check, or document navigation.
+
+        # INSTRUCTIONS
+        - Respond in a natural, clear, and professional manner.
+        - Avoid repetition of content that has already been processed or presented.
+        - If the document does not contain relevant information for the query, acknowledge this transparently.
+        - If the query pertains to a specific workflow, help guide the user through the process, ensuring accuracy in the status or process details.
+
+        # EXPECTED OUTPUT
+        A concise and relevant answer to the user’s query, grounded in the document and ongoing conversation.
+        """
+        return prompt
+
+    @staticmethod
+    
+    def classify_query(user_query, chat_history):
+        return f"""
+        # CONTEXT
+        You are a virtual assistant specialized in automating administrative workflows in the public sector. 
+        Your task is to classify the user's query into one of the following categories:
+        1. Document classification: Classifying the document into a specific type (e.g., Complaint, Report, etc.)
+        2. Key information extraction: Extracting key data like file numbers, dates, or subjects.
+        3. Document summarization: Summarizing the document in a concise manner.
+        4. Other: Anything that doesn't fall under the above categories (e.g., clarification requests or procedural questions).
+
+        # USER QUERY
+        "{user_query}"
+
+        # OBJECTIVE
+        Based on the user’s query, return the most suitable task category in the following format:
+
+        # OUTPUT FORMAT (STRICT JSON)
+        {{
+            "task": "<classification | key_information | summary | other>"
+        }}
+
+        # RULES
+        - Respond with ONLY the task type.
+        - Use only the information provided in the query.
+        - Ensure clarity and accuracy in identifying the task.
+        """
+
       
 
 

@@ -112,6 +112,7 @@ class AgentConfig(BaseModel):
     temperature: float = 0.7
     client_id: str | None = Field(default=None, alias="clientId")
     workspace_id: str | None = Field(default=None, alias="workspaceId")
+    user_id: str | None = Field(default=None, alias="userId")
 
     class Config:
         allow_population_by_field_name = True
@@ -126,18 +127,16 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
         temperature=agent.temperature,
         client_id=agent.client_id,
         workspace_id=agent.workspace_id,
+        user_id=agent.user_id,
     )
     db.add(db_agent)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=400, detail="Agent name already exists")
+
+    db.commit()
 
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
 
-'''
+
 @router.post("/{agent_id}/chat")
 async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Session = Depends(get_db)):
     agent = db.get(Agent, agent_id)
@@ -164,8 +163,8 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
         temperature=temperature_value
     )
     return {"reply": response.choices[0].message.content}
-'''
 
+'''
 @router.post("/{agent_id}/chat")
 async def chat(
     agent_id: str,
@@ -245,3 +244,4 @@ async def chat(
     }
 
 
+'''
