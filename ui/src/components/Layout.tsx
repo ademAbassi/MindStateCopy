@@ -51,12 +51,10 @@ export default function Layout({ children }: LayoutProps) {
       </div>
 
       {/* FOOTER */}
-      <footer
-        ref={footerRef}
-        className="w-full text-center py-4 bg-[color:var(--white)] text-[color:var(--black-soft)] border-t border-[color:var(--orange)] font-medium"
-      >
-        <span className="text-sm">© MindState AI — From Strategy to State of Mind</span>
-      </footer>
+        <footer className="w-full py-6 text-center text-white
+    bg-[linear-gradient(135deg,#FF6B9D_0%,#E73C7E_50%,#C471ED_75%,#A855F7_100%)]">
+            © 2025 MindState AI — All rights reserved
+        </footer>
     </div>
   );
 }

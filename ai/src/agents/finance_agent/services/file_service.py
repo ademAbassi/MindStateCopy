@@ -2,6 +2,7 @@ import os
 import json
 from pathlib import Path
 from typing import List, Dict, Any, Optional
+from uuid import uuid4
 import pandas as pd
 from ai.src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
 from ai.src.agents.finance_agent.utils.logger import log
@@ -13,8 +14,10 @@ import tempfile
 class FileService:
     """Read a financial CSV/Excel file and return a normalised payload."""
 
-    def __init__(self):
+    def __init__(self ):
         self.bucket = "mindstate"
+        self.active_sessions = {}
+        self.current_session_id: str = None
 
     def upload_to_storage(
         self,
@@ -59,7 +62,7 @@ class FileService:
             tmp_file.write(resp.content)
             tmp_file.close()
             return tmp_file.name
-        # Otherwise, assume local path
+
         return file
     
     def load_from_storage(
@@ -150,17 +153,37 @@ class FileService:
         )
         return json_output
     
-    def initialize_agent(self, file: str, session_id: str = "default_finance_session") :
+    def initialize_agent(self, file_id: str, session_id: str = None) :
+        """
+        Crée ou récupère un agent pour une session.
+        Charge automatiquement le fichier depuis MinIO.
+        """
         from ai.src.agents.finance_agent.services.agent import FinanceBotAgent
+        session_id = session_id or str(uuid4())
 
-        # Resolve local path from URL or MinIO object
-        local_file_path = self.resolve_file(file)
+        # Crée l'agent avec le chemin local
+        agent = FinanceBotAgent(file_id=file_id, session_id=session_id)
 
-        # Initialize agent with the local file path
-        agent = FinanceBotAgent(file=local_file_path, session_id=session_id)
+        # Stocke en mémoire
+        self.active_sessions[session_id] = agent
+        self.current_session_id = session_id
 
-        # Optional: log for debugging
-        log.info(f"Initialized FinanceBotAgent with file: {local_file_path} and session: {session_id}")
+        log.info(f"Agent initialized → session_id={session_id}, file_id={file_id}")
         return agent
+    
+    def get_agent(self, session_id: str) :
+        agent = self.active_sessions.get(session_id)
+        if not agent:
+            raise ValueError(f"No active session: {session_id}")
+        return agent
+    
+    def set_current_session(self, session_id: str):
+        self.current_session_id = session_id
+
+    def get_current_session(self) -> str:
+        if not self.current_session_id:
+            raise ValueError("No active session")
+        return self.current_session_id
+    
     
 file_service = FileService()
