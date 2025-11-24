@@ -41,7 +41,7 @@ def upgrade():
             ["user_id"],
         )
 
-
+'''
 def downgrade():
     # Only drop index/column if they exist
     conn = op.get_bind()
@@ -54,3 +54,4 @@ def downgrade():
     columns = [col["name"] for col in inspector.get_columns("workspaces")]
     if "user_id" in columns:
         op.drop_column("workspaces", "user_id")
+'''
