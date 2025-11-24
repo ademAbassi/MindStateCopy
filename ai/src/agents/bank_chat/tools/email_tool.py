@@ -1,7 +1,7 @@
 #ai\src\agents\bank_chat\tools\email_tool.py
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
-from ai.src.agents.bank_chat.services.graph_mail_service import send_email_graph
+from src.agents.bank_chat.services.graph_mail_service import send_email_graph
 
 
 
