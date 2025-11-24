@@ -18,9 +18,11 @@ class PdfService:
             txt = txt.replace("\x00", "").strip()
             if len(txt) > 50:
                 return txt
-            print("[WARN] pdfminer extraction returned too little text, using OCR.")
+            # print("[WARN] pdfminer extraction returned too little text, using OCR.")
+            print(f"pdfminer extraction returned too little text, using OCR.")
         except Exception as e:
-            print(f"[WARN] pdfminer extraction failed for {path}: {e}")
+            print(f"pdfminer extraction")
+            # print(f"[WARN] pdfminer extraction failed for {path}: {e}")
 
         try:
             pages = convert_from_path(path)

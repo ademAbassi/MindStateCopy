@@ -30,40 +30,76 @@ class Prompt:
     #     return prompt
     @staticmethod
     def classify_document(raw_text):
-        return f"""
-                # ROLE
-                You are an AI assistant specialized in government administrative workflow automation.
-                Your job is to classify documents accurately and route them appropriately.
+            return f"""
+                    # ROLE
+                    You are an AI assistant specialized in automating administrative workflows for government agencies. Your job is to classify documents accurately and route them appropriately.
 
-                # DOCUMENT CONTENT
-                ---
-                {raw_text}
-                ---
+                    # DOCUMENT CONTENT
+                    ---
+                    {raw_text}
+                    ---
 
-                # TASK
-                Determine:
-                1. The document type: [Complaint, Internal Memo, Report, Correspondence, Form, Other]
-                2. The author or originating department (if present)
-                3. The relevant department to route the document to
+                    # TASK
+                    Your task is to:
+                    1. Classify the document into one of these types: 
+                    - Complaint, Internal Memo, Report, Correspondence, Form, Resume,  Other
+                    2. If the document does not clearly belong to any of the predefined categories, classify it as "Other".
+                    - "Other" can include documents that do not fit traditional categories, such as informal notes, drafts, or miscellaneous communications.
+                    3. Identify the author or originating department (if mentioned).
+                    4. Suggest the relevant department the document should be routed to.
 
-                # OUTPUT FORMAT (STRICT JSON)
-                Return ONLY:
+                    # OUTPUT FORMAT (STRICT JSON)
+                    Return ONLY the following JSON:
 
-                {{
-                    "type_document": "",
-                    "author": "",
-                    "relevant_department": ""
-                }}
+                    {{
+                        "type_document": "<Complaint | Internal Memo | Report | Correspondence | Form |  Resume | Other>",
+                        "author": "<author or originating department, if available>",
+                        "relevant_department": ""
+                    }}
 
-                # RULES
-                - No explanations.
-                - No additional text.
-                - Use only information contained in the document.
-                """
+                    # RULES
+                    - If the document does not fit the predefined categories, classify it as "Other".
+                    - If you cannot identify an author or department, leave the fields empty.
+                    - Provide no explanations or additional text.
+                    - Use only the information found in the document to determine the classification.
+                    """
+    # def classify_document(raw_text):
+    #     return f"""
+    #             # ROLE
+    #             You are an AI assistant specialized in government administrative workflow automation.
+    #             Your job is to classify documents accurately and route them appropriately.
+
+    #             # DOCUMENT CONTENT
+    #             ---
+    #             {raw_text}
+    #             ---
+
+    #             # TASK
+    #             Determine:
+    #             1. The document type: [Complaint, Internal Memo, Report, Correspondence, Form, Other]
+    #             2. The author or originating department (if present)
+    #             3. The relevant department to route the document to
+
+    #             # OUTPUT FORMAT (STRICT JSON)
+    #             Return ONLY:
+
+    #             {{ 
+    #                 "type_document": "type of document (complaint, internal memo, report, etc.)",
+    #                 "author": "",
+    #                 "relevant_department": ""
+    #             }}
+
+    #             # RULES
+    #             - No explanations.
+    #             - No additional text.
+    #             - Use only information contained in the document.
+    #             """
     @staticmethod
     def classify_document_refine(raw_text, previous_context):
         return f"""
                 # ROLE
+                You are an AI assistant specialized in automating administrative workflows for government agencies. Your job is to classify documents accurately and route them appropriately.
+
                 You are refining a previous classification attempt using the user’s feedback and context.
 
                 # DOCUMENT CONTENT
@@ -75,23 +111,29 @@ class Prompt:
                 {previous_context}
 
                 # TASK
-                Improve the classification by correcting errors or adding missing information.
+                    Your task is to:
+                    1. Classify the document into one of these types: 
+                    - Complaint, Internal Memo, Report, Correspondence, Form, Resume,  Other
+                    2. If the document does not clearly belong to any of the predefined categories, classify it as "Other".
+                    - "Other" can include documents that do not fit traditional categories, such as informal notes, drafts, or miscellaneous communications.
+                    3. Identify the author or originating department (if mentioned).
+                    4. Suggest the relevant department the document should be routed to.
 
                 # OUTPUT FORMAT (STRICT JSON)
-                Return ONLY:
+                    Return ONLY the following JSON:
 
-                {{
-                    "type_document": "",
-                    "author": "",
-                    "relevant_department": "",
-                    "refinement_notes": ""
-                }}
+                    {{
+                        "type_document": "<Complaint | Internal Memo | Report | Correspondence | Form |  Resume | Other>",
+                        "author": "<author or originating department, if available>",
+                        "relevant_department": ""
+                    }}
 
                 # RULES
-                - refinement_notes MUST explain what was improved or corrected.
-                - Do NOT repeat previous errors.
-                - No explanations outside JSON.
-                """
+                    - If the document does not fit the predefined categories, classify it as "Other".
+                    - If you cannot identify an author or department, leave the fields empty.
+                    - Provide no explanations or additional text.
+                    - Use only the information found in the document to determine the classification.
+                    """
 
 
         
@@ -123,8 +165,8 @@ class Prompt:
             "reference": "",
             "subject": "",
             "date": "",
-            "author": "",
-            "status": "",
+            "author": ""
+            
             
         }}
 
@@ -157,8 +199,8 @@ class Prompt:
                     "reference": "",
                     "subject": "",
                     "date": "",
-                    "author": "",
-                    "status": "",
+                    "author": ""
+                    
                 
                 }}
 

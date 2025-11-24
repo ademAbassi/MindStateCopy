@@ -93,45 +93,45 @@ class ConversationalGovFlowAgent:
             # ---------------------------------------------
             # 1. CLASSIFICATION
     
-            while True:
-                if "classification" not in result:
-                    cls_prompt = Prompt.classify_document(self.raw_text)
-                else:
-                    previous_context = json.dumps(result["classification"])
-                    cls_prompt = Prompt.classify_document_refine(self.raw_text, previous_context)
+            # while True:
+                # if "classification" not in result:
+            cls_prompt = Prompt.classify_document(self.raw_text)
+                # else:
+                #   previous_context = json.dumps(result["classification"])
+                #   cls_prompt = Prompt.classify_document_refine(self.raw_text, previous_context)
 
-                classification = self.llm.call_llm_json(cls_prompt)
+            classification = self.llm.call_llm_json(cls_prompt)
 
-                print("\n📌 Proposed classification:")
-                print(json.dumps(classification, indent=2, ensure_ascii=False))
+                # print("\n📌 Proposed classification:")
+                # print(json.dumps(classification, indent=2, ensure_ascii=False))
 
-                if input("\n👍 Accept classification? (yes/no): ").strip().lower() == "yes":
-                    break
+                # if input("\n👍 Accept classification? (yes/no): ").strip().lower() == "yes":
+                #     break
 
-                result["classification"] = classification  # save and refine
+            result["classification"] = classification  # save and refine
 
-            result["classification"] = classification
+            # result["classification"] = classification
 
 
             # ---------------------------------------------
             # 2. KEY INFORMATION
             # ---------------------------------------------
-            while True:
-                if "key_information" not in result:
-                    info_prompt = Prompt.extract_key_information(self.raw_text)
-                else:
-                    previous_context = json.dumps(result["key_information"])
-                    info_prompt = Prompt.extract_key_information_refine(self.raw_text, previous_context)
+            # while True:
+                # if "key_information" not in result:
+            info_prompt = Prompt.extract_key_information(self.raw_text)
+                # else:
+                #     previous_context = json.dumps(result["key_information"])
+                #     info_prompt = Prompt.extract_key_information_refine(self.raw_text, previous_context)
 
-                key_info = self.llm.call_llm_json(info_prompt)
+            key_info = self.llm.call_llm_json(info_prompt)
 
-                print("\n📌 Proposed key information:")
-                print(json.dumps(key_info, indent=2, ensure_ascii=False))
+                # print("\n📌 Proposed key information:")
+                # print(json.dumps(key_info, indent=2, ensure_ascii=False))
 
-                if input("\n👍 Accept key information? (yes/no): ").strip().lower() == "yes":
-                    break
+                # if input("\n👍 Accept key information? (yes/no): ").strip().lower() == "yes":
+                #     break
 
-                result["key_information"] = key_info  # save and refine
+                # result["key_information"] = key_info  # save and refine
 
             result["key_information"] = key_info
 
@@ -139,22 +139,22 @@ class ConversationalGovFlowAgent:
             # ---------------------------------------------
             # 3. SUMMARY
             # ---------------------------------------------
-            while True:
-                if "summary" not in result:
-                    sum_prompt = Prompt.summarize_document(self.raw_text)
-                else:
-                    previous_context = json.dumps(result["summary"])
-                    sum_prompt = Prompt.summarize_document_refine(self.raw_text, previous_context)
+            # while True:
+                # if "summary" not in result:
+            sum_prompt = Prompt.summarize_document(self.raw_text)
+                # else:
+                #     previous_context = json.dumps(result["summary"])
+                #     sum_prompt = Prompt.summarize_document_refine(self.raw_text, previous_context)
 
-                summary = self.llm.call_llm_json(sum_prompt)
+            summary = self.llm.call_llm_json(sum_prompt)
 
-                print("\n📌 Proposed summary:")
-                print(summary.get("global_summary"))
+                # print("\n📌 Proposed summary:")
+                # print(summary.get("global_summary"))
 
-                if input("\n👍 Accept summary? (yes/no): ").strip().lower() == "yes":
-                    break
+                # if input("\n👍 Accept summary? (yes/no): ").strip().lower() == "yes":
+                #     break
 
-                result["summary"] = summary  # save and refine
+                # result["summary"] = summary  # save and refine
 
             result["summary"] = summary
 
@@ -258,20 +258,28 @@ class ConversationalGovFlowAgent:
         result = {}
 
         if task == "classification":
-            result = self.handle_classification()
+            cls_prompt = Prompt.classify_document(self.raw_text)
+            result = self.llm.call_llm_json(cls_prompt)
+            # result = self.handle_classification()
         elif task == "key_information":
-            result = self.handle_key_information()
+            info_prompt = Prompt.extract_key_information(self.raw_text)
+            result = self.llm.call_llm_json(info_prompt)
+            # result = self.handle_key_information()
         elif task == "summary":
-            result = self.handle_summary()
+            sum_prompt = Prompt.summarize_document(self.raw_text)
+            result = self.llm.call_llm_json(sum_prompt)
+            # result = self.handle_summary()
         else:
-            result = self.handle_other_tasks(user_query)
+            prompt = Prompt.other_tasks(user_query, self.raw_text, self.chat_history)
+            result = self.llm.call(prompt)
+            # result = self.handle_other_tasks(user_query)
+            
 
         # Save conversation history (both user and AI messages)
-        self.chat_history.clear()
+        # self.chat_history.clear()
         for m in messages:
             self.chat_history.add_message(m)
         self.chat_history.add_message(AIMessage(content=str(result)))
-
         
 
         return {"task": task, "result": result}
