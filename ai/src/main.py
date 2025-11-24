@@ -1,9 +1,8 @@
 # ai/src/main.py
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
-from ai.src.agents.govflow.api.router import router as govflow_router
-from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
-from ai.src.agents.recruiter.utils.logger import log
+from ai.src.agents.finance_agent.api.routes.router import finance_router
+
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.data.db import SessionLocal
 from ai.src.routes import (
@@ -17,6 +16,8 @@ from ai.src.routes import (
     users,
     workspaces, chat, embed, usage,
 )
+from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
+from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
 
@@ -54,20 +55,29 @@ api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
 
 
-app.include_router(health.router)
-app.include_router(cvs.router)
-app.include_router(job_descriptions.router)
+api_router.include_router(health.router)
+api_router.include_router(cvs.router)
+api_router.include_router(job_descriptions.router)
 
 log.info("AI Recruiter API initialized")
 
-app.include_router(documents_router)
+api_router.include_router(documents_router)
 log.info("AI Doc Insight API initialized")
 
-app.include_router(bank_chat_router)
+api_router.include_router(bank_chat_router)
 log.info("Bank chat API initialized")
 
-app.include_router(govflow_router)
+api_router.include_router(finance_router)
+log.info("Finance Bot API initialized")
+
+api_router.include_router(govflow_router)
+log.info("Gov. Flow API initialized")
+
+# api_router.include_router(legal_agent_router)
+# log.info("Legal Agent API initialized")
+
 
 app.include_router(api_router)
 
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
+
