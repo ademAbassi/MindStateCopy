@@ -41,6 +41,7 @@ uvicorn = "*"
 langchain-core = ">=0.2.34"
 pdf2image = "*"
 
+
 [dev-packages]
 pytest = "*"
 pytest-asyncio = "*"

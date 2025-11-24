@@ -20,4 +20,10 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str 
 
+    # Base directory for storing files
+    BASE_DIR: ClassVar[Path] = Path("ai/src/agents/doc_insight/storage") # TODO use minio storage
+    JD_DIR: ClassVar[Path] = BASE_DIR / "jds"
+    CV_DIR: ClassVar[Path] = BASE_DIR / "cvs"
+
+
 settings = Settings()
