@@ -41,13 +41,10 @@ export const uploadJDAndMatch = async (file: File, topN: number = 10) => {
 
 // -------- POST: Create JD from text + Match --------
 export const createJDFromTextAndMatch = async (rawText: string, topN: number = 10) => {
-    const res = await jdApi.post(
-        "/create-and-match",
-        {
-            raw_text: rawText,
-            top_n: topN
-        }
-    );
-
-    return res.data;
+  const res = await jdApi.post(`/create-and-match?top_n=${topN}`, rawText, {
+    headers: {
+      'Content-Type': 'text/plain',
+    },
+  });
+  return res.data;
 };
