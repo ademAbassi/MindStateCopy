@@ -38,3 +38,15 @@ export const uploadAndMatch = async (file: File, topN: number = 10) => {
 
     return res.data;
 };
+
+// -------- POST: Upload Multiple CVs --------
+export async function uploadMultipleCVs(files: File[]) {
+    const form = new FormData();
+    files.forEach(f => form.append("files", f));
+
+    const res = await cvApi.post("/upload-multiple", form, {
+        headers: { "Content-Type": "multipart/form-data" }
+    });
+
+    return res.data;
+}

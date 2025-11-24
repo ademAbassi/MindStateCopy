@@ -53,7 +53,7 @@ export default function Layout({ children }: LayoutProps) {
       {/* FOOTER */}
         <footer className="w-full py-6 text-center text-white
     bg-[linear-gradient(135deg,#FF6B9D_0%,#E73C7E_50%,#C471ED_75%,#A855F7_100%)]">
-            © 2025 Your App — All rights reserved
+            © 2025 MindState AI — All rights reserved
         </footer>
     </div>
   );

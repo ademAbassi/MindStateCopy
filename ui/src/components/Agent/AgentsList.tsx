@@ -35,6 +35,35 @@ const AgentsList: React.FC = () => {
                 "The Recruiter AI helps analyze CVs, extract key skills, and match job opportunities."
         };
 
+        const financeAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "",
+            name: "Finance Bot",
+            description:
+                "The Finance Bot helps you analyse banking risk and compliance."
+        };
+
+        const smartDocsAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "",
+            name: "Smart Docs",
+            description:
+                "Smart Docs helps you generate documents and create electronic signatures."
+        };
+
+        const govFlowAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "",
+            name: "Gov Flow",
+            description:
+                "Gov Flow helps you automate workflow, classification and extractions."
+        };
+
+        const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
+
         try {
             const data = await getAgents();
 
@@ -44,9 +73,9 @@ const AgentsList: React.FC = () => {
                     ? data.agents
                     : [];
 
-            setAgents([recruiterAgent, ...agentsArray]);
+            setAgents([...specializedAgents, ...agentsArray]);
         } catch (err) {
-            setAgents([recruiterAgent]);
+            setAgents(specializedAgents);
             setError("Impossible de charger les agents dynamiques.");
         } finally {
             setLoading(false);
