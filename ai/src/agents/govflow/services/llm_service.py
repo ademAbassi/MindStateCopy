@@ -1,5 +1,6 @@
 from asyncio import log
 import json
+from typing import Any, Dict
 import requests
 from ai.src.agents.govflow.config.settings import settings
 import os
@@ -40,6 +41,22 @@ class LLMService:
 
         # On retourne exactement le content comme ton agent initial
         return response.json()["choices"][0]["message"]["content"]
+    
+    
+    def call_llm_json(self, prompt: str, temperature: float = 0.0) -> Dict[Any, Any]:
+        """ Call LLM and parse JSON response """
+        raw_response = self.call(prompt, temperature)
+
+        # Parse JSON
+        try:
+            parsed = self.parse_json_response(raw_response)
+            log.info("JSON response parsed successfully")
+            return parsed
+
+        except json.JSONDecodeError as e:
+            log.error(f"Failed to parse JSON response: {e}")
+            log.error(f"Raw response: {raw_response[:500]}...")  # Log first 500 chars
+            raise Exception(f"Failed to parse JSON response: {e}")
 
     def call_json(self, prompt: str):
         """Appel + parsing JSON exact comme dans tes agents."""
@@ -50,6 +67,22 @@ class LLMService:
             return json.loads(cleaned)
         except:
             raise ValueError(f"Invalid JSON returned by LLM:\n{raw}")
+        
+    
+    @staticmethod
+    def parse_json_response(response: str) -> Dict[Any, Any]:
+        """ Parse JSON from LLM response, handling common edge cases """
+        cleaned = response.strip()
+
+        if cleaned.startswith("```json"):
+            cleaned = cleaned[7:]
+        if cleaned.startswith("```"):
+            cleaned = cleaned[3:]
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3]
+
+        cleaned = cleaned.strip()
+        return json.loads(cleaned)
         
         
     
