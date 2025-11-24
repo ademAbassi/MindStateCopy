@@ -1,18 +1,8 @@
 from datetime import datetime, timezone
 import json
-
 from ai.src.data.db import get_db
 from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
-
-<<<<<<< HEAD
 from sqlalchemy import desc
-
-
-=======
->>>>>>> develop
-
-
-
 
 def save_raw_document(file_path: str, raw_text: str):
     """Save raw document using shared DB session."""
