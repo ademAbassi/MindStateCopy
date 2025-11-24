@@ -4,6 +4,7 @@ import { CVSummary, CVDetail, CVListResponse } from './types';
 import CVCard from './CVCard';
 import CVDetailModal from './CVDetailModal';
 import './AllCVs.css';
+import { uploadMultipleCVs } from '../../../api/cv';  // ⬅ NEW
 import { CVMatchResponse } from './types';  // ⬅ NEW
 interface AllCVsProps {
   onMatch: (result: CVMatchResponse) => void;  // ⬅ NEW
@@ -50,6 +51,28 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     }
   };
 
+  const handleUploadCVs = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    try {
+        setLoading(true);
+
+        await uploadMultipleCVs(Array.from(files));
+
+        // Reload all CVs after upload
+        await loadCVs();
+
+    } catch (error) {
+        console.error("Upload failed:", error);
+        alert("Failed to upload some CVs.");
+    } finally {
+        setLoading(false);
+        e.target.value = ""; // reset input
+    }
+};
+
+
   const handleMatch = async (cvId: number) => {
     try {
       const results = await findOpportunities(cvId);
@@ -94,6 +117,19 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
           <h1 className="page-title">All CVs</h1>
           <p className="page-subtitle">Manage and review all candidate CVs</p>
         </div>
+        <div className="header-actions">
+  <label className="browse-btn">
+    <input
+      type="file"
+      accept="application/pdf"
+      multiple
+      onChange={handleUploadCVs}
+      style={{ display: "none" }}
+    />
+    Upload CVs
+  </label>
+</div>
+
         <div className="header-stats">
           <div className="stat-card">
             <div className="stat-icon">

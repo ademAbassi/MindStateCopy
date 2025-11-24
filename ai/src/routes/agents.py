@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
+from typing import Optional
 from ai.src.data.db import get_db
 from ai.src.data.models import Agent, UserModel
 
@@ -17,6 +17,54 @@ class SelectAgent(BaseModel):
     user_id: str
     agent_id: str
     workspace_id: str | None = None
+
+class AgentUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    base_prompt: Optional[str] = None
+    temperature: Optional[float] = None
+    client_id: Optional[str] = None
+    workspace_id: Optional[str] = None
+
+
+class AgentOut(BaseModel):
+    id: int
+    name: str
+    description: Optional[str]
+    base_prompt: str
+    temperature: float
+    client_id: Optional[str]
+    workspace_id: Optional[str]
+
+    class Config:
+        orm_mode = True
+
+@router.put("/{agent_id}", response_model=AgentOut)
+def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_db)):
+    agent = db.get(Agent, agent_id)
+
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    # Update only provided fields
+    for field, value in payload.dict(exclude_unset=True).items():
+        setattr(agent, field, value)
+
+    db.commit()
+    db.refresh(agent)
+    return agent
+
+@router.delete("/{agent_id}")
+def delete_agent(agent_id: int, db: Session = Depends(get_db)):
+    agent = db.get(Agent, agent_id)
+
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    db.delete(agent)
+    db.commit()
+
+    return {"ok": True, "message": f"Agent {agent_id} deleted successfully"}
 
 
 @router.post("/select")
@@ -64,6 +112,7 @@ class AgentConfig(BaseModel):
     temperature: float = 0.7
     client_id: str | None = Field(default=None, alias="clientId")
     workspace_id: str | None = Field(default=None, alias="workspaceId")
+    user_id: str | None = Field(default=None, alias="userId")
 
     class Config:
         allow_population_by_field_name = True
@@ -78,13 +127,11 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
         temperature=agent.temperature,
         client_id=agent.client_id,
         workspace_id=agent.workspace_id,
+        user_id=agent.user_id,
     )
     db.add(db_agent)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=400, detail="Agent name already exists")
+
+    db.commit()
 
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
@@ -116,3 +163,85 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
         temperature=temperature_value
     )
     return {"reply": response.choices[0].message.content}
+
+'''
+@router.post("/{agent_id}/chat")
+async def chat(
+    agent_id: str,
+    body: dict,
+    model: str = "gpt-4o-mini",
+    db: Session = Depends(get_db)
+):
+    if "user_id" not in body:
+        raise HTTPException(status_code=400, detail="user_id is required")
+    if "message" not in body:
+        raise HTTPException(status_code=400, detail="message is required")
+
+    user_id: str = body["user_id"]
+    user_message: str = body["message"]
+
+    # Get agent
+    agent = db.get(Agent, agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    base_prompt = agent.base_prompt or ""
+    temperature_value = float(agent.temperature) if agent.temperature else 0.7
+
+    # AI Response
+    response = openai.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": base_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        temperature=temperature_value,
+    )
+
+    ai_reply = response.choices[0].message.content
+
+    # the message block
+    message_block = {
+        "user_entry": user_message,
+        "assistant_entry": ai_reply,
+    }
+
+    # Find existing conversation
+    conversation = (
+        db.query(Conversation)
+        .filter(
+            Conversation.user_id == user_id,
+            Conversation.agent_id == agent_id,
+            Conversation.workspace_id == "mindstate1",
+            Conversation.client_id == "mindstate",
+        )
+        .first()
+    )
+
+    if conversation is None:
+        # Create new conversation
+        conversation = Conversation(
+            user_id=user_id,
+            agent_id=agent_id,
+            client_id="mindstate",
+            workspace_id="mindstate1",
+            title=user_message[:60],
+            messages=[message_block],
+            last_message=user_message
+        )
+        db.add(conversation)
+    else:
+        # Append new message block
+        conversation.messages = conversation.messages + [message_block]
+        conversation.last_message = user_message
+
+    db.commit()
+    db.refresh(conversation)
+
+    return {
+        "conversation_id": conversation.id,
+        "reply": ai_reply
+    }
+
+
+'''

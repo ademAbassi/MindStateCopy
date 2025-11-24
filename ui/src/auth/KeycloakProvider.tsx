@@ -1,20 +1,40 @@
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import keycloak from "./keycloak";
 
-interface Props {
-    children: React.ReactNode;
+interface KeycloakContextType {
+    keycloak: any;
+    isAuthenticated: boolean;
+    userId: string | null;
 }
 
-export const KeycloakProvider: React.FC<Props> = ({ children }) => {
+const KeycloakContext = createContext<KeycloakContextType>({
+    keycloak: null,
+    isAuthenticated: false,
+    userId: null
+});
+
+export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [userId, setUserId] = useState<string | null>(null);
 
     useEffect(() => {
-        keycloak
-            .init({ onLoad: "login-required", checkLoginIframe: false })
-            .then(auth => setIsAuthenticated(auth));
+        keycloak.init({ onLoad: "login-required", checkLoginIframe: false }).then(auth => {
+            setIsAuthenticated(auth);
+
+            if (auth) {
+                const id = keycloak.tokenParsed?.sub || null;
+                setUserId(id);
+                console.log("🔑 Logged user ID:", id);
+            }
+        });
     }, []);
 
-    if (!isAuthenticated) return <div>Loading authentication...</div>;
-
-    return <>{children}</>;
+    return (
+        <KeycloakContext.Provider value={{ keycloak, isAuthenticated, userId }}>
+            {children}
+        </KeycloakContext.Provider>
+    );
 };
+
+export const useKeycloakUser = () => useContext(KeycloakContext);
+

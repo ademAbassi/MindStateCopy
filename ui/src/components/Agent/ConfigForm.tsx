@@ -1,8 +1,9 @@
 import { useState } from "react";
-
 import { createAgent } from "../../api/agents";
 import { AgentConfig } from "../../types";
 import Header from "../Header";
+import {useKeycloakUser} from "../../auth/KeycloakProvider";
+import "../styles.css";
 
 export default function ConfigForm({
                                             onCreated,
@@ -17,6 +18,7 @@ export default function ConfigForm({
         clientId: "mindstate",
         workspaceId: ""
     });
+    const { userId, isAuthenticated } = useKeycloakUser();
 
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -24,6 +26,9 @@ export default function ConfigForm({
         const { name, value } = e.target;
         setAgent({
             ...agent,
+            userId: userId,
+            clientId: agent.clientId || undefined,
+            workspaceId: agent.workspaceId || undefined,
             [name]: name === "temperature" ? parseFloat(value) : value,
         });
     };
@@ -49,7 +54,9 @@ export default function ConfigForm({
         <div className="min-h-screen flex items-center justify-center bg-[color:var(--gray-light)] px-4 py-10">
             
             <div className="bg-[color:var(--white)] shadow-xl rounded-3xl p-10 w-full max-w-lg">
-                <h2 className="text-3xl font-bold text-center text-[color:var(--orange)] mb-6">
+                <h2 className="text-3xl font-bold text-center mb-6
+    bg-[linear-gradient(135deg,#FF8B66_0%,#FF6B9D_25%,#E73C7E_50%,#C471ED_75%,#A855F7_100%)]
+    bg-clip-text text-transparent">
                     Configure your AI Agent
                 </h2>
 
@@ -107,9 +114,9 @@ export default function ConfigForm({
                                 name="temperature"
                                 value={agent.temperature}
                                 onChange={handleChange}
-                                className="w-full accent-[color:var(--orange)] rounded-full appearance-none h-2 bg-gradient-to-r from-[color:var(--gray-light)] to-[color:var(--orange)]"
+                                className="gradient-range"
                             />
-                            <span className="text-sm font-medium text-[color:var(--orange)] w-10 text-right">
+                            <span className="text-sm font-medium text-[color:purple] w-10 text-right">
                 {Number(agent.temperature).toFixed(2)}
               </span>
                         </div>
@@ -119,7 +126,7 @@ export default function ConfigForm({
                     <div className="pt-4">
                         <button
                             type="submit"
-                            className="w-full py-3 rounded-2xl font-semibold text-[color:var(--white)] bg-[color:var(--orange)] hover:scale-105 hover:shadow-md transition-transform duration-200"
+                            className="w-full py-3 rounded-2xl font-semibold text-[color:var(--white)] bg-[color:pink] hover:scale-105 hover:shadow-md transition-transform duration-200"
                         >
                             Create Agent
                         </button>

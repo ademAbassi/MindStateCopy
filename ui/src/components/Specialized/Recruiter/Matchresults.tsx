@@ -3,7 +3,7 @@ import { CVMatchResponse } from './types';
 import './MatchResults.css';
 
 interface MatchResultsProps {
-  results: CVMatchResponse;
+  results: CVMatchResponse | null;
   onReset: () => void;
 }
 
@@ -30,7 +30,7 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
         <div className="header-content">
           <h1 className="page-title">Matching Results</h1>
           <p className="page-subtitle">
-            Found {results.total_matches_found} matches out of {results.total_opportunities_analyzed} opportunities analyzed
+            Found {results?.total_matches_found} matches out of {results?.total_opportunities_analyzed} opportunities analyzed
           </p>
         </div>
         <button className="reset-btn" onClick={onReset}>
@@ -55,7 +55,7 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
           </div>
           <div className="summary-info">
             <p className="summary-label">CV ID</p>
-            <p className="summary-value">{results.cv_resource_id}</p>
+            <p className="summary-value">{results?.cv_resource_id}</p>
           </div>
         </div>
 
@@ -72,7 +72,7 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
           </div>
           <div className="summary-info">
             <p className="summary-label">Analyzed</p>
-            <p className="summary-value">{results.total_opportunities_analyzed}</p>
+            <p className="summary-value">{results?.total_opportunities_analyzed}</p>
           </div>
         </div>
 
@@ -89,12 +89,12 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
           </div>
           <div className="summary-info">
             <p className="summary-label">Matches Found</p>
-            <p className="summary-value">{results.total_matches_found}</p>
+            <p className="summary-value">{results?.total_matches_found}</p>
           </div>
         </div>
       </div>
 
-      {results.matches.length === 0 ? (
+      {results?.matches.length === 0 ? (
         <div className="no-matches">
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
             <circle cx="32" cy="32" r="32" fill="#f0f4f8" />
@@ -110,7 +110,7 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
         </div>
       ) : (
         <div className="matches-grid">
-          {results.matches.map((match, index) => (
+          {results?.matches.map((match, index) => (
             <div key={match.jd_id} className="match-card">
               <div className="match-rank">#{index + 1}</div>
 
