@@ -8,6 +8,7 @@ from ai.src.agents.recruiter.api.schemas.cv import CVSummary, CVDetail, CVListRe
 from ai.src.agents.recruiter.services.doument_service import document_service
 from ai.src.agents.recruiter.services.matching import MatchingService
 from ai.src.agents.recruiter.utils.logger import log
+from typing import List
 
 router = APIRouter(prefix="/api/cvs", tags=["CVs"])
 
@@ -89,6 +90,48 @@ def upload_cv_and_find_matches(
 
     service = MatchingService(db)
     return service.find_matching_opportunities(cv, top_n=top_n)
+
+
+
+@router.post("/upload-multiple", response_model=dict)
+def upload_multiple_cvs(
+    files: List[UploadFile] = File(...),
+    categorize: bool = True,
+    db: Session = Depends(get_db),
+):
+    """
+    Upload and process multiple PDF CVs at once.
+    Each CV is stored, parsed, categorized, and saved in the DB.
+    """
+    if not files or len(files) == 0:
+        raise HTTPException(status_code=400, detail="No files were uploaded.")
+
+    processed = []
+    errors = []
+
+    for file in files:
+        try:
+            cv = document_service.create_cv(file, db, categorize=categorize)
+            processed.append({
+                "id": cv.id,
+                "file_path": cv.file_path,
+                "category": cv.category_global,
+                "analysis": cv.analysis_json
+            })
+
+        except Exception as e:
+            errors.append({
+                "filename": file.filename,
+                "error": str(e)
+            })
+
+    return {
+        "processed": processed,
+        "errors": errors,
+        "success_count": len(processed),
+        "failed_count": len(errors),
+    }
+
 
 
 # ========== Phase 4: CRUD Operations ==========
