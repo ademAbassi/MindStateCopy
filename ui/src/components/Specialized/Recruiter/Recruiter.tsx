@@ -3,6 +3,8 @@ import Sidebar from './Sidebar';
 import Dashboard from './Dashboard';
 import AllCVs from './Allcvs';
 import MatchCV from './Matchcv';
+import AllJDs from './AllJDs';
+import MatchJD from './MatchJD';
 import './Recruiter.css';
 import { CVMatchResponse } from './types';
 function Recruiter() {
@@ -33,39 +35,9 @@ function Recruiter() {
           />
         );
       case 'all-jds':
-        return (
-          <div className="placeholder-view">
-            <div className="placeholder-icon">
-              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                <circle cx="32" cy="32" r="32" fill="#f0f4f8" />
-                <path
-                  d="M24 16C22.8954 16 22 16.8954 22 18V20H18C16.8954 20 16 20.8954 16 22V46C16 47.1046 16.8954 48 18 48H46C47.1046 48 48 47.1046 48 46V22C48 20.8954 47.1046 20 46 20H42V18C42 16.8954 41.1046 16 40 16H24Z"
-                  stroke="#cbd5e0"
-                  strokeWidth="2"
-                />
-              </svg>
-            </div>
-            <h2>All Job Descriptions</h2>
-            <p>This feature will be implemented in the next phase</p>
-          </div>
-        );
+       return <AllJDs />;
       case 'match-jd':
-        return (
-          <div className="placeholder-view">
-            <div className="placeholder-icon">
-              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                <circle cx="32" cy="32" r="32" fill="#f0f4f8" />
-                <path
-                  d="M24 16C22.8954 16 22 16.8954 22 18V20H18C16.8954 20 16 20.8954 16 22V46C16 47.1046 16.8954 48 18 48H46C47.1046 48 48 47.1046 48 46V22C48 20.8954 47.1046 20 46 20H42V18C42 16.8954 41.1046 16 40 16H24Z"
-                  stroke="#cbd5e0"
-                  strokeWidth="2"
-                />
-              </svg>
-            </div>
-            <h2>Match Job Description</h2>
-            <p>This feature will be implemented in the next phase</p>
-          </div>
-        );
+        return <MatchJD />;
       case 'settings':
         return (
           <div className="placeholder-view">

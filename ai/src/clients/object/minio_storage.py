@@ -1,5 +1,6 @@
 import os
 from minio import Minio
+from minio.credentials import StaticProvider
 from minio.error import S3Error
 
 # --- Configuration from environment ---
@@ -12,16 +13,15 @@ MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
 # --- Initialize MinIO client ---
 minio_client = Minio(
     endpoint=MINIO_URL,
-    access_key=MINIO_ACCESS_KEY,
-    secret_key=MINIO_SECRET_KEY,
-    secure=MINIO_SECURE
+    credentials=StaticProvider(MINIO_ACCESS_KEY, MINIO_SECRET_KEY),
+    secure=MINIO_SECURE,
 )
 
 # --- Ensure bucket exists ---
 def ensure_bucket_exists(bucket_name: str = MINIO_BUCKET):
     """Create the bucket if it doesn’t exist."""
-    if not minio_client.bucket_exists(bucket_name=bucket_name):
-        minio_client.make_bucket(bucket_name)
+    #if not minio_client.bucket_exists(bucket_name):
+    #minio_client.make_bucket(bucket_name)
 
 
 # --- Upload file ---
