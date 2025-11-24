@@ -4,7 +4,7 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from src.clients.vector.qdrant_storage import search_vector
+from ai.src.clients.vector.qdrant_storage import search_vector
 
 load_dotenv()
 
