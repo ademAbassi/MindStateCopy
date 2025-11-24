@@ -56,3 +56,59 @@ export interface CVMatchResponse {
   total_matches_found: number;
   matches: MatchScore[];
 }
+
+// Job Description Types
+export interface JobDescriptionSummary {
+  id: number;
+  resource_id: string;
+  filename?: string;
+  category_specific?: string;
+  category_global?: string;
+  seniorite_souhaitee?: string;
+  stack_principal?: string;
+  created_at: string;
+}
+
+export interface JobDescriptionDetail {
+  id: number;
+  resource_id: string;
+  file_path: string;
+  raw_text: string;
+  category_specific?: string;
+  category_global?: string;
+  stack_principal?: string;
+  competences_principales?: any[];
+  competences_peripheriques?: any[];
+  seniorite_souhaitee?: string;
+  secteurs_cibles?: any[];
+  created_at: string;
+}
+
+export interface JobDescriptionListResponse {
+  job_descriptions: JobDescriptionSummary[];
+  total: number;
+}
+
+export interface ProfileMatchScore {
+  cv_id: number;
+  cv_resource_id?: string;
+  cv_category?: string;
+  category_match_score?: number;
+  matching_competences_principales?: string[];
+  matching_competences_peripheriques?: string[];
+  matching_competences_global?: string[];
+  matching_seniorite?: boolean;
+  matching_secteur?: string[];
+  score_global?: number;
+  recommendation?: string;
+  commentaire?: string;
+  passed_prefilter?: boolean;
+}
+
+export interface JDMatchResponse {
+  jd_id: number;
+  jd_resource_id: string;
+  total_profiles_analyzed: number;
+  total_matches_found: number;
+  matches: ProfileMatchScore[];
+}
