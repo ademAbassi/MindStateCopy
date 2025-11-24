@@ -11,16 +11,16 @@ MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
 
 # --- Initialize MinIO client ---
 minio_client = Minio(
-    MINIO_URL,
+    endpoint=MINIO_URL,
     access_key=MINIO_ACCESS_KEY,
     secret_key=MINIO_SECRET_KEY,
-    secure=MINIO_SECURE,
+    secure=MINIO_SECURE
 )
 
 # --- Ensure bucket exists ---
 def ensure_bucket_exists(bucket_name: str = MINIO_BUCKET):
     """Create the bucket if it doesn’t exist."""
-    if not minio_client.bucket_exists(bucket_name):
+    if not minio_client.bucket_exists(bucket_name=bucket_name):
         minio_client.make_bucket(bucket_name)
 
 
@@ -31,7 +31,9 @@ def upload_file(file_path: str, object_name: str = None, bucket_name: str = MINI
     """
     ensure_bucket_exists(bucket_name)
     object_name = object_name or os.path.basename(file_path)
-    minio_client.fput_object(bucket_name, object_name, file_path)
+    minio_client.fput_object(bucket_name=bucket_name, 
+                             object_name=object_name, 
+                             file_path=file_path)
     url = f"{MINIO_URL}/{bucket_name}/{object_name}"
     return url
 
