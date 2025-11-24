@@ -74,6 +74,7 @@ class Workspace(Base, TimestampMixin):
     name = Column(String, nullable=False)
     description = Column(Text)
     client_id = Column(String)
+    user_id = Column(String, index=True)
 
 
 class OpenAIUsage(Base, TimestampMixin):

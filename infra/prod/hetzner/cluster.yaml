@@ -1,0 +1,133 @@
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: Cluster
+metadata:
+  name: hetzner-cluster
+  namespace: default
+spec:
+  clusterNetwork:
+    pods:
+      cidrBlocks: ["10.244.0.0/16"]
+  controlPlaneRef:
+    apiGroup: controlplane.cluster.x-k8s.io
+    kind: KubeadmControlPlane
+    name: hetzner-control-plane
+  infrastructureRef:
+    apiGroup: infrastructure.cluster.x-k8s.io
+    kind: HetznerCluster
+    name: hetzner-cluster
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: HetznerCluster
+metadata:
+  name: hetzner-cluster
+  namespace: default
+spec:
+  controlPlaneEndpoint:
+    host: 167.233.13.63
+    port: 6443
+  hcloudNetwork: {}  # Empty: CAPH creates new network (or omit for existing adoption)
+  hetznerSecretRef:
+    name: hetzner-creds
+    key:
+      hcloudToken: hcloudToken
+  controlPlaneRegions:
+    - nbg1
+---
+apiVersion: controlplane.cluster.x-k8s.io/v1beta2
+kind: KubeadmControlPlane
+metadata:
+  name: hetzner-control-plane
+  namespace: default
+spec:
+  replicas: 3
+  version: v1.29.0
+  machineTemplate:
+    spec:
+      infrastructureRef:  # Nested under machineTemplate.spec (fixed)
+        apiGroup: infrastructure.cluster.x-k8s.io
+        kind: HCloudMachineTemplate
+        name: control-plane-template
+  kubeadmConfigSpec:
+    initConfiguration:
+      nodeRegistration:
+        criSocket: /run/containerd/containerd.sock
+    joinConfiguration:
+      nodeRegistration:
+        criSocket: /run/containerd/containerd.sock
+    preKubeadmCommands:
+      - apt-get update && apt-get install -y containerd
+      - mkdir -p /etc/containerd
+      - containerd config default > /etc/containerd/config.toml
+      - systemctl restart containerd
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: HCloudMachineTemplate
+metadata:
+  name: control-plane-template
+  namespace: default
+spec:
+  template:
+    spec:
+      type: ccx13
+      imageName: ubuntu-22.04-k8s-1.29
+      sshKeys:
+        - name: hetzner-caph
+---
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: MachineDeployment
+metadata:
+  name: hetzner-workers
+  namespace: default
+spec:
+  clusterName: hetzner-cluster
+  replicas: 3
+  selector:
+    matchLabels:
+      cluster.x-k8s.io/deployment-name: hetzner-workers
+  template:
+    metadata:
+      labels:
+        cluster.x-k8s.io/cluster-name: hetzner-cluster
+        cluster.x-k8s.io/deployment-name: hetzner-workers
+    spec:
+      clusterName: hetzner-cluster
+      version: v1.29.0
+      bootstrap:
+        configRef:
+          apiGroup: bootstrap.cluster.x-k8s.io
+          kind: KubeadmConfigTemplate
+          name: worker-bootstrap
+      infrastructureRef:
+        apiGroup: infrastructure.cluster.x-k8s.io
+        kind: HCloudMachineTemplate
+        name: worker-template
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: HCloudMachineTemplate
+metadata:
+  name: worker-template
+  namespace: default
+spec:
+  template:
+    spec:
+      type: ccx23
+      imageName: ubuntu-22.04-k8s-1.29
+      sshKeys:
+        - name: hetzner-caph
+---
+apiVersion: bootstrap.cluster.x-k8s.io/v1beta2
+kind: KubeadmConfigTemplate
+metadata:
+  name: worker-bootstrap
+  namespace: default
+spec:
+  template:
+    spec:
+      joinConfiguration:
+        nodeRegistration:
+          criSocket: /run/containerd/containerd.sock
+      preKubeadmCommands:
+        - apt-get update && apt-get install -y containerd
+        - mkdir -p /etc/containerd
+        - containerd config default > /etc/containerd/config.toml
+        - systemctl restart containerd
