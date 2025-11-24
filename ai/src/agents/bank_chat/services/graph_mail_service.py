@@ -1,7 +1,7 @@
 # ai\src\agents\bank_chat\services\graph_mail_service.py
 import requests
 import json
-from ai.src.agents.bank_chat.config import (
+from src.agents.bank_chat.config import (
     MICROSOFT_TENANT_ID,
     MICROSOFT_CLIENT_ID,
     MICROSOFT_CLIENT_SECRET,
