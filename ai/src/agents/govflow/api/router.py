@@ -1,10 +1,11 @@
 import json
 import os
 from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 from ai.src.agents.govflow.db.models import DocumentAnalysis
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
-from ai.src.agents.govflow.db.db_utils import get_document, get_analysis, get_all_documents
+from ai.src.agents.govflow.db.db_utils import get_document, get_analysis, get_all_documents, save_analysis, save_analysis_task
 
 router = APIRouter(prefix="/govflow", tags=["GovFlow"])
 
@@ -30,38 +31,71 @@ async def analyze_uploaded_document(file: UploadFile = File(...)):
      # Exécuter l'analyse
     try:
         result = agent.analyze_document(file_path)
-        return JSONResponse({
-            "status": "ok",
-            "message": "Analyse effectuée",
-            "analyze_document": result  
-        })
+        if result is None:
+            raise HTTPException(status_code=500, detail="Document analysis failed.")
+        # return JSONResponse({
+        #     "status": "ok",
+        #     "message": "Analyse effectuée",
+        #     "analyze_document": result  
+        # })
+        
+         # Sauvegarder l'analyse dans la base de données
+        document_id = result["document_id"]
+        analysis_data = result["analysis"]
+        save_analysis(document_id, analysis_data)
+
+        return JSONResponse(content={"message": "Document analyzed successfully", "analysis": analysis_data}, status_code=200)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    
 
-# @router.post("/analyze")
-# async def analyze_uploaded_document(file: UploadFile = File(...)):
-#     ext = file.filename.split(".")[-1].lower()
-
-#     # Vérification du format de fichier
-#     if ext not in ["pdf", "txt", "docx"]:
-#         raise HTTPException(status_code=400, detail="Format non supporté")
-
-#     # Charger le fichier en mémoire (sans le sauvegarder localement)
-#     file_content = await file.read()
-
-#     # Utiliser GovFlowFileService pour uploader le fichier directement depuis la mémoire
-#     try:
-#         upload_response = agent.file_service.upload_to_storage_in_memory(file.filename, file_content)
-#         file_url = upload_response["file_url"]
-#         print(f"[Upload] File uploaded to MinIO with URL: {file_url}")
+# ============================================================
+#  2) Analyse basée sur une tâche spécifique (résumé, type…)
+# ============================================================
+@router.post("/task")
+async def analyze_with_task(
+    user_query: str = Form(...),
+    file: UploadFile = File(...)
+):
+    """Analyse un document avec une tâche précise demandée par l'utilisateur."""
+    try:
+        # temp_path = os.path.join(tempfile.gettempdir(), f"{uuid4()}_{file.filename}")
         
-#         # Appeler l'analyse sur le fichier uploadé depuis MinIO
-#         result = agent.analyze_document(file_url)  # Passez l'URL du fichier à l'agent pour l'analyse
-#         return JSONResponse({"status": "ok", "message": "Analyse effectuée"})
-#     except Exception as e:
-#         raise HTTPException(status_code=500, detail=str(e))
+        ext = file.filename.split(".")[-1].lower()
+
+        if ext not in ["pdf", "txt", "docx"]:
+            raise HTTPException(status_code=400, detail="Format non supporté")
+
+        # Sauvegarder temporairement le fichier dans un répertoire local
+        file_path = os.path.join(UPLOAD_DIR, file.filename)
+        with open(file_path, "wb") as f:
+            f.write(await file.read())
+            
+        
+
+        # with open(temp_path, "wb") as f:
+        #     f.write(await file.read())
+
+        result = agent.analyze_document_task(file_path, user_query)
+
+        if not result:
+            raise HTTPException(status_code=500, detail="Analysis task failed.")
+
+        # Sauvegarde en base
+        analysis_obj = save_analysis_task(
+            result["document_id"],
+            result["analysis_data"]
+        )
+
+        return {
+            "message": "Task analysis completed",
+            "document_id": result["document_id"],
+            "result": result["analysis_data"],
+            "analysis_id": analysis_obj.id
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # --- GET ALL DOCUMENTS --- #
