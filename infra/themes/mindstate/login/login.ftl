@@ -27,31 +27,50 @@
         <form id="kc-form-login" action="${url.loginAction}" method="post">
 
             <div class="form-group">
-                <label for="username">${msg("usernameOrEmail")}</label>
-                <div class="input-wrapper">
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        value="${(login.username!'')}"
-                        placeholder="${msg('usernameOrEmail')}"
-                        required autofocus
-                    />
-                </div>
-            </div>
+    <label for="username">${msg("usernameOrEmail")}</label>
+    <div class="input-wrapper">
+        <span class="input-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z"
+                      stroke="currentColor" stroke-width="2"/>
+                <path d="M22 6L12 13L2 6" stroke="currentColor" stroke-width="2"/>
+            </svg>
+        </span>
+
+        <input
+            type="text"
+            id="username"
+            name="username"
+            value="${(login.username!'')}"
+            placeholder="${msg('usernameOrEmail')}"
+            required autofocus
+        />
+    </div>
+</div>
+
 
             <div class="form-group">
-                <label for="password">${msg("password")}</label>
-                <div class="input-wrapper">
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="${msg('password')}"
-                        required
-                    />
-                </div>
-            </div>
+    <label for="password">${msg("password")}</label>
+    <div class="input-wrapper">
+        <span class="input-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="11" width="18" height="11" rx="2"
+                      stroke="currentColor" stroke-width="2"/>
+                <path d="M7 11V7C7 4.24 9.24 2 12 2C14.76 2 17 4.24 17 7V11"
+                      stroke="currentColor" stroke-width="2"/>
+            </svg>
+        </span>
+
+        <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="${msg('password')}"
+            required
+        />
+    </div>
+</div>
+
 
             <div class="form-options">
                 <div class="checkbox-wrapper">
