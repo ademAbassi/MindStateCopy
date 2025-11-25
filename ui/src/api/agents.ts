@@ -22,14 +22,26 @@ export const deleteAgent = async (agentId: number) => {
     const res = await agents.delete(`/${agentId}`);
     return res.data;
 };
-export const sendMessage = async (agentId: string, userId: string, message: string) => {
-    const res = await agents.post(`/${agentId}/chat`, {
+export async function sendMessage(
+    agentId: string,
+    userId: string,
+    message: string,
+    conversationId?: string | null
+) {
+    const payload: any = {
         user_id: userId,
-        message: message,
-    });
+        message,
+    };
 
-    return res.data;  // now contains conversation_id, reply, messages[]
-};
+    if (conversationId) {
+        payload.conversation_id = conversationId;
+    }
+
+    // FIXED: relative to baseURL
+    const res = await agents.post(`/${agentId}/chat`, payload);
+    return res.data;
+}
+
 
 export const selectAgent = async (userId: string, agentId: string, workspaceId?: string) => {
     const res = await agents.post("/select", {
