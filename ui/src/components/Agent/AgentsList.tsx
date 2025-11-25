@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { getAgents, updateAgent, deleteAgent } from "../../api/agents";
+import { getAgents, updateAgent, deleteAgent,getAgentsByUser } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import { useNavigate } from "react-router-dom";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiTrash2, FiEdit3 } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -14,10 +15,15 @@ const AgentsList: React.FC = () => {
     const [selectedStaticAgent, setSelectedStaticAgent] = useState<string | null>(null);
     const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
     const navigate = useNavigate();
+    const { userId, isAuthenticated } = useKeycloakUser();
 
-    useEffect(() => { fetchAgents(); }, []);
+    useEffect(() => {
+    if (!userId || !isAuthenticated) return;
+    fetchAgents();
+}, [userId, isAuthenticated]);
 
     const fetchAgents = async (): Promise<void> => {
+        if (!userId) return;
         setLoading(true);
         setError(null);
 
@@ -29,7 +35,7 @@ const AgentsList: React.FC = () => {
         const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
 
         try {
-    const data = await getAgents();
+    const data = await getAgentsByUser(userId);
     const agentsArray = Array.isArray(data)
         ? data
         : Array.isArray(data?.agents)
@@ -201,7 +207,8 @@ const AgentsList: React.FC = () => {
 
                 <div className="agents-grid">
                     {agents.map((agent) => {
-                        const isStatic = agent.id?.startsWith("static-");
+                        const idString = String(agent.id || "");
+const isStatic = idString.startsWith("static-");
 
                         return (
                             <div
