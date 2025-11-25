@@ -58,7 +58,7 @@ def upgrade() -> None:
     )
 
     # 4. Drop last_message safely
-    op.drop_column("conversations", "last_message")
+    #op.drop_column("conversations", "last_message")
 
 
 def downgrade() -> None:
