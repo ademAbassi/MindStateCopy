@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel
+from ai.src.data.models import Agent, UserModel, Conversation
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
@@ -136,7 +136,7 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
 
-
+'''
 @router.post("/{agent_id}/chat")
 async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Session = Depends(get_db)):
     agent = db.get(Agent, agent_id)
@@ -163,8 +163,8 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
         temperature=temperature_value
     )
     return {"reply": response.choices[0].message.content}
-
 '''
+
 @router.post("/{agent_id}/chat")
 async def chat(
     agent_id: str,
@@ -227,13 +227,13 @@ async def chat(
             workspace_id="mindstate1",
             title=user_message[:60],
             messages=[message_block],
-            last_message=user_message
         )
         db.add(conversation)
     else:
-        # Append new message block
+        if conversation.messages is None:
+            conversation.messages = []
+
         conversation.messages = conversation.messages + [message_block]
-        conversation.last_message = user_message
 
     db.commit()
     db.refresh(conversation)
@@ -244,4 +244,3 @@ async def chat(
     }
 
 
-'''

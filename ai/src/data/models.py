@@ -19,6 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import declarative_base
+from sqlalchemy.dialects.postgresql import JSONB, ARRAY
 
 
 Base = declarative_base()
@@ -113,12 +114,12 @@ class Conversation(Base, TimestampMixin):
     __tablename__ = "conversations"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid4()))
-    #user_id = Column(String, nullable=False, index=True)
+    user_id = Column(String, nullable=False, index=True)
     client_id = Column(String, nullable=False, index=True)
     workspace_id = Column(String, index=True)
     agent_id = Column(String)
     title = Column(String)
-    last_message = Column(Text)
+    messages = Column(ARRAY(JSONB), nullable=False, default=list)
 
 
 class UserProfileModel(Base, TimestampMixin):

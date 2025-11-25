@@ -8,15 +8,25 @@ from ai.src.data.models import Conversation
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
-def serialize_conversation(conv: Conversation) -> dict:
+def serialize_conversation(conv):
+    messages = conv.messages or []
+
+    # Safely extract last message from JSONB array
+    if messages:
+        last = messages[-1]
+        last_message = last.get("assistant_entry") or last.get("user_entry")
+    else:
+        last_message = None
+
     return {
         "id": conv.id,
+        "user_id": conv.user_id,
         "client_id": conv.client_id,
         "workspace_id": conv.workspace_id,
         "agent_id": conv.agent_id,
         "title": conv.title,
-        "created_at": conv.created_at,
-        "last_message": conv.last_message,
+        "last_message": last_message,  # derived
+        "messages_count": len(messages),
     }
 
 
