@@ -92,11 +92,12 @@ const confirmDelete = async () => {
 
     // 🧠 Load conversations (stable function)
     const fetchConversations = useCallback(async () => {
+        if (!userId) return;
         setLoading(true);
         setError(null);
         const limit = 20;
         try {
-            const data = await listConversations(clientId, userId ||  "", limit);
+            const data = await listConversations(clientId, userId, limit);
 
             if (data && Array.isArray(data.conversations)) {
                 setConversations(data.conversations);
@@ -112,7 +113,7 @@ const confirmDelete = async () => {
         } finally {
             setLoading(false);
         }
-    }, [clientId]);
+    }, [clientId,userId]);
 
     // Load sidebar data once or when clientId changes
     useEffect(() => {
