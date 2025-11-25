@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     """Legal Agent Configuration Settings"""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file="ai/.env",
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -13,26 +13,21 @@ class Settings(BaseSettings):
 
     # OpenAI Configuration
     OPENAI_API_KEY_LEGAL: str
-    model_name: str = "gpt-4o-mini"
-    temperature: float = 0.7
-    max_tokens: int = 2000
+    model_name: str = "gpt-4.1-mini"
 
     # Database
     DATABASE_URL: str
 
     # Vector Database
-    QDRANT_URL: str = "http://localhost:6333"
-    QDRANT_COLLECTION: str = "legal_embeddings"
-    QDRANT_API_KEY: str = ""
+    QDRANT_URL: str
+    QDRANT_COLLECTION: str
+    QDRANT_API_KEY: str
 
-    # Embedding Configuration
-    EMBEDDING_MODEL: str = "text-embedding-3-small"
-    EMBEDDING_DIM: int = 1536
 
     # Object Storage (MinIO)
-    MINIO_URL: str = "localhost:9000"
-    MINIO_ACCESS_KEY: str = "minioadmin"
-    MINIO_SECRET_KEY: str = "minioadmin"
+    MINIO_URL: str
+    MINIO_ACCESS_KEY: str
+    MINIO_SECRET_KEY: str
     MINIO_BUCKET: str = "mindstate"
     MINIO_SECURE: bool = False
 
