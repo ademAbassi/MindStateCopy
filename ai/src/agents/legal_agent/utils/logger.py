@@ -1,31 +1,25 @@
+# ai/src/agents/legal_agent/utils/logger.py
 import logging
 import sys
-from pathlib import Path
 
-# Create logs directory if it doesn't exist
-log_dir = Path("logs")
-log_dir.mkdir(exist_ok=True)
 
-# Configure logger
-logger = logging.getLogger("legal_agent")
-logger.setLevel(logging.DEBUG)
+def setup_logger():
+    """Configure a global application logger."""
+    logger = logging.getLogger("legal_agent")
+    log_level = getattr(logging, "INFO", logging.INFO)
 
-# Console handler
-console_handler = logging.StreamHandler(sys.stdout)
-console_handler.setLevel(logging.INFO)
-console_formatter = logging.Formatter(
-    "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)
-console_handler.setFormatter(console_formatter)
+    # Avoid duplicate handlers during re-import
+    if not logger.handlers:
+        handler = logging.StreamHandler(sys.stdout)
+        formatter = logging.Formatter(
+            "%(asctime)s [%(levelname)s] [%(name)s] %(message)s"
+        )
+        handler.setFormatter(formatter)
+        logger.addHandler(handler)
+        logger.setLevel(log_level)
 
-# File handler
-file_handler = logging.FileHandler(log_dir / "legal_agent.log")
-file_handler.setLevel(logging.DEBUG)
-file_formatter = logging.Formatter(
-    "%(asctime)s - %(name)s - %(levelname)s - %(funcName)s:%(lineno)d - %(message)s"
-)
-file_handler.setFormatter(file_formatter)
+    return logger
 
-# Add handlers
-logger.addHandler(console_handler)
-logger.addHandler(file_handler)
+
+# Single shared instance
+log = setup_logger()
