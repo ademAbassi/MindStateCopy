@@ -22,7 +22,7 @@ sqlalchemy = "*"
 requests = "*"
 openai = "*"
 prometheus-client = "*"
-minio = "*"
+minio = "7.2.18" # do not change
 pypdfium2 = "*"
 python-multipart = "*"
 pymupdf = "*"
@@ -40,6 +40,7 @@ fastapi = "*"
 uvicorn = "*"
 langchain-core = ">=0.2.34"
 pdf2image = "*"
+
 
 [dev-packages]
 pytest = "*"
