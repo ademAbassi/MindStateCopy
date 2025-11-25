@@ -62,18 +62,18 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # 1. Recreate last_message
-    op.add_column(
-        "conversations",
-        sa.Column("last_message", sa.Text(), nullable=True)
-    )
+    # # 1. Recreate last_message
+    # op.add_column(
+    #     "conversations",
+    #     sa.Column("last_message", sa.Text(), nullable=True)
+    # )
 
-    # 2. Restore from last assistant entry in messages[]
-    op.execute("""
-        UPDATE conversations
-        SET last_message = messages[array_length(messages, 1)]->>'assistant_entry'
-        WHERE array_length(messages, 1) > 0;
-    """)
+    # # 2. Restore from last assistant entry in messages[]
+    # op.execute("""
+    #     UPDATE conversations
+    #     SET last_message = messages[array_length(messages, 1)]->>'assistant_entry'
+    #     WHERE array_length(messages, 1) > 0;
+    # """)
 
     # 3. Drop messages
     op.drop_column("conversations", "messages")
