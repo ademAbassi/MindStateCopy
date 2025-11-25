@@ -19,6 +19,7 @@ from ai.src.routes import (
 )
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
+from ai.src.agents.legal_agent.api.routes import legal_agent
 
 
 
@@ -76,8 +77,8 @@ log.info("Finance Bot API initialized")
 api_router.include_router(govflow_router)
 log.info("Gov. Flow API initialized")
 
-# api_router.include_router(legal_agent_router)
-# log.info("Legal Agent API initialized")
+api_router.include_router(legal_agent.router)
+log.info("Legal Agent API initialized")
 
 
 app.include_router(api_router)
