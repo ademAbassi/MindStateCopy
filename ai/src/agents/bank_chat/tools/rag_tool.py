@@ -3,7 +3,7 @@
 from pydantic import BaseModel, Field
 from langchain_core.tools import StructuredTool
 
-from src.agents.bank_chat.services.rag_service import RagService
+from ai.src.agents.bank_chat.services.rag_service import RagService
 
 
 class RagQuery(BaseModel):
