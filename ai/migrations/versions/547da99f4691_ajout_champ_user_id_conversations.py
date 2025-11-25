@@ -48,6 +48,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Remove user_id column and index safely."""
-    op.drop_index("ix_conversations_user_id", table_name="conversations")
-    op.drop_column("conversations", "user_id")
+    pass
