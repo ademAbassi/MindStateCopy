@@ -168,3 +168,64 @@ def query_similar(client_id: str, embedding: list, limit: int = 4):
     except Exception as e:
         logging.error("Qdrant search error: %s", e)
         return []
+
+
+# --- Delete vectors for a specific PDF source ---
+def delete_vectors_by_source(source_name: str) -> int:
+    """
+    Delete all vectors whose payload.source == source_name.
+    Returns the number of deleted points.
+    """
+    ensure_collection()
+
+    try:
+        result = client.delete(
+            collection_name=QDRANT_COLLECTION,
+            points_selector=rest.FilterSelector(
+                filter=rest.Filter(
+                    must=[
+                        rest.FieldCondition(
+                            key="source",
+                            match=rest.MatchValue(value=source_name)
+                        )
+                    ]
+                )
+            ),
+        )
+
+        if hasattr(result, "result"):
+            return result.result
+        
+        return 0
+
+    except Exception as e:
+        logging.error(f"Error deleting vectors for source={source_name}: {e}")
+        return 0
+
+
+# --- List stored document sources ---
+def list_document_sources() -> list:
+    """
+    Returns a list of unique payload.source values stored in the collection.
+    """
+    ensure_collection()
+
+    try:
+        response = client.scroll(
+            collection_name=QDRANT_COLLECTION,
+            limit=2000,
+            with_payload=True,
+            with_vectors=False,
+        )
+
+        sources = set()
+        for point in response[0]:
+            if "source" in point.payload:
+                sources.add(point.payload["source"])
+
+        return list(sources)
+
+    except Exception as e:
+        logging.error("Error listing document sources: %s", e)
+        return []
+

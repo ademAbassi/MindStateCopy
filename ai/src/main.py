@@ -20,6 +20,8 @@ from ai.src.routes import (
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
 
+
+
 from ai.src.agents.doc_insight.utils.logger import log
 
 from dotenv import load_dotenv
@@ -65,6 +67,8 @@ log.info("AI Doc Insight API initialized")
 
 api_router.include_router(bank_chat_router)
 log.info("Bank chat API initialized")
+
+
 
 api_router.include_router(finance_router)
 log.info("Finance Bot API initialized")
