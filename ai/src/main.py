@@ -18,7 +18,7 @@ from ai.src.routes import (
     workspaces, chat, embed, usage,
 )
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
-from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
+from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 
 
 
@@ -65,10 +65,9 @@ log.info("AI Recruiter API initialized")
 api_router.include_router(documents_router)
 log.info("AI Doc Insight API initialized")
 
-api_router.include_router(bank_chat_router)
+api_router.include_router(agent_routes.router)
+api_router.include_router(rag_admin_routes.router)
 log.info("Bank chat API initialized")
-
-
 
 api_router.include_router(finance_router)
 log.info("Finance Bot API initialized")
