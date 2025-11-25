@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState , useEffect } from 'react';
 import { uploadAndMatch } from '../../../api/cv';
 import { CVMatchResponse } from './types';
 import MatchResults from './Matchresults';
@@ -27,6 +27,12 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
       setDragActive(false);
     }
   };
+
+   useEffect(() => {
+    if (result) {
+      setMatchResults(result);
+    }
+  }, [result]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -88,10 +94,13 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
   };
 
-  if (matchResults) {
+   if (matchResults) {
     return (
       <div className="match-cv-container">
-        <MatchResults results={result} onReset={onReset}/>
+        <MatchResults results={matchResults} onReset={() => {
+          setMatchResults(null);
+          onReset();
+        }}/>
       </div>
     );
   }
