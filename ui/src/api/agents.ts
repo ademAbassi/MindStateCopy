@@ -9,6 +9,10 @@ export const getAgents = async () => {
     const res = await agents.get("/");
     return res.data;
 };
+export const getAgentsByUser = async (userId: string) => {
+    const res = await agents.get(`/user/${userId}`);
+    return res.data;
+};
 
 export const createAgent = async (agent: AgentConfig) => {
     const res = await agents.post("/", agent);
