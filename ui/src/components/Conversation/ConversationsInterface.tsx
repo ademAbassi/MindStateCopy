@@ -10,7 +10,6 @@ interface Conversation {
     id: string;
     title: string;
     created_at: string;
-    last_message?: string;
 }
 
 const ConversationsInterface: React.FC = () => {
