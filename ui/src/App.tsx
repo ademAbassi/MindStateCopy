@@ -13,6 +13,7 @@ import Layout from "./components/Layout";
 
 // AJOUT DE LA ROUTE FINANCE
 import FinanceAgentInterface from "./components/Finance/FinanceAgentInterface";
+import SmartDocsChat from "./components/docs/SmartDocsChat";
 
 function App() {
     return (
@@ -34,6 +35,7 @@ function App() {
 
                         {/* NOUVELLE ROUTE FINANCE BOT */}
                         <Route path="/finance" element={<FinanceAgentInterface />} />
+                        <Route path="/smartdocs" element={<SmartDocsChat />} />
 
                         {/* 404 (optionnel mais propre) */}
                         <Route path="*" element={
