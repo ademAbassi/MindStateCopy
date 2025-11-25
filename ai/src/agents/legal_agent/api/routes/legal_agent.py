@@ -6,7 +6,7 @@ from ...services.agent import build_agent, run_agent
 from ..schemas.legal_agent import SessionCreateRequest, ChatRequest
 from ...utils.logger import log
 
-router = APIRouter(prefix="/legal-agent", tags=["Legal Agent"])
+router = APIRouter(prefix="api/legal-agent", tags=["Legal Agent"])
 
 # Store agents per user (in-memory for now, can be improved later)
 user_agents = {}
