@@ -8,12 +8,12 @@ from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
+from ai.src.data.db import engine
 from ..prompts import LegalPrompts
 from ..utils import log
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
 OPENAI_API_KEY_LEGAL = os.getenv("OPENAI_API_KEY_LEGAL")
 
 def build_agent(user_id: str):
@@ -43,7 +43,7 @@ def build_agent(user_id: str):
         raise
 
 
-def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
+async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
     """ Run the agent with persistent conversation history """
     try:
         log.info(f"Running agent for session: {session_id}")
@@ -51,7 +51,7 @@ def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
         # Initialize persistent chat history
         chat_history = SQLChatMessageHistory(
             session_id=session_id,
-            connection=DATABASE_URL,
+            connection=engine,
             table_name="legal_agent"
         )
 
@@ -61,8 +61,8 @@ def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
         # Add current user message
         messages.append(HumanMessage(content=user_input))
 
-        # Invoke the agent
-        result = agent.invoke({"messages": messages})
+        # Invoke the agent with async
+        result = await agent.ainvoke({"messages": messages})
 
         # Extract final response
         final_message = result["messages"][-1]
