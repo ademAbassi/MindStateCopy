@@ -8,8 +8,8 @@ from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import TokenTextSplitter
 from openai import OpenAI
 
-from src.agents.bank_chat.config import DOCUMENTS_DIR, CHUNK_SIZE, CHUNK_OVERLAP
-from src.clients.vector.qdrant_storage import insert_vectors
+from ai.src.agents.bank_chat.config import DOCUMENTS_DIR, CHUNK_SIZE, CHUNK_OVERLAP
+from ai.src.clients.vector.qdrant_storage import insert_vectors
 
 load_dotenv()
 
