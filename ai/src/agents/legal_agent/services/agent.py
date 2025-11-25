@@ -1,14 +1,20 @@
 # ai/src/agents/legal_agent/services/agent.py
+import os
 from typing import Dict, Any
+
+from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
-from ..config.settings import settings
 from ..prompts import LegalPrompts
-from ..utils.logger import log
+from ..utils import log
 
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+OPENAI_API_KEY_LEGAL = os.getenv("OPENAI_API_KEY_LEGAL")
 
 def build_agent(user_id: str):
     """ Initialize the LangChain agent """
@@ -18,8 +24,8 @@ def build_agent(user_id: str):
 
         # Initialize LLM
         llm = ChatOpenAI(
-            model=settings.model_name,
-            api_key=settings.OPENAI_API_KEY_LEGAL
+            model="gpt-4.1-mini",
+            api_key=OPENAI_API_KEY_LEGAL
         )
 
         # Create agent with system prompt (no tools yet)
@@ -45,7 +51,7 @@ def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
         # Initialize persistent chat history
         chat_history = SQLChatMessageHistory(
             session_id=session_id,
-            connection=settings.DATABASE_URL,
+            connection=DATABASE_URL,
             table_name="legal_agent"
         )
 
