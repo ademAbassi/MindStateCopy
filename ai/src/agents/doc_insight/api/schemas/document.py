@@ -21,3 +21,11 @@ class AskRequest(BaseModel):
 
 class AskResponse(BaseModel):
     result: str
+
+class Message(BaseModel):
+    role: str
+    content: str
+
+class HistoryResponse(BaseModel):
+    session_id: str
+    messages: list[Message]

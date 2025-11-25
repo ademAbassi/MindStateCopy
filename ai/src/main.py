@@ -1,8 +1,9 @@
 # ai/src/main.py
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
-from ai.src.agents.finance_agent.api.routes.router import finance_router
-
+from ai.src.agents.finance_agent.api.router import finance_router
+from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
+from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.data.db import SessionLocal
 from ai.src.routes import (
@@ -16,8 +17,6 @@ from ai.src.routes import (
     users,
     workspaces, chat, embed, usage,
 )
-from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
-from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 from ai.src.agents.bank_chat.api.routes import router as bank_chat_router
 
@@ -34,7 +33,7 @@ origins = ["http://localhost", "http://localhost:80", "http://127.0.0.1"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,          # if you use cookies/auth
+    allow_credentials=True,          
     allow_methods=["*"],
     allow_headers=["*"],
 )

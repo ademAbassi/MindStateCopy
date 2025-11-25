@@ -1,6 +1,8 @@
 
 # src/agents/govflow/db/models.py
-from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime
+
+from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, func, Index
+
 from ai.src.data.models import Base
 from datetime import datetime, timezone
 

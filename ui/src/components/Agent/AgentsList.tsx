@@ -1,8 +1,8 @@
-import React, {useEffect, useState} from "react";
+import React, { useEffect, useState } from "react";
 import "../styles.css";
-import {getAgents ,updateAgent, deleteAgent} from "../../api/agents";
-import type {AgentConfig} from "../../types";
-import {useNavigate} from "react-router-dom";
+import { getAgents, updateAgent, deleteAgent } from "../../api/agents";
+import type { AgentConfig } from "../../types";
+import { useNavigate } from "react-router-dom";
 import RecruiterIcon from "../Specialized/Recruiter/RecruiterIcon";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiTrash2, FiEdit3 } from "react-icons/fi";
@@ -12,10 +12,8 @@ const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
-    // NEW: state for static agent selection
     const [selectedStaticAgent, setSelectedStaticAgent] = useState<string | null>(null);
-    const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null)
+    const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -31,42 +29,38 @@ const AgentsList: React.FC = () => {
             temperature: 0,
             id: "static-recruiter",
             name: "Recruiter",
-            description:
-                "The Recruiter AI helps analyze CVs, extract key skills, and match job opportunities."
+            description: "Analyse de CVs, extraction de compétences et matching avec des offres."
         };
 
+        // Finance Bot – même structure que les autres, juste un ID fixe
         const financeAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
-            id: "",
+            id: "static-finance",               // ID fixe pour le reconnaître
             name: "Finance Bot",
-            description:
-                "The Finance Bot helps you analyse banking risk and compliance."
+            description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF."
         };
 
         const smartDocsAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
-            id: "",
+            id: "static-smartdocs",
             name: "Smart Docs",
-            description:
-                "Smart Docs helps you generate documents and create electronic signatures."
+            description: "Génération de documents et signature électronique intelligente."
         };
 
         const govFlowAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
-            id: "",
+            id: "static-govflow",
             name: "Gov Flow",
-            description:
-                "Gov Flow helps you automate workflow, classification and extractions."
+            description: "Automatisation administrative, classification et extraction de données."
         };
 
         const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
 
         try {
             const data = await getAgents();
-
             const agentsArray = Array.isArray(data)
                 ? data
                 : Array.isArray(data?.agents)
@@ -82,14 +76,20 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // Icons for static agents
+    // Icônes – Finance Bot ajouté, même taille que RecruiterIcon
     const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
-        Recruiter: <RecruiterIcon/>,
+        Recruiter: <RecruiterIcon />,
+        "Finance Bot": (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+            </div>
+        ),
     };
 
-    // Components for static agents
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
-        Recruiter: <Recruiter/>,
+        Recruiter: <Recruiter />,
     };
 
     const getColorForAgent = (name: string): string => {
@@ -101,79 +101,59 @@ const AgentsList: React.FC = () => {
         return `hsl(${hue}, 70%, 55%)`;
     };
 
-    // NEW — Handles static vs dynamic agent clicks
+    // Clic → Finance Bot redirige vers /finance
     const handleAgentClick = (agentId: string | undefined, agentName: string): void => {
-        // Static agent → show internal component
+        if (agentName === "Finance Bot") {
+            navigate("/finance");
+            return;
+        }
+
         if (STATIC_AGENT_COMPONENTS[agentName]) {
             setSelectedStaticAgent(agentName);
             return;
         }
 
-        // Dynamic agent → redirect to chat
         navigate("/convers", {
-            state: {
-                agentId,
-                userId: "mindstate",
-                prompt: "",
-            },
+            state: { agentId, userId: "mindstate", prompt: "" },
         });
     };
 
-    //update delete
-    // 🆕 Handle delete (only dynamic agents)
     const handleDeleteAgent = async (agentId: string | undefined, agentName: string) => {
-        if (!agentId || agentId === "static-recruiter") return;
+        if (!agentId || agentId.startsWith("static-")) return;
 
-        const confirmed = window.confirm(
-            `Voulez-vous vraiment supprimer l'agent "${agentName}" ? Cette action est définitive.`
-        );
+        const confirmed = window.confirm(`Voulez-vous vraiment supprimer l'agent "${agentName}" ? Cette action est définitive.`);
         if (!confirmed) return;
 
         try {
             const numericId = Number(agentId);
-            if (Number.isNaN(numericId)) {
-                console.error("Invalid agent id (not numeric):", agentId);
-                return;
-            }
-
+            if (Number.isNaN(numericId)) return;
             await deleteAgent(numericId);
-
-            // Update local state
-            setAgents((prev) => prev.filter((a) => a.id !== agentId));
+            setAgents(prev => prev.filter(a => a.id !== agentId));
         } catch (err) {
-            console.error(err);
             alert("Erreur lors de la suppression de l'agent.");
         }
     };
 
     const handleEditAgent = (agent: AgentConfig) => {
-        if (agent.id === "static-recruiter") return;
+        if (agent.id?.startsWith("static-")) return;
         setEditingAgent(agent);
     };
 
     const handleUpdateSubmit = async (updatedData: Partial<AgentConfig>) => {
         if (!editingAgent) return;
-
         const numericId = Number(editingAgent.id);
-
-        // Convert camelCase → snake_case
         const payload = {
             name: updatedData.name,
             description: updatedData.description,
-            base_prompt: updatedData.basePrompt,     // FIX
-            temperature: updatedData.temperature,     // OK
-            client_id: updatedData.clientId,          // FIX
-            workspace_id: updatedData.workspaceId,    // FIX
+            base_prompt: updatedData.basePrompt,
+            temperature: updatedData.temperature,
+            client_id: updatedData.clientId,
+            workspace_id: updatedData.workspaceId,
         };
 
         try {
             const updated = await updateAgent(numericId, payload);
-
-            setAgents((prev) =>
-                prev.map((a) =>
-                    a.id === editingAgent.id ? { ...a, ...updated } : a
-                )
-            );
+            setAgents(prev => prev.map(a => (a.id === editingAgent.id ? { ...a, ...updated } : a)));
             await fetchAgents();
             setEditingAgent(null);
         } catch (err) {
@@ -181,20 +161,12 @@ const AgentsList: React.FC = () => {
         }
     };
 
-
-    // If static agent is selected → show static view instead of list
     if (selectedStaticAgent) {
-        return (
-            <div className="static-agent-container">
-                {STATIC_AGENT_COMPONENTS[selectedStaticAgent]}
-            </div>
-        );
+        return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
     }
 
-    // DEFAULT VIEW → Agents list
     return (
         <div>
-            {/* EDIT MODAL */}
             {editingAgent && (
                 <EditAgentModal
                     agent={editingAgent}
@@ -202,39 +174,23 @@ const AgentsList: React.FC = () => {
                     onSubmit={handleUpdateSubmit}
                 />
             )}
+
             <div className="page-header">
-                <h1
-                    data-fr="Agents Neural AI"
-                    data-en="Neural AI Agents"
-                    data-ar="وكلاء الذكاء الاصطناعي العصبي"
-                >
-                    Agents Neural AI
-                </h1>
-                <p
-                    data-fr="Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier"
-                    data-en="Specialized AI assistants designed to automate and optimize your business processes"
-                    data-ar="مساعدو ذكاء اصطناعي متخصصون مصممون لأتمتة وتحسين عمليات عملك"
-                >
-                    Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus
-                    métier
-                </p>
+                <h1>Agents Neural AI</h1>
+                <p>Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier</p>
             </div>
 
             <section id="agents" className="agents-section">
                 {loading && <p style={{ textAlign: "center" }}>Chargement...</p>}
-                {error && (
-                    <p style={{ color: "red", textAlign: "center" }}>❌ {error}</p>
-                )}
+                {error && <p style={{ color: "red", textAlign: "center" }}>Erreur : {error}</p>}
 
                 <div className="agents-grid">
                     {agents.map((agent) => {
-                        const isStatic = agent.id === "static-recruiter";
+                        const isStatic = agent.id?.startsWith("static-");
 
                         return (
-                            <div key={agent.id} className="agent-card">
-                                {/* TOP ROW: icon + actions */}
+                            <div key={agent.id || agent.name} className="agent-card">
                                 <div className="agent-card-top">
-                                    {/* ICON */}
                                     {STATIC_AGENT_ICONS[agent.name] ? (
                                         <div className="agent-custom-icon">
                                             {STATIC_AGENT_ICONS[agent.name]}
@@ -244,8 +200,6 @@ const AgentsList: React.FC = () => {
                                             className="agent-icon"
                                             style={{
                                                 backgroundColor: getColorForAgent(agent.name),
-                                                color: "#fff",
-                                                fontSize: "18px",
                                                 width: "16px",
                                                 height: "16px",
                                                 borderRadius: "50%",
@@ -253,23 +207,12 @@ const AgentsList: React.FC = () => {
                                         ></div>
                                     )}
 
-                                    {/* 🆕 ACTIONS (only dynamic agents) */}
                                     {!isStatic && (
                                         <div className="agent-actions">
-                                            <button
-                                                className="icon-button icon-button-edit"
-                                                onClick={() => handleEditAgent(agent)}
-                                                title="Modifier l'agent"
-                                            >
+                                            <button onClick={() => handleEditAgent(agent)} title="Modifier">
                                                 <FiEdit3 />
                                             </button>
-                                            <button
-                                                className="icon-button icon-button-delete"
-                                                onClick={() =>
-                                                    handleDeleteAgent(agent.id, agent.name)
-                                                }
-                                                title="Supprimer l'agent"
-                                            >
+                                            <button onClick={() => handleDeleteAgent(agent.id, agent.name)} title="Supprimer">
                                                 <FiTrash2 />
                                             </button>
                                         </div>
@@ -279,7 +222,6 @@ const AgentsList: React.FC = () => {
                                 <h3>{agent.name}</h3>
                                 <p>{agent.description || "Aucune description disponible."}</p>
 
-                                {/* Status */}
                                 <span className="agent-status">
                                     <span
                                         className="status-dot"
@@ -291,7 +233,7 @@ const AgentsList: React.FC = () => {
                                     <span>Actif</span>
                                 </span>
 
-                                {/* Button */}
+                                {/* Bouton identique aux autres, juste un texte différent pour Finance */}
                                 <button
                                     onClick={() => handleAgentClick(agent.id, agent.name)}
                                     style={{
@@ -304,24 +246,11 @@ const AgentsList: React.FC = () => {
                                         cursor: "pointer",
                                     }}
                                 >
-                                    Ouvrir
+                                    {agent.name === "Finance Bot" ? "Analyse financière" : "Ouvrir"}
                                 </button>
                             </div>
                         );
                     })}
-
-                    {!loading && agents.length === 0 && !error && (
-                        <p
-                            style={{
-                                gridColumn: "1 / -1",
-                                textAlign: "center",
-                                color: "var(--text-secondary)",
-                                padding: "40px 0",
-                            }}
-                        >
-                            Aucun agent trouvé pour le moment.
-                        </p>
-                    )}
                 </div>
             </section>
         </div>

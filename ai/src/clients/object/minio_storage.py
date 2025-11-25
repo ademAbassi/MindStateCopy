@@ -1,6 +1,7 @@
 import os
-from minio import Minio
-from minio.error import S3Error
+
+from minio import Minio, S3Error
+from minio.credentials import StaticProvider
 
 # --- Configuration from environment ---
 MINIO_URL = os.getenv("MINIO_URL", "localhost:9000")
@@ -11,17 +12,16 @@ MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
 
 # --- Initialize MinIO client ---
 minio_client = Minio(
-    MINIO_URL,
-    access_key=MINIO_ACCESS_KEY,
-    secret_key=MINIO_SECRET_KEY,
+    endpoint=MINIO_URL,
+    credentials=StaticProvider(MINIO_ACCESS_KEY, MINIO_SECRET_KEY),
     secure=MINIO_SECURE,
 )
 
 # --- Ensure bucket exists ---
 def ensure_bucket_exists(bucket_name: str = MINIO_BUCKET):
     """Create the bucket if it doesn’t exist."""
-    if not minio_client.bucket_exists(bucket_name):
-        minio_client.make_bucket(bucket_name)
+    if not minio_client.bucket_exists(bucket_name=bucket_name):
+        minio_client.make_bucket(bucket_name=bucket_name)
 
 
 # --- Upload file ---
@@ -31,7 +31,10 @@ def upload_file(file_path: str, object_name: str = None, bucket_name: str = MINI
     """
     ensure_bucket_exists(bucket_name)
     object_name = object_name or os.path.basename(file_path)
-    minio_client.fput_object(bucket_name, object_name, file_path)
+    minio_client.fput_object(
+        bucket_name=bucket_name,
+        object_name=object_name,
+        file_path=file_path)
     url = f"{MINIO_URL}/{bucket_name}/{object_name}"
     return url
 
@@ -41,7 +44,10 @@ def download_file(object_name: str, destination_path: str, bucket_name: str = MI
     """
     Download a file from MinIO.
     """
-    minio_client.fget_object(bucket_name, object_name, destination_path)
+    minio_client.fget_object(
+        bucket_name=bucket_name,
+        object_name=object_name,
+        file_path=destination_path)
 
 
 # --- Delete file ---
@@ -63,8 +69,8 @@ def get_presigned_url(object_name: str, expires=3600, bucket_name: str = MINIO_B
     #return minio_client.presigned_get_object(bucket_name, object_name, expires=expires)
     from datetime import timedelta
     return minio_client.presigned_get_object(
-        bucket_name,
-        object_name,
+        bucket_name=bucket_name,
+        object_name=object_name,
         expires=timedelta(seconds=expires)   # <-- convert int to timedelta
     )
 
