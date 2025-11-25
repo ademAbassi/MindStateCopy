@@ -10,7 +10,7 @@ from ai.src.agents.bank_chat.config import DOCUMENTS_DIR
 from ai.src.agents.bank_chat.rag.ingest import ingest_pdf
 from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
 
-router = APIRouter()
+router = APIRouter(prefix="/api/bank_chat")
 
 # --------------------------------------------------------
 # MODELS
