@@ -1,47 +1,79 @@
+# ai/src/agents/legal_agent/services/agent.py
 from typing import Dict, Any
+from langchain_core.messages import HumanMessage
+from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-import uuid
 
-from ..config import settings
+from ..config.settings import settings
 from ..prompts import LegalPrompts
-from ..utils import logger
+from ..utils.logger import log
 
 
-class LegalAgent:
-    def __init__(self, session_id: str):
-        self.llm = ChatOpenAI(
+def build_agent(user_id: str):
+    """ Initialize the LangChain agent """
+    try:
+        log.info(f"Initializing Legal Agent for user: {user_id}")
+
+
+        # Initialize LLM
+        llm = ChatOpenAI(
             model=settings.model_name,
-            api_key=settings.OPENAI_API_KEY_LEGAL,
-            temperature=settings.temperature,
-            max_tokens=settings.max_tokens,
+            api_key=settings.OPENAI_API_KEY_LEGAL
         )
-        self.session_id = session_id
-        self.chat_history = SQLChatMessageHistory(
+
+        # Create agent with system prompt (no tools yet)
+        agent = create_agent(
+            model=llm,
+            tools=[],  # Empty for now, we'll add tools later
+            system_prompt=LegalPrompts.system_prompt(),
+        )
+
+        log.info(f"Legal Agent initialized successfully for user: {user_id}")
+        return agent
+
+    except Exception as e:
+        log.exception(f"Failed to initialize Legal Agent: {e}")
+        raise
+
+
+def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
+    """ Run the agent with persistent conversation history """
+    try:
+        log.info(f"Running agent for session: {session_id}")
+
+        # Initialize persistent chat history
+        chat_history = SQLChatMessageHistory(
             session_id=session_id,
             connection=settings.DATABASE_URL,
-            table_name="legal_agent_history"
+            table_name="legal_agent"
         )
-        logger.info(f"Legal Agent initialized for session: {session_id}")
 
-    def chat(self, user_message: str) -> Dict[str, Any]:
-        messages = [SystemMessage(content=LegalPrompts.system_prompt())]
-        messages.extend(self.chat_history.messages)
-        messages.append(HumanMessage(content=user_message))
+        # Get existing messages from database
+        messages = chat_history.messages.copy()
 
-        response = self.llm.invoke(messages)
+        # Add current user message
+        messages.append(HumanMessage(content=user_input))
 
-        self.chat_history.add_user_message(user_message)
-        self.chat_history.add_ai_message(response.content)
+        # Invoke the agent
+        result = agent.invoke({"messages": messages})
+
+        # Extract final response
+        final_message = result["messages"][-1]
+        output = final_message.content
+
+        # Save all messages to database
+        chat_history.clear()
+        for message in result["messages"]:
+            chat_history.add_message(message)
+
+        log.info(f"Agent response saved to session: {session_id}")
 
         return {
-            "success": True,
-            "response": response.content,
-            "session_id": self.session_id
+            "response": output,
+            "session_id": session_id
         }
 
-
-def create_session() -> str:
-    """Create a new session ID"""
-    return str(uuid.uuid4())
+    except Exception as e:
+        log.exception(f"Agent execution failed: {e}")
+        return {"error": str(e)}
