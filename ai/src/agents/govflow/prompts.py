@@ -42,7 +42,7 @@ class Prompt:
                     # TASK
                     Your task is to:
                     1. Classify the document into one of these types: 
-                    - Complaint, Internal Memo, Report, Correspondence, Form, Resume,  Other
+                    -  lettre administrative, depenses, fiscales, Other
                     2. If the document does not clearly belong to any of the predefined categories, classify it as "Other".
                     - "Other" can include documents that do not fit traditional categories, such as informal notes, drafts, or miscellaneous communications.
                     3. Identify the author or originating department (if mentioned).
@@ -52,9 +52,9 @@ class Prompt:
                     Return ONLY the following JSON:
 
                     {{
-                        "type_document": "<Complaint | Internal Memo | Report | Correspondence | Form |  Resume | Other>",
+                        "type_document": "< lettre administrative | depenses | fiscales | Other>",
                         "author": "<author or originating department, if available>",
-                        "relevant_department": ""
+                        "relevant_department": "Service des Dépenses, Service du Comptabilité , Service des fiscales"
                     }}
 
                     # RULES
@@ -63,37 +63,7 @@ class Prompt:
                     - Provide no explanations or additional text.
                     - Use only the information found in the document to determine the classification.
                     """
-    # def classify_document(raw_text):
-    #     return f"""
-    #             # ROLE
-    #             You are an AI assistant specialized in government administrative workflow automation.
-    #             Your job is to classify documents accurately and route them appropriately.
-
-    #             # DOCUMENT CONTENT
-    #             ---
-    #             {raw_text}
-    #             ---
-
-    #             # TASK
-    #             Determine:
-    #             1. The document type: [Complaint, Internal Memo, Report, Correspondence, Form, Other]
-    #             2. The author or originating department (if present)
-    #             3. The relevant department to route the document to
-
-    #             # OUTPUT FORMAT (STRICT JSON)
-    #             Return ONLY:
-
-    #             {{ 
-    #                 "type_document": "type of document (complaint, internal memo, report, etc.)",
-    #                 "author": "",
-    #                 "relevant_department": ""
-    #             }}
-
-    #             # RULES
-    #             - No explanations.
-    #             - No additional text.
-    #             - Use only information contained in the document.
-    #             """
+    
     @staticmethod
     def classify_document_refine(raw_text, previous_context):
         return f"""
@@ -352,22 +322,3 @@ class Prompt:
         """
 
       
-
-
-# prompt_template = """You are an intelligent administrative assistant working for a government ministry.
-# Analyze the following document and return ONLY valid JSON in the following format:
-# {
-#   "type_document": "type of document (complaint, internal memo, report, etc.)",
-#   "author": "name or originating department if mentioned",
-#   "date": "date if identifiable",
-#   "key_information": "list of important administrative elements (file number, reference, subject, etc.)",
-#   "summary": "clear summary of the document",
-#   "relevant_department": "department to which this document should be forwarded (e.g., HR, Legal, General Management, Finance)"
-# }
-# Do not include any other text or explanation.
-# """
-
-# def get_prompt():
-#     return prompt_template
-
-
