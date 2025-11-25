@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Optional
 import json
 import os
-
+from ai.src.data.db import engine  
 
 class FinanceBotAgent:
     def __init__(self, file_id:str, session_id: str = "default_finance_session"):
@@ -23,7 +23,7 @@ class FinanceBotAgent:
         self.file_path = None
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
-            connection=settings.DATABASE_URL,
+            connection=engine,
             table_name="financebot_history"
         )
 

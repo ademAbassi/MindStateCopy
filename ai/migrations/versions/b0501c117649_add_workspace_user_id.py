@@ -41,17 +41,5 @@ def upgrade():
             ["user_id"],
         )
 
-'''
-def downgrade():
-    # Only drop index/column if they exist
-    conn = op.get_bind()
-    inspector = sa.inspect(conn)
-
-    indexes = [index["name"] for index in inspector.get_indexes("workspaces")]
-    if "ix_workspaces_user_id" in indexes:
-        op.drop_index("ix_workspaces_user_id", table_name="workspaces")
-
-    columns = [col["name"] for col in inspector.get_columns("workspaces")]
-    if "user_id" in columns:
-        op.drop_column("workspaces", "user_id")
-'''
+def downgrade() -> None:
+    pass

@@ -3,7 +3,8 @@ import { FaMicrophone, FaUpload, FaUserPlus } from "react-icons/fa";
 import { getAgents, sendMessage } from "../../api/agents";
 import "./ChatInterface.css";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-
+import { getConversationMessages } from "../../api/conversations";
+import ReactMarkdown from 'react-markdown';
 interface Message {
   from: "user" | "assistant";
   text: string;
@@ -19,20 +20,28 @@ export default function ChatInterface({
   onAddAgentClick,
   onSendFromDashboard,
   initialPrompt,
+  conversationId,
+  onConversationCreated,
 }: {
   agentId?: number | string | null;
   onAddAgentClick?: () => void;
   onSendFromDashboard?: (agentId: string | number, prompt: string) => void;
   initialPrompt?: string;
+  conversationId?: string | null;
+  onConversationCreated?: (id: string) => void;
 }) {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<string | null>(
     initialAgentId ? String(initialAgentId) : null
   );
+  const [isAssistantTyping, setIsAssistantTyping] = useState(false); // Add this line
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(
+  conversationId || null
+);
     const { userId, isAuthenticated } = useKeycloakUser();
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -44,6 +53,43 @@ export default function ChatInterface({
     if (Array.isArray(data?.data)) return data.data;
     return [];
   };
+  useEffect(() => {
+  const loadConversationMessages = async () => {
+    if (!conversationId) {
+      // New conversation → clean slate
+      setMessages([]);
+      return;
+    }
+
+    try {
+      const data = await getConversationMessages(conversationId);
+
+      const backendMessages = data.messages || [];
+      const mapped: Message[] = backendMessages.flatMap((m: any) => {
+        const result: Message[] = [];
+        if (m.user_entry) {
+          result.push({ from: "user", text: m.user_entry });
+        }
+        if (m.assistant_entry) {
+          result.push({ from: "assistant", text: m.assistant_entry });
+        }
+        return result;
+      });
+
+      setMessages(mapped);
+
+      // If backend tells us which agent was used, select it
+      if (data.agent_id) {
+        setSelectedAgent(String(data.agent_id));
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Impossible de charger cette conversation.");
+    }
+  };
+
+  loadConversationMessages();
+}, [conversationId]);
 
   // --- Fetch Agents ---
   useEffect(() => {
@@ -60,6 +106,10 @@ export default function ChatInterface({
     };
     fetchAgents();
   }, [initialAgentId]);
+
+  useEffect(() => {
+  setActiveConversationId(conversationId || null);
+}, [conversationId]);
 
   useEffect(() => {
     if (initialAgentId) {
@@ -83,40 +133,53 @@ export default function ChatInterface({
 
   // --- Send message ---
     const handleSend = async (promptOverride?: string) => {
-        const textToSend = promptOverride ?? input;
-        if (!textToSend.trim() || !selectedAgent) return;
+  const textToSend = promptOverride ?? input;
+  if (!textToSend.trim() || !selectedAgent) return;
 
-        if (!userId) {
-            setError("Utilisateur non authentifié.");
-            return;
-        }
+  if (!userId) {
+    setError("Utilisateur non authentifié.");
+    return;
+  }
 
-        const userMsg = { from: "user" as const, text: textToSend };
-        setMessages((prev) => [...prev, userMsg]);
-        setInput("");
-        setIsSending(true);
-        setError(null);
+  const userMsg = { from: "user" as const, text: textToSend };
+  setMessages((prev) => [...prev, userMsg]);
+  setInput("");
+  setIsSending(true);
+  setError(null);
+  setIsAssistantTyping(true);
 
-        try {
-            const res = await sendMessage(
-                selectedAgent.toString(),
-                userId,              // <-- Keycloak user id injected here
-                textToSend
-            );
+  try {
+    const res = await sendMessage(
+      selectedAgent.toString(),
+      userId,
+      textToSend,
+      activeConversationId // 🔑 here
+    );
 
-            const aiResponse =
-                res.reply || res.message || "L'agent n'a pas fourni de réponse.";
+    const aiResponse =
+      res.reply || res.message || "L'agent n'a pas fourni de réponse.";
 
-            setMessages((prev) => [
-                ...prev,
-                { from: "assistant", text: aiResponse },
-            ]);
-        } catch (err: any) {
-            setError(err.message || "Erreur lors de l'envoi du message.");
-        } finally {
-            setIsSending(false);
-        }
-    };
+    // If this was a brand new conversation, backend returns its id
+    if (!activeConversationId && res.conversation_id) {
+    setActiveConversationId(res.conversation_id);
+
+    if (onConversationCreated) {
+        onConversationCreated(res.conversation_id);   // ⭐ notify parent
+    }
+}
+
+    setMessages((prev) => [
+      ...prev,
+      { from: "assistant", text: aiResponse },
+    ]);
+  } catch (err: any) {
+    setError(err.message || "Erreur lors de l'envoi du message.");
+  } finally {
+    setIsSending(false);
+    setIsAssistantTyping(false);
+  }
+};
+
 
 
     return (
@@ -136,17 +199,34 @@ export default function ChatInterface({
               ) : (
                 <>
                   {messages.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`message-row ${
-                        msg.from === "user" ? "message-row-user" : "message-row-assistant"
-                      }`}
-                    >
-                      <div className={`message-bubble ${msg.from === "user" ? "message-user" : "message-assistant"}`}>
-                        <div className="message-text">{msg.text}</div>
-                      </div>
-                    </div>
-                  ))}
+  <div
+    key={idx}
+    className={`message-row ${
+      msg.from === "user" ? "message-row-user" : "message-row-assistant"
+    }`}
+  >
+    <div className={`message-bubble ${msg.from === "user" ? "message-user" : "message-assistant"}`}>
+      <div className="message-text">
+        {msg.from === "assistant" ? (
+          <ReactMarkdown>{msg.text}</ReactMarkdown>
+        ) : (
+          msg.text
+        )}
+      </div>
+    </div>
+  </div>
+))}
+{isAssistantTyping && (
+  <div className="message-row message-row-assistant">
+    <div className="message-bubble message-assistant">
+      <div className="typing-indicator">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  </div>
+)}
                   <div ref={messagesEndRef} />
                 </>
               )}

@@ -1,3 +1,3 @@
-from .agent import LegalAgent, create_session
+from .agent import build_agent, run_agent
 
-__all__ = ["LegalAgent", "create_session"]
+__all__ = ["build_agent", "run_agent"]
