@@ -104,6 +104,27 @@ def list_agents(db: Session = Depends(get_db)):
         for agent in records
     ]
 
+@router.get("/user/{user_id}")
+def list_agents_by_user(user_id: str, db: Session = Depends(get_db)):
+    records = db.scalars(
+        select(Agent)
+        .where(Agent.user_id == user_id)
+        .order_by(Agent.created_at.desc())
+    ).all()
+
+    return [
+        {
+            "id": agent.id,
+            "name": agent.name,
+            "description": agent.description,
+            "basePrompt": agent.base_prompt,
+            "temperature": agent.temperature,
+            "clientId": agent.client_id,
+            "workspaceId": agent.workspace_id,
+        }
+        for agent in records
+    ]
+
 
 class AgentConfig(BaseModel):
     name: str
