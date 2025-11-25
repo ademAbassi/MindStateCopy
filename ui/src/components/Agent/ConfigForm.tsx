@@ -3,8 +3,8 @@ import { createAgent } from "../../api/agents";
 import { AgentConfig } from "../../types";
 import Header from "../Header";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { useNavigate } from "react-router-dom";     // ← Ajouté
-import toast from "react-hot-toast";                 // ← Ajouté
+import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import "../styles.css";
 
 export default function ConfigForm({
@@ -12,7 +12,7 @@ export default function ConfigForm({
 }: {
     onCreated: (agentId: string) => void;
 }) {
-    const navigate = useNavigate(); // ← Pour rediriger
+    const navigate = useNavigate();
 
     const [agent, setAgent] = useState<AgentConfig>({
         name: "",
@@ -48,7 +48,7 @@ export default function ConfigForm({
             const res = await createAgent(payload);
             if (onCreated && res.id) onCreated(res.id);
 
-            // → Belle alerte de succès
+            // Succès → toast + redirection
             toast.success("Agent créé avec succès !", {
                 style: {
                     background: "linear-gradient(135deg, #667eea, #764ba2)",
@@ -60,13 +60,27 @@ export default function ConfigForm({
                 duration: 2000,
             });
 
-            // → Redirection après le toast
             setTimeout(() => {
-                navigate("/convers");
+                navigate("/agents");
             }, 600);
 
-        } catch (err) {
-            console.error("Erreur lors de la création de l'agent :", err);
+        } catch (err: any) {
+            // Erreur → belle alerte rouge/orange
+            toast.error(
+                err?.response?.data?.message ||
+                err?.message ||
+                "La création de l'agent a échoué",
+                {
+                    style: {
+                        background: "linear-gradient(135deg, #ff5f6d, #ffc371)",
+                        color: "white",
+                        fontWeight: "bold",
+                        borderRadius: "12px",
+                        padding: "16px",
+                    },
+                    duration: 5000,
+                }
+            );
         }
     };
 
