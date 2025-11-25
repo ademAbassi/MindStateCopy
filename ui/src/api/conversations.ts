@@ -6,10 +6,12 @@ const conversations = axios.create({
 
 export async function listConversations(
     clientId: string,
+    userId: string,
+    limit: number = 20,
     workspaceId?: string,
-    limit: number = 20
+    
 ) {
-    const params = { client_id: clientId, workspace_id: workspaceId, limit };
+    const params = { client_id: clientId, user_id: userId,workspace_id: workspaceId, limit };
 
     const response = await conversations.get("", { params });
     return response.data;
@@ -17,5 +19,10 @@ export async function listConversations(
 
 export async function getConversationMessages(conversationId: string) {
     const response = await conversations.get(`/${conversationId}/messages`);
+    return response.data;
+}
+
+export async function deleteConversation(conversationId: string) {
+    const response = await conversations.delete(`/${conversationId}`);
     return response.data;
 }
