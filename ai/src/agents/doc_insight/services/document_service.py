@@ -70,17 +70,14 @@ class DocumentService:
             log.error(f"Failed to decode markdown content for '{document_id}': {e}")
             raise IOError(f"Failed to decode document '{document_id}': {e}")
 
-    def initialize_agent(self, markdown_text: str, session_id: str, engine):
-        """
-        Initializes the conversational agent using markdown stored in Postgres.
-        """
+    def initialize_agent(self, markdown_text: str, session_id: str, engine, internal_rules=None):
         agent = ConversationalDocInsightAgent(
             document_markdown=markdown_text,
             session_id=session_id,
-            engine=engine
+            engine=engine,
+            internal_rules=internal_rules
         )
         return agent
-
     def set_current_session(self, session_id):
         self.current_session_id = session_id
 

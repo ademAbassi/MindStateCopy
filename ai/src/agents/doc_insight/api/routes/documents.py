@@ -30,6 +30,7 @@ ROLE_MAP = {
 @router.post("/upload", response_model=StartSessionResponse)
 async def upload_document(
     file: UploadFile = File(...),
+    internal_rules: str = Form(None),   # <-- ADD THIS
     db: Session = Depends(get_db)
 ):
     try:
@@ -66,7 +67,8 @@ async def upload_document(
         agent = document_service.initialize_agent(
             markdown_text=markdown_for_agent,
             session_id=session_id,
-            engine=engine
+            engine=engine,
+            internal_rules=internal_rules   # <-- PASS THE RULES HERE
         )
 
         document_service.active_sessions[session_id] = agent
