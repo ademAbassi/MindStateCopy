@@ -57,9 +57,6 @@ def upgrade() -> None:
         existing_type=postgresql.ARRAY(postgresql.JSONB)
     )
 
-    # 4. Drop last_message safely
-    #op.drop_column("conversations", "last_message")
-
 
 def downgrade() -> None:
     pass
