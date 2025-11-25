@@ -4,6 +4,7 @@ import "./conversations.css";
 
 import { listConversations } from "../../api/conversations";
 import ChatInterface from "../Conversation/ChatInterface";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import Header from "../Header";
 
 interface Conversation {
@@ -16,9 +17,10 @@ interface Conversation {
 
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const { agentId, prompt, userId } = (location.state as any) || {};
+    const { agentId, prompt} = (location.state as any) || {};
 
-    const clientId = userId || "mindstate";
+    const clientId = "mindstate";
+    const { userId, isAuthenticated } = useKeycloakUser();
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
     agentId ? String(agentId) : null
@@ -35,9 +37,9 @@ const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
     const fetchConversations = useCallback(async () => {
         setLoading(true);
         setError(null);
-
+        const limit = 20;
         try {
-            const data = await listConversations(clientId);
+            const data = await listConversations(clientId, userId ||  "", limit);
 
             if (data && Array.isArray(data.conversations)) {
                 setConversations(data.conversations);
