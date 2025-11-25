@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState , useEffect } from 'react';
 import './Sidebar.css';
 
 interface SidebarProps {
@@ -9,6 +9,14 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const [cvExpanded, setCvExpanded] = useState(false);
   const [jdExpanded, setJdExpanded] = useState(false);
+  useEffect(() => {
+  if (activeView === "all-cvs" || activeView === "match-cv") {
+    setCvExpanded(true);     // Auto-expand CV section
+  }
+  if (activeView === "all-jds" || activeView === "match-jd") {
+    setJdExpanded(true);     // Auto-expand JD section
+  }
+}, [activeView]);
 
   return (
     <aside className="sidebar">
