@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,7 @@ def serialize_conversation(conv):
         "title": conv.title,
         "last_message": last_message,  # derived
         "messages_count": len(messages),
+        "created_at": conv.created_at.isoformat() if conv.created_at else None,
     }
 
 
@@ -48,4 +49,19 @@ def list_conversations(
         "limit": limit,
         "client_id": client_id,
         "workspace_id": workspace_id,
+    }
+
+@router.get("/{conversation_id}/messages")
+def list_conversation_messages(
+    conversation_id: str,
+    db: Session = Depends(get_db)
+):
+    conv = db.get(Conversation, conversation_id)
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    return {
+        "conversation_id": conv.id,
+        "agent_id": conv.agent_id,
+        "messages": conv.messages or [],
     }

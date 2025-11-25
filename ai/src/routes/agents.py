@@ -179,6 +179,7 @@ async def chat(
 
     user_id: str = body["user_id"]
     user_message: str = body["message"]
+    conversation_id: str | None = body.get("conversation_id")
 
     # Get agent
     agent = db.get(Agent, agent_id)
@@ -200,26 +201,22 @@ async def chat(
 
     ai_reply = response.choices[0].message.content
 
-    # the message block
     message_block = {
         "user_entry": user_message,
         "assistant_entry": ai_reply,
     }
 
-    # Find existing conversation
-    conversation = (
-        db.query(Conversation)
-        .filter(
-            Conversation.user_id == user_id,
-            Conversation.agent_id == agent_id,
-            Conversation.workspace_id == "mindstate1",
-            Conversation.client_id == "mindstate",
-        )
-        .first()
-    )
-
-    if conversation is None:
-        # Create new conversation
+    # 🔑 Conversation selection/creation logic
+    if conversation_id:
+        # Use existing conversation by id
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        if conversation.messages is None:
+            conversation.messages = []
+        conversation.messages = conversation.messages + [message_block]
+    else:
+        # No conversation_id => ALWAYS create a new conversation
         conversation = Conversation(
             user_id=user_id,
             agent_id=agent_id,
@@ -229,18 +226,11 @@ async def chat(
             messages=[message_block],
         )
         db.add(conversation)
-    else:
-        if conversation.messages is None:
-            conversation.messages = []
-
-        conversation.messages = conversation.messages + [message_block]
 
     db.commit()
     db.refresh(conversation)
 
     return {
         "conversation_id": conversation.id,
-        "reply": ai_reply
+        "reply": ai_reply,
     }
-
-
