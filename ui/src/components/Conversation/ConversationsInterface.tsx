@@ -10,20 +10,26 @@ interface Conversation {
     id: string;
     title: string;
     created_at: string;
+    agent_id?: string;
     last_message?: string;
 }
 
 const ConversationsInterface: React.FC = () => {
+    const location = useLocation();
+    const { agentId, prompt, userId } = (location.state as any) || {};
+
+    const clientId = userId || "mindstate";
+    const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
+    agentId ? String(agentId) : null
+);
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [chatKey, setChatKey] = useState<number>(0);
 
     // 📦 Safe destructure from router
-    const location = useLocation();
-    const { agentId, prompt, userId } = (location.state as any) || {};
-
-    const clientId = userId || "mindstate";
+    
 
     // 🧠 Load conversations (stable function)
     const fetchConversations = useCallback(async () => {
@@ -57,7 +63,9 @@ const ConversationsInterface: React.FC = () => {
 
     // ✨ Nouvelle conversation
     const handleNewConversation = () => {
-        setChatKey((prev) => prev + 1);
+        setSelectedConversationId(null);    // new blank conversation
+    setSelectedAgentId(agentId ? String(agentId) : null);
+    setChatKey((prev) => prev + 1);     // reset ChatInterface
     };
 
     return (
@@ -80,7 +88,11 @@ const ConversationsInterface: React.FC = () => {
 
                     <div className="conversation-list">
                         {conversations.map((conv) => (
-                            <div key={conv.id} className="conversation-item">
+                            <div key={conv.id} className="conversation-item" onClick={() => {
+        setSelectedConversationId(conv.id);
+        setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
+        setChatKey((prev) => prev + 1); // force ChatInterface to reset and load
+    }}>
                                 <div className="conversation-title">
                                     {conv.title || "Sans titre"}
                                 </div>
@@ -99,10 +111,18 @@ const ConversationsInterface: React.FC = () => {
                 {/* Chat Interface */}
                 <main className="chat-area">
                     <ChatInterface
-                        key={chatKey}
-                        agentId={agentId || null}
-                        initialPrompt={prompt || ""}
-                    />
+    key={chatKey}
+    agentId={selectedAgentId || agentId || null}
+    conversationId={selectedConversationId}
+    initialPrompt={prompt || ""}
+    onConversationCreated={(newId) => {
+        // 1. Set the new selected conversation
+        setSelectedConversationId(newId);
+
+        // 2. Reload the conversation list in sidebar
+        fetchConversations();
+    }}
+/>
                 </main>
             </div>
         </div>

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel
+from ai.src.data.models import Agent, UserModel, Conversation
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
@@ -136,7 +136,7 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
 
-
+'''
 @router.post("/{agent_id}/chat")
 async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Session = Depends(get_db)):
     agent = db.get(Agent, agent_id)
@@ -163,8 +163,8 @@ async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Ses
         temperature=temperature_value
     )
     return {"reply": response.choices[0].message.content}
-
 '''
+
 @router.post("/{agent_id}/chat")
 async def chat(
     agent_id: str,
@@ -179,6 +179,7 @@ async def chat(
 
     user_id: str = body["user_id"]
     user_message: str = body["message"]
+    conversation_id: str | None = body.get("conversation_id")
 
     # Get agent
     agent = db.get(Agent, agent_id)
@@ -200,26 +201,22 @@ async def chat(
 
     ai_reply = response.choices[0].message.content
 
-    # the message block
     message_block = {
         "user_entry": user_message,
         "assistant_entry": ai_reply,
     }
 
-    # Find existing conversation
-    conversation = (
-        db.query(Conversation)
-        .filter(
-            Conversation.user_id == user_id,
-            Conversation.agent_id == agent_id,
-            Conversation.workspace_id == "mindstate1",
-            Conversation.client_id == "mindstate",
-        )
-        .first()
-    )
-
-    if conversation is None:
-        # Create new conversation
+    # 🔑 Conversation selection/creation logic
+    if conversation_id:
+        # Use existing conversation by id
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        if conversation.messages is None:
+            conversation.messages = []
+        conversation.messages = conversation.messages + [message_block]
+    else:
+        # No conversation_id => ALWAYS create a new conversation
         conversation = Conversation(
             user_id=user_id,
             agent_id=agent_id,
@@ -227,21 +224,13 @@ async def chat(
             workspace_id="mindstate1",
             title=user_message[:60],
             messages=[message_block],
-            last_message=user_message
         )
         db.add(conversation)
-    else:
-        # Append new message block
-        conversation.messages = conversation.messages + [message_block]
-        conversation.last_message = user_message
 
     db.commit()
     db.refresh(conversation)
 
     return {
         "conversation_id": conversation.id,
-        "reply": ai_reply
+        "reply": ai_reply,
     }
-
-
-'''
