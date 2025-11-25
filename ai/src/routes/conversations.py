@@ -72,3 +72,18 @@ def list_conversation_messages(
         "agent_id": conv.agent_id,
         "messages": conv.messages or [],
     }
+
+@router.delete("/{conversation_id}")
+def delete_conversation(
+    conversation_id: str,
+    db: Session = Depends(get_db)
+):
+    conv = db.get(Conversation, conversation_id)
+
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    db.delete(conv)
+    db.commit()
+
+    return {"message": "Conversation deleted", "id": conversation_id}

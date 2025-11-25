@@ -21,3 +21,8 @@ export async function getConversationMessages(conversationId: string) {
     const response = await conversations.get(`/${conversationId}/messages`);
     return response.data;
 }
+
+export async function deleteConversation(conversationId: string) {
+    const response = await conversations.delete(`/${conversationId}`);
+    return response.data;
+}
