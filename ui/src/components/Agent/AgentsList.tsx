@@ -29,13 +29,24 @@ const AgentsList: React.FC = () => {
         const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
 
         try {
-            const data = await getAgents();
-            const agentsArray = Array.isArray(data) ? data : Array.isArray(data?.agents) ? data.agents : [];
-            setAgents([...specializedAgents, ...agentsArray]);
-        } catch (err) {
-            setAgents(specializedAgents);
-            setError("Impossible de charger les agents dynamiques.");
-        } finally {
+    const data = await getAgents();
+    const agentsArray = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.agents)
+            ? data.agents
+            : [];
+
+    setAgents([
+    ...specializedAgents,
+    ...agentsArray.map((a: AgentConfig) => ({
+        ...a,
+        id: String(a.id),  // normalize dynamic agent ids
+    })),
+]);
+} catch (err) {
+    setAgents(specializedAgents);
+    setError("Impossible de charger les agents dynamiques.");
+} finally {
             setLoading(false);
         }
     };
