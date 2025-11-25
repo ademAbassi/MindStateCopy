@@ -74,13 +74,16 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
 
   const handleMatch = async (cvId: number) => {
-    try {
-      const results = await findOpportunities(cvId);
-      onMatch(results);  // ⬅ send result to Recruiter
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  console.log("CALLING MATCH API FOR:", cvId);
+
+  try {
+    const results = await findOpportunities(cvId);
+    console.log("MATCH RESULT:", results);
+    onMatch(results);
+  } catch (error) {
+    console.error("MATCH ERROR:", error);
+  }
+};
 
   const handleCloseModal = () => {
     setShowModal(false);

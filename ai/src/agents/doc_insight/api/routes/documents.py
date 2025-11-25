@@ -1,8 +1,10 @@
 import tempfile
-from fastapi import APIRouter, UploadFile, File, HTTPException, status, Form, Header
+from fastapi import APIRouter, UploadFile, File, HTTPException, status, Form
 from ai.src.agents.doc_insight.api.schemas.document import (
     StartSessionResponse,
-    AskResponse
+    AskResponse,
+    Message,
+    HistoryResponse
 )
 from ai.src.agents.doc_insight.services.parser import Parser
 from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
@@ -11,8 +13,18 @@ import os
 from uuid import uuid4
 from ai.src.agents.doc_insight.utils.logger import log
 from ai.src.data.db import engine
+from ai.src.data.db import get_db
+from fastapi import Depends
+import json
+from sqlalchemy.orm import Session
+from ai.src.agents.doc_insight.db.models import History
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
+
+ROLE_MAP = {
+    "human": "user",
+    "ai": "assistant",
+}
 
 # ========== Route: Start Session: Load document + initialize agent ==========
 @router.post("/upload", response_model=StartSessionResponse)
@@ -109,41 +121,40 @@ def ask_question(
         log.error(f"Ask failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# ========== Route: Start Session (Load document + initialize agent) ==========
-# @router.post("/start-session", response_model=StartSessionResponse)
-# def start_session(
-#     document_id: str = Form(...)
-# ):
-#     """
-#     Create a conversational session.
-#     If the document does not exist in MinIO, a new session is created
-#     with an empty placeholder document.
-#     """
+@router.get("/history/{session_id}")
+def get_history(session_id: str, db: Session = Depends(get_db)):
+    # Fetch rows
+    rows = (
+        db.query(History)
+        .filter(History.session_id == session_id)
+        .order_by(History.id.asc())
+        .all()
+    )
 
-#     session_id = str(uuid4())
+    if not rows:
+        raise HTTPException(status_code=404, detail="No history found for this session.")
 
-#     try:
-#         agent = document_service.initialize_agent(
-#             document_id=document_id,
-#             session_id=session_id,
-#             engine=engine
-#         )
-#         # agent.load_context()  # FIX
-#         msg = "Session started successfully."
+    messages = []
 
-#     except FileNotFoundError:
-#         log.warning(f"Document {document_id} not found. Creating empty session.")
-#         agent = ConversationalDocInsightAgent(
-#             document_markdown="",
-#             session_id=session_id,
-#              engine=engine
-#         )
-#         # agent.load_context()  # FIX
-#         msg = "Document not found. A new session was created with an empty document."
+    for row in rows:
+        raw = row.message
 
-#     document_service.active_sessions[session_id] = agent
+        # Parse if stored as JSON string
+        if isinstance(raw, str):
+            raw = json.loads(raw)
 
-#     return StartSessionResponse(
-#         session_id=session_id,
-#         message=msg
-#     )
+        msg_type = raw.get("type", "human")
+        data = raw.get("data", {})
+        content = data.get("content", "")
+
+        mapped = {
+            "role": ROLE_MAP.get(msg_type, "user"),
+            "content": content,
+        }
+
+        messages.append(Message(**mapped))
+
+    return {
+        "session_id": session_id,
+        "messages": messages
+    }
