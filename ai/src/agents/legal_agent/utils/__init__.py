@@ -1,3 +1,3 @@
-from .logger import logger
+from .logger import log
 
-__all__ = ["logger"]
+__all__ = ["log"]
