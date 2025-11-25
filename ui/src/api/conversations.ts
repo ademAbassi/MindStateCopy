@@ -14,3 +14,8 @@ export async function listConversations(
     const response = await conversations.get("", { params });
     return response.data;
 }
+
+export async function getConversationMessages(conversationId: string) {
+    const response = await conversations.get(`/${conversationId}/messages`);
+    return response.data;
+}
