@@ -4,6 +4,7 @@ import { getAgents, sendMessage } from "../../api/agents";
 import "./ChatInterface.css";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { getConversationMessages } from "../../api/conversations";
+import ReactMarkdown from 'react-markdown';
 interface Message {
   from: "user" | "assistant";
   text: string;
@@ -33,6 +34,7 @@ export default function ChatInterface({
   const [selectedAgent, setSelectedAgent] = useState<string | null>(
     initialAgentId ? String(initialAgentId) : null
   );
+  const [isAssistantTyping, setIsAssistantTyping] = useState(false); // Add this line
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [isSending, setIsSending] = useState(false);
@@ -144,6 +146,7 @@ export default function ChatInterface({
   setInput("");
   setIsSending(true);
   setError(null);
+  setIsAssistantTyping(true);
 
   try {
     const res = await sendMessage(
@@ -173,6 +176,7 @@ export default function ChatInterface({
     setError(err.message || "Erreur lors de l'envoi du message.");
   } finally {
     setIsSending(false);
+    setIsAssistantTyping(false);
   }
 };
 
@@ -195,17 +199,34 @@ export default function ChatInterface({
               ) : (
                 <>
                   {messages.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`message-row ${
-                        msg.from === "user" ? "message-row-user" : "message-row-assistant"
-                      }`}
-                    >
-                      <div className={`message-bubble ${msg.from === "user" ? "message-user" : "message-assistant"}`}>
-                        <div className="message-text">{msg.text}</div>
-                      </div>
-                    </div>
-                  ))}
+  <div
+    key={idx}
+    className={`message-row ${
+      msg.from === "user" ? "message-row-user" : "message-row-assistant"
+    }`}
+  >
+    <div className={`message-bubble ${msg.from === "user" ? "message-user" : "message-assistant"}`}>
+      <div className="message-text">
+        {msg.from === "assistant" ? (
+          <ReactMarkdown>{msg.text}</ReactMarkdown>
+        ) : (
+          msg.text
+        )}
+      </div>
+    </div>
+  </div>
+))}
+{isAssistantTyping && (
+  <div className="message-row message-row-assistant">
+    <div className="message-bubble message-assistant">
+      <div className="typing-indicator">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  </div>
+)}
                   <div ref={messagesEndRef} />
                 </>
               )}
