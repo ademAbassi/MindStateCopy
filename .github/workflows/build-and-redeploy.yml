@@ -1,52 +1,43 @@
-name: Build AI+UI and Redeploy (maintainers only)
+name: Build AI+UI and push to ghcr
 
+# Automatically run on every push to main
 on:
-  workflow_dispatch:
-    inputs:
-      redeploy:
-        description: "Restart deployments after push?"
-        type: choice
-        required: true
-        default: "true"
-        options:
-          - "true"
-          - "false"
+  push:
+    branches:
+      - main
 
-# Minimal permissions at top level
+# Default minimal permissions
 permissions:
   contents: read
 
 jobs:
-  deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
-    # Only repository owner, admins and maintainers can run this workflow
+    # Only owner, admins and maintainers can trigger a deployment
     if: >
       github.repository_owner == github.actor ||
       contains(fromJson('["ADMIN", "MAINTAINER"]'), github.actor_role)
 
-    # Grant the permissions the job actually needs
     permissions:
-      contents: read
-      packages: write
+      contents: read      # for checkout
+      packages: write     # for pushing to GHCR
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          ref: main
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}
+          password: ${{ secrets.GHCR_TOKEN }}  
 
-      - name: Set up Docker Buildx (faster + cache)
+      - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # ——————— Build & Push AI ———————
+      # Build & push AI
       - name: Build and push AI image
         uses: docker/build-push-action@v6
         with:
@@ -57,7 +48,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # ——————— Build & Push UI ———————
+      # Build & push UI
       - name: Build and push UI image
         uses: docker/build-push-action@v6
         with:
