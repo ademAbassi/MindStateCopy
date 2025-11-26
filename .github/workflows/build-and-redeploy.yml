@@ -34,7 +34,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: infra-setup
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -51,7 +51,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: app/ai
-          file: app/ai/Dockerfile
+          file: Dockerfile
           push: true
           tags: ghcr.io/mindstateai/ai:latest
           cache-from: type=gha
@@ -62,7 +62,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: app/ui
-          file: app/ui/Dockerfile
+          file: Dockerfile
           push: true
           tags: ghcr.io/mindstateai/ui:latest
           cache-from: type=gha
