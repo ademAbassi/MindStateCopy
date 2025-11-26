@@ -5,7 +5,7 @@ import React, {
     KeyboardEvent,
 } from "react";
 import { FaUserPlus } from "react-icons/fa";
-import { getAgents, sendMessage } from "../../api/agents";
+import { getAgents, sendMessage,getAgentsByUser } from "../../api/agents";
 import { getConversationMessages } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -53,7 +53,7 @@ export default function ChatInterface({
     conversationId,
     onConversationCreated,
 }: ChatInterfaceProps) {
-    const { userId } = useKeycloakUser();
+    const { userId,isAuthenticated } = useKeycloakUser();
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
@@ -115,9 +115,10 @@ export default function ChatInterface({
 
     /* ---------------------------- Load Agents ---------------------------- */
     useEffect(() => {
+        if (!isAuthenticated || !userId) return; 
         const fetchAgents = async () => {
             try {
-                const raw = await getAgents();
+                const raw = await getAgentsByUser(userId);
                 const list = normalizeAgents(raw);
                 setAgents(list);
 
