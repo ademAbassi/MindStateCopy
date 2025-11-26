@@ -135,7 +135,7 @@ Use the save_legal_document tool to save this document.
 async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
     """ Run the agent with persistent conversation history """
     try:
-        log.info(f"Running agent for session: {session_id}")
+        log.info(f"Running agent for session: {session_id}, stage: {get_state(session_id).stage}")
 
         # Get current state
         state = get_state(session_id)
@@ -166,25 +166,60 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
 
         # Update state based on agent's response markers
         if "READY_FOR_WEBSEARCH" in output:
-            update_state(session_id, stage="search")
-            output = "Merci. Je vais maintenant rechercher les exigences légales en Tunisie..."
+            # Extract collected details from conversation
+            details = user_input  # Store the user's details
+            update_state(session_id,
+                         stage="search",
+                         document_type=state.document_type or "mise en demeure",
+                         document_details=details)
 
-        elif "READY_TO_DRAFT" in output:
-            # Extract legal context from previous messages
+            # Automatically trigger web search
+            log.info("Transitioning to search stage - triggering web search")
+            messages_search = messages.copy()
+            stage_prompt_search = build_stage_prompt(get_state(session_id))
+            messages_search.append(SystemMessage(content=stage_prompt_search))
+            messages_search.append(HumanMessage(content="Perform the web search now"))
+
+            result = await agent.ainvoke({"messages": messages_search})
+            final_message = result["messages"][-1]
+            output = final_message.content
+
+        if "READY_TO_DRAFT" in output:
+            # Extract legal context from output
             legal_context = output.replace("READY_TO_DRAFT", "").strip()
             update_state(session_id, stage="draft", legal_context=legal_context)
-            output = "Recherche terminée. Je prépare le brouillon du document..."
 
-        elif "DRAFT_READY" in output:
+            # Automatically trigger draft generation
+            log.info("Transitioning to draft stage - generating document")
+            messages_draft = messages.copy()
+            stage_prompt_draft = build_stage_prompt(get_state(session_id))
+            messages_draft.append(SystemMessage(content=stage_prompt_draft))
+            messages_draft.append(HumanMessage(content="Generate the document draft now"))
+
+            result = await agent.ainvoke({"messages": messages_draft})
+            final_message = result["messages"][-1]
+            output = final_message.content
+
+        if "DRAFT_READY" in output:
             draft = output.replace("DRAFT_READY", "").strip()
             update_state(session_id, stage="await_approval", draft=draft)
             output = f"Voici le brouillon du document:\n\n{draft}\n\nSouhaitez-vous l'approuver ou faire des modifications?"
 
         elif "APPROVED" in output and state.stage == "await_approval":
             update_state(session_id, stage="save")
-            output = "Parfait! J'enregistre votre document..."
 
-        elif state.stage == "save" and "computer://" in output:
+            # Automatically trigger save
+            log.info("Document approved - saving")
+            messages_save = messages.copy()
+            stage_prompt_save = build_stage_prompt(get_state(session_id))
+            messages_save.append(SystemMessage(content=stage_prompt_save))
+            messages_save.append(HumanMessage(content="Save the document now"))
+
+            result = await agent.ainvoke({"messages": messages_save})
+            final_message = result["messages"][-1]
+            output = final_message.content
+
+        if state.stage == "save" and "computer://" in output:
             update_state(session_id, stage="finished")
 
         # Save all messages to database
@@ -192,11 +227,12 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
         for message in result["messages"]:
             chat_history.add_message(message)
 
-        log.info(f"Agent response saved to session: {session_id}")
+        log.info(f"Agent response saved. New stage: {get_state(session_id).stage}")
 
         return {
             "response": output,
-            "session_id": session_id
+            "session_id": session_id,
+            "stage": state.stage
         }
 
     except Exception as e:
