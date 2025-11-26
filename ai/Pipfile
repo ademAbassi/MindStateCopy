@@ -27,7 +27,6 @@ python-multipart = "*"
 pymupdf = "*"
 shapely = "*"
 pdfplumber = "*"
-pdfplumber_i = "*"
 camelot-py = {extras = ["cv"], version = "*"}
 camelot-frs = "*"
 pytesseract = "*"
