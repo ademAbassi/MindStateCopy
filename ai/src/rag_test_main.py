@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 # Import your RAG routes correctly
-from src.agents.bank_chat.api.routes.rag_admin_routes import router as rag_router
+from ai.src.agents.bank_chat.api.routes.rag_admin_routes import router as rag_router
 
 app = FastAPI(
     title="RAG Test Server",
