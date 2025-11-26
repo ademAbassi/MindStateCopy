@@ -34,7 +34,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: infra-setup
+          ref: main
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -73,26 +73,26 @@ jobs:
             VITE_KEYCLOAK_CLIENT_ID=mindstate-ui
             VITE_AI_URL=/ai
 
-      - name: Install kubectl
-        if: ${{ inputs.redeploy == 'true' }}
-        uses: azure/setup-kubectl@v4
+#      - name: Install kubectl
+#        if: ${{ inputs.redeploy == 'true' }}
+#        uses: azure/setup-kubectl@v4
 
-      - name: Deploy kubeconfig
-        if: ${{ inputs.redeploy == 'true' }}
-        run: |
-          mkdir -p $HOME/.kube
-          echo "${{ secrets.HETZNER_KUBECONFIG }}" > $HOME/.kube/config
-          chmod 600 $HOME/.kube/config
+#     - name: Deploy kubeconfig
+#        if: ${{ inputs.redeploy == 'true' }}
+#        run: |
+#          mkdir -p $HOME/.kube
+#          echo "${{ secrets.HETZNER_KUBECONFIG }}" > $HOME/.kube/config
+#          chmod 600 $HOME/.kube/config
 
-      - name: Restart deployments and wait
-        if: ${{ inputs.redeploy == 'true' }}
-        run: |
-          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout restart deployment/ui deployment/ai
+#      - name: Restart deployments and wait
+#        if: ${{ inputs.redeploy == 'true' }}
+#        run: |
+#          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout restart deployment/ui deployment/ai
 
-          echo "Waiting for UI deployment to complete..."
-          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout status deployment/ui --timeout=300s
+#          echo "Waiting for UI deployment to complete..."
+#          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout status deployment/ui --timeout=300s
 
-          echo "Waiting for AI deployment to complete..."
-          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout status deployment/ai --timeout=300s
+#          echo "Waiting for AI deployment to complete..."
+#          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout status deployment/ai --timeout=300s
 
-          echo "Both deployments restarted successfully!"
+#          echo "Both deployments restarted successfully!"
