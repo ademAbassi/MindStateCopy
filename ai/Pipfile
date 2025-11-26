@@ -15,7 +15,6 @@ langchain-community = "*"
 langchain-experimental = "*"
 reportlab = "*"
 pandas = "*"
-openpyxl = "*"
 httpx = "*"
 pydantic-settings = "*"
 sqlalchemy = "*"
@@ -40,7 +39,7 @@ fastapi = "*"
 uvicorn = "*"
 langchain-core = ">=0.2.34"
 pdf2image = "*"
-
+openpyxl = "*"
 
 [dev-packages]
 pytest = "*"
