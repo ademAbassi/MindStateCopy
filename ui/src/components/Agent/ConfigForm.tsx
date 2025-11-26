@@ -141,7 +141,7 @@ export default function ConfigForm({
                     </span>
                 </p>
 
-                <style jsx>{`
+                <style>{`
                     .container {
                         width: 400px;
                         height: 500px;
