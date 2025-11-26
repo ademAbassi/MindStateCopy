@@ -235,6 +235,9 @@ async def chat(
             raise HTTPException(status_code=404, detail="Conversation not found")
         if conversation.messages is None:
             conversation.messages = []
+
+        # FIXME Validate conversation ownership before appending messages
+
         conversation.messages = conversation.messages + [message_block]
     else:
         # No conversation_id => ALWAYS create a new conversation
