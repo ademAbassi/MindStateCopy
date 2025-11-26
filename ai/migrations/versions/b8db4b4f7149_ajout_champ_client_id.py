@@ -37,14 +37,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Safely drop client_id from workspaces if it exists."""
-    bind = op.get_bind()
-    inspector = inspect(bind)
-
-    columns = [col["name"] for col in inspector.get_columns("workspaces")]
-
-    if "client_id" in columns:
-        op.drop_column("workspaces", "client_id")
-        print("🗑 Dropped workspaces.client_id")
-    else:
-        print("✔ workspaces.client_id does not exist — skipping")
+    pass
