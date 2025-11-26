@@ -104,6 +104,27 @@ def list_agents(db: Session = Depends(get_db)):
         for agent in records
     ]
 
+@router.get("/user/{user_id}")
+def list_agents_by_user(user_id: str, db: Session = Depends(get_db)):
+    records = db.scalars(
+        select(Agent)
+        .where(Agent.user_id == user_id)
+        .order_by(Agent.created_at.desc())
+    ).all()
+
+    return [
+        {
+            "id": agent.id,
+            "name": agent.name,
+            "description": agent.description,
+            "basePrompt": agent.base_prompt,
+            "temperature": agent.temperature,
+            "clientId": agent.client_id,
+            "workspaceId": agent.workspace_id,
+        }
+        for agent in records
+    ]
+
 
 class AgentConfig(BaseModel):
     name: str
@@ -172,10 +193,17 @@ async def chat(
     model: str = "gpt-4o-mini",
     db: Session = Depends(get_db)
 ):
+
     if "user_id" not in body:
         raise HTTPException(status_code=400, detail="user_id is required")
     if "message" not in body:
         raise HTTPException(status_code=400, detail="message is required")
+
+    # Allow model in body to override query parameter
+    if "model" in body:
+        model = body["model"]
+
+    print(f"[CHAT] Agent: {agent_id}, Model: {model}")  # <-- 🔥 LOG HERE
 
     user_id: str = body["user_id"]
     user_message: str = body["message"]
@@ -214,6 +242,9 @@ async def chat(
             raise HTTPException(status_code=404, detail="Conversation not found")
         if conversation.messages is None:
             conversation.messages = []
+
+        # FIXME Validate conversation ownership before appending messages
+
         conversation.messages = conversation.messages + [message_block]
     else:
         # No conversation_id => ALWAYS create a new conversation

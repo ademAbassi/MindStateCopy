@@ -254,3 +254,4 @@ ai/ai/src/agents/govflow/data/uploads
 ai/uploads/
 uploads/
 Pipfile
+Pipfile.lock

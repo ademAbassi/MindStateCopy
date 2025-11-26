@@ -33,11 +33,7 @@ async def analyze_uploaded_document(file: UploadFile = File(...)):
         result = agent.analyze_document(file_path)
         if result is None:
             raise HTTPException(status_code=500, detail="Document analysis failed.")
-        # return JSONResponse({
-        #     "status": "ok",
-        #     "message": "Analyse effectuée",
-        #     "analyze_document": result  
-        # })
+        
         
          # Sauvegarder l'analyse dans la base de données
         document_id = result["document_id"]
@@ -71,11 +67,7 @@ async def analyze_with_task(
         with open(file_path, "wb") as f:
             f.write(await file.read())
             
-        
-
-        # with open(temp_path, "wb") as f:
-        #     f.write(await file.read())
-
+       
         result = agent.analyze_document_task(file_path, user_query)
 
         if not result:

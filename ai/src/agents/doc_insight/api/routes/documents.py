@@ -28,67 +28,60 @@ ROLE_MAP = {
 
 # ========== Route: Start Session: Load document + initialize agent ==========
 @router.post("/upload", response_model=StartSessionResponse)
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(
+    file: UploadFile = File(...),
+    internal_rules: str = Form(None),   # <-- ADD THIS
+    db: Session = Depends(get_db)
+):
     try:
-        # Use OS-safe temp directory
+        # temp paths
         temp_pdf_path = os.path.join(tempfile.gettempdir(), f"{uuid4()}.pdf")
-        temp_md_path = os.path.join(tempfile.gettempdir(), f"{uuid4()}.md")
 
-        # Save PDF temporarily
+        # save temp PDF
         with open(temp_pdf_path, "wb") as f:
             f.write(await file.read())
 
-        # Convert to markdown
-        # markdown_text = Parser.convert_to_markdown(temp_pdf_path)
+        # ---------- 1. Upload raw PDF ----------
+        pdf_object_name = document_service.upload_pdf(temp_pdf_path)
+
+        # ---------- 2. Convert PDF → markdown ----------
         parser = Parser(pdf_path=temp_pdf_path, output_dir="/tmp")
         markdown_text = parser.convert_to_markdown(output_dir="/tmp")
-        with open(temp_md_path, "w", encoding="utf-8") as f:
-            f.write(markdown_text)
 
-        # Store markdown in MinIO
-        document_id = document_service.upload_markdown(temp_md_path)
-
-        # Cleanup
+        # cleanup temp pdf
         os.remove(temp_pdf_path)
-        os.remove(temp_md_path)
 
         session_id = str(uuid4())
 
-        try:
-            agent = document_service.initialize_agent(
-                document_id=document_id,
-                session_id=session_id,
-                engine=engine
-            )
-            # agent.load_context()  # FIX
-            log.warning(f"Document '{document_id}' processed and session started successfully.")
-            msg = "Session started successfully."
+        # ---------- 3. Save markdown → Postgres ----------
+        markdown_id = document_service.save_markdown_pg(
+            db=db,
+            session_id=session_id,
+            markdown=markdown_text
+        )
 
-        except FileNotFoundError:
-            log.warning(f"Document {document_id} not found. Creating empty session.")
-            agent = ConversationalDocInsightAgent(
-                document_markdown="",
-                session_id=session_id,
-                engine=engine
-            )
-            # agent.load_context()  # FIX
-            msg = "Document not found. A new session was created with an empty document."
+        # ---------- 4. Load markdown from Postgres ----------
+        markdown_for_agent = document_service.load_markdown_pg(db, markdown_id)
+
+        # ---------- 5. Initialize Agent ----------
+        agent = document_service.initialize_agent(
+            markdown_text=markdown_for_agent,
+            session_id=session_id,
+            engine=engine,
+            internal_rules=internal_rules   # <-- PASS THE RULES HERE
+        )
 
         document_service.active_sessions[session_id] = agent
         document_service.set_current_session(session_id)
 
         return StartSessionResponse(
             session_id=session_id,
-            message=msg
+            message="Session started successfully. PDF uploaded and markdown stored."
         )
 
     except Exception as e:
-        log.error(f"Document processing and session start failed: {str(e)}")
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
-
+        log.error(f"Upload failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 # ========== Route: Multi-turn Chat with Agent ==========
 @router.post("/ask", response_model=AskResponse)
 def ask_question(

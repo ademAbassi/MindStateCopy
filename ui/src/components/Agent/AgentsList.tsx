@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { getAgents, updateAgent, deleteAgent } from "../../api/agents";
+import { getAgents, updateAgent, deleteAgent,getAgentsByUser } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import { useNavigate } from "react-router-dom";
-import RecruiterIcon from "../Specialized/Recruiter/RecruiterIcon";
-import Recruiter from "../Specialized/Recruiter/Recruiter";   // Gardé pour affichage direct
+import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiTrash2, FiEdit3 } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -15,10 +15,15 @@ const AgentsList: React.FC = () => {
     const [selectedStaticAgent, setSelectedStaticAgent] = useState<string | null>(null);
     const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
     const navigate = useNavigate();
+    const { userId, isAuthenticated } = useKeycloakUser();
 
-    useEffect(() => { fetchAgents(); }, []);
+    useEffect(() => {
+    if (!userId || !isAuthenticated) return;
+    fetchAgents();
+}, [userId, isAuthenticated]);
 
     const fetchAgents = async (): Promise<void> => {
+        if (!userId) return;
         setLoading(true);
         setError(null);
 
@@ -30,7 +35,7 @@ const AgentsList: React.FC = () => {
         const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
 
         try {
-    const data = await getAgents();
+    const data = await getAgentsByUser(userId);
     const agentsArray = Array.isArray(data)
         ? data
         : Array.isArray(data?.agents)
@@ -52,9 +57,44 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // ICÔNES CUSTOM
+    // ──────────────────────────────
+    // ICÔNES CUSTOM – THÈME RECRUTEMENT
+    // ──────────────────────────────
     const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
-        Recruiter: <RecruiterIcon />,
+        Recruiter: (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-blue-400/60">
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
+                <div className="absolute top-0 left-0 w-20 h-20 bg-blue-400/30 rounded-full blur-2xl -translate-x-8 -translate-y-8"></div>
+
+                <svg width="52" height="52" viewBox="0 0 100 100" fill="none" className="drop-shadow-2xl relative z-10">
+                    <circle cx="50" cy="50" r="42" fill="white" opacity="0.08"/>
+                    <circle cx="50" cy="50" r="38" stroke="white" strokeWidth="2" opacity="0.3"/>
+
+                    {/* Silhouette élégante */}
+                    <ellipse cx="50" cy="32" rx="14" ry="16" fill="white" opacity="0.15"/>
+                    <path d="M 36 36 Q 50 26, 64 36" stroke="white" strokeWidth="3" fill="none"/>
+                    <path d="M 36 48 L 36 80 Q 36 88 42 88 L 58 88 Q 64 88 64 80 L 64 48" 
+                          fill="none" stroke="white" strokeWidth="5" strokeLinecap="round"/>
+
+                    {/* Handshake iconique */}
+                    <path d="M 28 62 L 38 72 L 48 62 L 44 58 L 38 64 L 32 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
+                    <path d="M 52 62 L 62 72 L 72 62 L 68 58 L 62 64 L 56 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
+
+                    {/* Badge doré "Top 1" */}
+                    <g transform="translate(68,18)">
+                        <circle cx="0" cy="0" r="11" fill="#fbbf24"/>
+                        <path d="M -4 -7 L -1 -1 L 4 -7 L 0 0 L -4 7 L 1 1 L 4 7 Z" fill="#1f2937"/>
+                        <text x="0" y="4" fontSize="9" fill="white" fontWeight="bold" textAnchor="middle">1</text>
+                    </g>
+
+                    {/* Étoile excellence */}
+                    <path d="M 78 8 L 80 14 L 86 14 L 82 18 L 84 24 L 78 20 L 72 24 L 74 18 L 70 14 L 76 14 Z" 
+                          fill="#fbbf24" className="drop-shadow-lg"/>
+                </svg>
+
+                <div className="absolute top-1 right-1 w-6 h-6 bg-white/40 rounded-full blur-lg animate-pulse"></div>
+            </div>
+        ),
         "Finance Bot": (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-yellow-300/50">
                 <svg width="50" height="50" viewBox="0 0 100 100" className="drop-shadow-2xl">
@@ -80,9 +120,21 @@ const AgentsList: React.FC = () => {
                 </svg>
             </div>
         ),
+        "Gov Flow": (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-700 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-indigo-400/50">
+                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-2xl">
+                    <path d="M3 3h18v18H3z"/>
+                    <path d="M3 9h18"/>
+                    <path d="M9 21V9"/>
+                    <path d="M12 15h6"/>
+                    <path d="M12 12h6"/>
+                    <path d="M12 9h6"/>
+                </svg>
+            </div>
+        ),
     };
 
-    // Composants affichés en plein écran (seulement Recruiter pour l'instant)
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
         Recruiter: <Recruiter />,
     };
@@ -94,27 +146,14 @@ const AgentsList: React.FC = () => {
         return `hsl(${hue}, 70%, 55%)`;
     };
 
-    // ROUTAGE PROPRE
     const handleAgentClick = (agentId: string | undefined, agentName: string): void => {
-        if (agentName === "Finance Bot") {
-            navigate("/finance");
-        } 
-        else if (agentName === "Smart Docs") {
-            navigate("/smartdocs");        // Ta nouvelle route
-        } 
-        else if (agentName === "Gov Flow") {
-            navigate("/govflow");          // Futur
-        } 
-        else if (STATIC_AGENT_COMPONENTS[agentName]) {
-            setSelectedStaticAgent(agentName);  // Recruiter → affichage direct
-        } 
-        else {
-            // Agents normaux
-            navigate("/convers", { state: { agentId, userId: "mindstate", prompt: "" } });
-        }
+        if (agentName === "Finance Bot") navigate("/finance");
+        else if (agentName === "Smart Docs") navigate("/smartdocs");
+        else if (agentName === "Gov Flow") navigate("/govflow");
+        else if (STATIC_AGENT_COMPONENTS[agentName]) setSelectedStaticAgent(agentName);
+        else navigate("/convers", { state: { agentId, userId: "mindstate", prompt: "" } });
     };
 
-    // Le reste inchangé (delete, edit, etc.)
     const handleDeleteAgent = async (agentId: string | undefined, agentName: string) => {
         if (!agentId || agentId.startsWith("static-")) return;
         if (!window.confirm(`Supprimer "${agentName}" ?`)) return;
@@ -149,7 +188,6 @@ const AgentsList: React.FC = () => {
         } catch (err) { alert("Erreur mise à jour"); }
     };
 
-    // Affichage direct du composant static (ex: Recruiter)
     if (selectedStaticAgent) {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
     }
@@ -164,51 +202,60 @@ const AgentsList: React.FC = () => {
             </div>
 
             <section id="agents" className="agents-section">
-                {loading && <p style={{ textAlign: "center" }}>Chargement...</p>}
-                {error && <p style={{ color: "red", textAlign: "center" }}>Erreur : {error}</p>}
+                {loading && <p className="text-center">Chargement...</p>}
+                {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
                 <div className="agents-grid">
                     {agents.map((agent) => {
-                        const isStatic = agent.id?.startsWith("static-");
+                        const idString = String(agent.id || "");
+const isStatic = idString.startsWith("static-");
 
                         return (
-                            <div key={agent.id || agent.name} className="agent-card">
+                            <div
+                                key={agent.id || agent.name}
+                                className="agent-card group relative overflow-hidden rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300"
+                            >
                                 <div className="agent-card-top">
                                     {STATIC_AGENT_ICONS[agent.name] ? (
-                                        <div className="agent-custom-icon">{STATIC_AGENT_ICONS[agent.name]}</div>
+                                        <div className="agent-custom-icon transition-transform group-hover:scale-110">
+                                            {STATIC_AGENT_ICONS[agent.name]}
+                                        </div>
                                     ) : (
-                                        <div className="agent-icon" style={{ backgroundColor: getColorForAgent(agent.name), width: "16px", height: "16px", borderRadius: "50%" }}></div>
+                                        <div
+                                            className="agent-icon w-12 h-12 rounded-full"
+                                            style={{ backgroundColor: getColorForAgent(agent.name) }}
+                                        ></div>
                                     )}
 
                                     {!isStatic && (
-                                        <div className="agent-actions">
-                                            <button onClick={() => handleEditAgent(agent)} title="Modifier"><FiEdit3 /></button>
-                                            <button onClick={() => handleDeleteAgent(agent.id, agent.name)} title="Supprimer"><FiTrash2 /></button>
+                                        <div className="agent-actions opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button onClick={() => handleEditAgent(agent)} title="Modifier" className="hover:text-blue-600">
+                                                <FiEdit3 size={18} />
+                                            </button>
+                                            <button onClick={() => handleDeleteAgent(agent.id, agent.name)} title="Supprimer" className="hover:text-red-600">
+                                                <FiTrash2 size={18} />
+                                            </button>
                                         </div>
                                     )}
                                 </div>
 
-                                <h3>{agent.name}</h3>
-                                <p>{agent.description || "Aucune description disponible."}</p>
+                                <h3 className="text-xl font-bold text-gray-800">{agent.name}</h3>
+                                <p className="text-sm text-gray-600 mt-1">{agent.description || "Aucune description disponible."}</p>
 
-                                <span className="agent-status">
-                                    <span className="status-dot" style={{ background: getColorForAgent(agent.name), animation: "pulse 2s infinite" }}></span>
-                                    <span>Actif</span>
+                                <span className="agent-status inline-flex items-center gap-2 mt-3 text-sm">
+                                    <span className="status-dot inline-block w-3 h-3 rounded-full animate-pulse" style={{ backgroundColor: getColorForAgent(agent.name) }}></span>
+                                    <span className="text-green-600 font-medium">Actif</span>
                                 </span>
 
                                 <button
                                     onClick={() => handleAgentClick(agent.id, agent.name)}
-                                    style={{
-                                        marginTop: "10px",
-                                        background: "var(--gradient-primary)",
-                                        color: "white",
-                                        padding: "8px 14px",
-                                        borderRadius: "8px",
-                                        border: "none",
-                                        cursor: "pointer",
-                                    }}
+                                    className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300"
                                 >
-                                    {agent.name === "Finance Bot" ? "Analyse financière" : "Ouvrir"}
+                                    {agent.name === "Recruiter" ? "Lancer le recrutement" :
+                                     agent.name === "Finance Bot" ? "Analyse financière" :
+                                     agent.name === "Smart Docs" ? "Créer un document" :
+                                     agent.name === "Gov Flow" ? "Démarrer Gov Flow" :
+                                     "Ouvrir l'agent"}
                                 </button>
                             </div>
                         );

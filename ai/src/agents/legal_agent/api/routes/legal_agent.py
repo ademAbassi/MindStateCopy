@@ -6,7 +6,7 @@ from ...services.agent import build_agent, run_agent
 from ..schemas.legal_agent import SessionCreateRequest, ChatRequest
 from ...utils.logger import log
 
-router = APIRouter(prefix="/legal-agent", tags=["Legal Agent"])
+router = APIRouter(prefix="/api/legal-agent", tags=["Legal Agent"])
 
 # Store agents per user (in-memory for now, can be improved later)
 user_agents = {}
@@ -58,7 +58,7 @@ async def chat(session_id: str, request: ChatRequest):
         agent = user_agents[user_id]
 
         # Run agent with chat history
-        result = run_agent(agent, message, session_id)
+        result = await run_agent(agent, message, session_id)
 
         if "error" in result:
             raise HTTPException(status_code=500, detail=result["error"])
