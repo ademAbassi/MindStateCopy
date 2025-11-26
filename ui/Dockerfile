@@ -4,6 +4,7 @@ FROM node:20-alpine AS build
 WORKDIR /app
 
 # Declare build-time arguments for Vite, keep empty for dev build
+# FIXME local
 ARG VITE_KEYCLOAK_URL="http://localhost:8080"
 ARG VITE_KEYCLOAK_REALM="mindstate"
 ARG VITE_KEYCLOAK_CLIENT_ID="mindstate-ui"
