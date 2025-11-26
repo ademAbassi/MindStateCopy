@@ -61,3 +61,25 @@ export interface Profile {
     default_model?: string;
 }
 
+export type AvailableModel = string;
+
+export interface LLM {
+    id: string;
+    name: string;
+    provider?: string;
+    description?: string;
+}
+
+export type Scope = "agent" | "workspace" | "global";
+
+export interface DefaultModelPayload {
+    scope: Scope;
+    scope_id: string;
+    model: AvailableModel;
+}
+
+export interface DefaultModelResponse {
+    model: AvailableModel;
+    scope: Scope;
+    scope_id: string;
+}
