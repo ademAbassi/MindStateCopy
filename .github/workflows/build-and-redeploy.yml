@@ -41,7 +41,7 @@ jobs:
       - name: Build and push AI image
         uses: docker/build-push-action@v6
         with:
-          context: app/ai
+          context: ai
           file: Dockerfile
           push: true
           tags: ghcr.io/mindstateai/ai:latest
@@ -52,7 +52,7 @@ jobs:
       - name: Build and push UI image
         uses: docker/build-push-action@v6
         with:
-          context: app/ui
+          context: ui
           file: Dockerfile
           push: true
           tags: ghcr.io/mindstateai/ui:latest
