@@ -33,6 +33,7 @@ def serialize_conversation(conv):
 
 @router.get("")
 def list_conversations(
+
     user_id: str,   # ⭐ add this
     workspace_id: str | None = None,
     limit: int = Query(20, le=100),
