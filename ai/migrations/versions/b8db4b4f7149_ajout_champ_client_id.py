@@ -9,6 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy import inspect
 
 
 # revision identifiers, used by Alembic.
@@ -19,11 +20,31 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "users",
-        sa.Column("client_id", sa.String(), nullable=True)
-    )
+    """Safely add client_id to users if missing."""
+    bind = op.get_bind()
+    inspector = inspect(bind)
+
+    columns = [col["name"] for col in inspector.get_columns("users")]
+
+    if "client_id" not in columns:
+        op.add_column(
+            "users",
+            sa.Column("client_id", sa.String(), nullable=True)
+        )
+        print("➕ Added users.client_id")
+    else:
+        print("✔ users.client_id already exists — skipping")
 
 
 def downgrade() -> None:
-    op.drop_column("workspaces", "client_id")
+    """Safely drop client_id from workspaces if it exists."""
+    bind = op.get_bind()
+    inspector = inspect(bind)
+
+    columns = [col["name"] for col in inspector.get_columns("workspaces")]
+
+    if "client_id" in columns:
+        op.drop_column("workspaces", "client_id")
+        print("🗑 Dropped workspaces.client_id")
+    else:
+        print("✔ workspaces.client_id does not exist — skipping")
