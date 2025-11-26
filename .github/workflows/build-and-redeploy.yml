@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
 
     # Only owner, admins and maintainers can trigger a deployment
-    if: >
-      github.repository_owner == github.actor ||
-      contains(fromJson('["ADMIN", "MAINTAINER"]'), github.actor_role)
+#    if: >
+#      github.repository_owner == github.actor ||
+#      contains(fromJson('["ADMIN", "MAINTAINER"]'), github.actor_role)
 
     permissions:
       contents: read      # for checkout
