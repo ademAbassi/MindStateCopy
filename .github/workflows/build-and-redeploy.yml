@@ -1,12 +1,10 @@
-name: Build AI+UI and push to ghcr
+name: Build AI+UI 
 
-# Automatically run on every push to main
 on:
   push:
     branches:
       - main
 
-# Default minimal permissions
 permissions:
   contents: read
 
@@ -14,46 +12,47 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
-    # Only owner, admins and maintainers can trigger a deployment
+    # Only owner + Admin + Maintainer can deploy when pushing to main
     if: >
       github.repository_owner == github.actor ||
-      contains(fromJson('["ADMIN", "MAINTAINER"]'), github.actor_role)
+      contains(fromJson('["ADMIN", "MAINTAINER"], github.actor_role)
 
     permissions:
-      contents: read      # for checkout
-      packages: write     # for pushing to GHCR
+      contents: read
+      packages: write
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Login to GitHub Container Registry
+      # Use the built-in GITHUB_TOKEN (never create a custom GHCR_TOKEN)
+      - name: Login to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}  
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # Build & push AI
+      # AI image
       - name: Build and push AI image
         uses: docker/build-push-action@v6
         with:
-          context: app/ai
-          file: Dockerfile
+          context: app/ai                  # folder that contains the Dockerfile
+          file: app/ai/Dockerfile          # exact path to Dockerfile ← this was your error!
           push: true
           tags: ghcr.io/mindstateai/ai:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Build & push UI
+      # UI image
       - name: Build and push UI image
         uses: docker/build-push-action@v6
         with:
           context: app/ui
-          file: Dockerfile
+          file: app/ui/Dockerfile          # exact path
           push: true
           tags: ghcr.io/mindstateai/ui:latest
           cache-from: type=gha
