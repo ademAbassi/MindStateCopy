@@ -40,8 +40,8 @@ jobs:
       - name: Build and push AI image
         uses: docker/build-push-action@v6
         with:
-          context: app/ai                  # folder that contains the Dockerfile
-          file: app/ai/Dockerfile          # exact path to Dockerfile ← this was your error!
+          context: ./ai                  # folder that contains the Dockerfile
+          file: ./ai/Dockerfile          # exact path to Dockerfile ← this was your error!
           push: true
           tags: ghcr.io/mindstateai/ai:latest
           cache-from: type=gha
@@ -51,8 +51,8 @@ jobs:
       - name: Build and push UI image
         uses: docker/build-push-action@v6
         with:
-          context: app/ui
-          file: app/ui/Dockerfile          # exact path
+          context: ./ui
+          file: ./ui/Dockerfile          # exact path
           push: true
           tags: ghcr.io/mindstateai/ui:latest
           cache-from: type=gha
