@@ -14,7 +14,6 @@ router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 class WorkspaceIn(BaseModel):
     name: str
     description: str | None = None
-    client_id: str | None = None
     user_id: str
 
 
@@ -22,7 +21,6 @@ class WorkspaceOut(BaseModel):
     id: str
     name: str
     description: str | None = None
-    client_id: str | None = None
     user_id: str | None = None
 
     class Config:
@@ -34,7 +32,6 @@ def serialize_workspace(ws: Workspace) -> dict:
         "id": ws.id,
         "name": ws.name,
         "description": ws.description,
-        "client_id": ws.client_id,
         "user_id": ws.user_id,
     }
 
@@ -46,7 +43,6 @@ def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
         id=workspace_id,
         name=ws.name,
         description=ws.description,
-        client_id=ws.client_id,
         user_id=ws.user_id,   # NEW
     )
     db.add(record)
@@ -68,16 +64,33 @@ def list_workspaces(user_id: str | None = None, db: Session = Depends(get_db)):
 
 
 @router.post("/select")
-def select_workspace(client_id: str, workspace_id: str, db: Session = Depends(get_db)):
+def select_workspace(workspace_id: str, db: Session = Depends(get_db)):
     workspace = db.get(Workspace, workspace_id)
     if not workspace:
         raise HTTPException(status_code=404, detail="Workspace not found")
-
-    client = db.get(Client, client_id)
-    if not client:
-        client = Client(id=client_id, name=client_id)
-        db.add(client)
-
-    client.selected_workspace_id = workspace_id
     db.commit()
-    return {"ok": True, "client_id": client_id, "workspace_id": workspace_id}
+    return {"ok": True, "workspace_id": workspace_id}
+
+@router.patch("/{workspace_id}", response_model=WorkspaceOut)
+def update_workspace(workspace_id: str, payload: WorkspaceIn, db: Session = Depends(get_db)):
+    ws = db.get(Workspace, workspace_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    ws.name = payload.name
+    ws.description = payload.description
+    ws.user_id = payload.user_id
+
+    db.commit()
+    db.refresh(ws)
+    return serialize_workspace(ws)
+
+@router.delete("/{workspace_id}", response_model=dict)
+def delete_workspace(workspace_id: str, db: Session = Depends(get_db)):
+    ws = db.get(Workspace, workspace_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    db.delete(ws)
+    db.commit()
+    return {"message": "Workspace deleted successfully", "id": workspace_id}
