@@ -33,7 +33,7 @@ def serialize_conversation(conv):
 
 @router.get("")
 def list_conversations(
-    client_id: str,
+    client_id: str, # FIXME move to users table
     user_id: str,   # ⭐ add this
     workspace_id: str | None = None,
     limit: int = Query(20, le=100),
