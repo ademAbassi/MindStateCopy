@@ -1,12 +1,13 @@
 import React, {useEffect, useState, useCallback} from "react";
 import {useLocation} from "react-router-dom";
 import "./conversations.css";
-
 import {listConversations, deleteConversation} from "../../api/conversations";
 import ChatInterface from "../Conversation/ChatInterface";
 import {useKeycloakUser} from "../../auth/KeycloakProvider";
 import {Trash2} from "lucide-react";
 import DeleteConversationModal from "./DeleteConversationModal";
+import AgentInlineForm from "./AgentInlineForm";
+
 
 interface Conversation {
     id: string;
@@ -20,8 +21,9 @@ const ConversationsInterface: React.FC = () => {
     const location = useLocation();
     const {agentId, prompt} = (location.state as any) || {};
 
-    const clientId = "mindstate";
-    const {userId, isAuthenticated} = useKeycloakUser();
+    /*const clientId = "mindstate";*/
+    const { userId, isAuthenticated } = useKeycloakUser();
+    const [showAgentModal, setShowAgentModal] = useState(false);
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
     const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
         agentId ? String(agentId) : null
@@ -36,39 +38,41 @@ const ConversationsInterface: React.FC = () => {
 
 
     // 📦 Safe destructure from router
-    const handleDeleteConversation = async (id: string) => {
-        const confirmed = window.confirm("Supprimer cette conversation ?");
-        if (!confirmed) return;
+//     const handleDeleteConversation = async (id: string) => {
+//     const confirmed = window.confirm("Supprimer cette conversation ?");
+//     if (!confirmed) return;
 
-        try {
-            await deleteConversation(id);
+//     try {
+//         await deleteConversation(id);
 
-            // Remove from UI instantly
-            setConversations(prev =>
-                prev.filter(c => c.id !== id)
-            );
+//         // Remove from UI instantly
+//         setConversations(prev =>
+//             prev.filter(c => c.id !== id)
+//         );
 
-            // If the deleted conversation was open
-            if (selectedConversationId === id) {
-                setSelectedConversationId(null);
-                setChatKey(prev => prev + 1); // Reset chat interface
-            }
+//         // If the deleted conversation was open
+//         if (selectedConversationId === id) {
+//             setSelectedConversationId(null);
+//             setChatKey(prev => prev + 1); // Reset chat interface
+//         }
 
-        } catch (err) {
-            alert("Erreur lors de la suppression.");
-        }
-    };
+//     } catch (err) {
+//         alert("Erreur lors de la suppression.");
+//     }
+// };
+
 
     const openDeleteModal = (id: string) => {
         setConversationToDelete(id);
         setShowDeleteModal(true);
     };
 
-    const confirmDelete = async () => {
-        if (!conversationToDelete) return;
+const confirmDelete = async () => {
+    if (!conversationToDelete|| !userId) return;
 
-        try {
-            await deleteConversation(conversationToDelete);
+    try {
+        await deleteConversation(conversationToDelete,userId);
+
 
             setConversations(prev =>
                 prev.filter(c => c.id !== conversationToDelete)
@@ -95,7 +99,7 @@ const ConversationsInterface: React.FC = () => {
         setError(null);
         const limit = 20;
         try {
-            const data = await listConversations(clientId, userId, limit);
+            const data = await listConversations(userId, limit);
 
             if (data && Array.isArray(data.conversations)) {
                 setConversations(data.conversations);
@@ -111,7 +115,7 @@ const ConversationsInterface: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [clientId, userId]);
+    }, [userId]);
 
     // Load sidebar data once or when clientId changes
     useEffect(() => {
@@ -187,6 +191,7 @@ const ConversationsInterface: React.FC = () => {
                         agentId={selectedAgentId || agentId || null}
                         conversationId={selectedConversationId}
                         initialPrompt={prompt || ""}
+                        onAddAgentClick={() => setShowAgentModal(true)}
                         onConversationCreated={(newId) => {
                             // 1. Set the new selected conversation
                             setSelectedConversationId(newId);
@@ -197,6 +202,22 @@ const ConversationsInterface: React.FC = () => {
                     />
                 </main>
             </div>
+            {showAgentModal && (
+                <div className="agent-modal-overlay">
+                    <div className="agent-modal-box">
+                        <button className="close-btn" onClick={() => setShowAgentModal(false)}>
+                            ×
+                        </button>
+
+                        <AgentInlineForm
+                            onCreated={(id) => {
+                                setShowAgentModal(false);
+                                setChatKey(Date.now());
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
             <DeleteConversationModal
                 isOpen={showDeleteModal}
                 onClose={() => setShowDeleteModal(false)}

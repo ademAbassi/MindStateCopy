@@ -20,7 +20,7 @@ class MessageRequest(BaseModel):
     client_id: str
     user_message: str
 
-
+# TODO refactor or delete
 @router.post("/")
 async def chat(
     req: MessageRequest,
