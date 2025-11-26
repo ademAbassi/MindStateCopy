@@ -10,6 +10,15 @@ from ai.src.clients.object.minio_storage import MINIO_URL
 from urllib.parse import urlparse
 import requests
 import tempfile
+import pdfplumber
+import pandas as pd
+from pathlib import Path
+import os
+import json
+from typing import List, Dict, Any
+import logging
+
+log = logging.getLogger(__name__)
 
 class FileService:
     """Read a financial CSV/Excel file and return a normalised payload."""
