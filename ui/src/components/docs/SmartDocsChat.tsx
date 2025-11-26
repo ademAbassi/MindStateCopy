@@ -405,14 +405,7 @@ const SmartDocsChat: React.FC = () => {
                                     <div 
                                         className="whitespace-pre-wrap text-sm leading-relaxed"
                                         dangerouslySetInnerHTML={{
-                                            __html: (msg.role === "user" 
-                                                ? msg.content
-                                                    .replace(/&/g, "&amp;")
-                                                    .replace(/</g, "&lt;")
-                                                    .replace(/>/g, "&gt;")
-                                                    .replace(/"/g, "&quot;")
-                                                    .replace(/'/g, "&#039;")
-                                                : msg.content)
+                                            __html: msg.content
                                                 .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
                                                 .replace(/\n/g, "<br>")
                                         }} 
