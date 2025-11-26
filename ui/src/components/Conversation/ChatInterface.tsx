@@ -55,14 +55,14 @@ export default function ChatInterface({
   };
   useEffect(() => {
   const loadConversationMessages = async () => {
-    if (!conversationId) {
+    if (!conversationId || !userId) {
       // New conversation → clean slate
       setMessages([]);
       return;
     }
 
     try {
-      const data = await getConversationMessages(conversationId);
+      const data = await getConversationMessages(conversationId,userId);
 
       const backendMessages = data.messages || [];
       const mapped: Message[] = backendMessages.flatMap((m: any) => {

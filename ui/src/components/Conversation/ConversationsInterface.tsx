@@ -21,7 +21,7 @@ const ConversationsInterface: React.FC = () => {
     const location = useLocation();
     const { agentId, prompt} = (location.state as any) || {};
 
-    const clientId = "mindstate";
+    /*const clientId = "mindstate";*/
     const { userId, isAuthenticated } = useKeycloakUser();
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
@@ -37,28 +37,28 @@ const [conversationToDelete, setConversationToDelete] = useState<string | null>(
 
 
     // 📦 Safe destructure from router
-    const handleDeleteConversation = async (id: string) => {
-    const confirmed = window.confirm("Supprimer cette conversation ?");
-    if (!confirmed) return;
+//     const handleDeleteConversation = async (id: string) => {
+//     const confirmed = window.confirm("Supprimer cette conversation ?");
+//     if (!confirmed) return;
 
-    try {
-        await deleteConversation(id);
+//     try {
+//         await deleteConversation(id);
 
-        // Remove from UI instantly
-        setConversations(prev =>
-            prev.filter(c => c.id !== id)
-        );
+//         // Remove from UI instantly
+//         setConversations(prev =>
+//             prev.filter(c => c.id !== id)
+//         );
 
-        // If the deleted conversation was open
-        if (selectedConversationId === id) {
-            setSelectedConversationId(null);
-            setChatKey(prev => prev + 1); // Reset chat interface
-        }
+//         // If the deleted conversation was open
+//         if (selectedConversationId === id) {
+//             setSelectedConversationId(null);
+//             setChatKey(prev => prev + 1); // Reset chat interface
+//         }
 
-    } catch (err) {
-        alert("Erreur lors de la suppression.");
-    }
-};
+//     } catch (err) {
+//         alert("Erreur lors de la suppression.");
+//     }
+// };
 
     const openDeleteModal = (id: string) => {
     setConversationToDelete(id);
@@ -66,10 +66,10 @@ const [conversationToDelete, setConversationToDelete] = useState<string | null>(
 };
 
 const confirmDelete = async () => {
-    if (!conversationToDelete) return;
+    if (!conversationToDelete|| !userId) return;
 
     try {
-        await deleteConversation(conversationToDelete);
+        await deleteConversation(conversationToDelete,userId);
 
         setConversations(prev =>
             prev.filter(c => c.id !== conversationToDelete)
@@ -97,7 +97,7 @@ const confirmDelete = async () => {
         setError(null);
         const limit = 20;
         try {
-            const data = await listConversations(clientId, userId, limit);
+            const data = await listConversations(userId, limit);
 
             if (data && Array.isArray(data.conversations)) {
                 setConversations(data.conversations);
@@ -113,7 +113,7 @@ const confirmDelete = async () => {
         } finally {
             setLoading(false);
         }
-    }, [clientId,userId]);
+    }, [userId]);
 
     // Load sidebar data once or when clientId changes
     useEffect(() => {

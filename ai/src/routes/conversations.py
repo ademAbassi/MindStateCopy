@@ -33,14 +33,12 @@ def serialize_conversation(conv):
 
 @router.get("")
 def list_conversations(
-    client_id: str,
     user_id: str,   # ⭐ add this
     workspace_id: str | None = None,
     limit: int = Query(20, le=100),
     db: Session = Depends(get_db)
 ):
     stmt = select(Conversation).where(
-        Conversation.client_id == client_id,
         Conversation.user_id == user_id    # ⭐ filter here
     )
 
@@ -52,7 +50,6 @@ def list_conversations(
     return {
         "conversations": [serialize_conversation(r) for r in records],
         "limit": limit,
-        "client_id": client_id,
         "user_id": user_id,
         "workspace_id": workspace_id,
     }
@@ -61,11 +58,16 @@ def list_conversations(
 @router.get("/{conversation_id}/messages")
 def list_conversation_messages(
     conversation_id: str,
+    user_id: str = Query(...),
     db: Session = Depends(get_db)
 ):
     conv = db.get(Conversation, conversation_id)
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
+    
+    # 🔒 SECURITY CHECK
+    if conv.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Unauthorized conversation access")
 
     return {
         "conversation_id": conv.id,
@@ -76,12 +78,16 @@ def list_conversation_messages(
 @router.delete("/{conversation_id}")
 def delete_conversation(
     conversation_id: str,
+    user_id: str = Query(...),
     db: Session = Depends(get_db)
 ):
     conv = db.get(Conversation, conversation_id)
 
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
+    # 🔒 SECURITY CHECK
+    if conv.user_id != user_id:
+        raise HTTPException(status_code=403, detail="You cannot delete this conversation")
 
     db.delete(conv)
     db.commit()
