@@ -4,8 +4,6 @@ from ai.src.data.db import SessionLocal
 from ai.src.agents.finance_agent.utils.logger import log
 
 router = APIRouter(prefix="/api", tags=["Health"])
-
-
 @router.get("/health")
 def health_check():
     """Health check endpoint - verify API and database connectivity."""

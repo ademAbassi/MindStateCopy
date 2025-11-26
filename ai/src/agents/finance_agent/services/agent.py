@@ -37,7 +37,7 @@ class FinanceBotAgent:
 
         log.info(f"FinanceBot initialized with session: {session_id}")
 
-    def load_context(self, include_kpis: bool = True):
+    def load_context(self, include_kpis: bool = True , sheet_name: str = "Sheet1"):
         """Télécharge le fichier depuis MinIO et charge le contexte"""
         if not self.file_id:
              raise ValueError("No file_id provided to load context")
@@ -51,7 +51,7 @@ class FinanceBotAgent:
     # Traite le fichier
         self.cached_last_file_payload = self.file_service.process_financial_file(
         file_path=self.file_path,
-        sheet_name="Sheet1",
+        sheet_name=sheet_name,                 
         return_records_only=False
         )
 
@@ -63,7 +63,8 @@ class FinanceBotAgent:
         log.info(f"Context loaded from file_id={self.file_id}")    
 
     # --------------------------------------------------------------------------
-    def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None):
+    def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None ,
+    sheet_name: str = "Sheet1"):
         if uploaded_file_path:
                 self.file_id = None  # on oublie l'ancien
                 self.file_path = uploaded_file_path
@@ -71,7 +72,7 @@ class FinanceBotAgent:
 
         # Charge le contexte seulement si on n'a pas déjà de données
         if not self.cached_last_file_payload and (self.file_id or self.file_path):
-                self.load_context(include_kpis=True) 
+                self.load_context(include_kpis=True , sheet_name=sheet_name) 
         try:
         # ------------------------ HISTORY CONTEXT --------------------------------
             history_messages = self.chat_history.messages.copy()
