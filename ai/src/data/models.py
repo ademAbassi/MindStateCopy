@@ -57,6 +57,7 @@ class UserModel(Base, TimestampMixin):
     selected_agent = Column(String)
     status = Column(String, default="offline")
     last_connection = Column(DateTime, default=datetime.utcnow)
+    client_id = Column(String, index=True, nullable=True)
 
 
 class Client(Base, TimestampMixin):
@@ -74,7 +75,6 @@ class Workspace(Base, TimestampMixin):
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False)
     description = Column(Text)
-    client_id = Column(String)
     user_id = Column(String, index=True)
 
 

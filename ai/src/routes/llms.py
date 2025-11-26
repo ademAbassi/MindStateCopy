@@ -13,9 +13,7 @@ router = APIRouter(prefix="/llms", tags=["LLMs"])
 AVAILABLE_MODELS = [
     "gpt-4.1",
     "gpt-4o-mini",
-    "gpt-4o",
-    "o3-mini",
-    "text-embedding-3-small"
+    "gpt-4o"
 ]
 
 
