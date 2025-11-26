@@ -115,7 +115,7 @@ class ConversationalGovFlowAgent:
             
 
         # Save conversation history (both user and AI messages)
-        # self.chat_history.clear()
+        self.chat_history.clear()
         for m in messages:
             self.chat_history.add_message(m)
         self.chat_history.add_message(AIMessage(content=str(result)))
