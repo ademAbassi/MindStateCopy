@@ -30,11 +30,13 @@ export async function sendMessage(
     agentId: string,
     userId: string,
     message: string,
+    model: string,
     conversationId?: string | null
 ) {
     const payload: any = {
         user_id: userId,
         message,
+        model, // <-- IMPORTANT
     };
 
     if (conversationId) {

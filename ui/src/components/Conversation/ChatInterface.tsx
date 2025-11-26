@@ -188,6 +188,10 @@ export default function ChatInterface({
             setError("Utilisateur non authentifié.");
             return;
         }
+        if (!selectedLLM) {
+            setError("Modèle LLM non chargé.");
+            return;
+        }
 
         setMessages((prev) => [...prev, { from: "user", text: textToSend }]);
         setInput("");
@@ -200,6 +204,7 @@ export default function ChatInterface({
                 selectedAgent,
                 userId,
                 textToSend,
+                selectedLLM, // <-- MUST SEND MODEL
                 activeConversationId
             );
 
