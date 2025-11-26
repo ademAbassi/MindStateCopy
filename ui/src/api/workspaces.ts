@@ -7,7 +7,6 @@ const workspaces = axios.create({
 export interface WorkspaceIn {
     name: string;
     description?: string;
-    client_id?: string;
     user_id: string;
 }
 
@@ -37,14 +36,33 @@ export async function listWorkspaces(userId?: string) {
 }
 
 // ✅ Select a workspace
-export async function selectWorkspace(clientId: string, workspaceId: string) {
+export async function selectWorkspace(workspaceId: string) {
     try {
         const response = await workspaces.post("/select", null, {
-            params: { client_id: clientId, workspace_id: workspaceId },
+            params: {workspace_id: workspaceId },
         });
         return response.data; // { ok, client_id, workspace_id }
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Failed to select workspace";
         throw new Error(message);
+    }
+}
+
+
+export async function updateWorkspace(id: string, payload: WorkspaceIn) {
+    try {
+        const res = await workspaces.patch(`/${id}`, payload);
+        return res.data;
+    } catch (error: any) {
+        throw new Error(error.response?.data?.detail || "Failed to update workspace");
+    }
+}
+
+export async function deleteWorkspace(id: string) {
+    try {
+        const res = await workspaces.delete(`/${id}`);
+        return res.data;
+    } catch (error: any) {
+        throw new Error(error.response?.data?.detail || "Failed to delete workspace");
     }
 }

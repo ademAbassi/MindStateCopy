@@ -130,6 +130,7 @@ export default function ConfigForm({
                     </div>
                 </form>
 
+
                 <p className="footer-text">
                     Already have an agent?{" "}
                     <span 
@@ -140,7 +141,7 @@ export default function ConfigForm({
                     </span>
                 </p>
 
-                <style jsx>{`
+                <style>{`
                     .container {
                         width: 400px;
                         height: 500px;

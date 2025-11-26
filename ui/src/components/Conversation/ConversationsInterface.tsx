@@ -1,12 +1,13 @@
 import React, {useEffect, useState, useCallback} from "react";
 import {useLocation} from "react-router-dom";
 import "./conversations.css";
-
 import {listConversations, deleteConversation} from "../../api/conversations";
 import ChatInterface from "../Conversation/ChatInterface";
 import {useKeycloakUser} from "../../auth/KeycloakProvider";
 import {Trash2} from "lucide-react";
 import DeleteConversationModal from "./DeleteConversationModal";
+import AgentInlineForm from "./AgentInlineForm";
+
 
 interface Conversation {
     id: string;
@@ -22,7 +23,7 @@ const ConversationsInterface: React.FC = () => {
 
     /*const clientId = "mindstate";*/
     const { userId, isAuthenticated } = useKeycloakUser();
-
+    const [showAgentModal, setShowAgentModal] = useState(false);
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
     const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
         agentId ? String(agentId) : null
@@ -190,6 +191,7 @@ const confirmDelete = async () => {
                         agentId={selectedAgentId || agentId || null}
                         conversationId={selectedConversationId}
                         initialPrompt={prompt || ""}
+                        onAddAgentClick={() => setShowAgentModal(true)}
                         onConversationCreated={(newId) => {
                             // 1. Set the new selected conversation
                             setSelectedConversationId(newId);
@@ -200,6 +202,22 @@ const confirmDelete = async () => {
                     />
                 </main>
             </div>
+            {showAgentModal && (
+                <div className="agent-modal-overlay">
+                    <div className="agent-modal-box">
+                        <button className="close-btn" onClick={() => setShowAgentModal(false)}>
+                            ×
+                        </button>
+
+                        <AgentInlineForm
+                            onCreated={(id) => {
+                                setShowAgentModal(false);
+                                setChatKey(Date.now());
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
             <DeleteConversationModal
                 isOpen={showDeleteModal}
                 onClose={() => setShowDeleteModal(false)}
