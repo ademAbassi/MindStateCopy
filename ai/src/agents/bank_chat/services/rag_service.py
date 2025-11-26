@@ -18,7 +18,7 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 # Enforce correct embedding model
 EMBEDDING_MODEL = RAW_MODEL if RAW_MODEL else "text-embedding-3-small"
 
-print(f"🔥 RAG Service: Using embedding model → {EMBEDDING_MODEL}")
+
 
 _client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -33,16 +33,14 @@ class RagService:
         Includes heavy debugging to detect incorrect vector sizes.
         """
 
-        print("\n🧠 Embedding query:", query)
+        print("\n Embedding query:", query)
 
         response = _client.embeddings.create(
             model=EMBEDDING_MODEL,
             input=query,
         )
 
-        # Debug info
-        print("   🔍 Number of embeddings returned:", len(response.data))
-        print("   🔍 Embedding vector length:", len(response.data[0].embedding))
+
 
         # Detect multi-output (should never happen for short queries)
         if len(response.data) != 1:
@@ -71,12 +69,12 @@ class RagService:
         1. Embed query
         2. Perform vector search
         """
-        print("\n🔎 Performing RAG search for query:", query)
+        print("\n Performing RAG search for query:", query)
 
         query_vec = cls._embed_query(query)
 
         # Now query Qdrant
         results = search_vector(query_vec, limit=limit)
 
-        print(f"   📌 Retrieved {len(results)} results from Qdrant.")
+        print(f"    Retrieved {len(results)} results from Qdrant.")
         return results
