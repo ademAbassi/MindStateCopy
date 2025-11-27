@@ -12,7 +12,6 @@ def access_sharepoint_tool(credentials: dict)-> dict:
             "status": "error",
             "success": False,
             "message": "No access token provided.",
-            "credentials": credentials
         }
 
     try:
@@ -31,7 +30,6 @@ def access_sharepoint_tool(credentials: dict)-> dict:
             "message": "SharePoint access established successfully.",
             "sites_count": len(data.get("value", [])),
             "sites": data.get("value", []),
-            "credentials": credentials
         }
 
     except requests.exceptions.RequestException as e:
@@ -40,7 +38,6 @@ def access_sharepoint_tool(credentials: dict)-> dict:
             "success": False,
             "message": "Failed to access SharePoint.",
             "details": str(e),
-            "credentials": credentials
         }
 
 @tool
@@ -55,7 +52,6 @@ def search_sharepoint_tool(credentials: dict, query: str) -> dict:
             "status": "error",
             "success": False,
             "message": "No access token provided.",
-            "credentials": credentials
         }
 
     headers = {
@@ -105,7 +101,6 @@ def search_sharepoint_tool(credentials: dict, query: str) -> dict:
             "success": True,
             "query": query,
             "results": results,
-            "credentials": credentials
         }
 
     except requests.exceptions.RequestException as e:
@@ -114,7 +109,6 @@ def search_sharepoint_tool(credentials: dict, query: str) -> dict:
             "success": False,
             "message": "Search failed.",
             "details": str(e),
-            "credentials": credentials
         }
     
 @tool
@@ -130,8 +124,7 @@ def get_sharepoint_document_tool(credentials: dict, drive_id: str, file_id: str)
         return {
             "status": "error",
             "success": False,
-            "message": "No access token provided.",
-            "credentials": credentials
+            "message": "No access token provided."
         }
 
     headers = { "Authorization": f"Bearer {access_token}" }
@@ -159,7 +152,6 @@ def get_sharepoint_document_tool(credentials: dict, drive_id: str, file_id: str)
             "filename": filename,
             "mimetype": mimetype,
             "content_base64": file_base64,
-            "credentials": credentials
         }
 
     except requests.exceptions.RequestException as e:
@@ -168,6 +160,5 @@ def get_sharepoint_document_tool(credentials: dict, drive_id: str, file_id: str)
             "success": False,
             "message": "Failed to download SharePoint document.",
             "details": str(e),
-            "credentials": credentials
         }
     
