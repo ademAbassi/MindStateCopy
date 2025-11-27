@@ -170,8 +170,11 @@ class FinanceBotAgent:
                 result = {"response": ai_response}
 
             # ------------------------ STEP 4 — SAVE CHAT HISTORY ----------------------
-            self.chat_history.add_message(HumanMessage(content=user_query))
-            self.chat_history.add_message(AIMessage(content=ai_response))
+            self.chat_history.add_message(HumanMessage(content=user_query ,
+            additional_kwargs={"task": task, "result": result}))
+            self.chat_history.add_message(AIMessage(
+            content=ai_response,
+            additional_kwargs={"task": task, "result": result}))
 
             return {"task": task, "result": result, "session_id": self.session_id}
 
