@@ -13,7 +13,7 @@ secrets:
     name: postgres-secret
 
 env:
-  KC_HOSTNAME: keycloak.mindstate.tech
+  KC_HOSTNAME: auth.mindstate.tech
   KC_DB_URL: jdbc:postgresql://postgres.mindstate-ai.svc.cluster.local:5432/keycloak
 
 # ONLY THESE control HTTPS
@@ -25,22 +25,22 @@ extraEnvVars:
     value: "xforwarded"
 
   - name: KC_HTTP_ENABLED
-    value: "false"
+    value: "true"
 
   - name: KC_HOSTNAME
-    value: "keycloak.mindstate.tech"
+    value: "auth.mindstate.tech"
 
   - name: KC_HOSTNAME_BACKCHANNEL
-    value: "https://keycloak.mindstate.tech"
+    value: "https://auth.mindstate.tech"
 
   - name: KC_HOSTNAME_URL
-    value: "https://keycloak.mindstate.tech"
+    value: "https://auth.mindstate.tech"
 
   - name: KC_HOSTNAME_ADMIN_URL
     value: "https://keycloak.mindstate.tech"
 
   - name: KC_HOSTNAME_STRICT_HTTPS
-    value: "true"
+    value: "false"
 
   - name: KC_HOSTNAME_STRICT_BACKCHANNEL
     value: "true"
