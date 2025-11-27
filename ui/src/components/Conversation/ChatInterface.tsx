@@ -3,9 +3,10 @@ import React, {
     useRef,
     useState,
     KeyboardEvent,
+    ChangeEvent,
 } from "react";
-import { FaUserPlus } from "react-icons/fa";
-import { getAgents, sendMessage } from "../../api/agents";
+import { FaUserPlus, FaPaperclip } from "react-icons/fa";
+import { getAgents, sendMessage,getAgentsByUser } from "../../api/agents";
 import { getConversationMessages } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -53,7 +54,7 @@ export default function ChatInterface({
     conversationId,
     onConversationCreated,
 }: ChatInterfaceProps) {
-    const { userId } = useKeycloakUser();
+    const { userId,isAuthenticated } = useKeycloakUser();
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
@@ -74,6 +75,7 @@ export default function ChatInterface({
     );
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     /** Normalize agent API formats */
     const normalizeAgents = (data: any): Agent[] => {
@@ -115,9 +117,10 @@ export default function ChatInterface({
 
     /* ---------------------------- Load Agents ---------------------------- */
     useEffect(() => {
+        if (!isAuthenticated || !userId) return;
         const fetchAgents = async () => {
             try {
-                const raw = await getAgents();
+                const raw = await getAgentsByUser(userId);
                 const list = normalizeAgents(raw);
                 setAgents(list);
 
@@ -129,7 +132,7 @@ export default function ChatInterface({
         };
 
         fetchAgents();
-    }, [initialAgentId]);
+    }, [initialAgentId, userId, isAuthenticated]);
 
     /* ----------------------------- Load LLMs ----------------------------- */
     useEffect(() => {
@@ -178,6 +181,24 @@ export default function ChatInterface({
             handleSend(initialPrompt);
         }
     }, [initialPrompt, selectedAgent]);
+
+    /* ------------------------ Gestion de l'upload ------------------------ */
+    const handleFileUploadClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        const file = files[0];
+        console.log("Fichier sélectionné:", file.name);
+        // Ici vous pouvez gérer l'upload du fichier
+        // Par exemple : uploadFile(file, selectedAgent, userId);
+
+        // Réinitialiser l'input pour permettre la sélection du même fichier
+        e.target.value = "";
+    };
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
@@ -369,6 +390,15 @@ export default function ChatInterface({
                                     />
                                 </div>
 
+                                {/* Input file caché */}
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleFileChange}
+                                    style={{ display: 'none' }}
+                                    accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+                                />
+
                                 {/* Buttons */}
                                 <div className="action-buttons">
                                     <button
@@ -378,6 +408,16 @@ export default function ChatInterface({
                                         onClick={onAddAgentClick}
                                     >
                                         <FaUserPlus />
+                                    </button>
+
+                                    {/* Bouton Upload Fichier */}
+                                    <button
+                                        title="Joindre un fichier"
+                                        className="icon-button"
+                                        type="button"
+                                        onClick={handleFileUploadClick}
+                                    >
+                                        <FaPaperclip />
                                     </button>
 
                                     <button

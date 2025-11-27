@@ -1,44 +1,49 @@
-name: Build and Push
-
-on:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
-  packages: write  # needed for GHCR
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        service: [ui, ai] # api
-    environment: prod
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ secrets.USERNAME }}
-          password: ${{ secrets.GHCR_TOKEN }}
-
-      - name: Build and push ${{ matrix.service }}
-        uses: docker/build-push-action@v6
-        with:
-          context: ./${{ matrix.service }}
-          push: true
-          # Ensure the repo path is lowercase for Docker image names
-          tags: ghcr.io/mindstateai/${{ matrix.service }}:latest
-          # (optional) enable caching to speed up subsequent builds:
-          # cache-from: type=gha
-          # cache-to: type=gha,mode=max
+#name: Build and Push
+#
+#on:
+#  push:
+#    branches:
+#      - main
+#
+#permissions:
+#  contents: read
+#  packages: write  # needed for GHCR
+#
+#jobs:
+#  build:
+#    runs-on: ubuntu-latest
+#    strategy:
+#      matrix:
+#        service: [ui, ai] # api
+#    environment: prod
+#    steps:
+#      - uses: actions/checkout@v4
+#
+#      - name: Set up QEMU
+#        uses: docker/setup-qemu-action@v3
+#
+#      - name: Set up Docker Buildx
+#        uses: docker/setup-buildx-action@v3
+#
+#      - name: Log in to registry
+#        uses: docker/login-action@v3
+#        with:
+#          registry: ghcr.io
+#          username: ${{ secrets.USERNAME }}
+#          password: ${{ secrets.GHCR_TOKEN }}
+#
+#      - name: Build and push ${{ matrix.service }}
+#        uses: docker/build-push-action@v6
+#        with:
+#          context: ./${{ matrix.service }}
+#          push: true
+#          # Ensure the repo path is lowercase for Docker image names
+#          tags: ghcr.io/mindstateai/${{ matrix.service }}:latest
+#          # (optional) enable caching to speed up subsequent builds:
+#          # cache-from: type=gha
+#          # cache-to: type=gha,mode=max
+#          build-args: |
+#            VITE_KEYCLOAK_URL=https://keycloak.mindstate.tech
+#            VITE_KEYCLOAK_REALM=mindstate
+#            VITE_KEYCLOAK_CLIENT_ID=mindstate-ui
+#            VITE_AI_URL=/ai
