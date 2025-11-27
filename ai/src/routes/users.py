@@ -1,5 +1,4 @@
 from datetime import datetime
-from uuid import uuid4
 import os
 import requests
 from fastapi import APIRouter, Depends, HTTPException
@@ -128,7 +127,7 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
     return location.rstrip("/").split("/")[-1]
 
 
-from ai.src.auth import get_current_user  # whatever you use
+from ai.src.auth.auth import get_current_user  # whatever you use
 
 router = APIRouter(prefix="/users", tags=["users"])
 
