@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     )
 
     OPENAI_API_KEY_COPILOT_AGENT: str = ""
-    model_name: str = "gpt-4.1-mini"
+    model_name: str = "gpt-4.1"
 
     # Database
     DATABASE_URL: str 

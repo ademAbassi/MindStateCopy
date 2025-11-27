@@ -1,11 +1,11 @@
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage, ToolMessage
-from ai.src.agents.copilot_agent.services.llm_service import llm_service
-from ai.src.agents.copilot_agent.services.sharepoint_tools import (
+from src.agents.copilot_agent.services.llm_service import llm_service
+from src.agents.copilot_agent.services.sharepoint_tools import (
     access_sharepoint_tool,
     search_sharepoint_tool,
     get_sharepoint_document_tool,
 )
-from ai.src.agents.copilot_agent.prompts import COPILOT_SYSTEM_PROMPT
+from src.agents.copilot_agent.prompts import COPILOT_SYSTEM_PROMPT
 from typing import List, Dict
 
 TOOLS = [
@@ -42,28 +42,35 @@ class CopilotAgent:
         )
 
         # Add user query to conversation
-        self.messages[0] = SystemMessage(content=updated_system_prompt)
+        self.messages[0].content = updated_system_prompt
+
         self.messages.append(HumanMessage(content=user_query))  
         
         while True:
             # 1. Call LLM (with tools enabled)
             response = llm_service.run_llm(self.messages, tools=TOOLS)
 
-            if response.content:
-                self.messages.append(response)
-
             # 2. If LLM wants to call a tool
-            tool_calls = response.additional_kwargs.get("tool_calls")
+            tool_calls = response.tool_calls
 
             if tool_calls:
+                self.messages.append(
+                    AIMessage(
+                        content="",
+                        tool_calls=tool_calls
+                    )
+                )
                 for call in tool_calls:
-                    tool_name = call["function"]["name"]
-                    tool_args = call["function"]["arguments"]
+                    tool_name = call["name"]
+                    tool_args = call["args"]
                     
                     if isinstance(tool_args, str):
                         tool_args = json.loads(tool_args)
 
                     tool_args["credentials"] = self.credentials
+                    # print("TOOLS:", TOOLS)
+                    # for t in TOOLS:
+                    #     print("Tool name:", t.name)
 
                     # Execute mapped tool
                     if tool_name == "access_sharepoint_tool":
@@ -78,11 +85,13 @@ class CopilotAgent:
                     # Push tool result back into conversation
                     self.messages.append(
                         ToolMessage(
-                            tool_name=tool_name, 
+                            tool_call_id=call["id"],
+                            name=tool_name,
                             content=json.dumps(result)
                         )
-
                     )
+
+                    print(self.messages)
 
                 # Continue loop until final answer
                 continue
