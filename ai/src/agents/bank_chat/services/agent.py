@@ -8,8 +8,10 @@ from langchain_openai import ChatOpenAI
 from ai.src.agents.bank_chat.tools.email_tool import email_tool
 from ai.src.agents.bank_chat.tools.rag_tool import rag_tool
 from ai.src.agents.bank_chat.config import OPENAI_API_KEY, MODEL
-from ai.src.agents.bank_chat.tools.document_edit_docx_tool import edit_word_tool
+#from src.agents.bank_chat.tools.document_edit_docx_tool import edit_word_tool
 #from src.agents.bank_chat.tools.docx_ai_edit_tool import ai_edit_docx_tool
+from ai.src.agents.bank_chat.tools.doc_edit_tool import apply_doc_edits_tool
+
 
 
 
@@ -20,24 +22,21 @@ You have TWO special capabilities:
 1) You can send internal emails when explicitly requested.
 2) You can search internal bank documentation (PDFs stored in a vector database)
    about regulations, products, services, and fees using the `search_bank_docs` tool.
-3) You can edit Word documents using the tool `edit_word_document_inplace`.
+3) When the user uploads a Word document (.docx) and gives editing instructions:
+   - You MUST output only a JSON object with this structure:
 
-   RULES:
-   - The user will provide a .docx file in base64 form.
-   - The user will describe the edits in NATURAL language (e.g., “replace John Doe with Nour Sfar”).
-   - Your job is to EXTRACT the replacements into JSON format:
-       [
-         {"find": "x", "replace": "y"},
-         {"find": "z", "replace": "w"}
+     {
+       "operations": [
+         {"find": "old text", "replace": "new text"},
+         ...
        ]
-   - Do NOT rewrite the entire document.
-   - Do NOT change formatting.
-   - Do NOT add extra edits beyond what the user said.
-   - Then call the tool `edit_word_document_inplace` with:
-       {
-         "file_base64": "...",
-         "replacements": [...]
-       }
+     }
+
+   - Never call any tools to edit the document.
+   - Never return base64.
+   - Never rewrite the entire document.
+   - Only extract EXACT find → replace pairs based on the user's request.
+
 
 GENERAL BEHAVIOR:
 - For normal, generic questions (small talk, general knowledge), simply answer the user normally.
@@ -106,7 +105,7 @@ def create_bank_agent():
     )
 
     # Email + RAG tools
-    tools = [email_tool, rag_tool,edit_word_tool]
+    tools = [email_tool, rag_tool,apply_doc_edits_tool]
 
     agent = create_agent(
         model=llm,
