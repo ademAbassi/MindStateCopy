@@ -3,7 +3,9 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 from uuid import uuid4
+import uuid
 import pandas as pd
+from ai.src.agents.finance_agent.db.models import FinancialFile, FinancialRecord,FinancialKPIReport
 from ai.src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
 from ai.src.agents.finance_agent.utils.logger import log
 from ai.src.clients.object.minio_storage import MINIO_URL
@@ -16,6 +18,8 @@ import os
 import json
 from typing import List, Dict, Any
 import logging
+from sqlalchemy.orm import Session
+from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
 
@@ -99,8 +103,121 @@ class FileService:
             bucket_name=bucket_name
         )    
         return tmp_file.name
+    
+    
 
+    def save_file_db(self, db: Session, file_bytes: bytes,filename: str,processed_json: str,sheet_name: str = "Sheet1"
+    ) -> int:
+        """
+    Saves financial file to Postgres financial_files table with processed metadata.
+    
+    Returns: financial_files.id
+        """
+    
+        # Parse processed_json to extract metadata
+        processed_data = json.loads(processed_json)
+    
+    # Extract metadata for FinancialFile
+        file_entry = FinancialFile(
+        filename=filename,
+        sheet_name=sheet_name,
+        total_rows=processed_data.get("total_rows", 0),
+        columns=processed_data.get("columns_found", []),
+        # content_bytes stored as binary (add this column if needed)
+        # content_bytes=file_bytes
+        )
+    
+        db.add(file_entry)
+        db.commit()
+        db.refresh(file_entry)
+    
+    # 2. Save individual records to financial_records table
+        records = processed_data.get("data", [])
+        for record_data in records:
+            record_entry = FinancialRecord(
+            transaction_date=record_data.get("date"),
+            description=record_data.get("description", ""),
+            amount=record_data.get("amount"),
+            currency=record_data.get("currency", "USD"),
+            category=record_data.get("category", ""),
+            account=record_data.get("account", ""),
+            file_id=file_entry.id
+            )
+            db.add(record_entry)
+    
+        db.commit()
+    
+        log.info(f"File saved to DB: {filename} (ID: {file_entry.id}, {len(records)} records)")
+        return file_entry.id
 
+    def load_file_db(self, db: Session, file_id: int) -> Dict[str, Any]:
+        """
+    Loads financial file from Postgres with all related records and KPIs.
+    
+    Returns: {
+        "file": FinancialFile info,
+        "records": List of FinancialRecord,
+        "kpis": List of FinancialKPIReport (if exists)
+    }
+        """
+    # Get file with related records
+        file_record = db.query(FinancialFile).filter(FinancialFile.id == file_id).first()
+        if not file_record:
+            raise FileNotFoundError(f"Financial file with ID {file_id} not found in database.")
+    
+    # Get all records for this file
+        records = db.query(FinancialRecord).filter(FinancialRecord.file_id == file_id).all()
+    
+    # Get KPI reports for this file
+        kpi_reports = db.query(FinancialKPIReport).filter(FinancialKPIReport.file_id == file_id).all()
+    
+    # Convert to dictionaries
+        file_dict = {
+        "id": file_record.id,
+        "filename": file_record.filename,
+        "sheet_name": file_record.sheet_name,
+        "total_rows": file_record.total_rows,
+        "columns": file_record.columns,
+        "uploaded_at": file_record.uploaded_at
+    }
+    
+        records_list = [{
+        "id": r.id,
+        "transaction_date": r.transaction_date.isoformat() if r.transaction_date else None,
+        "description": r.description,
+        "amount": r.amount,
+        "currency": r.currency,
+        "category": r.category,
+        "account": r.account
+        } for r in records]
+    
+        kpis_list = [{
+        "id": k.id,
+        "kpis_json": k.kpis_json,
+        "calculation_date": k.calculation_date.isoformat() if k.calculation_date else None
+        } for k in kpi_reports]
+    
+        return {
+        "file": file_dict,
+        "records": records_list,
+        "kpis": kpis_list
+        }
+
+    def load_file_records_only(self, db: Session, file_id: int) -> List[Dict[str, Any]]:
+        """
+    Load only financial records for processing (optimized for agent).
+        """
+        records = db.query(FinancialRecord).filter(FinancialRecord.file_id == file_id).all()
+        return [{
+        "id": r.id,
+        "transaction_date": r.transaction_date.isoformat() if r.transaction_date else None,
+        "description": r.description,
+        "amount": r.amount,
+        "currency": r.currency,
+        "category": r.category,
+        "account": r.account
+        } for r in records]
+    
     def _read_excel_or_csv(self,file_path: str | Path, sheet_name: str) -> pd.DataFrame:
         file_path = Path(file_path)
         if not file_path.exists():
