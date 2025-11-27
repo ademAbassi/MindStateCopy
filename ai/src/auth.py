@@ -21,16 +21,11 @@ load_dotenv(env_path)
 # ==============================
 # UNIFIED CONFIG
 # ==============================
-KEYCLOAK_URL = os.getenv("KEYCLOAK_BASE_URL")  # use only ONE variable
+KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")  # use only ONE variable
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "mindstate")
-KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE", "mindstate-ai")
-
-KC_CLIENT_ID = os.getenv("KC_ADMIN_CLIENT_ID")
-KC_CLIENT_SECRET = os.getenv("KC_ADMIN_CLIENT_SECRET")
-
-print("🔑 KEYCLOAK_URL =", KEYCLOAK_URL)
-print("🔑 KC_CLIENT_ID =", KC_CLIENT_ID)
-print("🔑 KC_CLIENT_SECRET =", KC_CLIENT_SECRET)
+KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE", "mindstate-ui")
+KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
+KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 
 if not KEYCLOAK_URL or not KEYCLOAK_REALM:
     raise RuntimeError("Missing KEYCLOAK_BASE_URL or KEYCLOAK_REALM")
