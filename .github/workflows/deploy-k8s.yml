@@ -1,51 +1,51 @@
-name: Deploy to K8s
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:      # Allow manual runs if needed
-
-concurrency:
-  group: deploy-main
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment: prod
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up kubectl
-        uses: azure/setup-kubectl@v4
-        with:
-          # Pin to your cluster’s minor version (example shown)
-          version: 'v1.30.0'
-
-      - name: Install Helm
-        uses: azure/setup-helm@v4
-        with:
-          # Pin a recent Helm 3 version (example shown)
-          version: 'v3.15.2'
-
-      - name: Configure Kubeconfig
-        env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
-        run: |
-          set -euo pipefail
-          # If your secret is base64-encoded, replace the next line with:
-          # echo "$KUBE_CONFIG" | base64 -d > "$RUNNER_TEMP/kubeconfig"
-          echo "$KUBE_CONFIG" > "$RUNNER_TEMP/kubeconfig"
-          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
-
-      - name: Deploy Helm charts
-        working-directory: infra/k8s/charts
-        run: |
-          helm upgrade --install ui ./ui --namespace mindstate-ai --create-namespace --values ./ui/values.yaml
-          helm upgrade --install ai ./ai --namespace mindstate-ai --values ./ai/values.yaml
-          helm upgrade --install qdrant ./qdrant --namespace mindstate-ai --values ./qdrant/values.yaml
-
-        # helm upgrade --install api ./api --namespace mindstate-ai --values ./api/values.yaml
+#name: Deploy to K8s
+#on:
+#  push:
+#    branches: [main]
+#  workflow_dispatch:      # Allow manual runs if needed
+#
+#concurrency:
+#  group: deploy-main
+#  cancel-in-progress: true
+#
+#permissions:
+#  contents: read
+#
+#jobs:
+#  deploy:
+#    runs-on: ubuntu-latest
+#    environment: prod
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v4
+#
+#      - name: Set up kubectl
+#        uses: azure/setup-kubectl@v4
+#        with:
+#          # Pin to your cluster’s minor version (example shown)
+#          version: 'v1.30.0'
+#
+#      - name: Install Helm
+#        uses: azure/setup-helm@v4
+#        with:
+#          # Pin a recent Helm 3 version (example shown)
+#          version: 'v3.15.2'
+#
+#      - name: Configure Kubeconfig
+#        env:
+#          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+#        run: |
+#          set -euo pipefail
+#          # If your secret is base64-encoded, replace the next line with:
+#          # echo "$KUBE_CONFIG" | base64 -d > "$RUNNER_TEMP/kubeconfig"
+#          echo "$KUBE_CONFIG" > "$RUNNER_TEMP/kubeconfig"
+#          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+#
+#      - name: Deploy Helm charts
+#        working-directory: infra/k8s/charts
+#        run: |
+#          helm upgrade --install ui ./ui --namespace mindstate-ai --create-namespace --values ./ui/values.yaml
+#          helm upgrade --install ai ./ai --namespace mindstate-ai --values ./ai/values.yaml
+#          helm upgrade --install qdrant ./qdrant --namespace mindstate-ai --values ./qdrant/values.yaml
+#
+#        # helm upgrade --install api ./api --namespace mindstate-ai --values ./api/values.yaml
