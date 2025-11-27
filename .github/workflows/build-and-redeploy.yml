@@ -1,4 +1,4 @@
-name: Build AI+UI 
+name: Build AI+UI
 
 on:
   push:
@@ -7,15 +7,18 @@ on:
 
 permissions:
   contents: read
+  packages: write  # needed for GHCR
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
-    # Only owner + Admin + Maintainer can deploy when pushing to main
-    if: >
-      github.repository_owner == github.actor ||
-      contains(fromJson('["ADMIN", "MAINTAINER"], github.actor_role)
+# Only owner, admins and maintainers can trigger a deployment
+#    if: >
+#      github.repository_owner == github.actor ||
+#      contains(fromJson('["ADMIN", "MAINTAINER"]'), github.actor_role)
+
+    if: github.actor == 'kais-zouali-mindstate-tech'
 
     permissions:
       contents: read
@@ -31,28 +34,18 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GHCR_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # AI image
-      - name: Build and push AI image
-        uses: docker/build-push-action@v6
-        with:
-          context: app/ai                  # folder that contains the Dockerfile
-          file: app/ai/Dockerfile          # exact path to Dockerfile ← this was your error!
-          push: true
-          tags: ghcr.io/mindstateai/ai:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # UI image
       - name: Build and push UI image
         uses: docker/build-push-action@v6
         with:
-          context: app/ui
-          file: app/ui/Dockerfile          # exact path
+          context: ./ui
+          file: ./ui/Dockerfile          # exact path
           push: true
           tags: ghcr.io/mindstateai/ui:latest
           cache-from: type=gha
@@ -62,6 +55,19 @@ jobs:
             VITE_KEYCLOAK_REALM=mindstate
             VITE_KEYCLOAK_CLIENT_ID=mindstate-ui
             VITE_AI_URL=/ai
+
+
+      # AI image
+      - name: Build and push AI image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai                  # folder that contains the Dockerfile
+          file: ./ai/Dockerfile          # exact path to Dockerfile ← this was your error!
+          push: true
+          tags: ghcr.io/mindstateai/ai:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
 
 #      - name: Install kubectl
 #        if: ${{ inputs.redeploy == 'true' }}
