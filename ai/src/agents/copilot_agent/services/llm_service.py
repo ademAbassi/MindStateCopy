@@ -1,7 +1,7 @@
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from typing import List, Dict, Any
-from src.agents.copilot_agent.config.settings import settings
+from ai.src.agents.copilot_agent.config.settings import settings
 
 class LLMService:
 

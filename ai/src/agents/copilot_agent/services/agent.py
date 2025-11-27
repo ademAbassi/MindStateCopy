@@ -1,11 +1,11 @@
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage, ToolMessage
-from src.agents.copilot_agent.services.llm_service import llm_service
-from src.agents.copilot_agent.services.sharepoint_tools import (
+from ai.src.agents.copilot_agent.services.llm_service import llm_service
+from ai.src.agents.copilot_agent.services.sharepoint_tools import (
     access_sharepoint_tool,
     search_sharepoint_tool,
     get_sharepoint_document_tool,
 )
-from src.agents.copilot_agent.prompts import COPILOT_SYSTEM_PROMPT
+from ai.src.agents.copilot_agent.prompts import COPILOT_SYSTEM_PROMPT
 from typing import List, Dict
 
 TOOLS = [
