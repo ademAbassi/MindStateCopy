@@ -107,7 +107,7 @@
             <div class="social-login">
                 <#list social.providers as p>
                     <a href="${p.loginUrl}" class="social-btn">
-                        <#if p.alias == "microsoft">
+                        <#if p.alias == "Microsoft">
                             <svg width="18" height="18" viewBox="0 0 21 21">
                                 <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
                                 <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
@@ -115,7 +115,7 @@
                                 <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
                             </svg>
                         </#if>
-                        ${p.displayName}
+                        ${p.displayName?cap_first}
                     </a>
                 </#list>
             </div>

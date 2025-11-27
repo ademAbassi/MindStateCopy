@@ -132,7 +132,7 @@ export default function ChatInterface({
         };
 
         fetchAgents();
-    }, [initialAgentId]);
+    }, [initialAgentId, userId, isAuthenticated]);
 
     /* ----------------------------- Load LLMs ----------------------------- */
     useEffect(() => {

@@ -5,10 +5,8 @@ from ai.src.agents.finance_agent.prompts import Prompt
 from ai.src.agents.finance_agent.services.llm_service import llm_service
 from ai.src.agents.finance_agent.utils.logger import log
 from ai.src.agents.finance_agent.config.settings import settings
-
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-
 from datetime import datetime
 from typing import Optional
 import json
