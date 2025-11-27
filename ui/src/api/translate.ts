@@ -1,8 +1,5 @@
 import axios from "axios";
-
-const translator = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/translate`,
-});
+import { apiClient } from "./apiClient";
 
 export interface TranslatePayload {
     text: string;
@@ -12,7 +9,7 @@ export interface TranslatePayload {
 
 export async function translateText(payload: TranslatePayload) {
     try {
-        const response = await translator.post("", payload);
+        const response = await apiClient.post("/translate", payload);
         return response.data; // expected shape: { translated: "..." }
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Translation failed";

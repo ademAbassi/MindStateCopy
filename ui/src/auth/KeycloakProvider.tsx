@@ -25,6 +25,8 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [token, setToken] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
+  console.log("🔑 Provider → authenticated:", keycloak.authenticated);
+  console.log("🔑 Provider → token:", keycloak.token?.slice(0, 20));
 
   useEffect(() => {
     keycloak
