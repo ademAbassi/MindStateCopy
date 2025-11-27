@@ -60,14 +60,16 @@ export default function ConfigForm({
     };
 
     return (
-<div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-start justify-center pt-8 p-4 relative overflow-hidden">            {/* Background Elements */}
+        <div className="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 relative overflow-hidden">
+            {/* Background Elements */}
             <div className="absolute inset-0 overflow-hidden">
                 <div className="absolute -top-20 -left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
                 <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000"></div>
             </div>
 
-            <div className="container relative z-10">
+            <div className="container relative z-10 w-full max-w-md">
                 <div className="heading">Create AI Agent</div>
+                
                 <form className="form" onSubmit={handleSubmit}>
                     <input 
                         required 
@@ -128,23 +130,22 @@ export default function ConfigForm({
                             {isSubmitting ? "Creating..." : "Create Agent"}
                         </button>
                     </div>
+
+                    <p className="footer-text">
+                        Already have an agent?{" "}
+                        <span 
+                            className="footer-link"
+                            onClick={() => navigate("/agents")}
+                        >
+                            View Agents
+                        </span>
+                    </p>
                 </form>
-
-
-                <p className="footer-text">
-                    Already have an agent?{" "}
-                    <span 
-                        className="footer-link"
-                        onClick={() => navigate("/agents")}
-                    >
-                        View Agents
-                    </span>
-                </p>
 
                 <style>{`
                     .container {
-                        width: 400px;
-                        height: 500px;
+                        width: 100%;
+                        max-width: 400px;
                         background: #F8F9FD;
                         background: linear-gradient(0deg, rgb(255, 255, 255) 0%, rgb(244, 247, 251) 100%);
                         border-radius: 16px;
@@ -169,10 +170,9 @@ export default function ConfigForm({
                     }
 
                     .form {
-                        flex: 1;
                         display: flex;
                         flex-direction: column;
-                        margin-top: 5px;
+                        gap: 12px;
                     }
 
                     .input {
@@ -181,7 +181,6 @@ export default function ConfigForm({
                         border: none;
                         padding: 12px 15px;
                         border-radius: 10px;
-                        margin-top: 12px;
                         box-shadow: #cff0ff 0px 4px 4px -3px;
                         border: 1px solid #e2e8f0;
                         font-family: inherit;
@@ -202,7 +201,6 @@ export default function ConfigForm({
                         background: white;
                         padding: 15px;
                         border-radius: 10px;
-                        margin-top: 12px;
                         box-shadow: #cff0ff 0px 4px 4px -3px;
                         border: 1px solid #e2e8f0;
                     }
@@ -240,8 +238,7 @@ export default function ConfigForm({
                     .buttons {
                         display: flex;
                         gap: 10px;
-                        margin-top: auto;
-                        padding-top: 15px;
+                        margin-top: 20px;
                     }
 
                     .cancel-button, .create-button {
@@ -284,7 +281,8 @@ export default function ConfigForm({
                         text-align: center;
                         color: #666;
                         font-size: 12px;
-                        margin-top: 15px;
+                        margin-top: 16px;
+                        /* ✅ SUPPRIMÉ border-top ET padding-top */
                     }
 
                     .footer-link {
