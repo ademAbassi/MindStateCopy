@@ -1,35 +1,18 @@
-# ai/src/agents/bank_chat/api/rag_admin_routes.py
-
+# ai\src\agents\bank_chat\api\routes\rag_admin_routes.py
 from fastapi import APIRouter, UploadFile, File, HTTPException
-from pydantic import BaseModel
-from pathlib import Path
 import shutil
 import os
 
 from ai.src.agents.bank_chat.config import DOCUMENTS_DIR
 from ai.src.agents.bank_chat.rag.ingest import ingest_pdf
 from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
-
-router = APIRouter(prefix="/api/bank_chat")
-
-# --------------------------------------------------------
-# MODELS
-# --------------------------------------------------------
-
-class DocInfo(BaseModel):
-    filename: str
-    size_kb: float
+from ai.src.agents.bank_chat.api.schemas.rag_admin_schema import DocInfo, DeleteResponse
 
 
-class DeleteResponse(BaseModel):
-    status: str
-    deleted_vectors: int
+router = APIRouter(prefix="/rag", tags=["RAG Admin"])
 
 
-# --------------------------------------------------------
 # LIST DOCUMENTS
-# --------------------------------------------------------
-
 @router.get("/docs", response_model=list[DocInfo], tags=["RAG Admin"])
 def list_documents():
     """List all PDF documents loaded into the RAG system."""
@@ -40,10 +23,7 @@ def list_documents():
     return docs
 
 
-# --------------------------------------------------------
 # UPLOAD DOCUMENT
-# --------------------------------------------------------
-
 @router.post("/docs", tags=["RAG Admin"])
 async def upload_document(file: UploadFile = File(...)):
     """Upload and ingest a new PDF document into Qdrant."""
@@ -60,10 +40,7 @@ async def upload_document(file: UploadFile = File(...)):
     return {"status": "success", "filename": file.filename}
 
 
-# --------------------------------------------------------
 # DELETE DOCUMENT
-# --------------------------------------------------------
-
 @router.delete("/docs/{filename}", response_model=DeleteResponse, tags=["RAG Admin"])
 def delete_document(filename: str):
     """Delete a document and remove its vectors from Qdrant."""

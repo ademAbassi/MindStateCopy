@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { listUsers, getUser, updateUserStatus ,  createUser, } from "../../api/users";
+import { listUsers, getUser, updateUserStatus ,provisionUser} from "../../api/users";
 import type { User } from "../../types";
 import { FaUserPlus, FaUserEdit } from "react-icons/fa";
 import Header from "../Header";
@@ -15,11 +15,13 @@ const AdminDashboard: React.FC = () => {
   // Add user form state
   const [showForm, setShowForm] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState<Partial<User>>({
+  type CreateUserForm = Partial<User> & { password?: string };
+  const [form, setForm] = useState<CreateUserForm>({
     first_name: "",
     last_name: "",
     email: "",
     phone: "",
+    password: "",
   });
 
   useEffect(() => {
@@ -56,7 +58,7 @@ const AdminDashboard: React.FC = () => {
       alert("Erreur lors de la mise à jour du statut");
     }
   };
-
+ /*
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreating(true);
@@ -80,7 +82,44 @@ const AdminDashboard: React.FC = () => {
     } finally {
       setCreating(false);
     }
-  };
+  };*/
+  const handleCreateUser = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setCreating(true);
+  setError(null);
+
+  try {
+    if (!form.first_name || !form.last_name || !form.email || !form.phone || !form.password) {
+      setError("Tous les champs sont obligatoires, y compris le mot de passe.");
+      setCreating(false);
+      return;
+    }
+
+    await provisionUser({
+      first_name: form.first_name,
+      last_name: form.last_name,
+      email: form.email,
+      phone: form.phone,
+      password: form.password,
+    });
+
+    setForm({
+      first_name: "",
+      last_name: "",
+      email: "",
+      phone: "",
+      password: "",
+    });
+
+    setShowForm(false);
+    await fetchUsers();
+  } catch (err: any) {
+    setError(err.message || "Échec de la création de l'utilisateur.");
+  } finally {
+    setCreating(false);
+  }
+};
+
 
   return (
     <div>
@@ -270,6 +309,15 @@ const AdminDashboard: React.FC = () => {
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
               </div>
+              <div>
+  <label>Mot de passe initial *</label>
+  <input
+    type="password"
+    placeholder="Mot de passe temporaire"
+    value={form.password || ""}
+    onChange={(e) => setForm({ ...form, password: e.target.value })}
+  />
+</div>
 
               {error && <p style={{ color: "red" }}>❌ {error}</p>}
 

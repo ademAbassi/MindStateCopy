@@ -1,33 +1,44 @@
-from fastapi import APIRouter
-from ai.src.agents.doc_insight.services.tools import access_sharepoint, search_sharepoint, get_sharepoint_document
+from fastapi import APIRouter, HTTPException
+from ai.src.agents.copilot_agent.services.agent import CopilotAgent
+from ai.src.agents.copilot_agent.api.schemas.sharepoint_schema import (
+    CopilotRequest,
+    CopilotResponse,
+    Message
+)
 
-router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
+router = APIRouter(
+    prefix="/api/copilot",
+    tags=["Microsoft 365 Copilot Agent"]
+)
 
-@router.post("/access_sharepoint")
-def access_sharepoint_route(payload: dict):
-    credentials = payload.get("credentials", {})
-    result = access_sharepoint(credentials)
-    result["credentials"] = credentials
-    return result
+@router.post("/run", response_model=CopilotResponse)
+def run_copilot(request: CopilotRequest):
 
-@router.post("/search_sharepoint")  
-def route_search_sharepoint(payload: dict):
-    query = payload.get("query")
-    credentials = payload.get("credentials", {})
-    access_token = credentials.get("access_token")
+    if not request.query:
+        raise HTTPException(status_code=400, detail="Missing query.")
 
-    result = search_sharepoint(access_token, query)
-    result["credentials"] = credentials
-    return result
+    if not request.credentials:
+        raise HTTPException(status_code=400, detail="Missing credentials.")
 
-@router.post("/get_sharepoint_document")
-def route_get_sharepoint_document(payload: dict):
-    file_id = payload.get("file_id")
-    drive_id = payload.get("drive_id")
-    credentials = payload.get("credentials", {})
-    access_token = credentials.get("access_token")
+    # Create a new clean agent for every request
+    agent = CopilotAgent()
+    agent.credentials = request.credentials
 
-    result = get_sharepoint_document(access_token, drive_id, file_id)
-    result["credentials"] = credentials
+    result = agent.run(request.query)
 
-    return result
+    return CopilotResponse(
+        answer=result["answer"],
+        messages=[
+            Message(
+                role=msg.type,
+                content=msg.content
+            ) for msg in result["messages"]
+        ]
+    )
+
+#to be linked to create a new chat
+@router.post("/reset")
+def reset_copilot_agent():
+    global agent
+    agent = CopilotAgent()
+    return {"status": "reset", "message": "Agent memory cleared."}
