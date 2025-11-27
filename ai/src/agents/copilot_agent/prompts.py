@@ -1,4 +1,4 @@
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 
 COPILOT_SYSTEM_PROMPT = PromptTemplate.from_template("""
 You are the MindState AI Copilot Agent — an autonomous assistant designed to help users

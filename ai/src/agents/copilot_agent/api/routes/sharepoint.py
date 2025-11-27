@@ -1,33 +1,40 @@
 from fastapi import APIRouter
-from ai.src.agents.doc_insight.services.tools import access_sharepoint, search_sharepoint, get_sharepoint_document
+from ai.src.agents.copilot_agent.services.agent import CopilotAgent
+from fastapi import Body
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
+agent = CopilotAgent()
 
-@router.post("/access_sharepoint")
-def access_sharepoint_route(payload: dict):
-    credentials = payload.get("credentials", {})
-    result = access_sharepoint(credentials)
-    result["credentials"] = credentials
-    return result
+@router.post("/run")
+def run_copilot_agent(
+    payload: dict = Body(...)
+):
+    """
+    Run the Copilot agent with a user query and credentials.
+    Expected payload:
+    {
+        "query": "Find the latest KYC document",
+        "credentials": { "access_token": "..." }
+    }
+    """
 
-@router.post("/search_sharepoint")  
-def route_search_sharepoint(payload: dict):
     query = payload.get("query")
-    credentials = payload.get("credentials", {})
-    access_token = credentials.get("access_token")
+    credentials = payload.get("credentials")
 
-    result = search_sharepoint(access_token, query)
-    result["credentials"] = credentials
+    if not query:
+        return {"error": "Missing 'query'."}
+
+    if not credentials:
+        return {"error": "Missing 'credentials'."}
+    
+    agent.credentials = credentials
+    
+    result = agent.run(query)
     return result
 
-@router.post("/get_sharepoint_document")
-def route_get_sharepoint_document(payload: dict):
-    file_id = payload.get("file_id")
-    drive_id = payload.get("drive_id")
-    credentials = payload.get("credentials", {})
-    access_token = credentials.get("access_token")
-
-    result = get_sharepoint_document(access_token, drive_id, file_id)
-    result["credentials"] = credentials
-
-    return result
+#to be linked to create a new chat
+@router.post("/reset")
+def reset_copilot_agent():
+    global agent
+    agent = CopilotAgent()
+    return {"status": "reset", "message": "Agent memory cleared."}
