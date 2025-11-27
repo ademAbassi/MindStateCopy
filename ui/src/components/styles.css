@@ -1,7 +1,7 @@
 :root {
     /* Base */
     --primary-purple: #7B61FF;
-    --primary-orange: #FF6B35;
+    --primary-orange: #ff359d;
     --dark: #1A1A2E;
     --text-primary: #2D3748;
     --text-secondary: #718096;
@@ -11,7 +11,7 @@
     --white: #fff;
 
     /* Brand */
-    --gradient-primary: linear-gradient(135deg, #7B61FF, #FF6B35);
+    --gradient-primary: linear-gradient(135deg, #7B61FF, #ff35c9);
     --gradient-soft: linear-gradient(135deg, rgba(123, 97, 255, .08), rgba(255, 107, 53, .08));
     --shadow-primary: rgba(255, 107, 53, 0.3);
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, .04);
