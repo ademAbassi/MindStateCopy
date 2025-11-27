@@ -17,6 +17,7 @@ TOOLS = [
 class CopilotAgent:
 
     def __init__(self):
+        self.credentials = None
         self.system_prompt = COPILOT_SYSTEM_PROMPT.format(
                 user_query="",
                 conversation_context=""
@@ -32,6 +33,7 @@ class CopilotAgent:
         conversation_summary = "\n".join(
             f"{msg.type.upper()}: {msg.content}"
             for msg in self.messages[-8:]
+            if isinstance(msg, (HumanMessage, AIMessage))
         )
 
         updated_system_prompt = COPILOT_SYSTEM_PROMPT.format(
@@ -46,19 +48,23 @@ class CopilotAgent:
         while True:
             # 1. Call LLM (with tools enabled)
             response = llm_service.run_llm(self.messages, tools=TOOLS)
+
             if response.content:
                 self.messages.append(response)
 
             # 2. If LLM wants to call a tool
-            if hasattr(response, "additional_kwargs") and "tool_calls" in response.additional_kwargs:
-                tool_calls = response.additional_kwargs["tool_calls"]
+            tool_calls = response.additional_kwargs.get("tool_calls")
 
+            if tool_calls:
                 for call in tool_calls:
                     tool_name = call["function"]["name"]
                     tool_args = call["function"]["arguments"]
-
+                    
                     if isinstance(tool_args, str):
                         tool_args = json.loads(tool_args)
+
+                    tool_args["credentials"] = self.credentials
+
                     # Execute mapped tool
                     if tool_name == "access_sharepoint_tool":
                         result = access_sharepoint_tool.invoke(tool_args)

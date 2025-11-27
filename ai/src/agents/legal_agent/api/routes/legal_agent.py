@@ -1,4 +1,6 @@
 # ai/src/agents/legal_agent/api/routes/legal_agent.py
+import os
+from fastapi.responses import FileResponse
 from fastapi import APIRouter, HTTPException
 import uuid
 
@@ -67,4 +69,29 @@ async def chat(session_id: str, request: ChatRequest):
 
     except Exception as e:
         log.exception(f"Chat failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/download/{filename}")
+async def download_document(filename: str):
+    """ Download a generated legal document """
+    try:
+        # Define output directory (make it configurable later)
+        output_dir = "./outputs"  # For development
+        file_path = os.path.join(output_dir, filename)
+
+        # Check if file exists
+        if not os.path.exists(file_path):
+            raise HTTPException(status_code=404, detail="File not found")
+
+        log.info(f"Serving file: {file_path}")
+
+        return FileResponse(
+            path=file_path,
+            filename=filename,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
+
+    except Exception as e:
+        log.exception(f"Failed to serve file: {e}")
         raise HTTPException(status_code=500, detail=str(e))
