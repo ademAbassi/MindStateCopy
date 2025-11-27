@@ -1,4 +1,4 @@
-from fastapi import APIRouter, File, Form, UploadFile, HTTPException
+from fastapi import APIRouter, File, Form, UploadFile, HTTPException ,Depends
 from uuid import uuid4
 from pathlib import Path
 import tempfile
@@ -10,8 +10,10 @@ from ai.src.agents.finance_agent.api.schemas.file_schema import (
 )
 from .utils import get_local_path, cleanup_temp_file
 from ai.src.agents.finance_agent.utils.logger import log
-from typing import Any, Optional, Dict
-
+from typing import Any, Optional, Dict ,List
+from sqlalchemy.orm import Session
+from ai.src.data.db import get_db
+from sqlalchemy import text
 
 class StartSessionResponse(BaseModel):
     session_id: str
@@ -73,7 +75,7 @@ def ask_question(
     sheet_name: str = Form("Sheet1")
 ):
     """
-    Ask the agent a question in an ongoing session (multi-turn conversation).
+    Ask the agent a question in an ongoing session .
     """
     try:
         if session_id not in file_service.active_sessions:
@@ -124,3 +126,74 @@ def ask_question(
         log.error(f"Ask failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+class Message(BaseModel):
+    role: str
+    content: str
+    task: Optional[str] = None
+    kpis: Optional[Dict[str, Any]] = None
+    pdf_url: Optional[str] = None
+
+class HistoryResponse(BaseModel):
+    session_id: str
+    messages: List[Message]
+
+@router.get("/history/{session_id}", response_model=HistoryResponse)
+def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
+    try:
+        # THIS IS THE ONLY LINE THAT MATTERS
+        sql = text("SELECT message FROM financebot_history WHERE session_id = :sid ORDER BY id ASC")
+        
+        rows = db.execute(sql, {"sid": session_id}).fetchall()
+        
+        if not rows:
+            raise HTTPException(404, "No history found for this session.")
+
+        messages = []
+        for (raw_json,) in rows:  # only one column
+            try:
+                msg = json.loads(raw_json)
+            except:
+                continue
+
+            msg_type = msg.get("type", "human")
+            data = msg.get("data", {})
+            content = data.get("content", "")
+            additional = data.get("additional_kwargs", {}) or {}
+
+            # Normalize content (string or list of blocks)
+            if isinstance(content, list):
+                content = " ".join([b.get("text", "") for b in content if isinstance(b, dict)])
+            elif isinstance(content, dict):
+                content = content.get("text", str(content))
+
+            role = "user" if "human" in msg_type.lower() else "assistant"
+
+            mapped = {
+                "role": role,
+                "content": str(content),
+                "task": None,
+                "kpis": None,
+                "pdf_url": None
+            }
+
+            # Finance enrichment for assistant messages
+            if role == "assistant":
+                result_blob = additional.get("result") or additional
+                if isinstance(result_blob, dict):
+                    task = result_blob.get("task")
+                    result = result_blob.get("result", {})
+                    mapped["task"] = task
+                    mapped["content"] = result.get("summary") or result.get("response") or mapped["content"]
+                    if task == "analyse_transactions":
+                        mapped["kpis"] = result.get("kpis_json")
+                    if task == "generate_daily_report":
+                        mapped["pdf_url"] = result.get("pdf_url")
+
+            messages.append(Message(**mapped))
+
+        return HistoryResponse(session_id=session_id, messages=messages)
+
+    except Exception as e:
+        log.error(f"History error: {e}")
+        raise HTTPException(500, f"Failed to fetch history: {str(e)}")

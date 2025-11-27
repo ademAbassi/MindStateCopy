@@ -1,3 +1,4 @@
+import re
 from .pdf_service import PdfService
 from .docx_service import DocxService
 from .txt_service import TxtService
@@ -17,4 +18,5 @@ class ExtractionService:
             return self.txt.extract(file_path)
 
         raise ValueError("Unsupported file format")
-
+    
+   
