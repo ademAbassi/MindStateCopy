@@ -1,93 +1,88 @@
-from ai.src.agents.doc_insight.prompts import Prompt
-from ai.src.agents.doc_insight.services.llm_service import llm_service
-from ai.src.agents.doc_insight.utils.logger import log
-from langchain_core.messages import HumanMessage, AIMessage
-from langchain_community.chat_message_histories import SQLChatMessageHistory
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage, ToolMessage
+from ai.src.agents.copilot_agent.services.llm_service import llm_service
+from ai.src.agents.copilot_agent.services.sharepoint_tools import (
+    access_sharepoint_tool,
+    search_sharepoint_tool,
+    get_sharepoint_document_tool,
+)
+from ai.src.agents.copilot_agent.prompts import COPILOT_SYSTEM_PROMPT
+from typing import List, Dict
 
-class ConversationalDocInsightAgent:
-    """
-    Conversational document insight agent with SQL-based persistent memory.
-    Mimics LangGraph's memory pattern using SQLChatMessageHistory.
-    """
+TOOLS = [
+    access_sharepoint_tool,
+    search_sharepoint_tool,
+    get_sharepoint_document_tool,
+]
 
-    def __init__(self, document_markdown, engine, internal_rules=None, session_id="default_session"):
-        self.llm_service = llm_service
-        self.document_markdown = document_markdown
-        self.internal_rules = internal_rules
-        self.session_id = session_id
+class CopilotAgent:
 
-        # Create SQL-based persistent chat history
-        self.chat_history = SQLChatMessageHistory(
-            session_id=session_id,
-            connection=engine,
-            table_name="history"
-        )
-
-        log.info(f"Initialized SQLChatMessageHistory for session: {session_id}")
-
-    def load_context(self, document_markdown, internal_rules=None):
-        """Load or update the context (document + rules)."""
-        self.document_markdown = document_markdown
-        self.internal_rules = internal_rules
-        log.info("Context loaded for ConversationalDocInsightAgent")
+    def __init__(self):
+        self.system_prompt = COPILOT_SYSTEM_PROMPT.format(
+                user_query="",
+                conversation_context=""
+            )
+        self.messages = [SystemMessage(content=self.system_prompt)]
 
     def run(self, user_query: str):
-        """Run the agent with persistent SQL-based memory."""
-        try:
-            if not self.document_markdown:
-                raise ValueError("Document not loaded. Please use `load_context()` before running.")
+        """
+        Main Copilot reasoning loop.
+        """
+        import json
 
-            log.info(f"Running document insight agent with query: {user_query}")
+        conversation_summary = "\n".join(
+            f"{msg.type.upper()}: {msg.content}"
+            for msg in self.messages[-8:]
+        )
 
-            # Step 1: Get all prior messages
-            messages = self.chat_history.messages.copy()
-            messages.append(HumanMessage(content=user_query))
+        updated_system_prompt = COPILOT_SYSTEM_PROMPT.format(
+            user_query=user_query,
+            conversation_context=conversation_summary
+        )
 
-            # Step 2: Determine intent (task classification)
-            classification_prompt = Prompt.classify_query(user_query, self.chat_history)
-            task = self.llm_service.call_llm(classification_prompt)
-            log.info(f"Identified task: {task}")
+        # Add user query to conversation
+        self.messages[0] = SystemMessage(content=updated_system_prompt)
+        self.messages.append(HumanMessage(content=user_query))  
+        
+        while True:
+            # 1. Call LLM (with tools enabled)
+            response = llm_service.run_llm(self.messages, tools=TOOLS)
+            if response.content:
+                self.messages.append(response)
 
-            # Step 3: Build the right prompt based on the task
-            if task == "summarization":
-                prompt = Prompt.summarization(self.document_markdown)
-                json_result = self.llm_service.call_llm_json(prompt)
-                summary_prompt = Prompt.interpret_json_summary(json_result, self.chat_history)
-                ai_response = self.llm_service.call_llm(summary_prompt)
+            # 2. If LLM wants to call a tool
+            if hasattr(response, "additional_kwargs") and "tool_calls" in response.additional_kwargs:
+                tool_calls = response.additional_kwargs["tool_calls"]
 
-            elif task == "insight_extraction":
-                prompt = Prompt.insight_extraction(self.document_markdown)
-                json_result = self.llm_service.call_llm(prompt)
-                report_prompt = Prompt.interpret_extracted_insights(json_result, self.chat_history)
-                ai_response = self.llm_service.call_llm(report_prompt)
+                for call in tool_calls:
+                    tool_name = call["function"]["name"]
+                    tool_args = call["function"]["arguments"]
 
-            elif task == "compliance_check":
-                if not self.internal_rules:
-                    raise ValueError("Internal rules must be loaded for compliance checks.")
-                prompt = Prompt.compliance_check(self.document_markdown, self.internal_rules, self.chat_history)
-                ai_response = self.llm_service.call_llm(prompt)
+                    if isinstance(tool_args, str):
+                        tool_args = json.loads(tool_args)
+                    # Execute mapped tool
+                    if tool_name == "access_sharepoint_tool":
+                        result = access_sharepoint_tool.invoke(tool_args)
 
-            else:
-                prompt = Prompt.other_tasks(user_query, self.document_markdown, self.chat_history)
-                ai_response = self.llm_service.call_llm(prompt)
+                    elif tool_name == "search_sharepoint_tool":
+                        result = search_sharepoint_tool.invoke(tool_args)
 
-            # Step 4: Persist memory (clear and re-add all messages)
-            self.chat_history.clear()
-            for msg in messages:
-                self.chat_history.add_message(msg)
+                    elif tool_name == "get_sharepoint_document_tool":
+                        result = get_sharepoint_document_tool.invoke(tool_args)
 
-            from langchain_core.messages import AIMessage
-            self.chat_history.add_message(AIMessage(content=ai_response))
+                    # Push tool result back into conversation
+                    self.messages.append(
+                        ToolMessage(
+                            tool_name=tool_name, 
+                            content=json.dumps(result)
+                        )
 
-            log.info(f"Response saved to persistent memory for session {self.session_id}")
+                    )
 
-            # Step 5: Return structured output
+                # Continue loop until final answer
+                continue
+
+            # 3. No tool calls → final answer
             return {
-                "task": task,
-                "result": ai_response,
-                "session_id": self.session_id
+                "answer": response.content,
+                "messages": self.messages
             }
-
-        except Exception as e:
-            log.exception("Agent execution failed: %s", e)
-            return {"error": str(e)}

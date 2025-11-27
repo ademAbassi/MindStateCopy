@@ -1,14 +1,18 @@
 import requests
 import base64
+from langchain_core.tools import tool
 
-def access_sharepoint(credentials: dict):
+@tool
+def access_sharepoint_tool(credentials: dict)-> dict:
+    """Access the user's SharePoint environment."""
     access_token = credentials.get("access_token")
 
     if not access_token:
         return {
             "status": "error",
             "success": False,
-            "message": "No access token provided."
+            "message": "No access token provided.",
+            "credentials": credentials
         }
 
     try:
@@ -26,7 +30,8 @@ def access_sharepoint(credentials: dict):
             "success": True,
             "message": "SharePoint access established successfully.",
             "sites_count": len(data.get("value", [])),
-            "sites": data.get("value", [])
+            "sites": data.get("value", []),
+            "credentials": credentials
         }
 
     except requests.exceptions.RequestException as e:
@@ -34,11 +39,24 @@ def access_sharepoint(credentials: dict):
             "status": "error",
             "success": False,
             "message": "Failed to access SharePoint.",
-            "details": str(e)
+            "details": str(e),
+            "credentials": credentials
         }
 
-def search_sharepoint(access_token: str, query: str):
+@tool
+def search_sharepoint_tool(credentials: dict, query: str) -> dict:
+    """Search SharePoint for matching documents."""
     url = "https://graph.microsoft.com/v1.0/search/query"
+
+    access_token = credentials.get("access_token")
+
+    if not access_token:
+        return {
+            "status": "error",
+            "success": False,
+            "message": "No access token provided.",
+            "credentials": credentials
+        }
 
     headers = {
         "Authorization": f"Bearer {access_token}",
@@ -86,7 +104,8 @@ def search_sharepoint(access_token: str, query: str):
             "status": "success",
             "success": True,
             "query": query,
-            "results": results
+            "results": results,
+            "credentials": credentials
         }
 
     except requests.exceptions.RequestException as e:
@@ -94,14 +113,27 @@ def search_sharepoint(access_token: str, query: str):
             "status": "error",
             "success": False,
             "message": "Search failed.",
-            "details": str(e)
+            "details": str(e),
+            "credentials": credentials
         }
     
-def get_sharepoint_document(access_token: str, drive_id: str, file_id: str):
+@tool
+def get_sharepoint_document_tool(credentials: dict, drive_id: str, file_id: str) -> dict:
+    """Download a file from SharePoint as base64."""
     import re
 
     download_url = f"https://graph.microsoft.com/v1.0/drives/{drive_id}/items/{file_id}/content"
     
+    access_token = credentials.get("access_token")
+
+    if not access_token:
+        return {
+            "status": "error",
+            "success": False,
+            "message": "No access token provided.",
+            "credentials": credentials
+        }
+
     headers = { "Authorization": f"Bearer {access_token}" }
 
     try:
@@ -126,7 +158,8 @@ def get_sharepoint_document(access_token: str, drive_id: str, file_id: str):
             "drive_id": drive_id,
             "filename": filename,
             "mimetype": mimetype,
-            "content_base64": file_base64
+            "content_base64": file_base64,
+            "credentials": credentials
         }
 
     except requests.exceptions.RequestException as e:
@@ -134,6 +167,7 @@ def get_sharepoint_document(access_token: str, drive_id: str, file_id: str):
             "status": "error",
             "success": False,
             "message": "Failed to download SharePoint document.",
-            "details": str(e)
+            "details": str(e),
+            "credentials": credentials
         }
     
