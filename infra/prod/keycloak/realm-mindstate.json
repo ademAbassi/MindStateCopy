@@ -32,12 +32,10 @@
       "clientId": "mindstate-ui",
       "rootUrl": "https://ai.mindstate.tech",
       "redirectUris": [
-        "https://ai.mindstate.tech/*",
-        "https://20.61.158.231/*"
+        "https://ai.mindstate.tech/*"
       ],
       "webOrigins": [
-        "https://ai.mindstate.tech",
-        "https://20.61.158.231"
+        "https://ai.mindstate.tech"
       ],
       "publicClient": true,
       "protocol": "openid-connect",
@@ -59,10 +57,11 @@
       "bearerOnly": false,
       "authorizationServicesEnabled": false,
       "redirectUris": [
-        "http://ai:8000/*",
-        "http://localhost:8000/*"
+        "https://ai.mindstate.tech/*"
       ],
-      "webOrigins": [],
+      "webOrigins": [
+        "https://ai.mindstate.tech/ai"
+      ],
       "attributes": {
         "access.token.lifespan": "1800",
         "client.secret.creation.time": "1730918400"
