@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { getAgents, updateAgent, deleteAgent,getAgentsByUser } from "../../api/agents";
+import { getAgents, updateAgent, deleteAgent, getAgentsByUser } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import { useNavigate } from "react-router-dom";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
@@ -18,41 +18,65 @@ const AgentsList: React.FC = () => {
     const { userId, isAuthenticated } = useKeycloakUser();
 
     useEffect(() => {
-    if (!userId || !isAuthenticated) return;
-    fetchAgents();
-}, [userId, isAuthenticated]);
+        if (!userId || !isAuthenticated) return;
+        fetchAgents();
+    }, [userId, isAuthenticated]);
 
     const fetchAgents = async (): Promise<void> => {
         if (!userId) return;
         setLoading(true);
         setError(null);
 
-        const recruiterAgent: AgentConfig = { basePrompt: "", temperature: 0, id: "static-recruiter", name: "Recruiter", description: "Analyse de CVs, extraction de compétences et matching avec des offres." };
-        const financeAgent: AgentConfig = { basePrompt: "", temperature: 0, id: "static-finance", name: "Finance Bot", description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF." };
-        const smartDocsAgent: AgentConfig = { basePrompt: "", temperature: 0, id: "static-smartdocs", name: "Smart Docs", description: "Génération de documents et signature électronique intelligente." };
-        const govFlowAgent: AgentConfig = { basePrompt: "", temperature: 0, id: "static-govflow", name: "Gov Flow", description: "Automatisation administrative, classification et extraction de données." };
+        const recruiterAgent: AgentConfig = { 
+            basePrompt: "", 
+            temperature: 0, 
+            id: "static-recruiter", 
+            name: "Recruiter", 
+            description: "Analyse de CVs, extraction de compétences et matching avec des offres." 
+        };
+        const financeAgent: AgentConfig = { 
+            basePrompt: "", 
+            temperature: 0, 
+            id: "static-finance", 
+            name: "Finance Bot", 
+            description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF." 
+        };
+        const smartDocsAgent: AgentConfig = { 
+            basePrompt: "", 
+            temperature: 0, 
+            id: "static-smartdocs", 
+            name: "Smart Docs", 
+            description: "Génération de documents et signature électronique intelligente." 
+        };
+        const govFlowAgent: AgentConfig = { 
+            basePrompt: "", 
+            temperature: 0, 
+            id: "static-govflow", 
+            name: "Gov Flow", 
+            description: "Automatisation administrative, classification et extraction de données." 
+        };
 
         const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
 
         try {
-    const data = await getAgentsByUser(userId);
-    const agentsArray = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.agents)
-            ? data.agents
-            : [];
+            const data = await getAgentsByUser(userId);
+            const agentsArray = Array.isArray(data)
+                ? data
+                : Array.isArray(data?.agents)
+                    ? data.agents
+                    : [];
 
-    setAgents([
-    ...specializedAgents,
-    ...agentsArray.map((a: AgentConfig) => ({
-        ...a,
-        id: String(a.id),  // normalize dynamic agent ids
-    })),
-]);
-} catch (err) {
-    setAgents(specializedAgents);
-    setError("Impossible de charger les agents dynamiques.");
-} finally {
+            setAgents([
+                ...specializedAgents,
+                ...agentsArray.map((a: AgentConfig) => ({
+                    ...a,
+                    id: String(a.id),  // normalize dynamic agent ids
+                })),
+            ]);
+        } catch (err) {
+            setAgents(specializedAgents);
+            setError("Impossible de charger les agents dynamiques.");
+        } finally {
             setLoading(false);
         }
     };
@@ -162,7 +186,9 @@ const AgentsList: React.FC = () => {
             if (Number.isNaN(numericId)) return;
             await deleteAgent(numericId);
             setAgents(prev => prev.filter(a => a.id !== agentId));
-        } catch (err) { alert("Erreur suppression"); }
+        } catch (err) { 
+            alert("Erreur suppression"); 
+        }
     };
 
     const handleEditAgent = (agent: AgentConfig) => {
@@ -185,7 +211,9 @@ const AgentsList: React.FC = () => {
             const updated = await updateAgent(numericId, payload);
             setAgents(prev => prev.map(a => (a.id === editingAgent.id ? { ...a, ...updated } : a)));
             setEditingAgent(null);
-        } catch (err) { alert("Erreur mise à jour"); }
+        } catch (err) { 
+            alert("Erreur mise à jour"); 
+        }
     };
 
     if (selectedStaticAgent) {
@@ -194,7 +222,13 @@ const AgentsList: React.FC = () => {
 
     return (
         <div>
-            {editingAgent && <EditAgentModal agent={editingAgent} onClose={() => setEditingAgent(null)} onSubmit={handleUpdateSubmit} />}
+            {editingAgent && (
+                <EditAgentModal 
+                    agent={editingAgent} 
+                    onClose={() => setEditingAgent(null)} 
+                    onSubmit={handleUpdateSubmit} 
+                />
+            )}
 
             <div className="page-header">
                 <h1>Agents Neural AI</h1>
@@ -208,7 +242,7 @@ const AgentsList: React.FC = () => {
                 <div className="agents-grid">
                     {agents.map((agent) => {
                         const idString = String(agent.id || "");
-const isStatic = idString.startsWith("static-");
+                        const isStatic = idString.startsWith("static-");
 
                         return (
                             <div
@@ -228,12 +262,20 @@ const isStatic = idString.startsWith("static-");
                                     )}
 
                                     {!isStatic && (
-                                        <div className="agent-actions opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button onClick={() => handleEditAgent(agent)} title="Modifier" className="hover:text-blue-600">
-                                                <FiEdit3 size={18} />
+                                        <div className="agent-actions opacity-0 group-hover:opacity-100 transition-all duration-300 flex gap-3 bg-blue-50/80 backdrop-blur-sm p-3 rounded-xl border border-blue-200/50 shadow-sm absolute top-4 right-4 z-10">
+                                            <button 
+                                                onClick={() => handleEditAgent(agent)} 
+                                                title="Modifier" 
+                                                className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0"
+                                            >
+                                                <FiEdit3 size={16} className="drop-shadow-sm" />
                                             </button>
-                                            <button onClick={() => handleDeleteAgent(agent.id, agent.name)} title="Supprimer" className="hover:text-red-600">
-                                                <FiTrash2 size={18} />
+                                            <button 
+                                                onClick={() => handleDeleteAgent(agent.id, agent.name)} 
+                                                title="Supprimer" 
+                                                className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0"
+                                            >
+                                                <FiTrash2 size={16} className="drop-shadow-sm" />
                                             </button>
                                         </div>
                                     )}
@@ -243,7 +285,10 @@ const isStatic = idString.startsWith("static-");
                                 <p className="text-sm text-gray-600 mt-1">{agent.description || "Aucune description disponible."}</p>
 
                                 <span className="agent-status inline-flex items-center gap-2 mt-3 text-sm">
-                                    <span className="status-dot inline-block w-3 h-3 rounded-full animate-pulse" style={{ backgroundColor: getColorForAgent(agent.name) }}></span>
+                                    <span 
+                                        className="status-dot inline-block w-3 h-3 rounded-full animate-pulse" 
+                                        style={{ backgroundColor: getColorForAgent(agent.name) }}
+                                    ></span>
                                     <span className="text-green-600 font-medium">Actif</span>
                                 </span>
 
