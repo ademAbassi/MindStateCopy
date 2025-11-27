@@ -17,6 +17,14 @@ class DCParserService:
 
         for line in lines:
             line = line.strip()
+
+            # Retirer les |
+            line = line.replace("|", " ")
+            # Remplacer multiples espaces
+            line = re.sub(r"\s+", " ", line)
+
+            print("line", line)
+
             parts = line.split()
 
             # Attend un format : 
