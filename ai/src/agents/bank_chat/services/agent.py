@@ -1,15 +1,15 @@
 # ai/src/agents/bank_chat/services/agent.py
-
 from typing import TypedDict, Annotated, Sequence
 from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
 from ai.src.agents.bank_chat.prompt import SYSTEM_PROMPT
+from ai.src.agents.bank_chat.config import OPENAI_API_KEY, MODEL
+
 from ai.src.agents.bank_chat.tools.email_tool import email_tool
 from ai.src.agents.bank_chat.tools.rag_tool import rag_tool
-from ai.src.agents.bank_chat.config import OPENAI_API_KEY, MODEL
-from ai.src.agents.bank_chat.tools.doc_edit_tool import apply_doc_edits_tool
+from ai.src.agents.bank_chat.tools.docx_edit import apply_doc_edits_tool
 
 
 class AgentState(TypedDict):
@@ -24,7 +24,7 @@ def create_bank_agent():
     )
 
     # Email + RAG tools
-    tools = [email_tool, rag_tool,apply_doc_edits_tool]
+    tools = [email_tool, rag_tool, apply_doc_edits_tool]
 
     agent = create_agent(
         model=llm,
