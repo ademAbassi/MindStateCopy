@@ -31,3 +31,8 @@ class ExcelService:
 
         df.to_excel(output_path, index=False)
         return output_path
+    
+    def generate_excel(self, rows, output_path, columns):
+        df = pd.DataFrame(rows, columns=columns)
+        df.to_excel(output_path, index=False)
+        return output_path

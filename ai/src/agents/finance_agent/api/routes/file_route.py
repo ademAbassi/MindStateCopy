@@ -25,8 +25,7 @@ class AskResponse(BaseModel):
     session_id: str
     result: str
     task: str
-    kpis: Optional[Dict[str, Any]] = None
-    pdf_url: Optional[str] = None
+ 
 
 router = APIRouter(prefix="/file", tags=["File"])
 
@@ -94,8 +93,6 @@ def ask_question(
         task = agent_response["task"]
         result_data = agent_response["result"]
         result = ""
-        kpis = None
-        pdf_url = None
 
         # Parse based on task 
         if task == "analyse_transactions":
@@ -115,9 +112,7 @@ def ask_question(
         return AskResponse(
             session_id=session_id,
             result=result,
-            task=task,
-            kpis=kpis,
-            pdf_url=pdf_url
+            task=task
         )
 
     except HTTPException:
@@ -131,8 +126,7 @@ class Message(BaseModel):
     role: str
     content: str
     task: Optional[str] = None
-    kpis: Optional[Dict[str, Any]] = None
-    pdf_url: Optional[str] = None
+ 
 
 class HistoryResponse(BaseModel):
     session_id: str
@@ -141,7 +135,6 @@ class HistoryResponse(BaseModel):
 @router.get("/history/{session_id}", response_model=HistoryResponse)
 def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
     try:
-        # THIS IS THE ONLY LINE THAT MATTERS
         sql = text("SELECT message FROM financebot_history WHERE session_id = :sid ORDER BY id ASC")
         
         rows = db.execute(sql, {"sid": session_id}).fetchall()
@@ -150,7 +143,7 @@ def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
             raise HTTPException(404, "No history found for this session.")
 
         messages = []
-        for (raw_json,) in rows:  # only one column
+        for (raw_json,) in rows: 
             try:
                 msg = json.loads(raw_json)
             except:
@@ -171,10 +164,7 @@ def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
 
             mapped = {
                 "role": role,
-                "content": str(content),
-                "task": None,
-                "kpis": None,
-                "pdf_url": None
+                "content": str(content)
             }
 
             # Finance enrichment for assistant messages

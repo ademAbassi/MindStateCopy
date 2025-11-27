@@ -115,7 +115,7 @@
                                 <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
                             </svg>
                         </#if>
-                        ${p.displayName}
+                        ${p.displayName?cap_first}
                     </a>
                 </#list>
             </div>
