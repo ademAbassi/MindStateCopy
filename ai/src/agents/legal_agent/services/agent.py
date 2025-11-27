@@ -11,6 +11,7 @@ from langchain_community.chat_message_histories import SQLChatMessageHistory
 from ai.src.data.db import engine
 from .state_store import get_state, update_state
 from ..prompts import LegalPrompts
+from ..tools.document_generator import save_legal_document_tool
 from ..tools.web_search import web_search_tool
 from ..utils import log
 
@@ -31,7 +32,7 @@ def build_agent(user_id: str):
         )
 
         # Register tools
-        tools = [web_search_tool]
+        tools = [web_search_tool, save_legal_document_tool]
 
         # Create agent with system prompt and tools
         agent = create_agent(
@@ -66,7 +67,9 @@ YOUR TASK:
 3. Collect details naturally through conversation
 4. Once you have ALL information, respond with: "READY_FOR_WEBSEARCH"
 
+IMPORTANT: When you have all the information needed, your response must END with the word "READY_FOR_WEBSEARCH" on its own line.
 DO NOT proceed to web search until you have complete information.
+DO NOT ask for confirmation - just output READY_FOR_WEBSEARCH when ready.
 """
 
     elif state.stage == "search":
@@ -120,13 +123,18 @@ YOUR TASK:
 CURRENT STAGE: Saving Document
 
 Document Type: {state.document_type}
-Final Draft: {state.draft}
+Draft Content: 
+{state.draft}
 
 YOUR TASK:
-Use the save_legal_document tool to save this document.
-- document_content: {state.draft}
-- document_title: Generate appropriate title based on document type
+You MUST use the save_legal_document tool now to save this document.
+
+Tool parameters:
+- document_content: Use the full draft content above
+- document_title: Create an appropriate title like "Mise_en_demeure_Ahmed_Ben_Salem"  
 - document_type: {state.document_type}
+
+Call the tool immediately.
 """
 
     return ""
@@ -213,7 +221,6 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
             messages_save = messages.copy()
             stage_prompt_save = build_stage_prompt(get_state(session_id))
             messages_save.append(SystemMessage(content=stage_prompt_save))
-            messages_save.append(HumanMessage(content="Save the document now"))
 
             result = await agent.ainvoke({"messages": messages_save})
             final_message = result["messages"][-1]

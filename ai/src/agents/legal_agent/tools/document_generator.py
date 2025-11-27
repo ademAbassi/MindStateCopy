@@ -1,33 +1,28 @@
-# ai/src/agents/legal_agent/tools/document_generator.py
-import os
-from datetime import datetime
-from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt
-
+# ai/src/agents/legal_agent/tools/document_saver.py
 from pydantic import BaseModel, Field
 from langchain_core.tools import StructuredTool
+from docx import Document
+from docx.shared import Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+import os
+from datetime import datetime
 
 from ..utils.logger import log
 
 
-class DocumentGeneratorInput(BaseModel):
-    """ Input schema for legal document generation """
+class DocumentSaverInput(BaseModel):
+    """Input schema for saving legal documents."""
+
+    document_content: str = Field(
+        description="The full text content of the legal document to save"
+    )
+
+    document_title: str = Field(
+        description="Title/name of the document (e.g., 'Mise_en_demeure_Ahmed_Ben_Salem')"
+    )
 
     document_type: str = Field(
-        description="Type of document to generate (e.g., 'contrat de crédit', 'mise en demeure', 'contrat de crédit-bail', 'garantie')"
-    )
-
-    document_details: str = Field(
-        description=(
-            "All relevant details needed to generate the document, including: "
-            "parties involved (names, IDs, addresses), amounts, dates, terms, conditions, "
-            "and any specific clauses or requirements. Format as structured text."
-        )
-    )
-
-    legal_context: str = Field(
-        description="Legal context, regulations, and requirements from web search results relevant to this document type in Tunisia"
+        description="Type of document (e.g., 'mise en demeure', 'contrat de crédit')"
     )
 
 
@@ -84,14 +79,12 @@ def save_document_func(
 
 
 # Create the structured tool
-document_generator_tool = StructuredTool(
-    name="generate_legal_document",
+save_legal_document_tool = StructuredTool.from_function(
+    name="save_legal_document",
     description=(
-        "Generate legal documents such as contracts (crédit, crédit-bail, garanties), "
-        "mise en demeure, and other legal communications based on current Tunisian law. "
-        "Use this tool ONLY after gathering all required information from the user "
-        "and conducting web search for relevant legal context."
+        "Save a generated legal document as a DOCX file. "
+        "Use this tool ONLY after the user has reviewed and approved the document content."
     ),
     func=save_document_func,
-    args_schema=DocumentGeneratorInput
+    args_schema=DocumentSaverInput
 )
