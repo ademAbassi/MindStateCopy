@@ -248,10 +248,72 @@ class FileService:
             str(c).strip().lower().replace(" ", "_").replace("-", "_") for c in df.columns
         ]
 
+        amount_cols = [
+        col for col in df.columns 
+        if any(keyword in col for keyword in [
+            'amount', 'value', 'price', 'montant', 'valeur', 'prix', 
+            'total', 'balance', 'debit', 'credit', 'solde', 'facture'
+        ])
+        ]
+        desc_cols = [
+        col for col in df.columns 
+        if any(keyword in col for keyword in [
+            'desc', 'note', 'detail', 'description', 'libelle', 
+            'comment', 'remark', 'particulars', 'operation'
+        ])
+    ]
+
+    # 🔥 STEP 3: Find CATEGORY columns (OPTIONAL)
+        category_cols = [
+        col for col in df.columns 
+        if any(keyword in col for keyword in [
+            'category', 'type', 'categorie', 'nature', 'account', 'compte'
+        ])
+        ]
+        if amount_cols:
+            df = df.rename(columns={amount_cols[0]: 'amount'})
+            log.info(f"✅ Amount column detected: {amount_cols[0]} → 'amount'")
+    
+        if desc_cols:
+            df = df.rename(columns={desc_cols[0]: 'description'})
+            log.info(f"✅ Description column detected: {desc_cols[0]} → 'description'")
+    
+        if category_cols:
+            df = df.rename(columns={category_cols[0]: 'category'})
+            log.info(f"✅ Category column detected: {category_cols[0]} → 'category'")
+
+        required_cols = ['amount']
+
+        
+        # Add amount column if completely missing
+        if 'amount' not in df.columns:
+            log.warning("⚠️ No amount column found - creating placeholder")
+            df['amount'] = 0.0
+
+    # Add optional columns with defaults
+        optional_cols = ['description', 'category']
+        for col in optional_cols:
+            if col not in df.columns:
+                df[col] = col.title()  # Default: "Description", "Category"
+
+        
+
+    
+        
         # Replace various "null" representations
         df = df.replace(
             {pd.NA: None, "": None, "N/A": None, "null": None, "NULL": None}
         )
+        df['amount'] = pd.to_numeric(df['amount'], errors='coerce')
+    
+    # Remove rows with null amounts (invalid transactions)
+        initial_rows = len(df)
+        df = df.dropna(subset=['amount'])
+        valid_rows = len(df)
+    
+        if valid_rows == 0:
+            raise ValueError("No valid transactions found (all amounts are null/empty)")
+        
 
         # Build payload 
         payload: Dict[str, Any] = {
@@ -259,23 +321,34 @@ class FileService:
             "sheet": sheet_name,
             "total_rows": len(df),
             "columns_found": list(df.columns),
+            "inferred_columns": {
+            "category_cols": category_cols,
+            "amount_cols": amount_cols,
+            "desc_cols": desc_cols
+            },
+            "financial_summary": {
+            "total_positive": float(df[df['amount'] > 0]['amount'].sum()),
+            "total_negative": float(df[df['amount'] < 0]['amount'].sum()),
+            "total_transactions": valid_rows,
+            "net_total": float(df['amount'].sum())
+            },
+
             "data": df.to_dict(orient="records"),
         }
 
         if return_records_only:
-            log.info(
+                log.info(
                 f"Processed {payload['total_rows']} rows from {payload['file']} "
                 f"(sheet: {payload['sheet']})"
-            )
-            return payload["data"]
+                )
+                return payload["data"]
 
-        json_output = json.dumps(
-            payload, indent=2, ensure_ascii=False, default=str
-        )
+        json_output = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
         log.info(
             f"Successfully read {payload['total_rows']} rows from {payload['file']} "
             f"(sheet: {payload['sheet']})"
         )
+            
         return json_output
     
     def initialize_agent(self, file_id: str, session_id: str = None) :

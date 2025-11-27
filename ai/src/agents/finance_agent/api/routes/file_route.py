@@ -38,21 +38,24 @@ async def upload_and_start_session(
     if not file.filename:
         raise HTTPException(400, "No file selected")
     
-    # Read file bytes once for efficiency
+    # Read file bytes once
     file_bytes = await file.read()
     
     suffix = Path(file.filename).suffix or ".xlsx"
     temp_path = Path(tempfile.gettempdir()) / f"{uuid4()}{suffix}"
     temp_path.write_bytes(file_bytes)
 
+    db_file_id = None
+    minio_file_id = None
+
     try:
-        # 1. Process file to get JSON metadata (for DB storage)
+        # 1. Process file to get JSON metadata
         processed_json = file_service.process_financial_file(
             file_path=str(temp_path),
             sheet_name=sheet_name
         )
 
-        # 2. SAVE TO POSTGRES DATABASE using save_file_db
+        # 2. SAVE TO POSTGRES (doesn't lock files)
         db_file_id = file_service.save_file_db(
             db=db,
             file_bytes=file_bytes,
@@ -60,9 +63,9 @@ async def upload_and_start_session(
             processed_json=processed_json,
             sheet_name=sheet_name
         )
-        log.info(f"File saved to DB with ID: {db_file_id}")
+        log.info(f"✅ File saved to DB with ID: {db_file_id}")
 
-        # 3. Upload to MinIO (for backward compatibility with agent)
+        # 3. Upload to MinIO with FORCE CLOSE
         upload_result = file_service.upload_to_storage(
             file_path=str(temp_path),
             object_name=f"{uuid4()}_{file.filename}",
@@ -70,48 +73,26 @@ async def upload_and_start_session(
             expires=7 * 24 * 3600
         )
         minio_file_id = upload_result["file_id"]
+        log.info(f"✅ File uploaded to MinIO: {minio_file_id}")
 
         # 4. Generate session_id
         session_id = str(uuid4())
 
-        # 5. TEST DB LOADING with load_file_db (verification)
-        try:
-            loaded_file_data = file_service.load_file_db(db, db_file_id)
-            log.info(f"DB verification successful: {loaded_file_data['file']['filename']} "
-                    f"({len(loaded_file_data['records'])} records)")
-        except Exception as verify_error:
-            log.error(f"DB verification failed: {verify_error}")
-            # Don't fail the request, just log warning
-
-        # 6. TEST RECORDS ONLY LOADING with load_file_records_only (for agent)
-        try:
-            records_only = file_service.load_file_records_only(db, db_file_id)
-            log.info(f"Records-only loading successful: {len(records_only)} records")
-        except Exception as records_error:
-            log.error(f"Records-only loading failed: {records_error}")
-
-        # 7. Initialize agent with MinIO file_id (backward compatible)
+        # 5. Initialize agent
         agent = file_service.initialize_agent(
             file_id=minio_file_id,
             session_id=session_id
         )
+        agent.db_file_id = db_file_id  # Store DB reference
         
-        # 8. STORE DB FILE ID IN AGENT for future DB loading
-        agent.db_file_id = db_file_id  # Agent now knows its DB counterpart
-        
-        # Store in active sessions
         file_service.active_sessions[session_id] = agent
-        
-        log.info(f"✅ Session started: {session_id} | "
-                f"DB File ID: {db_file_id} | "
-                f"MinIO: {minio_file_id} | "
-                f"Records: {len(records_only) if 'records_only' in locals() else 'N/A'}")
+
+        log.info(f"✅ Session started: {session_id}")
 
         return StartSessionResponse(
             session_id=session_id,
-            file_id=minio_file_id,  # Return MinIO ID for API compatibility
-            message=f"✅ File uploaded to MinIO+DB (DB ID: {db_file_id}) & agent initialized! "
-                   f"Loaded {len(records_only) if 'records_only' in locals() else 0} records."
+            file_id=minio_file_id,
+            message=f"✅ File uploaded to MinIO+DB (DB ID: {db_file_id}) & agent initialized!"
         )
 
     except Exception as e:
@@ -119,9 +100,24 @@ async def upload_and_start_session(
         raise HTTPException(status_code=500, detail=f"Initialization failed: {str(e)}")
     
     finally:
-        # Cleanup temp file
-        if temp_path.exists():
-            temp_path.unlink(missing_ok=True)
+        try:
+            if temp_path.exists():
+                # Method 1: Try normal delete
+                temp_path.unlink(missing_ok=True)
+                log.debug(f"✅ Temp file deleted: {temp_path}")
+        except PermissionError as pe:
+            log.warning(f"⚠️  Could not delete temp file (locked): {temp_path}")
+            log.warning(f"   Error: {pe}")
+            # Method 2: Force delete after delay 
+            import time
+            try:
+                time.sleep(1)  
+                temp_path.unlink(missing_ok=True)
+                log.debug(f"✅ Temp file force-deleted: {temp_path}")
+            except:
+                log.warning(f"⚠️  Temp file still locked, ignoring: {temp_path}")
+        except Exception as cleanup_error:
+            log.warning(f"⚠️  Cleanup error (non-critical): {cleanup_error}")
 
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
