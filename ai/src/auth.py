@@ -14,16 +14,19 @@ from jose import jwt, JWTError
 # ==============================
 # Load .env (correct parent path)
 # ==============================
-env_path = Path(__file__).resolve().parents[3] / ".env"
+BASE_DIR = Path(__file__).resolve().parents[1]  # /ai/src → parents[1] = /ai
+
+env_path = BASE_DIR / ".env"
+
 print("🔎 Loading .env from:", env_path)
 load_dotenv(env_path)
 
 # ==============================
-# UNIFIED CONFIG
+# CONFIG VARIABLES
 # ==============================
-KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")  # use only ONE variable
-KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "mindstate")
-KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE", "mindstate-ui")
+KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")
+KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
+KEYCLOAK_AUDIENCE = os.getenv("KEYCLOAK_AUDIENCE")
 KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 

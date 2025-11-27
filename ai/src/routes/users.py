@@ -51,10 +51,10 @@ def serialize_user(record: UserModel) -> dict:
         "last_connection": record.last_connection,
     }
 
-KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_BASE_URL")  # e.g. "http://localhost:8080"
+KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_URL")  # e.g. "http://localhost:8080"
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")        # e.g. "mindstate"
-KC_CLIENT_ID = os.getenv("KC_ADMIN_CLIENT_ID")      # "mindstate-ai"
-KC_CLIENT_SECRET = os.getenv("KC_ADMIN_CLIENT_SECRET")
+KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")      # "mindstate-ai"
+KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 
 def get_keycloak_admin_token() -> str:
     print("🔐 Requesting admin token...")
