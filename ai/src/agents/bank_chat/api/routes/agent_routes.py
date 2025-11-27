@@ -1,4 +1,4 @@
-#ai\src\agents\bank_chat\api\routes.py
+#ai\src\agents\bank_chat\api\routes\agent_routes.py
 from fastapi import APIRouter, Request, HTTPException
 from uuid import uuid4
 
@@ -32,6 +32,11 @@ def talk_to_agent(session_id: str, body: dict):
     user_input = body.get("user_input")
     if not user_input:
         raise HTTPException(status_code=400, detail="Missing user_input")
+    file_b64 = body.get("file_base64")
+
+    if file_b64:
+        # Attach the file to the message so the LLM can see it
+        user_input = user_input + f"\n\nFILE_BASE64:\n{file_b64}"
 
     session = SESSIONS[session_id]
     agent = session["agent"]
