@@ -86,6 +86,7 @@
   "identityProviders": [
     {
       "alias": "microsoft",
+      "displayName": "Microsoft",
       "providerId": "oidc",
       "enabled": true,
       "updateProfileFirstLoginMode": "on",
