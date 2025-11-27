@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-auth-ingress # New name to avoid conflict
+  namespace: mindstate-ai
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "mindstate-letsencrypt-prod" # Auto-generates TLS cert
+  labels:
+    app: keycloak
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - auth.mindstate.tech # New host
+    secretName: keycloak-subdomain-tls-secret
+  rules:
+  - host: auth.mindstate.tech # New host
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: keycloak # Same as before
+            port:
+              number: 8080 # Same as before
