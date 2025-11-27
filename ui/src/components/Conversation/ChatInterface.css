@@ -1,6 +1,7 @@
 @import "../styles.css";
 
-/* Root Layout */
+/* ChatInterface.css */
+
 .chat-interface {
     display: flex;
     flex-direction: column;
@@ -77,6 +78,12 @@
     padding: 3rem;
 }
 
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
 .empty-state-title {
     font-size: 1.5rem;
     font-weight: 600;
@@ -95,13 +102,13 @@
 .message-row {
     display: flex;
     margin-bottom: 1.25rem;
-    animation: messageSlideIn 0.25s ease-out;
+    animation: messageSlideIn 0.3s ease-out;
 }
 
 @keyframes messageSlideIn {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(10px);
     }
     to {
         opacity: 1;
@@ -119,28 +126,26 @@
 
 /* Message Bubbles */
 .message-bubble {
-    max-width: 72%;
+    max-width: 70%;
     padding: 0.875rem 1.125rem;
     border-radius: 18px;
     word-wrap: break-word;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    transition: transform 0.15s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease;
 }
 
 .message-bubble:hover {
     transform: translateY(-1px);
 }
 
-/* User bubble: primary gradient, white text */
 .message-user {
-    background: var(--gradient-primary);
+    background: var(--gradient-orange-pink);;
     color: var(--white);
     border-bottom-right-radius: 4px;
 }
 
-/* Assistant bubble: neutral, subtle border */
 .message-assistant {
-    background: var(--bg-soft);
+    background: var(--bg-muted);
     color: var(--text-dark);
     border-bottom-left-radius: 4px;
     border: 1px solid var(--border);
@@ -167,13 +172,13 @@
     background: var(--bg-error);
     border: 1px solid var(--gradient-primary);
     border-radius: 12px;
-    animation: errorSlideDown 0.25s ease-out;
+    animation: errorSlideDown 0.3s ease-out;
 }
 
 @keyframes errorSlideDown {
     from {
         opacity: 0;
-        transform: translateY(-6px);
+        transform: translateY(-10px);
     }
     to {
         opacity: 1;
@@ -201,7 +206,7 @@
 }
 
 .input-wrapper:focus-within {
-    border-color: var(--gray-medium);
+    border-color: var(--gray-medium); /* or another neutral color */
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
@@ -212,7 +217,7 @@
     padding: 1rem 1.25rem;
 }
 
-/* Agent / LLM Selector */
+/* Agent Selector */
 .agent-selector-wrapper {
     display: flex;
     flex-direction: column;
@@ -301,7 +306,6 @@
 
 .icon-button:hover {
     background: var(--gradient-primary);
-    color: var(--white);
     transform: scale(1.05);
 }
 
@@ -361,6 +365,148 @@
     }
 }
 
+/* Responsive Design */
+@media (max-width: 768px) {
+    .chat-main {
+        padding: 1rem;
+    }
+
+    .chat-container {
+        gap: 1rem;
+    }
+
+    .messages-container {
+        padding: 1rem;
+    }
+
+    .message-bubble {
+        max-width: 85%;
+        padding: 0.75rem 1rem;
+    }
+
+    .input-container {
+        flex-wrap: wrap;
+        padding: 1rem;
+    }
+
+    .agent-selector-wrapper {
+        width: 100%;
+    }
+
+    .message-input-wrapper {
+        order: 2;
+        width: 100%;
+    }
+
+    .action-buttons {
+        order: 3;
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .send-button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .empty-state-icon {
+        font-size: 3rem;
+    }
+
+    .empty-state-title {
+        font-size: 1.25rem;
+    }
+
+    .empty-state-text {
+        font-size: 0.875rem;
+    }
+
+    .message-text {
+        font-size: 0.875rem;
+    }
+}
+
+/* Conversations Sidebar + Layout */
+.page-header {
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.conversations-container {
+    display: flex;
+    height: 100vh;
+    background: var(--white);
+}
+
+.conversations-sidebar {
+    width: 280px;
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: var(--bg-neutral);
+}
+
+.new-conversation-btn {
+    padding: 0.75rem 1rem;
+    background: var(--gradient-primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.new-conversation-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--shadow-primary);
+}
+
+.conversation-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.conversation-item {
+    padding: 0.75rem 1rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.conversation-item:hover {
+    background: var(--bg-hover);
+    transform: translateY(-1px);
+}
+
+.conversation-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.conversation-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.chat-area {
+    flex: 1;
+    background: var(--white);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* New */
 /* Typing Indicator */
 .typing-indicator {
     display: flex;
@@ -386,9 +532,7 @@
 }
 
 @keyframes typingBounce {
-    0%,
-    80%,
-    100% {
+    0%, 80%, 100% {
         transform: translateY(0);
         opacity: 0.5;
     }
@@ -398,7 +542,7 @@
     }
 }
 
-/* Markdown Styling in Assistant Messages */
+/* Markdown Styling in Messages */
 .message-assistant .message-text h1,
 .message-assistant .message-text h2,
 .message-assistant .message-text h3,
@@ -449,62 +593,4 @@
     border-radius: 4px;
     font-family: monospace;
     font-size: 0.9em;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    .chat-main {
-        padding: 1rem;
-    }
-
-    .chat-container {
-        gap: 1rem;
-    }
-
-    .messages-container {
-        padding: 1rem;
-    }
-
-    .message-bubble {
-        max-width: 85%;
-        padding: 0.75rem 1rem;
-    }
-
-    .input-container {
-        flex-wrap: wrap;
-        padding: 1rem;
-    }
-
-    .agent-selector-wrapper {
-        width: 100%;
-    }
-
-    .message-input-wrapper {
-        order: 2;
-        width: 100%;
-    }
-
-    .action-buttons {
-        order: 3;
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .send-button {
-        flex: 1;
-    }
-}
-
-@media (max-width: 480px) {
-    .empty-state-title {
-        font-size: 1.25rem;
-    }
-
-    .empty-state-text {
-        font-size: 0.875rem;
-    }
-
-    .message-text {
-        font-size: 0.875rem;
-    }
 }

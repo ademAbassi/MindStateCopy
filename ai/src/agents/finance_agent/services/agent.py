@@ -64,7 +64,7 @@ class FinanceBotAgent:
     def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None ,
     sheet_name: str = "Sheet1"):
         if uploaded_file_path:
-                self.file_id = None  # on oublie l'ancien
+                self.file_id = None  
                 self.file_path = uploaded_file_path
                 self.cached_last_file_payload = None
 

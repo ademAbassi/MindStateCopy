@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { 
   MessageSquare, 
   FolderOpen, 
@@ -14,10 +14,15 @@ import "./Header.css";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [language, setLanguage] = useState<"fr" | "en">("fr");
 
   const toggleLanguage = () => {
     setLanguage((prev) => (prev === "fr" ? "en" : "fr"));
+  };
+
+  const isActive = (path: string) => {
+    return location.pathname === path;
   };
 
   return (
@@ -30,17 +35,26 @@ const Header: React.FC = () => {
 
         {/* Navigation Section */}
         <nav className="header-nav">
-          <Link to="/convers" className="nav-link">
+          <Link 
+            to="/convers" 
+            className={`nav-link ${isActive("/convers") ? "active" : ""}`}
+          >
             <MessageSquare className="nav-icon" />
             <span className="nav-text">Conversations</span>
           </Link>
 
-          <Link to="/workspaces" className="nav-link">
+          <Link 
+            to="/workspaces" 
+            className={`nav-link ${isActive("/workspaces") ? "active" : ""}`}
+          >
             <FolderOpen className="nav-icon" />
             <span className="nav-text">Workspaces</span>
           </Link>
 
-          <Link to="/agents" className="nav-link">
+          <Link 
+            to="/agents" 
+            className={`nav-link ${isActive("/agents") ? "active" : ""}`}
+          >
             <Bot className="nav-icon" />
             <span className="nav-text">Agents</span>
           </Link>
@@ -55,18 +69,24 @@ const Header: React.FC = () => {
             <Plus className="add-agent-plus" />
           </button>
 
-          <Link to="/translate" className="nav-link">
+          <Link 
+            to="/translate" 
+            className={`nav-link ${isActive("/translate") ? "active" : ""}`}
+          >
             <Globe className="nav-icon" />
             <span className="nav-text">Translator</span>
           </Link>
 
-          <Link to="/admin" className="nav-link">
+          <Link 
+            to="/admin" 
+            className={`nav-link ${isActive("/admin") ? "active" : ""}`}
+          >
             <Shield className="nav-icon" />
             <span className="nav-text">Admin</span>
           </Link>
         </nav>
 
-        {/* Right Section: Language & User */}
+        {/* Header Actions */}
         <div className="header-actions">
           {/* Language Switcher */}
           <button
@@ -82,6 +102,10 @@ const Header: React.FC = () => {
           <Link to="/profile" className="user-profile">
             <div className="user-avatar">
               <User className="user-icon" />
+            </div>
+            <div className="user-info">
+              <span className="user-greeting">Welcome</span>
+              <span className="user-name">user</span>
             </div>
           </Link>
         </div>
