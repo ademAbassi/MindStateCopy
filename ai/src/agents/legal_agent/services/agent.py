@@ -1,5 +1,6 @@
 # ai/src/agents/legal_agent/services/agent.py
 import os
+import re
 from typing import Dict, Any
 
 from dotenv import load_dotenv
@@ -47,6 +48,7 @@ def build_agent(user_id: str):
     except Exception as e:
         log.exception(f"Failed to initialize Legal Agent: {e}")
         raise
+
 
 def build_stage_prompt(state) -> str:
     """Build stage-specific instructions for the agent."""
@@ -226,20 +228,17 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
             final_message = result["messages"][-1]
             output = final_message.content
 
-        if state.stage == "save" and "computer://" in output:
-            update_state(session_id, stage="finished")
-
-        # Save all messages to database
-        chat_history.clear()
-        for message in result["messages"]:
-            chat_history.add_message(message)
-
-        log.info(f"Agent response saved. New stage: {get_state(session_id).stage}")
+        # Extract filename if present in output
+        filename = None
+        match = re.search(r'/download/([^\s"]+\.docx)', output)
+        if match:
+            filename = match.group(1)
 
         return {
             "response": output,
             "session_id": session_id,
-            "stage": state.stage
+            "stage": get_state(session_id).stage,
+            "filename": filename
         }
 
     except Exception as e:
