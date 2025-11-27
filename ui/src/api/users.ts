@@ -1,12 +1,8 @@
-import axios from "axios";
-import {User} from "../types";
-
-const users = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/users`,
-});
+import { apiClient } from "./apiClient";
+import { User } from "../types";
 
 
-// ✅ Create a user
+/*
 export async function createUser(user: User) {
     try {
         const response = await users.post("/", user);
@@ -15,34 +11,78 @@ export async function createUser(user: User) {
         const message = error.response?.data?.detail || error.message || "Failed to create user";
         throw new Error(message);
     }
+}*/
+// New payload type just for admin user creation
+export interface AdminCreateUserPayload {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone?: string;
+  password: string;
 }
 
-// ✅ Get a user
+// ===============================
+// CREATE USER (ADMIN PROVISION)
+// ===============================
+export async function provisionUser(payload: AdminCreateUserPayload) {
+  try {
+    const response = await apiClient.post("/users/admin/provision", payload);
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to provision user";
+    throw new Error(message);
+  }
+}
+
+// ===============================
+// GET A SINGLE USER
+// ===============================
 export async function getUser(userId: string) {
-    try {
-        const response = await users.get(`/${userId}`);
-        return response.data as User;
-    } catch (error: any) {
-        const message = error.response?.data?.detail || error.message || "Failed to fetch user";
-        throw new Error(message);
-    }
+  try {
+    const response = await apiClient.get(`/users/${userId}`);
+    return response.data as User;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to fetch user";
+    throw new Error(message);
+  }
 }
 
-// ✅ Get all users
+// ===============================
+// LIST ALL USERS
+// ===============================
 export async function listUsers() {
-    try {
-        const response = await users.get("");
-        return response.data.users as User[];
-    } catch (error: any) {
-        const message = error.response?.data?.detail || error.message || "Failed to fetch users";
-        throw new Error(message);
-    }
+  try {
+    const response = await apiClient.get("/users");
+    return response.data.users as User[];
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to fetch users";
+    throw new Error(message);
+  }
 }
 
-// ✅ Update status (and last_connection auto-updates on backend)
+// ===============================
+// UPDATE STATUS
+// ===============================
 export async function updateUserStatus(userId: string, status: string) {
-    const response = await users.put(`/${userId}/status`, null, {
-        params: { status },
+  try {
+    const response = await apiClient.put(`/users/${userId}/status`, null, {
+      params: { status },
     });
     return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to update status";
+    throw new Error(message);
+  }
 }
