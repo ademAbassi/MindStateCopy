@@ -9,23 +9,25 @@ class DouaneParserService:
 
 
     def parse_douane_table(self, extracted_text: str):
-        """
-        Parse le tableau 'Droits de Douane' extrait d’un PDF.
-        Retourne une liste de lignes complètes.
-        """
-
         lines = extracted_text.split("\n")
         data_rows = []
+
         print("lines", lines)
 
         for line in lines:
+            # original = line
             line = line.strip()
-            
 
-            # Détection possible d’une ligne de type :
-            # 2015 Électronique 35000 20% 7000 13300 20000
+            # Retirer les |
+            line = line.replace("|", " ")
+            # Remplacer multiples espaces
+            line = re.sub(r"\s+", " ", line)
+
+            print("line", line)
+
             parts = line.split()
 
+            # Ligne valide : 7 champs minimum
             if len(parts) >= 7 and parts[0].isdigit() and len(parts[0]) == 4:
                 try:
                     annee = parts[0]
@@ -34,12 +36,12 @@ class DouaneParserService:
                     tarif_text = parts[3]
                     tarif = int(tarif_text.replace("%", ""))
 
-                    # valeurs dans PDF
+                    # valeurs PDF
                     droit_declare = int(parts[4])
                     tva_import_declare = int(parts[5])
                     total_paye = int(parts[6])
 
-                    # recalculs fiscaux
+                    # recalcul
                     droit_calcule = int(valeur_caf * tarif / 100)
                     tva_import_calc = int((valeur_caf + droit_calcule) * 0.19)
                     total_du = droit_calcule + tva_import_calc
@@ -57,9 +59,12 @@ class DouaneParserService:
                         ecart
                     ])
 
-                except:
+                except Exception as e:
+                    print("Erreur sur la ligne :", original)
+                    print("Exception :", e)
                     continue
 
+        print("data_rows", data_rows)
         return data_rows
 
 def main():
@@ -85,10 +90,10 @@ def main():
     rows = parser.parse_douane_table(extracted_text)
 
     if not rows:
-        print("❌ Aucun tableau détecté.")
+        print(" Aucun tableau détecté.")
         return
 
-    print(f"\n✔ {len(rows)} lignes détectées.")
+    print(f"\n {len(rows)} lignes détectées.")
 
     # Export Excel
     output_excel = file_path.replace(".pdf", "_Douane.xlsx")
