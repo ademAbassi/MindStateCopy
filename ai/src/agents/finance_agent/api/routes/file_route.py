@@ -25,48 +25,103 @@ class AskResponse(BaseModel):
     session_id: str
     result: str
     task: str
-    kpis: Optional[Dict[str, Any]] = None
-    pdf_url: Optional[str] = None
+ 
 
 router = APIRouter(prefix="/file", tags=["File"])
 
 @router.post("/initialize", response_model=StartSessionResponse)
-async def upload_and_start_session(file: UploadFile = File(...)):
+async def upload_and_start_session(
+    file: UploadFile = File(...),
+    sheet_name: str = Form("Sheet1"),
+    db: Session = Depends(get_db)
+):
     if not file.filename:
         raise HTTPException(400, "No file selected")
-
+    
+    # Read file bytes once for efficiency
+    file_bytes = await file.read()
+    
     suffix = Path(file.filename).suffix or ".xlsx"
     temp_path = Path(tempfile.gettempdir()) / f"{uuid4()}{suffix}"
-    temp_path.write_bytes(await file.read())
+    temp_path.write_bytes(file_bytes)
 
     try:
-        # 1. Upload dans MinIO
+        # 1. Process file to get JSON metadata (for DB storage)
+        processed_json = file_service.process_financial_file(
+            file_path=str(temp_path),
+            sheet_name=sheet_name
+        )
+
+        # 2. SAVE TO POSTGRES DATABASE using save_file_db
+        db_file_id = file_service.save_file_db(
+            db=db,
+            file_bytes=file_bytes,
+            filename=file.filename,
+            processed_json=processed_json,
+            sheet_name=sheet_name
+        )
+        log.info(f"File saved to DB with ID: {db_file_id}")
+
+        # 3. Upload to MinIO (for backward compatibility with agent)
         upload_result = file_service.upload_to_storage(
             file_path=str(temp_path),
             object_name=f"{uuid4()}_{file.filename}",
             presign=True,
             expires=7 * 24 * 3600
         )
-        file_id = upload_result["file_id"]
+        minio_file_id = upload_result["file_id"]
 
-        # 2. Génère une session_id
+        # 4. Generate session_id
         session_id = str(uuid4())
 
-        # 3. Initialise l'agent avec le fichier
-        agent=file_service.initialize_agent(
-            file_id=file_id,
+        # 5. TEST DB LOADING with load_file_db (verification)
+        try:
+            loaded_file_data = file_service.load_file_db(db, db_file_id)
+            log.info(f"DB verification successful: {loaded_file_data['file']['filename']} "
+                    f"({len(loaded_file_data['records'])} records)")
+        except Exception as verify_error:
+            log.error(f"DB verification failed: {verify_error}")
+            # Don't fail the request, just log warning
+
+        # 6. TEST RECORDS ONLY LOADING with load_file_records_only (for agent)
+        try:
+            records_only = file_service.load_file_records_only(db, db_file_id)
+            log.info(f"Records-only loading successful: {len(records_only)} records")
+        except Exception as records_error:
+            log.error(f"Records-only loading failed: {records_error}")
+
+        # 7. Initialize agent with MinIO file_id (backward compatible)
+        agent = file_service.initialize_agent(
+            file_id=minio_file_id,
             session_id=session_id
         )
-        log.info(f"Session started: {session_id} | File: {file.filename}")
+        
+        # 8. STORE DB FILE ID IN AGENT for future DB loading
+        agent.db_file_id = db_file_id  # Agent now knows its DB counterpart
+        
+        # Store in active sessions
+        file_service.active_sessions[session_id] = agent
+        
+        log.info(f"✅ Session started: {session_id} | "
+                f"DB File ID: {db_file_id} | "
+                f"MinIO: {minio_file_id} | "
+                f"Records: {len(records_only) if 'records_only' in locals() else 'N/A'}")
 
         return StartSessionResponse(
             session_id=session_id,
-            file_id=file_id,
-            message="File uploaded & agent initialized – you can chat now!"
+            file_id=minio_file_id,  # Return MinIO ID for API compatibility
+            message=f"✅ File uploaded to MinIO+DB (DB ID: {db_file_id}) & agent initialized! "
+                   f"Loaded {len(records_only) if 'records_only' in locals() else 0} records."
         )
 
+    except Exception as e:
+        log.error(f"❌ Initialize failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Initialization failed: {str(e)}")
+    
     finally:
-        temp_path.unlink(missing_ok=True)
+        # Cleanup temp file
+        if temp_path.exists():
+            temp_path.unlink(missing_ok=True)
 
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
@@ -94,8 +149,6 @@ def ask_question(
         task = agent_response["task"]
         result_data = agent_response["result"]
         result = ""
-        kpis = None
-        pdf_url = None
 
         # Parse based on task 
         if task == "analyse_transactions":
@@ -115,9 +168,7 @@ def ask_question(
         return AskResponse(
             session_id=session_id,
             result=result,
-            task=task,
-            kpis=kpis,
-            pdf_url=pdf_url
+            task=task
         )
 
     except HTTPException:
@@ -131,8 +182,7 @@ class Message(BaseModel):
     role: str
     content: str
     task: Optional[str] = None
-    kpis: Optional[Dict[str, Any]] = None
-    pdf_url: Optional[str] = None
+ 
 
 class HistoryResponse(BaseModel):
     session_id: str
@@ -141,7 +191,6 @@ class HistoryResponse(BaseModel):
 @router.get("/history/{session_id}", response_model=HistoryResponse)
 def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
     try:
-        # THIS IS THE ONLY LINE THAT MATTERS
         sql = text("SELECT message FROM financebot_history WHERE session_id = :sid ORDER BY id ASC")
         
         rows = db.execute(sql, {"sid": session_id}).fetchall()
@@ -150,7 +199,7 @@ def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
             raise HTTPException(404, "No history found for this session.")
 
         messages = []
-        for (raw_json,) in rows:  # only one column
+        for (raw_json,) in rows: 
             try:
                 msg = json.loads(raw_json)
             except:
@@ -172,23 +221,20 @@ def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
             mapped = {
                 "role": role,
                 "content": str(content),
-                "task": None,
-                "kpis": None,
-                "pdf_url": None
+                "task": additional.get("task")
             }
 
             # Finance enrichment for assistant messages
-            if role == "assistant":
-                result_blob = additional.get("result") or additional
-                if isinstance(result_blob, dict):
-                    task = result_blob.get("task")
-                    result = result_blob.get("result", {})
-                    mapped["task"] = task
-                    mapped["content"] = result.get("summary") or result.get("response") or mapped["content"]
-                    if task == "analyse_transactions":
-                        mapped["kpis"] = result.get("kpis_json")
-                    if task == "generate_daily_report":
+            if role == "assistant" and "result" in additional:
+                result = additional.get("result") or additional
+                if isinstance(result, dict):
+                    if mapped["task"] == "analyse_transactions":
+                       mapped["kpis"] = result.get("kpis_json")
+                       mapped["content"] = result.get("summary", mapped["content"])
+                    elif mapped["task"] == "generate_daily_report":
                         mapped["pdf_url"] = result.get("pdf_url")
+                    elif mapped["task"] == "summarize_kpis":
+                        mapped["content"] = result.get("response", mapped["content"])
 
             messages.append(Message(**mapped))
 

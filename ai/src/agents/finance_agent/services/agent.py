@@ -64,7 +64,7 @@ class FinanceBotAgent:
     def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None ,
     sheet_name: str = "Sheet1"):
         if uploaded_file_path:
-                self.file_id = None  # on oublie l'ancien
+                self.file_id = None  
                 self.file_path = uploaded_file_path
                 self.cached_last_file_payload = None
 
@@ -170,8 +170,11 @@ class FinanceBotAgent:
                 result = {"response": ai_response}
 
             # ------------------------ STEP 4 — SAVE CHAT HISTORY ----------------------
-            self.chat_history.add_message(HumanMessage(content=user_query))
-            self.chat_history.add_message(AIMessage(content=ai_response))
+            self.chat_history.add_message(HumanMessage(content=user_query ,
+            additional_kwargs={"task": task, "result": result}))
+            self.chat_history.add_message(AIMessage(
+            content=ai_response,
+            additional_kwargs={"task": task, "result": result}))
 
             return {"task": task, "result": result, "session_id": self.session_id}
 

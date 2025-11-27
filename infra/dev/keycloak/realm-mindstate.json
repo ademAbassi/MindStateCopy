@@ -5,12 +5,10 @@
   "accountTheme": "mindstate",
   "adminTheme": "base",
   "emailTheme": "mindstate",
-
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
-
   "roles": {
     "realm": [
       {
@@ -64,28 +62,65 @@
     },
     {
       "clientId": "mindstate-ai",
-      "protocol": "openid-connect",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
       "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
-      "serviceAccountsEnabled": true,
-      "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "publicClient": false,
-      "bearerOnly": false,
-      "authorizationServicesEnabled": false,
       "redirectUris": [
         "http://ai:8000/*",
         "http://localhost:8000/*"
       ],
-      "webOrigins": [],
+      "webOrigins": [
+        "http://ai:8000",
+        "http://localhost:8000"
+      ],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
       "attributes": {
+        "realm_client": "false",
         "access.token.lifespan": "1800",
-        "client.secret.creation.time": "1730918400"
+        "client.secret.creation.time": "1730918400",
+        "post.logout.redirect.uris": "+"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "service_account",
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "organization",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "access": {
+        "view": true,
+        "configure": true,
+        "manage": true
       }
     }
   ],
   "identityProviders": [
     {
       "alias": "microsoft",
+      "displayName": "Microsoft",
       "providerId": "oidc",
       "enabled": true,
       "updateProfileFirstLoginMode": "on",

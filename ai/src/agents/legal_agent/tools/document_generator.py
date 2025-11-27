@@ -1,13 +1,17 @@
 # ai/src/agents/legal_agent/tools/document_saver.py
+import os
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 from langchain_core.tools import StructuredTool
 from docx import Document
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-import os
-from datetime import datetime
 
 from ..utils.logger import log
+
+API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
+OUTPUT_DIR = os.getenv("LEGAL_DOCS_OUTPUT_DIR", "./outputs")
 
 
 class DocumentSaverInput(BaseModel):
@@ -36,14 +40,13 @@ def save_document_func(
         log.info(f"Saving document: {document_title}")
 
         # Create output directory if it doesn't exist
-        output_dir = "/mnt/user-data/outputs"
-        os.makedirs(output_dir, exist_ok=True)
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
 
         # Generate filename with timestamp
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_title = document_title.replace(" ", "_").replace("/", "-")
         filename = f"{safe_title}_{timestamp}.docx"
-        filepath = os.path.join(output_dir, filename)
+        filepath = os.path.join(OUTPUT_DIR, filename)
 
         # Create DOCX document
         doc = Document()
@@ -71,7 +74,10 @@ def save_document_func(
 
         log.info(f"Document saved successfully: {filepath}")
 
-        return f"Document saved successfully! Download link: computer://{filepath}"
+        # Build download URL - FIXED: now matches the actual API route
+        download_url = f"{API_BASE_URL}/api/legal-agent/download/{filename}"
+
+        return f"Document saved successfully! Download link: {download_url}"
 
     except Exception as e:
         log.exception(f"Failed to save document: {e}")
