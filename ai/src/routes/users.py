@@ -57,25 +57,36 @@ KC_CLIENT_ID = os.getenv("KC_ADMIN_CLIENT_ID")      # "mindstate-ai"
 KC_CLIENT_SECRET = os.getenv("KC_ADMIN_CLIENT_SECRET")
 
 def get_keycloak_admin_token() -> str:
+    print("🔐 Requesting admin token...")
+    url = f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token"
+    print("➡ URL:", url)
+    print("➡ client_id:", KC_CLIENT_ID)
+    print("➡ client_secret:", KC_CLIENT_SECRET)
+
     data = {
         "client_id": KC_CLIENT_ID,
         "client_secret": KC_CLIENT_SECRET,
         "grant_type": "client_credentials",
     }
-    url = f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token"
+
     resp = requests.post(url, data=data)
+
+    print("🔍 Admin token response code:", resp.status_code)
+    print("🔍 Admin token response body:", resp.text[:300])
+
     resp.raise_for_status()
     return resp.json()["access_token"]
 
 def create_keycloak_user(payload: AdminCreateUser) -> str:
     token = get_keycloak_admin_token()
+
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
     }
 
     kc_user = {
-        "username": payload.email,         # or separate username if you want
+        "username": payload.email,
         "email": payload.email,
         "firstName": payload.first_name,
         "lastName": payload.last_name,
@@ -85,24 +96,37 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
             {
                 "type": "password",
                 "value": payload.password,
-                "temporary": False,        # true if you want them to change password
+                "temporary": False,
             }
         ],
     }
 
     url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users"
-    resp = requests.post(url, headers=headers, json=kc_user)
-    if resp.status_code not in (201, 204):
-        # optional: log resp.text
-        raise HTTPException(status_code=500, detail="Failed to create user in Keycloak")
 
-    # Keycloak returns Location header: .../users/{id}
+    print("➡ Creating Keycloak user at:", url)
+    print("➡ Sending JSON:", kc_user)
+    print("➡ Admin token starts with:", token[:20])
+
+    resp = requests.post(url, headers=headers, json=kc_user)
+
+    print("🔍 KC Create User status:", resp.status_code)
+    print("🔍 KC Create User response:", resp.text[:500])
+
+    if resp.status_code not in (201, 204):
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to create user in Keycloak"
+        )
+
     location = resp.headers.get("Location")
     if not location:
-        raise HTTPException(status_code=500, detail="Cannot get Keycloak user ID")
+        raise HTTPException(
+            status_code=500,
+            detail="Cannot get Keycloak user ID"
+        )
 
-    kc_user_id = location.rstrip("/").split("/")[-1]
-    return kc_user_id
+    return location.rstrip("/").split("/")[-1]
+
 
 from ai.src.auth import get_current_user  # whatever you use
 
