@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE = "http://127.0.0.1:8000/ai/finance";
+const API_BASE = `${import.meta.env.VITE_AI_URL}/finance`;
 
 export interface StartSessionResponse {
   session_id: string;
