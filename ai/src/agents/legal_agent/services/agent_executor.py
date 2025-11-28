@@ -1,0 +1,151 @@
+# ai/src/agents/legal_agent/services/agent_executor.py
+from typing import List
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+
+from ..utils import log
+from ..workflow import WorkflowManager, WorkflowMarker, WorkflowStage
+from .state_store import ConversationState, update_state
+
+
+class AgentExecutor:
+    """Handles agent execution and workflow orchestration"""
+    
+    def __init__(self, agent, session_id: str):
+        self.agent = agent
+        self.session_id = session_id
+    
+    async def execute_with_messages(self, messages: List[BaseMessage]) -> tuple[str, str]:
+        """
+        Execute agent with given messages.
+        Returns: (output, detected_marker)
+        """
+        result = await self.agent.ainvoke({"messages": messages})
+        final_message = result["messages"][-1]
+        output = final_message.content
+        
+        # Detect workflow marker in output
+        detected_marker = WorkflowManager.detect_marker(output)
+        
+        return output, detected_marker
+
+    @staticmethod
+    def build_messages(
+        base_messages: List[BaseMessage],
+        stage_prompt: str,
+        user_input: str = None
+    ) -> List[BaseMessage]:
+        """Build message list for agent invocation"""
+        messages = base_messages.copy()
+        messages.append(SystemMessage(content=stage_prompt))
+        
+        if user_input:
+            messages.append(HumanMessage(content=user_input))
+        
+        return messages
+    
+    async def handle_transition(
+        self,
+        marker: WorkflowMarker,
+        output: str,
+        state: ConversationState,
+        base_messages: List[BaseMessage],
+        stage_prompt_builder
+    ) -> str:
+        """
+        Handle workflow transition based on detected marker.
+        Returns final output after all auto-transitions.
+        """
+        transition = WorkflowManager.get_transition(marker)
+        if not transition:
+            return output
+        
+        log.info(f"Detected marker: {marker.value} - Transitioning from {transition.from_stage.value} to {transition.to_stage.value}")
+        
+        # Update state based on marker
+        self._update_state_for_marker(marker, output, state)
+        
+        # If auto-execute, trigger next stage
+        if transition.auto_execute:
+            log.info(f"Auto-executing stage: {transition.to_stage.value}")
+            
+            new_stage_prompt = stage_prompt_builder(state)
+            messages = self.build_messages(
+                base_messages,
+                new_stage_prompt,
+                self._get_auto_trigger_message(transition.to_stage)
+            )
+            
+            new_output, new_marker = await self.execute_with_messages(messages)
+            
+            # Recursively handle any new transitions
+            if new_marker:
+                return await self.handle_transition(
+                    new_marker,
+                    new_output,
+                    state,
+                    base_messages,
+                    stage_prompt_builder
+                )
+            
+            return new_output
+        
+        return output
+    
+    def _update_state_for_marker(
+        self,
+        marker: WorkflowMarker,
+        output: str,
+        state: ConversationState
+    ):
+        """Update state based on detected workflow marker"""
+        
+        if marker == WorkflowMarker.READY_FOR_WEBSEARCH:
+            # Extract collected details - use the current details or empty
+            update_state(
+                self.session_id,
+                stage=WorkflowStage.SEARCH,
+                document_type=state.document_type or "mise en demeure"
+            )
+        
+        elif marker == WorkflowMarker.READY_TO_DRAFT:
+            # Extract legal context from output
+            legal_context = output.replace(marker.value, "").strip()
+            update_state(
+                self.session_id,
+                stage=WorkflowStage.DRAFT,
+                legal_context=legal_context
+            )
+        
+        elif marker == WorkflowMarker.DRAFT_READY:
+            # Extract draft and prepare for approval
+            draft = output.replace(marker.value, "").strip()
+            update_state(
+                self.session_id,
+                stage=WorkflowStage.AWAIT_APPROVAL,
+                draft=draft
+            )
+        
+        elif marker == WorkflowMarker.APPROVED:
+            # Move to save stage
+            update_state(self.session_id, stage=WorkflowStage.SAVE)
+
+    @staticmethod
+    def _get_auto_trigger_message(stage: WorkflowStage) -> str:
+        """Get the automatic trigger message for a stage"""
+        messages = {
+            WorkflowStage.SEARCH: "Perform the web search now",
+            WorkflowStage.DRAFT: "Generate the document draft now",
+            WorkflowStage.SAVE: "Save the document now"
+        }
+        return messages.get(stage, "Continue")
+
+    @staticmethod
+    def format_final_output(output: str, state: ConversationState) -> str:
+        """Format the final output for user display"""
+        
+        # Special formatting for draft ready stage
+        if WorkflowMarker.DRAFT_READY.value in output:
+            draft = output.replace(WorkflowMarker.DRAFT_READY.value, "").strip()
+            return f"Voici le brouillon du document:\n\n{draft}\n\nSouhaitez-vous l'approuver ou faire des modifications?"
+        
+        return output
