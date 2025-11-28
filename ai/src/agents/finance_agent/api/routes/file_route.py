@@ -235,7 +235,7 @@ def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
                         mapped["pdf_url"] = result.get("pdf_url")
                     elif mapped["task"] == "summarize_kpis":
                         mapped["content"] = result.get("response", mapped["content"])
-
+    
             messages.append(Message(**mapped))
 
         return HistoryResponse(session_id=session_id, messages=messages)
