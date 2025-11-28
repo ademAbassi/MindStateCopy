@@ -1,6 +1,6 @@
 @import "../styles.css";
 
-/* ChatInterface.css */
+/* ChatInterface.css - VERSION OPTIMISÉE SANS SCROLL POUR L'INPUT */
 
 .chat-interface {
     display: flex;
@@ -15,36 +15,39 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 2rem 1.5rem;
+    padding: 0; /* ✅ SUPPRIMÉ pour maximiser l'espace */
     overflow: hidden;
+    height: 100vh; /* ✅ Hauteur complète */
 }
 
 .chat-container {
     width: 100%;
     max-width: 1200px;
-    height: 100%;
+    height: 100vh; /* ✅ CHANGEMENT: height fixe pour tout contenir */
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 0.5rem; /* ✅ Réduit pour gagner de l'espace */
+    padding: 0; /* ✅ Enlève le padding pour maximiser l'espace */
 }
 
 /* Messages Wrapper */
 .messages-wrapper {
     flex: 1;
+    min-height: 0; /* ✅ Essentiel pour le flex */
     background: var(--white);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 16px 16px 0 0; /* ✅ Coins arrondis seulement en haut */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    margin-bottom: 0; /* ✅ Pas de marge */
 }
 
 .messages-container {
     flex: 1;
     overflow-y: auto;
-    padding: 2rem;
+    padding: 1rem; /* ✅ Réduit de 2rem à 1rem */
     scroll-behavior: smooth;
     min-height: 0;
 }
@@ -139,7 +142,7 @@
 }
 
 .message-user {
-    background: var(--gradient-orange-pink);;
+    background: var(--gradient-orange-pink);
     color: var(--white);
     border-bottom-right-radius: 4px;
 }
@@ -161,18 +164,20 @@
 .input-section {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.5rem; /* ✅ Réduit */
+    flex-shrink: 0; /* ✅ Ne se rétrécit jamais */
 }
 
 .error-banner {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1rem;
+    padding: 0.5rem 0.875rem; /* ✅ Réduit */
     background: var(--bg-error);
     border: 1px solid var(--gradient-primary);
     border-radius: 12px;
     animation: errorSlideDown 0.3s ease-out;
+    margin: 0 1rem; /* ✅ Marge pour ne pas coller aux bords */
 }
 
 @keyframes errorSlideDown {
@@ -199,30 +204,31 @@
 /* Input Wrapper */
 .input-wrapper {
     background: var(--white);
-    border: 2px solid var(--border);
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s ease;
+    border: 1px solid var(--border); /* ✅ Bordure plus fine */
+    border-radius: 0 0 16px 16px; /* ✅ Complète les coins arrondis */
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); /* ✅ Ombre plus légère */
+    margin: 0; /* ✅ Pas de marge */
+    flex-shrink: 0;
 }
 
 .input-wrapper:focus-within {
-    border-color: var(--gray-medium); /* or another neutral color */
+    border-color: var(--gray-medium);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .input-container {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
+    gap: 0.75rem; /* ✅ Réduit de 1rem à 0.75rem */
+    padding: 0.75rem 1rem; /* ✅ Réduit de 1rem 1.25rem à 0.75rem 1rem */
 }
 
 /* Agent Selector */
 .agent-selector-wrapper {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    min-width: 180px;
+    gap: 0.125rem; /* ✅ Très réduit */
+    min-width: 160px; /* ✅ Légèrement réduit */
 }
 
 .agent-label {
@@ -234,10 +240,10 @@
 }
 
 .agent-select {
-    padding: 0.625rem 0.875rem;
+    padding: 0.5rem 0.75rem; /* ✅ Réduit */
     border: 1px solid var(--gray-light);
     border-radius: 10px;
-    font-size: 0.9375rem;
+    font-size: 0.875rem; /* ✅ Police plus petite */
     color: var(--text-base);
     background-color: var(--bg-soft);
     cursor: pointer;
@@ -265,10 +271,10 @@
 
 .message-input {
     width: 100%;
-    padding: 0.75rem 0;
+    padding: 0.625rem 0; /* ✅ Légèrement réduit */
     border: none;
     outline: none;
-    font-size: 1rem;
+    font-size: 0.9375rem; /* ✅ Police optimisée */
     color: var(--text-dark);
     background: transparent;
 }
@@ -286,22 +292,22 @@
 .action-buttons {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.5rem; /* ✅ Réduit */
 }
 
 .icon-button {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 36px; /* ✅ Réduit de 40px */
+    height: 36px;
     border: none;
     border-radius: 10px;
     background: var(--bg-soft);
     color: var(--gradient-primary);
     cursor: pointer;
     transition: all 0.2s ease;
-    font-size: 1.125rem;
+    font-size: 1rem; /* ✅ Réduit */
 }
 
 .icon-button:hover {
@@ -317,12 +323,12 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1.5rem;
+    padding: 0.625rem 1.25rem; /* ✅ Réduit */
     border: none;
     border-radius: 12px;
     background: var(--gradient-primary);
     color: var(--white);
-    font-size: 0.9375rem;
+    font-size: 0.875rem; /* ✅ Police plus petite */
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -365,148 +371,6 @@
     }
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-    .chat-main {
-        padding: 1rem;
-    }
-
-    .chat-container {
-        gap: 1rem;
-    }
-
-    .messages-container {
-        padding: 1rem;
-    }
-
-    .message-bubble {
-        max-width: 85%;
-        padding: 0.75rem 1rem;
-    }
-
-    .input-container {
-        flex-wrap: wrap;
-        padding: 1rem;
-    }
-
-    .agent-selector-wrapper {
-        width: 100%;
-    }
-
-    .message-input-wrapper {
-        order: 2;
-        width: 100%;
-    }
-
-    .action-buttons {
-        order: 3;
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .send-button {
-        flex: 1;
-    }
-}
-
-@media (max-width: 480px) {
-    .empty-state-icon {
-        font-size: 3rem;
-    }
-
-    .empty-state-title {
-        font-size: 1.25rem;
-    }
-
-    .empty-state-text {
-        font-size: 0.875rem;
-    }
-
-    .message-text {
-        font-size: 0.875rem;
-    }
-}
-
-/* Conversations Sidebar + Layout */
-.page-header {
-    padding: 2rem 2rem 1rem;
-    border-bottom: 1px solid var(--border);
-}
-
-.conversations-container {
-    display: flex;
-    height: 100vh;
-    background: var(--white);
-}
-
-.conversations-sidebar {
-    width: 280px;
-    border-right: 1px solid var(--border);
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    background: var(--bg-neutral);
-}
-
-.new-conversation-btn {
-    padding: 0.75rem 1rem;
-    background: var(--gradient-primary);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.2s ease;
-}
-
-.new-conversation-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px var(--shadow-primary);
-}
-
-.conversation-list {
-    flex: 1;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.conversation-item {
-    padding: 0.75rem 1rem;
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.conversation-item:hover {
-    background: var(--bg-hover);
-    transform: translateY(-1px);
-}
-
-.conversation-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-dark);
-}
-
-.conversation-date {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-.chat-area {
-    flex: 1;
-    background: var(--white);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-/* New */
 /* Typing Indicator */
 .typing-indicator {
     display: flex;
@@ -593,4 +457,143 @@
     border-radius: 4px;
     font-family: monospace;
     font-size: 0.9em;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .messages-container {
+        padding: 0.75rem; /* ✅ Encore plus compact sur mobile */
+    }
+    
+    .input-container {
+        padding: 0.625rem 0.875rem; /* ✅ Plus compact */
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    
+    .agent-selector-wrapper {
+        min-width: 140px;
+        flex: 1 1 45%; /* ✅ Deux colonnes sur mobile */
+    }
+    
+    .message-input-wrapper {
+        flex: 1 1 100%;
+        order: 3;
+    }
+    
+    .action-buttons {
+        flex: 1 1 100%;
+        justify-content: flex-end;
+        order: 4;
+    }
+    
+    .send-button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .empty-state-icon {
+        font-size: 3rem;
+    }
+
+    .empty-state-title {
+        font-size: 1.25rem;
+    }
+
+    .empty-state-text {
+        font-size: 0.875rem;
+    }
+
+    .message-text {
+        font-size: 0.875rem;
+    }
+    
+    .agent-selector-wrapper {
+        min-width: 120px;
+    }
+    
+    .agent-select {
+        font-size: 0.8125rem;
+        padding: 0.375rem 0.625rem;
+    }
+}
+
+/* Conversations Sidebar + Layout */
+.page-header {
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.conversations-container {
+    display: flex;
+    height: 100vh;
+    background: var(--white);
+}
+
+.conversations-sidebar {
+    width: 280px;
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: var(--bg-neutral);
+}
+
+.new-conversation-btn {
+    padding: 0.75rem 1rem;
+    background: var(--gradient-primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.new-conversation-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--shadow-primary);
+}
+
+.conversation-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.conversation-item {
+    padding: 0.75rem 1rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.conversation-item:hover {
+    background: var(--bg-hover);
+    transform: translateY(-1px);
+}
+
+.conversation-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.conversation-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.chat-area {
+    flex: 1;
+    background: var(--white);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
