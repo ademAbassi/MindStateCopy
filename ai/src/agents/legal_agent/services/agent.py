@@ -4,16 +4,17 @@ import re
 from typing import Dict, Any
 
 from dotenv import load_dotenv
-from langchain_core.messages import HumanMessage, SystemMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 from ai.src.data.db import engine
-from .state_store import get_state, update_state
+from .state_store import get_state
+from .agent_executor import AgentExecutor
 from ..prompts import LegalPrompts
 from ..tools.document_generator import save_legal_document_tool
 from ..tools.web_search import web_search_tool
+from ..workflow import WorkflowStage
 from ..utils import log
 
 load_dotenv()
@@ -53,29 +54,29 @@ def build_agent(user_id: str):
 def build_stage_prompt(state) -> str:
     """Build stage-specific instructions for the agent using centralized prompts."""
     
-    if state.stage == "collect_details":
+    if state.stage == WorkflowStage.COLLECT_DETAILS:
         return LegalPrompts.collect_details_prompt(
             document_type=state.document_type,
             document_details=state.document_details
         )
     
-    elif state.stage == "search":
+    elif state.stage == WorkflowStage.SEARCH:
         return LegalPrompts.search_prompt(
             document_type=state.document_type,
             document_details=state.document_details
         )
     
-    elif state.stage == "draft":
+    elif state.stage == WorkflowStage.DRAFT:
         return LegalPrompts.draft_prompt(
             document_type=state.document_type,
             document_details=state.document_details,
             legal_context=state.legal_context
         )
     
-    elif state.stage == "await_approval":
+    elif state.stage == WorkflowStage.AWAIT_APPROVAL:
         return LegalPrompts.await_approval_prompt(draft=state.draft)
     
-    elif state.stage == "save":
+    elif state.stage == WorkflowStage.SAVE:
         return LegalPrompts.save_prompt(
             document_type=state.document_type,
             draft=state.draft
@@ -84,13 +85,13 @@ def build_stage_prompt(state) -> str:
     return ""
 
 
-async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
-    """ Run the agent with persistent conversation history """
-    try:
-        log.info(f"Running agent for session: {session_id}, stage: {get_state(session_id).stage}")
 
+async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
+    """Run the agent with persistent conversation history"""
+    try:
         # Get current state
         state = get_state(session_id)
+        log.info(f"Running agent for session: {session_id}, stage: {state.stage.value}")
 
         # Initialize persistent chat history
         chat_history = SQLChatMessageHistory(
@@ -100,75 +101,35 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
         )
 
         # Get existing messages from database
-        messages = chat_history.messages.copy()
+        base_messages = chat_history.messages.copy()
 
-        # Add stage-specific system message
+        # Build stage-specific prompt
         stage_prompt = build_stage_prompt(state)
-        messages.append(SystemMessage(content=stage_prompt))
 
-        # Add current user message
-        messages.append(HumanMessage(content=user_input))
+        # Initialize executor
+        executor = AgentExecutor(agent, session_id)
 
-        # Invoke the agent with async
-        result = await agent.ainvoke({"messages": messages})
+        # Build initial messages
+        messages = executor.build_messages(base_messages, stage_prompt, user_input)
 
-        # Extract final response
-        final_message = result["messages"][-1]
-        output = final_message.content
+        # Execute agent
+        output, detected_marker = await executor.execute_with_messages(messages)
 
-        # Update state based on agent's response markers
-        if "READY_FOR_WEBSEARCH" in output:
-            # Extract collected details from conversation
-            details = user_input  # Store the user's details
-            update_state(session_id,
-                         stage="search",
-                         document_type=state.document_type or "mise en demeure",
-                         document_details=details)
+        # Handle any workflow transitions
+        if detected_marker:
+            output = await executor.handle_transition(
+                detected_marker,
+                output,
+                state,
+                base_messages,
+                build_stage_prompt
+            )
 
-            # Automatically trigger web search
-            log.info("Transitioning to search stage - triggering web search")
-            messages_search = messages.copy()
-            stage_prompt_search = build_stage_prompt(get_state(session_id))
-            messages_search.append(SystemMessage(content=stage_prompt_search))
-            messages_search.append(HumanMessage(content="Perform the web search now"))
+        # Format final output
+        output = executor.format_final_output(output, get_state(session_id))
 
-            result = await agent.ainvoke({"messages": messages_search})
-            final_message = result["messages"][-1]
-            output = final_message.content
-
-        if "READY_TO_DRAFT" in output:
-            # Extract legal context from output
-            legal_context = output.replace("READY_TO_DRAFT", "").strip()
-            update_state(session_id, stage="draft", legal_context=legal_context)
-
-            # Automatically trigger draft generation
-            log.info("Transitioning to draft stage - generating document")
-            messages_draft = messages.copy()
-            stage_prompt_draft = build_stage_prompt(get_state(session_id))
-            messages_draft.append(SystemMessage(content=stage_prompt_draft))
-            messages_draft.append(HumanMessage(content="Generate the document draft now"))
-
-            result = await agent.ainvoke({"messages": messages_draft})
-            final_message = result["messages"][-1]
-            output = final_message.content
-
-        if "DRAFT_READY" in output:
-            draft = output.replace("DRAFT_READY", "").strip()
-            update_state(session_id, stage="await_approval", draft=draft)
-            output = f"Voici le brouillon du document:\n\n{draft}\n\nSouhaitez-vous l'approuver ou faire des modifications?"
-
-        elif "APPROVED" in output and state.stage == "await_approval":
-            update_state(session_id, stage="save")
-
-            # Automatically trigger save
-            log.info("Document approved - saving")
-            messages_save = messages.copy()
-            stage_prompt_save = build_stage_prompt(get_state(session_id))
-            messages_save.append(SystemMessage(content=stage_prompt_save))
-
-            result = await agent.ainvoke({"messages": messages_save})
-            final_message = result["messages"][-1]
-            output = final_message.content
+        chat_history.add_user_message(user_input)
+        chat_history.add_ai_message(output)
 
         # Extract filename if present in output
         filename = None
@@ -179,7 +140,7 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
         return {
             "response": output,
             "session_id": session_id,
-            "stage": get_state(session_id).stage,
+            "stage": get_state(session_id).stage.value,
             "filename": filename
         }
 
