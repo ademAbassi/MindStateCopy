@@ -1,6 +1,5 @@
 import json
 import pandas as pd
-from datetime import datetime
 from typing import List, Dict, Any, Union
 from pathlib import Path
 
@@ -61,14 +60,9 @@ class KpiService:
             return pd.to_datetime(s, errors="coerce") if pd.notna(s) else pd.NaT
 
         date_col = next((col for col in df.columns if "date" in col.lower()), None)
-        if not date_col:
-            raise ValueError("No date column found (expected 'transaction_date' or similar)")
-
-        df["transaction_date_dt"] = df[date_col].apply(to_date)
-        df = df[df["transaction_date_dt"].notna()].copy()
-
-        if df.empty:
-            raise ValueError("No valid transaction dates found.")
+        if date_col:
+            df["transaction_date_dt"] = df[date_col].apply(to_date)
+            df = df[df["transaction_date_dt"].notna()].copy()
 
         # ------------------------------------------------------------------
         # 2. Parse amount
