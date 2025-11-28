@@ -125,8 +125,11 @@ class PdfService:
         presigned_url = get_presigned_url(
             object_name=filename,
             bucket_name="mindstate",
-            expires=3600  # 1 hour
+            expires=3600  
         )
+        
+        public_url = str(presigned_url)
+
 
         # → Optional: delete local file
         try:
@@ -134,10 +137,9 @@ class PdfService:
         except:
             pass
 
-        # Optionally delete local file after upload
-        # pdf_path.unlink()
+        log.info(f"✅ PDF uploaded: {public_url}")
         
-        return presigned_url
+        return public_url
 
     
 pdf_service = PdfService()
