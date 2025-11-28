@@ -2,11 +2,13 @@
 from typing import Dict, Optional
 from dataclasses import dataclass
 
+from ..workflow import WorkflowStage
+
 
 @dataclass
 class ConversationState:
     """State for document generation workflow."""
-    stage: str = "collect_details"  # collect_details → search → draft → await_approval → save → finished
+    stage: WorkflowStage = WorkflowStage.COLLECT_DETAILS
     document_type: Optional[str] = None
     document_details: str = ""
     legal_context: str = ""
