@@ -1,10 +1,10 @@
 import React, { useState, useRef, ChangeEvent, DragEvent } from "react";
-import { translateText } from "../../api/translate";
+import { translateText,translateFiles  } from "../../api/translate";
 import type { TranslatePayload } from "../../api/translate";
 import  "./translate.css";
 import "../styles.css";
 import Header from "../Header";
-
+import { jsPDF } from "jspdf";
 const TranslatorInterface: React.FC = () => {
   const [sourceLang, setSourceLang] = useState("fr");
   const [targetLang, setTargetLang] = useState("en");
@@ -18,11 +18,13 @@ const TranslatorInterface: React.FC = () => {
   const uploadSectionRef = useRef<HTMLDivElement>(null);
 
   // Handle file selection
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setUploadedFiles([...uploadedFiles, ...Array.from(e.target.files)]);
-    }
-  };
+ const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    setUploadedFiles([file]);   // overwrite previous file
+    setSourceText("");          // optional: clear text when file is chosen
+  }
+};
 
   // Handle drag and drop
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -35,46 +37,80 @@ const TranslatorInterface: React.FC = () => {
   };
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    uploadSectionRef.current?.classList.remove("drag-over");
-    if (e.dataTransfer.files) {
-      setUploadedFiles([...uploadedFiles, ...Array.from(e.dataTransfer.files)]);
-    }
-  };
+  e.preventDefault();
+  uploadSectionRef.current?.classList.remove("drag-over");
 
-  const removeFile = (index: number) => {
-    setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
-  };
+  const file = e.dataTransfer.files?.[0];
+  if (file) {
+    setUploadedFiles([file]);   // overwrite previous file
+    setSourceText("");          // optional: clear text when file is dropped
+  }
+};
+
+  const removeFile = (_index: number) => {
+  setUploadedFiles([]);
+};
 
   // Swap source and target languages
   const swapLanguages = () => {
     setSourceLang(targetLang);
     setTargetLang(sourceLang);
   };
-
+  
   // Dummy translate handler (replace with API call later)
-  const handleTranslate = async () => {
-    if (!sourceText.trim()) return;
+ // Translate handler: text OR files
+const handleTranslate = async () => {
+  // Nothing to translate
+  if (!sourceText.trim() && uploadedFiles.length === 0) return;
 
-    setLoading(true);
-    setError(null);
-    setTranslatedText(""); // reset
+  setLoading(true);
+  setError(null);
+  setTranslatedText(""); // reset output
 
-    try {
+  try {
+    let result;
+
+    // If user uploaded files and no manual text => translate files
+    if (uploadedFiles.length > 0 && !sourceText.trim()) {
+      result = await translateFiles(uploadedFiles, {
+        source_lang: sourceLang,
+        target_lang: targetLang,
+      });
+    } else {
+      // Default: translate the textarea text
       const payload: TranslatePayload = {
         text: sourceText,
         source_lang: sourceLang,
         target_lang: targetLang,
       };
-
-      const result = await translateText(payload);
-      setTranslatedText(result.translated || "(no translation returned)");
-    } catch (err: any) {
-      setError(err.message || "Translation failed");
-    } finally {
-      setLoading(false);
+      result = await translateText(payload);
     }
-  };
+
+    setTranslatedText(result.translated || "(no translation returned)");
+  } catch (err: any) {
+    setError(err.message || "Translation failed");
+  } finally {
+    setLoading(false);
+  }
+};
+   const downloadPDF = (text: string) => {
+  const doc = new jsPDF({
+    unit: "pt",
+    format: "a4",
+  });
+
+  const margin = 40;
+  const maxWidth = 515;
+
+  doc.setFont("Helvetica", "normal");
+  doc.setFontSize(12);
+
+  const lines = doc.splitTextToSize(text, maxWidth);
+  doc.text(lines, margin, margin);
+
+  doc.save("traduction.pdf");
+};
+
 
   const getFileIcon = (filename: string) => {
     const ext = filename.split(".").pop()?.toLowerCase();
@@ -149,11 +185,16 @@ const TranslatorInterface: React.FC = () => {
           <div className="text-panel">
             <label className="panel-label">Texte source</label>
             <textarea
-              className="text-area"
-              placeholder="Entrez votre texte à traduire..."
-              value={sourceText}
-              onChange={(e) => setSourceText(e.target.value)}
-            />
+  className="text-area"
+  placeholder={
+    uploadedFiles.length > 0
+      ? "Le texte est désactivé car un fichier est téléchargé. Supprimez le fichier pour saisir du texte."
+      : "Entrez votre texte à traduire..."
+  }
+  value={sourceText}
+  onChange={(e) => setSourceText(e.target.value)}
+  disabled={uploadedFiles.length > 0}
+/>
           </div>
 
           <div className="text-panel">
@@ -166,10 +207,18 @@ const TranslatorInterface: React.FC = () => {
               readOnly
             />
           </div>
+          
         </div>
-
+        {translatedText && (
+  <button
+    className="download-btn"
+    onClick={() => downloadPDF(translatedText)}
+  >
+    📥 Télécharger en PDF
+  </button>
+)}
         <button className="translate-btn" onClick={handleTranslate}>
-          🌐 Traduire
+          {loading ? "⏳ Traduction en cours..." : "🌐 Traduire"}
         </button>
 
         {/* File Upload Section */}
@@ -189,7 +238,6 @@ const TranslatorInterface: React.FC = () => {
             type="file"
             ref={fileInputRef}
             className="file-input"
-            multiple
             accept=".pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx"
             onChange={handleFileChange}
           />
