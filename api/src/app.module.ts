@@ -9,8 +9,6 @@ import {TemenosModule} from "./temenos/module";
         TemenosModule,   // <— All Temenos features now available
         AuthModule,      // optional
         LlmModule,       // optional
-        ],
-    providers: [LlmService],
-    exports: [LlmService],
+        ]
 })
 export class AppModule {}
