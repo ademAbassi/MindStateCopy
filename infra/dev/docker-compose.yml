@@ -102,12 +102,12 @@ services:
       #- api
     #restart: unless-stopped
 
-#  api:
-#    build: ../../api
-#    container_name: api
-#    env_file: envs/.env.api
-#    ports:
-#      - "3000:3000"
+  api:
+    build: ../../api
+    container_name: api
+    #env_file: envs/.env.api
+    ports:
+      - "3000:3000"
 #    depends_on:
 #      - ai
 #      - postgres
