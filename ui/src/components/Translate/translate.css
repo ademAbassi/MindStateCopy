@@ -82,7 +82,7 @@
 .text-area {
     width: 100%;
     min-width: unset;
-    min-height: 250px;
+    min-height: 460px;
     padding: 20px;
     border: 2px solid var(--light-gray);
     border-radius: 12px;
@@ -154,14 +154,18 @@
 }
 
 .upload-section {
-    margin-top: 24px;
-    padding: 24px;
+    margin-top: 16px;             /* less vertical space */
+    padding: 14px 18px;           /* smaller padding => smaller height */
     border: 2px dashed var(--light-gray);
     border-radius: 12px;
     text-align: center;
     transition: var(--transition);
     background: var(--bg-light);
     cursor: pointer;
+
+                /* ⬅️ narrower */
+    margin-left: auto;            /* center it */
+    margin-right: auto;           /* center it */
 }
 
 .upload-section:hover {
@@ -252,10 +256,10 @@
 }
 
 .text-area::placeholder {
-    color: #9ca3af; /* Tailwind gray-400 */
-    font-style: italic;
-    font-weight: 500;
-    letter-spacing: 0.3px;
+  color: #9ca3af;       /* Tailwind gray-400 */
+  font-weight: 500;     /* Slightly bolder for readability */
+  letter-spacing: 0.3px;/* Subtle spacing for polish */
+  opacity: 0.9;         /* Softer, modern look */
 }
 
 .swap-btn {
@@ -287,7 +291,29 @@
     }
 
     .text-area {
-        min-height: 200px;
+        min-height: 240px;
         font-size: 14px;
     }
+}
+
+.download-btn {
+  width: 100%;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  padding: 16px;
+  background: var(--gradient-soft);
+  color: var(--text-primary);
+  border: 2px solid var(--primary-purple);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.download-btn:hover {
+  background: var(--primary-purple);
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
