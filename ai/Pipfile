@@ -37,8 +37,6 @@ pdf2image = "*"
 openpyxl = "*"
 python-keycloak = "*"
 alembic = "*"
-python-keycloak = "*"
-jose = "*"
 
 [dev-packages]
 pytest = "*"
