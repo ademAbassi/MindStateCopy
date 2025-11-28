@@ -1,29 +1,28 @@
 import axios from "axios";
 import { AgentConfig } from "../types";
+import { apiClient } from "./apiClient";
 
-const agents = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/agents`
-});
+
 
 export const getAgents = async () => {
-    const res = await agents.get("/");
+    const res = await apiClient.get("/agents");
     return res.data;
 };
 export const getAgentsByUser = async (userId: string) => {
-    const res = await agents.get(`/user/${userId}`);
+    const res = await apiClient.get(`/agents/user/${userId}`);
     return res.data;
 };
 
 export const createAgent = async (agent: AgentConfig) => {
-    const res = await agents.post("/", agent);
+    const res = await apiClient.post("/agents", agent);
     return res.data;
 };
 export const updateAgent = async (agentId: number, agentData: Partial<AgentConfig>) => {
-    const res = await agents.put(`/${agentId}`, agentData);
+    const res = await apiClient.put(`/agents/${agentId}`, agentData);
     return res.data;
 };
 export const deleteAgent = async (agentId: number) => {
-    const res = await agents.delete(`/${agentId}`);
+    const res = await apiClient.delete(`/agents/${agentId}`);
     return res.data;
 };
 export async function sendMessage(
@@ -44,13 +43,13 @@ export async function sendMessage(
     }
 
     // FIXED: relative to baseURL
-    const res = await agents.post(`/${agentId}/chat`, payload);
+    const res = await apiClient.post(`/agents/${agentId}/chat`, payload);
     return res.data;
 }
 
 
 export const selectAgent = async (userId: string, agentId: string, workspaceId?: string) => {
-    const res = await agents.post("/select", {
+    const res = await apiClient.post("/agents/select", {
         user_id: userId,
         agent_id: agentId,
         workspace_id: workspaceId,
