@@ -1,16 +1,13 @@
 import axios from "axios";
 
-const documents = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/documents`,
-});
-
+import { apiClient } from "./apiClient";
 export async function uploadToMinio(clientId: string, file: File) {
     const formData = new FormData();
     formData.append("client_id", clientId);
     formData.append("file", file);
 
     try {
-        const response = await documents.post("/upload", formData, {
+        const response = await apiClient.post("/documents/upload", formData, {
             headers: {
                 "Content-Type": "multipart/form-data",
             },
@@ -29,7 +26,7 @@ export async function uploadToMinioWithEmbeddings(clientId: string, file: File) 
     formData.append("file", file);
 
     try {
-        const response = await documents.post("/upload-embed", formData, {
+        const response = await apiClient.post("/documents/upload-embed", formData, {
             headers: {
                 "Content-Type": "multipart/form-data",
             },
