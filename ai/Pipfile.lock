@@ -1,8 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "e99bc87035a38fa088cd59c389b0f34d3185748547a31a8394a4214e1d01d89b"
-
+            "sha256": "6787eaeb684a06a088edd3a4c0c175166ed3b408893b7f70504a822e70c75181"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1947,15 +1946,6 @@
             "markers": "python_version >= '3.9'",
             "version": "==20251107"
         },
-        "pdfplumber": {
-            "hashes": [
-                "sha256:7dda117b8ed21bca9c8e7d7808fee2439f93c8bd6ea45989bfb1aead6dc3cad3",
-                "sha256:db29b04bc8bb62f39dd444533bcf2e0ba33584bd24f5a54644f3ba30f4f22d31"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.8'",
-            "version": "==0.11.8"
-        },
         "pillow": {
             "hashes": [
                 "sha256:0869154a2d0546545cde61d1789a6524319fc1897d9ee31218eae7a60ccc5643",
@@ -2574,7 +2564,15 @@
             "markers": "python_version >= '3.9'",
             "version": "==1.2.1"
         },
-
+        "python-jose": {
+            "hashes": [
+                "sha256:abd1202f23d34dfad2c3d28cb8617b90acf34132c7afd60abd0b0b7d3cb55771",
+                "sha256:fb4eaa44dbeb1c26dcc69e4bd7ec54a1cb8dd64d3b4d81ef08d90ff453f2b01b"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.9'",
+            "version": "==3.5.0"
+        },
         "python-keycloak": {
             "hashes": [
                 "sha256:b99a1efc7eb8715c3a7d915005728f8ba2ee03c81cdf12210c65ce794cd148ad",
@@ -2583,7 +2581,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.9' and python_version < '4.0'",
             "version": "==5.8.1"
-
         },
         "python-multipart": {
             "hashes": [
