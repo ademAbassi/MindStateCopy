@@ -30,45 +30,24 @@
   transition: all 0.3s ease;
 }
 
+/* SUPPRIMER LES MARGES ET PADDING PAR DÉFAUT */
+body, html {
+  margin: 0;
+  padding: 0;
+}
+
 .header-container {
-  max-width: 1400px;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 2rem;
+  padding: 0.75rem 3rem;
   gap: 2rem;
 }
 
 /* ================================================
-   LOGO SECTION - CLEAN & PROFESSIONAL
-   ================================================ */
-
-.header-logo {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-  flex-shrink: 0;
-}
-
-.header-logo:hover {
-  transform: translateY(-1px);
-}
-
-.logo-image {
-  height: 42px;
-  object-fit: contain;
-  filter: brightness(1.1);
-  transition: filter 0.3s ease;
-}
-
-.header-logo:hover .logo-image {
-  filter: brightness(1.2) drop-shadow(0 2px 4px rgba(37, 99, 235, 0.1));
-}
-
-/* ================================================
-   NAVIGATION - MINIMAL & ORGANIZED
+   NAVIGATION - CENTRÉE AVEC ESPACES ÉGAUX
    ================================================ */
 
 .header-nav {
@@ -79,8 +58,64 @@
   justify-content: center;
   background: var(--gray-50);
   border-radius: 12px;
-  padding: 0.25rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--gray-200);
+  margin: 0 auto;
+  max-width: fit-content;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  min-height: 65px;
+}
+
+/* Logo dans la navbar - CONTENEUR AGRANDI */
+.nav-logo {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  margin-right: 2rem;
+  border-right: 1px solid var(--gray-300);
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  min-height: 55px;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-logo:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.logo-image {
+  object-fit: contain;
+  transition: all 0.3s ease;
+  display: block;
+  max-height: 38px;
+  width: auto;
+}
+
+.ms-logo {
+  filter: brightness(1.1);
+  height: 34px;
+  width: auto;
+}
+
+.zitouna-logo {
+  height: 35px;
+  width: auto;
+  filter: contrast(1.1);
+}
+
+.nav-logo:hover .ms-logo {
+  filter: brightness(1.2) drop-shadow(0 2px 4px rgba(37, 99, 235, 0.1));
+}
+
+.nav-logo:hover .zitouna-logo {
+  filter: contrast(1.2) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
 }
 
 .nav-link {
@@ -88,7 +123,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 1.5rem;
   color: var(--gray-700);
   font-weight: 500;
   font-size: 0.9rem;
@@ -160,6 +195,7 @@
   cursor: pointer;
   transition: all 0.3s ease;
   box-shadow: var(--shadow-sm);
+  margin: 0 0.5rem;
 }
 
 .add-agent-btn:hover {
@@ -218,6 +254,7 @@
   align-items: center;
   gap: 1rem;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 /* ================================================
@@ -340,22 +377,73 @@
 
 @media (max-width: 1200px) {
   .header-container {
-    padding: 0.875rem 1.5rem;
+    padding: 0.75rem 2.5rem;
     gap: 1.5rem;
   }
   
+  .header-nav {
+    min-height: 60px;
+    padding: 0.4rem 0.8rem;
+  }
+  
   .nav-link {
-    padding: 0.65rem 1rem;
+    padding: 0.65rem 1.25rem;
+  }
+  
+  .nav-logo {
+    padding: 0.8rem 1.5rem;
+    margin-right: 1.5rem;
+    gap: 0.75rem;
+    min-height: 50px;
+  }
+  
+  .logo-image {
+    max-height: 34px;
+  }
+  
+  .ms-logo {
+    height: 32px;
+  }
+  
+  .zitouna-logo {
+    height: 33px;
   }
 }
 
 @media (max-width: 1024px) {
+  .header-container {
+    padding: 0.75rem 2rem;
+  }
+  
+  .header-nav {
+    min-height: 55px;
+    padding: 0.3rem 0.6rem;
+  }
+  
   .nav-text {
     display: none;
   }
   
   .nav-link {
     padding: 0.75rem;
+  }
+  
+  .nav-logo {
+    padding: 0.7rem 1.2rem;
+    margin-right: 1rem;
+    min-height: 45px;
+  }
+  
+  .logo-image {
+    max-height: 30px;
+  }
+  
+  .ms-logo {
+    height: 28px;
+  }
+  
+  .zitouna-logo {
+    height: 29px;
   }
   
   .user-info {
@@ -377,17 +465,35 @@
 
 @media (max-width: 768px) {
   .header-container {
-    padding: 0.75rem 1rem;
+    padding: 0.625rem 1.5rem;
     gap: 1rem;
   }
   
   .header-nav {
+    min-height: 50px;
     gap: 0.25rem;
     padding: 0.2rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  
+  .nav-logo {
+    padding: 0.6rem 1rem;
+    margin-right: 0.75rem;
+    gap: 0.5rem;
+    min-height: 40px;
   }
   
   .logo-image {
-    height: 36px;
+    max-height: 26px;
+  }
+  
+  .ms-logo {
+    height: 24px;
+  }
+  
+  .zitouna-logo {
+    height: 25px;
   }
   
   .nav-link,
@@ -406,11 +512,18 @@
 
 @media (max-width: 640px) {
   .header-container {
-    padding: 0.625rem 0.75rem;
+    padding: 0.5rem 1rem;
   }
   
   .header-nav {
+    min-height: 45px;
     gap: 0.125rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+  
+  .nav-logo {
+    display: none;
   }
   
   .add-agent-btn {
@@ -447,7 +560,8 @@
 .nav-link:focus-visible,
 .add-agent-btn:focus-visible,
 .language-switcher:focus-visible,
-.user-profile:focus-visible {
+.user-profile:focus-visible,
+.nav-logo:focus-visible {
   outline: 2px solid var(--primary-blue);
   outline-offset: 2px;
 }

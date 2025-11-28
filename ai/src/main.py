@@ -20,6 +20,7 @@ from ai.src.routes import (
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
+from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
 
 
 
@@ -31,16 +32,20 @@ load_dotenv()
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
+
 origins = ["http://localhost", "http://localhost:80", "http://127.0.0.1"]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,          
+    allow_credentials=True, 
+    expose_headers=["Authorization"],        
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+print("⚙️ Adding CORS middleware")
+print("⚙️ Adding Keycloak introspection middleware")
+app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai", tags=["AI"])
 
 api_router.include_router(agents.router)

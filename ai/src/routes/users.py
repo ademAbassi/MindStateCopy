@@ -1,7 +1,7 @@
 from datetime import datetime
 import os
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +12,9 @@ from ai.src.data.models import UserCreate, UserModel
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
+# ==============================
+# MODELS
+# ==============================
 class UserIn(UserCreate):
     email: EmailStr
 
@@ -37,6 +40,9 @@ class UserOut(BaseModel):
         orm_mode = True
 
 
+# ==============================
+# HELPERS
+# ==============================
 def serialize_user(record: UserModel) -> dict:
     return {
         "id": record.id,
@@ -50,17 +56,22 @@ def serialize_user(record: UserModel) -> dict:
         "last_connection": record.last_connection,
     }
 
-KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_URL")  # e.g. "http://localhost:8080"
-KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")        # e.g. "mindstate"
-KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")      # "mindstate-ai"
+
+# ==============================
+# KEYCLOAK ADMIN API
+# ==============================
+KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_URL")
+KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
+KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+
+print("🔑 Admin token request URL:", KEYCLOAK_BASE_URL)
+print("🔑 Admin client ID:", KC_CLIENT_ID)
+print("🔑 Admin client secret:", KC_CLIENT_SECRET[:6] + "********")
 
 def get_keycloak_admin_token() -> str:
     print("🔐 Requesting admin token...")
     url = f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token"
-    print("➡ URL:", url)
-    print("➡ client_id:", KC_CLIENT_ID)
-    print("➡ client_secret:", KC_CLIENT_SECRET)
 
     data = {
         "client_id": KC_CLIENT_ID,
@@ -69,12 +80,11 @@ def get_keycloak_admin_token() -> str:
     }
 
     resp = requests.post(url, data=data)
-
-    print("🔍 Admin token response code:", resp.status_code)
-    print("🔍 Admin token response body:", resp.text[:300])
+    print("🔍 Admin token response:", resp.status_code, resp.text[:200])
 
     resp.raise_for_status()
     return resp.json()["access_token"]
+
 
 def create_keycloak_user(payload: AdminCreateUser) -> str:
     token = get_keycloak_admin_token()
@@ -91,77 +101,57 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
         "lastName": payload.last_name,
         "enabled": True,
         "emailVerified": True,
-        "credentials": [
-            {
-                "type": "password",
-                "value": payload.password,
-                "temporary": False,
-            }
-        ],
+        "credentials": [{
+            "type": "password",
+            "value": payload.password,
+            "temporary": False
+        }],
     }
 
     url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users"
-
-    print("➡ Creating Keycloak user at:", url)
-    print("➡ Sending JSON:", kc_user)
-    print("➡ Admin token starts with:", token[:20])
-
     resp = requests.post(url, headers=headers, json=kc_user)
 
-    print("🔍 KC Create User status:", resp.status_code)
-    print("🔍 KC Create User response:", resp.text[:500])
+    print("🔍 KC Create User:", resp.status_code, resp.text[:200])
 
     if resp.status_code not in (201, 204):
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to create user in Keycloak"
-        )
+        raise HTTPException(status_code=500, detail="Failed to create user in Keycloak")
 
     location = resp.headers.get("Location")
     if not location:
-        raise HTTPException(
-            status_code=500,
-            detail="Cannot get Keycloak user ID"
-        )
+        raise HTTPException(status_code=500, detail="Cannot obtain Keycloak user ID")
 
     return location.rstrip("/").split("/")[-1]
 
 
-from ai.src.auth.auth import get_current_user  # whatever you use
-
-router = APIRouter(prefix="/users", tags=["users"])
+# ==============================
+# ROUTES
+# ==============================
 
 @router.post("/admin/provision")
-def admin_provision_user(
-    payload: AdminCreateUser,
-    db: Session = Depends(get_db),
-    current_user = Depends(get_current_user),
-):
-    # 1) Check the caller is super-admin
+def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session = Depends(get_db)):
+    # 🔐 Check admin role from introspection
+    roles = request.state.user.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "superAdmin" not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden: admin required")
 
-    # roles = getattr(current_user, "roles", [])  # depends on how you parse token
-    # if "superAdmin" not in roles and "admin" not in roles:
-    #     raise HTTPException(status_code=403, detail="Not allowed")
-
-    # 2) Check if email already exists in DB
+    # Check email not used
     existing_email = db.execute(
         select(UserModel).where(UserModel.email == payload.email)
     ).scalar_one_or_none()
+
     if existing_email:
         raise HTTPException(status_code=400, detail="User with this email already exists")
 
-    # 3) Create user in Keycloak
+    # Create in Keycloak
     kc_user_id = create_keycloak_user(payload)
 
-    # 4) Create user in your DB (no password stored)
+    # Create in local DB
     db_user = UserModel(
-        id=kc_user_id,                # <== use Keycloak user id
+        id=kc_user_id,
         first_name=payload.first_name,
         last_name=payload.last_name,
         email=payload.email,
         phone=payload.phone,
-        prompt=None,
-        selected_agent=None,
         status="active",
         last_connection=datetime.utcnow(),
     )
@@ -170,42 +160,6 @@ def admin_provision_user(
 
     return {"message": "created", "user_id": kc_user_id}
 
-"""
-@router.post("/")
-def create_user(user: UserIn, db: Session = Depends(get_db)):
-    existing_email = db.execute(select(UserModel).where(UserModel.email == user.email)).scalar_one_or_none()
-    if existing_email and (not user.id or existing_email.id != user.id):
-        raise HTTPException(status_code=400, detail="User already exists")
-
-    if user.id:
-        existing_by_id = db.get(UserModel, user.id)
-        if existing_by_id:
-            existing_by_id.first_name = user.first_name
-            existing_by_id.last_name = user.last_name
-            existing_by_id.email = user.email
-            existing_by_id.phone = user.phone
-            existing_by_id.prompt = user.prompt
-            existing_by_id.selected_agent = user.selected_agent
-            existing_by_id.last_connection = datetime.utcnow()
-            db.commit()
-            return {"message": "updated", "user_id": existing_by_id.id}
-
-    user_id = user.id or str(uuid4())
-    record = UserModel(
-        id=user_id,
-        first_name=user.first_name,
-        last_name=user.last_name,
-        email=user.email,
-        phone=user.phone,
-        prompt=user.prompt,
-        selected_agent=user.selected_agent,
-        status="offline",
-        last_connection=datetime.utcnow(),
-    )
-    db.add(record)
-    db.commit()
-    return {"message": "created", "user_id": user_id}
-"""
 
 @router.get("/{user_id}")
 def get_user(user_id: str, db: Session = Depends(get_db)):
@@ -217,8 +171,8 @@ def get_user(user_id: str, db: Session = Depends(get_db)):
 
 @router.get("")
 def list_users(db: Session = Depends(get_db)):
-    results = db.scalars(select(UserModel).order_by(UserModel.created_at.desc())).all()
-    return {"users": [serialize_user(r) for r in results]}
+    users = db.scalars(select(UserModel).order_by(UserModel.created_at.desc())).all()
+    return {"users": [serialize_user(r) for r in users]}
 
 
 @router.put("/{user_id}/status")
@@ -230,4 +184,5 @@ def update_status(user_id: str, status: str, db: Session = Depends(get_db)):
     record.status = status
     record.last_connection = datetime.utcnow()
     db.commit()
+
     return {"ok": True, "user_id": user_id, "status": status}

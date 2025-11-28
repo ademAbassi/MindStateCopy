@@ -9,22 +9,15 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
+
   "roles": {
     "realm": [
-      {
-        "name": "user",
-        "description": "Regular user"
-      },
-      {
-        "name": "admin",
-        "description": "Administrator"
-      },
-      {
-        "name": "service",
-        "description": "AI or backend service role"
-      }
+      { "name": "user", "description": "Regular user" },
+      { "name": "admin", "description": "Administrator" },
+      { "name": "service", "description": "AI or backend service role" }
     ]
   },
+
   "users": [
     {
       "username": "admindstate",
@@ -39,84 +32,77 @@
       ]
     }
   ],
+
+  "clientScopes": [
+    {
+      "name": "mindstate-ai-audience",
+      "description": "Audience mapping for backend service",
+      "protocol": "openid-connect",
+      "attributes": {},
+      "protocolMappers": [
+        {
+          "name": "aud-mindstate-ai",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "mindstate-ai",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+
   "clients": [
     {
       "clientId": "mindstate-ui",
       "rootUrl": "http://localhost",
-      "redirectUris": [
-        "http://localhost/*",
-        "http://127.0.0.1/*"
-      ],
-      "webOrigins": [
-        "http://localhost",
-        "http://127.0.0.1"
-      ],
+      "enabled": true,
       "publicClient": true,
       "protocol": "openid-connect",
+      "redirectUris": ["http://localhost/*", "http://127.0.0.1/*"],
+      "webOrigins": ["http://localhost", "http://127.0.0.1"],
       "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
-      "authorizationServicesEnabled": false,
-      "bearerOnly": false
-    },
-    {
-      "clientId": "mindstate-ai",
-      "surrogateAuthRequired": false,
-      "enabled": true,
-      "alwaysDisplayInConsole": false,
-      "clientAuthenticatorType": "client-secret",
-      "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
-      "redirectUris": [
-        "http://ai:8000/*",
-        "http://localhost:8000/*"
-      ],
-      "webOrigins": [
-        "http://ai:8000",
-        "http://localhost:8000"
-      ],
-      "notBefore": 0,
-      "bearerOnly": false,
-      "consentRequired": false,
-      "standardFlowEnabled": false,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": true,
-      "publicClient": false,
-      "frontchannelLogout": false,
-      "protocol": "openid-connect",
-      "attributes": {
-        "realm_client": "false",
-        "access.token.lifespan": "1800",
-        "client.secret.creation.time": "1730918400",
-        "post.logout.redirect.uris": "+"
-      },
-      "authenticationFlowBindingOverrides": {},
-      "fullScopeAllowed": true,
-      "nodeReRegistrationTimeout": -1,
       "defaultClientScopes": [
-        "service_account",
         "web-origins",
         "acr",
         "profile",
         "roles",
+        "microprofile-jwt",
+        "basic",
+        "email",
+        "mindstate-ai-audience"
+      ],
+      "optionalClientScopes": ["address", "phone", "offline_access", "organization"]
+    },
+
+    {
+      "clientId": "mindstate-ai",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
+      "protocol": "openid-connect",
+      "redirectUris": ["http://ai:8000/*", "http://localhost:8000/*"],
+      "webOrigins": ["http://ai:8000", "http://localhost:8000"],
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "microprofile-jwt",
         "basic",
         "email"
-      ],
-      "optionalClientScopes": [
-        "address",
-        "phone",
-        "organization",
-        "offline_access",
-        "microprofile-jwt"
-      ],
-      "access": {
-        "view": true,
-        "configure": true,
-        "manage": true
-      }
+      ]
     }
   ],
+
   "identityProviders": [
     {
       "alias": "microsoft",
@@ -126,8 +112,6 @@
       "updateProfileFirstLoginMode": "on",
       "trustEmail": true,
       "storeToken": true,
-      "addReadTokenRoleOnCreate": false,
-      "authenticateByDefault": false,
       "config": {
         "clientId": "800198f7-bdfd-4ad7-bcc9-40af0abb734e",
         "clientSecret": "bTp8Q~yKI9EedNn4s5.9OntbuWNh7FAqJqEdibWr",
@@ -142,6 +126,7 @@
       }
     }
   ],
+
   "identityProviderMappers": [
     {
       "name": "email",
