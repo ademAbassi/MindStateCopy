@@ -15,15 +15,16 @@ const AgentsList: React.FC = () => {
     const [selectedStaticAgent, setSelectedStaticAgent] = useState<string | null>(null);
     const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
     const navigate = useNavigate();
-    const { userId, isAuthenticated } = useKeycloakUser();
+    let { userId, isAuthenticated } = useKeycloakUser();
 
     useEffect(() => {
-        if (!userId || !isAuthenticated) return;
+        // FIXME if (!userId || !isAuthenticated) return;
         fetchAgents();
     }, [userId, isAuthenticated]);
 
     const fetchAgents = async (): Promise<void> => {
-        if (!userId) return;
+        // FIXME
+        if (!userId) userId="fixme";
         setLoading(true);
         setError(null);
 
