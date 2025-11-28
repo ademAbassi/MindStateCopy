@@ -1,5 +1,4 @@
-{
-  "realm": "mindstate",
+{"realm": "mindstate",
   "enabled": true,
 
   "loginTheme": "mindstate",
@@ -19,17 +18,49 @@
       { "name": "service", "description": "AI or backend service role" }
     ]
   },
+
   "users": [
     {
       "username": "admindstate",
       "enabled": true,
-      "email": "support@mindstate.tech",
-      "credentials": [{ "type": "password", "value": "admin@MindState_2025", "temporary": false }]
+      "email": "kzouali@mindstate.tech",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin@MindState_2025",
+          "temporary": false
+        }
+      ]
     }
   ],
+
+  "clientScopes": [
+    {
+      "name": "mindstate-ai-audience",
+      "description": "Audience mapping for backend service",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "aud-mindstate-ai",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "mindstate-ai",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+
   "clients": [
     {
       "clientId": "mindstate-ui",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
       "rootUrl": "https://ai.mindstate.tech",
       "redirectUris": [
         "https://ai.mindstate.tech/*",
@@ -37,18 +68,53 @@
       ],
       "webOrigins": [
         "https://ai.mindstate.tech",
-        "https://20.61.158.231"
+        "+"
       ],
-      "publicClient": true,
-      "protocol": "openid-connect",
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email",
+        "mindstate-ai-audience"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    },
+
+    {
+      "clientId": "mindstate-ai",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",          
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
       "authorizationServicesEnabled": false,
-      "bearerOnly": false
+      "bearerOnly": false,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "attributes": {
+        "access.token.lifespan": "3600"
+      }
     }
   ],
+
   "identityProviders": [
     {
       "alias": "microsoft",
@@ -57,29 +123,34 @@
       "enabled": true,
       "updateProfileFirstLoginMode": "on",
       "trustEmail": true,
-      "storeToken": true,
+      "storeToken": false,
       "addReadTokenRoleOnCreate": false,
       "authenticateByDefault": false,
+      "firstBrokerLoginFlowAlias": "browser",
       "config": {
-        "clientId": "19789f26-a33f-4beb-8a67-53ed77d61379",
-        "clientSecret": "pjw8Q~jdNNnDPigXRMIxMPuMXaFziRY9HX1.CatS",
+        "clientId": "19789f26-a33f-4beb-8a67-53ed77d61379",          
+        "clientSecret": "pjw8Q~jdNNnDPigXRMIxMPuMXaFziRY9HX1.CatS",  
         "authorizationUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/authorize",
         "tokenUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/token",
         "logoutUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/logout",
+        "userInfoUrl": "https://graph.microsoft.com/oidc/userinfo",
         "issuer": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/v2.0",
         "jwksUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/discovery/v2.0/keys",
         "defaultScope": "openid profile email",
         "useJwksUrl": "true",
-        "syncMode": "IMPORT"
+        "syncMode": "IMPORT",
+        "validateSignature": "true"
       }
     }
   ],
+
   "identityProviderMappers": [
     {
       "name": "email",
       "identityProviderAlias": "microsoft",
       "identityProviderMapper": "oidc-user-attribute-idp-mapper",
       "config": {
+        "syncModeOverride": "INHERIT",
         "claim": "email",
         "user.attribute": "email"
       }
