@@ -40,6 +40,7 @@ langchain-core = ">=0.2.34"
 pdf2image = "*"
 openpyxl = "*"
 python-jose = "*"
+python-keycloak = "*"
 
 [dev-packages]
 pytest = "*"
