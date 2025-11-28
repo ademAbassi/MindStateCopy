@@ -4,7 +4,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
 python-docx = "*"
@@ -37,6 +36,7 @@ langchain-core = ">=0.2.34"
 pdf2image = "*"
 openpyxl = "*"
 python-jose = "*"
+alembic = "*"
 
 [dev-packages]
 pytest = "*"
