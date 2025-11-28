@@ -1,12 +1,15 @@
 # ai/src/agents/legal_agent/api/routes/legal_agent.py
 import os
+import json
 from fastapi.responses import FileResponse
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
 import uuid
 
 from ...services.agent import build_agent, run_agent
-from ..schemas.legal_agent import SessionCreateRequest, ChatRequest
+from ..schemas.legal_agent import SessionCreateRequest, ChatRequest, Message, HistoryResponse
 from ...utils.logger import log
+from ai.src.data.db import get_db
 
 router = APIRouter(prefix="/api/legal-agent", tags=["Legal Agent"])
 
@@ -94,4 +97,66 @@ async def download_document(filename: str):
 
     except Exception as e:
         log.exception(f"Failed to serve file: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Role mapping for message history
+ROLE_MAP = {
+    "human": "user",
+    "ai": "assistant",
+}
+
+
+@router.get("/history/{session_id}", response_model=HistoryResponse)
+def get_history(session_id: str, db: Session = Depends(get_db)):
+    """
+    Retrieve conversation history for a session.
+    
+    Used by frontend sidebar to display chat history.
+    """
+    try:
+        from ...db.models import LegalAgentHistory
+        
+        # Fetch rows from legal_agent table
+        rows = (
+            db.query(LegalAgentHistory)
+            .filter(LegalAgentHistory.session_id == session_id)
+            .order_by(LegalAgentHistory.id.asc())
+            .all()
+        )
+
+        if not rows:
+            raise HTTPException(status_code=404, detail="No history found for this session.")
+
+        messages = []
+
+        for row in rows:
+            raw = row.message
+
+            # Parse if stored as JSON string
+            if isinstance(raw, str):
+                raw = json.loads(raw)
+
+            msg_type = raw.get("type", "human")
+            data = raw.get("data", {})
+            content = data.get("content", "")
+
+            mapped = {
+                "role": ROLE_MAP.get(msg_type, "user"),
+                "content": content,
+            }
+
+            messages.append(Message(**mapped))
+
+        log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
+        
+        return HistoryResponse(
+            session_id=session_id,
+            messages=messages
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.exception(f"Failed to retrieve history: {e}")
         raise HTTPException(status_code=500, detail=str(e))
