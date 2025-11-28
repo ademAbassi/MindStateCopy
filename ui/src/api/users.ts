@@ -42,6 +42,7 @@ export async function provisionUser(payload: AdminCreateUserPayload) {
 // ===============================
 export async function getUser(userId: string) {
   try {
+    console.log("🌐 Calling /users");
     const response = await apiClient.get(`/users/${userId}`);
     return response.data as User;
   } catch (error: any) {
@@ -58,6 +59,7 @@ export async function getUser(userId: string) {
 // ===============================
 export async function listUsers() {
   try {
+    console.log("🌐 Calling /users");
     const response = await apiClient.get("/users");
     return response.data.users as User[];
   } catch (error: any) {

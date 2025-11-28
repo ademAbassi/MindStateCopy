@@ -140,7 +140,7 @@
 
 .message-user {
     background: var(--gradient-orange-pink);;
-    color: var(--white);
+    color: black !important;
     border-bottom-right-radius: 4px;
 }
 
@@ -593,4 +593,34 @@
     border-radius: 4px;
     font-family: monospace;
     font-size: 0.9em;
+}
+
+.chat-header-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 10px 15px;
+}
+
+.download-btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.download-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.chat-pdf-target {
+    page-break-inside: auto;
+}
+
+.message-row {
+    page-break-inside: avoid;
 }
