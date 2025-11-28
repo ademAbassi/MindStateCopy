@@ -126,10 +126,7 @@ class PdfService:
             object_name=filename,
             bucket_name="mindstate",
             expires=3600  
-        )
-        
-        public_url = str(presigned_url)
-
+        )        
 
         # → Optional: delete local file
         try:
@@ -137,9 +134,6 @@ class PdfService:
         except:
             pass
 
-        log.info(f"✅ PDF uploaded: {public_url}")
-        
-        return public_url
-
+        return presigned_url
     
 pdf_service = PdfService()
