@@ -106,7 +106,7 @@ const Header: React.FC = () => {
             </div>
             <div className="user-info">
               <span className="user-greeting">Welcome</span>
-              <span className="user-name">user</span>
+              
             </div>
           </Link>
         </div>
