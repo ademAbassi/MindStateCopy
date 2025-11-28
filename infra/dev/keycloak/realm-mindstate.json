@@ -43,10 +43,6 @@
     {
       "clientId": "mindstate-ui",
       "rootUrl": "http://localhost",
-      "surrogateAuthRequired": false,
-      "enabled": true,
-      "alwaysDisplayInConsole": false,
-      "clientAuthenticatorType": "client-secret",
       "redirectUris": [
         "http://localhost/*",
         "http://127.0.0.1/*"
@@ -55,23 +51,19 @@
         "http://127.0.0.1",
         "http://localhost"
       ],
-      "notBefore": 0,
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
       "bearerOnly": false,
       "consentRequired": false,
       "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true,
-      "serviceAccountsEnabled": false,
       "publicClient": true,
-      "frontchannelLogout": false,
       "protocol": "openid-connect",
       "attributes": {
         "realm_client": "false",
         "post.logout.redirect.uris": "+"
       },
-      "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": true,
-      "nodeReRegistrationTimeout": -1,
       "defaultClientScopes": [
         "web-origins",
         "acr",
@@ -87,6 +79,19 @@
         "offline_access",
         "organization"
       ],
+      "protocolMappers": [
+        {
+          "name": "Audience: mindstate-ai",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "mindstate-ai",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ],
       "access": {
         "view": true,
         "configure": true,
@@ -95,9 +100,6 @@
     },
     {
       "clientId": "mindstate-ai",
-      "surrogateAuthRequired": false,
-      "enabled": true,
-      "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
       "redirectUris": [
@@ -108,6 +110,9 @@
         "http://ai:8000",
         "http://localhost:8000"
       ],
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
