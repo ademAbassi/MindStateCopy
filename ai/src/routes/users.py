@@ -1,5 +1,4 @@
 from datetime import datetime
-from uuid import uuid4
 import os
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -127,6 +126,7 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
 # ==============================
 # ROUTES
 # ==============================
+
 @router.post("/admin/provision")
 def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session = Depends(get_db)):
     # 🔐 Check admin role from introspection

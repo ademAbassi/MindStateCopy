@@ -39,6 +39,7 @@ uvicorn = "*"
 langchain-core = ">=0.2.34"
 pdf2image = "*"
 openpyxl = "*"
+python-jose = "*"
 
 [dev-packages]
 pytest = "*"
