@@ -1,26 +1,23 @@
 // src/api/cv.ts
 import axios from "axios";
+import { apiClient } from "./apiClient";
 
-// Base URL must match FastAPI router prefix: /api/cvs
-const cvApi = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/api/cvs`
-});
 
 // -------- GET: List all CVs --------
 export const getCVs = async () => {
-    const res = await cvApi.get("/");
+    const res = await apiClient.get("/api/cvs/");
     return res.data;
 };
 
 // -------- GET: Single CV by ID --------
 export const getCVById = async (cvId: number) => {
-    const res = await cvApi.get(`/${cvId}`);
+    const res = await apiClient.get(`/api/cvs/${cvId}`);
     return res.data;
 };
 
 // -------- POST: Find opportunities for a CV --------
 export const findOpportunities = async (cvId: number) => {
-    const res = await cvApi.post(`/${cvId}/find-opportunities`);
+    const res = await apiClient.post(`/api/cvs/${cvId}/find-opportunities`);
     return res.data;
 };
 
@@ -30,7 +27,7 @@ export const uploadAndMatch = async (file: File, topN: number = 10) => {
     formData.append("file", file);
     formData.append("top_n", String(topN)); // Query param but must be included in form
 
-    const res = await cvApi.post("/upload-and-match", formData, {
+    const res = await apiClient.post("/api/cvs/upload-and-match", formData, {
         headers: {
             "Content-Type": "multipart/form-data",
         },
@@ -44,7 +41,7 @@ export async function uploadMultipleCVs(files: File[]) {
     const form = new FormData();
     files.forEach(f => form.append("files", f));
 
-    const res = await cvApi.post("/upload-multiple", form, {
+    const res = await apiClient.post("/api/cvs/upload-multiple", form, {
         headers: { "Content-Type": "multipart/form-data" }
     });
 

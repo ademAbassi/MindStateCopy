@@ -1,9 +1,7 @@
 import axios from "axios";
 import {Scope, AvailableModel, DefaultModelResponse, DefaultModelPayload, LLM} from "../types";
+import { apiClient } from "./apiClient";
 
-const llms = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/llms`
-});
 
 export interface LLMListResponse {
     llms: LLM[];
@@ -19,7 +17,7 @@ export interface SetDefaultLLMPayload {
 }
 
 export const getLLMs = async (): Promise<LLMListResponse> => {
-    const res = await llms.get("");
+    const res = await apiClient.get("/llms");
     const models: string[] = res.data.models ?? [];
 
     return {
@@ -34,7 +32,7 @@ export const getDefaultLLM = async (
     scope: Scope = "global",
     scope_id: string = "global"
 ): Promise<DefaultLLMResponse> => {
-    const res = await llms.get("/default", {
+    const res = await apiClient.get("/llms/default", {
         params: { scope, scope_id },
     });
 
@@ -49,6 +47,6 @@ export const getDefaultLLM = async (
 export const setDefaultLLM = async (
     payload: DefaultModelPayload
 ) => {
-    const res = await llms.post("/default", payload);
+    const res = await apiClient.post("/llms/default", payload);
     return res.data;
 };
