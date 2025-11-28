@@ -4,7 +4,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-alembic = "*"
 psycopg2-binary = "*"
 pypdf = "*"
 python-docx = "*"
@@ -26,9 +25,6 @@ pypdfium2 = "*"
 python-multipart = "*"
 pymupdf = "*"
 shapely = "*"
-pdfplumber = "*"
-camelot-py = {extras = ["cv"], version = "*"}
-camelot-frs = "*"
 pytesseract = "*"
 "pdfminer.six" = "*"
 email-validator = "*"
@@ -40,6 +36,7 @@ langchain-core = ">=0.2.34"
 pdf2image = "*"
 openpyxl = "*"
 python-jose = "*"
+alembic = "*"
 
 [dev-packages]
 pytest = "*"
