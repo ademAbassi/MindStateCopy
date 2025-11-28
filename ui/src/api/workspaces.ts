@@ -1,8 +1,7 @@
 import axios from "axios";
 
-const workspaces = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/workspaces`,
-});
+
+import { apiClient } from "./apiClient";
 
 export interface WorkspaceIn {
     name: string;
@@ -13,7 +12,7 @@ export interface WorkspaceIn {
 
 export async function createWorkspace(payload: WorkspaceIn) {
     try {
-        const response = await workspaces.post("", payload);
+        const response = await apiClient.post("/workspaces", payload);
         return response.data;
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Failed to create workspace";
@@ -24,7 +23,7 @@ export async function createWorkspace(payload: WorkspaceIn) {
 // ✅ List all workspaces
 export async function listWorkspaces(userId?: string) {
     try {
-        const response = await workspaces.get("", {
+        const response = await apiClient.get("/workspaces", {
             params: userId ? { user_id: userId } : {}
         });
 
@@ -38,7 +37,7 @@ export async function listWorkspaces(userId?: string) {
 // ✅ Select a workspace
 export async function selectWorkspace(workspaceId: string) {
     try {
-        const response = await workspaces.post("/select", null, {
+        const response = await apiClient.post("/workspaces/select", null, {
             params: {workspace_id: workspaceId },
         });
         return response.data; // { ok, client_id, workspace_id }
@@ -51,7 +50,7 @@ export async function selectWorkspace(workspaceId: string) {
 
 export async function updateWorkspace(id: string, payload: WorkspaceIn) {
     try {
-        const res = await workspaces.patch(`/${id}`, payload);
+        const res = await apiClient.patch(`/workspaces/${id}`, payload);
         return res.data;
     } catch (error: any) {
         throw new Error(error.response?.data?.detail || "Failed to update workspace");
@@ -60,7 +59,7 @@ export async function updateWorkspace(id: string, payload: WorkspaceIn) {
 
 export async function deleteWorkspace(id: string) {
     try {
-        const res = await workspaces.delete(`/${id}`);
+        const res = await apiClient.delete(`/workspaces/${id}`);
         return res.data;
     } catch (error: any) {
         throw new Error(error.response?.data?.detail || "Failed to delete workspace");

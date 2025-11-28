@@ -1,20 +1,38 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
-import {KeycloakProvider} from "./auth/KeycloakProvider";
-import "../index.css"; // TailwindCSS global styles
+import keycloak from "./auth/keycloak";
+import { KeycloakProvider } from "./auth/KeycloakProvider";
+import "../index.css";
 
-// Create a React Query client
 const queryClient = new QueryClient();
 
-// Mount the React app
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-    <React.StrictMode>
-        <QueryClientProvider client={queryClient}>
+// 🚀 Initialize KC FIRST, BEFORE importing anything else that fires API calls
+keycloak
+  .init({
+    onLoad: "login-required",
+    checkLoginIframe: false,
+  })
+  .then(async (authenticated) => {
+    console.log("🔑 KC authenticated:", authenticated);
+    console.log("🔑 KC token:", keycloak.token?.slice(0, 20));
+
+    // 🚀 OPTIONAL: refresh token every minute
+    setInterval(() => {
+      keycloak.updateToken(30);
+    }, 60000);
+
+    // 🚀 NOW render React
+    ReactDOM.createRoot(document.getElementById("root") as HTMLElement)
+      .render(
+        <React.StrictMode>
+          <QueryClientProvider client={queryClient}>
             <KeycloakProvider>
-                <App/>
+              <App />
             </KeycloakProvider>
-        </QueryClientProvider>
-    </React.StrictMode>
-);
+          </QueryClientProvider>
+        </React.StrictMode>
+      );
+  })
+  .catch((err) => console.error("KC init error:", err));

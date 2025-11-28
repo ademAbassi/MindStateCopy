@@ -20,38 +20,34 @@ const KeycloakContext = createContext<KeycloakContextType>({
 });
 
 export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
+  const [isAuthenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
-    keycloak
-      .init({ onLoad: "login-required", checkLoginIframe: false })
-      .then((auth) => {
-        setIsAuthenticated(auth);
+    // ❗ NEVER CALL keycloak.init() HERE
+    if (!keycloak.authenticated) return;
 
-        if (auth) {
-          const parsed: any = keycloak.tokenParsed || {};
-          const id = parsed.sub || null;
-          const userEmail = parsed.email || null;
-          const realmRoles: string[] = parsed.realm_access?.roles || [];
+    setAuthenticated(true);
+    setToken(keycloak.token || null);
 
-          setUserId(id);
-          setToken(keycloak.token || null);
-          setEmail(userEmail);
-          setRoles(realmRoles);
-
-          console.log("🔑 Logged user ID:", id);
-          console.log("📧 Email:", userEmail);
-          console.log("🎭 Roles:", realmRoles);
-        }
-      });
+    const parsed: any = keycloak.tokenParsed || {};
+    setUserId(parsed.sub || null);
+    setEmail(parsed.email || null);
+    setRoles(parsed.realm_access?.roles || []);
   }, []);
 
   return (
-    <KeycloakContext.Provider value={{ keycloak, isAuthenticated, userId, token, email, roles }}>
+    <KeycloakContext.Provider value={{
+      keycloak,
+      isAuthenticated,
+      userId,
+      token,
+      email,
+      roles
+    }}>
       {children}
     </KeycloakContext.Provider>
   );

@@ -35,7 +35,7 @@ uvicorn = "*"
 langchain-core = ">=0.2.34"
 pdf2image = "*"
 openpyxl = "*"
-python-jose = "*"
+python-keycloak = "*"
 alembic = "*"
 
 [dev-packages]

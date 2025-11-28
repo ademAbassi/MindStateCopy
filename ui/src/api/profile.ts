@@ -1,8 +1,6 @@
 import axios from "axios";
+import { apiClient } from "./apiClient";
 
-const profile = axios.create({
-    baseURL: `${import.meta.env.VITE_AI_URL}/profile`,
-});
 
 export interface Profile {
     user_id: string;
@@ -17,7 +15,7 @@ export interface Profile {
 // ✅ Get a profile
 export async function getProfile(userId: string) {
     try {
-        const response = await profile.get(`/${userId}`);
+        const response = await apiClient.get(`/profile/${userId}`);
         return response.data as Profile;
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Failed to fetch profile";
@@ -28,7 +26,7 @@ export async function getProfile(userId: string) {
 // ✅ Update a profile
 export async function updateProfile(userId: string, data: Profile) {
     try {
-        const response = await profile.put(`/${userId}`, data);
+        const response = await apiClient.put(`/profile/${userId}`, data);
         return response.data; // { ok: true, profile: {...} }
     } catch (error: any) {
         const message = error.response?.data?.detail || error.message || "Failed to update profile";
