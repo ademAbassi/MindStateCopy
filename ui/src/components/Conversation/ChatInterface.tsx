@@ -11,7 +11,9 @@ import { getConversationMessages } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
-
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 
 interface Message {
@@ -169,6 +171,48 @@ export default function ChatInterface({
             });
         } catch {}
     };
+    //download PDF function
+   const handleDownloadPDF = async () => {
+    const original = document.querySelector(".chat-pdf-target");
+    if (!original) return;
+
+    // 1. Clone the chat container
+    const cloneContainer = document.getElementById("pdf-clone");
+    if (!cloneContainer) return;
+
+    cloneContainer.innerHTML = ""; // reset
+    const clone = original.cloneNode(true) as HTMLElement;
+
+    // Remove animations that break html2canvas
+    clone.querySelectorAll("*").forEach(el => {
+        (el as HTMLElement).style.animation = "none";
+        (el as HTMLElement).style.transform = "none";
+        (el as HTMLElement).style.transition = "none";
+    });
+
+    // Remove scrolling
+    (clone as HTMLElement).style.maxHeight = "none";
+    (clone as HTMLElement).style.overflow = "visible";
+
+    cloneContainer.appendChild(clone);
+
+    // 2. Generate PDF from the clone
+    const opt: any = {
+        margin: 10,
+        filename: `conversation-${activeConversationId}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"] }
+    };
+
+    await html2pdf().set(opt).from(clone).save();
+
+    // 3. Cleanup
+    cloneContainer.innerHTML = "";
+};
+
+
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
@@ -259,13 +303,19 @@ export default function ChatInterface({
 
     /* ----------------------------------- UI ----------------------------------- */
     return (
-        <div className="chat-interface">
+        <div className="chat-interface ">
             <main className="chat-main">
                 <div className="chat-container">
-
+                    <div className="chat-header-actions">
+    {activeConversationId && (
+        <button className="download-btn" onClick={handleDownloadPDF}>
+            📄 Télécharger PDF
+        </button>
+    )}
+</div>
                     {/* ------------------------- MESSAGE LIST ------------------------- */}
                     <div className="messages-wrapper">
-                        <div className="messages-container">
+                        <div className="messages-container chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state">
                                     <h3 className="empty-state-title">Commencez une conversation</h3>
@@ -456,6 +506,13 @@ export default function ChatInterface({
                     </div>
                 </div>
             </main>
+            {/* Invisible cloned content for PDF */}
+<div id="pdf-clone" style={{ 
+    position: "absolute",
+    left: "-99999px",
+    top: 0,
+    width: "800px"
+}}></div>
         </div>
     );
 }
