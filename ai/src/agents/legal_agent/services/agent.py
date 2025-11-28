@@ -51,94 +51,36 @@ def build_agent(user_id: str):
 
 
 def build_stage_prompt(state) -> str:
-    """Build stage-specific instructions for the agent."""
-
+    """Build stage-specific instructions for the agent using centralized prompts."""
+    
     if state.stage == "collect_details":
-        return f"""
-CURRENT STAGE: Collecting Information
-
-Document Type: {state.document_type or "Not specified yet"}
-Details Collected: {state.document_details or "None yet"}
-
-YOUR TASK:
-1. If document type is not clear, ask what type of document they need
-2. Ask for ALL necessary information for this document type:
-   - For mise en demeure: debtor name, amount owed, due date, creditor info
-   - For contrat de crédit: parties, loan amount, interest rate, duration, payment terms
-   - For garantie: guarantor, beneficiary, amount, conditions
-3. Collect details naturally through conversation
-4. Once you have ALL information, respond with: "READY_FOR_WEBSEARCH"
-
-IMPORTANT: When you have all the information needed, your response must END with the word "READY_FOR_WEBSEARCH" on its own line.
-DO NOT proceed to web search until you have complete information.
-DO NOT ask for confirmation - just output READY_FOR_WEBSEARCH when ready.
-"""
-
+        return LegalPrompts.collect_details_prompt(
+            document_type=state.document_type,
+            document_details=state.document_details
+        )
+    
     elif state.stage == "search":
-        return f"""
-CURRENT STAGE: Web Search for Legal Requirements
-
-Document Type: {state.document_type}
-Details: {state.document_details}
-
-YOUR TASK:
-1. Use web_search tool to find current Tunisian legal requirements for "{state.document_type}"
-2. Search for: legal format, required clauses, regulations in Tunisia
-3. After getting search results, respond with: "READY_TO_DRAFT"
-"""
-
+        return LegalPrompts.search_prompt(
+            document_type=state.document_type,
+            document_details=state.document_details
+        )
+    
     elif state.stage == "draft":
-        return f"""
-CURRENT STAGE: Drafting Document
-
-Document Type: {state.document_type}
-Details: {state.document_details}
-Legal Context: {state.legal_context}
-
-YOUR TASK:
-Generate a complete, professional legal document in French following Tunisian legal format.
-Include:
-- Proper legal structure and headers
-- All required clauses based on legal context
-- Professional legal language
-- All details from the collected information
-
-After generating the draft, respond with: "DRAFT_READY"
-"""
-
+        return LegalPrompts.draft_prompt(
+            document_type=state.document_type,
+            document_details=state.document_details,
+            legal_context=state.legal_context
+        )
+    
     elif state.stage == "await_approval":
-        return f"""
-CURRENT STAGE: Awaiting User Approval
-
-Current Draft:
-{state.draft}
-
-YOUR TASK:
-1. Show the draft to the user
-2. Ask if they want to approve or make modifications
-3. If they approve (keywords: approve, valider, oui, ok), respond with: "APPROVED"
-4. If they want changes, make the modifications and ask for approval again
-"""
-
+        return LegalPrompts.await_approval_prompt(draft=state.draft)
+    
     elif state.stage == "save":
-        return f"""
-CURRENT STAGE: Saving Document
-
-Document Type: {state.document_type}
-Draft Content: 
-{state.draft}
-
-YOUR TASK:
-You MUST use the save_legal_document tool now to save this document.
-
-Tool parameters:
-- document_content: Use the full draft content above
-- document_title: Create an appropriate title like "Mise_en_demeure_Ahmed_Ben_Salem"  
-- document_type: {state.document_type}
-
-Call the tool immediately.
-"""
-
+        return LegalPrompts.save_prompt(
+            document_type=state.document_type,
+            draft=state.draft
+        )
+    
     return ""
 
 
