@@ -1,10 +1,12 @@
-#ai\src\agents\bank_chat\api\routes\agent_routes.py
-from fastapi import APIRouter, Request, HTTPException
+# ai/src/agents/bank_chat/api/routes/agent_routes.py
+
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from uuid import uuid4
+import base64
 
-from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
+from src.agents.bank_chat.services.agent import create_bank_agent, run_agent
 from langchain_core.messages import HumanMessage
-
+from src.agents.bank_chat.services.docx_edit_service import extract_docx_text
 router = APIRouter()
 
 # In-memory session store
@@ -15,7 +17,6 @@ SESSIONS = {}
 def initialize_session():
     session_id = str(uuid4())
 
-    # Create agent + empty message history
     SESSIONS[session_id] = {
         "agent": create_bank_agent(),
         "messages": []
@@ -25,29 +26,45 @@ def initialize_session():
 
 
 @router.post("/talk/{session_id}")
-def talk_to_agent(session_id: str, body: dict):
+async def talk_to_agent(
+    session_id: str,
+    user_input: str = Form(...),
+    file: UploadFile | None = File(None)  # <-- THIS MAKES SWAGGER SHOW FILE UPLOAD
+):
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
 
-    user_input = body.get("user_input")
-    if not user_input:
-        raise HTTPException(status_code=400, detail="Missing user_input")
-    file_b64 = body.get("file_base64")
+    # Convert file → base64 if provided
+    file_b64 = None
+    if file:
+        file_bytes = await file.read()
+        file_b64 = base64.b64encode(file_bytes).decode("utf-8")
+        
+            # Extract readable text for the LLM
+        doc_text = extract_docx_text(file_bytes)
 
-    if file_b64:
-        # Attach the file to the message so the LLM can see it
-        user_input = user_input + f"\n\nFILE_BASE64:\n{file_b64}"
+        # Prepare payload for LLM
+        payload = {
+            "instruction": user_input,
+            "document_text": doc_text
+        }
+        
 
     session = SESSIONS[session_id]
     agent = session["agent"]
     messages = session["messages"]
-
-    messages.append(HumanMessage(content=user_input))
+    if payload:
+        messages.append(HumanMessage(content=payload))
+    else:
+        messages.append(HumanMessage(content=user_input))
 
     result = run_agent(agent, messages)
-
     assistant_message = result["messages"][-1].content
 
     session["messages"] = result["messages"]
 
-    return {"response": assistant_message}
+    return {
+        "response": assistant_message,
+        "file_received": True if file else False,
+        "file_base64_length": len(file_b64) if file else 0,
+    }

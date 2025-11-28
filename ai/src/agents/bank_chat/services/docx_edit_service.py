@@ -9,6 +9,10 @@ class Replacement:
         self.old_text = old_text
         self.new_text = new_text
 
+def extract_docx_text(file_bytes: bytes) -> str:
+    doc = Document(BytesIO(file_bytes))
+    return "\n".join([p.text for p in doc.paragraphs])
+
 
 def edit_word_document_inplace(file_bytes: bytes, replacements: list[Replacement]) -> bytes:
     """

@@ -1,4 +1,4 @@
-# ai/src/agents/bank_chat/tools/docs_edit.py
+# ai/src/agents/bank_chat/tools/docx_edit.py
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel
 from typing import List
