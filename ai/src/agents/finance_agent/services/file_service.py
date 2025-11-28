@@ -62,11 +62,7 @@ class FileService:
         }
     
     def resolve_file(self, file: str) -> str:
-        """
-        If `file` is a remote URL, download it to a temp file.
-        Otherwise, assume it's a local path or MinIO object already uploaded.
-        Returns local file path.
-        """
+
         if file.startswith("http://") or file.startswith("https://"):
             resp = requests.get(file)
             resp.raise_for_status()
@@ -111,7 +107,6 @@ class FileService:
         """
     Saves financial file to Postgres financial_files table with processed metadata.
     
-    Returns: financial_files.id
         """
     
         # Parse processed_json to extract metadata
@@ -153,12 +148,7 @@ class FileService:
     def load_file_db(self, db: Session, file_id: int) -> Dict[str, Any]:
         """
     Loads financial file from Postgres with all related records and KPIs.
-    
-    Returns: {
-        "file": FinancialFile info,
-        "records": List of FinancialRecord,
-        "kpis": List of FinancialKPIReport (if exists)
-    }
+
         """
     # Get file with related records
         file_record = db.query(FinancialFile).filter(FinancialFile.id == file_id).first()
@@ -263,7 +253,7 @@ class FileService:
         ])
     ]
 
-    # 🔥 STEP 3: Find CATEGORY columns (OPTIONAL)
+    #  STEP 3: Find CATEGORY columns (OPTIONAL)
         category_cols = [
         col for col in df.columns 
         if any(keyword in col for keyword in [
