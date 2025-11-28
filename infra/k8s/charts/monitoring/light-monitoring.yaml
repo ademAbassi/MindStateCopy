@@ -1,0 +1,238 @@
+---
+# 1. Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    name: monitoring
+
+---
+# 2. kube-state-metrics (RBAC + Deployment + Service)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-state-metrics
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kube-state-metrics
+rules:
+- apiGroups: [""]
+  resources: ["nodes","pods","services","resourcequotas","replicationcontrollers","limitranges","persistentvolumeclaims","namespaces"]
+  verbs: ["list","watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments","daemonsets","statefulsets","replicasets"]
+  verbs: ["list","watch"]
+- apiGroups: ["batch"]
+  resources: ["cronjobs","jobs"]
+  verbs: ["list","watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kube-state-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kube-state-metrics
+subjects:
+- kind: ServiceAccount
+  name: kube-state-metrics
+  namespace: monitoring
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-state-metrics
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kube-state-metrics
+  template:
+    metadata:
+      labels:
+        app: kube-state-metrics
+    spec:
+      serviceAccountName: kube-state-metrics
+      containers:
+      - name: kube-state-metrics
+        image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.13.0
+        ports:
+        - containerPort: 8080
+          name: http
+        resources:
+          requests:
+            memory: 64Mi
+            cpu: 50m
+          limits:
+            memory: 128Mi
+            cpu: 100m
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-state-metrics
+  namespace: monitoring
+spec:
+  ports:
+  - port: 8080
+    targetPort: http
+    name: http
+  selector:
+    app: kube-state-metrics
+
+---
+# 3. VictoriaMetrics single
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: vm
+  namespace: monitoring
+spec:
+  serviceName: vm
+  replicas: 1
+  selector:
+    matchLabels:
+      app: victoria-metrics
+  template:
+    metadata:
+      labels:
+        app: victoria-metrics
+    spec:
+      containers:
+      - name: vm
+        image: victoriametrics/victoria-metrics:v1.105.0
+        args:
+          - -storageDataPath=/vm-data
+          - -retentionPeriod=90d
+          - -httpListenAddr=:8428
+        ports:
+        - containerPort: 8428
+          name: http
+        resources:
+          requests:
+            memory: 192Mi
+            cpu: 100m
+          limits:
+            memory: 768Mi
+            cpu: 500m
+        volumeMounts:
+        - name: data
+          mountPath: /vm-data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 20Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  ports:
+  - port: 8428
+    targetPort: 8428
+    name: http
+  selector:
+    app: victoria-metrics
+
+---
+# 4. ALL ServiceMonitors (tout est scrapé dès le départ)
+# 4.1 kube-state-metrics
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kube-state-metrics
+  namespace: monitoring
+spec:
+  endpoints:
+  - port: http
+    interval: 30s
+  selector:
+    matchLabels:
+      app: kube-state-metrics
+
+# 4.2 VictoriaMetrics itself
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  endpoints:
+  - port: http
+    interval: 30s
+  selector:
+    matchLabels:
+      app: victoria-metrics
+
+# 4.3 kubelet → cAdvisor (container CPU/RAM + disk IO)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kubelet-cadvisor
+  namespace: monitoring
+spec:
+  jobLabel: kubelet
+  endpoints:
+  - port: 10250
+    scheme: https
+    path: /metrics/cadvisor
+    interval: 30s
+    honorLabels: true
+    tlsConfig:
+      insecureSkipVerify: true
+    bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+  selector:
+    matchExpressions:
+    - key: component
+      operator: In
+      values: [kubelet]
+  namespaceSelector:
+    matchNames:
+    - kube-system
+
+# 4.4 metrics-server (real allocatable CPU/RAM used by kubectl top)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: metrics-server
+  namespace: monitoring
+spec:
+  endpoints:
+  - port: https
+    scheme: https
+    interval: 30s
+    tlsConfig:
+      insecureSkipVerify: true
+    bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+  selector:
+    matchLabels:
+      k8s-app: metrics-server
+  namespaceSelector:
+    matchNames:
+    - kube-system
+
+# 4.5 node-exporter (if you still have the old ones running – harmless duplicate)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: node-exporter
+  namespace: monitoring
+spec:
+  endpoints:
+  - port: metrics
+    interval: 30s
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-node-exporter
