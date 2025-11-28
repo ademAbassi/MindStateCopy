@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "3c744ae83f634d4bd9fbca953cfb95bba867825663b59a8b75275c453f67ffe9"
+            "sha256": "e99bc87035a38fa088cd59c389b0f34d3185748547a31a8394a4214e1d01d89b"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -17,6 +17,14 @@
         ]
     },
     "default": {
+        "aiofiles": {
+            "hashes": [
+                "sha256:a8d728f0a29de45dc521f18f07297428d56992a742f0cd2701ba86e44d23d5b2",
+                "sha256:abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==25.1.0"
+        },
         "aiohappyeyeballs": {
             "hashes": [
                 "sha256:c3f9d0113123803ccadfdf3f0faa505bc78e6a72d1cc4806cbd719826e943558",
@@ -231,6 +239,13 @@
             ],
             "markers": "python_version >= '3.9'",
             "version": "==25.1.0"
+        },
+        "async-property": {
+            "hashes": [
+                "sha256:17d9bd6ca67e27915a75d92549df64b5c7174e9dc806b30a3934dc4ff0506380",
+                "sha256:8924d792b5843994537f8ed411165700b27b2bd966cefc4daeefc1253442a9d7"
+            ],
+            "version": "==0.2.2"
         },
         "attrs": {
             "hashes": [
@@ -568,6 +583,13 @@
             ],
             "markers": "python_version >= '3.7' and python_version < '4.0'",
             "version": "==0.6.7"
+        },
+        "deprecation": {
+            "hashes": [
+                "sha256:72b3bde64e5d778694b0cf68178aed03d15e15477116add3fb773e581f9518ff",
+                "sha256:a10811591210e1fb0e768a8c25517cabeabcba6f0bf96564f8ff45189f90b14a"
+            ],
+            "version": "==2.1.0"
         },
         "distro": {
             "hashes": [
@@ -1077,6 +1099,14 @@
             ],
             "markers": "python_version >= '3.7'",
             "version": "==3.0.0"
+        },
+        "jwcrypto": {
+            "hashes": [
+                "sha256:150d2b0ebbdb8f40b77f543fb44ffd2baeff48788be71f67f03566692fd55789",
+                "sha256:771a87762a0c081ae6166958a954f80848820b2ab066937dc8b8379d65b1b039"
+            ],
+            "markers": "python_version >= '3.8'",
+            "version": "==1.5.6"
         },
         "langchain": {
             "hashes": [
@@ -1605,14 +1635,6 @@
             "markers": "python_version >= '3.8'",
             "version": "==1.1.0"
         },
-        "networkx": {
-            "hashes": [
-                "sha256:285276002ad1f7f7da0f7b42f004bcba70d381e936559166363707fdad3d72ad",
-                "sha256:cdb395b105806062473d3be36458d8f1459a4e4b98e236a66c3a48996e07684f"
-            ],
-            "markers": "python_version >= '3.11'",
-            "version": "==3.6"
-        },
         "numpy": {
             "hashes": [
                 "sha256:038613e9fb8c72b0a41f025a7e4c3f0b7a1b5d768ece4796b674c8f3fe13efff",
@@ -1938,13 +1960,6 @@
             "markers": "python_version >= '3.9'",
             "version": "==20251107"
         },
-        "pdfminer.six-i": {
-            "hashes": [
-                "sha256:1f1a04c1d3b883d0c9c564fc63515e49da31ef247783058a7501914806668157",
-                "sha256:e385eb7e62e4a9f117c3e71424ff7c3c5d00f1dcb2c49e464c99fd47b9374045"
-            ],
-            "version": "==20190823"
-        },
         "pdfplumber": {
             "hashes": [
                 "sha256:7dda117b8ed21bca9c8e7d7808fee2439f93c8bd6ea45989bfb1aead6dc3cad3",
@@ -1953,14 +1968,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.8'",
             "version": "==0.11.8"
-        },
-        "pdfplumber-i": {
-            "hashes": [
-                "sha256:10ea39c2cb95276aeab1fdbef743bb8e2af805c6f1afdee5a0734e5434d03495",
-                "sha256:a46f0b4e05e4f88ae64a7bc920725bf97626e1b8f61bcf52189b0f9cd7a67d05"
-            ],
-            "index": "pypi",
-            "version": "==0.6.6"
         },
         "pillow": {
             "hashes": [
@@ -2572,6 +2579,15 @@
             "markers": "python_version >= '3.9'",
             "version": "==1.2.1"
         },
+        "python-keycloak": {
+            "hashes": [
+                "sha256:b99a1efc7eb8715c3a7d915005728f8ba2ee03c81cdf12210c65ce794cd148ad",
+                "sha256:f80accf3e63b6c907f0f873ffac7a07705bd89d935520ba235259ba81b9ed864"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.9' and python_version < '4.0'",
+            "version": "==5.8.1"
+        },
         "python-multipart": {
             "hashes": [
                 "sha256:8a62d3a8335e06589fe01f2a3e178cdcc632f3fbe0d492ad9ee0ec35aab1f104",
@@ -2996,13 +3012,6 @@
             "markers": "python_version >= '3.7'",
             "version": "==1.3.1"
         },
-        "sortedcontainers": {
-            "hashes": [
-                "sha256:25caa5a06cc30b6b83d11423433f65d1f9d76c4c6a0c90e3379eaa43b9bfdb88",
-                "sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0"
-            ],
-            "version": "==2.4.0"
-        },
         "sqlalchemy": {
             "hashes": [
                 "sha256:0765e318ee9179b3718c4fd7ba35c434f4dd20332fbc6857a5e8df17719c24d7",
@@ -3193,12 +3202,6 @@
             "markers": "python_version >= '2'",
             "version": "==2025.2"
         },
-        "unicodecsv": {
-            "hashes": [
-                "sha256:018c08037d48649a0412063ff4eda26eaa81eff1546dbffa51fa5293276ff7fc"
-            ],
-            "version": "==0.14.1"
-        },
         "urllib3": {
             "hashes": [
                 "sha256:3fc47733c7e419d4bc3f6b3dc2b4f890bb743906a30d56ba4a5bfa4bbff92760",
@@ -3215,13 +3218,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.9'",
             "version": "==0.38.0"
-        },
-        "wand": {
-            "hashes": [
-                "sha256:e5dda0ac2204a40c29ef5c4cb310770c95d3d05c37b1379e69c94ea79d7d19c0",
-                "sha256:f5013484eaf7a20eb22d1821aaefe60b50cc329722372b5f8565d46d4aaafcca"
-            ],
-            "version": "==0.6.13"
         },
         "xxhash": {
             "hashes": [
