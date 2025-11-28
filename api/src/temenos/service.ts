@@ -1,10 +1,46 @@
-import { Injectable, HttpException } from '@nestjs/common';
+import {Injectable, HttpException, Logger} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import CircuitBreaker from 'opossum';
 
 @Injectable()
 export class TemenosService {
-    constructor(private readonly http: HttpService) {}
+
+    private readonly breaker: CircuitBreaker;
+
+    private readonly logger = new Logger(TemenosService.name);
+
+    /*
+        Now, if Temenos is slow or starts failing:
+
+        The breaker opens → your service returns 503 quickly
+
+        After resetTimeout, it will try again with a half-open test
+
+        If successful → closes and resumes normal traffic
+     */
+    constructor(private readonly http: HttpService) {
+        // Define a generic function that runs HTTP requests
+        const httpCall = (config: any) =>
+            firstValueFrom(this.http.request(config)).then((res) => res.data);
+
+        this.breaker = new CircuitBreaker(httpCall, {
+            timeout: 5000,          // 5s timeout for Temenos
+            errorThresholdPercentage: 50, // open circuit when 50% of requests fail
+            volumeThreshold: 10,    // minimum number of requests before tripping
+            resetTimeout: 30000,    // try again after 30s
+        });
+
+        this.breaker.on('open', () =>
+            this.logger.warn('Temenos circuit opened – failing fast.'),
+        );
+        this.breaker.on('halfOpen', () =>
+            this.logger.log('Temenos circuit half-open – testing...'),
+        );
+        this.breaker.on('close', () =>
+            this.logger.log('Temenos circuit closed – back to normal.'),
+        );
+    }
 
     private getAuthHeader() {
         return `Basic ${Buffer.from(
