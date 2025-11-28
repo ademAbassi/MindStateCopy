@@ -1,10 +1,14 @@
 import { Module } from '@nestjs/common';
 import { LlmService } from './llm/service';
 import { LlmModule } from './llm/module';
+import {AuthModule} from "./auth/module";
+import {TemenosModule} from "./temenos/module";
 
 @Module({
-    imports: [LlmModule],
-    providers: [LlmService],
-    exports: [LlmService],
+    imports: [
+        TemenosModule,   // <— All Temenos features now available
+        AuthModule,      // optional
+        LlmModule,       // optional
+        ]
 })
 export class AppModule {}
