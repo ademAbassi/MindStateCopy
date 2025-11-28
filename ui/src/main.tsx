@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import keycloak from "./auth/keycloak";
 import { KeycloakProvider } from "./auth/KeycloakProvider";
+import "../index.css";
 
 const queryClient = new QueryClient();
 
