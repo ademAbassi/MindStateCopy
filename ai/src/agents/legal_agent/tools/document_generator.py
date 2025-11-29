@@ -10,7 +10,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 from ..utils.logger import log
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000") # FIXME .env
+API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 OUTPUT_DIR = os.getenv("LEGAL_DOCS_OUTPUT_DIR", "./outputs")
 
 
