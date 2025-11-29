@@ -1,9 +1,13 @@
 # ai/src/agents/bank_chat/api/routes/agent_routes.py
 from typing import Annotated, Any
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+import json
+import logging
+
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from fastapi.responses import Response
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
+from sqlalchemy.orm import Session
 from uuid import uuid4
 import base64
 
@@ -14,12 +18,22 @@ from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
 from ai.src.agents.bank_chat.services.docx_edit_service import extract_docx_text
 from ai.src.agents.bank_chat.services.session_context import SessionContext
 from ai.src.agents.bank_chat.tools.docx_edit import set_current_session_id
-from ai.src.data.db import engine
+from ai.src.agents.bank_chat.api.schemas.bank_agent import HistoryResponse, Message
+from ai.src.data.db import engine, get_db
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/bank-agent", tags=["Bank Agent"])
 
 # In-memory store for agent instances
 SESSIONS = {}
+
+# Role mapping for message types
+ROLE_MAP = {
+    "human": "user",
+    "ai": "assistant",
+    "system": "system"
+}
 
 
 def get_chat_history(session_id: str) -> SQLChatMessageHistory:
@@ -125,3 +139,54 @@ async def talk_to_agent(
         "response": assistant_message,
         "file_received": file is not None,
     }
+
+
+@router.get("/history/{session_id}", response_model=HistoryResponse)
+def get_history(session_id: str, db: Session = Depends(get_db)):
+    """ Retrieve conversation history for a session """
+    try:
+        from ai.src.agents.bank_chat.db.models import BankChatHistory
+        
+        # Fetch rows from bank_chat table
+        rows = (
+            db.query(BankChatHistory)
+            .filter(BankChatHistory.session_id == session_id)
+            .order_by(BankChatHistory.id.asc())
+            .all()
+        )
+
+        if not rows:
+            raise HTTPException(status_code=404, detail="No history found for this session.")
+
+        messages = []
+
+        for row in rows:
+            raw = row.message
+
+            # Parse if stored as JSON string
+            if isinstance(raw, str):
+                raw = json.loads(raw)
+
+            msg_type = raw.get("type", "human")
+            data = raw.get("data", {})
+            content = data.get("content", "")
+
+            mapped = {
+                "role": ROLE_MAP.get(msg_type, "user"),
+                "content": content,
+            }
+
+            messages.append(Message(**mapped))
+
+        log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
+        
+        return HistoryResponse(
+            session_id=session_id,
+            messages=messages
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.exception(f"Failed to retrieve history: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
