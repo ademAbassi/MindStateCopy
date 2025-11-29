@@ -9,15 +9,22 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
-
   "roles": {
     "realm": [
-      { "name": "user", "description": "Regular user" },
-      { "name": "admin", "description": "Administrator" },
-      { "name": "service", "description": "AI or backend service role" }
+      {
+        "name": "user",
+        "description": "Regular user"
+      },
+      {
+        "name": "admin",
+        "description": "Administrator"
+      },
+      {
+        "name": "service",
+        "description": "AI or backend service role"
+      }
     ]
   },
-
   "users": [
     {
       "username": "admindstate",
@@ -32,7 +39,6 @@
       ]
     }
   ],
-
   "clientScopes": [
     {
       "name": "mindstate-ui-audience",
@@ -120,6 +126,18 @@
             "id.token.claim": "true",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-rome-mapper",
+          "config": {
+            "multivalued": "true",
+            "token.claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
         }
       ]
     },
@@ -147,8 +165,14 @@
     {
       "clientId": "mindstate-ui",
       "rootUrl": "http://localhost",
-      "redirectUris": ["http://localhost/*", "http://127.0.0.1/*"],
-      "webOrigins": ["http://localhost", "http://127.0.0.1"],
+      "redirectUris": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "webOrigins": [
+        "http://localhost",
+        "http://127.0.0.1"
+      ],
       "enabled": true,
       "publicClient": true,
       "protocol": "openid-connect",
@@ -166,14 +190,24 @@
         "mindstate-ui-audience",
         "mindstate-ai-audience"
       ],
-      "optionalClientScopes": ["address", "phone", "offline_access", "organization"]
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "organization"
+      ]
     },
-
     {
       "clientId": "mindstate-ai",
       "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
-      "redirectUris": ["http://ai:8000/*", "http://localhost:8000/*"],
-      "webOrigins": ["http://ai:8000", "http://localhost:8000"],
+      "redirectUris": [
+        "http://ai:8000/*",
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [
+        "http://ai:8000",
+        "http://localhost:8000"
+      ],
       "enabled": true,
       "publicClient": false,
       "protocol": "openid-connect",
@@ -192,7 +226,6 @@
       ]
     }
   ],
-
   "identityProviders": [
     {
       "alias": "microsoft",
@@ -216,7 +249,6 @@
       }
     }
   ],
-
   "identityProviderMappers": [
     {
       "name": "email",
