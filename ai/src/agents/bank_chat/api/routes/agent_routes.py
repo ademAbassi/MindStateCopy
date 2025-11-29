@@ -1,9 +1,15 @@
-#ai\src\agents\bank_chat\api\routes\agent_routes.py
-from fastapi import APIRouter, Request, HTTPException
+# ai/src/agents/bank_chat/api/routes/agent_routes.py
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi.responses import Response
 from uuid import uuid4
+import base64
+
+from langchain_core.messages import HumanMessage
 
 from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
-from langchain_core.messages import HumanMessage
+from ai.src.agents.bank_chat.services.docx_edit_service import extract_docx_text
+from ai.src.agents.bank_chat.services.session_context import SessionContext
+from ai.src.agents.bank_chat.tools.docx_edit import set_current_session_id
 
 router = APIRouter()
 
@@ -15,7 +21,6 @@ SESSIONS = {}
 def initialize_session():
     session_id = str(uuid4())
 
-    # Create agent + empty message history
     SESSIONS[session_id] = {
         "agent": create_bank_agent(),
         "messages": []
@@ -25,29 +30,69 @@ def initialize_session():
 
 
 @router.post("/talk/{session_id}")
-def talk_to_agent(session_id: str, body: dict):
+async def talk_to_agent(
+    session_id: str,
+    user_input: str = Form(...),
+    file: UploadFile | None = File(None)
+):
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
 
-    user_input = body.get("user_input")
-    if not user_input:
-        raise HTTPException(status_code=400, detail="Missing user_input")
-    file_b64 = body.get("file_base64")
+    # Set current session for tool access
+    set_current_session_id(session_id)
+    
+    # Prepare the message content
+    message_content = user_input
+    
+    # Handle file upload if provided
+    if file:
+        file_bytes = await file.read()
+        file_b64 = base64.b64encode(file_bytes).decode("utf-8")
+        
+        # Store file in session context for tools to access
+        SessionContext.set_file(session_id, file_b64)
+        
+        # Extract text for agent context
+        doc_text = extract_docx_text(file_bytes)
 
-    if file_b64:
-        # Attach the file to the message so the LLM can see it
-        user_input = user_input + f"\n\nFILE_BASE64:\n{file_b64}"
+        # Enhance message with document context
+        message_content = f"{user_input}\n\n[Document Preview]:\n{doc_text[:1000]}..."  # Preview first 1000 chars
 
+    # Get session data
     session = SESSIONS[session_id]
     agent = session["agent"]
     messages = session["messages"]
+    
+    # Add user message
+    messages.append(HumanMessage(content=message_content))
 
-    messages.append(HumanMessage(content=user_input))
-
+    # Run agent
     result = run_agent(agent, messages)
-
     assistant_message = result["messages"][-1].content
 
+    # Update session messages
     session["messages"] = result["messages"]
 
-    return {"response": assistant_message}
+    # Check if an edited file was created by the tool
+    edited_file_b64 = SessionContext.get(session_id, "edited_file_base64")
+    
+    if edited_file_b64:
+        # Clear the edited file from session after retrieving
+        SessionContext.set(session_id, "edited_file_base64", None)
+        
+        # Return edited file as downloadable response
+        edited_bytes = base64.b64decode(edited_file_b64)
+        return Response(
+            content=edited_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={
+                "Content-Disposition": "attachment; filename=edited_document.docx",
+                "X-Agent-Response": assistant_message  # Include agent message in header
+            }
+        )
+    
+    # Standard JSON response (no file editing occurred)
+    return {
+        "response": assistant_message,
+        "file_received": file is not None,
+    }

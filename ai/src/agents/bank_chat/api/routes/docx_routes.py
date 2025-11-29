@@ -1,3 +1,5 @@
+#ai\src\agents\bank_chat\api\routes\docx_routes.py
+
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from starlette.responses import FileResponse
 from pathlib import Path
