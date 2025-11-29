@@ -9,11 +9,11 @@ from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
 from ai.src.agents.bank_chat.api.schemas.rag_admin_schema import DocInfo, DeleteResponse
 
 
-router = APIRouter(prefix="/rag", tags=["RAG Admin"])
+router = APIRouter(prefix="/api/bank-agent/rag", tags=["Bank Agent"])
 
 
 # LIST DOCUMENTS
-@router.get("/docs", response_model=list[DocInfo], tags=["RAG Admin"])
+@router.get("/docs", response_model=list[DocInfo])
 def list_documents():
     """List all PDF documents loaded into the RAG system."""
     docs = []
@@ -24,7 +24,7 @@ def list_documents():
 
 
 # UPLOAD DOCUMENT
-@router.post("/docs", tags=["RAG Admin"])
+@router.post("/docs")
 async def upload_document(file: UploadFile = File(...)):
     """Upload and ingest a new PDF document into Qdrant."""
     if not file.filename.lower().endswith(".pdf"):
@@ -41,7 +41,7 @@ async def upload_document(file: UploadFile = File(...)):
 
 
 # DELETE DOCUMENT
-@router.delete("/docs/{filename}", response_model=DeleteResponse, tags=["RAG Admin"])
+@router.delete("/docs/{filename}", response_model=DeleteResponse)
 def delete_document(filename: str):
     """Delete a document and remove its vectors from Qdrant."""
     file_path = DOCUMENTS_DIR / filename

@@ -7,7 +7,6 @@ from ai.src.agents.doc_insight.api.schemas.document import (
     HistoryResponse
 )
 from ai.src.agents.doc_insight.services.parser import Parser
-from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
 from ai.src.agents.doc_insight.services.document_service import document_service
 import os
 from uuid import uuid4

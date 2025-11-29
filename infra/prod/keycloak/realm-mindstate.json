@@ -20,6 +20,10 @@
         "description": "Administrator"
       },
       {
+        "name": "super_admin",
+        "description": "Mind State Administrator"
+      },
+      {
         "name": "service",
         "description": "AI or backend service role"
       }
@@ -30,6 +34,7 @@
       "username": "admindstate",
       "enabled": true,
       "email": "support@mindstate.tech",
+      "realmRoles": ["user", "admin", "super_admin"],
       "credentials": [
         {
           "type": "password",
@@ -41,6 +46,29 @@
   ],
 
   "clientScopes": [
+    {
+      "name": "roles",
+      "description": "Inject realm roles into tokens",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
     {
       "name": "mindstate-ui-audience",
       "description": "Audience mapping for frontend UI",
@@ -127,18 +155,6 @@
             "id.token.claim": "true",
             "access.token.claim": "true"
           }
-        },
-        {
-          "name": "roles",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-rome-mapper",
-          "config": {
-            "multivalued": "true",
-            "token.claim.name": "realm_access.roles",
-            "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
-          }
         }
       ]
     },
@@ -162,6 +178,7 @@
       ]
     }
   ],
+
   "clients": [
     {
       "clientId": "mindstate-ui",
@@ -238,7 +255,7 @@
         "jwksUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/discovery/v2.0/keys",
         "defaultScope": "openid profile email",
         "useJwksUrl": "true",
-        "syncMode": "IMPORT"
+        "syncMode": "FORCE"
       }
     }
   ],
