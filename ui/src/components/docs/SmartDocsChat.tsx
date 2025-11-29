@@ -12,7 +12,7 @@ import {
     deleteConversation,
     type Message,
     type Conversation 
-} from "../../api/documentService";
+} from "../../api/smartdocs";
 
 const SmartDocsChat: React.FC = () => {
     const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
@@ -43,10 +43,13 @@ const SmartDocsChat: React.FC = () => {
 
     const testConnection = async () => {
         try {
+            /*
             const baseUrl = import.meta.env.VITE_AI_URL || 'http://localhost:8000';
             const response = await fetch(`${baseUrl}/api/health`);
             if (!response.ok) throw new Error('Health check failed');
             console.log('✅ Backend connecté');
+            
+             */
         } catch (err) {
             console.error('❌ Backend non accessible:', err);
             setError("Serveur non accessible. Vérifiez que le backend est démarré sur le port 8000.");
