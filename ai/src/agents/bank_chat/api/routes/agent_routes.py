@@ -190,3 +190,37 @@ def get_history(session_id: str, db: Session = Depends(get_db)):
     except Exception as e:
         log.exception(f"Failed to retrieve history: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/history/{session_id}")
+def delete_history(session_id: str, db: Session = Depends(get_db)):
+    """ Delete conversation history for a session """
+    try:
+        from ai.src.agents.bank_chat.db.models import BankChatHistory
+        
+        # Delete all messages for this session
+        deleted_count = (
+            db.query(BankChatHistory)
+            .filter(BankChatHistory.session_id == session_id)
+            .delete()
+        )
+        
+        db.commit()
+        
+        if deleted_count == 0:
+            raise HTTPException(status_code=404, detail="No history found for this session.")
+        
+        log.info(f"Deleted {deleted_count} messages for session: {session_id}")
+        
+        return {
+            "message": "History deleted successfully",
+            "session_id": session_id,
+            "deleted_count": deleted_count
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.exception(f"Failed to delete history: {e}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
