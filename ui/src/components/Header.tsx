@@ -33,7 +33,7 @@ const Header: React.FC = () => {
           {/* Logo dans la navbar */}
           <div className="nav-logo" onClick={() => navigate("/")}>
             <img src="/MSAI.png" alt="MindState AI" className="logo-image ms-logo" />
-            <img src="/ZITOUNA.webp" alt="Banque Zitouna" className="logo-image zitouna-logo" />
+            <img src="/inetum.png" alt="Banque Zitouna" className="logo-image zitouna-logo" />
           </div>
 
           <Link 
