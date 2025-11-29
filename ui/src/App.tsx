@@ -14,7 +14,7 @@ import Layout from "./components/Layout";
 // AJOUT DE LA ROUTE FINANCE
 import FinanceAgentInterface from "./components/Finance/FinanceAgentInterface";
 import SmartDocsChat from "./components/docs/SmartDocsChat";
-
+import ClientsInterface from "./components/ClientsInterface";
 function App() {
     return (
         <Router>
@@ -32,7 +32,7 @@ function App() {
                         <Route path="/agents" element={<AgentsList />} />
                         <Route path="/admin" element={<AdminDashboard />} />
                         <Route path="/profile" element={<ProfilePage userId="" />} />
-
+                        <Route path="/superadmin" element={<ClientsInterface />} />
                         {/* NOUVELLE ROUTE FINANCE BOT */}
                         <Route path="/finance" element={<FinanceAgentInterface />} />
                         <Route path="/smartdocs" element={<SmartDocsChat />} />
