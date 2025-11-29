@@ -11,7 +11,7 @@ from ai.src.agents.bank_chat.services.docx_edit_service import extract_docx_text
 from ai.src.agents.bank_chat.services.session_context import SessionContext
 from ai.src.agents.bank_chat.tools.docx_edit import set_current_session_id
 
-router = APIRouter()
+router = APIRouter(prefix="/api/bank-agent", tags=["Bank Agent"])
 
 # In-memory session store
 SESSIONS = {}
