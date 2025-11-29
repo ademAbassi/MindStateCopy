@@ -23,6 +23,9 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
     const loadProfile = async () => {
         try {
             setIsLoading(true);
+
+            console.log("Parsed token:", JSON.stringify(keycloak.tokenParsed, null, 2));
+
             setProfile(keycloak.tokenParsed);
         } catch (err) {
             console.error(err);
