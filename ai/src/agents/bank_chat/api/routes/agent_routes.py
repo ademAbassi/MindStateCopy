@@ -5,16 +5,27 @@ from uuid import uuid4
 import base64
 
 from langchain_core.messages import HumanMessage
+from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
 from ai.src.agents.bank_chat.services.docx_edit_service import extract_docx_text
 from ai.src.agents.bank_chat.services.session_context import SessionContext
 from ai.src.agents.bank_chat.tools.docx_edit import set_current_session_id
+from ai.src.data.db import engine
 
 router = APIRouter(prefix="/api/bank-agent", tags=["Bank Agent"])
 
-# In-memory session store
+# In-memory store for agent instances
 SESSIONS = {}
+
+
+def get_chat_history(session_id: str) -> SQLChatMessageHistory:
+    """Get or create chat history for a session from database."""
+    return SQLChatMessageHistory(
+        session_id=session_id,
+        connection=engine,
+        table_name="bank_chat"
+    )
 
 
 @router.post("/initialize")
@@ -22,8 +33,7 @@ def initialize_session():
     session_id = str(uuid4())
 
     SESSIONS[session_id] = {
-        "agent": create_bank_agent(),
-        "messages": []
+        "agent": create_bank_agent()
     }
 
     return {"session_id": session_id}
@@ -41,6 +51,9 @@ async def talk_to_agent(
     # Set current session for tool access
     set_current_session_id(session_id)
     
+    # Get chat history from database
+    chat_history = get_chat_history(session_id)
+    
     # Prepare the message content
     message_content = user_input
     
@@ -56,22 +69,25 @@ async def talk_to_agent(
         doc_text = extract_docx_text(file_bytes)
 
         # Enhance message with document context
-        message_content = f"{user_input}\n\n[Document Preview]:\n{doc_text[:1000]}..."  # Preview first 1000 chars
+        message_content = f"{user_input}\n\n[Document Preview]:\n{doc_text[:1000]}..."
 
-    # Get session data
-    session = SESSIONS[session_id]
-    agent = session["agent"]
-    messages = session["messages"]
+    # Load all previous messages from database
+    previous_messages = chat_history.messages
     
-    # Add user message
-    messages.append(HumanMessage(content=message_content))
+    # Add current user message
+    current_user_message = HumanMessage(content=message_content)
+    all_messages = previous_messages + [current_user_message]
 
-    # Run agent
-    result = run_agent(agent, messages)
+    # Get agent from session
+    agent = SESSIONS[session_id]["agent"]
+    
+    # Run agent with full conversation history
+    result = run_agent(agent, all_messages)
     assistant_message = result["messages"][-1].content
 
-    # Update session messages
-    session["messages"] = result["messages"]
+    # Save user message and AI response to database
+    chat_history.add_user_message(user_input)
+    chat_history.add_ai_message(assistant_message)
 
     # Check if an edited file was created by the tool
     edited_file_b64 = SessionContext.get(session_id, "edited_file_base64")
@@ -87,7 +103,7 @@ async def talk_to_agent(
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={
                 "Content-Disposition": "attachment; filename=edited_document.docx",
-                "X-Agent-Response": assistant_message  # Include agent message in header
+                "X-Agent-Response": assistant_message
             }
         )
     
