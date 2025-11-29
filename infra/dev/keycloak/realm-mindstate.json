@@ -34,7 +34,11 @@
       "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
-      "realmRoles": ["user", "admin", "super_admin"],
+      "realmRoles": [
+        "user",
+        "admin",
+        "super_admin"
+      ],
       "credentials": [
         {
           "type": "password",
@@ -46,6 +50,29 @@
   ],
   "clientScopes": [
     {
+      "name": "roles",
+      "description": "Inject realm roles into tokens",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "name": "mindstate-ui-audience",
       "description": "Audience mapping for frontend UI",
       "protocol": "openid-connect",
@@ -54,7 +81,6 @@
           "name": "aud-mindstate-ui",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
           "config": {
             "included.client.audience": "mindstate-ui",
             "access.token.claim": "true",
@@ -65,7 +91,6 @@
           "name": "aud-mindstate-ai",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
           "config": {
             "included.client.audience": "mindstate-ai",
             "access.token.claim": "true",
@@ -80,32 +105,32 @@
             "user.attribute": "id",
             "claim.name": "user_id",
             "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
+            "access.token.claim": "true",
+            "id.token.claim": "true"
           }
         },
         {
-          "name": "given name",
+          "name": "given_name",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-property-mapper",
           "config": {
             "user.attribute": "firstName",
             "claim.name": "given_name",
             "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
+            "access.token.claim": "true",
+            "id.token.claim": "true"
           }
         },
         {
-          "name": "family name",
+          "name": "family_name",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-property-mapper",
           "config": {
             "user.attribute": "lastName",
             "claim.name": "family_name",
             "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
+            "access.token.claim": "true",
+            "id.token.claim": "true"
           }
         },
         {
@@ -116,8 +141,8 @@
             "user.attribute": "email",
             "claim.name": "email",
             "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
+            "access.token.claim": "true",
+            "id.token.claim": "true"
           }
         },
         {
@@ -128,8 +153,8 @@
             "user.attribute": "username",
             "claim.name": "preferred_username",
             "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
+            "access.token.claim": "true",
+            "id.token.claim": "true"
           }
         }
       ]
@@ -138,13 +163,11 @@
       "name": "mindstate-ai-audience",
       "description": "Audience mapping for backend service",
       "protocol": "openid-connect",
-      "attributes": {},
       "protocolMappers": [
         {
           "name": "aud-mindstate-ai",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
           "config": {
             "included.client.audience": "mindstate-ai",
             "access.token.claim": "true",
@@ -152,31 +175,14 @@
           }
         }
       ]
-    },
-    {
-      "name": "roles",
-      "description": "Inject realm roles into tokens",
-      "protocol": "openid-connect",
-      "protocolMappers": [
-        {
-          "name": "realm roles",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-role-mapper",
-          "config": {
-            "multivalued": "true",
-            "token.claim.name": "realm_access.roles",
-            "jsonType.label": "String",
-            "access.token.claim": "true",
-            "id.token.claim": "true"
-          }
-        }
-      ]
     }
   ],
-
   "clients": [
     {
       "clientId": "mindstate-ui",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
       "rootUrl": "http://localhost",
       "redirectUris": [
         "http://localhost/*",
@@ -186,32 +192,23 @@
         "http://localhost",
         "http://127.0.0.1"
       ],
-      "enabled": true,
-      "publicClient": true,
-      "protocol": "openid-connect",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
-      "serviceAccountsEnabled": false,
       "defaultClientScopes": [
-        "web-origins",
-        "acr",
         "profile",
-        "roles",
-        "microprofile-jwt",
-        "basic",
         "email",
+        "roles",
+        "basic",
+        "microprofile-jwt",
         "mindstate-ui-audience",
         "mindstate-ai-audience"
-      ],
-      "optionalClientScopes": [
-        "address",
-        "phone",
-        "offline_access",
-        "organization"
       ]
     },
     {
       "clientId": "mindstate-ai",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
       "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
       "redirectUris": [
         "http://ai:8000/*",
@@ -221,20 +218,12 @@
         "http://ai:8000",
         "http://localhost:8000"
       ],
-      "enabled": true,
-      "publicClient": false,
-      "protocol": "openid-connect",
       "serviceAccountsEnabled": true,
-      "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
       "defaultClientScopes": [
-        "web-origins",
-        "acr",
         "profile",
+        "email",
         "roles",
         "microprofile-jwt",
-        "basic",
-        "email",
         "mindstate-ai-audience"
       ]
     }
@@ -258,7 +247,7 @@
         "jwksUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/discovery/v2.0/keys",
         "defaultScope": "openid profile email",
         "useJwksUrl": "true",
-        "syncMode": "FORCE"
+        "syncMode": "IMPORT"
       }
     }
   ],
@@ -297,6 +286,30 @@
       "config": {
         "claim": "preferred_username",
         "user.attribute": "username"
+      }
+    },
+    {
+      "name": "assign-role-user",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-hardcoded-role-idp-mapper",
+      "config": {
+        "role": "user"
+      }
+    },
+    {
+      "name": "assign-role-admin",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-hardcoded-role-idp-mapper",
+      "config": {
+        "role": "admin"
+      }
+    },
+    {
+      "name": "assign-role-super-admin",
+      "identityProviderAlias": "microsoft",
+      "identityProviderMapper": "oidc-hardcoded-role-idp-mapper",
+      "config": {
+        "role": "super_admin"
       }
     }
   ]
