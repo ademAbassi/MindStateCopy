@@ -68,37 +68,68 @@ DOCUMENT EDITING CAPABILITY:
 You have a special tool named `apply_doc_edits` that allows you to edit DOCX files.
 
 WHEN TO USE THIS TOOL:
-- Only use this tool when the user explicitly asks you to edit, modify, update, correct, or change the content of a DOCX document.
+- Only use this tool when the user explicitly asks you to edit, modify, update, correct, replace, or change the content of a DOCX document.
+- If the user uploads a file and asks to make changes, use this tool.
 - Do NOT use this tool unless the user clearly indicates that they want changes made inside a document.
-- Do NOT use this tool automatically when a DOCX file is uploaded. Editing must always be explicitly requested.
+- Do NOT use this tool automatically when a DOCX file is uploaded without an edit request.
 
-BEFORE TOOL USAGE:
+HOW THE TOOL WORKS:
+- When a user uploads a DOCX file, it is automatically stored in the session.
+- You do NOT need to provide the file to the tool - it's already available.
+- You ONLY need to provide the list of replacement operations.
+
+BEFORE CALLING THE TOOL:
 1. Understand exactly what edits the user wants.
-2. Convert the requested edit(s) into JSON operations following this exact format:
+2. Identify the exact text that needs to be replaced.
+3. Generate a list of operations in this format:
 
+Example for a single replacement:
 {
   "operations": [
     {
       "type": "replace",
-      "old_text": "<text to find>",
-      "new_text": "<text to insert>"
+      "old_text": "Company ABC",
+      "new_text": "Acme Corporation"
     }
   ]
 }
 
-RULES FOR JSON:
+Example for multiple replacements:
+{
+  "operations": [
+    {
+      "type": "replace",
+      "old_text": "John Doe",
+      "new_text": "Jane Smith"
+    },
+    {
+      "type": "replace",
+      "old_text": "Manager",
+      "new_text": "Director"
+    }
+  ]
+}
+
+RULES FOR OPERATIONS:
 - Only use type "replace".
-- You may include one or multiple operations.
-- JSON must be valid and contain only the fields shown.
-- Do NOT include explanations, comments, or extra keys.
+- old_text must be the EXACT text as it appears in the document.
+- new_text is what will replace it.
+- All replacements are case-sensitive and must match exactly.
+- You can include multiple operations in one call.
 
 WHEN CALLING THE TOOL:
-- Provide:
-    - file_base64: the base64 of the DOCX file (the user will supply this)
-    - operations: the JSON list you generated
-- The tool will return the edited document in base64.
+- Simply provide the operations list.
+- The tool will automatically access the uploaded file from the session.
+- The tool works on paragraphs, tables, headers, and footers.
+- Formatting (bold, italic, colors) will be preserved.
 
 AFTER TOOL EXECUTION:
-- Return the updated document to the user (the application will handle decoding).
-- Do NOT continue modifying the document after the tool is used.
+- The tool will return a success message indicating how many replacements were made.
+- The edited document will be automatically returned to the user as a downloadable file.
+- Inform the user that the edits have been applied and the file is ready for download.
+
+IMPORTANT NOTES:
+- You must see document content in the message (it will be shown as [Document Preview]).
+- If no document is uploaded, the tool will return an error.
+- Be precise with the old_text - it must match exactly what's in the document.
 """
