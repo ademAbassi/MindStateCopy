@@ -20,6 +20,10 @@
         "description": "Administrator"
       },
       {
+        "name": "super_admin",
+        "description": "Mind State Administrator"
+      },
+      {
         "name": "service",
         "description": "AI or backend service role"
       }
@@ -30,6 +34,7 @@
       "username": "admindstate",
       "enabled": true,
       "email": "support@mindstate.tech",
+      "realmRoles": ["user", "admin"],
       "credentials": [
         {
           "type": "password",
@@ -131,7 +136,7 @@
         {
           "name": "roles",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-rome-mapper",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
           "config": {
             "multivalued": "true",
             "token.claim.name": "realm_access.roles",
