@@ -1,6 +1,9 @@
 # ai/src/agents/bank_chat/api/routes/agent_routes.py
+from typing import Annotated, Any
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import Response
+from pydantic import BeforeValidator
+from pydantic.json_schema import SkipJsonSchema
 from uuid import uuid4
 import base64
 
@@ -28,6 +31,13 @@ def get_chat_history(session_id: str) -> SQLChatMessageHistory:
     )
 
 
+# Helper function to convert empty string to None (Swagger sends "" for empty file)
+def empty_str_to_none(v: Any) -> Any:
+    if v == "":
+        return None
+    return v
+
+
 @router.post("/initialize")
 def initialize_session():
     session_id = str(uuid4())
@@ -41,9 +51,13 @@ def initialize_session():
 
 @router.post("/talk/{session_id}")
 async def talk_to_agent(
-    session_id: str,
-    user_input: str = Form(...),
-    file: UploadFile | None = File(None)
+        session_id: str,
+        user_input: str = Form(...),
+        file: Annotated[
+            UploadFile | SkipJsonSchema[None],
+            File(description="Optional document to upload"),
+            BeforeValidator(empty_str_to_none),
+        ] = None,
 ):
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
@@ -56,9 +70,8 @@ async def talk_to_agent(
     
     # Prepare the message content
     message_content = user_input
-    
-    # Handle file upload if provided
-    if file:
+
+    if file is not None:
         file_bytes = await file.read()
         file_b64 = base64.b64encode(file_bytes).decode("utf-8")
         
