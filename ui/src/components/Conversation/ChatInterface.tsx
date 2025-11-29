@@ -405,7 +405,7 @@ export default function ChatInterface({
 
                                 {/* LLM Selector */}
                                 <div className="agent-selector-wrapper">
-                                    <label className="agent-label">Model</label>
+                                    <label className="agent-label">Modele</label>
                                     <select
                                         value={selectedLLM || ""}
                                         onChange={(e) => handleLLMChange(e.target.value)}
