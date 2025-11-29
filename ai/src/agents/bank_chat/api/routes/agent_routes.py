@@ -1,24 +1,21 @@
 # ai/src/agents/bank_chat/api/routes/agent_routes.py
-from typing import Annotated, Any
+from typing import Annotated
 import logging
+
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
-from fastapi.responses import Response
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy.orm import Session
 from uuid import uuid4
-import base64
 
 from langchain_core.messages import HumanMessage
-from langchain_community.chat_message_histories import SQLChatMessageHistory
 
-from ...services.agent import create_bank_agent, run_agent
-from ...services.docx_edit_service import extract_docx_text
-from ...services.session_context import SessionContext
+from ...services.agent import create_bank_agent, run_agent, get_chat_history, empty_str_to_none
+from ...services.chat_service import process_file_for_chat, build_chat_response
 from ...services.history_service import get_session_history, delete_session_history
 from ...tools.docx_edit import set_current_session_id
 from ...api.schemas.bank_agent import HistoryResponse
-from ai.src.data.db import engine, get_db
+from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
 
@@ -28,30 +25,10 @@ router = APIRouter(prefix="/api/bank-agent", tags=["Bank Agent"])
 SESSIONS = {}
 
 
-def get_chat_history(session_id: str) -> SQLChatMessageHistory:
-    """Get or create chat history for a session from database."""
-    return SQLChatMessageHistory(
-        session_id=session_id,
-        connection=engine,
-        table_name="bank_chat"
-    )
-
-
-# Helper function to convert empty string to None (Swagger sends "" for empty file)
-def empty_str_to_none(v: Any) -> Any:
-    if v == "":
-        return None
-    return v
-
-
 @router.post("/initialize")
 def initialize_session():
     session_id = str(uuid4())
-
-    SESSIONS[session_id] = {
-        "agent": create_bank_agent()
-    }
-
+    SESSIONS[session_id] = {"agent": create_bank_agent()}
     return {"session_id": session_id}
 
 
@@ -74,21 +51,8 @@ async def talk_to_agent(
     # Get chat history from database
     chat_history = get_chat_history(session_id)
     
-    # Prepare the message content
-    message_content = user_input
-
-    if file is not None:
-        file_bytes = await file.read()
-        file_b64 = base64.b64encode(file_bytes).decode("utf-8")
-        
-        # Store file in session context for tools to access
-        SessionContext.set_file(session_id, file_b64)
-        
-        # Extract text for agent context
-        doc_text = extract_docx_text(file_bytes)
-
-        # Enhance message with document context
-        message_content = f"{user_input}\n\n[Document Preview]:\n{doc_text[:1000]}..."
+    # Process file if provided (delegate to service)
+    message_content = await process_file_for_chat(file, user_input, session_id) if file else user_input
 
     # Load all previous messages from database
     previous_messages = chat_history.messages
@@ -108,29 +72,8 @@ async def talk_to_agent(
     chat_history.add_user_message(user_input)
     chat_history.add_ai_message(assistant_message)
 
-    # Check if an edited file was created by the tool
-    edited_file_b64 = SessionContext.get(session_id, "edited_file_base64")
-    
-    if edited_file_b64:
-        # Clear the edited file from session after retrieving
-        SessionContext.set(session_id, "edited_file_base64", None)
-        
-        # Return edited file as downloadable response
-        edited_bytes = base64.b64decode(edited_file_b64)
-        return Response(
-            content=edited_bytes,
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            headers={
-                "Content-Disposition": "attachment; filename=edited_document.docx",
-                "X-Agent-Response": assistant_message
-            }
-        )
-    
-    # Standard JSON response (no file editing occurred)
-    return {
-        "response": assistant_message,
-        "file_received": file is not None,
-    }
+    # Build and return appropriate response
+    return build_chat_response(session_id, assistant_message, file is not None)
 
 
 @router.get("/history/{session_id}", response_model=HistoryResponse)
