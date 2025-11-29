@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: quay.io/keycloak/keycloak
-  tag: "26.0.2"
+  tag: "latest"
   pullPolicy: IfNotPresent
 
 secrets:
