@@ -1,8 +1,6 @@
 # ai/src/agents/bank_chat/api/routes/agent_routes.py
 from typing import Annotated, Any
-import json
 import logging
-
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from fastapi.responses import Response
 from pydantic import BeforeValidator
@@ -14,11 +12,12 @@ import base64
 from langchain_core.messages import HumanMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
-from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
-from ai.src.agents.bank_chat.services.docx_edit_service import extract_docx_text
-from ai.src.agents.bank_chat.services.session_context import SessionContext
-from ai.src.agents.bank_chat.tools.docx_edit import set_current_session_id
-from ai.src.agents.bank_chat.api.schemas.bank_agent import HistoryResponse, Message
+from ...services.agent import create_bank_agent, run_agent
+from ...services.docx_edit_service import extract_docx_text
+from ...services.session_context import SessionContext
+from ...services.history_service import get_session_history, delete_session_history
+from ...tools.docx_edit import set_current_session_id
+from ...api.schemas.bank_agent import HistoryResponse
 from ai.src.data.db import engine, get_db
 
 log = logging.getLogger(__name__)
@@ -27,13 +26,6 @@ router = APIRouter(prefix="/api/bank-agent", tags=["Bank Agent"])
 
 # In-memory store for agent instances
 SESSIONS = {}
-
-# Role mapping for message types
-ROLE_MAP = {
-    "human": "user",
-    "ai": "assistant",
-    "system": "system"
-}
 
 
 def get_chat_history(session_id: str) -> SQLChatMessageHistory:
@@ -144,83 +136,10 @@ async def talk_to_agent(
 @router.get("/history/{session_id}", response_model=HistoryResponse)
 def get_history(session_id: str, db: Session = Depends(get_db)):
     """ Retrieve conversation history for a session """
-    try:
-        from ai.src.agents.bank_chat.db.models import BankChatHistory
-        
-        # Fetch rows from bank_chat table
-        rows = (
-            db.query(BankChatHistory)
-            .filter(BankChatHistory.session_id == session_id)
-            .order_by(BankChatHistory.id.asc())
-            .all()
-        )
-
-        if not rows:
-            raise HTTPException(status_code=404, detail="No history found for this session.")
-
-        messages = []
-
-        for row in rows:
-            raw = row.message
-
-            # Parse if stored as JSON string
-            if isinstance(raw, str):
-                raw = json.loads(raw)
-
-            msg_type = raw.get("type", "human")
-            data = raw.get("data", {})
-            content = data.get("content", "")
-
-            mapped = {
-                "role": ROLE_MAP.get(msg_type, "user"),
-                "content": content,
-            }
-
-            messages.append(Message(**mapped))
-
-        log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
-        
-        return HistoryResponse(
-            session_id=session_id,
-            messages=messages
-        )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.exception(f"Failed to retrieve history: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    return get_session_history(session_id, db)
 
 
 @router.delete("/history/{session_id}")
 def delete_history(session_id: str, db: Session = Depends(get_db)):
     """ Delete conversation history for a session """
-    try:
-        from ai.src.agents.bank_chat.db.models import BankChatHistory
-        
-        # Delete all messages for this session
-        deleted_count = (
-            db.query(BankChatHistory)
-            .filter(BankChatHistory.session_id == session_id)
-            .delete()
-        )
-        
-        db.commit()
-        
-        if deleted_count == 0:
-            raise HTTPException(status_code=404, detail="No history found for this session.")
-        
-        log.info(f"Deleted {deleted_count} messages for session: {session_id}")
-        
-        return {
-            "message": "History deleted successfully",
-            "session_id": session_id,
-            "deleted_count": deleted_count
-        }
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.exception(f"Failed to delete history: {e}")
-        db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
+    return delete_session_history(session_id, db)
