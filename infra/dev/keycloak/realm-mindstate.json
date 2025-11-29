@@ -34,7 +34,7 @@
       "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
-      "realmRoles": ["user", "admin"],
+      "realmRoles": ["user", "admin", "super_admin"],
       "credentials": [
         {
           "type": "password",
@@ -250,7 +250,7 @@
         "jwksUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/discovery/v2.0/keys",
         "defaultScope": "openid profile email",
         "useJwksUrl": "true",
-        "syncMode": "IMPORT"
+        "syncMode": "FORCE"
       }
     }
   ],
