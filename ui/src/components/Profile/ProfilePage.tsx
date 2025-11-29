@@ -156,7 +156,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                         <div className="info-row">
                             <div className="info-label">User ID</div>
                             <div className="info-value">
-                                <code>{profile.sub}</code>
+                                <code>{profile.user_id}</code>
                                 <button className="copy-btn" title="Copy ID">📋</button>
                             </div>
                         </div>
