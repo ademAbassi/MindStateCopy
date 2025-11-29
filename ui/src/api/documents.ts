@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { apiClient } from "./apiClient";
+
 export async function uploadToMinio(clientId: string, file: File) {
     const formData = new FormData();
     formData.append("client_id", clientId);
