@@ -165,8 +165,28 @@
           }
         }
       ]
+    },
+    {
+      "name": "roles",
+      "description": "Inject realm roles into tokens",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "token.claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
+
   "clients": [
     {
       "clientId": "mindstate-ui",
