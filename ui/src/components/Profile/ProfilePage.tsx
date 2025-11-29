@@ -23,6 +23,9 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
     const loadProfile = async () => {
         try {
             setIsLoading(true);
+
+            console.log("Parsed token:", JSON.stringify(keycloak.tokenParsed, null, 2));
+
             setProfile(keycloak.tokenParsed);
         } catch (err) {
             console.error(err);
@@ -153,7 +156,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                         <div className="info-row">
                             <div className="info-label">User ID</div>
                             <div className="info-value">
-                                <code>{profile.sub}</code>
+                                <code>{profile.user_id}</code>
                                 <button className="copy-btn" title="Copy ID">📋</button>
                             </div>
                         </div>

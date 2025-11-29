@@ -54,6 +54,7 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
                 timeout=5
             )
         except Exception as e:
+            print(f"Introspection error: {str(e)}")
             return JSONResponse({"detail": f"Introspection error: {str(e)}"}, status_code=401)
         print("🔍 Introspection status:", resp.status_code)
         print("🔍 Introspection body:", resp.text)

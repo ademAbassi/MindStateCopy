@@ -57,7 +57,22 @@ export default function Layout({ children }: LayoutProps) {
           </div>
 
           {/* Liens */}
-          <div className="flex items-center gap-8">
+          <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+            {/* Site Web */}
+            <a
+              href="https://www.mindstate.tech"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gray-300 hover:text-white transition-colors duration-300 flex items-center gap-2"
+            >
+              <span className="sr-only">Site Web</span>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+              www.mindstate.tech
+            </a>
+
+            {/* Email */}
             <a
               href="mailto:support@mindstate.tech"
               className="text-gray-300 hover:text-white transition-colors duration-300 flex items-center gap-2"
@@ -69,6 +84,7 @@ export default function Layout({ children }: LayoutProps) {
               support@mindstate.tech
             </a>
 
+            {/* LinkedIn */}
             <a
               href="https://www.linkedin.com/company/mindstate-ai"
               target="_blank"
