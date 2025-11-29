@@ -4,9 +4,9 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from uuid import uuid4
 import base64
 
-from src.agents.bank_chat.services.agent import create_bank_agent, run_agent
+from ai.src.agents.bank_chat.services.agent import create_bank_agent, run_agent
 from langchain_core.messages import HumanMessage
-from src.agents.bank_chat.services.docx_edit_service import extract_docx_text
+from ai.src.agents.bank_chat.services.docx_edit_service import extract_docx_text
 router = APIRouter()
 
 # In-memory session store
