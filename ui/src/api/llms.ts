@@ -1,6 +1,6 @@
 import axios from "axios";
 import {Scope, AvailableModel, DefaultModelResponse, DefaultModelPayload, LLM} from "../types";
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 
 
 export interface LLMListResponse {
