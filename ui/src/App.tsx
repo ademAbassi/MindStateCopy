@@ -12,8 +12,8 @@ import ProfilePage from "./components/Profile/ProfilePage";
 import Layout from "./components/Layout";
 
 // AJOUT DE LA ROUTE FINANCE
-import FinanceAgentInterface from "./components/Finance/FinanceAgentInterface";
-import SmartDocsChat from "./components/docs/SmartDocsChat";
+import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgentInterface";
+import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 
 function App() {
     return (

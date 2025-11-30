@@ -1,7 +1,7 @@
 import axios from "axios";
 
 
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 
 export interface WorkspaceIn {
     name: string;

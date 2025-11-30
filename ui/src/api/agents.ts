@@ -1,6 +1,6 @@
 import axios from "axios";
 import { AgentConfig } from "../types";
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 
 
 
