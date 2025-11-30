@@ -514,3 +514,50 @@
   color: #e63946;
   opacity: 1;
 }
+
+.workspace-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.workspace-item {
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+}
+
+.workspace-header {
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+
+.workspace-header-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.workspace-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.workspace-description {
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.workspace-open .workspace-header {
+    background: #eef2ff;
+}
+
+.no-conversations {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    color: #6b7280;
+}

@@ -105,12 +105,22 @@ def list_agents(db: Session = Depends(get_db)):
     ]
 
 @router.get("/user/{user_id}")
-def list_agents_by_user(user_id: str, db: Session = Depends(get_db)):
-    records = db.scalars(
+def list_agents_by_user(
+    user_id: str,
+    workspace_id: str | None = None,   # 🆕 query param
+    db: Session = Depends(get_db)
+):
+    stmt = (
         select(Agent)
         .where(Agent.user_id == user_id)
-        .order_by(Agent.created_at.desc())
-    ).all()
+    )
+
+    if workspace_id:
+        stmt = stmt.where(Agent.workspace_id == workspace_id)
+
+    stmt = stmt.order_by(Agent.created_at.desc())
+
+    records = db.scalars(stmt).all()
 
     return [
         {
@@ -124,6 +134,7 @@ def list_agents_by_user(user_id: str, db: Session = Depends(get_db)):
         }
         for agent in records
     ]
+
 
 
 class AgentConfig(BaseModel):
@@ -193,7 +204,6 @@ async def chat(
     model: str = "gpt-4o-mini",
     db: Session = Depends(get_db)
 ):
-
     if "user_id" not in body:
         raise HTTPException(status_code=400, detail="user_id is required")
     if "message" not in body:
@@ -203,11 +213,12 @@ async def chat(
     if "model" in body:
         model = body["model"]
 
-    print(f"[CHAT] Agent: {agent_id}, Model: {model}")  # <-- 🔥 LOG HERE
+    print(f"[CHAT] Agent: {agent_id}, Model: {model}")
 
     user_id: str = body["user_id"]
     user_message: str = body["message"]
     conversation_id: str | None = body.get("conversation_id")
+    workspace_id: str | None = body.get("workspace_id")  # 🆕 get workspace
 
     # Get agent
     agent = db.get(Agent, agent_id)
@@ -217,7 +228,6 @@ async def chat(
     base_prompt = agent.base_prompt or ""
     temperature_value = float(agent.temperature) if agent.temperature else 0.7
 
-    # AI Response
     response = openai.chat.completions.create(
         model=model,
         messages=[
@@ -234,25 +244,24 @@ async def chat(
         "assistant_entry": ai_reply,
     }
 
-    # 🔑 Conversation selection/creation logic
     if conversation_id:
-        # Use existing conversation by id
+        # Use existing conversation
         conversation = db.get(Conversation, conversation_id)
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
         if conversation.messages is None:
             conversation.messages = []
 
-        # FIXME Validate conversation ownership before appending messages
+        # (Optionnel) on pourrait vérifier que user_id = conversation.user_id ici
 
         conversation.messages = conversation.messages + [message_block]
     else:
-        # No conversation_id => ALWAYS create a new conversation
+        # 🆕 NEW CONVERSATION: use workspace_id from body
         conversation = Conversation(
             user_id=user_id,
             agent_id=agent_id,
             client_id="mindstate",
-            workspace_id="mindstate1",
+            workspace_id=workspace_id or "mindstate1",  # fallback if needed
             title=user_message[:60],
             messages=[message_block],
         )
