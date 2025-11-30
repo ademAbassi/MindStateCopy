@@ -84,7 +84,7 @@ export default function ChatInterface({
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
 
     /** Normalize agent API formats */
     const normalizeAgents = (data: any): Agent[] => {
@@ -258,11 +258,17 @@ export default function ChatInterface({
     };
 
     /* ------------------------ @Mention Functionality ------------------------ */
-    const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const value = e.target.value;
         const cursorPos = e.target.selectionStart || 0;
 
         setInput(value);
+
+        // Auto-resize textarea
+        if (inputRef.current) {
+            inputRef.current.style.height = 'auto';
+            inputRef.current.style.height = inputRef.current.scrollHeight + 'px';
+        }
 
         // Detect @ symbol
         const textBeforeCursor = value.slice(0, cursorPos);
@@ -363,8 +369,10 @@ export default function ChatInterface({
         }
     };
 
-    const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter" && !isSending && !showAgentDropdown) {
+    const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+        // Allow Shift+Enter for new line
+        if (e.key === "Enter" && !e.shiftKey && !isSending && !showAgentDropdown) {
+            e.preventDefault(); // Prevent new line
             handleSend();
         }
         
@@ -515,9 +523,8 @@ export default function ChatInterface({
                             )}
 
                             <div className="input-wrapper-modern">
-                                <input
+                                <textarea
                                     ref={inputRef}
-                                    type="text"
                                     placeholder={
                                         selectedAgent
                                             ? "Tapez votre message... (utilisez @ pour mentionner un agent)"
@@ -528,6 +535,7 @@ export default function ChatInterface({
                                     onKeyDown={handleInputKeyDown}
                                     className="message-input-modern"
                                     disabled={isSending || agents.length === 0}
+                                    rows={1}
                                 />
 
                                 {/* @Mention Dropdown */}
@@ -610,6 +618,12 @@ export default function ChatInterface({
                                         )}
                                     </button>
                                 </div>
+                            </div>
+                            
+                            <div className="input-hint-modern">
+                                <span className="hint-text-modern">
+                                    Appuyez sur <kbd>Entrée</kbd> pour envoyer, <kbd>Shift + Entrée</kbd> pour une nouvelle ligne
+                                </span>
                             </div>
                         </div>
                     </div>
