@@ -1,6 +1,6 @@
 // src/api/jobDescription.ts
 import axios from "axios";
-import { apiClient } from "./apiClient";
+import { apiClient } from "../client/apiClient";
 // Base URL must match FastAPI router prefix: /api/job-descriptions
 
 
