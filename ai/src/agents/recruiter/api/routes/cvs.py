@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/cvs", tags=["CVs"])
 
 # ========== Phase 1: Listing Endpoints ==========
 
-@router.get("", response_model=CVListResponse)
+@router.get("", response_model=CVListResponse, tags=["Recruiter Agent"])
 def list_cvs(db: Session = Depends(get_db)):
     """ List all CVs with basic information """
     try:
@@ -38,7 +38,7 @@ def list_cvs(db: Session = Depends(get_db)):
         )
 
 
-@router.get("/{cv_id}", response_model=CVDetail)
+@router.get("/{cv_id}", response_model=CVDetail, tags=["CVs"])
 def get_cv_by_id(cv_id: int, db: Session = Depends(get_db)):
     """ Get complete CV details by ID """
     try:
@@ -65,7 +65,7 @@ def get_cv_by_id(cv_id: int, db: Session = Depends(get_db)):
 
 
 # ========== Phase 2: Selection-Based Matching ==========
-@router.post("/{cv_id}/find-opportunities", response_model=CVMatchResponse)
+@router.post("/{cv_id}/find-opportunities", response_model=CVMatchResponse, tags=["CVs"])
 def find_opportunities_for_cv(cv_id: int, db: Session = Depends(get_db)):
     """ Endpoint #5: Find best matching opportunities for a CV """
     cv = document_service.get_cv(cv_id, db)
@@ -77,7 +77,7 @@ def find_opportunities_for_cv(cv_id: int, db: Session = Depends(get_db)):
 
 
 # ========== Phase 3: Upload + Match ==========
-@router.post("/upload-and-match", response_model=CVMatchResponse)
+@router.post("/upload-and-match", response_model=CVMatchResponse, tags=["CVs"])
 def upload_cv_and_find_matches(
     file: UploadFile = File(...),
     top_n: int = Query(10, ge=1, le=50),
@@ -93,7 +93,7 @@ def upload_cv_and_find_matches(
 
 
 
-@router.post("/upload-multiple", response_model=dict)
+@router.post("/upload-multiple", response_model=dict, tags=["CVs"])
 def upload_multiple_cvs(
     files: List[UploadFile] = File(...),
     categorize: bool = True,
@@ -134,6 +134,79 @@ def upload_multiple_cvs(
 
 
 
+
+
 # ========== Phase 4: CRUD Operations ==========
-# TODO: Implement POST /cvs (upload without matching)
-# TODO: Implement DELETE /cvs/{cv_id}
+
+@router.post("", status_code=status.HTTP_201_CREATED, tags=["CVs"])
+def upload_cv(
+    file: UploadFile = File(..., description="CV file (PDF, DOCX, TXT)"),
+    categorize: bool = Query(True, description="Whether to run AI categorization"),
+    db: Session = Depends(get_db)
+):
+    """
+    Upload CV without running matching process.
+    Useful for batch uploads or when matching will be done later.
+    """
+    try:
+        cv = document_service.create_cv(file, db, categorize=categorize)
+        
+        log.info(f"CV uploaded successfully: id={cv.id}")
+        
+        return {
+            "id": cv.id,
+            "resource_id": cv.resource_id,
+            "file_path": cv.file_path,
+            "category_specific": cv.category_specific,
+            "category_global": cv.category_global,
+            "seniorite": cv.seniorite,
+            "message": "CV uploaded successfully"
+        }
+        
+    except Exception as e:
+        log.error(f"Error uploading CV: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to upload CV: {str(e)}"
+        )
+
+
+@router.delete("/{cv_id}", status_code=status.HTTP_200_OK, tags=["CVs"])
+def delete_cv(cv_id: int, db: Session = Depends(get_db)):
+    """
+    Delete CV and its associated file from storage.
+    Also removes all associated match records.
+    """
+    try:
+        cv = document_service.get_cv(cv_id, db)
+        
+        if not cv:
+            log.warning(f"CV with id={cv_id} not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"CV with id {cv_id} not found"
+            )
+        
+        success = document_service.delete_cv(cv_id, db)
+        
+        if success:
+            log.info(f"CV deleted successfully: id={cv_id}")
+            return {
+                "message": f"CV {cv_id} deleted successfully",
+                "id": cv_id
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to delete CV"
+            )
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Error deleting CV {cv_id}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete CV: {str(e)}"
+        )
+
