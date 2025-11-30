@@ -83,3 +83,15 @@ export interface DefaultModelResponse {
     scope: Scope;
     scope_id: string;
 }
+
+export interface Client {
+    id: string;
+    name: string;
+    prompt: string; // HEX color
+    selected_workspace_id?: string | null;
+
+    // Optional extra fields if you want stats like workspace
+    projects?: number;
+    users?: number;
+    agents?: number;
+}

@@ -12,7 +12,7 @@ import {
     deleteConversation,
     type Message,
     type Conversation 
-} from "../../api/smartdocs";
+} from "../../../api/smartdocs";
 
 const SmartDocsChat: React.FC = () => {
     const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { getCVs, getCVById ,findOpportunities} from '../../../api/cv'
+import { getCVs, getCVById ,findOpportunities} from '../../../api/recruter/cv'
 import { CVSummary, CVDetail, CVListResponse } from './types';
 import CVCard from './CVCard';
 import CVDetailModal from './CVDetailModal';
 import './AllCVs.css';
-import { uploadMultipleCVs } from '../../../api/cv';  // ⬅ NEW
+import { uploadMultipleCVs } from '../../../api/recruter/cv';  // ⬅ NEW
 import { CVMatchResponse } from './types';  // ⬅ NEW
 interface AllCVsProps {
   onMatch: (result: CVMatchResponse) => void;  // ⬅ NEW

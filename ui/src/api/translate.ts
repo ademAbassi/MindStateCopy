@@ -1,4 +1,4 @@
-import {apiClient} from "./apiClient"; // adjust path to your axios instance
+import {apiClient} from "./client/apiClient"; // adjust path to your axios instance
 
 export interface TranslatePayload {
   text: string;

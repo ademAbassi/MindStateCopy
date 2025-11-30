@@ -1,5 +1,5 @@
 // src/api/documents.ts
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 
 // ---------------------------------------------
 // Types
