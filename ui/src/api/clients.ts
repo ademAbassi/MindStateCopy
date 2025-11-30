@@ -1,5 +1,5 @@
 // src/api/clients.ts
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 import { Client } from "../types";
 
 // This matches your style: create uses ClientConfig + PATCH uses Partial<ClientConfig>
