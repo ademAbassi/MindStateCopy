@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import "./Workspace/workspace.css"; // reuse the same styles
 import "./styles.css";
 import { useKeycloakUser } from "../auth/KeycloakProvider";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 ,XCircle } from "lucide-react";
 import { Client as ClientApiType } from "../types";
 import {
     getClients,
@@ -387,8 +387,8 @@ const ClientsInterface: React.FC = () => {
                 ))}
 
                 {!loading && clients.length === 0 && (
-                    <p style={{ textAlign: "center", marginTop: "1.5rem" }}>
-                        Aucun client pour le moment. Créez-en un pour commencer.
+                    <p style={{ marginTop: "1.5rem",marginLeft: "33.5rem"}}>
+                        <XCircle color="red" size={50} />
                     </p>
                 )}
             </div>
