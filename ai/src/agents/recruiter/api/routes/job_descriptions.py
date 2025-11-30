@@ -113,7 +113,7 @@ def create_jd_from_text_and_match(
 
 @router.post("", status_code=status.HTTP_201_CREATED, tags=["Job Descriptions"])
 def upload_job_description(
-    file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
+    file: UploadFile = File(..., embed=True, description="Job Description file (PDF, DOCX, TXT)"),
     normalize: bool = Query(True, description="Whether to run AI normalization"),
     db: Session = Depends(get_db)
 ):

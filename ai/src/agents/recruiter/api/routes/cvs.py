@@ -92,7 +92,6 @@ def upload_cv_and_find_matches(
     return service.find_matching_opportunities(cv, top_n=top_n)
 
 
-
 @router.post("/upload-multiple", response_model=dict, tags=["CVs"])
 def upload_multiple_cvs(
     files: List[UploadFile] = File(...),
@@ -131,9 +130,6 @@ def upload_multiple_cvs(
         "success_count": len(processed),
         "failed_count": len(errors),
     }
-
-
-
 
 
 # ========== Phase 4: CRUD Operations ==========
