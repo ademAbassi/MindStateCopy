@@ -348,7 +348,7 @@ const FinanceAgentInterface: React.FC = () => {
               scrollbarColor: 'rgb(17 24 39 / 0.8) rgb(243 244 246 / 0.5)'
             }}
           >
-            <style jsx>{`
+            <style>{`
               .custom-scrollbar::-webkit-scrollbar {
                 width: 6px;
               }
@@ -424,10 +424,11 @@ const FinanceAgentInterface: React.FC = () => {
                   <h1 className="text-xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent truncate">
                     FinanceBot🤖
                   </h1>
-                  <p className="text-sm text-gray-600 mt-1 flex items-center gap-1.5">
-                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                    {showHistory ? 'Gestion des sessions' : (sessionId ? 'Session active' : 'Prêt à analyser')}
-                  </p>
+                  <div className="text-sm text-gray-600 mt-1 flex items-center gap-1.5">
+  <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+  {showHistory ? 'Gestion des sessions' : (sessionId ? 'Session active' : 'Prêt à analyser')}
+</div>
+
                 </div>
               </div>
               <div className="text-sm text-gray-500 font-medium flex-shrink-0">
@@ -445,7 +446,7 @@ const FinanceAgentInterface: React.FC = () => {
             }}
             ref={messagesEndRef}
           >
-            <style jsx>{`
+            <style>{`
               .chat-scrollbar::-webkit-scrollbar {
                 width: 6px;
               }
