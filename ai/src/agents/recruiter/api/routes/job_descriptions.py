@@ -145,6 +145,39 @@ def upload_job_description(
         )
 
 
+@router.post("/create", status_code=status.HTTP_201_CREATED, tags=["Job Descriptions"])
+def create_job_description_from_text(
+    raw_text: str = Body(..., embed=True, description="Job description text content", min_length=50),
+    normalize: bool = Query(True, description="Whether to run AI normalization"),
+    db: Session = Depends(get_db)
+):
+    """
+    Create Job Description from raw text without running matching process.
+    Useful for batch creation or when matching will be done later.
+    """
+    try:
+        jd = document_service.create_jd_from_text(raw_text, db, normalize=normalize)
+        
+        log.info(f"Job Description created from text successfully: id={jd.id}")
+        
+        return {
+            "id": jd.id,
+            "resource_id": jd.resource_id,
+            "category_specific": jd.category_specific,
+            "category_global": jd.category_global,
+            "seniorite_souhaitee": jd.seniorite_souhaitee,
+            "stack_principal": jd.stack_principal,
+            "message": "Job Description created successfully"
+        }
+        
+    except Exception as e:
+        log.error(f"Error creating Job Description from text: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create Job Description: {str(e)}"
+        )
+
+
 @router.delete("/{jd_id}", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
 def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
     """
