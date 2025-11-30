@@ -1,24 +1,63 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createAgent } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import { listWorkspaces } from "../../api/workspaces";
 import toast from "react-hot-toast";
 import "../styles.css";
+
+interface Workspace {
+    id: string;
+    name: string;
+    description?: string;
+    user_id: string;
+}
+
 export default function AgentInlineForm({ onCreated }: { onCreated: (id: string) => void }) {
     const { userId } = useKeycloakUser();
+
     const [agent, setAgent] = useState({
         name: "",
         description: "",
         basePrompt: "",
         temperature: 0.7,
         clientId: "mindstate",
-        workspaceId: ""
+        workspaceId: "",
     });
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+    const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
+
+    // 🔥 Load workspaces for this user (same logic as ConfigForm)
+    useEffect(() => {
+        if (!userId) return;
+
+        (async () => {
+            try {
+                const data = await listWorkspaces(userId);
+                const wsList = data.workspaces || [];
+                setWorkspaces(wsList);
+
+                // Preselect first workspace if none chosen yet
+                if (wsList.length > 0 && !agent.workspaceId) {
+                    setAgent(prev => ({
+                        ...prev,
+                        workspaceId: wsList[0].id,
+                    }));
+                }
+            } catch (error: any) {
+                toast.error(error.message || "Failed to load workspaces");
+            } finally {
+                setIsLoadingWorkspaces(false);
+            }
+        })();
+    }, [userId]);
+
+    const handleChange = (
+        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    ) => {
         const { name, value } = e.target;
         setAgent(prev => ({
             ...prev,
-            userId: userId,
             [name]: name === "temperature" ? parseFloat(value) : value,
         }));
     };
@@ -26,7 +65,8 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const res = await createAgent(agent);
+            const payload = { ...agent, userId }; // same pattern as ConfigForm
+            const res = await createAgent(payload);
 
             toast.success("Agent créé avec succès !", {
                 style: {
@@ -40,7 +80,6 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
             });
 
             if (onCreated && res.id) onCreated(res.id);
-
         } catch (err: any) {
             toast.error(err?.message || "La création de l'agent a échoué", {
                 style: {
@@ -57,9 +96,11 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
     return (
         <div className="p-10 w-full max-w-lg mx-auto">
-            <h2 className="text-3xl font-bold text-center mb-6
+            <h2
+                className="text-3xl font-bold text-center mb-6
                 bg-[linear-gradient(135deg,#FF8B66_0%,#FF6B9D_25%,#E73C7E_50%,#C471ED_75%,#A855F7_100%)]
-                bg-clip-text text-transparent">
+                bg-clip-text text-transparent"
+            >
                 Configure your AI Agent
             </h2>
 
@@ -99,10 +140,32 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     required
                 />
 
+                {/* 🔥 Workspace select with SAME behavior as ConfigForm, but inline style */}
+                <select
+                    required
+                    name="workspaceId"
+                    value={agent.workspaceId}
+                    onChange={handleChange}
+                    disabled={isLoadingWorkspaces || workspaces.length === 0}
+                    className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 shadow-sm"
+                >
+                    {isLoadingWorkspaces && <option value="">Loading workspaces...</option>}
+
+                    {!isLoadingWorkspaces && workspaces.length === 0 && (
+                        <option value="">No workspace available</option>
+                    )}
+
+                    {!isLoadingWorkspaces &&
+                        workspaces.length > 0 &&
+                        workspaces.map(ws => (
+                            <option key={ws.id} value={ws.id}>
+                                {ws.name}
+                            </option>
+                        ))}
+                </select>
+
                 <div className="space-y-2 mt-4">
-                    <label className="block text-sm font-semibold">
-                        Temperature:
-                    </label>
+                    <label className="block text-sm font-semibold">Temperature:</label>
                     <div className="flex items-center gap-4">
                         <input
                             type="range"
@@ -127,208 +190,211 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     Create Agent
                 </button>
             </form>
+
+            {/* existing styles kept as-is */}
             <style>{`
-                    .container {
-                        width: 400px;
-                        height: 500px;
-                        background: #F8F9FD;
-                        background: linear-gradient(0deg, rgb(255, 255, 255) 0%, rgb(244, 247, 251) 100%);
-                        border-radius: 16px;
-                        padding: 25px;
-                        border: 5px solid rgb(255, 255, 255);
-                        box-shadow: 
-                            rgba(133, 189, 215, 0.8784313725) 0px 20px 20px -15px,
-                            rgba(0, 0, 0, 0.1) 0px 0px 30px -5px;
-                        display: flex;
-                        flex-direction: column;
-                    }
+                .container {
+                    width: 400px;
+                    height: 500px;
+                    background: #F8F9FD;
+                    background: linear-gradient(0deg, rgb(255, 255, 255) 0%, rgb(244, 247, 251) 100%);
+                    border-radius: 16px;
+                    padding: 25px;
+                    border: 5px solid rgb(255, 255, 255);
+                    box-shadow: 
+                        rgba(133, 189, 215, 0.8784313725) 0px 20px 20px -15px,
+                        rgba(0, 0, 0, 0.1) 0px 0px 30px -5px;
+                    display: flex;
+                    flex-direction: column;
+                }
 
-                    .heading {
-                        text-align: center;
-                        font-weight: 900;
-                        font-size: 22px;
-                        background: linear-gradient(135deg, #ff66cfff 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
-                        background-clip: text;
-                        -webkit-background-clip: text;
-                        -webkit-text-fill-color: transparent;
-                        margin-bottom: 15px;
-                    }
+                .heading {
+                    text-align: center;
+                    font-weight: 900;
+                    font-size: 22px;
+                    background: linear-gradient(135deg, #ff66cfff 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
+                    background-clip: text;
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                    margin-bottom: 15px;
+                }
 
-                    .form {
-                        flex: 1;
-                        display: flex;
-                        flex-direction: column;
-                        margin-top: 5px;
-                    }
+                .form {
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                    margin-top: 5px;
+                }
 
-                    .input {
-                        width: 100%;
-                        background: white;
-                        border: none;
-                        padding: 12px 15px;
-                        border-radius: 10px;
-                        margin-top: 12px;
-                        box-shadow: #cff0ff 0px 4px 4px -3px;
-                        border: 1px solid #e2e8f0;
-                        font-family: inherit;
-                        font-size: 13px;
-                        box-sizing: border-box;
-                    }
+                .input {
+                    width: 100%;
+                    background: white;
+                    border: none;
+                    padding: 12px 15px;
+                    border-radius: 10px;
+                    margin-top: 12px;
+                    box-shadow: #cff0ff 0px 4px 4px -3px;
+                    border: 1px solid #e2e8f0;
+                    font-family: inherit;
+                    font-size: 13px;
+                    box-sizing: border-box;
+                }
 
-                    .input::placeholder {
-                        color: rgb(170, 170, 170);
-                    }
+                .input::placeholder {
+                    color: rgb(170, 170, 170);
+                }
 
-                    .input:focus {
-                        outline: none;
-                        border: 1px solid #A855F7;
-                    }
+                .input:focus {
+                    outline: none;
+                    border: 1px solid #A855F7;
+                }
 
-                    .slider-container {
-                        background: white;
-                        padding: 15px;
-                        border-radius: 10px;
-                        margin-top: 12px;
-                        box-shadow: #cff0ff 0px 4px 4px -3px;
-                        border: 1px solid #e2e8f0;
-                    }
+                .slider-container {
+                    background: white;
+                    padding: 15px;
+                    border-radius: 10px;
+                    margin-top: 12px;
+                    box-shadow: #cff0ff 0px 4px 4px -3px;
+                    border: 1px solid #e2e8f0;
+                }
 
-                    .slider-label {
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        margin-bottom: 10px;
-                        font-size: 13px;
-                        color: #666;
-                        font-weight: 600;
-                    }
+                .slider-label {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 10px;
+                    font-size: 13px;
+                    color: #666;
+                    font-weight: 600;
+                }
 
-                    .slider {
-                        width: 100%;
-                        height: 5px;
-                        border-radius: 6px;
-                        background: linear-gradient(45deg, #ff66cfff, #A855F7);
-                        outline: none;
-                        appearance: none;
-                    }
+                .slider {
+                    width: 100%;
+                    height: 5px;
+                    border-radius: 6px;
+                    background: linear-gradient(45deg, #ff66cfff, #A855F7);
+                    outline: none;
+                    appearance: none;
+                }
 
-                    .slider::-webkit-slider-thumb {
-                        appearance: none;
-                        height: 18px;
-                        width: 18px;
-                        border-radius: 50%;
-                        background: white;
-                        border: 2px solid #A855F7;
-                        cursor: pointer;
-                        box-shadow: 0 2px 4px rgba(168, 85, 247, 0.3);
-                    }
+                .slider::-webkit-slider-thumb {
+                    appearance: none;
+                    height: 18px;
+                    width: 18px;
+                    border-radius: 50%;
+                    background: white;
+                    border: 2px solid #A855F7;
+                    cursor: pointer;
+                    box-shadow: 0 2px 4px rgba(168, 85, 247, 0.3);
+                }
 
-                    .buttons {
-                        display: flex;
-                        gap: 10px;
-                        margin-top: auto;
-                        padding-top: 15px;
-                    }
+                .buttons {
+                    display: flex;
+                    gap: 10px;
+                    margin-top: auto;
+                    padding-top: 15px;
+                }
 
-                    .cancel-button, .create-button {
-                        flex: 1;
-                        font-weight: bold;
-                        padding: 12px;
-                        border-radius: 10px;
-                        border: none;
-                        font-family: inherit;
-                        font-size: 14px;
-                        cursor: pointer;
-                        transition: all 0.2s ease;
-                    }
+                .cancel-button, .create-button {
+                    flex: 1;
+                    font-weight: bold;
+                    padding: 12px;
+                    border-radius: 10px;
+                    border: none;
+                    font-family: inherit;
+                    font-size: 14px;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                }
 
-                    .cancel-button {
-                        background: white;
-                        color: #666;
-                        border: 1px solid #e2e8f0;
-                    }
+                .cancel-button {
+                    background: white;
+                    color: #666;
+                    border: 1px solid #e2e8f0;
+                }
 
-                    .cancel-button:hover {
-                        background: #f7fafc;
-                    }
+                .cancel-button:hover {
+                    background: #f7fafc;
+                }
 
-                    .create-button {
-                        background: linear-gradient(135deg, #ff66cfff, #A855F7);
-                        color: white;
-                    }
+                .create-button {
+                    background: linear-gradient(135deg, #ff66cfff, #A855F7);
+                    color: white;
+                }
 
-                    .create-button:hover:not(:disabled) {
-                        transform: translateY(-1px);
-                    }
+                .create-button:hover:not(:disabled) {
+                    transform: translateY(-1px);
+                }
 
-                    .create-button:disabled {
-                        opacity: 0.7;
-                        cursor: not-allowed;
-                    }
+                .create-button:disabled {
+                    opacity: 0.7;
+                    cursor: not-allowed;
+                }
 
-                    .footer-text {
-                        text-align: center;
-                        color: #666;
-                        font-size: 12px;
-                        margin-top: 15px;
-                    }
+                .footer-text {
+                    text-align: center;
+                    color: #666;
+                    font-size: 12px;
+                    margin-top: 15px;
+                }
 
-                    .footer-link {
-                        color: #A855F7;
-                        font-weight: 600;
-                        cursor: pointer;
-                    }
+                .footer-link {
+                    color: #A855F7;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
 
-                    .footer-link:hover {
-                        text-decoration: underline;
-                    }
-                        .agent-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-}
+                .footer-link:hover {
+                    text-decoration: underline;
+                }
 
-.agent-modal-box {
-    position: relative;
-    background: white;
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 600px;
-    width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
+                .agent-modal-overlay {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background: rgba(0, 0, 0, 0.6);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 9999;
+                }
 
-.close-btn {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    background: none;
-    border: none;
-    font-size: 32px;
-    cursor: pointer;
-    color: #666;
-    line-height: 1;
-    padding: 0;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
+                .agent-modal-box {
+                    position: relative;
+                    background: white;
+                    border-radius: 16px;
+                    padding: 24px;
+                    max-width: 600px;
+                    width: 90%;
+                    max-height: 90vh;
+                    overflow-y: auto;
+                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                }
 
-.close-btn:hover {
-    color: #000;
-}
-                `}</style>
+                .close-btn {
+                    position: absolute;
+                    top: 16px;
+                    right: 16px;
+                    background: none;
+                    border: none;
+                    font-size: 32px;
+                    cursor: pointer;
+                    color: #666;
+                    line-height: 1;
+                    padding: 0;
+                    width: 32px;
+                    height: 32px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                .close-btn:hover {
+                    color: #000;
+                }
+            `}</style>
         </div>
     );
 }
