@@ -207,6 +207,27 @@
     border-radius: 6px;
     font-family: 'Courier New', monospace;
     font-size: 0.9em;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+.message-assistant-modern .message-text-modern pre {
+    background: #1f2937;
+    color: #f9fafb;
+    padding: 1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 0.75rem 0;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+.message-assistant-modern .message-text-modern pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    word-wrap: break-word;
+    white-space: pre-wrap;
 }
 
 .message-assistant-modern .message-text-modern ul,
@@ -217,6 +238,66 @@
 
 .message-assistant-modern .message-text-modern li {
     margin: 0.3rem 0;
+}
+
+/* Professional Table Styling */
+.table-wrapper-modern {
+    overflow-x: auto;
+    margin: 1rem 0;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.message-assistant-modern .message-text-modern table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    background: white;
+    table-layout: auto;
+}
+
+.message-assistant-modern .message-text-modern table thead {
+    background: linear-gradient(135deg, rgba(231, 60, 126, 0.1), rgba(168, 85, 247, 0.1));
+}
+
+.message-assistant-modern .message-text-modern table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 700;
+    color: #1f2937;
+    border-bottom: 2px solid #E73C7E;
+    white-space: nowrap;
+}
+
+.message-assistant-modern .message-text-modern table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+    word-wrap: break-word;
+}
+
+.message-assistant-modern .message-text-modern table tbody tr:hover {
+    background: #f9fafb;
+}
+
+.message-assistant-modern .message-text-modern table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Ensure tables are scrollable on small screens */
+@media (max-width: 768px) {
+    .table-wrapper-modern {
+        max-width: 100%;
+    }
+    
+    .message-assistant-modern .message-text-modern table {
+        font-size: 0.85rem;
+    }
+    
+    .message-assistant-modern .message-text-modern table th,
+    .message-assistant-modern .message-text-modern table td {
+        padding: 0.5rem 0.75rem;
+    }
 }
 
 /* ========== Typing Indicator ========== */
@@ -619,8 +700,86 @@
     page-break-inside: auto;
 }
 
-.message-row-modern {
-    page-break-inside: avoid;
+/* PDF-specific styles */
+@media print {
+    body {
+        background: white;
+    }
+    
+    .chat-pdf-target {
+        padding: 10px;
+        background: white;
+    }
+    
+    .message-row-modern {
+        margin-bottom: 12px;
+        page-break-inside: auto;
+        display: block;
+    }
+    
+    .message-bubble-modern {
+        max-width: 100% !important;
+        width: auto !important;
+        display: block;
+        overflow: visible !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
+        page-break-inside: auto;
+    }
+    
+    .message-user-modern,
+    .message-assistant-modern {
+        display: block;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+    
+    .message-text-modern {
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+    
+    .message-assistant-modern .message-text-modern pre {
+        white-space: pre-wrap !important;
+        word-wrap: break-word !important;
+        overflow: visible !important;
+        max-width: 100%;
+        font-size: 10px !important;
+        padding: 8px !important;
+        page-break-inside: auto;
+    }
+    
+    .message-assistant-modern .message-text-modern code {
+        white-space: pre-wrap !important;
+        word-wrap: break-word !important;
+        font-size: 10px !important;
+    }
+    
+    .message-assistant-modern .message-text-modern table {
+        page-break-inside: auto;
+        font-size: 9px !important;
+        width: 100%;
+    }
+    
+    .message-assistant-modern .message-text-modern th,
+    .message-assistant-modern .message-text-modern td {
+        padding: 6px 8px !important;
+        font-size: 9px !important;
+    }
+    
+    .message-assistant-modern .message-text-modern table tr {
+        page-break-inside: auto;
+        page-break-after: auto;
+    }
+    
+    /* Hide UI elements that shouldn't be in PDF */
+    .chat-header-modern,
+    .download-btn-modern,
+    .input-section-modern,
+    .empty-state-modern,
+    .typing-indicator-modern {
+        display: none !important;
+    }
 }
 
 /* ========== Responsive Design ========== */

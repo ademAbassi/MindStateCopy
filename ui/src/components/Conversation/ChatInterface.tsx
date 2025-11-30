@@ -11,6 +11,7 @@ import { getConversationMessages } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 
@@ -200,29 +201,118 @@ export default function ChatInterface({
         cloneContainer.innerHTML = "";
         const clone = original.cloneNode(true) as HTMLElement;
 
+        // Remove animations and reset styles for PDF
         clone.querySelectorAll("*").forEach((el) => {
-            (el as HTMLElement).style.animation = "none";
-            (el as HTMLElement).style.transform = "none";
-            (el as HTMLElement).style.transition = "none";
+            const element = el as HTMLElement;
+            element.style.animation = "none";
+            element.style.transform = "none";
+            element.style.transition = "none";
         });
 
+        // Style the container
         (clone as HTMLElement).style.maxHeight = "none";
         (clone as HTMLElement).style.overflow = "visible";
+        (clone as HTMLElement).style.padding = "10px";
+        (clone as HTMLElement).style.background = "white";
+
+        // Fix message bubbles for PDF
+        clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
+            const el = bubble as HTMLElement;
+            el.style.maxWidth = "100%";
+            el.style.width = "auto";
+            el.style.display = "block";
+            el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+            el.style.overflow = "visible";
+            el.style.wordWrap = "break-word";
+            el.style.whiteSpace = "normal";
+        });
+
+        // Fix message rows - allow natural flow
+        clone.querySelectorAll(".message-row-modern").forEach((row) => {
+            const el = row as HTMLElement;
+            el.style.marginBottom = "12px";
+            el.style.pageBreakInside = "auto"; // Allow breaking if needed
+            el.style.display = "block";
+        });
+
+        // Fix text content
+        clone.querySelectorAll(".message-text-modern").forEach((text) => {
+            const el = text as HTMLElement;
+            el.style.whiteSpace = "pre-wrap";
+            el.style.wordWrap = "break-word";
+            el.style.overflow = "visible";
+        });
+
+        // Fix code blocks
+        clone.querySelectorAll("pre").forEach((pre) => {
+            const el = pre as HTMLElement;
+            el.style.whiteSpace = "pre-wrap";
+            el.style.wordWrap = "break-word";
+            el.style.overflow = "visible";
+            el.style.maxWidth = "100%";
+            el.style.fontSize = "10px";
+            el.style.padding = "8px";
+            el.style.pageBreakInside = "auto";
+        });
+
+        clone.querySelectorAll("code").forEach((code) => {
+            const el = code as HTMLElement;
+            el.style.whiteSpace = "pre-wrap";
+            el.style.wordWrap = "break-word";
+            el.style.fontSize = "10px";
+        });
+
+        // Fix tables
+        clone.querySelectorAll("table").forEach((table) => {
+            const el = table as HTMLElement;
+            el.style.width = "100%";
+            el.style.fontSize = "9px";
+            el.style.pageBreakInside = "auto";
+        });
+
+        clone.querySelectorAll("th, td").forEach((cell) => {
+            const el = cell as HTMLElement;
+            el.style.padding = "6px 8px";
+            el.style.fontSize = "9px";
+        });
 
         cloneContainer.appendChild(clone);
 
-        const opt: any = {
+        const opt = {
             margin: 10,
-            filename: `conversation-${activeConversationId}.pdf`,
-            image: { type: "jpeg", quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true },
-            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-            pagebreak: { mode: ["css", "legacy"] },
+            filename: `conversation-${activeConversationId || 'chat'}.pdf`,
+            image: { 
+                type: "jpeg", 
+                quality: 0.95 
+            },
+            html2canvas: { 
+                scale: 1.5,
+                useCORS: true,
+                logging: false,
+                letterRendering: true,
+                allowTaint: false,
+                backgroundColor: '#ffffff',
+                windowWidth: 800,
+            },
+            jsPDF: { 
+                unit: "mm", 
+                format: "a4", 
+                orientation: "portrait",
+            },
+            pagebreak: { 
+                mode: 'css',
+                avoid: ['.message-row-modern']
+            }
         };
 
-        await html2pdf().set(opt).from(clone).save();
-
-        cloneContainer.innerHTML = "";
+        try {
+            await html2pdf().set(opt).from(clone).save();
+        } catch (error) {
+            console.error("Error generating PDF:", error);
+            setError("Erreur lors de la génération du PDF");
+        } finally {
+            cloneContainer.innerHTML = "";
+        }
     };
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
@@ -428,7 +518,18 @@ export default function ChatInterface({
                                             >
                                                 <div className="message-text-modern">
                                                     {msg.from === "assistant" ? (
-                                                        <ReactMarkdown>{msg.text}</ReactMarkdown>
+                                                        <ReactMarkdown 
+                                                            remarkPlugins={[remarkGfm]}
+                                                            components={{
+                                                                table: ({node, ...props}) => (
+                                                                    <div className="table-wrapper-modern">
+                                                                        <table {...props} />
+                                                                    </div>
+                                                                ),
+                                                            }}
+                                                        >
+                                                            {msg.text}
+                                                        </ReactMarkdown>
                                                     ) : (
                                                         msg.text
                                                     )}
