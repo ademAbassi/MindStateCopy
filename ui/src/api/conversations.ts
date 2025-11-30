@@ -9,7 +9,9 @@ export async function listConversations(
     
 ) {
     const params = { user_id: userId,workspace_id: workspaceId, limit };
-
+    if (workspaceId) {
+        params.workspace_id = workspaceId;
+    }
     const response = await apiClient.get("/conversations", { params });
     return response.data;
 }

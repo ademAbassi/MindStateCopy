@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useState,useEffect  } from "react";
 import { createAgent } from "../../api/agents";
 import { AgentConfig } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { listWorkspaces } from "../../api/workspaces";
+export interface Workspace {
+    id: string;
+    name: string;
+    description?: string;
+    user_id: string;
+}
 
 export default function ConfigForm({
     onCreated,
@@ -23,9 +30,37 @@ export default function ConfigForm({
     });
 
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+    const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
 
-    const handleChange = (
-        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    // 🔥 Load workspaces for this user
+    useEffect(() => {
+        if (!userId) return;
+
+        (async () => {
+            try {
+                const data = await listWorkspaces(userId);
+                const wsList = data.workspaces || [];
+                setWorkspaces(wsList);
+
+                // Optionally preselect first workspace if none chosen yet
+                if (wsList.length > 0 && !agent.workspaceId) {
+                    setAgent(prev => ({
+                        ...prev,
+                        workspaceId: wsList[0].id,
+                    }));
+                }
+            } catch (error: any) {
+                toast.error(error.message || "Failed to load workspaces");
+            } finally {
+                setIsLoadingWorkspaces(false);
+            }
+        })();
+    }, [userId])
+        const handleChange = (
+        e: React.ChangeEvent<
+            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        >
     ) => {
         const { name, value } = e.target;
         setAgent(prev => ({
@@ -33,6 +68,7 @@ export default function ConfigForm({
             [name]: name === "temperature" ? parseFloat(value) : value,
         }));
     };
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -97,6 +133,35 @@ export default function ConfigForm({
                         placeholder="Base system prompt"
                         rows={2}
                     />
+                    <select
+                        required
+                        name="workspaceId"
+                        className="input"
+                        value={agent.workspaceId}
+                        onChange={handleChange}
+                        disabled={isLoadingWorkspaces || workspaces.length === 0}
+                    >
+                        {isLoadingWorkspaces && (
+                            <option value="">
+                                Loading workspaces...
+                            </option>
+                        )}
+
+                        {!isLoadingWorkspaces && workspaces.length === 0 && (
+                            <option value="">
+                                No workspace available
+                            </option>
+                        )}
+
+                        {!isLoadingWorkspaces &&
+                            workspaces.length > 0 &&
+                            workspaces.map(ws => (
+                                <option key={ws.id} value={ws.id}>
+                                    {/* 👇 Here you PRINT NAME, not ID */}
+                                    {ws.name}
+                                </option>
+                            ))}
+                    </select>
                     
                     <div className="slider-container">
                         <div className="slider-label">
