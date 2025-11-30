@@ -1,6 +1,6 @@
 // src/api/cv.ts
 import axios from "axios";
-import { apiClient } from "./apiClient";
+import { apiClient } from "../client/apiClient";
 
 
 // -------- GET: List all CVs --------

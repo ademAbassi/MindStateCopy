@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getJobDescriptions, getJobDescriptionById } from '../../../api/jobDescription';
+import { getJobDescriptions, getJobDescriptionById } from '../../../api/recruter/jobDescription';
 import { JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse } from './types';
 import JDCard from './Jdcard';
 import JDDetailModal from './JDDetailModal';

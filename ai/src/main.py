@@ -15,13 +15,12 @@ from ai.src.routes import (
     profile,
     translator,
     users,
-    workspaces, chat, embed, usage,
+    workspaces, chat, embed, usage,clients
 )
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
-
 
 
 from ai.src.agents.doc_insight.utils.logger import log
@@ -65,6 +64,8 @@ api_router.include_router(workspaces.router)
 api_router.include_router(health.router)
 api_router.include_router(cvs.router)
 api_router.include_router(job_descriptions.router)
+api_router.include_router(clients.router)
+
 
 log.info("AI Recruiter API initialized")
 

@@ -140,7 +140,7 @@
 
 .message-user {
     background: var(--gradient-orange-pink);;
-    color: black !important;
+    color: white;
     border-bottom-right-radius: 4px;
 }
 
