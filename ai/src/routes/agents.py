@@ -1,5 +1,5 @@
 from datetime import datetime
-
+from uuid import uuid4
 import openai
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel, Conversation
+from ai.src.data.models import Agent, UserModel, Conversation, Workspace
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
@@ -178,7 +178,7 @@ async def chat(
     conversation_id: Optional[str] = Form(None),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Accepts:
@@ -187,22 +187,69 @@ async def chat(
     - metadata via Form(...)
     """
 
-    print(f"[CHAT] Agent: {agent_id}, Model: {model}, File: {file.filename if file else 'None'}")
+    # Normalize empty strings to None (frontend often sends "")
+    if workspace_id == "":
+        workspace_id = None
+    if conversation_id == "":
+        conversation_id = None
 
-    # Get agent
+    print(
+        f"[CHAT] Agent: {agent_id}, Model: {model}, "
+        f"Workspace: {workspace_id or 'AUTO'}, File: {file.filename if file else 'None'}"
+    )
+
+    # ============================
+    # 1) ENSURE WORKSPACE
+    # ============================
+    workspace = None
+    if workspace_id:
+        workspace = db.get(Workspace, workspace_id)
+
+    if not workspace:
+        # Auto-create a workspace for this user
+        new_workspace_id = str(uuid4())
+        workspace = Workspace(
+            id=new_workspace_id,
+            name=f"Workspace {datetime.utcnow().strftime('%Y-%m-%d %H:%M')}",
+            description=f"Auto-created from first message: {message[:60]}",
+            user_id=user_id,
+        )
+        db.add(workspace)
+        db.flush()  # get workspace.id from DB
+        workspace_id = workspace.id
+        print(f"[CHAT] Auto-created workspace {workspace_id} for user {user_id}")
+
+    # ============================
+    # 2) ENSURE AGENT
+    # ============================
     agent = db.get(Agent, agent_id)
+
     if not agent:
-        raise HTTPException(status_code=404, detail="Agent not found")
+        # Agent does not exist → auto-create it in the workspace
+        agent = Agent(
+            name=f"Agent - {message[:30]}",
+            description="Auto-created from first user message",
+            base_prompt=message,          # 👈 prompt = first message
+            temperature=0.7,
+            client_id="mindstate",        # adapt if needed
+            workspace_id=workspace_id,
+            user_id=user_id,
+        )
+        db.add(agent)
+        db.flush()  # get new agent.id
+        agent_id = str(agent.id)
+        print(f"[CHAT] Auto-created agent {agent_id} in workspace {workspace_id}")
 
     base_prompt = agent.base_prompt or ""
     temperature_value = float(agent.temperature or 0.7)
 
-    # Prepare OpenAI message payload
+    # ============================
+    # 3) BUILD OPENAI MESSAGES
+    # ============================
     openai_msgs = [
         {"role": "system", "content": base_prompt},
     ]
 
-    # User message
     user_content = [{"type": "text", "text": message}]
 
     # If a file is attached, add it to the OpenAI input
@@ -213,28 +260,34 @@ async def chat(
 
         uploaded = openai.files.create(
             file=(file.filename, file_bytes, file.content_type or "application/pdf"),
-            purpose="assistants"
+            purpose="assistants",
         )
 
-        user_content.append({
-            "type": "file",
-            "file": {
-                "file_id": uploaded.id
+        user_content.append(
+            {
+                "type": "file",
+                "file": {
+                    "file_id": uploaded.id,
+                },
             }
-        })
+        )
 
     openai_msgs.append({"role": "user", "content": user_content})
 
-    # -------- OpenAI Request --------
+    # ============================
+    # 4) OPENAI REQUEST
+    # ============================
     response = openai.chat.completions.create(
         model=model,
         messages=openai_msgs,
-        temperature=temperature_value
+        temperature=temperature_value,
     )
 
     ai_reply = response.choices[0].message.content
 
-    # -------- Save message to DB --------
+    # ============================
+    # 5) SAVE MESSAGE TO DB
+    # ============================
     message_block = {
         "user_entry": message,
         "assistant_entry": ai_reply,
@@ -247,13 +300,12 @@ async def chat(
             raise HTTPException(status_code=404, detail="Conversation not found")
 
         conversation.messages = (conversation.messages or []) + [message_block]
-
     else:
         conversation = Conversation(
             user_id=user_id,
-            agent_id=agent_id,
-            client_id="mindstate",
-            workspace_id=workspace_id or "mindstate1",
+            agent_id=agent_id,      # use the ensured/created agent
+            client_id="mindstate",  # adjust if needed
+            workspace_id=workspace_id,
             title=message[:60],
             messages=[message_block],
         )
@@ -261,8 +313,12 @@ async def chat(
 
     db.commit()
     db.refresh(conversation)
+    db.refresh(agent)
+    db.refresh(workspace)
 
     return {
         "conversation_id": conversation.id,
         "reply": ai_reply,
+        "agent_id": agent.id,
+        "workspace_id": workspace.id,
     }
