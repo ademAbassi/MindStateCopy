@@ -1,14 +1,36 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CVSummary } from './types';
+import { deleteCV } from '../../../api/recruter/cv';
 import './CVCard.css';
 
 interface CVCardProps {
   cv: CVSummary;
   onView: (cvId: number) => void;
   onMatch: (id: number) => void;
+  onDelete?: () => void;  // Callback to refresh list after deletion
 }
 
-const CVCard: React.FC<CVCardProps> = ({ cv, onView ,onMatch}) => {
+const CVCard: React.FC<CVCardProps> = ({ cv, onView, onMatch, onDelete }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete this CV?\n\nFilename: ${cv.filename || 'Untitled'}\nPosition: ${cv.category_specific || 'N/A'}\n\nThis action cannot be undone and will also delete all associated matches.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setIsDeleting(true);
+      await deleteCV(cv.id);
+      if (onDelete) onDelete();  // Trigger parent refresh
+    } catch (error) {
+      console.error('Error deleting CV:', error);
+      alert('Failed to delete CV. Please try again.');
+      setIsDeleting(false);
+    }
+  };
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -37,17 +59,27 @@ const CVCard: React.FC<CVCardProps> = ({ cv, onView ,onMatch}) => {
             <path d="M10 3C5 3 1.73 7.11 1 10c.73 2.89 4 7 9 7s8.27-4.11 9-7c-.73-2.89-4-7-9-7zm0 12a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z" />
           </svg>
         </button>
+        <button
+          onClick={handleDelete}
+          className="delete-btn"
+          title="Delete CV"
+          disabled={isDeleting}
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+        </button>
         <button onClick={(e) => {
-    e.stopPropagation();
-    console.log("MATCH CLICKED: ", cv.id);
-    onMatch(cv.id);
-  }} className="btn-match" title="Find Matching Opportunities">
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-    <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/>
-    <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-  </svg>
-  <span>Find Opportunities</span>
-</button>
+          e.stopPropagation();
+          console.log("MATCH CLICKED: ", cv.id);
+          onMatch(cv.id);
+        }} className="btn-match" title="Find Matching Opportunities">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
+            <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <span>Find Opportunities</span>
+        </button>
       </div>
 
       <div className="cv-card-body">
