@@ -56,7 +56,16 @@ const AgentsList: React.FC = () => {
             description: "Automatisation administrative, classification et extraction de données." 
         };
 
-        const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
+        // AJOUT DE L'AGENT LÉGAL ICI
+        const legalAgent: AgentConfig = { 
+            basePrompt: "", 
+            temperature: 0, 
+            id: "static-legal", 
+            name: "Agent Légal", 
+            description: "Rédaction de contrats, analyse juridique, conformité RGPD, clauses sur mesure." 
+        };
+
+        const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent, legalAgent];
 
         try {
             const data = await getAgentsByUser(userId);
@@ -70,7 +79,7 @@ const AgentsList: React.FC = () => {
                 ...specializedAgents,
                 ...agentsArray.map((a: AgentConfig) => ({
                     ...a,
-                    id: String(a.id),  // normalize dynamic agent ids
+                    id: String(a.id),
                 })),
             ]);
         } catch (err) {
@@ -81,9 +90,7 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // ──────────────────────────────
     // ICÔNES CUSTOM – THÈME RECRUTEMENT
-    // ──────────────────────────────
     const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
         Recruiter: (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-blue-400/60">
@@ -93,25 +100,17 @@ const AgentsList: React.FC = () => {
                 <svg width="52" height="52" viewBox="0 0 100 100" fill="none" className="drop-shadow-2xl relative z-10">
                     <circle cx="50" cy="50" r="42" fill="white" opacity="0.08"/>
                     <circle cx="50" cy="50" r="38" stroke="white" strokeWidth="2" opacity="0.3"/>
-
-                    {/* Silhouette élégante */}
                     <ellipse cx="50" cy="32" rx="14" ry="16" fill="white" opacity="0.15"/>
                     <path d="M 36 36 Q 50 26, 64 36" stroke="white" strokeWidth="3" fill="none"/>
                     <path d="M 36 48 L 36 80 Q 36 88 42 88 L 58 88 Q 64 88 64 80 L 64 48" 
                           fill="none" stroke="white" strokeWidth="5" strokeLinecap="round"/>
-
-                    {/* Handshake iconique */}
                     <path d="M 28 62 L 38 72 L 48 62 L 44 58 L 38 64 L 32 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
                     <path d="M 52 62 L 62 72 L 72 62 L 68 58 L 62 64 L 56 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
-
-                    {/* Badge doré "Top 1" */}
                     <g transform="translate(68,18)">
                         <circle cx="0" cy="0" r="11" fill="#fbbf24"/>
                         <path d="M -4 -7 L -1 -1 L 4 -7 L 0 0 L -4 7 L 1 1 L 4 7 Z" fill="#1f2937"/>
                         <text x="0" y="4" fontSize="9" fill="white" fontWeight="bold" textAnchor="middle">1</text>
                     </g>
-
-                    {/* Étoile excellence */}
                     <path d="M 78 8 L 80 14 L 86 14 L 82 18 L 84 24 L 78 20 L 72 24 L 74 18 L 70 14 L 76 14 Z" 
                           fill="#fbbf24" className="drop-shadow-lg"/>
                 </svg>
@@ -157,6 +156,29 @@ const AgentsList: React.FC = () => {
                 </svg>
             </div>
         ),
+        // ICÔNE AGENT LÉGAL AJOUTÉE
+        "Agent Légal": (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-emerald-400/60">
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/20 via-transparent to-transparent"></div>
+                <div className="absolute top-0 left-0 w-24 h-24 bg-emerald-300/30 rounded-full blur-2xl -translate-x-10 -translate-y-10"></div>
+
+                <svg width="48" height="48" viewBox="0 0 100 100" fill="none" className="drop-shadow-2xl relative z-10">
+                    <circle cx="50" cy="18" r="8" fill="#fbbf24" stroke="#f59e0b" strokeWidth="3"/>
+                    <path d="M 50 26 L 50 36" stroke="white" strokeWidth="4" strokeLinecap="round"/>
+                    <path d="M 30 36 L 70 36" stroke="white" strokeWidth="5" strokeLinecap="round"/>
+                    <circle cx="30" cy="48" r="12" fill="#fcd34d" stroke="#fbbf24" strokeWidth="3"/>
+                    <circle cx="70" cy="48" r="12" fill="#fcd34d" stroke="#fbbf24" strokeWidth="3"/>
+                    <path d="M 38 36 Q 38 42 34 48" stroke="#fbbf24" strokeWidth="3" fill="none"/>
+                    <path d="M 62 36 Q 62 42 66 48" stroke="#fbbf24" strokeWidth="3" fill="none"/>
+                    <rect x="25" y="60" width="50" height="32" rx="6" fill="white" opacity="0.9" stroke="#94a3b8" strokeWidth="2"/>
+                    <path d="M 25 66 L 75 66 M 25 74 L 75 74 M 25 82 L 65 82" stroke="#64748b" strokeWidth="2"/>
+                    <circle cx="68" cy="82" r="10" fill="#dc2626" stroke="#b91c1c" strokeWidth="3"/>
+                    <text x="68" y="87" fontSize="14" fill="white" fontWeight="bold" textAnchor="middle">§</text>
+                </svg>
+
+                <div className="absolute bottom-1 right-1 w-8 h-8 bg-white/30 rounded-full blur-xl animate-pulse"></div>
+            </div>
+        ),
     };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
@@ -174,6 +196,7 @@ const AgentsList: React.FC = () => {
         if (agentName === "Finance Bot") navigate("/finance");
         else if (agentName === "Smart Docs") navigate("/smartdocs");
         else if (agentName === "Gov Flow") navigate("/govflow");
+        else if (agentName === "Agent Légal") navigate("/legal-preview"); // ICI LA CORRECTION
         else if (STATIC_AGENT_COMPONENTS[agentName]) setSelectedStaticAgent(agentName);
         else navigate("/convers", { state: { agentId, userId: "mindstate", prompt: "" } });
     };
@@ -300,6 +323,7 @@ const AgentsList: React.FC = () => {
                                      agent.name === "Finance Bot" ? "Analyse financière" :
                                      agent.name === "Smart Docs" ? "Créer un document" :
                                      agent.name === "Gov Flow" ? "Démarrer Gov Flow" :
+                                     agent.name === "LegalAgent" ? "Ouvrir l’Agent Légal" :
                                      "Ouvrir l'agent"}
                                 </button>
                             </div>
