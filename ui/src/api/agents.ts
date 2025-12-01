@@ -64,9 +64,7 @@ export async function sendMessage(
             }
         );
 
-        // Axios returns parsed JSON in `response.data`
         return response.data;
-
     } catch (err: any) {
         console.error("❌ Error sending message:", err);
         throw new Error(

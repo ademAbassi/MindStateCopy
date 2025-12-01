@@ -77,6 +77,16 @@ export default function ChatInterface({
         conversationId || null
     );
 
+    // NEW: local workspace id that can be auto-created from backend
+    const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
+        workspaceId || null
+    );
+
+    // keep in sync with prop if parent passes something later
+    useEffect(() => {
+        setEffectiveWorkspaceId(workspaceId || null);
+    }, [workspaceId]);
+
     // @mention functionality
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
@@ -117,6 +127,7 @@ export default function ChatInterface({
                 setMessages(mapped);
 
                 if (data.agent_id) setSelectedAgent(String(data.agent_id));
+                if (data.workspace_id) setEffectiveWorkspaceId(String(data.workspace_id)); // NEW
             } catch {
                 setError("Impossible de charger cette conversation.");
             }
@@ -127,32 +138,31 @@ export default function ChatInterface({
 
     /* ---------------------------- Load Agents ---------------------------- */
     useEffect(() => {
-        if (!isAuthenticated || !userId || !workspaceId) {
+        // CHANGED: use effectiveWorkspaceId, and don't hard-block if missing
+        if (!isAuthenticated || !userId || !effectiveWorkspaceId) {
             setAgents([]);
-            setSelectedAgent(null);
+            // Do NOT force selectedAgent to null here; keep any auto-created one
             return;
         }
 
         const fetchAgents = async () => {
             try {
-                const raw = await getAgentsByUser(userId, workspaceId);
+                const raw = await getAgentsByUser(userId, effectiveWorkspaceId);
                 const list = normalizeAgents(raw);
                 setAgents(list);
 
-                if (!initialAgentId && list.length > 0) {
+                // only auto-select if we have no agent yet
+                if (!initialAgentId && !selectedAgent && list.length > 0) {
                     setSelectedAgent(String(list[0].id));
-                } else if (list.length === 0) {
-                    setSelectedAgent(null);
                 }
             } catch {
                 setError("Erreur de chargement des agents.");
                 setAgents([]);
-                setSelectedAgent(null);
             }
         };
 
         fetchAgents();
-    }, [initialAgentId, userId, isAuthenticated, workspaceId]);
+    }, [initialAgentId, userId, isAuthenticated, effectiveWorkspaceId, selectedAgent]);
 
     /* ----------------------------- Load LLMs ----------------------------- */
     useEffect(() => {
@@ -231,7 +241,7 @@ export default function ChatInterface({
         clone.querySelectorAll(".message-row-modern").forEach((row) => {
             const el = row as HTMLElement;
             el.style.marginBottom = "12px";
-            el.style.pageBreakInside = "auto"; // Allow breaking if needed
+            el.style.pageBreakInside = "auto";
             el.style.display = "block";
         });
 
@@ -240,7 +250,6 @@ export default function ChatInterface({
             const el = text as HTMLElement;
             el.style.whiteSpace = "pre-wrap";
             el.style.wordWrap = "break-word";
-            el.style.overflow = "visible";
         });
 
         // Fix code blocks
@@ -280,29 +289,29 @@ export default function ChatInterface({
 
         const opt = {
             margin: 10,
-            filename: `conversation-${activeConversationId || 'chat'}.pdf`,
-            image: { 
-                type: 'jpeg' as "jpeg" | "png" | "webp" | undefined,
-                quality: 0.95 
+            filename: `conversation-${activeConversationId || "chat"}.pdf`,
+            image: {
+                type: "jpeg" as "jpeg" | "png" | "webp" | undefined,
+                quality: 0.95,
             },
-            html2canvas: { 
+            html2canvas: {
                 scale: 1.5,
                 useCORS: true,
                 logging: false,
                 letterRendering: true,
                 allowTaint: false,
-                backgroundColor: '#ffffff',
+                backgroundColor: "#ffffff",
                 windowWidth: 800,
             },
-            jsPDF: { 
-                unit: "mm", 
-                format: "a4", 
+            jsPDF: {
+                unit: "mm",
+                format: "a4",
                 orientation: "portrait" as "portrait" | "landscape" | undefined,
             },
-            pagebreak: { 
-                mode: 'css',
-                avoid: ['.message-row-modern']
-            }
+            pagebreak: {
+                mode: "css",
+                avoid: [".message-row-modern"],
+            },
         };
 
         try {
@@ -322,10 +331,11 @@ export default function ChatInterface({
 
     /* ------------------------ Auto send initial prompt ------------------------ */
     useEffect(() => {
-        if (initialPrompt && selectedAgent) {
+        // CHANGED: let handleSend decide about agent/workspace
+        if (initialPrompt) {
             handleSend(initialPrompt);
         }
-    }, [initialPrompt, selectedAgent]);
+    }, [initialPrompt]);
 
     /* ------------------------ File Upload ------------------------ */
     const handleFileUploadClick = () => {
@@ -356,8 +366,8 @@ export default function ChatInterface({
 
         // Auto-resize textarea
         if (inputRef.current) {
-            inputRef.current.style.height = 'auto';
-            inputRef.current.style.height = inputRef.current.scrollHeight + 'px';
+            inputRef.current.style.height = "auto";
+            inputRef.current.style.height = inputRef.current.scrollHeight + "px";
         }
 
         // Detect @ symbol
@@ -366,7 +376,7 @@ export default function ChatInterface({
 
         if (lastAtIndex !== -1) {
             const afterAt = textBeforeCursor.slice(lastAtIndex + 1);
-            
+
             // Only show dropdown if there's no space after @
             if (!afterAt.includes(" ")) {
                 setMentionSearch(afterAt.toLowerCase());
@@ -384,30 +394,23 @@ export default function ChatInterface({
         const before = input.slice(0, mentionStartIndex);
         const after = input.slice(mentionStartIndex + mentionSearch.length + 1);
         const agentName = agent.name || `Agent ${agent.id}`;
-        
+
         setInput(`${before}@${agentName} ${after}`);
         setSelectedAgent(String(agent.id));
         setShowAgentDropdown(false);
         setMentionSearch("");
-        
+
         inputRef.current?.focus();
     };
 
     const filteredAgents = agents.filter((agent) =>
-        (agent.name || `Agent ${agent.id}`)
-            .toLowerCase()
-            .includes(mentionSearch)
+        (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch)
     );
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
-        if (!workspaceId) {
-            setError("Veuillez d'abord sélectionner un espace de travail.");
-            return;
-        }
-        
         const textToSend = promptOverride ?? input;
-        if (!textToSend.trim() || !selectedAgent) return;
+        if (!textToSend.trim()) return;
 
         if (!userId) {
             setError("Utilisateur non authentifié.");
@@ -418,6 +421,14 @@ export default function ChatInterface({
             return;
         }
 
+        // NEW: choose agent id to send
+        // - if user selected one → use it
+        // - otherwise send "0" so backend auto-creates an agent
+        const agentIdToUse = selectedAgent ?? "0";
+
+        // NEW: workspace can be null/empty → backend auto-creates workspace
+        const workspaceIdToUse = effectiveWorkspaceId ?? null;
+
         setMessages((prev) => [...prev, { from: "user", text: textToSend }]);
         setInput("");
         setSelectedFile(null);
@@ -427,14 +438,22 @@ export default function ChatInterface({
 
         try {
             const res = await sendMessage(
-                selectedAgent,
+                agentIdToUse,
                 userId,
                 textToSend,
                 selectedLLM,
                 activeConversationId,
-                workspaceId || null,
-                selectedFile   // <-- REQUIRED
+                workspaceIdToUse,
+                selectedFile
             );
+
+            // NEW: if backend auto-created these, update local state
+            if (!effectiveWorkspaceId && res.workspace_id) {
+                setEffectiveWorkspaceId(String(res.workspace_id));
+            }
+            if (!selectedAgent && res.agent_id) {
+                setSelectedAgent(String(res.agent_id));
+            }
 
             if (!activeConversationId && res.conversation_id) {
                 setActiveConversationId(res.conversation_id);
@@ -450,7 +469,7 @@ export default function ChatInterface({
             ]);
 
             if (onSendFromDashboard && promptOverride) {
-                onSendFromDashboard(selectedAgent, textToSend);
+                onSendFromDashboard(agentIdToUse, textToSend);
             }
         } catch (err: any) {
             setError(err?.message || "Erreur lors de l'envoi du message.");
@@ -466,7 +485,7 @@ export default function ChatInterface({
             e.preventDefault(); // Prevent new line
             handleSend();
         }
-        
+
         if (e.key === "Escape" && showAgentDropdown) {
             setShowAgentDropdown(false);
         }
@@ -477,7 +496,6 @@ export default function ChatInterface({
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
-                    
                     {/* Header with Download Button */}
                     {activeConversationId && (
                         <div className="chat-header-modern">
@@ -494,9 +512,12 @@ export default function ChatInterface({
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
                                     <div className="empty-icon">💬</div>
-                                    <h3 className="empty-title">Commencez une conversation</h3>
+                                    <h3 className="empty-title">
+                                        Commencez une conversation
+                                    </h3>
                                     <p className="empty-text">
-                                        Sélectionnez un agent et tapez @ pour voir vos agents disponibles
+                                        Tapez votre message, un agent et un espace de travail
+                                        seront créés automatiquement si nécessaire.
                                     </p>
                                 </div>
                             ) : (
@@ -519,10 +540,13 @@ export default function ChatInterface({
                                             >
                                                 <div className="message-text-modern">
                                                     {msg.from === "assistant" ? (
-                                                        <ReactMarkdown 
+                                                        <ReactMarkdown
                                                             remarkPlugins={[remarkGfm]}
                                                             components={{
-                                                                table: ({node, ...props}) => (
+                                                                table: ({
+                                                                    node,
+                                                                    ...props
+                                                                }) => (
                                                                     <div className="table-wrapper-modern">
                                                                         <table {...props} />
                                                                     </div>
@@ -572,28 +596,37 @@ export default function ChatInterface({
                                 <label className="selector-label-modern">Agent</label>
                                 <select
                                     value={selectedAgent || ""}
-                                    onChange={(e) => setSelectedAgent(e.target.value)}
+                                    onChange={(e) =>
+                                        setSelectedAgent(
+                                            e.target.value || null
+                                        )
+                                    }
                                     className="selector-modern"
                                 >
-                                    {agents.length > 0 ? (
+                                    <option value="">
+                                        (Auto-création si aucun agent)
+                                    </option>
+                                    {agents.length > 0 &&
                                         agents.map((agent) => (
-                                            <option key={String(agent.id)} value={String(agent.id)}>
+                                            <option
+                                                key={String(agent.id)}
+                                                value={String(agent.id)}
+                                            >
                                                 {agent.name ?? `Agent ${agent.id}`}
                                             </option>
-                                        ))
-                                    ) : (
-                                        <option value="" disabled>
-                                            Aucun agent disponible
-                                        </option>
-                                    )}
+                                        ))}
                                 </select>
                             </div>
 
                             <div className="selector-group-modern">
-                                <label className="selector-label-modern">Modèle</label>
+                                <label className="selector-label-modern">
+                                    Modèle
+                                </label>
                                 <select
                                     value={selectedLLM || ""}
-                                    onChange={(e) => handleLLMChange(e.target.value)}
+                                    onChange={(e) =>
+                                        handleLLMChange(e.target.value)
+                                    }
                                     className="selector-modern"
                                 >
                                     {llms.length > 0 ? (
@@ -603,7 +636,9 @@ export default function ChatInterface({
                                             </option>
                                         ))
                                     ) : (
-                                        <option disabled>Aucun modèle disponible</option>
+                                        <option disabled>
+                                            Aucun modèle disponible
+                                        </option>
                                     )}
                                 </select>
                             </div>
@@ -613,7 +648,9 @@ export default function ChatInterface({
                         <div className="input-box-modern">
                             {selectedFile && (
                                 <div className="file-preview-modern">
-                                    <span className="file-name-modern">📎 {selectedFile.name}</span>
+                                    <span className="file-name-modern">
+                                        📎 {selectedFile.name}
+                                    </span>
                                     <button
                                         onClick={removeFile}
                                         className="file-remove-modern"
@@ -628,15 +665,14 @@ export default function ChatInterface({
                                 <textarea
                                     ref={inputRef}
                                     placeholder={
-                                        selectedAgent
-                                            ? "Tapez votre message... (utilisez @ pour mentionner un agent)"
-                                            : "Sélectionnez un agent pour commencer"
+                                        "Tapez votre message... (un agent sera créé si nécessaire)"
                                     }
                                     value={input}
                                     onChange={handleInputChange}
                                     onKeyDown={handleInputKeyDown}
                                     className="message-input-modern"
-                                    disabled={isSending || agents.length === 0}
+                                    // CHANGED: don't disable when no agents
+                                    disabled={isSending}
                                     rows={1}
                                 />
 
@@ -647,13 +683,19 @@ export default function ChatInterface({
                                             <div
                                                 key={String(agent.id)}
                                                 className="agent-dropdown-item-modern"
-                                                onClick={() => selectAgent(agent)}
+                                                onClick={() =>
+                                                    selectAgent(agent)
+                                                }
                                             >
                                                 <span className="agent-avatar-modern">
-                                                    {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                                    {(
+                                                        agent.name ||
+                                                        `Agent ${agent.id}`
+                                                    )[0].toUpperCase()}
                                                 </span>
                                                 <span className="agent-name-modern">
-                                                    {agent.name || `Agent ${agent.id}`}
+                                                    {agent.name ||
+                                                        `Agent ${agent.id}`}
                                                 </span>
                                             </div>
                                         ))}
@@ -692,7 +734,10 @@ export default function ChatInterface({
                                     <button
                                         type="button"
                                         onClick={() => handleSend()}
-                                        disabled={!input.trim() || isSending || !selectedAgent}
+                                        // CHANGED: remove !selectedAgent from disabling
+                                        disabled={
+                                            !input.trim() || isSending
+                                        }
                                         className="send-button-modern"
                                     >
                                         {isSending ? (
@@ -721,10 +766,12 @@ export default function ChatInterface({
                                     </button>
                                 </div>
                             </div>
-                            
+
                             <div className="input-hint-modern">
                                 <span className="hint-text-modern">
-                                    Appuyez sur <kbd>Entrée</kbd> pour envoyer, <kbd>Shift + Entrée</kbd> pour une nouvelle ligne
+                                    Appuyez sur <kbd>Entrée</kbd> pour
+                                    envoyer, <kbd>Shift + Entrée</kbd> pour
+                                    une nouvelle ligne
                                 </span>
                             </div>
                         </div>

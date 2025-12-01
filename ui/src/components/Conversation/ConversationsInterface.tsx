@@ -26,7 +26,8 @@ interface Workspace {
 
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const { agentId, prompt } = (location.state as any) || {};
+    const { agentId, prompt, workspaceId: initialWorkspaceId } =
+    (location.state as any) || {};
 
     const { userId, isAuthenticated } = useKeycloakUser();
 
@@ -88,31 +89,22 @@ const ConversationsInterface: React.FC = () => {
     // ─────────────────────────────
 
     const fetchWorkspaces = useCallback(async () => {
-        if (!userId) return;
-        setLoadingWorkspaces(true);
-        setWorkspaceError(null);
+    if (!userId) return;
+    setLoadingWorkspaces(true);
+    setWorkspaceError(null);
 
-        try {
-            const data = await listWorkspaces(userId);
-            const wsList: Workspace[] = data.workspaces || [];
-            setWorkspaces(wsList);
-
-            // Option: auto-select first workspace
-            if (wsList.length > 0 && !selectedWorkspaceId) {
-                const firstId = wsList[0].id;
-                setSelectedWorkspaceId(firstId);
-                // Immediately load its conversations
-                fetchConversations(firstId);
-            }
-        } catch (err: any) {
-            const message =
-                err?.message || "Impossible de charger les espaces de travail.";
-            setWorkspaceError(message);
-        } finally {
-            setLoadingWorkspaces(false);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [userId]);
+    try {
+        const data = await listWorkspaces(userId);
+        const wsList: Workspace[] = data.workspaces || [];
+        setWorkspaces(wsList);
+    } catch (err: any) {
+        const message =
+            err?.message || "Impossible de charger les espaces de travail.";
+        setWorkspaceError(message);
+    } finally {
+        setLoadingWorkspaces(false);
+    }
+}, [userId]);
 
     // ─────────────────────────────
     // Load conversations for a workspace
@@ -166,6 +158,26 @@ const ConversationsInterface: React.FC = () => {
         setChatKey(prev => prev + 1); // reset ChatInterface
     };
 
+    useEffect(() => {
+    if (!workspaces.length) return;
+
+    // 🛑 If the user already selected a workspace, don't override it
+    if (selectedWorkspaceId) return;
+
+    // 1) Try workspace coming from /agents
+    if (initialWorkspaceId && workspaces.some(ws => ws.id === initialWorkspaceId)) {
+        setSelectedWorkspaceId(initialWorkspaceId);
+        fetchConversations(initialWorkspaceId);
+        return;
+    }
+
+    // 2) Otherwise, fall back to the first workspace
+    const firstId = workspaces[0].id;
+    setSelectedWorkspaceId(firstId);
+    fetchConversations(firstId);
+}, [workspaces, selectedWorkspaceId, initialWorkspaceId, fetchConversations]);
+
+
     // ─────────────────────────────
     // Render
     // ─────────────────────────────
@@ -198,19 +210,25 @@ const ConversationsInterface: React.FC = () => {
                                     className={`workspace-item ${isOpen ? "workspace-open" : ""}`}
                                 >
                                     <div
-                                        className="workspace-header"
-                                        onClick={() => {
-                                            // toggle behavior
-                                            if (isOpen) {
-                                                setSelectedWorkspaceId(null);
-                                                setConversations([]);
-                                                setSelectedConversationId(null);
-                                            } else {
-                                                setSelectedWorkspaceId(ws.id);
-                                                fetchConversations(ws.id);
-                                            }
-                                        }}
-                                    >
+    className="workspace-header"
+    onClick={() => {
+        if (isOpen) {
+            // close workspace
+            setSelectedWorkspaceId(null);
+            setConversations([]);
+            setSelectedConversationId(null);
+            setSelectedAgentId(null);
+            setChatKey(prev => prev + 1);
+        } else {
+            // open a NEW workspace
+            setSelectedWorkspaceId(ws.id);
+            setSelectedConversationId(null); // 🆕 no conversation selected yet
+            setSelectedAgentId(null);        // 🆕 no agent yet
+            setChatKey(prev => prev + 1);    // 🆕 force ChatInterface to reset
+            fetchConversations(ws.id);       // load convos for this workspace
+        }
+    }}
+>
                                         <div className="workspace-header-left">
                                             {isOpen ? (
                                                 <ChevronDown size={16} />
