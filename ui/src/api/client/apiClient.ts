@@ -11,7 +11,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   console.log("🚀 Axios Request →", config.url);
   if (keycloak.authenticated && keycloak.token) {
-      console.log("🚀 Token sent →", keycloak.token.slice(0, 20));
+      console.log("🚀 Token sent →", keycloak.token);
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${keycloak.token}`;
   }

@@ -1,5 +1,4 @@
 // src/api/jobDescription.ts
-import axios from "axios";
 import { apiClient } from "../client/apiClient";
 // Base URL must match FastAPI router prefix: /api/job-descriptions
 
@@ -39,10 +38,51 @@ export const uploadJDAndMatch = async (file: File, topN: number = 10) => {
 
 // -------- POST: Create JD from text + Match --------
 export const createJDFromTextAndMatch = async (rawText: string, topN: number = 10) => {
-  const res = await apiClient.post(`/api/job-descriptions/create-and-match?top_n=${topN}`, rawText, {
-    headers: {
-      'Content-Type': 'text/plain',
-    },
-  });
-  return res.data;
+    const res = await apiClient.post(
+        `/api/job-descriptions/create-and-match?top_n=${topN}`,
+        { raw_text: rawText },
+        {
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+    return res.data;
 };
+
+// ========== Phase 4: CRUD Operations ==========
+
+// -------- POST: Upload JD (Without Matching) --------
+export const uploadJobDescription = async (file: File, normalize: boolean = true) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await apiClient.post(`/api/job-descriptions?normalize=${normalize}`, formData, {
+        headers: {
+            "Content-Type": "multipart/form-data",
+        },
+    });
+
+    return res.data;
+};
+
+// -------- POST: Create JD from Text (Without Matching) --------
+export const createJobDescription = async (rawText: string, normalize: boolean = true) => {
+    const res = await apiClient.post(
+        `/api/job-descriptions/create?normalize=${normalize}`,
+        { raw_text: rawText },
+        {
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        }
+    );
+
+    return res.data;
+};
+
+// -------- DELETE: Delete Job Description --------
+export const deleteJobDescription = async (jdId: number) => {
+    const res = await apiClient.delete(`/api/job-descriptions/${jdId}`);
+    return res.data;
+};
+

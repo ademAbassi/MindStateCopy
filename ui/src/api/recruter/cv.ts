@@ -47,3 +47,25 @@ export async function uploadMultipleCVs(files: File[]) {
 
     return res.data;
 }
+
+// ========== Phase 4: CRUD Operations ==========
+
+// -------- POST: Upload CV (Without Matching) --------
+export const uploadCV = async (file: File, categorize: boolean = true) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await apiClient.post(`/api/cvs?categorize=${categorize}`, formData, {
+        headers: {
+            "Content-Type": "multipart/form-data",
+        },
+    });
+
+    return res.data;
+};
+
+// -------- DELETE: Delete CV --------
+export const deleteCV = async (cvId: number) => {
+    const res = await apiClient.delete(`/api/cvs/${cvId}`);
+    return res.data;
+};
