@@ -39,10 +39,13 @@ export const uploadJDAndMatch = async (file: File, topN: number = 10) => {
 
 // -------- POST: Create JD from text + Match --------
 export const createJDFromTextAndMatch = async (rawText: string, topN: number = 10) => {
-  const res = await apiClient.post(`/api/job-descriptions/create-and-match?top_n=${topN}`, rawText, {
-    headers: {
-      'Content-Type': 'text/plain',
-    },
-  });
-  return res.data;
+    const res = await apiClient.post(
+    `/api/job-descriptions/create-and-match?top_n=${topN}`,
+    { raw_text: rawText },
+    {
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    });
+    return res.data;
 };
