@@ -95,7 +95,7 @@ def upload_jd_and_find_matches(
 
 @router.post("/create-and-match", response_model=JDMatchResponse, tags=["Job Descriptions"])
 def create_jd_from_text_and_match(
-        raw_text: str = Body(..., description="Job description text content", min_length=50),
+        raw_text: str = Body(..., embed=True, description="Job description text content", min_length=50),
         top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
         db: Session = Depends(get_db)
 ):
@@ -113,7 +113,7 @@ def create_jd_from_text_and_match(
 
 @router.post("", status_code=status.HTTP_201_CREATED, tags=["Job Descriptions"])
 def upload_job_description(
-    file: UploadFile = File(..., embed=True, description="Job Description file (PDF, DOCX, TXT)"),
+    file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
     normalize: bool = Query(True, description="Whether to run AI normalization"),
     db: Session = Depends(get_db)
 ):
