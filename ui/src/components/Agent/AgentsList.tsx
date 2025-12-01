@@ -170,13 +170,27 @@ const AgentsList: React.FC = () => {
         return `hsl(${hue}, 70%, 55%)`;
     };
 
-    const handleAgentClick = (agentId: string | undefined, agentName: string): void => {
-        if (agentName === "Finance Bot") navigate("/finance");
-        else if (agentName === "Smart Docs") navigate("/smartdocs");
-        else if (agentName === "Gov Flow") navigate("/govflow");
-        else if (STATIC_AGENT_COMPONENTS[agentName]) setSelectedStaticAgent(agentName);
-        else navigate("/convers", { state: { agentId, userId: "mindstate", prompt: "" } });
-    };
+    const handleAgentClick = (
+    agentId: string | undefined,
+    agentName: string,
+    workspaceId?: string
+): void => {
+    if (agentName === "Recruiter") {
+        navigate("/recruiter");
+    } else if (agentName === "Finance Bot") navigate("/finance");
+    else if (agentName === "Smart Docs") navigate("/smartdocs");
+    else if (agentName === "Gov Flow") navigate("/govflow");
+    else if (STATIC_AGENT_COMPONENTS[agentName]) setSelectedStaticAgent(agentName);
+    else {
+        navigate("/convers", {
+            state: {
+                agentId,
+                workspaceId,   // 👈 IMPORTANT
+                prompt: "",
+            },
+        });
+    }
+};
 
     const handleDeleteAgent = async (agentId: string | undefined, agentName: string) => {
         if (!agentId || agentId.startsWith("static-")) return;
@@ -293,7 +307,7 @@ const AgentsList: React.FC = () => {
                                 </span>
 
                                 <button
-                                    onClick={() => handleAgentClick(agent.id, agent.name)}
+                                    onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
                                     className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300"
                                 >
                                     {agent.name === "Recruiter" ? "Lancer le recrutement" :
