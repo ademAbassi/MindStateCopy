@@ -16,6 +16,9 @@ import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
 import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgentInterface";
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
+// App.tsx
+import Recruiter from "./components/Specialized/Recruiter/Recruiter"; 
+// ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -130,6 +133,16 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
+
+                          {/* ✅ NEW: Recruiter route */}
+            <Route
+              path="/recruiter"
+              element={
+                <PageTransition>
+                  <Recruiter />
+                </PageTransition>
+              }
+            />
 
                         <Route
                             path="/smartdocs"

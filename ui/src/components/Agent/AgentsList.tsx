@@ -171,7 +171,10 @@ const AgentsList: React.FC = () => {
     };
 
     const handleAgentClick = (agentId: string | undefined, agentName: string): void => {
-        if (agentName === "Finance Bot") navigate("/finance");
+        if (agentName === "Recruiter") {
+        // ✅ go to /recruiter instead of local component
+        navigate("/recruiter");
+        }else if (agentName === "Finance Bot") navigate("/finance");
         else if (agentName === "Smart Docs") navigate("/smartdocs");
         else if (agentName === "Gov Flow") navigate("/govflow");
         else if (STATIC_AGENT_COMPONENTS[agentName]) setSelectedStaticAgent(agentName);
