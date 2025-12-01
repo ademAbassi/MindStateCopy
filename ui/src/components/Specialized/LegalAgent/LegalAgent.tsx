@@ -513,7 +513,7 @@ export default function LegalAgentChat() {
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 h-full flex flex-col max-h-[calc(100vh-4rem)]">
               {/* Header Chat */}
               <div className="p-5 border-b border-gray-200">
-                <h2 className="text-lg font-medium text-gray-900">Legal Assistant</h2>
+                <h2 className="text-lg font-medium text-gray-900">LegalAssistant</h2>
                 
               </div>
 
