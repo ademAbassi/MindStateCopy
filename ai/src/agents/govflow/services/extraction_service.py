@@ -11,12 +11,13 @@ class ExtractionService:
 
     def extract_text(self, file_path: str):
         if file_path.endswith(".pdf"):
+            print("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
             return self.pdf.extract(file_path)
         if file_path.endswith(".docx"):
             return self.docx.extract(file_path)
         if file_path.endswith(".txt"):
             return self.txt.extract(file_path)
 
-        raise ValueError("Unsupported file format")
+        raise ValueError("Unsupported file format",file_path)
     
    
