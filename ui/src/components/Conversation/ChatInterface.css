@@ -207,6 +207,27 @@
     border-radius: 6px;
     font-family: 'Courier New', monospace;
     font-size: 0.9em;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+.message-assistant-modern .message-text-modern pre {
+    background: #1f2937;
+    color: #f9fafb;
+    padding: 1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 0.75rem 0;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+.message-assistant-modern .message-text-modern pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    word-wrap: break-word;
+    white-space: pre-wrap;
 }
 
 .message-assistant-modern .message-text-modern ul,
@@ -217,6 +238,66 @@
 
 .message-assistant-modern .message-text-modern li {
     margin: 0.3rem 0;
+}
+
+/* Professional Table Styling */
+.table-wrapper-modern {
+    overflow-x: auto;
+    margin: 1rem 0;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.message-assistant-modern .message-text-modern table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    background: white;
+    table-layout: auto;
+}
+
+.message-assistant-modern .message-text-modern table thead {
+    background: linear-gradient(135deg, rgba(231, 60, 126, 0.1), rgba(168, 85, 247, 0.1));
+}
+
+.message-assistant-modern .message-text-modern table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 700;
+    color: #1f2937;
+    border-bottom: 2px solid #E73C7E;
+    white-space: nowrap;
+}
+
+.message-assistant-modern .message-text-modern table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+    word-wrap: break-word;
+}
+
+.message-assistant-modern .message-text-modern table tbody tr:hover {
+    background: #f9fafb;
+}
+
+.message-assistant-modern .message-text-modern table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Ensure tables are scrollable on small screens */
+@media (max-width: 768px) {
+    .table-wrapper-modern {
+        max-width: 100%;
+    }
+    
+    .message-assistant-modern .message-text-modern table {
+        font-size: 0.85rem;
+    }
+    
+    .message-assistant-modern .message-text-modern table th,
+    .message-assistant-modern .message-text-modern table td {
+        padding: 0.5rem 0.75rem;
+    }
 }
 
 /* ========== Typing Indicator ========== */
@@ -399,6 +480,29 @@
     font-size: 1rem;
     color: #1f2937;
     background: transparent;
+    resize: none;
+    font-family: inherit;
+    line-height: 1.5;
+    max-height: 200px;
+    overflow-y: auto;
+    min-height: 44px;
+}
+
+.message-input-modern::-webkit-scrollbar {
+    width: 6px;
+}
+
+.message-input-modern::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.message-input-modern::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #E73C7E, #A855F7);
+    border-radius: 10px;
+}
+
+.message-input-modern::-webkit-scrollbar-thumb:hover {
+    background: var(--gradient-pink-purple-hover);
 }
 
 .message-input-modern::placeholder {
@@ -491,6 +595,29 @@
     gap: 0.5rem;
 }
 
+.input-hint-modern {
+    margin-top: 0.5rem;
+    padding: 0 0.5rem;
+}
+
+.hint-text-modern {
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.hint-text-modern kbd {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.7rem;
+    color: #374151;
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-family: monospace;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
 .icon-button-modern {
     display: flex;
     align-items: center;
@@ -573,8 +700,86 @@
     page-break-inside: auto;
 }
 
-.message-row-modern {
-    page-break-inside: avoid;
+/* PDF-specific styles */
+@media print {
+    body {
+        background: white;
+    }
+    
+    .chat-pdf-target {
+        padding: 10px;
+        background: white;
+    }
+    
+    .message-row-modern {
+        margin-bottom: 12px;
+        page-break-inside: auto;
+        display: block;
+    }
+    
+    .message-bubble-modern {
+        max-width: 100% !important;
+        width: auto !important;
+        display: block;
+        overflow: visible !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
+        page-break-inside: auto;
+    }
+    
+    .message-user-modern,
+    .message-assistant-modern {
+        display: block;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+    
+    .message-text-modern {
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+    
+    .message-assistant-modern .message-text-modern pre {
+        white-space: pre-wrap !important;
+        word-wrap: break-word !important;
+        overflow: visible !important;
+        max-width: 100%;
+        font-size: 10px !important;
+        padding: 8px !important;
+        page-break-inside: auto;
+    }
+    
+    .message-assistant-modern .message-text-modern code {
+        white-space: pre-wrap !important;
+        word-wrap: break-word !important;
+        font-size: 10px !important;
+    }
+    
+    .message-assistant-modern .message-text-modern table {
+        page-break-inside: auto;
+        font-size: 9px !important;
+        width: 100%;
+    }
+    
+    .message-assistant-modern .message-text-modern th,
+    .message-assistant-modern .message-text-modern td {
+        padding: 6px 8px !important;
+        font-size: 9px !important;
+    }
+    
+    .message-assistant-modern .message-text-modern table tr {
+        page-break-inside: auto;
+        page-break-after: auto;
+    }
+    
+    /* Hide UI elements that shouldn't be in PDF */
+    .chat-header-modern,
+    .download-btn-modern,
+    .input-section-modern,
+    .empty-state-modern,
+    .typing-indicator-modern {
+        display: none !important;
+    }
 }
 
 /* ========== Responsive Design ========== */
