@@ -1,7 +1,7 @@
 from datetime import datetime
 
 import openai
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -172,25 +172,22 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
 @router.post("/{agent_id}/chat")
 async def chat(
     agent_id: str,
-    body: dict,
-    model: str = "gpt-4o-mini",
+    user_id: str = Form(...),
+    message: str = Form(...),
+    model: str = Form("gpt-4o-mini"),
+    conversation_id: Optional[str] = Form(None),
+    workspace_id: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
 ):
-    if "user_id" not in body:
-        raise HTTPException(status_code=400, detail="user_id is required")
-    if "message" not in body:
-        raise HTTPException(status_code=400, detail="message is required")
+    """
+    Accepts:
+    - text message
+    - optional file (PDF, txt, CSV, images, etc.)
+    - metadata via Form(...)
+    """
 
-    # Allow model in body to override query parameter
-    if "model" in body:
-        model = body["model"]
-
-    print(f"[CHAT] Agent: {agent_id}, Model: {model}")
-
-    user_id: str = body["user_id"]
-    user_message: str = body["message"]
-    conversation_id: str | None = body.get("conversation_id")
-    workspace_id: str | None = body.get("workspace_id")  # 🆕 get workspace
+    print(f"[CHAT] Agent: {agent_id}, Model: {model}, File: {file.filename if file else 'None'}")
 
     # Get agent
     agent = db.get(Agent, agent_id)
@@ -198,43 +195,66 @@ async def chat(
         raise HTTPException(status_code=404, detail="Agent not found")
 
     base_prompt = agent.base_prompt or ""
-    temperature_value = float(agent.temperature) if agent.temperature else 0.7
+    temperature_value = float(agent.temperature or 0.7)
 
+    # Prepare OpenAI message payload
+    openai_msgs = [
+        {"role": "system", "content": base_prompt},
+    ]
+
+    # User message
+    user_content = [{"type": "text", "text": message}]
+
+    # If a file is attached, add it to the OpenAI input
+    if file:
+        print(f"Uploading file to OpenAI: {file.filename}")
+
+        file_bytes = await file.read()
+
+        uploaded = openai.files.create(
+            file=(file.filename, file_bytes, file.content_type or "application/pdf"),
+            purpose="assistants"
+        )
+
+        user_content.append({
+            "type": "file",
+            "file": {
+                "file_id": uploaded.id
+            }
+        })
+
+    openai_msgs.append({"role": "user", "content": user_content})
+
+    # -------- OpenAI Request --------
     response = openai.chat.completions.create(
         model=model,
-        messages=[
-            {"role": "system", "content": base_prompt},
-            {"role": "user", "content": user_message},
-        ],
-        temperature=temperature_value,
+        messages=openai_msgs,
+        temperature=temperature_value
     )
 
     ai_reply = response.choices[0].message.content
 
+    # -------- Save message to DB --------
     message_block = {
-        "user_entry": user_message,
+        "user_entry": message,
         "assistant_entry": ai_reply,
+        "file_name": file.filename if file else None,
     }
 
     if conversation_id:
-        # Use existing conversation
         conversation = db.get(Conversation, conversation_id)
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
-        if conversation.messages is None:
-            conversation.messages = []
 
-        # (Optionnel) on pourrait vérifier que user_id = conversation.user_id ici
+        conversation.messages = (conversation.messages or []) + [message_block]
 
-        conversation.messages = conversation.messages + [message_block]
     else:
-        # 🆕 NEW CONVERSATION: use workspace_id from body
         conversation = Conversation(
             user_id=user_id,
             agent_id=agent_id,
             client_id="mindstate",
-            workspace_id=workspace_id or "mindstate1",  # fallback if needed
-            title=user_message[:60],
+            workspace_id=workspace_id or "mindstate1",
+            title=message[:60],
             messages=[message_block],
         )
         db.add(conversation)

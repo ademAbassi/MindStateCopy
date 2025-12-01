@@ -432,7 +432,8 @@ export default function ChatInterface({
                 textToSend,
                 selectedLLM,
                 activeConversationId,
-                workspaceId || null
+                workspaceId || null,
+                selectedFile   // <-- REQUIRED
             );
 
             if (!activeConversationId && res.conversation_id) {
