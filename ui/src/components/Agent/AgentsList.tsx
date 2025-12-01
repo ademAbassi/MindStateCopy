@@ -198,7 +198,7 @@ const AgentsList: React.FC = () => {
     } else if (agentName === "Gov Flow") {
       navigate("/govflow");
     } else if (agentName === "Agent Légal") {
-      navigate("/legal"); // Route finale de ton Agent Légal
+      navigate("/legal-preview");
     } else if (STATIC_AGENT_COMPONENTS[agentName]) {
       setSelectedStaticAgent(agentName);
     } else {
