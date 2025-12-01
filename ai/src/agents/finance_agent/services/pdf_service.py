@@ -14,7 +14,7 @@ from ai.src.agents.finance_agent.config.settings import settings
 from ai.src.agents.finance_agent.utils.logger import log
 
 from ai.src.clients.object.minio_storage import upload_file as minio_upload_file
-from ai.src.clients.object.minio_storage import get_presigned_url 
+from ai.src.clients.object.minio_storage import get_presigned_url , MINIO_BUCKET
 import os
 
 class PdfService:
@@ -78,7 +78,6 @@ class PdfService:
         kpis_input: Union[str, Dict[str, Any]],
         title: str = "Financial KPI Report",
         filename: str = None,
-        #bucket_name: str = None,
         return_bytes: bool = False
     ) -> Union[str, bytes]:
         """
@@ -117,16 +116,16 @@ class PdfService:
         minio_url = minio_upload_file(
             file_path=str(pdf_path),
             object_name=filename,
-            bucket_name="mindstate"
+            bucket_name=MINIO_BUCKET
         )
         log.info(f"PDF stored in MinIO: {minio_url}")
 
         # → Generate short-lived download URL
         presigned_url = get_presigned_url(
             object_name=filename,
-            bucket_name="mindstate",
-            expires=3600  # 1 hour
-        )
+            bucket_name=MINIO_BUCKET,
+            expires=3600  
+        )        
 
         # → Optional: delete local file
         try:
@@ -134,10 +133,6 @@ class PdfService:
         except:
             pass
 
-        # Optionally delete local file after upload
-        # pdf_path.unlink()
-        
         return presigned_url
-
     
 pdf_service = PdfService()

@@ -8,7 +8,8 @@ import {
   Globe, 
   Shield,
   User,
-  ChevronDown
+  ChevronDown,
+  Crown
 } from "lucide-react";
 import "./Header.css";
 
@@ -28,13 +29,14 @@ const Header: React.FC = () => {
   return (
     <header className="header">
       <div className="header-container">
-        {/* Logo Section */}
-        <div className="header-logo" onClick={() => navigate("/")}>
-          <img src="/MSAI.png" alt="MindState AI" className="logo-image" />
-        </div>
-
-        {/* Navigation Section */}
+        {/* Navigation Section avec Logo intégré */}
         <nav className="header-nav">
+          {/* Logo dans la navbar */}
+          <div className="nav-logo" onClick={() => navigate("/")}>
+            <img src="/MSAI.png" alt="MindState AI" className="logo-image ms-logo" />
+            <img src="/inetum.png" alt="Banque Zitouna" className="logo-image zitouna-logo" />
+          </div>
+
           <Link 
             to="/convers" 
             className={`nav-link ${isActive("/convers") ? "active" : ""}`}
@@ -84,6 +86,19 @@ const Header: React.FC = () => {
             <Shield className="nav-icon" />
             <span className="nav-text">Admin</span>
           </Link>
+
+          <Link 
+  to="/superadmin" 
+  className={`nav-link ${isActive("/superadmin") ? "active" : ""}`}
+>
+  <span className="relative inline-block w-5 h-5">
+    <Crown 
+      className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
+      style={{ transform: "rotate(-12deg)" }}
+    />
+  </span>
+  <span className="nav-text">SuperAdmin</span>
+</Link>
         </nav>
 
         {/* Header Actions */}
@@ -105,7 +120,7 @@ const Header: React.FC = () => {
             </div>
             <div className="user-info">
               <span className="user-greeting">Welcome</span>
-              <span className="user-name">user</span>
+              
             </div>
           </Link>
         </div>

@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: minio-tls
+  namespace: mindstate-ai
+spec:
+  secretName: minio-tls-secret
+  duration: 2160h        # 90 jours
+  renewBefore: 360h       # 15 jours avant expiration
+  issuerRef:
+    name: mindstate-letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - s3.mindstate.tech
+    - minio.mindstate.tech

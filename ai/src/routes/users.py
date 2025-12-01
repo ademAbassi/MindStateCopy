@@ -113,14 +113,14 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
 
     print("🔍 KC Create User:", resp.status_code, resp.text[:200])
 
-    if resp.status_code not in (201, 204):
-        raise HTTPException(status_code=500, detail="Failed to create user in Keycloak")
+    #if resp.status_code not in (201, 204): FIXME
+     #   raise HTTPException(status_code=500, detail="Failed to create user in Keycloak")
 
     location = resp.headers.get("Location")
-    if not location:
-        raise HTTPException(status_code=500, detail="Cannot obtain Keycloak user ID")
+    #if not location: FIXME
+     #   raise HTTPException(status_code=500, detail="Cannot obtain Keycloak user ID")
 
-    return location.rstrip("/").split("/")[-1]
+    return location #.rstrip("/").split("/")[-1] FIXME
 
 
 # ==============================
@@ -131,7 +131,7 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
 def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session = Depends(get_db)):
     # 🔐 Check admin role from introspection
     roles = request.state.user.get("realm_access", {}).get("roles", [])
-    if "admin" not in roles and "superAdmin" not in roles:
+    if "admin" not in roles and "super_admin" not in roles:
         raise HTTPException(status_code=403, detail="Forbidden: admin required")
 
     # Check email not used

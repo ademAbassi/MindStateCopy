@@ -14,6 +14,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     async validate(payload: any) {
         // payload is whatever you put inside the token (sub, username, roles, etc.)
-        return { userId: payload.sub, username: payload.username, roles: payload.roles };
+        return { userId: payload.user_id, username: payload.username, roles: payload.roles };
     }
 }

@@ -1,5 +1,5 @@
 // src/api/documents.ts
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 
 // ---------------------------------------------
 // Types
@@ -37,7 +37,7 @@ export interface Conversation {
 // ---------------------------------------------
 // API CALLS (using apiClient)
 // ---------------------------------------------
-const BASE = "/documents"; 
+const BASE = "api/documents";
 
 export const uploadDocument = async (
   file: File

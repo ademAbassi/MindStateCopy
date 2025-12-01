@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { apiClient } from "./apiClient";
+import { apiClient } from "./client/apiClient";
 
 export async function listConversations(
     userId: string,
@@ -9,7 +9,9 @@ export async function listConversations(
     
 ) {
     const params = { user_id: userId,workspace_id: workspaceId, limit };
-
+    if (workspaceId) {
+        params.workspace_id = workspaceId;
+    }
     const response = await apiClient.get("/conversations", { params });
     return response.data;
 }
