@@ -282,7 +282,7 @@ export default function ChatInterface({
             margin: 10,
             filename: `conversation-${activeConversationId || 'chat'}.pdf`,
             image: { 
-                type: "jpeg", 
+                type: 'jpeg' as "jpeg" | "png" | "webp" | undefined,
                 quality: 0.95 
             },
             html2canvas: { 
@@ -297,7 +297,7 @@ export default function ChatInterface({
             jsPDF: { 
                 unit: "mm", 
                 format: "a4", 
-                orientation: "portrait",
+                orientation: "portrait" as "portrait" | "landscape" | undefined,
             },
             pagebreak: { 
                 mode: 'css',
