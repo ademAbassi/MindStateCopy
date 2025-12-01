@@ -4,10 +4,10 @@ from sqlalchemy import text
 from ai.src.data.db import SessionLocal
 from ai.src.agents.recruiter.utils.logger import log
 
-router = APIRouter(prefix="/api", tags=["Health"])
+router = APIRouter(prefix="/api", tags=["Recruiter Agent"])
 
 
-@router.get("/health")
+@router.get("/health", tags=["Health"])
 def health_check():
     """Health check endpoint - verify API and database connectivity."""
     try:
