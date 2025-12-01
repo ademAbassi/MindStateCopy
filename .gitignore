@@ -250,7 +250,7 @@ ai/src/agents/finance_agent/tests
 ai/src/agents/doc_insight/tests/test_app.py
 ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
-ai/src/rag_test_main.py
+ai/src/test.py
 ai/src/ayetagent.py
 
 ai/uploads/
