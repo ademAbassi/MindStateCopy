@@ -168,34 +168,6 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
     db.refresh(db_agent)
     return {"status": "ok", "id": db_agent.id}
 
-'''
-@router.post("/{agent_id}/chat")
-async def chat(agent_id: str, message: dict, model: str = "gpt-4o-mini", db: Session = Depends(get_db)):
-    agent = db.get(Agent, agent_id)
-    if not agent:
-        raise HTTPException(status_code=404, detail="Agent not found")
-
-    if "message" not in message:
-        raise HTTPException(status_code=400, detail="Message content required")
-
-    temperature = agent.temperature
-    try:
-        temperature_value = float(temperature) if temperature is not None else 0.7
-    except (TypeError, ValueError):
-        temperature_value = 0.7
-
-    base_prompt = agent.base_prompt or ""
-
-    response = openai.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "system", "content": base_prompt},
-            {"role": "user", "content": message["message"]},
-        ],
-        temperature=temperature_value
-    )
-    return {"reply": response.choices[0].message.content}
-'''
 
 @router.post("/{agent_id}/chat")
 async def chat(
