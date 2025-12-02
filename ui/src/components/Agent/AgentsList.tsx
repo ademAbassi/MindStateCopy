@@ -27,6 +27,15 @@ const AgentsList: React.FC = () => {
         setLoading(true);
         setError(null);
 
+        // AJOUTER L'AGENT LÉGAL ICI
+        const legalAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "static-legal",
+            name: "Agent Légal",
+            description: "Analyse de contrats, conseils juridiques et assistance légale."
+        };
+        
         const recruiterAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
@@ -56,7 +65,8 @@ const AgentsList: React.FC = () => {
             description: "Automatisation administrative, classification et extraction de données."
         };
 
-        const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
+        // AJOUTER legalAgent AU TABLEAU
+        const specializedAgents = [legalAgent, recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
 
         try {
             const data = await getAgentsByUser(userId);
@@ -85,6 +95,21 @@ const AgentsList: React.FC = () => {
     // ICÔNES CUSTOM – THÈME RECRUTEMENT
     // ──────────────────────────────
     const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
+        // AJOUTER L'ICÔNE POUR L'AGENT LÉGAL
+        "Agent Légal": (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-purple-400/60">
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-2xl">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <path d="M16 13H8"/>
+                    <path d="M16 17H8"/>
+                    <path d="M10 9H8"/>
+                    <circle cx="18" cy="15" r="1"/>
+                    <circle cx="18" cy="11" r="1"/>
+                </svg>
+            </div>
+        ),
         Recruiter: (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-blue-400/60">
                 <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
@@ -171,32 +196,33 @@ const AgentsList: React.FC = () => {
     };
 
     const handleAgentClick = (
-    agentId: string | undefined,
-    agentName: string,
-    workspaceId?: string
-): void => {
-    if (agentName === "Recruiter") {
-      setSelectedStaticAgent("Recruiter");
-    } else if (agentName === "Finance Bot") {
-      navigate("/finance");
-    } else if (agentName === "Smart Docs") {
-      navigate("/smartdocs");
-    } else if (agentName === "Gov Flow") {
-      navigate("/govflow");
-    } else if (agentName === "Agent Légal") {
-      navigate("/legal-preview");
-    } else if (STATIC_AGENT_COMPONENTS[agentName]) {
-      setSelectedStaticAgent(agentName);
-    } else {
-      navigate("/convers", {
-        state: {
-          agentId,
-          workspaceId,
-          prompt: "",
-        },
-      });
-    }
-};
+        agentId: string | undefined,
+        agentName: string,
+        workspaceId?: string
+    ): void => {
+        // CORRIGER LA NAVIGATION POUR L'AGENT LÉGAL
+        if (agentName === "Agent Légal") {
+            navigate("/legal")
+        } else if (agentName === "Recruiter") {
+            navigate("/recruiter");
+        } else if (agentName === "Finance Bot") {
+            navigate("/finance");
+        } else if (agentName === "Smart Docs") {
+            navigate("/smartdocs");
+        } else if (agentName === "Gov Flow") {
+            navigate("/govflow");
+        } else if (STATIC_AGENT_COMPONENTS[agentName]) {
+            setSelectedStaticAgent(agentName);
+        } else {
+            navigate("/convers", {
+                state: {
+                    agentId,
+                    workspaceId,
+                    prompt: "",
+                },
+            });
+        }
+    };
 
     const handleDeleteAgent = async (agentId: string | undefined, agentName: string) => {
         if (!agentId || agentId.startsWith("static-")) return;
@@ -316,7 +342,9 @@ const AgentsList: React.FC = () => {
                                     onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
                                     className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300"
                                 >
-                                    {agent.name === "Recruiter" ? "Lancer le recrutement" :
+                                    {/* AJOUTER LE TEXTE POUR L'AGENT LÉGAL */}
+                                    {agent.name === "Agent Légal" ? "Analyser un contrat" :
+                                     agent.name === "Recruiter" ? "Lancer le recrutement" :
                                      agent.name === "Finance Bot" ? "Analyse financière" :
                                      agent.name === "Smart Docs" ? "Créer un document" :
                                      agent.name === "Gov Flow" ? "Démarrer Gov Flow" :
