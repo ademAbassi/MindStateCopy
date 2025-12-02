@@ -18,6 +18,8 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 // App.tsx
 import Recruiter from "./components/Specialized/Recruiter/Recruiter"; 
+import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+
 // ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
@@ -152,6 +154,14 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
+                        <Route
+    path="/legal-preview"
+    element={
+        <PageTransition>
+            <LegalAgent />
+        </PageTransition>
+    }
+/>
 
                         <Route
                             path="*"
