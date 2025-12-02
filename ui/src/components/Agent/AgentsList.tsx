@@ -27,33 +27,33 @@ const AgentsList: React.FC = () => {
         setLoading(true);
         setError(null);
 
-        const recruiterAgent: AgentConfig = { 
-            basePrompt: "", 
-            temperature: 0, 
-            id: "static-recruiter", 
-            name: "Recruiter", 
-            description: "Analyse de CVs, extraction de compétences et matching avec des offres." 
+        const recruiterAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "static-recruiter",
+            name: "Recruiter",
+            description: "Analyse de CVs, extraction de compétences et matching avec des offres."
         };
-        const financeAgent: AgentConfig = { 
-            basePrompt: "", 
-            temperature: 0, 
-            id: "static-finance", 
-            name: "Finance Bot", 
-            description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF." 
+        const financeAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "static-finance",
+            name: "Finance Bot",
+            description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF."
         };
-        const smartDocsAgent: AgentConfig = { 
-            basePrompt: "", 
-            temperature: 0, 
-            id: "static-smartdocs", 
-            name: "Smart Docs", 
-            description: "Génération de documents et signature électronique intelligente." 
+        const smartDocsAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "static-smartdocs",
+            name: "Smart Docs",
+            description: "Génération de documents et signature électronique intelligente."
         };
-        const govFlowAgent: AgentConfig = { 
-            basePrompt: "", 
-            temperature: 0, 
-            id: "static-govflow", 
-            name: "Gov Flow", 
-            description: "Automatisation administrative, classification et extraction de données." 
+        const govFlowAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "static-govflow",
+            name: "Gov Flow",
+            description: "Automatisation administrative, classification et extraction de données."
         };
 
         const specializedAgents = [recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
@@ -97,7 +97,7 @@ const AgentsList: React.FC = () => {
                     {/* Silhouette élégante */}
                     <ellipse cx="50" cy="32" rx="14" ry="16" fill="white" opacity="0.15"/>
                     <path d="M 36 36 Q 50 26, 64 36" stroke="white" strokeWidth="3" fill="none"/>
-                    <path d="M 36 48 L 36 80 Q 36 88 42 88 L 58 88 Q 64 88 64 80 L 64 48" 
+                    <path d="M 36 48 L 36 80 Q 36 88 42 88 L 58 88 Q 64 88 64 80 L 64 48"
                           fill="none" stroke="white" strokeWidth="5" strokeLinecap="round"/>
 
                     {/* Handshake iconique */}
@@ -112,7 +112,7 @@ const AgentsList: React.FC = () => {
                     </g>
 
                     {/* Étoile excellence */}
-                    <path d="M 78 8 L 80 14 L 86 14 L 82 18 L 84 24 L 78 20 L 72 24 L 74 18 L 70 14 L 76 14 Z" 
+                    <path d="M 78 8 L 80 14 L 86 14 L 82 18 L 84 24 L 78 20 L 72 24 L 74 18 L 70 14 L 76 14 Z"
                           fill="#fbbf24" className="drop-shadow-lg"/>
                 </svg>
 
@@ -176,19 +176,25 @@ const AgentsList: React.FC = () => {
     workspaceId?: string
 ): void => {
     if (agentName === "Recruiter") {
-        navigate("/recruiter");
-    } else if (agentName === "Finance Bot") navigate("/finance");
-    else if (agentName === "Smart Docs") navigate("/smartdocs");
-    else if (agentName === "Gov Flow") navigate("/govflow");
-    else if (STATIC_AGENT_COMPONENTS[agentName]) setSelectedStaticAgent(agentName);
-    else {
-        navigate("/convers", {
-            state: {
-                agentId,
-                workspaceId,   // 👈 IMPORTANT
-                prompt: "",
-            },
-        });
+      setSelectedStaticAgent("Recruiter");
+    } else if (agentName === "Finance Bot") {
+      navigate("/finance");
+    } else if (agentName === "Smart Docs") {
+      navigate("/smartdocs");
+    } else if (agentName === "Gov Flow") {
+      navigate("/govflow");
+    } else if (agentName === "Agent Légal") {
+      navigate("/legal-preview");
+    } else if (STATIC_AGENT_COMPONENTS[agentName]) {
+      setSelectedStaticAgent(agentName);
+    } else {
+      navigate("/convers", {
+        state: {
+          agentId,
+          workspaceId,
+          prompt: "",
+        },
+      });
     }
 };
 
@@ -200,8 +206,8 @@ const AgentsList: React.FC = () => {
             if (Number.isNaN(numericId)) return;
             await deleteAgent(numericId);
             setAgents(prev => prev.filter(a => a.id !== agentId));
-        } catch (err) { 
-            alert("Erreur suppression"); 
+        } catch (err) {
+            alert("Erreur suppression");
         }
     };
 
@@ -225,8 +231,8 @@ const AgentsList: React.FC = () => {
             const updated = await updateAgent(numericId, payload);
             setAgents(prev => prev.map(a => (a.id === editingAgent.id ? { ...a, ...updated } : a)));
             setEditingAgent(null);
-        } catch (err) { 
-            alert("Erreur mise à jour"); 
+        } catch (err) {
+            alert("Erreur mise à jour");
         }
     };
 
@@ -237,10 +243,10 @@ const AgentsList: React.FC = () => {
     return (
         <div>
             {editingAgent && (
-                <EditAgentModal 
-                    agent={editingAgent} 
-                    onClose={() => setEditingAgent(null)} 
-                    onSubmit={handleUpdateSubmit} 
+                <EditAgentModal
+                    agent={editingAgent}
+                    onClose={() => setEditingAgent(null)}
+                    onSubmit={handleUpdateSubmit}
                 />
             )}
 
@@ -277,16 +283,16 @@ const AgentsList: React.FC = () => {
 
                                     {!isStatic && (
                                         <div className="agent-actions opacity-0 group-hover:opacity-100 transition-all duration-300 flex gap-3 bg-blue-50/80 backdrop-blur-sm p-3 rounded-xl border border-blue-200/50 shadow-sm absolute top-4 right-4 z-10">
-                                            <button 
-                                                onClick={() => handleEditAgent(agent)} 
-                                                title="Modifier" 
+                                            <button
+                                                onClick={() => handleEditAgent(agent)}
+                                                title="Modifier"
                                                 className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0"
                                             >
                                                 <FiEdit3 size={16} className="drop-shadow-sm" />
                                             </button>
-                                            <button 
-                                                onClick={() => handleDeleteAgent(agent.id, agent.name)} 
-                                                title="Supprimer" 
+                                            <button
+                                                onClick={() => handleDeleteAgent(agent.id, agent.name)}
+                                                title="Supprimer"
                                                 className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0"
                                             >
                                                 <FiTrash2 size={16} className="drop-shadow-sm" />
@@ -299,8 +305,8 @@ const AgentsList: React.FC = () => {
                                 <p className="text-sm text-gray-600 mt-1">{agent.description || "Aucune description disponible."}</p>
 
                                 <span className="agent-status inline-flex items-center gap-2 mt-3 text-sm">
-                                    <span 
-                                        className="status-dot inline-block w-3 h-3 rounded-full animate-pulse" 
+                                    <span
+                                        className="status-dot inline-block w-3 h-3 rounded-full animate-pulse"
                                         style={{ backgroundColor: getColorForAgent(agent.name) }}
                                     ></span>
                                     <span className="text-green-600 font-medium">Actif</span>
