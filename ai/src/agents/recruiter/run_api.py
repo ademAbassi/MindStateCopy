@@ -9,7 +9,7 @@ if __name__ == "__main__":
     uvicorn.run(
         "ai.src.agents.recruiter.api:app",
         host="0.0.0.0",
-        port=999,
+        port=8000,
         reload=True,
         log_level="info"
     )

@@ -16,6 +16,7 @@ import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
 import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgentInterface";
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
+import LegalAgentStandalone from "./components/Specialized/LegalAgent/LegalAgent"; 
 
 function App() {
     return (
@@ -38,6 +39,8 @@ function App() {
                         {/* NOUVELLE ROUTE FINANCE BOT */}
                         <Route path="/finance" element={<FinanceAgentInterface />} />
                         <Route path="/smartdocs" element={<SmartDocsChat />} />
+                   <Route path="/legal-preview" element={<LegalAgentStandalone />} />
+
 
                         {/* 404 (optionnel mais propre) */}
                         <Route path="*" element={

@@ -30,50 +30,32 @@ export const deleteAgent = async (agentId: number) => {
     const res = await apiClient.delete(`/agents/${agentId}`);
     return res.data;
 };
-
-
 export async function sendMessage(
     agentId: string,
     userId: string,
     message: string,
-    llm: string,
+    model: string,
     conversationId?: string | null,
-    workspaceId?: string | null,
-    file?: File | null
+    workspaceId?: string | null    // 🆕
 ) {
-    const form = new FormData();
+    const payload: any = {
+        user_id: userId,
+        message,
+        model,
+    };
 
-    form.append("user_id", userId);
-    form.append("message", message);
-    form.append("model", llm);
-    form.append("conversation_id", conversationId ?? "");
-    form.append("workspace_id", workspaceId ?? "");
-
-    if (file) {
-        form.append("file", file);
+    if (conversationId) {
+        payload.conversation_id = conversationId;
     }
 
-    try {
-        const response = await apiClient.post(
-            `/agents/${agentId}/chat`,
-            form,
-            {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                },
-            }
-        );
-
-        // Axios returns parsed JSON in `response.data`
-        return response.data;
-
-    } catch (err: any) {
-        console.error("❌ Error sending message:", err);
-        throw new Error(
-            err?.response?.data?.detail || "Failed to send message"
-        );
+    if (workspaceId) {
+        payload.workspace_id = workspaceId;   // 🆕 important for new convos
     }
+
+    const res = await apiClient.post(`/agents/${agentId}/chat`, payload);
+    return res.data;
 }
+
 
 
 export const selectAgent = async (userId: string, agentId: string, workspaceId?: string) => {

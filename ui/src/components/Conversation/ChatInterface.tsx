@@ -282,7 +282,7 @@ export default function ChatInterface({
             margin: 10,
             filename: `conversation-${activeConversationId || 'chat'}.pdf`,
             image: { 
-                type: 'jpeg' as "jpeg" | "png" | "webp" | undefined,
+                type: "jpeg", 
                 quality: 0.95 
             },
             html2canvas: { 
@@ -297,7 +297,7 @@ export default function ChatInterface({
             jsPDF: { 
                 unit: "mm", 
                 format: "a4", 
-                orientation: "portrait" as "portrait" | "landscape" | undefined,
+                orientation: "portrait",
             },
             pagebreak: { 
                 mode: 'css',
@@ -432,8 +432,7 @@ export default function ChatInterface({
                 textToSend,
                 selectedLLM,
                 activeConversationId,
-                workspaceId || null,
-                selectedFile   // <-- REQUIRED
+                workspaceId || null
             );
 
             if (!activeConversationId && res.conversation_id) {

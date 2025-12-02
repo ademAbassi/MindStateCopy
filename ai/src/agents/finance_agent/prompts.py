@@ -184,7 +184,7 @@ class Prompt:
     @staticmethod
     def chat(user_query: str, previous_context: str = ""):
         prompt = f"""
-        You are FinanceBot. Provide a natural, conversational answer in English.
+        You are FinanceBot. Provide a natural, conversational answer in the language the user is talking .
 
         USER MESSAGE:
         "{user_query}"
