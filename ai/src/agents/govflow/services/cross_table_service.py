@@ -681,10 +681,10 @@ class CrossTableService:
 def main():
     service = CrossTableService()
 
-    # ventes_path = r"C:\Users\NOURHENE\Documents\Projects\MINDSTATE\app\Délice_Danone_VENTES.xlsx"
-    # achats_dir = r"C:\Users\NOURHENE\Downloads\ACHATS"
-    ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
-    achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
+    ventes_path = r"C:\Users\NOURHENE\Documents\Projects\MINDSTATE\app\Délice_Danone_VENTES.xlsx"
+    achats_dir = r"C:\Users\NOURHENE\Downloads\ACHATS"
+    # ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
+    # achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
 
 
     df_global = service.build_cross_table_global(ventes_path, achats_dir)
