@@ -15,7 +15,8 @@ import {
     FiTrendingUp,
     FiMessageSquare,
     FiClock,
-    FiUser
+    FiUser,
+    FiChevronRight
 } from "react-icons/fi";
 import { format } from "date-fns";
 
@@ -43,7 +44,7 @@ interface TaxFile {
     submissionDate: Date;
     complianceRate: number;
     amount?: number;
-    messageHistory?: Message[]; // Historique des messages pour ce fichier
+    messageHistory?: Message[];
 }
 
 interface ChatHistoryItem {
@@ -67,9 +68,8 @@ export default function GovFlow() {
     const [input, setInput] = useState("");
     const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [activeTab, setActiveTab] = useState<"chat" | "files" | "history">("chat");
+    const [activeTab, setActiveTab] = useState<"files">("files"); // Seulement "files" maintenant
 
-    // Initialisation des fichiers avec historique
     const [taxFiles, setTaxFiles] = useState<TaxFile[]>([
         {
             id: "12345",
@@ -148,34 +148,9 @@ export default function GovFlow() {
     ]);
 
     const [activeFile, setActiveFile] = useState<TaxFile>(taxFiles[0]);
-    const [chatHistory, setChatHistory] = useState<ChatHistoryItem[]>([
-        {
-            id: "chat-1",
-            title: "General Assistance",
-            preview: "Welcome to GovFlow Tax Assistant...",
-            timestamp: new Date(),
-            unread: false
-        },
-        {
-            id: "chat-2",
-            title: "VAT Declaration Analysis",
-            preview: "Uploaded VAT declaration for 2024...",
-            timestamp: new Date(2024, 11, 15, 10, 30),
-            fileId: "12345"
-        },
-        {
-            id: "chat-3",
-            title: "Corporate Tax Optimization",
-            preview: "All calculations verified...",
-            timestamp: new Date(2024, 10, 30, 14, 25),
-            fileId: "12346"
-        }
-    ]);
-
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    // Scroll to bottom when messages change
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
@@ -193,7 +168,6 @@ export default function GovFlow() {
 
         setMessages(prev => [...prev, userMessage]);
 
-        // Add to file history if there's an active file
         if (activeFile) {
             const updatedFiles = taxFiles.map(file =>
                 file.id === activeFile.id
@@ -205,7 +179,6 @@ export default function GovFlow() {
             );
             setTaxFiles(updatedFiles);
 
-            // Update active file
             setActiveFile(prev => ({
                 ...prev,
                 messageHistory: [...(prev.messageHistory || []), userMessage]
@@ -215,7 +188,6 @@ export default function GovFlow() {
         setInput("");
         setAttachedFiles([]);
 
-        // Simulate AI response based on context
         setTimeout(() => {
             let aiResponse = "";
             const hasFiles = attachedFiles.length > 0;
@@ -256,7 +228,6 @@ export default function GovFlow() {
 
             setMessages(prev => [...prev, aiMessage]);
 
-            // Add AI response to file history
             if (activeFile) {
                 const updatedFiles = taxFiles.map(file =>
                     file.id === activeFile.id
@@ -273,18 +244,6 @@ export default function GovFlow() {
                     messageHistory: [...(prev.messageHistory || []), aiMessage]
                 }));
             }
-
-            // Add to chat history
-            const historyItem: ChatHistoryItem = {
-                id: `chat-${Date.now()}`,
-                title: activeFile ? `Discussion: ${activeFile.name}` : "New Discussion",
-                preview: aiMessage.text.substring(0, 60) + "...",
-                timestamp: new Date(),
-                fileId: activeFile?.id
-            };
-
-            setChatHistory(prev => [historyItem, ...prev]);
-
         }, 1200);
     };
 
@@ -297,8 +256,6 @@ export default function GovFlow() {
 
     const handleFileClick = (file: TaxFile) => {
         setActiveFile(file);
-        setActiveTab("chat");
-        // Load file's message history into main chat
         if (file.messageHistory && file.messageHistory.length > 0) {
             setMessages(file.messageHistory);
         } else {
@@ -329,35 +286,6 @@ export default function GovFlow() {
             sender: "ai",
             timestamp: new Date(),
         }]);
-        setActiveTab("chat");
-    };
-
-    const loadChatHistory = (historyItem: ChatHistoryItem) => {
-        if (historyItem.fileId) {
-            const file = taxFiles.find(f => f.id === historyItem.fileId);
-            if (file) {
-                handleFileClick(file);
-            }
-        } else {
-            // General chat
-            setActiveFile({
-                id: "general",
-                name: "General Assistance",
-                type: "VAT",
-                company: "",
-                fiscalYear: new Date().getFullYear(),
-                status: "processing",
-                submissionDate: new Date(),
-                complianceRate: 0
-            });
-            setMessages([{
-                id: "1",
-                text: "Welcome back to our discussion. How can I assist you further?",
-                sender: "ai",
-                timestamp: new Date(),
-            }]);
-        }
-        setActiveTab("chat");
     };
 
     const getStatusColor = (status: TaxFile["status"]) => {
@@ -430,192 +358,80 @@ export default function GovFlow() {
                     </div>
 
                     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-                        {/* Sidebar with tabs */}
+                        {/* Sidebar simplifiée - seulement fichiers */}
                         <div className={`${
                             sidebarOpen ? "absolute inset-x-0 top-16 z-40 h-full" : "hidden"
                         } lg:relative lg:block w-full lg:w-80 xl:w-96 bg-gray-50 border-r border-gray-200 flex flex-col`}>
                             <div className="p-5 border-b border-gray-200 lg:hidden flex justify-between items-center bg-white">
-                                <h3 className="text-sm font-semibold text-gray-700">Navigation</h3>
+                                <h3 className="text-sm font-semibold text-gray-700">Tax Files</h3>
                                 <button onClick={() => setSidebarOpen(false)} className="text-gray-500">✕</button>
                             </div>
 
-                            {/* Tab navigation */}
-                            <div className="flex border-b border-gray-200">
-                                <button
-                                    onClick={() => setActiveTab("chat")}
-                                    className={`flex-1 py-3 text-center text-sm font-medium transition-colors ${
-                                        activeTab === "chat"
-                                            ? "text-indigo-600 border-b-2 border-indigo-600 bg-white"
-                                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-center gap-2">
-                                        <FiMessageSquare size={16} />
-                                        <span>Chats</span>
-                                    </div>
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab("files")}
-                                    className={`flex-1 py-3 text-center text-sm font-medium transition-colors ${
-                                        activeTab === "files"
-                                            ? "text-indigo-600 border-b-2 border-indigo-600 bg-white"
-                                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-center gap-2">
-                                        <FiFileText size={16} />
-                                        <span>Files</span>
-                                    </div>
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab("history")}
-                                    className={`flex-1 py-3 text-center text-sm font-medium transition-colors ${
-                                        activeTab === "history"
-                                            ? "text-indigo-600 border-b-2 border-indigo-600 bg-white"
-                                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-center gap-2">
-                                        <FiClock size={16} />
-                                        <span>History</span>
-                                    </div>
-                                </button>
+                            {/* En-tête fixe */}
+                            <div className="p-5 bg-white border-b border-gray-200">
+                                <h3 className="text-lg font-bold text-gray-900">Tax Files</h3>
+                                <p className="text-sm text-gray-600 mt-1">Select a file to view its analysis</p>
                             </div>
 
-                            {/* Content based on active tab */}
-                            <div className="flex-1 overflow-y-auto">
-                                {activeTab === "chat" && (
-                                    <div className="p-5">
-                                        <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4">Active Discussions</h3>
-                                        <div className="space-y-3">
-                                            {chatHistory.map((item) => (
-                                                <div
-                                                    key={item.id}
-                                                    onClick={() => loadChatHistory(item)}
-                                                    className={`p-4 rounded-xl cursor-pointer transition-all border ${
-                                                        activeFile?.id === item.fileId
-                                                            ? "bg-white border-indigo-300 shadow-sm"
-                                                            : "bg-white border-gray-200 hover:border-indigo-200 hover:shadow-sm"
-                                                    }`}
-                                                >
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                                            <FiMessageSquare className="text-indigo-600" size={16} />
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <h4 className="font-semibold text-gray-900 text-sm truncate">{item.title}</h4>
-                                                            <p className="text-xs text-gray-500 mt-1 truncate">{item.preview}</p>
-                                                            <div className="flex items-center justify-between mt-2">
-                                                                <span className="text-xs text-gray-400">
-                                                                    {format(item.timestamp, "MMM d, HH:mm")}
-                                                                </span>
-                                                                {item.unread && (
-                                                                    <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                            {/* Liste des fichiers */}
+                            <div className="flex-1 overflow-y-auto p-5">
+                                <div className="space-y-3">
+                                    {taxFiles.map((file) => (
+                                        <div
+                                            key={file.id}
+                                            onClick={() => handleFileClick(file)}
+                                            className={`p-4 rounded-xl cursor-pointer transition-all border ${
+                                                activeFile.id === file.id
+                                                    ? "bg-white border-indigo-300 shadow-sm"
+                                                    : "bg-white border-gray-200 hover:border-indigo-200 hover:shadow-sm"
+                                            }`}
+                                        >
+                                            <div className="flex justify-between items-start mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    {getStatusIcon(file.status)}
+                                                    <span className={`px-2 py-1 rounded-lg text-xs font-medium ${getTypeColor(file.type)}`}>
+                                                        {file.type}
+                                                    </span>
                                                 </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {activeTab === "files" && (
-                                    <div className="p-5">
-                                        <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4">Tax Files</h3>
-                                        <div className="space-y-3">
-                                            {taxFiles.map((file) => (
-                                                <div
-                                                    key={file.id}
-                                                    onClick={() => handleFileClick(file)}
-                                                    className={`p-4 rounded-xl cursor-pointer transition-all border ${
-                                                        activeFile.id === file.id
-                                                            ? "bg-white border-indigo-300 shadow-sm"
-                                                            : "bg-white border-gray-200 hover:border-indigo-200 hover:shadow-sm"
-                                                    }`}
-                                                >
-                                                    <div className="flex justify-between items-start mb-2">
-                                                        <div className="flex items-center gap-2">
-                                                            {getStatusIcon(file.status)}
-                                                            <span className={`px-2 py-1 rounded-lg text-xs font-medium ${getTypeColor(file.type)}`}>
-                                                                {file.type}
-                                                            </span>
-                                                        </div>
-                                                        <div className={`px-2 py-1 rounded-lg text-xs font-medium ${getStatusColor(file.status)}`}>
-                                                            {file.status}
-                                                        </div>
+                                                <div className={`px-2 py-1 rounded-lg text-xs font-medium ${getStatusColor(file.status)}`}>
+                                                    {file.status}
+                                                </div>
+                                            </div>
+                                            <h4 className="font-semibold text-gray-900 text-sm mb-1">{file.name}</h4>
+                                            <div className="flex justify-between items-center text-xs text-gray-500 mt-3">
+                                                <div className="flex items-center gap-1">
+                                                    <FiCalendar size={12} />
+                                                    <span>{format(file.submissionDate, "MMM d, yyyy")}</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <FiPercent size={12} />
+                                                    <span className="font-medium">{file.complianceRate}%</span>
+                                                </div>
+                                            </div>
+                                            {file.messageHistory && file.messageHistory.length > 0 && (
+                                                <div className="flex items-center justify-between mt-2">
+                                                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                                                        <FiMessageSquare size={10} />
+                                                        <span>{file.messageHistory.length} messages</span>
                                                     </div>
-                                                    <h4 className="font-semibold text-gray-900 text-sm mb-1">{file.name}</h4>
-                                                    <div className="flex justify-between items-center text-xs text-gray-500 mt-3">
-                                                        <div className="flex items-center gap-1">
-                                                            <FiCalendar size={12} />
-                                                            <span>{format(file.submissionDate, "MMM d, yyyy")}</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1">
-                                                            <FiPercent size={12} />
-                                                            <span className="font-medium">{file.complianceRate}%</span>
-                                                        </div>
-                                                    </div>
-                                                    {file.messageHistory && file.messageHistory.length > 0 && (
-                                                        <div className="flex items-center gap-1 text-xs text-gray-500 mt-2">
-                                                            <FiMessageSquare size={10} />
-                                                            <span>{file.messageHistory.length} messages</span>
-                                                        </div>
+                                                    {activeFile.id === file.id && (
+                                                        <FiChevronRight className="text-indigo-500" size={14} />
                                                     )}
                                                 </div>
-                                            ))}
+                                            )}
                                         </div>
-                                    </div>
-                                )}
-
-                                {activeTab === "history" && (
-                                    <div className="p-5">
-                                        <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4">Recent Activity</h3>
-                                        <div className="space-y-4">
-                                            {[
-                                                { action: "VAT declaration submitted", time: "2 hours ago", type: "VAT" },
-                                                { action: "Corporate tax calculated", time: "Yesterday", type: "IS" },
-                                                { action: "Compliance check completed", time: "Dec 28", type: "system" },
-                                                { action: "New document uploaded", time: "Dec 27", type: "upload" },
-                                            ].map((activity, index) => (
-                                                <div key={index} className="flex items-start gap-3 p-3 bg-white rounded-lg border border-gray-200">
-                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                                                        activity.type === "VAT" ? "bg-purple-100" :
-                                                            activity.type === "IS" ? "bg-blue-100" :
-                                                                "bg-gray-100"
-                                                    }`}>
-                                                        {activity.type === "VAT" && <FiFileText className="text-purple-600" size={16} />}
-                                                        {activity.type === "IS" && <FiTrendingUp className="text-blue-600" size={16} />}
-                                                        {activity.type === "system" && <FiCheckCircle className="text-gray-600" size={16} />}
-                                                        {activity.type === "upload" && <FiDownload className="text-gray-600" size={16} />}
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-sm text-gray-900">{activity.action}</p>
-                                                        <p className="text-xs text-gray-500 mt-1">{activity.time}</p>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
+                                    ))}
+                                </div>
                             </div>
 
-                            {/* Quick actions */}
-                            <div className="p-5 border-t border-gray-200 mt-auto">
-                                <h4 className="text-sm font-semibold text-gray-700 mb-3">Quick Actions</h4>
+                            {/* Quick actions simplifiés */}
+                            <div className="p-5 border-t border-gray-200 bg-white">
                                 <div className="grid grid-cols-2 gap-2">
-                                    <button className="p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
-                                        <div className="text-indigo-600 font-medium text-xs">VAT Return</div>
+                                    <button className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
+                                        <div className="text-indigo-600 font-medium text-xs">Upload File</div>
                                     </button>
-                                    <button className="p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
-                                        <div className="text-indigo-600 font-medium text-xs">IS Calculation</div>
-                                    </button>
-                                    <button className="p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
-                                        <div className="text-indigo-600 font-medium text-xs">Compliance</div>
-                                    </button>
-                                    <button className="p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
-                                        <div className="text-indigo-600 font-medium text-xs">Report</div>
+                                    <button className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
+                                        <div className="text-indigo-600 font-medium text-xs">Export All</div>
                                     </button>
                                 </div>
                             </div>
@@ -635,7 +451,7 @@ export default function GovFlow() {
                                                 </span>
                                             )}
                                         </div>
-                                        {activeFile.company && (
+                                        {activeFile.company ? (
                                             <div className="flex items-center gap-4 text-sm text-gray-600">
                                                 <span>{activeFile.company}</span>
                                                 <span>•</span>
@@ -650,6 +466,8 @@ export default function GovFlow() {
                                                     </>
                                                 )}
                                             </div>
+                                        ) : (
+                                            <p className="text-sm text-gray-600">Start a new tax analysis or discussion</p>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2">
