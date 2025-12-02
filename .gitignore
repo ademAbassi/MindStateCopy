@@ -238,7 +238,6 @@ data/
 ai/migrations/__pycache__/
 data/test_transactions_libya_2025.xlsx
 .idea/
-ai/src/agents/recruiter/api/README.md
 ai/src/agents/govflow/data/
 ai/src/agents/govflow/services/chat_history.py
 ai/src/agents/govflow/tools
@@ -251,7 +250,7 @@ ai/src/agents/finance_agent/tests
 ai/src/agents/doc_insight/tests/test_app.py
 ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
-ai/src/rag_test_main.py
+ai/src/test.py
 ai/src/ayetagent.py
 
 ai/uploads/
