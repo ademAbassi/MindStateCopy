@@ -1,13 +1,36 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { JobDescriptionDetail } from './types';
+import { deleteJobDescription } from '../../../api/recruter/jobDescription';
 import './JDDetailModal.css';
 
 interface JDDetailModalProps {
   jd: JobDescriptionDetail;
   onClose: () => void;
+  onDelete?: () => void; // Callback to refresh list after deletion
 }
 
-const JDDetailModal: React.FC<JDDetailModalProps> = ({ jd, onClose }) => {
+const JDDetailModal: React.FC<JDDetailModalProps> = ({ jd, onClose, onDelete }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete this Job Description?\n\nFilename: ${jd.file_path || 'Untitled'}\nPosition: ${jd.category_specific || 'N/A'}\n\nThis action cannot be undone and will also delete all associated matches.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setIsDeleting(true);
+      await deleteJobDescription(jd.id);
+      onClose(); // Close modal first
+      if (onDelete) onDelete(); // Then refresh parent list
+    } catch (error) {
+      console.error('Error deleting JD:', error);
+      alert('Failed to delete Job Description. Please try again.');
+      setIsDeleting(false);
+    }
+  };
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -128,6 +151,13 @@ const JDDetailModal: React.FC<JDDetailModalProps> = ({ jd, onClose }) => {
         </div>
 
         <div className="modal-footer">
+          <button
+            className="btn-danger"
+            onClick={handleDelete}
+            disabled={isDeleting}
+          >
+            {isDeleting ? 'Deleting...' : 'Delete Job Description'}
+          </button>
           <button className="btn-secondary" onClick={onClose}>
             Close
           </button>

@@ -1,13 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CVDetail } from './types';
+import { deleteCV } from '../../../api/recruter/cv';
 import './CVDetailModal.css';
 
 interface CVDetailModalProps {
   cv: CVDetail;
   onClose: () => void;
+  onDelete?: () => void; // Callback to refresh list after deletion
 }
 
-const CVDetailModal: React.FC<CVDetailModalProps> = ({ cv, onClose }) => {
+const CVDetailModal: React.FC<CVDetailModalProps> = ({ cv, onClose, onDelete }) => {
+const [isDeleting, setIsDeleting] = useState(false);
+
+const handleDelete = async () => {
+    const confirmed = window.confirm(
+        `Are you sure you want to delete this Job Description?\n\nFilename: ${cv.file_path || 'Untitled'}\nPosition: ${cv.category_specific || 'N/A'}\n\nThis action cannot be undone and will also delete all associated matches.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        setIsDeleting(true);
+        await deleteCV(cv.id);
+        onClose(); // Close modal first
+        if (onDelete) onDelete(); // Then refresh parent list
+    } catch (error) {
+        console.error('Error deleting JD:', error);
+        alert('Failed to delete Job Description. Please try again.');
+        setIsDeleting(false);
+    }
+};
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -151,6 +173,13 @@ const CVDetailModal: React.FC<CVDetailModalProps> = ({ cv, onClose }) => {
         </div>
 
         <div className="modal-footer">
+          <button
+                className="btn-danger"
+                onClick={handleDelete}
+                disabled={isDeleting}
+            >
+                {isDeleting ? 'Deleting...' : 'Delete CV'}
+          </button>
           <button className="btn-secondary" onClick={onClose}>
             Close
           </button>
