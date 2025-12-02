@@ -46,7 +46,7 @@ button:hover,
 } */
 
 /* === HEADER & NAVIGATION === */
-nav {
+/* nav {
     @apply bg-[color:var(--white)] text-[color:var(--white)] font-medium px-6 py-3 flex items-center justify-between;
 }
 
@@ -56,7 +56,7 @@ nav div {
     background-image: var(--gradient-pink-purple);
     -webkit-background-clip: text;
     background-clip: text;
-}
+} */
 
 /* === CHAT CONTAINER === */
 /* .chat-container {
