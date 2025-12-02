@@ -58,6 +58,37 @@
   transform: scale(0.95);
 }
 
+.delete-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: #ef4444;
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-base);
+  box-shadow: var(--shadow-sm);
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: #dc2626;
+  transform: scale(1.05);
+  box-shadow: var(--shadow-md);
+}
+
+.delete-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
 .cv-card-body {
   flex: 1;
   margin-bottom: 20px;
@@ -165,9 +196,11 @@
 .btn-match {
   display: inline-flex;
   align-items: center;
-  gap: 6px; /* space between icon and text */
+  gap: 6px;
+  /* space between icon and text */
   padding: 8px 12px;
-  background-color: #2563eb; /* blue tone */
+  background-color: #2563eb;
+  /* blue tone */
   color: white;
   font-size: 14px;
   font-weight: 500;
@@ -182,7 +215,8 @@
 }
 
 .btn-match:hover {
-  background-color: #1e40af; /* darker blue */
+  background-color: #1e40af;
+  /* darker blue */
   transform: translateY(-1px);
 }
 
