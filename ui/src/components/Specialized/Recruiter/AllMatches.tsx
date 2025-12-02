@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { listMatches } from '../../../api/recruter/matches';
-import { MatchSummary } from './types';
+import { getMatchById } from '../../../api/recruter/matches';
+import { MatchSummary, MatchDetail } from './types';
 import MatchCard from './MatchCard';
+import MatchDetailModal from './MatchDetailModal';
 import './AllMatches.css';
 
 const AllMatches: React.FC = () => {
     const [matches, setMatches] = useState<MatchSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedMatch, setSelectedMatch] = useState<MatchDetail | null>(null);
+    const [showModal, setShowModal] = useState(false);
     const [filters, setFilters] = useState({
         min_score: '',
         recommendation: '',
@@ -36,6 +40,21 @@ const AllMatches: React.FC = () => {
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleViewMatch = async (matchId: number) => {
+        try {
+            const matchDetail = await getMatchById(matchId);
+            setSelectedMatch(matchDetail);
+            setShowModal(true);
+        } catch (error) {
+            console.error('Error loading match details:', error);
+        }
+    };
+
+    const handleCloseModal = () => {
+        setShowModal(false);
+        setSelectedMatch(null);
     };
 
     const handleApplyFilters = () => {
@@ -164,9 +183,13 @@ const AllMatches: React.FC = () => {
             ) : (
                 <div className="matches-grid">
                     {filteredMatches.map((match) => (
-                        <MatchCard key={match.match_id} match={match} />
+                        <MatchCard key={match.match_id} match={match} onView={handleViewMatch} />
                     ))}
                 </div>
+            )}
+
+            {showModal && selectedMatch && (
+                <MatchDetailModal match={selectedMatch} onClose={handleCloseModal} />
             )}
         </div>
     );
