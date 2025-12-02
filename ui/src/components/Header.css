@@ -42,8 +42,9 @@ body, html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 3rem;
-  gap: 2rem;
+  /* Responsive padding that scales with viewport width */
+  padding: 0.75rem 2.5rem;
+  gap: 1.5rem;
 }
 
 /* ================================================
@@ -53,36 +54,47 @@ body, html {
 .header-nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;          /* ✅ allow wrapping to next line */
   gap: 0.5rem;
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: center;
   background: var(--gray-50);
   border-radius: 12px;
   padding: 0.5rem 1rem;
   border: 1px solid var(--gray-200);
   margin: 0 auto;
-  max-width: fit-content;
-  padding-left: 1rem;
-  padding-right: 1rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
   min-height: 65px;
+
+  /* keep everything visually clipped inside the grey box */
+  overflow: hidden;
 }
+
+
 
 /* Logo dans la navbar - CONTENEUR AGRANDI */
 .nav-logo {
   display: flex;
   align-items: center;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-  gap: 1rem;
-  padding: 1rem 2rem;
-  margin-right: 2rem;
+  justify-content: center;
+  gap: 0.75rem;
+
+  /* Card look */
+  padding: 0.4rem 1.4rem;
+  margin-right: 1.5rem;
   border-right: 1px solid var(--gray-300);
   background: var(--white);
   border-radius: 10px;
   box-shadow: var(--shadow-sm);
-  min-height: 55px;
-  align-items: center;
-  justify-content: center;
+  cursor: pointer;
+
+  /* The card height scales with viewport width */
+  height: clamp(40px, 4vw, 60px);
+
+  /* Make sure it stays inside the nav and can shrink if needed */
+  flex-shrink: 0;
 }
 
 .nav-logo:hover {
@@ -91,31 +103,36 @@ body, html {
 }
 
 .logo-image {
-  object-fit: contain;
-  transition: all 0.3s ease;
   display: block;
-  max-height: 38px;
+  object-fit: contain;
+
+  /* Always stay inside the card */
+  height: 100%;
+  max-height: 100%;
   width: auto;
+
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
 
 .ms-logo {
-  filter: brightness(1.1);
-  height: 34px;
-  width: auto;
+  filter: brightness(1.05);
 }
 
 .zitouna-logo {
-  height: 35px;
-  width: auto;
-  filter: contrast(1.1);
+  filter: contrast(1.05);
+}
+
+.nav-logo:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .nav-logo:hover .ms-logo {
-  filter: brightness(1.2) drop-shadow(0 2px 4px rgba(37, 99, 235, 0.1));
+  filter: brightness(1.15) drop-shadow(0 2px 4px rgba(37, 99, 235, 0.1));
 }
 
 .nav-logo:hover .zitouna-logo {
-  filter: contrast(1.2) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  filter: contrast(1.15) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
 }
 
 .nav-link {
@@ -131,6 +148,10 @@ body, html {
   border-radius: 8px;
   transition: all 0.2s ease;
   background: transparent;
+
+  /* ✅ allow shrinking when space is tight */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .nav-link:hover {
@@ -163,6 +184,7 @@ body, html {
   height: 18px;
   stroke-width: 2;
   transition: all 0.2s ease;
+  flex-shrink: 0; /* Prevent icons from shrinking */
 }
 
 .nav-link:hover .nav-icon,
@@ -175,6 +197,9 @@ body, html {
   font-size: 0.9rem;
   font-weight: 500;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;          /* ✅ allow text to be clipped */
+  text-overflow: ellipsis;   /* ✅ show "…" instead of overflowing */
 }
 
 /* ================================================
@@ -214,6 +239,7 @@ body, html {
   color: var(--primary-blue);
   transition: all 0.3s ease;
   stroke-width: 2;
+  flex-shrink: 0; /* Prevent icon from shrinking */
 }
 
 .add-agent-btn:hover .add-agent-icon {
@@ -237,6 +263,7 @@ body, html {
   font-weight: 600;
   box-shadow: var(--shadow-sm);
   transition: all 0.3s ease;
+  flex-shrink: 0; /* Prevent from shrinking */
 }
 
 .add-agent-btn:hover .add-agent-plus {
@@ -255,6 +282,7 @@ body, html {
   gap: 1rem;
   flex-shrink: 0;
   margin-left: auto;
+  min-width: 0; /* Allow shrinking if needed */
 }
 
 /* ================================================
@@ -291,6 +319,7 @@ body, html {
   width: 16px;
   height: 16px;
   stroke-width: 2.2;
+  flex-shrink: 0; /* Prevent icon from shrinking */
 }
 
 .language-text {
@@ -304,6 +333,7 @@ body, html {
   height: 14px;
   stroke-width: 2.2;
   transition: transform 0.2s ease;
+  flex-shrink: 0; /* Prevent icon from shrinking */
 }
 
 .language-switcher:hover .language-chevron {
@@ -351,6 +381,7 @@ body, html {
   height: 18px;
   color: var(--white);
   stroke-width: 2.2;
+  flex-shrink: 0; /* Prevent icon from shrinking */
 }
 
 .user-info {
@@ -372,31 +403,72 @@ body, html {
 }
 
 /* ================================================
-   RESPONSIVE DESIGN - OPTIMIZED
+   RESPONSIVE DESIGN - OPTIMIZED FOR ALL SCREENS
    ================================================ */
 
-@media (max-width: 1200px) {
+/* Extra large screens - start with tighter spacing */
+@media (max-width: 1600px) {
   .header-container {
     padding: 0.75rem 2.5rem;
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
   
   .header-nav {
-    min-height: 60px;
-    padding: 0.4rem 0.8rem;
+    gap: 0.45rem;
+    padding: 0.5rem 0.9rem;
   }
   
   .nav-link {
-    padding: 0.65rem 1.25rem;
+    padding: 0.7rem 1.2rem;
+    font-size: 0.85rem;
+  }
+  
+  .nav-text {
+    font-size: 0.85rem;
+  }
+  
+  /* Start reducing logo size */
+  .logo-image {
+    max-height: 36px;
+  }
+  
+  .ms-logo {
+    height: 34px;
+  }
+  
+  .zitouna-logo {
+    height: 35px;
+  }
+}
+
+/* Large screens - more compression */
+@media (max-width: 1400px) {
+  .header-container {
+    padding: 0.75rem 2rem;
+    gap: 1rem;
+  }
+  
+  .header-nav {
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+  }
+  
+  .nav-link {
+    padding: 0.65rem 1rem;
+    font-size: 0.82rem;
+  }
+  
+  .nav-text {
+    font-size: 0.82rem;
   }
   
   .nav-logo {
-    padding: 0.8rem 1.5rem;
-    margin-right: 1.5rem;
-    gap: 0.75rem;
-    min-height: 50px;
+    padding: 0.8rem 1.4rem;
+    margin-right: 1.15rem;
+    gap: 0.8rem;
   }
   
+  /* Smaller logos */
   .logo-image {
     max-height: 34px;
   }
@@ -408,11 +480,258 @@ body, html {
   .zitouna-logo {
     height: 33px;
   }
+  
+  .header-actions {
+    gap: 0.7rem;
+  }
+  
+  .add-agent-btn {
+    width: 42px;
+    height: 42px;
+    margin: 0 0.4rem;
+  }
 }
 
+/* Medium-large screens - aggressive compression */
+@media (max-width: 1280px) {
+  .header-container {
+    padding: 0.75rem 1.5rem;
+    gap: 0.65rem;
+  }
+  
+  .header-nav {
+    gap: 0.25rem;
+    padding: 0.45rem 0.65rem;
+  }
+  
+  .nav-link {
+    padding: 0.6rem 0.85rem;
+    font-size: 0.78rem;
+  }
+  
+  .nav-text {
+    font-size: 0.78rem;
+  }
+  
+  .nav-logo {
+    padding: 0.7rem 1.15rem;
+    margin-right: 0.9rem;
+    gap: 0.7rem;
+  }
+  
+  /* Even smaller logos */
+  .logo-image {
+    max-height: 30px;
+  }
+  
+  .ms-logo {
+    height: 28px;
+  }
+  
+  .zitouna-logo {
+    height: 29px;
+  }
+  
+  .header-actions {
+    gap: 0.6rem;
+  }
+  
+  .add-agent-btn {
+    width: 40px;
+    height: 40px;
+    margin: 0 0.3rem;
+  }
+  
+  .add-agent-icon {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .language-switcher,
+  .user-profile {
+    padding: 0.55rem 0.75rem;
+  }
+}
+
+/* Medium screens - very tight spacing */
+@media (max-width: 1200px) {
+  .header-container {
+    padding: 0.75rem 1rem;
+    gap: 0.5rem;
+  }
+  
+  .header-nav {
+    min-height: 60px;
+    padding: 0.4rem 0.55rem;
+    gap: 0.2rem;
+  }
+  
+  .nav-link {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.75rem;
+  }
+  
+  .nav-text {
+    font-size: 0.75rem;
+  }
+  
+  .nav-logo {
+    padding: 0.65rem 1rem;
+    margin-right: 0.75rem;
+    gap: 0.6rem;
+    min-height: 50px;
+  }
+  
+  .logo-image {
+    max-height: 28px;
+  }
+  
+  .ms-logo {
+    height: 26px;
+  }
+  
+  .zitouna-logo {
+    height: 27px;
+  }
+  
+  .header-actions {
+    gap: 0.55rem;
+  }
+  
+  .language-switcher,
+  .user-profile {
+    padding: 0.5rem 0.65rem;
+  }
+}
+
+/* Approaching tablet - maximum compression before hiding text */
+@media (max-width: 1100px) {
+  .header-container {
+    padding: 0.75rem 0.85rem;
+    gap: 0.4rem;
+  }
+  
+  .header-nav {
+    gap: 0.15rem;
+    padding: 0.35rem 0.45rem;
+  }
+  
+  .nav-link {
+    padding: 0.55rem 0.65rem;
+    font-size: 0.72rem;
+  }
+  
+  .nav-text {
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  
+  .nav-logo {
+    padding: 0.6rem 0.85rem;
+    margin-right: 0.6rem;
+    gap: 0.5rem;
+  }
+  
+  .logo-image {
+    max-height: 26px;
+  }
+  
+  .ms-logo {
+    height: 24px;
+  }
+  
+  .zitouna-logo {
+    height: 25px;
+  }
+  
+  .header-actions {
+    gap: 0.45rem;
+  }
+  
+  .language-switcher,
+  .user-profile {
+    padding: 0.5rem 0.6rem;
+  }
+  
+  .language-text {
+    font-size: 0.72rem;
+  }
+  
+  .user-greeting {
+    font-size: 0.65rem;
+  }
+  
+  .add-agent-btn {
+    width: 38px;
+    height: 38px;
+    margin: 0 0.25rem;
+  }
+}
+
+/* Critical zone - 1025-1080px where SuperAdmin text overflows */
+@media (max-width: 1080px) {
+  .header-container {
+    padding: 0.75rem 0.75rem;
+    gap: 0.35rem;
+  }
+  
+  .header-nav {
+    gap: 0.1rem;
+    padding: 0.3rem 0.4rem;
+  }
+  
+  .nav-link {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.7rem;
+  }
+  
+  .nav-text {
+    font-size: 0.7rem;
+  }
+  
+  .nav-logo {
+    padding: 0.55rem 0.75rem;
+    margin-right: 0.5rem;
+    gap: 0.45rem;
+  }
+  
+  .logo-image {
+    max-height: 24px;
+  }
+  
+  .ms-logo {
+    height: 22px;
+  }
+  
+  .zitouna-logo {
+    height: 23px;
+  }
+  
+  .add-agent-btn {
+    width: 36px;
+    height: 36px;
+    margin: 0 0.2rem;
+  }
+  
+  .add-agent-icon {
+    width: 17px;
+    height: 17px;
+  }
+  
+  .header-actions {
+    gap: 0.4rem;
+  }
+  
+  .language-switcher,
+  .user-profile {
+    padding: 0.45rem 0.55rem;
+  }
+}
+
+/* Tablets and small laptops - hide text labels */
 @media (max-width: 1024px) {
   .header-container {
-    padding: 0.75rem 2rem;
+    padding: 0.75rem 1.5rem;
   }
   
   .header-nav {
@@ -463,18 +782,17 @@ body, html {
   }
 }
 
+/* Mobile tablets */
 @media (max-width: 768px) {
   .header-container {
-    padding: 0.625rem 1.5rem;
-    gap: 1rem;
+    padding: 0.625rem 1.25rem;
+    gap: 0.75rem;
   }
   
   .header-nav {
     min-height: 50px;
     gap: 0.25rem;
-    padding: 0.2rem;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
+    padding: 0.25rem 0.5rem;
   }
   
   .nav-logo {
@@ -508,8 +826,13 @@ body, html {
     width: 32px;
     height: 32px;
   }
+  
+  .header-actions {
+    gap: 0.5rem;
+  }
 }
 
+/* Small mobile */
 @media (max-width: 640px) {
   .header-container {
     padding: 0.5rem 1rem;

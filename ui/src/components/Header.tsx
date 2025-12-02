@@ -100,19 +100,19 @@ const Header: React.FC = () => {
 
           {/* SUPER_ADMIN ONLY */}
           {isSuperAdmin && (
-            <Link 
-              to="/superadmin" 
-              className={`nav-link ${isActive("/superadmin") ? "active" : ""}`}
-            >
-              <span className="relative inline-block w-5 h-5">
-                <Crown 
-                  className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
-                  style={{ transform: "rotate(-12deg)" }}
-                />
-              </span>
-              <span className="nav-text">SuperAdmin</span>
-            </Link>
-          )}
+  <Link 
+    to="/superadmin" 
+    className={`nav-link nav-link-superadmin ${isActive("/superadmin") ? "active" : ""}`}
+  >
+    <span className="relative inline-block w-5 h-5">
+      <Crown 
+        className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
+        style={{ transform: "rotate(-12deg)" }}
+      />
+    </span>
+    <span className="nav-text">SuperAdmin</span>
+  </Link>
+)}
         </nav>
 
         {/* Header Actions */}
