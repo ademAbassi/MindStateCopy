@@ -81,47 +81,6 @@ export interface SessionInfo {
 const API_BASE = "/finance/file";
 
 // ---------------------------------------------
-// API OPERATIONS
-// ---------------------------------------------
-export const uploadFile = async (file: File): Promise<UploadResponse> => {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    console.log("💰 Upload finance:", file.name);
-
-    const res = await apiClient.post(`${API_BASE}/initialize`, formData, {
-        headers: {"Content-Type": "multipart/form-data"},
-    });
-
-    return res.data;
-};
-
-export const askQuestion = async (
-    sessionId: string,
-    message: string
-): Promise<AskResponse> => {
-    const formData = new FormData();
-    formData.append("user_query", message);
-
-    console.log("💬 Finance question (session):", sessionId);
-
-    const res = await apiClient.post(`${API_BASE}/ask`, formData, {
-        headers: {
-            "Session-ID": sessionId,
-        },
-    });
-
-    return res.data;
-};
-
-export const getHistory = async (
-    sessionId: string
-): Promise<HistoryResponse> => {
-    const res = await apiClient.get(`${API_BASE}/history/${sessionId}`);
-    return res.data;
-};
-
-// ---------------------------------------------
 // LOCAL STORAGE
 // ---------------------------------------------
 const STORAGE_KEY = "finance-conversations";

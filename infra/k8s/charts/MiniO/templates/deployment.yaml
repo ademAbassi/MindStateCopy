@@ -26,8 +26,6 @@ spec:
             - --console-address
             - ":9001"
           env:
-            - name: MINIO_ROOT_USER
-              value: minioadmin
             - name: MINIO_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -38,6 +36,12 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_USER
+
+            - name: MINIO_SERVER_URL
+              value: "https://s3.mindstate.tech"
+            - name: MINIO_BROWSER_REDIRECT_URL
+              value: "https://minio.mindstate.tech"
+
           ports:
             - containerPort: 9000
               name: s3
@@ -61,7 +65,7 @@ spec:
               echo "MinIO is up! Creating bucket..."
               mc alias set local http://minio.mindstate-ai.svc.cluster.local:9000 minioadmin minioadmin
               mc mb --ignore-existing local/mindstate
-              mc anonymous set public local/mindstate  # or download if you want public reads
+              mc anonymous set download local/mindstate || true
               echo "Bucket 'mindstate' ready!"
           env:
             - name: MINIO_ROOT_USER

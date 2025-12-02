@@ -35,5 +35,13 @@ data:
 
         # Si tu veux être ultra précis (seulement ton domaine) :
         # proxy_redirect http://ai.mindstate.tech/ https://ai.mindstate.tech/;
+
+
+        # === LES 3 LIGNES MAGIQUES (c’est tout !) ===
+        sub_filter_once off;
+        sub_filter_types *;   # réécrit dans JSON, HTML, texte, tout
+        sub_filter 'http://minio.mindstate-ai.svc.cluster.local:9000/mindstate/' 'https://s3.mindstate.tech/mindstate/';
+        sub_filter 'http://minio.mindstate-ai.svc.cluster.local:9000'            'https://s3.mindstate.tech';
+        sub_filter 'http://minio:9000'                                           'https://s3.mindstate.tech';
       }
     }

@@ -7,6 +7,7 @@ import pytesseract
 
 class PdfService:
     def extract(self, path: str) -> str:
+        print("Extract text from PDF using pdfminer, fallback to OCR.")
             
         """Extract text from PDF using pdfminer, fallback to OCR."""
         try:

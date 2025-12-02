@@ -8,8 +8,13 @@ export const getAgents = async () => {
     const res = await apiClient.get("/agents");
     return res.data;
 };
-export const getAgentsByUser = async (userId: string) => {
-    const res = await apiClient.get(`/agents/user/${userId}`);
+export const getAgentsByUser = async (userId: string, workspaceId?: string) => {
+    const params: any = {};
+    if (workspaceId) {
+        params.workspace_id = workspaceId;   // 🆕
+    }
+
+    const res = await apiClient.get(`/agents/user/${userId}`, { params });
     return res.data;
 };
 
@@ -25,26 +30,47 @@ export const deleteAgent = async (agentId: number) => {
     const res = await apiClient.delete(`/agents/${agentId}`);
     return res.data;
 };
+
+
 export async function sendMessage(
     agentId: string,
     userId: string,
     message: string,
-    model: string,
-    conversationId?: string | null
+    llm: string,
+    conversationId?: string | null,
+    workspaceId?: string | null,
+    file?: File | null
 ) {
-    const payload: any = {
-        user_id: userId,
-        message,
-        model, // <-- IMPORTANT
-    };
+    const form = new FormData();
 
-    if (conversationId) {
-        payload.conversation_id = conversationId;
+    form.append("user_id", userId);
+    form.append("message", message);
+    form.append("model", llm);
+    form.append("conversation_id", conversationId ?? "");
+    form.append("workspace_id", workspaceId ?? "");
+
+    if (file) {
+        form.append("file", file);
     }
 
-    // FIXED: relative to baseURL
-    const res = await apiClient.post(`/agents/${agentId}/chat`, payload);
-    return res.data;
+    try {
+        const response = await apiClient.post(
+            `/agents/${agentId}/chat`,
+            form,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+
+        return response.data;
+    } catch (err: any) {
+        console.error("❌ Error sending message:", err);
+        throw new Error(
+            err?.response?.data?.detail || "Failed to send message"
+        );
+    }
 }
 
 

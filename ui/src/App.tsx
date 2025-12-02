@@ -1,5 +1,7 @@
 import React from "react";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+
 import Dashboard from "./pages/Dashboard";
 
 import ConfigForm from "./components/Agent/ConfigForm";
@@ -11,49 +13,176 @@ import AdminDashboard from "./components/Admin/AdminDashboard";
 import ProfilePage from "./components/Profile/ProfilePage";
 import Layout from "./components/Layout";
 
-// AJOUT DE LA ROUTE FINANCE
-
 import ClientsInterface from "./components/ClientsInterface";
 import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgentInterface";
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
+// App.tsx
+import Recruiter from "./components/Specialized/Recruiter/Recruiter"; 
+// ⬆️ adjust the path to where your Recruiter.tsx actually lives
+
+// 🔮 Composant qui gère l’animation d’entrée/sortie de page
+const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    return (
+        <motion.div
+      className="page-transition-wrapper"
+      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      exit={{ opacity: 0, y: -10, scale: 0.985, filter: "blur(8px)" }}
+      transition={{ duration: 0.18, ease: "easeOut" }} // ⬅️ plus rapide qu'avant
+    >
+      {children}
+    </motion.div>
+    );
+};
+
+// 🔁 Séparation des routes pour pouvoir utiliser useLocation
+const AnimatedRoutes: React.FC = () => {
+    const location = useLocation();
+
+    return (
+        <div className="min-h-screen bg-gray-100">
+            <Layout>
+                <AnimatePresence mode="wait">
+                    <Routes location={location} key={location.pathname}>
+                        <Route
+                            path="/"
+                            element={
+                                <PageTransition>
+                                    <Dashboard />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/agent"
+                            element={
+                                <PageTransition>
+                                    <ConfigForm onCreated={() => {}} />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/workspaces"
+                            element={
+                                <PageTransition>
+                                    <WorkspacesInterface />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/translate"
+                            element={
+                                <PageTransition>
+                                    <TranslatorInterface />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/convers"
+                            element={
+                                <PageTransition>
+                                    <ConversationsInterface />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/agents"
+                            element={
+                                <PageTransition>
+                                    <AgentsList />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/admin"
+                            element={
+                                <PageTransition>
+                                    <AdminDashboard />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/profile"
+                            element={
+                                <PageTransition>
+                                    <ProfilePage userId="" />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/superadmin"
+                            element={
+                                <PageTransition>
+                                    <ClientsInterface />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="/finance"
+                            element={
+                                <PageTransition>
+                                    <FinanceAgentInterface />
+                                </PageTransition>
+                            }
+                        />
+
+                          {/* ✅ NEW: Recruiter route */}
+            <Route
+              path="/recruiter"
+              element={
+                <PageTransition>
+                  <Recruiter />
+                </PageTransition>
+              }
+            />
+
+                        <Route
+                            path="/smartdocs"
+                            element={
+                                <PageTransition>
+                                    <SmartDocsChat />
+                                </PageTransition>
+                            }
+                        />
+
+                        <Route
+                            path="*"
+                            element={
+                                <PageTransition>
+                                    <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
+                                        <div className="text-center">
+                                            <h1 className="text-9xl font-bold text-emerald-500">404</h1>
+                                            <p className="text-2xl mt-6">Page non trouvée</p>
+                                            <a
+                                                href="/"
+                                                className="mt-8 inline-block px-8 py-4 bg-emerald-600 rounded-xl hover:bg-emerald-500 transition"
+                                            >
+                                                ← Retour à l'accueil
+                                            </a>
+                                        </div>
+                                    </div>
+                                </PageTransition>
+                            }
+                        />
+                    </Routes>
+                </AnimatePresence>
+            </Layout>
+        </div>
+    );
+};
 
 function App() {
     return (
         <Router>
-            <div className="min-h-screen bg-gray-100">
-                <Layout>
-                    <Routes>
-                        {/* Page d'accueil */}
-                        <Route path="/" element={<Dashboard />} />
-
-                        {/* Tes routes existantes */}
-                        <Route path="/agent" element={<ConfigForm onCreated={() => {}} />} />
-                        <Route path="/workspaces" element={<WorkspacesInterface />} />
-                        <Route path="/translate" element={<TranslatorInterface />} />
-                        <Route path="/convers" element={<ConversationsInterface />} />
-                        <Route path="/agents" element={<AgentsList />} />
-                        <Route path="/admin" element={<AdminDashboard />} />
-                        <Route path="/profile" element={<ProfilePage userId="" />} />
-                        <Route path="/superadmin" element={<ClientsInterface />} />
-                        {/* NOUVELLE ROUTE FINANCE BOT */}
-                        <Route path="/finance" element={<FinanceAgentInterface />} />
-                        <Route path="/smartdocs" element={<SmartDocsChat />} />
-
-                        {/* 404 (optionnel mais propre) */}
-                        <Route path="*" element={
-                            <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
-                                <div className="text-center">
-                                    <h1 className="text-9xl font-bold text-emerald-500">404</h1>
-                                    <p className="text-2xl mt-6">Page non trouvée</p>
-                                    <a href="/" className="mt-8 inline-block px-8 py-4 bg-emerald-600 rounded-xl hover:bg-emerald-500 transition">
-                                        ← Retour à l'accueil
-                                    </a>
-                                </div>
-                            </div>
-                        } />
-                    </Routes>
-                </Layout>
-            </div>
+            <AnimatedRoutes />
         </Router>
     );
 }
