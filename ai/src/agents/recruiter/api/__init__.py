@@ -1,7 +1,7 @@
 # ai/src/agents/recruiter/api/__init__.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
+from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from ai.src.agents.recruiter.utils.logger import log
 
 app = FastAPI(
@@ -25,5 +25,6 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(cvs.router)
 app.include_router(job_descriptions.router)
+app.include_router(matches.router)
 
 log.info("AI Recruiter API initialized")

@@ -11,7 +11,7 @@ class ExtractionService:
 
     def extract_text(self, file_path: str):
         if file_path.endswith(".pdf"):
-            print("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        
             return self.pdf.extract(file_path)
         if file_path.endswith(".docx"):
             return self.docx.extract(file_path)

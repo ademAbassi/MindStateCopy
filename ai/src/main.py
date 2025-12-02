@@ -1,11 +1,10 @@
 # ai/src/main.py
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
-from ai.src.agents.finance_agent.api.router import finance_router
-from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions
-from ai.src.agents.govflow.api.router import router as govflow_router
-from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
+
 from ai.src.data.db import SessionLocal
+
+from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 from ai.src.routes import (
     agents,
     conversations,
@@ -17,10 +16,14 @@ from ai.src.routes import (
     users,
     workspaces, chat, embed, usage,clients
 )
-from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
+from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
+
+from ai.src.agents.finance_agent.api.router import finance_router
+from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
-from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
+from ai.src.agents.govflow.api.router import router as govflow_router
+from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
 
 
 from ai.src.agents.doc_insight.utils.logger import log
@@ -45,7 +48,7 @@ app.add_middleware(
 print("⚙️ Adding CORS middleware")
 print("⚙️ Adding Keycloak introspection middleware")
 app.add_middleware(KeycloakIntrospectionMiddleware)
-api_router = APIRouter(prefix="/ai", tags=["AI"])
+api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
 api_router.include_router(chat.router)
@@ -59,29 +62,36 @@ api_router.include_router(translator.router)
 api_router.include_router(usage.router)
 api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
-
-
-api_router.include_router(health.router)
-api_router.include_router(cvs.router)
-api_router.include_router(job_descriptions.router)
 api_router.include_router(clients.router)
 
 
+# -----------   specialized agents routes   -----------
+# recruiter agent
+api_router.include_router(health.router)
+api_router.include_router(cvs.router)
+api_router.include_router(job_descriptions.router)
+api_router.include_router(matches.router)
 log.info("AI Recruiter API initialized")
 
+
+# doc insight agent
 api_router.include_router(documents_router)
 log.info("AI Doc Insight API initialized")
 
+# bank chat agent
 api_router.include_router(agent_routes.router)
 api_router.include_router(rag_admin_routes.router)
 log.info("Bank chat API initialized")
 
+# finance bot agent
 api_router.include_router(finance_router)
 log.info("Finance Bot API initialized")
 
+# gov flow agent
 api_router.include_router(govflow_router)
 log.info("Gov. Flow API initialized")
 
+# legal agent
 api_router.include_router(legal_agent.router)
 log.info("Legal Agent API initialized")
 
