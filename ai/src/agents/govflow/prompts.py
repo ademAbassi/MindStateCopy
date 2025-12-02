@@ -1,9 +1,6 @@
 # src/agents/govflow/prompts.py
 class Prompt:
-    
- 
-    
-    
+
     @staticmethod
     def classify_document(raw_text):
         return f"""
@@ -49,8 +46,6 @@ class Prompt:
                 - Do NOT provide explanations, commentary, or any text outside the JSON.
                 """
 
-
-    
     @staticmethod
     def classify_document_refine(raw_text, previous_context):
         return f"""
@@ -92,11 +87,6 @@ class Prompt:
                     - Use only the information found in the document to determine the classification.
                     """
 
-
-        
-    
-    
-    
     @staticmethod
     def extract_key_information(raw_text):
         prompt = f"""
@@ -130,7 +120,7 @@ class Prompt:
         Do not include explanations or commentary.
         """
         return prompt
-    
+
     @staticmethod
     def extract_key_information_refine(raw_text, previous_context):
         return f"""
@@ -166,7 +156,6 @@ class Prompt:
                 - No explanations outside the JSON.
                 """
 
-      
     @staticmethod
     def summarize_document(raw_text):
         prompt = f"""
@@ -199,7 +188,7 @@ class Prompt:
         Only return JSON; no text, comments, or explanations.
         """
         return prompt
-    
+
     @staticmethod
     def summarize_document_refine(raw_text, previous_context):
         return f"""
@@ -235,6 +224,7 @@ class Prompt:
                 - refinement_notes MUST explain what changed.
                 - No explanations outside JSON.
                 """
+
     @staticmethod
     def other_tasks(user_query, document_markdown, previous_context):
         prompt = f"""
@@ -280,7 +270,8 @@ class Prompt:
         return prompt
 
     def classify_query(user_query, chat_history):
-    return f"""
+
+        return f"""
             # ROLE & CONTEXT
             You are **GovFlow**, the virtual assistant of the **Ministry of Finance**.
 
@@ -340,5 +331,3 @@ class Prompt:
             - Output must be valid JSON with no extra text, comments, or formatting.
             - Always prefer precision over guessing.
             """
-
-    
