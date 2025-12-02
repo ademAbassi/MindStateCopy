@@ -155,7 +155,7 @@ const AnimatedRoutes: React.FC = () => {
                             }
                         />
                         <Route
-    path="/legal-preview"
+    path="/legal"
     element={
         <PageTransition>
             <LegalAgent />
