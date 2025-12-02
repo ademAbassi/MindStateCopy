@@ -37,7 +37,7 @@ def list_job_descriptions(db: Session = Depends(get_db)):
         )
 
 
-@router.get("/{jd_id}", response_model=JobDescriptionDetail, tags=["Job Descriptions"])
+@router.get("/{jd_id}", response_model=JobDescriptionDetail)
 def get_job_description_by_id(jd_id: int, db: Session = Depends(get_db)):
     """ Get complete Job Description details by ID """
     try:
@@ -78,7 +78,7 @@ def find_profiles_for_job_description(jd_id: int, db: Session = Depends(get_db))
 
 # ========== Phase 3: Upload + Match ==========
 
-@router.post("/upload-and-match", response_model=JDMatchResponse, tags=["Job Descriptions"])
+@router.post("/upload-and-match", response_model=JDMatchResponse)
 def upload_jd_and_find_matches(
         file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
         top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
@@ -123,9 +123,9 @@ def upload_job_description(
     """
     try:
         jd = document_service.create_jd(file, db, normalize=normalize)
-        
+
         log.info(f"Job Description uploaded successfully: id={jd.id}")
-        
+
         return {
             "id": jd.id,
             "resource_id": jd.resource_id,
@@ -136,7 +136,7 @@ def upload_job_description(
             "stack_principal": jd.stack_principal,
             "message": "Job Description uploaded successfully"
         }
-        
+
     except Exception as e:
         log.error(f"Error uploading Job Description: {str(e)}")
         raise HTTPException(
@@ -157,9 +157,9 @@ def create_job_description_from_text(
     """
     try:
         jd = document_service.create_jd_from_text(raw_text, db, normalize=normalize)
-        
+
         log.info(f"Job Description created from text successfully: id={jd.id}")
-        
+
         return {
             "id": jd.id,
             "resource_id": jd.resource_id,
@@ -169,7 +169,7 @@ def create_job_description_from_text(
             "stack_principal": jd.stack_principal,
             "message": "Job Description created successfully"
         }
-        
+
     except Exception as e:
         log.error(f"Error creating Job Description from text: {str(e)}")
         raise HTTPException(
@@ -186,16 +186,16 @@ def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
     """
     try:
         jd = document_service.get_jd(jd_id, db)
-        
+
         if not jd:
             log.warning(f"Job Description with id={jd_id} not found")
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Job Description with id {jd_id} not found"
             )
-        
+
         success = document_service.delete_jd(jd_id, db)
-        
+
         if success:
             log.info(f"Job Description deleted successfully: id={jd_id}")
             return {
@@ -207,7 +207,7 @@ def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to delete Job Description"
             )
-            
+
     except HTTPException:
         raise
     except Exception as e:
