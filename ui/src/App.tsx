@@ -1,6 +1,6 @@
 import React from "react";
-import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import {BrowserRouter as Router, Route, Routes, useLocation} from "react-router-dom";
+import {AnimatePresence, motion} from "framer-motion";
 
 import Dashboard from "./pages/Dashboard";
 
@@ -16,22 +16,23 @@ import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
 import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgentInterface";
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
-// App.tsx
-import Recruiter from "./components/Specialized/Recruiter/Recruiter"; 
+import Recruiter from "./components/Specialized/Recruiter/Recruiter";
+import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+
 // ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
-const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const PageTransition: React.FC<{ children: React.ReactNode }> = ({children}) => {
     return (
         <motion.div
-      className="page-transition-wrapper"
-      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      exit={{ opacity: 0, y: -10, scale: 0.985, filter: "blur(8px)" }}
-      transition={{ duration: 0.18, ease: "easeOut" }} // ⬅️ plus rapide qu'avant
-    >
-      {children}
-    </motion.div>
+            className="page-transition-wrapper"
+            initial={{opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)"}}
+            animate={{opacity: 1, y: 0, scale: 1, filter: "blur(0px)"}}
+            exit={{opacity: 0, y: -10, scale: 0.985, filter: "blur(8px)"}}
+            transition={{duration: 0.18, ease: "easeOut"}} // ⬅️ plus rapide qu'avant
+        >
+            {children}
+        </motion.div>
     );
 };
 
@@ -48,7 +49,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/"
                             element={
                                 <PageTransition>
-                                    <Dashboard />
+                                    <Dashboard/>
                                 </PageTransition>
                             }
                         />
@@ -57,7 +58,8 @@ const AnimatedRoutes: React.FC = () => {
                             path="/agent"
                             element={
                                 <PageTransition>
-                                    <ConfigForm onCreated={() => {}} />
+                                    <ConfigForm onCreated={() => {
+                                    }}/>
                                 </PageTransition>
                             }
                         />
@@ -66,7 +68,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/workspaces"
                             element={
                                 <PageTransition>
-                                    <WorkspacesInterface />
+                                    <WorkspacesInterface/>
                                 </PageTransition>
                             }
                         />
@@ -75,7 +77,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/translate"
                             element={
                                 <PageTransition>
-                                    <TranslatorInterface />
+                                    <TranslatorInterface/>
                                 </PageTransition>
                             }
                         />
@@ -84,7 +86,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/convers"
                             element={
                                 <PageTransition>
-                                    <ConversationsInterface />
+                                    <ConversationsInterface/>
                                 </PageTransition>
                             }
                         />
@@ -93,7 +95,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/agents"
                             element={
                                 <PageTransition>
-                                    <AgentsList />
+                                    <AgentsList/>
                                 </PageTransition>
                             }
                         />
@@ -102,7 +104,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/admin"
                             element={
                                 <PageTransition>
-                                    <AdminDashboard />
+                                    <AdminDashboard/>
                                 </PageTransition>
                             }
                         />
@@ -111,7 +113,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/profile"
                             element={
                                 <PageTransition>
-                                    <ProfilePage userId="" />
+                                    <ProfilePage userId=""/>
                                 </PageTransition>
                             }
                         />
@@ -120,7 +122,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/superadmin"
                             element={
                                 <PageTransition>
-                                    <ClientsInterface />
+                                    <ClientsInterface/>
                                 </PageTransition>
                             }
                         />
@@ -129,26 +131,34 @@ const AnimatedRoutes: React.FC = () => {
                             path="/finance"
                             element={
                                 <PageTransition>
-                                    <FinanceAgentInterface />
+                                    <FinanceAgentInterface/>
                                 </PageTransition>
                             }
                         />
 
-                          {/* ✅ NEW: Recruiter route */}
-            <Route
-              path="/recruiter"
-              element={
-                <PageTransition>
-                  <Recruiter />
-                </PageTransition>
-              }
-            />
+                        {/* ✅ NEW: Recruiter route */}
+                        <Route
+                            path="/recruiter"
+                            element={
+                                <PageTransition>
+                                    <Recruiter/>
+                                </PageTransition>
+                            }
+                        />
 
                         <Route
                             path="/smartdocs"
                             element={
                                 <PageTransition>
-                                    <SmartDocsChat />
+                                    <SmartDocsChat/>
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/legal"
+                            element={
+                                <PageTransition>
+                                    <LegalAgent/>
                                 </PageTransition>
                             }
                         />
@@ -157,7 +167,8 @@ const AnimatedRoutes: React.FC = () => {
                             path="*"
                             element={
                                 <PageTransition>
-                                    <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
+                                    <div
+                                        className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
                                         <div className="text-center">
                                             <h1 className="text-9xl font-bold text-emerald-500">404</h1>
                                             <p className="text-2xl mt-6">Page non trouvée</p>
@@ -182,7 +193,7 @@ const AnimatedRoutes: React.FC = () => {
 function App() {
     return (
         <Router>
-            <AnimatedRoutes />
+            <AnimatedRoutes/>
         </Router>
     );
 }
