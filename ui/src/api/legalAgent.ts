@@ -1,30 +1,6 @@
 import { apiClient } from "./client/apiClient";
 
-// =============================================
-// Environment – AUCUNE URL EN DUR
-// =============================================
-const AI_BASE_URL = (() => {
-    const url = import.meta.env.VITE_AI_URL?.trim();
 
-    if (!url) {
-        throw new Error(
-            "VITE_AI_URL est manquant dans les variables d'environnement !\n" +
-            "Ajoute cette ligne dans ton fichier .env :\n" +
-            "VITE_AI_URL=http://localhost:8000  (en dev)\n" +
-            "ou\n" +
-            "VITE_AI_URL=https://api.tondomaine.com  (en prod)"
-        );
-    }
-
-    // Supprime les trailing slashes pour éviter les doubles //
-    return url.replace(/\/+$/, "");
-})();
-
-const API_BASE = `${AI_BASE_URL}/api/legal-agent`;
-
-// =============================================
-// Types
-// =============================================
 export interface LegalAgentSession {
     session_id: string;
     user_id: string;
@@ -63,9 +39,10 @@ export interface LegalAgentSessionInfo {
     messageCount: number;
 }
 
-// =============================================
-// Local Storage
-// =============================================
+
+    const API_BASE = "/api/legal-agent";
+
+
 const STORAGE_KEY = "legal_conversations";
 const SESSIONS_KEY = "legal_sessions";
 
@@ -121,22 +98,20 @@ export const saveSession = (session: LegalAgentSessionInfo): LegalAgentSessionIn
     }
 };
 
-// =============================================
-// Extraction & nettoyage des fichiers
-// =============================================
+
 export const extractDocxFilesFromMessage = (content: string): Array<{ name: string; url: string }> => {
     const files: Array<{ name: string; url: string }> = [];
 
     if (!content) return files;
 
-    // 1. Liens Markdown [texte](url)
+    
     const markdownRegex = /\[([^\]]+)\]\((https?:\/\/[^\s]+\.docx)\)/gi;
     let match;
     while ((match = markdownRegex.exec(content)) !== null) {
         files.push({ name: match[1].trim(), url: match[2].trim() });
     }
 
-    // 2. URLs brutes .docx
+   
     const rawUrlRegex = /(https?:\/\/[^\s]+\.docx)/gi;
     const rawMatches = content.match(rawUrlRegex) || [];
     rawMatches.forEach((url) => {
@@ -149,18 +124,6 @@ export const extractDocxFilesFromMessage = (content: string): Array<{ name: stri
         }
     });
 
-    // 3. Chemins relatifs générés par le backend (/api/legal-agent/download/...)
-    const relativeRegex = /\/api\/legal-agent\/download\/([^\/\s"']+\.docx)/gi;
-    const relativeMatches = content.match(relativeRegex) || [];
-    relativeMatches.forEach((path) => {
-        const fileName = decodeURIComponent(path.split("/").pop() || "document.docx");
-        const fullUrl = `${AI_BASE_URL}${path.startsWith("/") ? "" : "/"}${path.replace(/^\/+/, "/")}`;
-
-        if (!files.some((f) => f.url === fullUrl || f.name === fileName)) {
-            files.push({ name: fileName, url: fullUrl });
-        }
-    });
-
     return files;
 };
 
@@ -169,16 +132,9 @@ export const cleanMessageContent = (content: string): string => {
 
     let cleaned = content;
 
-    // Supprime les URLs .docx brutes
     cleaned = cleaned.replace(/https?:\/\/[^\s"']+\.docx/gi, "");
-
-    // Garde le texte des liens Markdown, enlève l'URL
     cleaned = cleaned.replace(/\[([^\]]+)\]\(https?:\/\/[^\s)]+\.docx\)/gi, "$1");
 
-    // Supprime les chemins relatifs de téléchargement
-    cleaned = cleaned.replace(/\/api\/legal-agent\/download\/[^\/\s"']+\.docx/gi, "");
-
-    // Phrases courantes de téléchargement
     const phrases = [
         /Vous pouvez télécharger le document au format DOCX ici\s*:/gi,
         /Télécharger le document\s*:/gi,
@@ -189,7 +145,6 @@ export const cleanMessageContent = (content: string): string => {
     ];
     phrases.forEach((regex) => (cleaned = cleaned.replace(regex, "")));
 
-    // Nettoyage final
     cleaned = cleaned.replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
 
     if (!cleaned) {
@@ -199,9 +154,9 @@ export const cleanMessageContent = (content: string): string => {
     return cleaned;
 };
 
-// =============================================
-// Service
-// =============================================
+// ---------------------------------------------
+// Service – exactement comme FinanceAgentService
+// ---------------------------------------------
 class LegalAgentService {
     async createSession(userId: string = "current_user"): Promise<LegalAgentSession> {
         try {
@@ -243,16 +198,9 @@ class LegalAgentService {
 
     async downloadDocumentByUrl(url: string, filename?: string): Promise<void> {
         try {
-            let downloadUrl = url;
             const downloadFilename = filename || "document.docx";
-
-            // Si l'URL est relative → la rendre absolue avec VITE_AI_URL
-            if (url.startsWith("/") || url.startsWith("api/legal-agent")) {
-                downloadUrl = `${AI_BASE_URL}${url.startsWith("/") ? "" : "/"}${url.replace(/^\/+/, "/")}`;
-            }
-
             const link = document.createElement("a");
-            link.href = downloadUrl;
+            link.href = url;
             link.download = downloadFilename;
             link.target = "_blank";
             document.body.appendChild(link);
