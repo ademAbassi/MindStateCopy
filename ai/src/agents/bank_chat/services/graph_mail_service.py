@@ -1,4 +1,3 @@
-# ai\src\agents\bank_chat\services\graph_mail_service.py
 import requests
 import json
 from ai.src.agents.bank_chat.config import (
@@ -7,7 +6,6 @@ from ai.src.agents.bank_chat.config import (
     MICROSOFT_CLIENT_SECRET,
     SENDER_EMAIL,
 )
-
 
 
 def get_graph_token():
@@ -33,41 +31,115 @@ def get_graph_token():
     return response.json()["access_token"]
 
 
-def send_email_graph(to: str, subject: str, body: str):
+def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
     """
     Send an email using Microsoft Graph as SENDER_EMAIL.
+    Supports To, CC and BCC as documented in Microsoft Graph API.
+
+    https://learn.microsoft.com/en-us/graph/api/resources/message
     """
-    access_token = get_graph_token()
+    # Get access token
+    try:
+        access_token = get_graph_token()
+    except requests.HTTPError as e:
+        error_msg = f"Failed to get access token: {e.response.status_code} - {e.response.text}"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg}
+    except Exception as e:
+        error_msg = f"Unexpected error getting token: {str(e)}"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg}
 
     url = f"https://graph.microsoft.com/v1.0/users/{SENDER_EMAIL}/sendMail"
 
-    payload = {
-        "message": {
-            "subject": subject,
-            "body": {
-                "contentType": "Text",
-                "content": body,
-            },
-            "toRecipients": [
-                {"emailAddress": {"address": to}}
-            ]
-        }
+    # Base message structure
+    message = {
+        "subject": subject,
+        "body": {
+            "contentType": "Text",
+            "content": body,
+        },
+        "toRecipients": [
+            {"emailAddress": {"address": to}}
+        ]
     }
+
+    # Add CC recipients if provided
+    if cc:
+        message["ccRecipients"] = [
+            {"emailAddress": {"address": addr}} for addr in cc
+        ]
+
+    # Add BCC recipients if provided
+    if bcc:
+        message["bccRecipients"] = [
+            {"emailAddress": {"address": addr}} for addr in bcc
+        ]
+
+    payload = {"message": message}
 
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json",
     }
 
-    response = requests.post(url, headers=headers, data=json.dumps(payload))
+    # Send request with timeout and error handling
+    try:
+        response = requests.post(
+            url,
+            headers=headers,
+            data=json.dumps(payload),
+            timeout=30
+        )
+    except requests.Timeout:
+        error_msg = "Request timed out after 30 seconds"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg}
+    except requests.ConnectionError as e:
+        error_msg = f"Network connection error: {str(e)}"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg}
+    except requests.RequestException as e:
+        error_msg = f"Request failed: {str(e)}"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg}
 
+    # Response handling
     if response.status_code in (200, 202):
-        print("✔ Email sent via Microsoft Graph.")
-        return {"status": "success", "sent_to": to, "subject": subject}
+        print("✔ Email sent or accepted by Microsoft Graph.")
+        return {
+            "status": "success",
+            "sent_to": to,
+            "subject": subject,
+            "note": "Email accepted for processing"
+        }
 
-    print("❌ Graph API error:", response.status_code, response.text)
-    return {
-        "status": "error",
-        "code": response.status_code,
-        "response": response.text,
-    }
+    elif response.status_code == 401:
+        error_msg = "Unauthorized - Check access token"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg, "code": 401}
+
+    elif response.status_code == 403:
+        error_msg = "Forbidden - Missing Mail.Send permission or admin consent"
+        print(f"❌ {error_msg}")
+        return {"status": "error", "message": error_msg, "code": 403}
+
+    elif response.status_code == 429:
+        error_msg = "Throttled - Too many requests"
+        print(f"⚠️  {error_msg}")
+        return {
+            "status": "error",
+            "message": error_msg,
+            "code": 429,
+            "retry_after": response.headers.get("Retry-After")
+        }
+
+    else:
+        error_msg = f"Graph API error {response.status_code}: {response.text}"
+        print(f"❌ {error_msg}")
+        return {
+            "status": "error",
+            "code": response.status_code,
+            "response": response.text,
+            "message": error_msg
+        }
