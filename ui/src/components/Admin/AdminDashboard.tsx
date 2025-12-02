@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { listUsers, getUser, updateUserStatus ,provisionUser} from "../../api/users";
+import { listUsers, getUser, updateUserStatus ,provisionUser,deleteUser} from "../../api/users";
 import type { User } from "../../types";
 import { FaUserPlus, FaUserEdit } from "react-icons/fa";
 import Header from "../Header";
 import "./Admin.css";
-
+import { Trash2 } from "lucide-react";
 const AdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
@@ -40,7 +40,18 @@ const AdminDashboard: React.FC = () => {
       setLoading(false);
     }
   };
+  const handleDeleteUser = async (userId: string) => {
+  if (!window.confirm("❗ Voulez-vous vraiment supprimer cet utilisateur ?")) {
+    return;
+  }
 
+  try {
+    await deleteUser(userId);
+    await fetchUsers(); // refresh list
+  } catch (err: any) {
+    alert(err.message || "Erreur lors de la suppression de l'utilisateur.");
+  }
+};
   const handleViewUser = async (userId: string) => {
     try {
       const detail = await getUser(userId);
@@ -250,6 +261,18 @@ const AdminDashboard: React.FC = () => {
                   >
                     {user.status === "active" ? "Désactiver" : "Activer"}
                   </button>
+
+                  <button
+      onClick={() => handleDeleteUser(user.id)}
+      title="Supprimer l’utilisateur"
+      className="
+        p-2 rounded-lg transition-all duration-200
+        text-red-500 hover:text-white 
+        hover:bg-red-500 hover:shadow-md hover:scale-110
+      "
+    >
+      <Trash2 size={18} />
+    </button>
                 </div>
               </div>
             ))}
