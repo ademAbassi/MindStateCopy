@@ -252,7 +252,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
       )}
 
       {showModal && selectedCV && (
-        <CVDetailModal cv={selectedCV} onClose={handleCloseModal} />
+        <CVDetailModal cv={selectedCV} onClose={handleCloseModal} onDelete={loadCVs}/>
       )}
     </div>
   );
