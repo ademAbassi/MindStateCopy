@@ -4,9 +4,10 @@ import './MatchCard.css';
 
 interface MatchCardProps {
     match: MatchSummary;
+    onView: (matchId: number) => void;
 }
 
-const MatchCard: React.FC<MatchCardProps> = ({ match }) => {
+const MatchCard: React.FC<MatchCardProps> = ({ match, onView }) => {
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
         return date.toLocaleDateString('en-US', {
@@ -31,7 +32,7 @@ const MatchCard: React.FC<MatchCardProps> = ({ match }) => {
     };
 
     return (
-        <div className="match-card">
+        <div className="match-card" onClick={() => onView(match.match_id)}>
             <div className="match-card-header">
                 <div className="match-icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
