@@ -200,7 +200,7 @@ const AllJDs: React.FC = () => {
       )}
 
       {showModal && selectedJD && (
-        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} />
+        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} onDelete={loadJDs}/>
       )}
     </div>
   );
