@@ -186,3 +186,15 @@ def update_status(user_id: str, status: str, db: Session = Depends(get_db)):
     db.commit()
 
     return {"ok": True, "user_id": user_id, "status": status}
+
+@router.delete("/{user_id}")
+def delete_user(user_id: str, db: Session = Depends(get_db)):
+    record = db.get(UserModel, user_id)
+
+    if not record:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    db.delete(record)
+    db.commit()
+
+    return {"message": "User deleted successfully", "user_id": user_id}

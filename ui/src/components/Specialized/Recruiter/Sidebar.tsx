@@ -1,4 +1,4 @@
-import React, { useState , useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import './Sidebar.css';
 
 interface SidebarProps {
@@ -10,13 +10,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const [cvExpanded, setCvExpanded] = useState(false);
   const [jdExpanded, setJdExpanded] = useState(false);
   useEffect(() => {
-  if (activeView === "all-cvs" || activeView === "match-cv") {
-    setCvExpanded(true);     // Auto-expand CV section
-  }
-  if (activeView === "all-jds" || activeView === "match-jd") {
-    setJdExpanded(true);     // Auto-expand JD section
-  }
-}, [activeView]);
+    if (activeView === "all-cvs" || activeView === "match-cv") {
+      setCvExpanded(true);     // Auto-expand CV section
+    }
+    if (activeView === "all-jds" || activeView === "match-jd") {
+      setJdExpanded(true);     // Auto-expand JD section
+    }
+  }, [activeView]);
 
   return (
     <aside className="sidebar">
@@ -122,17 +122,18 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
               >
                 <span>Match Job Description</span>
               </div>
-              <div
-                  className={`nav-item ${activeView === 'all-matches' ? 'active' : ''}`}
-                  onClick={() => onNavigate('all-matches')}
-              >
-                  <svg className="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                  </svg>
-                  <span>Match History</span>
-              </div>
             </div>
           )}
+        </div>
+
+        <div
+          className={`nav-item ${activeView === 'all-matches' ? 'active' : ''}`}
+          onClick={() => onNavigate('all-matches')}
+        >
+          <svg className="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </svg>
+          <span>Match History</span>
         </div>
 
         <div
