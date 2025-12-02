@@ -18,6 +18,7 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+import GovFlow from "./components/Specialized/GovFlow/GovFlow";
 
 // ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
@@ -159,6 +160,14 @@ const AnimatedRoutes: React.FC = () => {
                             element={
                                 <PageTransition>
                                     <LegalAgent/>
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/govflow"
+                            element={
+                                <PageTransition>
+                                    <GovFlow />
                                 </PageTransition>
                             }
                         />
