@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Crown
 } from "lucide-react";
+import keycloak from "../auth/keycloak";   // <--- add this (adapt path if needed)
 import "./Header.css";
 
 const Header: React.FC = () => {
@@ -18,13 +19,20 @@ const Header: React.FC = () => {
   const location = useLocation();
   const [language, setLanguage] = useState<"fr" | "en">("fr");
 
+  // ---- ROLES FROM TOKEN ----
+  const roles: string[] =
+    (keycloak.tokenParsed as any)?.realm_access?.roles || [];
+
+  const isAdmin = roles.includes("admin");
+  const isSuperAdmin = roles.includes("super_admin");
+  // if you want "super_admin" to also see admin section:
+  const canSeeAdmin = isAdmin || isSuperAdmin;
+
   const toggleLanguage = () => {
     setLanguage((prev) => (prev === "fr" ? "en" : "fr"));
   };
 
-  const isActive = (path: string) => {
-    return location.pathname === path;
-  };
+  const isActive = (path: string) => location.pathname === path;
 
   return (
     <header className="header">
@@ -79,26 +87,32 @@ const Header: React.FC = () => {
             <span className="nav-text">Translator</span>
           </Link>
 
-          <Link 
-            to="/admin" 
-            className={`nav-link ${isActive("/admin") ? "active" : ""}`}
-          >
-            <Shield className="nav-icon" />
-            <span className="nav-text">Admin</span>
-          </Link>
+          {/* ADMIN ONLY */}
+          {canSeeAdmin && (
+            <Link 
+              to="/admin" 
+              className={`nav-link ${isActive("/admin") ? "active" : ""}`}
+            >
+              <Shield className="nav-icon" />
+              <span className="nav-text">Admin</span>
+            </Link>
+          )}
 
-          <Link 
-  to="/superadmin" 
-  className={`nav-link ${isActive("/superadmin") ? "active" : ""}`}
->
-  <span className="relative inline-block w-5 h-5">
-    <Crown 
-      className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
-      style={{ transform: "rotate(-12deg)" }}
-    />
-  </span>
-  <span className="nav-text">SuperAdmin</span>
-</Link>
+          {/* SUPER_ADMIN ONLY */}
+          {isSuperAdmin && (
+            <Link 
+              to="/superadmin" 
+              className={`nav-link ${isActive("/superadmin") ? "active" : ""}`}
+            >
+              <span className="relative inline-block w-5 h-5">
+                <Crown 
+                  className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
+                  style={{ transform: "rotate(-12deg)" }}
+                />
+              </span>
+              <span className="nav-text">SuperAdmin</span>
+            </Link>
+          )}
         </nav>
 
         {/* Header Actions */}
@@ -120,7 +134,6 @@ const Header: React.FC = () => {
             </div>
             <div className="user-info">
               <span className="user-greeting">Welcome</span>
-              
             </div>
           </Link>
         </div>
