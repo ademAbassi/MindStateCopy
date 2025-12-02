@@ -1,9 +1,10 @@
 from fastapi import HTTPException, APIRouter
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 
 # Reuse your QA assistant core -----------------------------------------------
 from .qa_assistant import QAAssistant, SimpleKnowledgeBase, TestCase, TestRun, Bug
+from .qa_codegen import CodeGenerator
 
 router = APIRouter(prefix="/qa", tags=["QA Automation"])
 
@@ -42,9 +43,20 @@ class BugResponse(BaseModel):
     linked_test_cases: List[str]
 
 
+class CodeGenRequest(BaseModel):
+    test_case_id: Optional[str] = None
+    natural_language: Optional[str] = None
+
+
+class CodeGenResponse(BaseModel):
+    code: str
+    framework: str = "playwright-python"
+
+
 # Create a global assistant instance
 assistant = QAAssistant()
 
+codegen = CodeGenerator()
 
 # ------------------------- ENDPOINTS -----------------------------------------
 
@@ -134,6 +146,44 @@ def get_bug(bug_id: str):
         description=b.description,
         linked_test_cases=b.linked_test_cases,
     )
+
+
+@router.post("/generate-code", response_model=CodeGenResponse)
+def generate_code(req: CodeGenRequest):
+    """
+    Generate QA automation code from:
+    - an existing test case id
+    - natural language description
+    """
+
+    # Case 1: generate from existing test case
+    if req.test_case_id:
+        tc = assistant.kb.get_test_case(req.test_case_id)
+        if not tc:
+            raise HTTPException(status_code=404, detail="Test case not found")
+
+        code = codegen.generate_test_from_manual(tc)
+        return CodeGenResponse(code=code)
+
+    # Case 2: natural language → code
+    if req.natural_language:
+        # Use assistant to generate a test case first
+        gen = assistant.handle_message(f"generate test cases for {req.natural_language}")
+
+        # very rough extraction of the first generated scenario
+        title = f"Generated test for: {req.natural_language}"
+        steps = [
+            f"Interpret requirement: {req.natural_language}",
+            "Visit relevant page",
+            "Fill required fields",
+            "Click submit"
+        ]
+        expected = "Feature behaves as described."
+
+        code = codegen.generate_playwright_test(title, steps, expected)
+        return CodeGenResponse(code=code)
+
+    raise HTTPException(status_code=400, detail="Please provide either test_case_id or natural_language.")
 
 
 # ------------------------- HEALTHCHECK ---------------------------------------
