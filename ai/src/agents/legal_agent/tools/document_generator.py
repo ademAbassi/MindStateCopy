@@ -10,7 +10,6 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 from ..utils.logger import log
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 OUTPUT_DIR = os.getenv("LEGAL_DOCS_OUTPUT_DIR", "./outputs")
 
 
@@ -75,9 +74,7 @@ def save_document_func(
         log.info(f"Document saved successfully: {filepath}")
 
         # Build download URL - FIXED: now matches the actual API route
-        download_url = f"{API_BASE_URL}/api/legal-agent/download/{filename}"
-
-        return f"Document saved successfully! Download link: {download_url}"
+        return f"The Document {filename} saved successfully!"
 
     except Exception as e:
         log.exception(f"Failed to save document: {e}")
