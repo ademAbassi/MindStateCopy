@@ -88,3 +88,19 @@ export async function updateUserStatus(userId: string, status: string) {
     throw new Error(message);
   }
 }
+
+export async function deleteUser(userId: string) {
+  try {
+    console.log("🗑️ Calling DELETE /users/" + userId);
+
+    const response = await apiClient.delete(`/users/${userId}`);
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to delete user";
+
+    throw new Error(message);
+  }
+}
