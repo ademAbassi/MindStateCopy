@@ -34,28 +34,28 @@ const Header: React.FC = () => {
   const canSeeAdmin = isAdmin || isSuperAdmin;
 
   // Récupérer seulement le nom de famille
-  const getLastName = () => {
+  const getFirstName = () => {
     if (!userProfile) return "User";
     
     // Priorité 1: family_name
-    if (userProfile.family_name) {
-      return userProfile.family_name;
+    if (userProfile.given_name) {
+      return userProfile.given_name;
     }
     
     // Priorité 2: extraire le nom de famille du champ 'name' si disponible
-    if (userProfile.name) {
-      const nameParts = userProfile.name.split(' ');
-      if (nameParts.length > 1) {
+    if (userProfile.display_name) {
+      const nameParts = userProfile.display_name.split(' ');
+/*      if (nameParts.length > 1) {
         return nameParts[nameParts.length - 1]; // Dernier mot = nom de famille
-      }
-      return userProfile.name;
+      }*/
+        return nameParts[0];
     }
     
     // Fallback: preferred_username
     return userProfile.preferred_username || "User";
   };
 
-  const lastName = getLastName();
+  const firstName = getFirstName();
 
   const toggleLanguage = () => {
     setLanguage((prev) => (prev === "fr" ? "en" : "fr"));
@@ -162,7 +162,7 @@ const Header: React.FC = () => {
               <User className="user-icon" />
             </div>
             <div className="user-info">
-              <span className="user-lastname">welcome {lastName}</span>
+              <span className="user-lastname">Welcome {firstName}</span>
             </div>
           </Link>
         </div>
