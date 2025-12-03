@@ -4,7 +4,6 @@ import openai
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
@@ -288,7 +287,11 @@ async def chat(
     # ============================
     # 4) OPENAI REQUEST
     # ============================
-    # Conditionally add web search tool
+
+    # Force temperature = 1 for specific models
+    if model in ("gpt-5", "gpt-5-mini"):
+        temperature_value = 1
+
     openai_kwargs = {
         "model": model,
         "messages": openai_msgs,
