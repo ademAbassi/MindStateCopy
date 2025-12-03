@@ -178,6 +178,7 @@ async def chat(
     conversation_id: Optional[str] = Form(None),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
+    enable_web_search: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
 ):
     """
@@ -246,15 +247,18 @@ async def chat(
     # ============================
     # 3) BUILD OPENAI MESSAGES
     # ============================
-    # Append web search instruction to the base prompt
-    web_search_instruction = (
-        "\n\nYou have access to web search. Use it to answer questions about current events, "
-        "recent developments, real-time information, or any topic requiring up-to-date data."
-    )
-    enhanced_prompt = base_prompt + web_search_instruction
+    # Conditionally append web search instruction to the base prompt
+    if enable_web_search:
+        web_search_instruction = (
+            "\n\nYou have access to web search. Use it to answer questions about current events, "
+            "recent developments, real-time information, or any topic requiring up-to-date data."
+        )
+        system_prompt = base_prompt + web_search_instruction
+    else:
+        system_prompt = base_prompt
 
     openai_msgs = [
-        {"role": "system", "content": enhanced_prompt},
+        {"role": "system", "content": system_prompt},
     ]
 
     user_content = [{"type": "text", "text": message}]
@@ -284,12 +288,17 @@ async def chat(
     # ============================
     # 4) OPENAI REQUEST
     # ============================
-    response = openai.chat.completions.create(
-        model=model,
-        messages=openai_msgs,
-        temperature=temperature_value,
-        tools=[{"type": "web_search"}],
-    )
+    # Conditionally add web search tool
+    openai_kwargs = {
+        "model": model,
+        "messages": openai_msgs,
+        "temperature": temperature_value,
+    }
+    
+    if enable_web_search:
+        openai_kwargs["tools"] = [{"type": "web_search"}]
+    
+    response = openai.chat.completions.create(**openai_kwargs)
 
     ai_reply = response.choices[0].message.content
 
