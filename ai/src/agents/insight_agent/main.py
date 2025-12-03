@@ -4,8 +4,9 @@ from agent import DataCollectionAgent
 
 load_dotenv()
 
-API_KEY = os.getenv("OPENAI_API_KEY")
-MODEL = os.getenv("LLM_MODEL")
+API_KEY = os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT")
+MODEL = "gpt-4.1-mini"
+
 CSV_PATH = os.getenv("CSV_PATH", "collected_data.csv")
 NB_RESULTS = int(os.getenv("NB_RESULTS", 7))
 
