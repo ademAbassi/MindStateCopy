@@ -241,13 +241,13 @@ data/test_transactions_libya_2025.xlsx
 ai/src/agents/govflow/data/
 ai/src/agents/govflow/services/chat_history.py
 ai/src/agents/govflow/tools
-ai/src/agents/doc_insight/extracted_text/
-ai/src/agents/doc_insight/tests/docs/
+ai/src/agents/smart_docs/extracted_text/
+ai/src/agents/smart_docs/tests/docs/
 ai/src/agents/finance_agent/outputs
 ai/src/agents/finance_agent/data_generation
 ai/src/agents/finance_agent/data
 ai/src/agents/finance_agent/tests
-ai/src/agents/doc_insight/tests/test_app.py
+ai/src/agents/smart_docs/tests/test_app.py
 ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
 ai/src/test.py
