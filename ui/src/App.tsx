@@ -168,26 +168,26 @@ const AnimatedRoutes: React.FC = () => {
                             path="/govflow"
                             element={
                                 <PageTransition>
-                                    <GovFlow />
+                                    <GovFlow/>
                                 </PageTransition>
                             }
                         />
                         <Route
-                        path="/workspaces/:workspaceId"
-    element={
-        <PageTransition>
-            <WorkspaceDetail />
-        </PageTransition>
-    }
-/>
+                            path="/workspaces/:workspaceId"
+                            element={
+                                <PageTransition>
+                                    <WorkspaceDetail/>
+                                </PageTransition>
+                            }
+                        />
                         <Route
-                           path="/qatester"
-                           element={
-                                 <PageTransition>
-                                   <QATester />
-                              </PageTransition>
-                           }
-            />
+                            path="/qatester"
+                            element={
+                                <PageTransition>
+                                    <QATester/>
+                                </PageTransition>
+                            }
+                        />
 
                         <Route
                             path="*"
