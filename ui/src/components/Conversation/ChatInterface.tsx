@@ -648,20 +648,22 @@ export default function ChatInterface({
                                 </select>
                             </div>
 
-                            <div className="selector-group-modern web-search-group">
-                                <label className="selector-label-modern">
-                                    Web Search
-                                </label>
-                                <button
-                                    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
-                                    className={`web-search-pill ${webSearchEnabled ? 'active' : ''}`}
-                                    title={webSearchEnabled ? 'Web search enabled - AI can access real-time information' : 'Web search disabled - AI uses only training data'}
-                                    type="button"
-                                >
-                                    <span className="pill-icon">🌐</span>
-                                    <span className="pill-label">{webSearchEnabled ? 'Enabled' : 'Disabled'}</span>
-                                </button>
-                            </div>
+                           <div className="selector-group-modern">
+  <label className="selector-label-modern">Web Search</label>
+  <button
+    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
+    className={`web-search-toggle-btn ${webSearchEnabled ? 'active' : ''}`}
+    title={webSearchEnabled 
+      ? 'Web search enabled - AI can access real-time information' 
+      : 'Web search disabled - AI uses only training data'
+    }
+    type="button"
+  >
+    <span className="web-search-toggle-text">
+      {webSearchEnabled ? 'Enabled' : 'Disabled'}
+    </span>
+  </button>
+</div>
                         </div>
 
                         {/* Input Box */}
