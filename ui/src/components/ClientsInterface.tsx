@@ -384,13 +384,7 @@ const ClientsInterface: React.FC = () => {
                             </div>
                         </div>
                     </div>
-                ))}
-
-                {!loading && clients.length === 0 && (
-                    <p style={{ marginTop: "1.5rem",marginLeft: "33.5rem", color: "#666" }}>
-                        Aucun client trouvé. Créez-en un pour commencer !
-                    </p>
-                )}
+                ))} 
             </div>
         </div>
     );

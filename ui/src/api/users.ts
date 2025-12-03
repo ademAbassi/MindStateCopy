@@ -40,7 +40,7 @@ export async function provisionUser(payload: AdminCreateUserPayload) {
 // ===============================
 // GET A SINGLE USER
 // ===============================
-export async function getUser(userId: string) {
+export async function getUser(userId: string | undefined) {
   try {
     console.log("🌐 Calling /users");
     const response = await apiClient.get(`/users/${userId}`);
@@ -74,7 +74,7 @@ export async function listUsers() {
 // ===============================
 // UPDATE STATUS
 // ===============================
-export async function updateUserStatus(userId: string, status: string) {
+export async function updateUserStatus(userId: string | undefined, status: string) {
   try {
     const response = await apiClient.put(`/users/${userId}/status`, null, {
       params: { status },
@@ -85,6 +85,22 @@ export async function updateUserStatus(userId: string, status: string) {
       error.response?.data?.detail ||
       error.message ||
       "Failed to update status";
+    throw new Error(message);
+  }
+}
+
+export async function deleteUser(userId: string | undefined) {
+  try {
+    console.log("🗑️ Calling DELETE /users/" + userId);
+
+    const response = await apiClient.delete(`/users/${userId}`);
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to delete user";
+
     throw new Error(message);
   }
 }

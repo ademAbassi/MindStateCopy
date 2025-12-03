@@ -27,7 +27,6 @@ const AgentsList: React.FC = () => {
         setLoading(true);
         setError(null);
 
-        // AJOUTER L'AGENT LÉGAL ICI
         const legalAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
@@ -65,8 +64,23 @@ const AgentsList: React.FC = () => {
             description: "Automatisation administrative, classification et extraction de données."
         };
 
-        // AJOUTER legalAgent AU TABLEAU
-        const specializedAgents = [legalAgent, recruiterAgent, financeAgent, smartDocsAgent, govFlowAgent];
+        // NOUVEL AGENT QA TESTER
+        const qaTesterAgent: AgentConfig = {
+            basePrompt: "",
+            temperature: 0,
+            id: "static-qatester",
+            name: "QA Tester",
+            description: "Génération automatique de tests unitaires (Jest), d’intégration (MockBean, Mockito), E2E (Selenium, Cypress) et rapports de couverture."
+        };
+
+        const specializedAgents = [
+            legalAgent,
+            recruiterAgent,
+            financeAgent,
+            smartDocsAgent,
+            govFlowAgent,
+            qaTesterAgent
+        ];
 
         try {
             const data = await getAgentsByUser(userId);
@@ -80,7 +94,7 @@ const AgentsList: React.FC = () => {
                 ...specializedAgents,
                 ...agentsArray.map((a: AgentConfig) => ({
                     ...a,
-                    id: String(a.id),  // normalize dynamic agent ids
+                    id: String(a.id),
                 })),
             ]);
         } catch (err) {
@@ -91,11 +105,8 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // ──────────────────────────────
-    // ICÔNES CUSTOM – THÈME RECRUTEMENT
-    // ──────────────────────────────
+    // ICÔNES CUSTOM – AUCUNE COULEUR DES AUTRES AGENTS N'A ÉTÉ TOUCHÉE
     const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
-        // AJOUTER L'ICÔNE POUR L'AGENT LÉGAL
         "Agent Légal": (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-purple-400/60">
                 <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
@@ -118,29 +129,20 @@ const AgentsList: React.FC = () => {
                 <svg width="52" height="52" viewBox="0 0 100 100" fill="none" className="drop-shadow-2xl relative z-10">
                     <circle cx="50" cy="50" r="42" fill="white" opacity="0.08"/>
                     <circle cx="50" cy="50" r="38" stroke="white" strokeWidth="2" opacity="0.3"/>
-
-                    {/* Silhouette élégante */}
                     <ellipse cx="50" cy="32" rx="14" ry="16" fill="white" opacity="0.15"/>
                     <path d="M 36 36 Q 50 26, 64 36" stroke="white" strokeWidth="3" fill="none"/>
                     <path d="M 36 48 L 36 80 Q 36 88 42 88 L 58 88 Q 64 88 64 80 L 64 48"
                           fill="none" stroke="white" strokeWidth="5" strokeLinecap="round"/>
-
-                    {/* Handshake iconique */}
                     <path d="M 28 62 L 38 72 L 48 62 L 44 58 L 38 64 L 32 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
                     <path d="M 52 62 L 62 72 L 72 62 L 68 58 L 62 64 L 56 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
-
-                    {/* Badge doré "Top 1" */}
                     <g transform="translate(68,18)">
                         <circle cx="0" cy="0" r="11" fill="#fbbf24"/>
                         <path d="M -4 -7 L -1 -1 L 4 -7 L 0 0 L -4 7 L 1 1 L 4 7 Z" fill="#1f2937"/>
                         <text x="0" y="4" fontSize="9" fill="white" fontWeight="bold" textAnchor="middle">1</text>
                     </g>
-
-                    {/* Étoile excellence */}
                     <path d="M 78 8 L 80 14 L 86 14 L 82 18 L 84 24 L 78 20 L 72 24 L 74 18 L 70 14 L 76 14 Z"
                           fill="#fbbf24" className="drop-shadow-lg"/>
                 </svg>
-
                 <div className="absolute top-1 right-1 w-6 h-6 bg-white/40 rounded-full blur-lg animate-pulse"></div>
             </div>
         ),
@@ -182,6 +184,50 @@ const AgentsList: React.FC = () => {
                 </svg>
             </div>
         ),
+        // ICÔNE QA TESTER – THÈME TESTING PUR, SANS TOUCHER AUX AUTRES
+        "QA Tester": (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-emerald-400/70">
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/40 via-transparent to-transparent opacity-60"></div>
+                <div className="absolute inset-0 bg-emerald-400/20 blur-2xl"></div>
+
+                <svg width="56" height="56" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-2xl relative z-10">
+                    <circle cx="50" cy="50" r="40" stroke="white" strokeWidth="4" fill="none" opacity="0.3"/>
+                    <circle cx="50" cy="50" r="34" fill="white" opacity="0.07"/>
+
+                    {/* Code brackets */}
+                    <path d="M 28 30 L 22 36 L 28 42" stroke="#34d399" strokeWidth="5" fill="none" strokeLinecap="round"/>
+                    <path d="M 72 30 L 78 36 L 72 42" stroke="#34d399" strokeWidth="5" fill="none" strokeLinecap="round"/>
+                    <path d="M 38 20 L 38 28" stroke="#34d399" strokeWidth="4" fill="none"/>
+                    <path d="M 62 20 L 62 28" stroke="#34d399" strokeWidth="4" fill="none"/>
+                    <path d="M 38 72 L 38 80" stroke="#34d399" strokeWidth="4" fill="none"/>
+                    <path d="M 62 72 L 62 80" stroke="#34d399" strokeWidth="4" fill="none"/>
+
+                    {/* Terminal */}
+                    <rect x="25" y="48" width="50" height="28" rx="4" fill="#1f2937" opacity="0.9"/>
+                    <rect x="28" y="51" width="44" height="22" rx="2" fill="#111827"/>
+                    <rect x="32" y="56" width="20" height="2" rx="1" fill="#6ee7b7"/>
+                    <rect x="32" y="61" width="34" height="2" rx="1" fill="#6ee7b7"/>
+                    <rect x="32" y="66" width="28" height="2" rx="1" fill="#6ee7b7"/>
+
+                    {/* Grand check */}
+                    <g transform="translate(65,22)">
+                        <circle cx="0" cy="0" r="16" fill="#10b981"/>
+                        <path d="M -7 -3 L -2 4 L 10 -8" stroke="white" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+
+                    {/* Play button */}
+                    <path d="M 28 22 L 44 30 L 28 38 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="3"/>
+
+                    {/* Warning */}
+                    <g transform="translate(75,68)">
+                        <path d="M 0 -8 L -6 4 L 6 4 Z" fill="#fb923c"/>
+                        <text x="0" y="3" fontSize="10" fill="white" fontWeight="bold" textAnchor="middle">!</text>
+                    </g>
+                </svg>
+
+                <div className="absolute inset-0 rounded-xl ring-4 ring-emerald-400/50 animate-ping"></div>
+            </div>
+        ),
     };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
@@ -200,9 +246,8 @@ const AgentsList: React.FC = () => {
         agentName: string,
         workspaceId?: string
     ): void => {
-        // CORRIGER LA NAVIGATION POUR L'AGENT LÉGAL
         if (agentName === "Agent Légal") {
-            navigate("/legal")
+            navigate("/legal");
         } else if (agentName === "Recruiter") {
             navigate("/recruiter");
         } else if (agentName === "Finance Bot") {
@@ -211,15 +256,13 @@ const AgentsList: React.FC = () => {
             navigate("/smartdocs");
         } else if (agentName === "Gov Flow") {
             navigate("/govflow");
+        } else if (agentName === "QA Tester") {
+            navigate("/qatester");
         } else if (STATIC_AGENT_COMPONENTS[agentName]) {
             setSelectedStaticAgent(agentName);
         } else {
             navigate("/convers", {
-                state: {
-                    agentId,
-                    workspaceId,
-                    prompt: "",
-                },
+                state: { agentId, workspaceId, prompt: "" },
             });
         }
     };
@@ -309,18 +352,10 @@ const AgentsList: React.FC = () => {
 
                                     {!isStatic && (
                                         <div className="agent-actions opacity-0 group-hover:opacity-100 transition-all duration-300 flex gap-3 bg-blue-50/80 backdrop-blur-sm p-3 rounded-xl border border-blue-200/50 shadow-sm absolute top-4 right-4 z-10">
-                                            <button
-                                                onClick={() => handleEditAgent(agent)}
-                                                title="Modifier"
-                                                className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0"
-                                            >
+                                            <button onClick={() => handleEditAgent(agent)} title="Modifier" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0">
                                                 <FiEdit3 size={16} className="drop-shadow-sm" />
                                             </button>
-                                            <button
-                                                onClick={() => handleDeleteAgent(agent.id, agent.name)}
-                                                title="Supprimer"
-                                                className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0"
-                                            >
+                                            <button onClick={() => handleDeleteAgent(agent.id, agent.name)} title="Supprimer" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0">
                                                 <FiTrash2 size={16} className="drop-shadow-sm" />
                                             </button>
                                         </div>
@@ -331,10 +366,7 @@ const AgentsList: React.FC = () => {
                                 <p className="text-sm text-gray-600 mt-1">{agent.description || "Aucune description disponible."}</p>
 
                                 <span className="agent-status inline-flex items-center gap-2 mt-3 text-sm">
-                                    <span
-                                        className="status-dot inline-block w-3 h-3 rounded-full animate-pulse"
-                                        style={{ backgroundColor: getColorForAgent(agent.name) }}
-                                    ></span>
+                                    <span className="status-dot inline-block w-3 h-3 rounded-full animate-pulse" style={{ backgroundColor: getColorForAgent(agent.name) }}></span>
                                     <span className="text-green-600 font-medium">Actif</span>
                                 </span>
 
@@ -342,12 +374,12 @@ const AgentsList: React.FC = () => {
                                     onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
                                     className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300"
                                 >
-                                    {/* AJOUTER LE TEXTE POUR L'AGENT LÉGAL */}
                                     {agent.name === "Agent Légal" ? "Analyser un contrat" :
                                      agent.name === "Recruiter" ? "Lancer le recrutement" :
                                      agent.name === "Finance Bot" ? "Analyse financière" :
                                      agent.name === "Smart Docs" ? "Créer un document" :
                                      agent.name === "Gov Flow" ? "Démarrer Gov Flow" :
+                                     agent.name === "QA Tester" ? "Générer des tests" :
                                      "Ouvrir l'agent"}
                                 </button>
                             </div>

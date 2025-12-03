@@ -3,7 +3,7 @@ import {BrowserRouter as Router, Route, Routes, useLocation} from "react-router-
 import {AnimatePresence, motion} from "framer-motion";
 
 import Dashboard from "./pages/Dashboard";
-
+import WorkspaceDetail from "./components/Workspace/WorkspaceDetail";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
 import TranslatorInterface from "./components/Translate/TranslateInterface";
@@ -18,6 +18,8 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+import GovFlow from "./components/Specialized/GovFlow/GovFlow";
+import QATester from "./components/Specialized/QATester/QATester";
 
 // ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
@@ -159,6 +161,30 @@ const AnimatedRoutes: React.FC = () => {
                             element={
                                 <PageTransition>
                                     <LegalAgent/>
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/govflow"
+                            element={
+                                <PageTransition>
+                                    <GovFlow/>
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/workspaces/:workspaceId"
+                            element={
+                                <PageTransition>
+                                    <WorkspaceDetail/>
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/qatester"
+                            element={
+                                <PageTransition>
+                                    <QATester/>
                                 </PageTransition>
                             }
                         />

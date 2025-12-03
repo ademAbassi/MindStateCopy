@@ -24,6 +24,7 @@ from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
+from ai.src.agents.qa_automation.qa_api import router as qa_router
 
 
 from ai.src.agents.doc_insight.utils.logger import log
@@ -94,6 +95,10 @@ log.info("Gov. Flow API initialized")
 # legal agent
 api_router.include_router(legal_agent.router)
 log.info("Legal Agent API initialized")
+
+# qa automation agent
+api_router.include_router(qa_router)
+log.info("QA automation Agent API initialized")
 
 
 app.include_router(api_router)

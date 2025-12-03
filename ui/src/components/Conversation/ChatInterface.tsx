@@ -5,11 +5,11 @@ import React, {
     KeyboardEvent,
     ChangeEvent,
 } from "react";
-import { FaUserPlus, FaPaperclip, FaTimes } from "react-icons/fa";
-import { getAgents, sendMessage, getAgentsByUser } from "../../api/agents";
-import { getConversationMessages } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
-import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import {FaUserPlus, FaPaperclip, FaTimes} from "react-icons/fa";
+import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
+import {getConversationMessages} from "../../api/conversations";
+import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
+import {useKeycloakUser} from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -39,25 +39,27 @@ interface DefaultLLMResponse {
 }
 
 interface ChatInterfaceProps {
-    agentId?: number | string | null;
-    onAddAgentClick?: () => void;
-    onSendFromDashboard?: (agentId: string | number, prompt: string) => void;
-    initialPrompt?: string;
-    conversationId?: string | null;
-    onConversationCreated?: (id: string) => void;
-    workspaceId?: string | null;
+    agentId?: number | string | null,
+    userId?: string,
+    onAddAgentClick?: () => void,
+    onSendFromDashboard?: (agentId: string | number, prompt: string) => void,
+    initialPrompt?: string,
+    conversationId?: string | null,
+    onConversationCreated?: (id: string) => void,
+    workspaceId?: string | null
 }
 
 export default function ChatInterface({
-    agentId: initialAgentId,
-    onAddAgentClick,
-    onSendFromDashboard,
-    initialPrompt,
-    conversationId,
-    onConversationCreated,
-    workspaceId,
-}: ChatInterfaceProps) {
-    const { userId, isAuthenticated } = useKeycloakUser();
+                                          agentId: initialAgentId,
+                                          onAddAgentClick,
+                                          onSendFromDashboard,
+                                          initialPrompt,
+                                          conversationId,
+                                          onConversationCreated,
+                                          workspaceId
+                                      }: ChatInterfaceProps) {
+
+    const {userId, isAuthenticated} = useKeycloakUser();
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
@@ -92,6 +94,7 @@ export default function ChatInterface({
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(true);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -118,9 +121,9 @@ export default function ChatInterface({
 
                 const mapped = (data.messages || []).flatMap((m: any) => {
                     const out: Message[] = [];
-                    if (m.user_entry) out.push({ from: "user", text: m.user_entry });
+                    if (m.user_entry) out.push({from: "user", text: m.user_entry});
                     if (m.assistant_entry)
-                        out.push({ from: "assistant", text: m.assistant_entry });
+                        out.push({from: "assistant", text: m.assistant_entry});
                     return out;
                 });
 
@@ -170,7 +173,8 @@ export default function ChatInterface({
             try {
                 const data: LLMListResponse = await getLLMs();
                 setLlms(data.llms || []);
-            } catch {}
+            } catch {
+            }
         };
 
         loadLLMs();
@@ -182,7 +186,8 @@ export default function ChatInterface({
             try {
                 const def: DefaultLLMResponse = await getDefaultLLM();
                 setSelectedLLM(def.id);
-            } catch {}
+            } catch {
+            }
         };
 
         load();
@@ -197,7 +202,8 @@ export default function ChatInterface({
                 scope_id: "global",
                 model: newLLM,
             });
-        } catch {}
+        } catch {
+        }
     };
 
     /* ------------------------ Download PDF ------------------------ */
@@ -326,7 +332,7 @@ export default function ChatInterface({
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messages]);
 
     /* ------------------------ Auto send initial prompt ------------------------ */
@@ -429,7 +435,7 @@ export default function ChatInterface({
         // NEW: workspace can be null/empty → backend auto-creates workspace
         const workspaceIdToUse = effectiveWorkspaceId ?? null;
 
-        setMessages((prev) => [...prev, { from: "user", text: textToSend }]);
+        setMessages((prev) => [...prev, {from: "user", text: textToSend}]);
         setInput("");
         setSelectedFile(null);
         setIsSending(true);
@@ -444,7 +450,8 @@ export default function ChatInterface({
                 selectedLLM,
                 activeConversationId,
                 workspaceIdToUse,
-                selectedFile
+                selectedFile,
+                webSearchEnabled
             );
 
             // NEW: if backend auto-created these, update local state
@@ -465,7 +472,7 @@ export default function ChatInterface({
 
             setMessages((prev) => [
                 ...prev,
-                { from: "assistant", text: aiResponse },
+                {from: "assistant", text: aiResponse},
             ]);
 
             if (onSendFromDashboard && promptOverride) {
@@ -525,18 +532,16 @@ export default function ChatInterface({
                                     {messages.map((msg, idx) => (
                                         <div
                                             key={idx}
-                                            className={`message-row-modern ${
-                                                msg.from === "user"
-                                                    ? "message-row-user-modern"
-                                                    : "message-row-assistant-modern"
-                                            }`}
+                                            className={`message-row-modern ${msg.from === "user"
+                                                ? "message-row-user-modern"
+                                                : "message-row-assistant-modern"
+                                                }`}
                                         >
                                             <div
-                                                className={`message-bubble-modern ${
-                                                    msg.from === "user"
-                                                        ? "message-user-modern"
-                                                        : "message-assistant-modern"
-                                                }`}
+                                                className={`message-bubble-modern ${msg.from === "user"
+                                                    ? "message-user-modern"
+                                                    : "message-assistant-modern"
+                                                    }`}
                                             >
                                                 <div className="message-text-modern">
                                                     {msg.from === "assistant" ? (
@@ -544,9 +549,9 @@ export default function ChatInterface({
                                                             remarkPlugins={[remarkGfm]}
                                                             components={{
                                                                 table: ({
-                                                                    node,
-                                                                    ...props
-                                                                }) => (
+                                                                            node,
+                                                                            ...props
+                                                                        }) => (
                                                                     <div className="table-wrapper-modern">
                                                                         <table {...props} />
                                                                     </div>
@@ -575,7 +580,7 @@ export default function ChatInterface({
                                         </div>
                                     )}
 
-                                    <div ref={messagesEndRef} />
+                                    <div ref={messagesEndRef}/>
                                 </>
                             )}
                         </div>
@@ -642,6 +647,23 @@ export default function ChatInterface({
                                     )}
                                 </select>
                             </div>
+
+                           <div className="selector-group-modern">
+  <label className="selector-label-modern">Web Search</label>
+  <button
+    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
+    className={`web-search-toggle-btn ${webSearchEnabled ? 'active' : ''}`}
+    title={webSearchEnabled 
+      ? 'Web search enabled - AI can access real-time information' 
+      : 'Web search disabled - AI uses only training data'
+    }
+    type="button"
+  >
+    <span className="web-search-toggle-text">
+      {webSearchEnabled ? 'Enabled' : 'Disabled'}
+    </span>
+  </button>
+</div>
                         </div>
 
                         {/* Input Box */}
@@ -656,7 +678,7 @@ export default function ChatInterface({
                                         className="file-remove-modern"
                                         type="button"
                                     >
-                                        <FaTimes />
+                                        <FaTimes/>
                                     </button>
                                 </div>
                             )}
@@ -707,7 +729,7 @@ export default function ChatInterface({
                                         type="file"
                                         ref={fileInputRef}
                                         onChange={handleFileChange}
-                                        style={{ display: "none" }}
+                                        style={{display: "none"}}
                                         accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
                                     />
 
@@ -718,7 +740,7 @@ export default function ChatInterface({
                                         onClick={handleFileUploadClick}
                                         disabled={isSending}
                                     >
-                                        <FaPaperclip />
+                                        <FaPaperclip/>
                                     </button>
 
                                     <button
@@ -728,7 +750,7 @@ export default function ChatInterface({
                                         onClick={onAddAgentClick}
                                         disabled={isSending}
                                     >
-                                        <FaUserPlus />
+                                        <FaUserPlus/>
                                     </button>
 
                                     <button
