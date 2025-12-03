@@ -50,6 +50,7 @@ class LLMService:
         # Parse JSON
         try:
             parsed = self.parse_json_response(raw_response)
+            print(parsed)
             log.info("JSON response parsed successfully")
             return parsed
 
