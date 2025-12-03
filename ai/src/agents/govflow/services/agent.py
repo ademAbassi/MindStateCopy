@@ -153,14 +153,15 @@ class GovFlowAgentService:
 if __name__ == "__main__":
     agent_service = GovFlowAgentService()
 
-    base_path = r"ai/src/agents/govflow/data"
-    test_files = [
-        "MG_Max_ACHATS.pdf"
-        
-    ]
+    # base_path = r"ai/src/agents/govflow/data/"
+    ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
+    achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
+    test_files = achats_dir
+    
     user_query = "Classify this file"
     for name in test_files:
-        full_path = os.path.join(base_path, name)
+        full_path = test_files
+        # full_path = os.path.join(base_path, name)
 
         if os.path.exists(full_path):
             # agent_service.analyze_document(full_path)
