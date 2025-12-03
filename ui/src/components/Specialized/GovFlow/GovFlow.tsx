@@ -1,24 +1,23 @@
 // src/components/Specialized/GovFlow/GovFlow.tsx
 
-import React, { useState, useRef, useEffect } from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {
-    FiSend,
-    FiPaperclip,
-    FiFileText,
-    FiPlus,
-    FiMenu,
-    FiCheckCircle,
     FiAlertTriangle,
-    FiDownload,
     FiCalendar,
-    FiPercent,
-    FiTrendingUp,
+    FiCheckCircle,
+    FiChevronRight,
+    FiDownload,
+    FiFileText,
+    FiMenu,
     FiMessageSquare,
-    FiClock,
-    FiUser,
-    FiChevronRight
+    FiPaperclip,
+    FiPercent,
+    FiPlus,
+    FiSend,
+    FiTrendingUp,
+    FiUser
 } from "react-icons/fi";
-import { format } from "date-fns";
+import {format} from "date-fns";
 
 interface Message {
     id: string;
@@ -152,7 +151,7 @@ export default function GovFlow() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messages]);
 
     const sendMessage = () => {
@@ -289,40 +288,57 @@ export default function GovFlow() {
     };
 
     const getStatusColor = (status: TaxFile["status"]) => {
-        switch(status) {
-            case "validated": return "text-green-600 bg-green-50";
-            case "processing": return "text-blue-600 bg-blue-50";
-            case "anomalies": return "text-amber-600 bg-amber-50";
-            case "archived": return "text-gray-600 bg-gray-50";
-            default: return "text-gray-600 bg-gray-50";
+        switch (status) {
+            case "validated":
+                return "text-green-600 bg-green-50";
+            case "processing":
+                return "text-blue-600 bg-blue-50";
+            case "anomalies":
+                return "text-amber-600 bg-amber-50";
+            case "archived":
+                return "text-gray-600 bg-gray-50";
+            default:
+                return "text-gray-600 bg-gray-50";
         }
     };
 
     const getStatusIcon = (status: TaxFile["status"]) => {
-        switch(status) {
-            case "validated": return <FiCheckCircle className="text-green-500" />;
-            case "processing": return <FiAlertTriangle className="text-blue-500" />;
-            case "anomalies": return <FiAlertTriangle className="text-amber-500" />;
-            case "archived": return <FiFileText className="text-gray-500" />;
+        switch (status) {
+            case "validated":
+                return <FiCheckCircle className="text-green-500"/>;
+            case "processing":
+                return <FiAlertTriangle className="text-blue-500"/>;
+            case "anomalies":
+                return <FiAlertTriangle className="text-amber-500"/>;
+            case "archived":
+                return <FiFileText className="text-gray-500"/>;
         }
     };
 
     const getTypeColor = (type: TaxFile["type"]) => {
-        switch(type) {
-            case "VAT": return "bg-purple-100 text-purple-700";
-            case "IS": return "bg-blue-100 text-blue-700";
-            case "PAYROLL": return "bg-amber-100 text-amber-700";
-            case "CUSTOMS": return "bg-emerald-100 text-emerald-700";
-            case "CVAE": return "bg-indigo-100 text-indigo-700";
-            case "DAS2": return "bg-pink-100 text-pink-700";
-            default: return "bg-gray-100 text-gray-700";
+        switch (type) {
+            case "VAT":
+                return "bg-purple-100 text-purple-700";
+            case "IS":
+                return "bg-blue-100 text-blue-700";
+            case "PAYROLL":
+                return "bg-amber-100 text-amber-700";
+            case "CUSTOMS":
+                return "bg-emerald-100 text-emerald-700";
+            case "CVAE":
+                return "bg-indigo-100 text-indigo-700";
+            case "DAS2":
+                return "bg-pink-100 text-pink-700";
+            default:
+                return "bg-gray-100 text-gray-700";
         }
     };
 
     return (
         <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 to-indigo-50">
             <div className="flex-1 flex flex-col max-w-7xl mx-auto w-full h-full px-4 py-4 sm:px-6 lg:px-8">
-                <div className="bg-white rounded-2xl shadow-xl flex flex-col h-full overflow-hidden border border-gray-200">
+                <div
+                    className="bg-white rounded-2xl shadow-xl flex flex-col h-full overflow-hidden border border-gray-200">
 
                     {/* Header */}
                     <div className="border-b border-gray-200 px-6 py-4 bg-gradient-to-r from-indigo-50 to-white">
@@ -332,10 +348,11 @@ export default function GovFlow() {
                                     onClick={() => setSidebarOpen(!sidebarOpen)}
                                     className="lg:hidden text-gray-600 hover:text-gray-900"
                                 >
-                                    <FiMenu size={22} />
+                                    <FiMenu size={22}/>
                                 </button>
-                                <div className="w-12 h-12 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-                                    <FiTrendingUp className="text-white" size={24} />
+                                <div
+                                    className="w-12 h-12 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                                    <FiTrendingUp className="text-white" size={24}/>
                                 </div>
                                 <div>
                                     <h1 className="text-2xl font-bold text-gray-900">GovFlow Tax</h1>
@@ -351,7 +368,7 @@ export default function GovFlow() {
                                     onClick={startNewChat}
                                     className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-medium rounded-xl transition shadow-md hover:shadow-lg"
                                 >
-                                    <FiPlus size={18} /> <span>New Chat</span>
+                                    <FiPlus size={18}/> <span>New Chat</span>
                                 </button>
                             </div>
                         </div>
@@ -362,7 +379,8 @@ export default function GovFlow() {
                         <div className={`${
                             sidebarOpen ? "absolute inset-x-0 top-16 z-40 h-full" : "hidden"
                         } lg:relative lg:block w-full lg:w-80 xl:w-96 bg-gray-50 border-r border-gray-200 flex flex-col`}>
-                            <div className="p-5 border-b border-gray-200 lg:hidden flex justify-between items-center bg-white">
+                            <div
+                                className="p-5 border-b border-gray-200 lg:hidden flex justify-between items-center bg-white">
                                 <h3 className="text-sm font-semibold text-gray-700">Tax Files</h3>
                                 <button onClick={() => setSidebarOpen(false)} className="text-gray-500">✕</button>
                             </div>
@@ -389,33 +407,36 @@ export default function GovFlow() {
                                             <div className="flex justify-between items-start mb-2">
                                                 <div className="flex items-center gap-2">
                                                     {getStatusIcon(file.status)}
-                                                    <span className={`px-2 py-1 rounded-lg text-xs font-medium ${getTypeColor(file.type)}`}>
+                                                    <span
+                                                        className={`px-2 py-1 rounded-lg text-xs font-medium ${getTypeColor(file.type)}`}>
                                                         {file.type}
                                                     </span>
                                                 </div>
-                                                <div className={`px-2 py-1 rounded-lg text-xs font-medium ${getStatusColor(file.status)}`}>
+                                                <div
+                                                    className={`px-2 py-1 rounded-lg text-xs font-medium ${getStatusColor(file.status)}`}>
                                                     {file.status}
                                                 </div>
                                             </div>
                                             <h4 className="font-semibold text-gray-900 text-sm mb-1">{file.name}</h4>
-                                            <div className="flex justify-between items-center text-xs text-gray-500 mt-3">
+                                            <div
+                                                className="flex justify-between items-center text-xs text-gray-500 mt-3">
                                                 <div className="flex items-center gap-1">
-                                                    <FiCalendar size={12} />
+                                                    <FiCalendar size={12}/>
                                                     <span>{format(file.submissionDate, "MMM d, yyyy")}</span>
                                                 </div>
                                                 <div className="flex items-center gap-1">
-                                                    <FiPercent size={12} />
+                                                    <FiPercent size={12}/>
                                                     <span className="font-medium">{file.complianceRate}%</span>
                                                 </div>
                                             </div>
                                             {file.messageHistory && file.messageHistory.length > 0 && (
                                                 <div className="flex items-center justify-between mt-2">
                                                     <div className="flex items-center gap-1 text-xs text-gray-500">
-                                                        <FiMessageSquare size={10} />
+                                                        <FiMessageSquare size={10}/>
                                                         <span>{file.messageHistory.length} messages</span>
                                                     </div>
                                                     {activeFile.id === file.id && (
-                                                        <FiChevronRight className="text-indigo-500" size={14} />
+                                                        <FiChevronRight className="text-indigo-500" size={14}/>
                                                     )}
                                                 </div>
                                             )}
@@ -427,10 +448,12 @@ export default function GovFlow() {
                             {/* Quick actions simplifiés */}
                             <div className="p-5 border-t border-gray-200 bg-white">
                                 <div className="grid grid-cols-2 gap-2">
-                                    <button className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
+                                    <button
+                                        className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
                                         <div className="text-indigo-600 font-medium text-xs">Upload File</div>
                                     </button>
-                                    <button className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
+                                    <button
+                                        className="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 transition text-center">
                                         <div className="text-indigo-600 font-medium text-xs">Export All</div>
                                     </button>
                                 </div>
@@ -446,7 +469,8 @@ export default function GovFlow() {
                                         <div className="flex items-center gap-3 mb-1">
                                             <h2 className="text-xl font-bold text-gray-900">{activeFile.name}</h2>
                                             {activeFile.id !== "new" && activeFile.id !== "general" && (
-                                                <span className={`px-3 py-1 rounded-full text-xs font-medium ${getTypeColor(activeFile.type)}`}>
+                                                <span
+                                                    className={`px-3 py-1 rounded-full text-xs font-medium ${getTypeColor(activeFile.type)}`}>
                                                     {activeFile.type}
                                                 </span>
                                             )}
@@ -460,20 +484,23 @@ export default function GovFlow() {
                                                     <>
                                                         <span>•</span>
                                                         <span className="flex items-center gap-1">
-                                                            <FiCheckCircle className="text-green-500" size={14} />
-                                                            <span className="font-medium text-green-600">{activeFile.complianceRate}% compliant</span>
+                                                            <FiCheckCircle className="text-green-500" size={14}/>
+                                                            <span
+                                                                className="font-medium text-green-600">{activeFile.complianceRate}% compliant</span>
                                                         </span>
                                                     </>
                                                 )}
                                             </div>
                                         ) : (
-                                            <p className="text-sm text-gray-600">Start a new tax analysis or discussion</p>
+                                            <p className="text-sm text-gray-600">Start a new tax analysis or
+                                                discussion</p>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         {activeFile.id !== "new" && activeFile.id !== "general" && (
-                                            <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 hover:border-indigo-300 hover:bg-indigo-50 text-gray-700 font-medium rounded-lg transition">
-                                                <FiDownload size={16} />
+                                            <button
+                                                className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 hover:border-indigo-300 hover:bg-indigo-50 text-gray-700 font-medium rounded-lg transition">
+                                                <FiDownload size={16}/>
                                                 <span>Export</span>
                                             </button>
                                         )}
@@ -487,9 +514,11 @@ export default function GovFlow() {
                             </div>
 
                             {/* Messages area */}
-                            <div className="flex-1 overflow-y-auto px-6 py-8 space-y-6 bg-gradient-to-b from-white to-gray-50/30">
+                            <div
+                                className="flex-1 overflow-y-auto px-6 py-8 space-y-6 bg-gradient-to-b from-white to-gray-50/30">
                                 {messages.map(msg => (
-                                    <div key={msg.id} className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}>
+                                    <div key={msg.id}
+                                         className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}>
                                         <div className={`max-w-2xl rounded-2xl px-5 py-4 shadow-sm ${
                                             msg.sender === "user"
                                                 ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
@@ -498,15 +527,18 @@ export default function GovFlow() {
                                                     : "bg-white text-gray-800 border border-gray-200 shadow-md"
                                         }`}>
                                             {msg.sender === "ai" && msg.analysis && (
-                                                <div className="flex items-center gap-3 mb-3 pb-3 border-b border-gray-200/50">
+                                                <div
+                                                    className="flex items-center gap-3 mb-3 pb-3 border-b border-gray-200/50">
                                                     {msg.analysis.anomalies && msg.analysis.anomalies > 0 ? (
-                                                        <div className="flex items-center gap-1 text-amber-600 text-xs font-medium">
-                                                            <FiAlertTriangle size={14} />
+                                                        <div
+                                                            className="flex items-center gap-1 text-amber-600 text-xs font-medium">
+                                                            <FiAlertTriangle size={14}/>
                                                             <span>{msg.analysis.anomalies} anomaly detected</span>
                                                         </div>
                                                     ) : (
-                                                        <div className="flex items-center gap-1 text-green-600 text-xs font-medium">
-                                                            <FiCheckCircle size={14} />
+                                                        <div
+                                                            className="flex items-center gap-1 text-green-600 text-xs font-medium">
+                                                            <FiCheckCircle size={14}/>
                                                             <span>All checks passed</span>
                                                         </div>
                                                     )}
@@ -521,8 +553,9 @@ export default function GovFlow() {
                                             {msg.files && (
                                                 <div className="flex flex-wrap gap-2 mb-4">
                                                     {msg.files.map((name, i) => (
-                                                        <div key={i} className="flex items-center gap-2 bg-white/20 px-3 py-2 rounded-lg">
-                                                            <FiFileText size={14} />
+                                                        <div key={i}
+                                                             className="flex items-center gap-2 bg-white/20 px-3 py-2 rounded-lg">
+                                                            <FiFileText size={14}/>
                                                             <span className="text-sm truncate max-w-40">{name}</span>
                                                         </div>
                                                     ))}
@@ -533,7 +566,7 @@ export default function GovFlow() {
                                                 {msg.text.split('\n').map((line, i) => (
                                                     <React.Fragment key={i}>
                                                         {line}
-                                                        {i < msg.text.split('\n').length - 1 && <br />}
+                                                        {i < msg.text.split('\n').length - 1 && <br/>}
                                                     </React.Fragment>
                                                 ))}
                                             </div>
@@ -546,7 +579,7 @@ export default function GovFlow() {
                                                         {format(msg.timestamp, "HH:mm")}
                                                     </p>
                                                     {msg.sender === "user" && (
-                                                        <FiUser size={12} className="text-indigo-200" />
+                                                        <FiUser size={12} className="text-indigo-200"/>
                                                     )}
                                                 </div>
                                                 {msg.sender === "ai" && (
@@ -556,7 +589,7 @@ export default function GovFlow() {
                                         </div>
                                     </div>
                                 ))}
-                                <div ref={messagesEndRef} />
+                                <div ref={messagesEndRef}/>
                             </div>
 
                             {/* Input area */}
@@ -565,25 +598,28 @@ export default function GovFlow() {
                                     {attachedFiles.length > 0 && (
                                         <div className="flex flex-wrap gap-2 mb-4">
                                             {attachedFiles.map((name, i) => (
-                                                <div key={i} className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 text-sm px-4 py-2.5 rounded-xl border border-indigo-100">
-                                                    <FiFileText size={14} />
+                                                <div key={i}
+                                                     className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 text-sm px-4 py-2.5 rounded-xl border border-indigo-100">
+                                                    <FiFileText size={14}/>
                                                     <span className="truncate max-w-48">{name}</span>
                                                     <button
                                                         onClick={() => setAttachedFiles(prev => prev.filter((_, idx) => idx !== i))}
                                                         className="hover:text-indigo-900 font-bold text-lg leading-none"
-                                                    >×</button>
+                                                    >×
+                                                    </button>
                                                 </div>
                                             ))}
                                         </div>
                                     )}
 
-                                    <div className="flex items-center gap-3 bg-gradient-to-r from-gray-50 to-white rounded-xl px-4 py-3 focus-within:ring-2 focus-within:ring-indigo-500 transition border border-gray-200">
+                                    <div
+                                        className="flex items-center gap-3 bg-gradient-to-r from-gray-50 to-white rounded-xl px-4 py-3 focus-within:ring-2 focus-within:ring-indigo-500 transition border border-gray-200">
                                         <button
                                             onClick={() => fileInputRef.current?.click()}
                                             className="text-gray-500 hover:text-indigo-600 transition-colors"
                                             title="Attach tax documents"
                                         >
-                                            <FiPaperclip size={20} />
+                                            <FiPaperclip size={20}/>
                                         </button>
 
                                         <input
@@ -613,7 +649,7 @@ export default function GovFlow() {
                                             }`}
                                             disabled={!input && attachedFiles.length === 0}
                                         >
-                                            <FiSend size={20} />
+                                            <FiSend size={20}/>
                                         </button>
                                     </div>
 
