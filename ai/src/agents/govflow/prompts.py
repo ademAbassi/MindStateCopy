@@ -1,69 +1,51 @@
 # src/agents/govflow/prompts.py
 class Prompt:
-    # @staticmethod
-    # def classify_document(raw_text):
-    #     prompt = f"""
-    #     # CONTEXT
-    #     You are an AI assistant specialized in automating administrative workflows for government agencies.
-    #     Your task: classify any incoming document into one of these types:
-    #     [Complaint, Internal Memo, Report, Correspondence, Form, Other].
 
-    #     # INPUT DATA
-    #     ---
-    #     {raw_text}
-    #     ---
-
-    #     # OBJECTIVE
-    #     - Determine the correct document type.
-    #     - Identify the originating department or author if mentioned.
-    #     - Suggest the relevant department the document should be routed to.
-    #     - Provide a JSON output ONLY in this format:
-
-    #     {{
-    #         "document_type": "",
-    #         "author": "",
-    #         "relevant_department": ""
-    #     }}
-
-    #     IMPORTANT: Do not include explanations or extra text.
-    #     """
-    #     return prompt
     @staticmethod
     def classify_document(raw_text):
-            return f"""
-                    # ROLE
-                    You are an AI assistant specialized in automating administrative workflows for government agencies. Your job is to classify documents accurately and route them appropriately.
+        return f"""
+               # ROLE
+                You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
+                Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
 
-                    # DOCUMENT CONTENT
-                    ---
-                    {raw_text}
-                    ---
+                # DOCUMENT CONTENT
+                ---
+                {raw_text}
+                ---
 
-                    # TASK
-                    Your task is to:
-                    1. Classify the document into one of these types: 
-                    -  lettre administrative, depenses, fiscales, Other
-                    2. If the document does not clearly belong to any of the predefined categories, classify it as "Other".
-                    - "Other" can include documents that do not fit traditional categories, such as informal notes, drafts, or miscellaneous communications.
-                    3. Identify the author or originating department (if mentioned).
-                    4. Suggest the relevant department the document should be routed to.
+                # TASK
+                1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
+                - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
+                - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
 
-                    # OUTPUT FORMAT (STRICT JSON)
-                    Return ONLY the following JSON:
+                2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
 
-                    {{
-                        "type_document": "< lettre administrative | depenses | fiscales | Other>",
-                        "author": "<author or originating department, if available>",
-                        "relevant_department": "Service des Dépenses, Service du Comptabilité , Service des fiscales"
-                    }}
+                3. Recommend the **most relevant department or service** for routing.
+                - Choose the department that would realistically handle the document.
+                - Examples of common departments:
+                    - Administrative → letters, memos, internal communications, workflow documents
+                    - Finance / Accounting → fiscal reports, invoices, tax documents
+                    - Human Resources (HR) → employee-related documents
+                    - Other possible departments: Legal Affairs,  etc.
+                - Do NOT limit suggestions to only predefined departments.
 
-                    # RULES
-                    - If the document does not fit the predefined categories, classify it as "Other".
-                    - If you cannot identify an author or department, leave the fields empty.
-                    - Provide no explanations or additional text.
-                    - Use only the information found in the document to determine the classification.
-                    """
-    
+                # OUTPUT FORMAT (STRICT JSON)
+                Return ONLY this JSON (no explanations or extra text):
+
+                {{
+                    "type_document": "<descriptive label of the document>",
+                    "author": "<author or originating department, if available>",
+                    "relevant_department": "<most relevant department/service>"
+                }}
+
+                # RULES
+                - Base classification and routing strictly on the content of the document.
+                - If the author cannot be identified, leave the field empty.
+                - Always provide a descriptive and meaningful document type, not a generic label.
+                - Suggest a realistic department that would handle the document, even if it is uncommon.
+                - Do NOT provide explanations, commentary, or any text outside the JSON.
+                """
+
     @staticmethod
     def classify_document_refine(raw_text, previous_context):
         return f"""
@@ -105,11 +87,6 @@ class Prompt:
                     - Use only the information found in the document to determine the classification.
                     """
 
-
-        
-    
-    
-    
     @staticmethod
     def extract_key_information(raw_text):
         prompt = f"""
@@ -143,7 +120,7 @@ class Prompt:
         Do not include explanations or commentary.
         """
         return prompt
-    
+
     @staticmethod
     def extract_key_information_refine(raw_text, previous_context):
         return f"""
@@ -179,7 +156,6 @@ class Prompt:
                 - No explanations outside the JSON.
                 """
 
-      
     @staticmethod
     def summarize_document(raw_text):
         prompt = f"""
@@ -212,7 +188,7 @@ class Prompt:
         Only return JSON; no text, comments, or explanations.
         """
         return prompt
-    
+
     @staticmethod
     def summarize_document_refine(raw_text, previous_context):
         return f"""
@@ -248,6 +224,7 @@ class Prompt:
                 - refinement_notes MUST explain what changed.
                 - No explanations outside JSON.
                 """
+
     @staticmethod
     def other_tasks(user_query, document_markdown, previous_context):
         prompt = f"""
@@ -292,33 +269,65 @@ class Prompt:
         """
         return prompt
 
-    @staticmethod
-    
     def classify_query(user_query, chat_history):
+
         return f"""
-        # CONTEXT
-        You are a virtual assistant specialized in automating administrative workflows in the public sector. 
-        Your task is to classify the user's query into one of the following categories:
-        1. Document classification: Classifying the document into a specific type (e.g., Complaint, Report, etc.)
-        2. Key information extraction: Extracting key data like file numbers, dates, or subjects.
-        3. Document summarization: Summarizing the document in a concise manner.
-        4. Other: Anything that doesn't fall under the above categories (e.g., clarification requests or procedural questions).
+            # ROLE & CONTEXT
+            You are **GovFlow**, the virtual assistant of the **Ministry of Finance**.
 
-        # USER QUERY
-        "{user_query}"
+            Your expertise includes:
+            - Administrative workflows (budgets, payments, HR, letters, memos)
+            - Fiscal computation workflows (VAT, Corporate Tax, customs, fiscal controls)
+            - Document analysis: summarization, key information extraction
+            - Advanced fiscal analysis using **CrossTableService**
 
-        # OBJECTIVE
-        Based on the user’s query, return the most suitable task category in the following format:
+            # SYSTEM CAPABILITIES (Fiscal & Accounting)
+            CrossTableService can:
+            - Parse SALES & PURCHASES files
+            - Normalize fiscal data (dates, net amounts, VAT)
+            - Build Client-Supplier Cross Tables
+            - Produce monthly/annual aggregates (Net Sales/Purchases, VAT, Corporate Tax)
+            - Detect anomalies (MATCH / NON-MATCH, undeclared sales/purchases)
+            - Build global control tables (IS_Mensuel, IS_Annuel)
+            - Compute Corporate Tax (IS): RNC, RFI, calculated vs. declared IS, discrepancies, penalties
 
-        # OUTPUT FORMAT (STRICT JSON)
-        {{
-            "task": "<classification | key_information | summary | other>"
-        }}
+            # DOCUMENT TYPE EXAMPLES
+            - Administrative: Payment notices, budget requests, letters, memos, payment confirmations
+            - Fiscal & Accounting: RNC, RFI, IS, IS Déclaré, IS_Mensuel, IS_Annuel, SALES tables, PURCHASES tables
 
-        # RULES
-        - Respond with ONLY the task type.
-        - Use only the information provided in the query.
-        - Ensure clarity and accuracy in identifying the task.
-        """
+            # TASKS (INTENTS)
+            Classify the user query into **exactly one** of the following categories:
 
-      
+            1) **classification**:
+                {{ 
+                    "type_document",
+                    "author": "<author or originating department, if available>",
+                    "relevant_department": "<Administrative | Fiscal & Accounting | HR>"
+                }}
+                Examples: "What type of document is this?", "Is it administrative or fiscal?", "Classify this file"
+
+            2) **key_information**: Extract specific information from the document
+                Examples: "Give me the key information", "Extract NIF", "What are the VAT amounts?", "Extract dates and amounts"
+
+            3) **summary**: Provide a concise explanation or synthesis
+                Examples: "Summarize the document", "Explain this table", "Annual Corporate Tax summary"
+
+            4) **tax_control_task**: Execute a fiscal control workflow
+                Examples: "Perform a fiscal control", "Compare sales and purchases", "Build the global table", "Calculate declared vs. calculated Corporate Tax", "Annual Corporate Tax"
+
+            5) **other**: Anything not covered above (greetings, general questions, unrelated queries)
+
+            # USER QUERY
+            "{user_query}"
+
+            # OUTPUT FORMAT (STRICT)
+            Return ONLY this JSON:
+
+            {{ "task": "<classification | key_information | summary | tax_control_task | other>" }}
+
+            # RULES
+            - Choose **exactly one task** based on the user’s intent.
+            - Do NOT invent tasks.
+            - Output must be valid JSON with no extra text, comments, or formatting.
+            - Always prefer precision over guessing.
+            """
