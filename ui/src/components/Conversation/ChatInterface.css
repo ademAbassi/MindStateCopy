@@ -964,3 +964,41 @@
     font-size: 0.85rem;
   }
 }
+
+/* ========== Chart Container ========== */
+.chart-container-modern {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.chart-container-modern .recharts-wrapper {
+    margin: 0 auto;
+}
+
+.chart-container-modern .recharts-legend-wrapper {
+    padding-top: 1rem !important;
+}
+
+.chart-container-modern .recharts-legend-item-text {
+    color: #374151 !important;
+    font-weight: 500;
+}
+
+/* Responsive chart sizing */
+@media (max-width: 768px) {
+    .chart-container-modern {
+        padding: 0.75rem;
+        margin: 1rem 0;
+    }
+}
+
+@media print {
+    .chart-container-modern {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+}
