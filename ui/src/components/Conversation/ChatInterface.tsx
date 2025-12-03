@@ -94,7 +94,7 @@ export default function ChatInterface({
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(true);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);

@@ -139,5 +139,50 @@ class FileHandler:
             return False
 
 
+  # 🔹 NEW: generic save for workspace files
+    @staticmethod
+    def save_workspace_file(file, workspace_id: str) -> str:
+        """
+        Save uploaded file to MinIO under a specific workspace.
+
+        Folder structure:
+            workspaces/{workspace_id}/<timestamp>_<original_filename>
+
+        Args:
+            file: UploadFile from FastAPI
+            workspace_id: ID of the workspace
+
+        Returns:
+            str: MinIO object path (e.g. "workspaces/<id>/20251203_101500_doc.pdf")
+        """
+        try:
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            original_filename = getattr(file, "filename", "unknown")
+            unique_filename = f"{timestamp}_{original_filename}"
+
+            folder = f"workspaces/{workspace_id}"
+            object_name = f"{folder}/{unique_filename}"
+
+            if hasattr(file, "file"):
+                content = file.file.read()
+            else:
+                raise ValueError("Invalid file object: expected UploadFile")
+
+            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+                temp_file.write(content)
+                temp_path = temp_file.name
+
+            try:
+                upload_file(temp_path, object_name)
+                log.info(f"Workspace file uploaded to MinIO: {object_name}")
+                return object_name
+            finally:
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
+
+        except Exception as e:
+            log.error(f"Failed to save workspace file to MinIO: {e}")
+            raise IOError(f"Failed to save workspace file: {e}")
+
 # Singleton instance
 file_handler = FileHandler()

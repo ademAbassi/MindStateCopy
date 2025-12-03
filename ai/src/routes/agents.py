@@ -290,23 +290,6 @@ async def chat(
     # ============================
     # 4) OPENAI REQUEST
     # ============================
-
-    # Force temperature = 1 for specific models
-    if model in ("gpt-5", "gpt-5-mini"):
-        temperature_value = 1
-
-    openai_kwargs = {
-        "model": model,
-        "messages": openai_msgs,
-        "temperature": temperature_value,
-    }
-    
-    if enable_web_search:
-        openai_kwargs["tools"] = [{"type": "web_search"}]
-    
-    response = openai.chat.completions.create(**openai_kwargs)
-
-    ai_reply = response.choices[0].message.content
     try:
         if enable_web_search:
             # Use the Responses API with the web_search tool
@@ -319,6 +302,11 @@ async def chat(
             ai_reply = response.output_text
         else:
             # Normal Chat API
+
+            # Force temperature = 1 for specific models
+            if model in ("gpt-5", "gpt-5-mini"):
+                temperature_value = 1
+
             response = openai.chat.completions.create(
                 model=model,
                 messages=openai_msgs,
