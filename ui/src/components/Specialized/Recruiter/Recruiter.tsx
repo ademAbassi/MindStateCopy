@@ -5,6 +5,7 @@ import AllCVs from './Allcvs';
 import MatchCV from './Matchcv';
 import AllJDs from './AllJDs';
 import MatchJD from './MatchJD';
+import AllMatches from './AllMatches';
 import './Recruiter.css';
 import { CVMatchResponse } from './types';
 function Recruiter() {
@@ -38,6 +39,8 @@ function Recruiter() {
        return <AllJDs />;
       case 'match-jd':
         return <MatchJD />;
+      case 'all-matches':
+        return <AllMatches />;
       case 'settings':
         return (
           <div className="placeholder-view">

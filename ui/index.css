@@ -34,7 +34,7 @@ body {
 
 /* === BUTTONS === */
 
-button,
+/* button,
 .btn {
     @apply font-semibold rounded-xl transition-transform duration-200 focus:ring-2 text-[color:var(--white)];
     background-image: var(--gradient-pink-purple);
@@ -42,12 +42,11 @@ button,
 button:hover,
 .btn:hover {
     @apply scale-105 shadow-md;
-    /* darker gradient for hover */
     background-image: linear-gradient(135deg, #d4326f 0%, #b45be0 50%, #9445d4 100%);
-}
+} */
 
 /* === HEADER & NAVIGATION === */
-nav {
+/* nav {
     @apply bg-[color:var(--white)] text-[color:var(--white)] font-medium px-6 py-3 flex items-center justify-between;
 }
 
@@ -57,7 +56,7 @@ nav div {
     background-image: var(--gradient-pink-purple);
     -webkit-background-clip: text;
     background-clip: text;
-}
+} */
 
 /* === CHAT CONTAINER === */
 /* .chat-container {

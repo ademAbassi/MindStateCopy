@@ -12,7 +12,7 @@ const AllJDs: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedJD, setSelectedJD] = useState<JobDescriptionDetail | null>(null);
   const [showModal, setShowModal] = useState(false);
-  
+
   const [filters, setFilters] = useState({
     seniorite_souhaitee: '',
     category_global: '',
@@ -61,10 +61,10 @@ const AllJDs: React.FC = () => {
 
     const matchesSeniorite =
       filters.seniorite_souhaitee === '' || jd.seniorite_souhaitee === filters.seniorite_souhaitee;
-    
+
     const matchesCategoryGlobal =
       filters.category_global === '' || jd.category_global === filters.category_global;
-    
+
     const matchesCategorySpecific =
       filters.category_specific === '' || jd.category_specific === filters.category_specific;
 
@@ -194,13 +194,13 @@ const AllJDs: React.FC = () => {
       ) : (
         <div className="jds-grid">
           {filteredJDs.map((jd) => (
-            <JDCard key={jd.id} jd={jd} onView={handleViewJD} />
+            <JDCard key={jd.id} jd={jd} onView={handleViewJD} onDelete={loadJDs} />
           ))}
         </div>
       )}
 
       {showModal && selectedJD && (
-        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} />
+        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} onDelete={loadJDs}/>
       )}
     </div>
   );

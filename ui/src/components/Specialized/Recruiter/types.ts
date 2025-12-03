@@ -112,3 +112,62 @@ export interface JDMatchResponse {
   total_matches_found: number;
   matches: ProfileMatchScore[];
 }
+
+// Match History Types
+export interface MatchSummary {
+  match_id: number;
+  cv_id: number;
+  cv_resource_id: string;
+  cv_category?: string;
+  jd_id: number;
+  jd_resource_id: string;
+  jd_title?: string;
+  category_match_score?: number;
+  matching_competences_global?: number;
+  matching_seniorite?: number;
+  matching_secteur?: number;
+  score_global?: number;
+  recommendation?: string;
+  passed_prefilter?: boolean;
+  created_at: string;
+}
+
+export interface MatchDetail {
+  match_id: number;
+  created_at: string;
+  cv: {
+    id: number;
+    resource_id: string;
+    category_specific?: string;
+    category_global?: string;
+    seniorite?: string;
+    annee_experience?: number;
+  };
+  job_description: {
+    id: number;
+    resource_id: string;
+    category_specific?: string;
+    category_global?: string;
+    seniorite_souhaitee?: string;
+  };
+  scores: {
+    category_match_score?: number;
+    matching_competences_principales?: number;
+    matching_competences_peripheriques?: number;
+    matching_competences_global?: number;
+    matching_seniorite?: number;
+    matching_secteur?: number;
+    score_global?: number;
+  };
+  equations?: {
+    equation_calcul_categorie?: string;
+    equation_calcul_competences_principales?: string;
+    equation_calcul_competences_peripheriques?: string;
+    equation_calcul_competences?: string;
+    equation_calcul_seniorite?: string;
+    equation_calcul_secteur?: string;
+    equation_calcul_score_global?: string;
+  };
+  recommendation?: string;
+  commentaire?: string;
+}

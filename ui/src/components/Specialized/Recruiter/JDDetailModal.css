@@ -255,6 +255,17 @@
   color: var(--color-primary);
 }
 
+.btn-danger {
+    padding: 12px 32px;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
 @media (max-width: 768px) {
   .modal-container {
     max-height: 95vh;

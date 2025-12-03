@@ -244,15 +244,15 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
           <p>Try adjusting your search or filters</p>
         </div>
       ) : (
-        <div className="cvs-grid">
-          {filteredCVs.map((cv) => (
-            <CVCard key={cv.id} cv={cv} onView={handleViewCV} onMatch={handleMatch}  />
-          ))}
-        </div>
+          <div className="cvs-grid">
+              {filteredCVs.map((cv) => (
+                  <CVCard key={cv.id} cv={cv} onView={handleViewCV} onMatch={handleMatch} onDelete={loadCVs} />
+              ))}
+          </div>
       )}
 
       {showModal && selectedCV && (
-        <CVDetailModal cv={selectedCV} onClose={handleCloseModal} />
+        <CVDetailModal cv={selectedCV} onClose={handleCloseModal} onDelete={loadCVs}/>
       )}
     </div>
   );
