@@ -1,14 +1,15 @@
+import os
 from datetime import datetime
 from uuid import uuid4
 import openai
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
 from ai.src.data.models import Agent, UserModel, Conversation, Workspace
+from openai import OpenAI
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
@@ -288,19 +289,27 @@ async def chat(
     # ============================
     # 4) OPENAI REQUEST
     # ============================
-    # Conditionally add web search tool
-    openai_kwargs = {
-        "model": model,
-        "messages": openai_msgs,
-        "temperature": temperature_value,
-    }
-    
-    if enable_web_search:
-        openai_kwargs["tools"] = [{"type": "web_search"}]
-    
-    response = openai.chat.completions.create(**openai_kwargs)
+    try:
+        if enable_web_search:
+            # Use the Responses API with the web_search tool
+            client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+            response = client.responses.create(
+                model=model,
+                tools=[{"type": "web_search"}],
+                input=message,
+            )
+            ai_reply = response.output_text
+        else:
+            # Normal Chat API
+            response = openai.chat.completions.create(
+                model=model,
+                messages=openai_msgs,
+                temperature=temperature_value,
+            )
+            ai_reply = response.choices[0].message.content
 
-    ai_reply = response.choices[0].message.content
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OpenAI call failed: {str(e)}")
 
     # ============================
     # 5) SAVE MESSAGE TO DB
