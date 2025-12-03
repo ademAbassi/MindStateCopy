@@ -3,9 +3,12 @@
 import json
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-
+from typing import Optional, Dict, Any
 from ai.src.agents.govflow.prompts import Prompt
+from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.llm_service import llm_service
+
+
 
 
 class ConversationalGovFlowAgent:
@@ -14,6 +17,8 @@ class ConversationalGovFlowAgent:
         self.raw_text = raw_text  
         self.llm = llm_service
         self.session_id = session_id
+        self.cross_service = CrossTableService()
+
 
         # mémoire SQL
         self.chat_history = SQLChatMessageHistory(
@@ -36,6 +41,7 @@ class ConversationalGovFlowAgent:
                 
 
             classification = self.llm.call_llm_json(cls_prompt)
+            print("classification", classification)
 
 
             result["classification"] = classification  # save and refine
@@ -92,13 +98,16 @@ class ConversationalGovFlowAgent:
         # Identify the task
         task_prompt = Prompt.classify_query(user_query, self.chat_history)
         task_resp = self.llm.call_llm_json(task_prompt)
+        print("task_resp", task_resp)
         task = task_resp.get("task", "other")
 
         result = {}
 
         if task == "classification":
+            
             cls_prompt = Prompt.classify_document(self.raw_text)
             result = self.llm.call_llm_json(cls_prompt)
+            print("classification",result)
             # result = self.handle_classification()
         elif task == "key_information":
             info_prompt = Prompt.extract_key_information(self.raw_text)
@@ -107,6 +116,15 @@ class ConversationalGovFlowAgent:
         elif task == "summary":
             sum_prompt = Prompt.summarize_document(self.raw_text)
             result = self.llm.call_llm_json(sum_prompt)
+            
+       
+            
+        elif task == "tax_control":
+            
+            payload = self._extract_payload(user_query)
+            result = self.task_tax_control(payload)
+               
+                
             
         else:
             prompt = Prompt.other_tasks(user_query, self.raw_text, self.chat_history)
@@ -122,6 +140,18 @@ class ConversationalGovFlowAgent:
         
 
         return {"task": task, "result": result}
+    
+    def _extract_payload(self, text: str) -> Dict[str, Any]:
+        """
+        Détecte si l’utilisateur a envoyé un JSON dans sa question.
+        """
+        try:
+            match = text[text.index("{") : text.rindex("}") + 1]
+            return json.loads(match)
+        except Exception:
+            return {}
+
+
 
     def handle_classification(self):
         """Handle the classification task interactively."""
@@ -176,6 +206,46 @@ class ConversationalGovFlowAgent:
                 summary = self.llm.call_llm_json(sum_prompt_refine)
 
         return summary
+    
+    def task_tax_control(self, payload: Dict[str, Any]):
+
+        ventes_path = payload.get("ventes_path")
+        achats_dir = payload.get("achats_dir")
+
+        if not ventes_path or not achats_dir:
+            return {
+                "status": "error",
+                "message": "Payload invalid : 'ventes_path' et 'achats_dir' nécessaires"
+            }
+
+        # Étape 1 – CrossTable global
+        df_global = self.tax_service.build_cross_table_global(
+            ventes_path, achats_dir
+        )
+
+        # Étape 2 – IS mensuel
+        df_is_mensuel = self.tax_service.build_is_calcule_with_achats_file(
+            df_global=df_global,
+            ventes_path=ventes_path,
+            achats_dir=achats_dir
+        )
+        df_is_mensuel.to_excel("IS_Calcule_Mensuel_Final.xlsx", index=False)
+
+        # Étape 3 – IS annuel
+        df_is_yearly = self.tax_service.build_is_table_yearly(
+            df_monthly=df_is_mensuel,
+            taux_is=0.15,
+            mois_retard=0
+        )
+        df_is_yearly.to_excel("IS_Annuel.xlsx", index=False)
+
+        return {
+            "status": "success",
+            "global_file": "cross_GLOBAL_MENSUEL.xlsx",
+            "is_mensuel": "IS_Calcule_Mensuel_Final.xlsx",
+            "is_annuel": "IS_Annuel.xlsx",
+        }
+
 
     def handle_other_tasks(self, user_query):
         """Handle any other tasks (beyond classification, key information, and summary)."""
