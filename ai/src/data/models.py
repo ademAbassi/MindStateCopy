@@ -1,7 +1,7 @@
 """Database models and shared Pydantic schemas."""
 
 from __future__ import annotations
-
+from sqlalchemy.orm import relationship
 from datetime import datetime
 from typing import Optional
 from uuid import uuid4
@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    ForeignKey,
 )
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
@@ -76,6 +77,30 @@ class Workspace(Base, TimestampMixin):
     name = Column(String, nullable=False)
     description = Column(Text)
     user_id = Column(String, index=True)
+    # 🔹 NEW: relation to stored files
+    files = relationship(
+        "WorkspaceFile",
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+
+
+class WorkspaceFile(Base, TimestampMixin):
+    __tablename__ = "workspace_files"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    workspace_id = Column(
+        String,
+        ForeignKey("workspaces.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    filename = Column(String, nullable=False)
+    content_type = Column(String, nullable=True)
+    object_path = Column(String, nullable=False, unique=True)
+    uploaded_by = Column(String, nullable=True, index=True)
+
+    workspace = relationship("Workspace", back_populates="files")
 
 
 class OpenAIUsage(Base, TimestampMixin):
