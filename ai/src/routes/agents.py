@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from uuid import uuid4
 import openai
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
 from ai.src.data.models import Agent, UserModel, Conversation, Workspace
+from openai import OpenAI
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
@@ -178,6 +180,7 @@ async def chat(
     conversation_id: Optional[str] = Form(None),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
+    enable_web_search: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
 ):
     """
@@ -246,8 +249,18 @@ async def chat(
     # ============================
     # 3) BUILD OPENAI MESSAGES
     # ============================
+    # Conditionally append web search instruction to the base prompt
+    if enable_web_search:
+        web_search_instruction = (
+            "\n\nYou have access to web search. Use it to answer questions about current events, "
+            "recent developments, real-time information, or any topic requiring up-to-date data."
+        )
+        system_prompt = base_prompt + web_search_instruction
+    else:
+        system_prompt = base_prompt
+
     openai_msgs = [
-        {"role": "system", "content": base_prompt},
+        {"role": "system", "content": system_prompt},
     ]
 
     user_content = [{"type": "text", "text": message}]
@@ -277,13 +290,44 @@ async def chat(
     # ============================
     # 4) OPENAI REQUEST
     # ============================
-    response = openai.chat.completions.create(
-        model=model,
-        messages=openai_msgs,
-        temperature=temperature_value,
-    )
+
+    # Force temperature = 1 for specific models
+    if model in ("gpt-5", "gpt-5-mini"):
+        temperature_value = 1
+
+    openai_kwargs = {
+        "model": model,
+        "messages": openai_msgs,
+        "temperature": temperature_value,
+    }
+    
+    if enable_web_search:
+        openai_kwargs["tools"] = [{"type": "web_search"}]
+    
+    response = openai.chat.completions.create(**openai_kwargs)
 
     ai_reply = response.choices[0].message.content
+    try:
+        if enable_web_search:
+            # Use the Responses API with the web_search tool
+            client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+            response = client.responses.create(
+                model=model,
+                tools=[{"type": "web_search"}],
+                input=message,
+            )
+            ai_reply = response.output_text
+        else:
+            # Normal Chat API
+            response = openai.chat.completions.create(
+                model=model,
+                messages=openai_msgs,
+                temperature=temperature_value,
+            )
+            ai_reply = response.choices[0].message.content
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OpenAI call failed: {str(e)}")
 
     # ============================
     # 5) SAVE MESSAGE TO DB

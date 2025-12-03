@@ -40,7 +40,7 @@ export async function provisionUser(payload: AdminCreateUserPayload) {
 // ===============================
 // GET A SINGLE USER
 // ===============================
-export async function getUser(userId: string) {
+export async function getUser(userId: string | undefined) {
   try {
     console.log("🌐 Calling /users");
     const response = await apiClient.get(`/users/${userId}`);
@@ -74,7 +74,7 @@ export async function listUsers() {
 // ===============================
 // UPDATE STATUS
 // ===============================
-export async function updateUserStatus(userId: string, status: string) {
+export async function updateUserStatus(userId: string | undefined, status: string) {
   try {
     const response = await apiClient.put(`/users/${userId}/status`, null, {
       params: { status },
@@ -89,7 +89,7 @@ export async function updateUserStatus(userId: string, status: string) {
   }
 }
 
-export async function deleteUser(userId: string) {
+export async function deleteUser(userId: string | undefined) {
   try {
     console.log("🗑️ Calling DELETE /users/" + userId);
 

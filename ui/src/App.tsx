@@ -19,6 +19,7 @@ import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
 import GovFlow from "./components/Specialized/GovFlow/GovFlow";
+import QATester from "./components/Specialized/QATester/QATester";
 
 // ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
@@ -171,6 +172,14 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
+                        <Route
+                           path="/qatester"
+                           element={
+                                 <PageTransition>
+                                   <QATester />
+                              </PageTransition>
+                           }
+            />
 
                         <Route
                             path="*"
