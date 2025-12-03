@@ -246,8 +246,15 @@ async def chat(
     # ============================
     # 3) BUILD OPENAI MESSAGES
     # ============================
+    # Append web search instruction to the base prompt
+    web_search_instruction = (
+        "\n\nYou have access to web search. Use it to answer questions about current events, "
+        "recent developments, real-time information, or any topic requiring up-to-date data."
+    )
+    enhanced_prompt = base_prompt + web_search_instruction
+
     openai_msgs = [
-        {"role": "system", "content": base_prompt},
+        {"role": "system", "content": enhanced_prompt},
     ]
 
     user_content = [{"type": "text", "text": message}]
@@ -281,6 +288,7 @@ async def chat(
         model=model,
         messages=openai_msgs,
         temperature=temperature_value,
+        tools=[{"type": "web_search"}],
     )
 
     ai_reply = response.choices[0].message.content
