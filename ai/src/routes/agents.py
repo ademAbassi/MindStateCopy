@@ -302,6 +302,11 @@ async def chat(
             ai_reply = response.output_text
         else:
             # Normal Chat API
+
+            # Force temperature = 1 for specific models
+            if model in ("gpt-5", "gpt-5-mini"):
+                temperature_value = 1
+
             response = openai.chat.completions.create(
                 model=model,
                 messages=openai_msgs,
