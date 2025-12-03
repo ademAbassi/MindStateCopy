@@ -65,3 +65,81 @@ export async function deleteWorkspace(id: string) {
         throw new Error(error.response?.data?.detail || "Failed to delete workspace");
     }
 }
+
+
+export interface WorkspaceFile {
+    id: string;
+    workspace_id: string;
+    filename: string;
+    content_type?: string | null;
+    object_path: string;
+    uploaded_by?: string | null;
+    created_at: string;
+}
+
+export interface WorkspaceFileListResponse {
+    files: WorkspaceFile[];
+    count: number; // 🔹 total number of files
+}
+
+// 🔹 Upload a file to a specific workspace
+export const uploadWorkspaceFile = async (
+    workspaceId: string,
+    file: File
+): Promise<WorkspaceFile> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await apiClient.post(
+        `/workspaces/${workspaceId}/files`,
+        formData,
+        {
+            headers: {
+                "Content-Type": "multipart/form-data",
+            },
+        }
+    );
+
+    return res.data;
+};
+
+// 🔹 (Ready for later) List files for a workspace
+export const listWorkspaceFiles = async (
+    workspaceId: string
+): Promise<WorkspaceFileListResponse> => {
+    const res = await apiClient.get(`/workspaces/${workspaceId}/files`);
+    return res.data;
+};
+
+export const deleteWorkspaceFile = async (
+    workspaceId: string,
+    fileId: string
+): Promise<void> => {
+    await apiClient.delete(`/workspaces/${workspaceId}/files/${fileId}`);
+};
+
+export const downloadWorkspaceFile = async (
+    workspaceId: string,
+    fileId: string,
+    filename: string
+): Promise<void> => {
+    const res = await apiClient.get(
+        `/workspaces/${workspaceId}/files/${fileId}/download`,
+        {
+            responseType: "blob",
+        }
+    );
+
+    const blob = new Blob([res.data]);
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+};

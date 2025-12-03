@@ -3,7 +3,7 @@ import {BrowserRouter as Router, Route, Routes, useLocation} from "react-router-
 import {AnimatePresence, motion} from "framer-motion";
 
 import Dashboard from "./pages/Dashboard";
-
+import WorkspaceDetail from "./components/Workspace/WorkspaceDetail";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
 import TranslatorInterface from "./components/Translate/TranslateInterface";
@@ -172,6 +172,14 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
+                        <Route
+                        path="/workspaces/:workspaceId"
+    element={
+        <PageTransition>
+            <WorkspaceDetail />
+        </PageTransition>
+    }
+/>
                         <Route
                            path="/qatester"
                            element={
