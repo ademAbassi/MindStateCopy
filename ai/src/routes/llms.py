@@ -17,8 +17,8 @@ AVAILABLE_MODELS = [
     "gpt-4.1",
     "gpt-4o",
     "gpt-4o-mini",
-    "gpt-5 pro",
-    "gpt-5.1 Codex"
+    "GPT-5 pro",
+    "GPT-5.1 Codex"
 ]
 
 
