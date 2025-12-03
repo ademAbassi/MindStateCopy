@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { 
   MessageSquare, 
@@ -11,22 +11,51 @@ import {
   ChevronDown,
   Crown
 } from "lucide-react";
-import keycloak from "../auth/keycloak";   // <--- add this (adapt path if needed)
+import keycloak from "../auth/keycloak";
+import { KeycloakTokenParsed } from "keycloak-js";
 import "./Header.css";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [language, setLanguage] = useState<"fr" | "en">("fr");
+  const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
+
+  useEffect(() => {
+    if (keycloak.tokenParsed) {
+      setUserProfile(keycloak.tokenParsed);
+    }
+  }, []);
 
   // ---- ROLES FROM TOKEN ----
-  const roles: string[] =
-    (keycloak.tokenParsed as any)?.realm_access?.roles || [];
-
+  const roles: string[] = userProfile?.realm_access?.roles || [];
   const isAdmin = roles.includes("admin");
   const isSuperAdmin = roles.includes("super_admin");
-  // if you want "super_admin" to also see admin section:
   const canSeeAdmin = isAdmin || isSuperAdmin;
+
+  // Récupérer seulement le nom de famille
+  const getLastName = () => {
+    if (!userProfile) return "User";
+    
+    // Priorité 1: family_name
+    if (userProfile.family_name) {
+      return userProfile.family_name;
+    }
+    
+    // Priorité 2: extraire le nom de famille du champ 'name' si disponible
+    if (userProfile.name) {
+      const nameParts = userProfile.name.split(' ');
+      if (nameParts.length > 1) {
+        return nameParts[nameParts.length - 1]; // Dernier mot = nom de famille
+      }
+      return userProfile.name;
+    }
+    
+    // Fallback: preferred_username
+    return userProfile.preferred_username || "User";
+  };
+
+  const lastName = getLastName();
 
   const toggleLanguage = () => {
     setLanguage((prev) => (prev === "fr" ? "en" : "fr"));
@@ -37,9 +66,9 @@ const Header: React.FC = () => {
   return (
     <header className="header">
       <div className="header-container">
-        {/* Navigation Section avec Logo intégré */}
+        {/* Navigation Section */}
         <nav className="header-nav">
-          {/* Logo dans la navbar */}
+          {/* Logo */}
           <div className="nav-logo" onClick={() => navigate("/")}>
             <img src="/MSAI.png" alt="MindState AI" className="logo-image ms-logo" />
             <img src="/inetum.png" alt="Banque Zitouna" className="logo-image zitouna-logo" />
@@ -100,19 +129,19 @@ const Header: React.FC = () => {
 
           {/* SUPER_ADMIN ONLY */}
           {isSuperAdmin && (
-  <Link 
-    to="/superadmin" 
-    className={`nav-link nav-link-superadmin ${isActive("/superadmin") ? "active" : ""}`}
-  >
-    <span className="relative inline-block w-5 h-5">
-      <Crown 
-        className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
-        style={{ transform: "rotate(-12deg)" }}
-      />
-    </span>
-    <span className="nav-text">SuperAdmin</span>
-  </Link>
-)}
+            <Link 
+              to="/superadmin" 
+              className={`nav-link nav-link-superadmin ${isActive("/superadmin") ? "active" : ""}`}
+            >
+              <span className="relative inline-block w-5 h-5">
+                <Crown 
+                  className="absolute -top-1 -right-1 w-3 h-3 text-amber-500"
+                  style={{ transform: "rotate(-12deg)" }}
+                />
+              </span>
+              <span className="nav-text">SuperAdmin</span>
+            </Link>
+          )}
         </nav>
 
         {/* Header Actions */}
@@ -127,13 +156,13 @@ const Header: React.FC = () => {
             <ChevronDown className="language-chevron" />
           </button>
 
-          {/* User Profile */}
+       
           <Link to="/profile" className="user-profile">
             <div className="user-avatar">
               <User className="user-icon" />
             </div>
             <div className="user-info">
-              <span className="user-greeting">Welcome</span>
+              <span className="user-lastname">welcome {lastName}</span>
             </div>
           </Link>
         </div>
