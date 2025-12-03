@@ -39,7 +39,8 @@ export async function sendMessage(
     llm: string,
     conversationId?: string | null,
     workspaceId?: string | null,
-    file?: File | null
+    file?: File | null,
+    enableWebSearch?: boolean
 ) {
     const form = new FormData();
 
@@ -48,6 +49,7 @@ export async function sendMessage(
     form.append("model", llm);
     form.append("conversation_id", conversationId ?? "");
     form.append("workspace_id", workspaceId ?? "");
+    form.append("enable_web_search", String(enableWebSearch ?? false));
 
     if (file) {
         form.append("file", file);
