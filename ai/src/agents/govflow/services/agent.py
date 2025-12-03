@@ -6,10 +6,11 @@ import re
 from pathlib import Path
 from dotenv import load_dotenv
 
+from ai.src.agents.govflow.services.conversational_agent import ConversationalGovFlowAgent
+from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.extraction_service import ExtractionService
 from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
-from ai.src.agents.govflow.services.conversational_agent import ConversationalGovFlowAgent
 from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis, save_analysis_task
 from ai.src.data.db import engine
 
@@ -21,7 +22,9 @@ class GovFlowAgentService:
     def __init__(self):
         self.extractor = ExtractionService()
         self.llm = llm_service
+        self.tax_service = CrossTableService()
         self.file_service = GovflowFileService()
+        
 
     def _clean_json_output(self, raw_output: str):
         try:
@@ -118,11 +121,14 @@ class GovFlowAgentService:
                     engine=engine,
                     session_id=f"doc_{document_id}"
                 )
-
+                
+                print("user_query", user_query)
                 
                 # 5. Pass the user query to the agent's run method
                
                 analysis_data = agent.run(user_query)
+                
+                
 
                 # Print the analysis data
                 print("\n📊 FINAL PROPOSED ANALYSIS:")
@@ -149,17 +155,17 @@ if __name__ == "__main__":
 
     base_path = r"ai/src/agents/govflow/data"
     test_files = [
-        "Resume-Nourhene-Badreddine(22).pdf",
-        "test1.docx",
-        "test.txt"
+        "MG_Max_ACHATS.pdf"
+        
     ]
-    user_query = "Quel est le résumé de ce document ?"
+    user_query = "Classify this file"
     for name in test_files:
         full_path = os.path.join(base_path, name)
 
         if os.path.exists(full_path):
             # agent_service.analyze_document(full_path)
-            result = agent_service.analyze_document(full_path, user_query)
+            result = agent_service.analyze_document_task(full_path, user_query) 
+            #result = agent_service.analyze_document(full_path, user_query)
 
             # ----------------------------------------------------
             # 6. Confirmation to save
