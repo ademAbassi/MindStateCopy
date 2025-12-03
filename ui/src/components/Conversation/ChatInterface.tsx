@@ -92,6 +92,7 @@ export default function ChatInterface({
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -170,7 +171,7 @@ export default function ChatInterface({
             try {
                 const data: LLMListResponse = await getLLMs();
                 setLlms(data.llms || []);
-            } catch {}
+            } catch { }
         };
 
         loadLLMs();
@@ -182,7 +183,7 @@ export default function ChatInterface({
             try {
                 const def: DefaultLLMResponse = await getDefaultLLM();
                 setSelectedLLM(def.id);
-            } catch {}
+            } catch { }
         };
 
         load();
@@ -197,7 +198,7 @@ export default function ChatInterface({
                 scope_id: "global",
                 model: newLLM,
             });
-        } catch {}
+        } catch { }
     };
 
     /* ------------------------ Download PDF ------------------------ */
@@ -444,7 +445,8 @@ export default function ChatInterface({
                 selectedLLM,
                 activeConversationId,
                 workspaceIdToUse,
-                selectedFile
+                selectedFile,
+                webSearchEnabled
             );
 
             // NEW: if backend auto-created these, update local state
@@ -525,18 +527,16 @@ export default function ChatInterface({
                                     {messages.map((msg, idx) => (
                                         <div
                                             key={idx}
-                                            className={`message-row-modern ${
-                                                msg.from === "user"
-                                                    ? "message-row-user-modern"
-                                                    : "message-row-assistant-modern"
-                                            }`}
+                                            className={`message-row-modern ${msg.from === "user"
+                                                ? "message-row-user-modern"
+                                                : "message-row-assistant-modern"
+                                                }`}
                                         >
                                             <div
-                                                className={`message-bubble-modern ${
-                                                    msg.from === "user"
-                                                        ? "message-user-modern"
-                                                        : "message-assistant-modern"
-                                                }`}
+                                                className={`message-bubble-modern ${msg.from === "user"
+                                                    ? "message-user-modern"
+                                                    : "message-assistant-modern"
+                                                    }`}
                                             >
                                                 <div className="message-text-modern">
                                                     {msg.from === "assistant" ? (
@@ -641,6 +641,21 @@ export default function ChatInterface({
                                         </option>
                                     )}
                                 </select>
+                            </div>
+
+                            <div className="selector-group-modern web-search-group">
+                                <label className="selector-label-modern">
+                                    Web Search
+                                </label>
+                                <button
+                                    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
+                                    className={`web-search-pill ${webSearchEnabled ? 'active' : ''}`}
+                                    title={webSearchEnabled ? 'Web search enabled - AI can access real-time information' : 'Web search disabled - AI uses only training data'}
+                                    type="button"
+                                >
+                                    <span className="pill-icon">🌐</span>
+                                    <span className="pill-label">{webSearchEnabled ? 'Enabled' : 'Disabled'}</span>
+                                </button>
                             </div>
                         </div>
 
