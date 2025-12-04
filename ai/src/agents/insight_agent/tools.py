@@ -7,6 +7,10 @@ from typing import List, Dict, Any
 from dataclasses import dataclass
 from openai import OpenAI
 
+
+# =====================================================================
+# 📌 STRUCTURE DES DONNÉES COLLECTÉES
+# =====================================================================
 @dataclass
 class CollectedData:
     user_input: str
@@ -17,13 +21,15 @@ class CollectedData:
     contenu_nettoye: str
 
 
+# =====================================================================
+# 📌 CSV MANAGER
+# =====================================================================
 class CSVManager:
     def __init__(self, csv_path: str):
         self.csv_path = csv_path
         self.init_csv()
 
     def init_csv(self):
-        """Crée le fichier CSV s'il n'existe pas avec les bons en-têtes."""
         if not os.path.exists(self.csv_path):
             with open(self.csv_path, "w", newline="", encoding="utf-8") as f:
                 writer = csv.writer(f)
@@ -33,10 +39,6 @@ class CSVManager:
                 ])
 
     def save_batch(self, data_list: List[CollectedData]):
-        """Ajoute une liste de CollectedData à la fin du CSV."""
-        if not data_list:
-            return
-
         with open(self.csv_path, "a", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             for d in data_list:
@@ -50,6 +52,9 @@ class CSVManager:
                 ])
 
 
+# =====================================================================
+# 📌 DATA CLEANER
+# =====================================================================
 class DataCleaner:
     @staticmethod
     def clean_text(text: str) -> str:
@@ -61,6 +66,9 @@ class DataCleaner:
         return text.strip()
 
 
+# =====================================================================
+# 📌 SECTOR EXTRACTOR
+# =====================================================================
 class SectorExtractor:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -81,11 +89,13 @@ Respond with 1 to 3 words only.
                 temperature=0
             )
             return resp.choices[0].message.content.strip()
-        except Exception as e:
-            print(f"⚠️ SectorExtractor error: {e}")
+        except:
             return "Unknown"
 
 
+# =====================================================================
+# 📌 COMPANY EXTRACTOR
+# =====================================================================
 class CompanyExtractor:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -106,11 +116,13 @@ Respond with ONLY the company name.
                 temperature=0
             )
             return resp.choices[0].message.content.strip()
-        except Exception as e:
-            print(f"⚠️ CompanyExtractor error: {e}")
+        except:
             return "Unknown"
 
 
+# =====================================================================
+# 📌 RELEVANCE FILTER
+# =====================================================================
 class RelevanceFilter:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -134,29 +146,53 @@ Respond ONLY with a number between 0.0 and 1.0.
             val = resp.choices[0].message.content.strip()
             m = re.search(r"0?\.\d+|1\.0|0", val)
             return float(m.group()) if m else 0.0
-        except Exception as e:
-            print(f"⚠️ RelevanceFilter error: {e}")
+        except:
             return 0.0
 
 
+# =====================================================================
+# 📌 JSON LOGGER (NOUVEAU)
+# =====================================================================
+class JSONLogger:
+    """
+    Stocke chaque résultat web search dans un fichier .jsonl
+    (1 JSON par ligne).
+    """
+
+    def __init__(self, filepath: str = "websearch_raw.jsonl"):
+        self.filepath = filepath
+        # create file if not exists
+        if not os.path.exists(self.filepath):
+            open(self.filepath, "w", encoding="utf-8").close()
+
+    def log_entry(self, entry: dict):
+        try:
+            with open(self.filepath, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except Exception as e:
+            print("❌ JSONLogger error:", e)
+
+    def log_many(self, entries: list):
+        for e in entries:
+            self.log_entry(e)
+
+
+# =====================================================================
+# 📌 REAL WEB SEARCH TOOL (avec web_search_preview)
+# =====================================================================
 class WebSearchTool:
     """
-    REAL web search using OpenAI's web_search_preview tool via the Responses API.
-    Retourne des URLs réelles + contenu résumant les parties pertinentes.
+    REAL web search using OpenAI's web_search_preview tool.
+    Returns real URLs + real content.
     """
 
-    def __init__(self, client: OpenAI, model_name: str):
+    def __init__(self, client: OpenAI, model_name: str, log_path: str = "websearch_raw.jsonl"):
         self.client = client
         self.model = model_name
+        self.logger = JSONLogger(log_path)
 
     def search(self, query: str, num_results: int = 5) -> List[Dict[str, Any]]:
-        """
-        Utilise le tool web_search_preview pour faire une vraie recherche Internet
-        et demande au modèle de renvoyer un JSON propre.
 
-        Retourne une liste de dicts :
-        [ { "title": "...", "url": "...", "source": "...", "content": "..." }, ... ]
-        """
         prompt = f"""
 You are a web research assistant.
 
@@ -164,24 +200,22 @@ Search the public internet for the following user query:
 
 \"{query}\"
 
-Then return EXACTLY {num_results} of the MOST relevant web pages as a JSON array
-with the following schema:
+Then return EXACTLY {num_results} of the MOST relevant web pages as a JSON array:
 
 [
   {{
-    "title": "Page title",
+    "title": "...",
     "url": "https://...",
-    "source": "domain name only, e.g. crunchbase.com",
-    "content": "3 to 8 complete sentences summarizing ONLY the parts relevant to the user query."
+    "source": "domain.com",
+    "content": "3 to 8 full sentences summarizing ONLY the relevant parts."
   }}
 ]
 
 Rules:
-- Use the web_search_preview tool as needed to browse the real internet.
-- The "url" MUST be a real, working URL you actually used.
-- "content" MUST be full sentences (no "..." truncation).
-- Do NOT add comments, explanations or markdown outside the JSON.
-- Output ONLY valid JSON.
+- Use web_search_preview tool.
+- URLs must be REAL & working.
+- content must be FULL sentences (no ... truncation)
+- Output ONLY clean JSON.
 """
 
         try:
@@ -192,42 +226,31 @@ Rules:
                 max_output_tokens=2048,
             )
 
-            # Certaines versions du SDK ont output_text, sinon on retombe sur output[0].content
             raw_text = getattr(response, "output_text", None)
+
+            # fallback if output_text missing
             if raw_text is None:
-                # fallback generique si output_text n'existe pas
-                try:
-                    # On concatène les morceaux de texte
-                    chunks = []
-                    for item in response.output:
-                        if hasattr(item, "content"):
-                            for c in item.content:
-                                if getattr(c, "type", "") == "output_text":
-                                # c.text est soit str, soit un objet
-                                    text_val = getattr(c, "text", "")
-                                    if isinstance(text_val, str):
-                                        chunks.append(text_val)
-                    raw_text = "\n".join(chunks)
-                except Exception:
-                    raw_text = ""
+                parts = []
+                for out in response.output:
+                    if hasattr(out, "content"):
+                        for c in out.content:
+                            if getattr(c, "type", "") == "output_text":
+                                txt = getattr(c, "text", "")
+                                if isinstance(txt, str):
+                                    parts.append(txt)
+                raw_text = "\n".join(parts)
 
-            if not raw_text:
-                print("❌ WebSearchTool: empty model output_text")
-                return []
-
-            # Extraire le tableau JSON depuis le texte
             json_match = re.search(r"\[[\s\S]*\]", raw_text)
             if not json_match:
-                print("❌ WebSearchTool: no JSON array found in model output")
-                # Debug léger
-                # print("RAW:", raw_text)
+                print("❌ WebSearchTool: no JSON in output")
                 return []
 
             results = json.loads(json_match.group())
 
-            if isinstance(results, list):
-                return results[:num_results]
-            return []
+            # → Enregistre chaque JSON dans le fichier .jsonl
+            self.logger.log_many(results)
+
+            return results[:num_results] if isinstance(results, list) else []
 
         except Exception as e:
             print("❌ WebSearch error:", e)

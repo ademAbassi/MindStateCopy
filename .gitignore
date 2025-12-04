@@ -255,8 +255,8 @@ ai/src/ayetagent.py
 
 ai/uploads/
 uploads/
-Pipfile
-Pipfile.lock
+ai/Pipfile
+ai/Pipfile.lock
 cross_table.xlsx
 Monoprix_ACHATS.xlsx
 Délice_Danone_VENTES.xlsx

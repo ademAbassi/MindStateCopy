@@ -18,7 +18,8 @@ class DataCollectionAgent:
         self.csv = CSVManager(csv_path)
         self.cleaner = DataCleaner()
         self.relevance = RelevanceFilter(self.client, model_name)
-        self.web = WebSearchTool(self.client, model_name)
+        self.web = WebSearchTool(self.client, model_name, log_path="C:/Users/msi/app/ai/src/agents/insight_agent/history.jsonl")
+
 
         self.sector = SectorExtractor(self.client, model_name)
         self.company = CompanyExtractor(self.client, model_name)

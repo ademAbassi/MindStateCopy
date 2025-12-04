@@ -10,8 +10,7 @@ from ai.src.clients.vector.qdrant_storage import query_similar, upsert_text
 from ai.src.data.db import get_db
 from ai.src.utils.embeddings import embed_text as generate_embedding
 
-
-router = APIRouter(prefix="/chat", tags=["Chat"])
+router = APIRouter(prefix="/chat_embed", tags=["Chat"])
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
 
@@ -20,13 +19,14 @@ class MessageRequest(BaseModel):
     client_id: str
     user_message: str
 
+
 # TODO refactor or delete
 @router.post("/")
 async def chat(
-    req: MessageRequest,
-    x_client_id: str = Header(None),
-    authorization: str = Header(None),
-    db: Session = Depends(get_db),
+        req: MessageRequest,
+        x_client_id: str = Header(None),
+        authorization: str = Header(None),
+        db: Session = Depends(get_db),
 ):
     if authorization != f"Bearer {os.getenv('SERVICE_API_KEY')}":
         raise HTTPException(status_code=401, detail="invalid service auth")
