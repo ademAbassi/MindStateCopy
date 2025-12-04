@@ -6,7 +6,7 @@ from ai.src.clients.object.minio_storage import (
     delete_file as minio_delete_file,
     ensure_bucket_exists
 )
-from ai.src.agents.doc_insight.utils.logger import log
+from ai.src.agents.smart_docs.utils.logger import log
 
 
 class FileHandler:

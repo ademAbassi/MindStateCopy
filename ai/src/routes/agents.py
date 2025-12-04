@@ -234,7 +234,7 @@ async def chat(
         agent = Agent(
             name=f"Agent - {message[:30]}",
             description="Auto-created from first user message",
-            base_prompt=message,          # 👈 prompt = first message
+            base_prompt=BasePrompts.system_prompt()+message,          # 👈 prompt = first message
             temperature=0.7,
             client_id="mindstate",        # adapt if needed
             workspace_id=workspace_id,

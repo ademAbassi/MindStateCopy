@@ -14,6 +14,21 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import {
+    LineChart,
+    Line,
+    BarChart,
+    Bar,
+    PieChart,
+    Pie,
+    Cell,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    Legend,
+    ResponsiveContainer,
+} from "recharts";
 
 interface Message {
     from: "user" | "assistant";
@@ -48,6 +63,167 @@ interface ChatInterfaceProps {
     onConversationCreated?: (id: string) => void,
     workspaceId?: string | null
 }
+
+/*charting libs */
+   // Chart colors matching the gradient theme
+// Chart colors matching the gradient theme
+const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6366F1'];
+
+// Function to detect if text contains chart data
+const detectChartData = (text: string): { type: string; data: any[] } | null => {
+    // Try to parse JSON first
+    try {
+        const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[1]);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                return { type: 'auto', data: parsed };
+            }
+        }
+    } catch {}
+
+// Detect chart type from text keywords
+    const lowerText = text.toLowerCase();
+    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
+    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
+    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
+
+    // Try to extract data from markdown table
+    const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
+    const match = tableRegex.exec(text);
+    
+    if (match) {
+        const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
+        const rows = match[2].trim().split('\n');
+        
+        const data = rows.map(row => {
+            const values = row.split('|').map(v => v.trim()).filter(Boolean);
+            const obj: any = {};
+            headers.forEach((header, i) => {
+                const value = values[i];
+                // Try to parse as number
+                const numValue = parseFloat(value);
+                obj[header] = isNaN(numValue) ? value : numValue;
+            });
+            return obj;
+        });
+
+        if (data.length > 0) {
+            let type = 'bar';
+            if (hasPieKeywords) type = 'pie';
+            else if (hasLineKeywords) type = 'line';
+            else if (hasBarKeywords) type = 'bar';
+            
+            return { type, data };
+        }
+    }
+
+    return null;
+};
+
+// Chart Renderer Component
+const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
+    if (!data || data.length === 0) return null;
+
+    const keys = Object.keys(data[0]);
+    const nameKey = keys[0];
+    const valueKeys = keys.slice(1);
+
+    // For pie charts, we need name and value
+    if (type === 'pie') {
+        const pieData = data.map(item => ({
+            name: item[nameKey],
+            value: typeof item[valueKeys[0]] === 'number' ? item[valueKeys[0]] : parseFloat(item[valueKeys[0]]) || 0
+        }));
+
+        return (
+            <div className="chart-container-modern">
+                <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                        <Pie
+                            data={pieData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                        >
+                            {pieData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                            ))}
+                        </Pie>
+                        <Tooltip />
+                        <Legend />
+                    </PieChart>
+                </ResponsiveContainer>
+            </div>
+        );
+    }
+
+    // Line chart
+    if (type === 'line') {
+        return (
+            <div className="chart-container-modern">
+                <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={data}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                        <XAxis dataKey={nameKey} stroke="#6b7280" />
+                        <YAxis stroke="#6b7280" />
+                        <Tooltip 
+                            contentStyle={{ 
+                                background: 'white', 
+                                border: '1px solid #e5e7eb',
+                                borderRadius: '8px'
+                            }} 
+                        />
+                        <Legend />
+                        {valueKeys.map((key, index) => (
+                            <Line
+                                key={key}
+                                type="monotone"
+                                dataKey={key}
+                                stroke={CHART_COLORS[index % CHART_COLORS.length]}
+                                strokeWidth={2}
+                                dot={{ fill: CHART_COLORS[index % CHART_COLORS.length], r: 4 }}
+                            />
+                        ))}
+                    </LineChart>
+                </ResponsiveContainer>
+            </div>
+        );
+    }
+
+    // Bar chart (default)
+    return (
+        <div className="chart-container-modern">
+            <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={data}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis dataKey={nameKey} stroke="#6b7280" />
+                    <YAxis stroke="#6b7280" />
+                    <Tooltip 
+                        contentStyle={{ 
+                            background: 'white', 
+                            border: '1px solid #e5e7eb',
+                            borderRadius: '8px'
+                        }} 
+                    />
+                    <Legend />
+                    {valueKeys.map((key, index) => (
+                        <Bar
+                            key={key}
+                            dataKey={key}
+                            fill={CHART_COLORS[index % CHART_COLORS.length]}
+                            radius={[8, 8, 0, 0]}
+                        />
+                    ))}
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    );
+};
 
 export default function ChatInterface({
                                           agentId: initialAgentId,
@@ -107,6 +283,7 @@ export default function ChatInterface({
         if (Array.isArray(data?.data)) return data.data;
         return [];
     };
+   
 
     /* ----------------------- Load conversation messages ----------------------- */
     useEffect(() => {
@@ -544,26 +721,53 @@ export default function ChatInterface({
                                                     }`}
                                             >
                                                 <div className="message-text-modern">
-                                                    {msg.from === "assistant" ? (
-                                                        <ReactMarkdown
-                                                            remarkPlugins={[remarkGfm]}
-                                                            components={{
-                                                                table: ({
-                                                                            node,
-                                                                            ...props
-                                                                        }) => (
-                                                                    <div className="table-wrapper-modern">
-                                                                        <table {...props} />
-                                                                    </div>
-                                                                ),
-                                                            }}
-                                                        >
-                                                            {msg.text}
-                                                        </ReactMarkdown>
-                                                    ) : (
-                                                        msg.text
-                                                    )}
-                                                </div>
+    {msg.from === "assistant" ? (
+        (() => {
+            const chartInfo = detectChartData(msg.text);
+            
+            if (chartInfo) {
+                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
+                
+                return (
+                    <>
+                        {textWithoutChart && (
+                            <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                    table: ({node, ...props}) => (
+                                        <div className="table-wrapper-modern">
+                                            <table {...props} />
+                                        </div>
+                                    ),
+                                }}
+                            >
+                                {textWithoutChart}
+                            </ReactMarkdown>
+                        )}
+                        <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
+                    </>
+                );
+            }
+            
+            return (
+                <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                        table: ({node, ...props}) => (
+                            <div className="table-wrapper-modern">
+                                <table {...props} />
+                            </div>
+                        ),
+                    }}
+                >
+                    {msg.text}
+                </ReactMarkdown>
+            );
+        })()
+    ) : (
+        msg.text
+    )}
+</div>
                                             </div>
                                         </div>
                                     ))}

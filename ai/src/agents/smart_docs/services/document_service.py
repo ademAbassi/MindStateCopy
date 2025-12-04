@@ -1,10 +1,10 @@
 import os
 import uuid
-from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
+from ai.src.agents.smart_docs.services.agent import ConversationalDocInsightAgent
 from ai.src.clients.object.minio_storage import upload_file
-from ai.src.agents.doc_insight.services.file_handler import file_handler
-from ai.src.agents.doc_insight.utils.logger import log
-from ai.src.agents.doc_insight.db.models import DocumentParsed
+from ai.src.agents.smart_docs.services.file_handler import file_handler
+from ai.src.agents.smart_docs.utils.logger import log
+from ai.src.agents.smart_docs.db.models import DocumentParsed
 from sqlalchemy.orm import Session
 
 
