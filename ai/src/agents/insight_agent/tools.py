@@ -1,4 +1,3 @@
-import csv
 import os
 import re
 import json
@@ -21,40 +20,6 @@ class CollectedData:
     contenu_nettoye: str
 
 
-# =====================================================================
-# 📌 CSV MANAGER
-# =====================================================================
-class CSVManager:
-    def __init__(self, csv_path: str):
-        self.csv_path = csv_path
-        self.init_csv()
-
-    def init_csv(self):
-        if not os.path.exists(self.csv_path):
-            with open(self.csv_path, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                writer.writerow([
-                    "user_input", "secteur", "company",
-                    "url", "date_heure", "contenu_nettoye"
-                ])
-
-    def save_batch(self, data_list: List[CollectedData]):
-        with open(self.csv_path, "a", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            for d in data_list:
-                writer.writerow([
-                    d.user_input,
-                    d.secteur,
-                    d.company,
-                    d.lien_url,
-                    d.date_heure,
-                    d.contenu_nettoye
-                ])
-
-
-# =====================================================================
-# 📌 DATA CLEANER
-# =====================================================================
 class DataCleaner:
     @staticmethod
     def clean_text(text: str) -> str:
@@ -66,9 +31,6 @@ class DataCleaner:
         return text.strip()
 
 
-# =====================================================================
-# 📌 SECTOR EXTRACTOR
-# =====================================================================
 class SectorExtractor:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -93,9 +55,6 @@ Respond with 1 to 3 words only.
             return "Unknown"
 
 
-# =====================================================================
-# 📌 COMPANY EXTRACTOR
-# =====================================================================
 class CompanyExtractor:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -120,9 +79,6 @@ Respond with ONLY the company name.
             return "Unknown"
 
 
-# =====================================================================
-# 📌 RELEVANCE FILTER
-# =====================================================================
 class RelevanceFilter:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -149,10 +105,6 @@ Respond ONLY with a number between 0.0 and 1.0.
         except:
             return 0.0
 
-
-# =====================================================================
-# 📌 JSON LOGGER (NOUVEAU)
-# =====================================================================
 class JSONLogger:
     """
     Stocke chaque résultat web search dans un fichier .jsonl

@@ -1,50 +1,61 @@
+from typing import Dict
+from uuid import uuid4
+
 from fastapi import APIRouter, HTTPException
-from dotenv import load_dotenv
-import os
 
 from ai.src.agents.insight_agent.agent import DataCollectionAgent
 from ai.src.agents.insight_agent.api.schemas.insight_agent import (
     InsightAgentRequest,
-    InsightAgentResponse
+    InsightAgentResponse,
 )
-
-load_dotenv(dotenv_path="C:/Users/msi/app/ai/.env")
+from ai.src.agents.insight_agent.config import (
+    OPENAI_API_KEY,
+    MODEL,
+    DEFAULT_RESULTS,
+)
 
 router = APIRouter(
     prefix="/api/insight-agent",
-    tags=["Insight Agent"]
+    tags=["Insight Agent"],
 )
 
-API_KEY = os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT")
-MODEL = "gpt-4.1-mini"
-CSV_PATH = "C:/Users/msi/app/ai/src/agents/insight_agent/collected_data.csv"
-DEFAULT_RESULTS = 7
+SESSIONS: Dict[str, DataCollectionAgent] = {}
 
 
-# ⚠️ IMPORTANT : on instancie l’agent DANS la route
-def get_agent():
-    if not API_KEY:
-        raise HTTPException(status_code=500, detail="Missing API Key")
+def create_insight_agent() -> DataCollectionAgent:
+    if not OPENAI_API_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="Missing OPENAI_API_KEY_MARKET_ANALYSIS_AGENT in environment.",
+        )
 
     return DataCollectionAgent(
-        api_key=API_KEY,
+        api_key=OPENAI_API_KEY,
         model_name=MODEL,
-        csv_path=CSV_PATH,
-        num_results=DEFAULT_RESULTS
+        num_results=DEFAULT_RESULTS,
     )
 
 
-@router.post("/run", response_model=InsightAgentResponse)
-async def run_agent(payload: InsightAgentRequest):
+@router.post("/initialize")
+def initialize_session():
+    session_id = str(uuid4())
+    agent = create_insight_agent()
+    SESSIONS[session_id] = agent
+    return {"session_id": session_id}
 
-    agent = get_agent()  # nouvelle instanciation propre
+
+@router.post("/talk/{session_id}", response_model=InsightAgentResponse)
+async def talk_to_agent(
+    session_id: str,
+    payload: InsightAgentRequest,
+):
+    if session_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Invalid session_id")
+
+    agent = SESSIONS[session_id]
 
     try:
-        if payload.num_results:
-            agent.num_results = payload.num_results
-
         answer = agent.run(payload.user_input)
         return InsightAgentResponse(answer=answer)
-
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Agent error: {e}")

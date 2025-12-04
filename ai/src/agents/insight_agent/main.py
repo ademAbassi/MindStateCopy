@@ -10,7 +10,7 @@ API_KEY = os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT")
 
 MODEL = "gpt-4.1-mini"   
 
-CSV_PATH = "C:/Users/msi/app/ai/src/agents/insight_agent/collected_data.csv"
+
 
 # Nombre de résultats web à récupérer par recherche
 NB_RESULTS = 7
@@ -31,9 +31,9 @@ def main():
     agent = DataCollectionAgent(
         api_key=API_KEY,
         model_name=MODEL,
-        csv_path=CSV_PATH,
         num_results=NB_RESULTS
     )
+
 
     print("\n⏳ Traitement...\n")
     output = agent.run(query)

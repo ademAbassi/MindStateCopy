@@ -2,7 +2,7 @@ from openai import OpenAI
 from datetime import datetime
 import json
 from ai.src.agents.insight_agent.tools import (
-    CSVManager, DataCleaner, RelevanceFilter, WebSearchTool,
+    DataCleaner, RelevanceFilter, WebSearchTool,
     CollectedData, SectorExtractor, CompanyExtractor
 )
 
@@ -11,15 +11,14 @@ from ai.src.agents.insight_agent.tools import (
 class DataCollectionAgent:
 
     def __init__(self, api_key: str, model_name: str,
-                 csv_path: str, num_results: int):
+                num_results: int):
 
         self.client = OpenAI(api_key=api_key)
         self.model = model_name
 
-        self.csv = CSVManager(csv_path)
         self.cleaner = DataCleaner()
         self.relevance = RelevanceFilter(self.client, model_name)
-        self.web = WebSearchTool(self.client, model_name, log_path="C:/Users/msi/app/ai/src/agents/insight_agent/history.jsonl")
+        self.web = WebSearchTool(self.client, model_name)
 
 
         self.sector = SectorExtractor(self.client, model_name)
@@ -27,9 +26,7 @@ class DataCollectionAgent:
 
         self.num_results = num_results
 
-    # ----------------------------------------------------------------------
-    # Detect FR / EN
-    # ----------------------------------------------------------------------
+
     def detect_lang(self, text: str):
         prompt = f"""
 Detect language of this text:
@@ -49,9 +46,6 @@ Reply ONLY JSON:
         except:
             return "en"
 
-    # ----------------------------------------------------------------------
-    # Intent detection
-    # ----------------------------------------------------------------------
     def classify(self, text: str):
         prompt = f"""
 Classify user intent for:
@@ -71,9 +65,6 @@ Reply JSON ONLY:
         except:
             return "unknown"
 
-    # ----------------------------------------------------------------------
-    # Synthesis generator (NO repetition, unified text)
-    # ----------------------------------------------------------------------
     def generate_final_answer(self, lang: str, user_input: str, cleaned_data: list):
         merged_content = "\n\n".join([d.contenu_nettoye for d in cleaned_data])
 
@@ -112,9 +103,7 @@ Output ONLY the final text.
         except Exception as e:
             return f"❌ Error during synthesis generation: {e}"
 
-    # ----------------------------------------------------------------------
-    # Main pipeline
-    # ----------------------------------------------------------------------
+
     def run(self, user_input: str):
 
         # Detect language
@@ -157,9 +146,7 @@ Output ONLY the final text.
                     )
                 )
 
-        # Update CSV
-        if cleaned:
-            self.csv.save_batch(cleaned)
+
 
         # If no data
         if not cleaned:
