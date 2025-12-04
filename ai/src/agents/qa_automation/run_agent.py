@@ -11,7 +11,9 @@ from ai.src.agents.qa_automation.agent.llm_agent import (
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 MODEL = "gpt-4.1-mini"
 # Correct file:// path for Selenium HTML
-MOCK_UI_PATH = """(
+MOCK_UI_PATH = ""
+
+""""(
     "file:///C:/Users/MSI/Documents/MINDSTATE/app/"
     "ai/src/agents/qa_automation/mock_ui/login_page.html"
 )""" #TODO agent should generate html file
