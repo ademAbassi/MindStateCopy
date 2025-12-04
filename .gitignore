@@ -252,6 +252,9 @@ ai/src/Agents/govflow/data
 ai/ai/src/agents/govflow/data/uploads
 ai/src/test.py
 ai/src/ayetagent.py
+ai/src/agents/qa_automation/mock_ui/
+ai/src/agents/qa_automation/tests/
+
 
 ai/uploads/
 uploads/
