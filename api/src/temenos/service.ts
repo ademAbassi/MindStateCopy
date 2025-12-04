@@ -15,7 +15,7 @@ export class TemenosService {
 
         The breaker opens → your service returns 503 quickly
 
-        After resetTimeout, it will try again with a half-open test
+        After resetTimeout, it will try again with a half-open tests
 
         If successful → closes and resumes normal traffic
      */
