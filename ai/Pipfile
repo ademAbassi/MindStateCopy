@@ -37,6 +37,8 @@ pdf2image = "*"
 openpyxl = "*"
 python-keycloak = "*"
 alembic = "*"
+selenium = "*"
+webdriver-manager = "*"
 
 [dev-packages]
 pytest = "*"
