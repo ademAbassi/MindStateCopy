@@ -1,3 +1,4 @@
+# ai/src/generic_agents/routes/agents.py
 import os
 from datetime import datetime
 from uuid import uuid4
@@ -5,14 +6,13 @@ import openai
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
 from ai.src.data.db import get_db
 from ai.src.data.models import Agent, UserModel, Conversation, Workspace
 from openai import OpenAI
 
-from ai.src.routes.prompt import BasePrompts
+from ai.src.generic_agents.routes.prompt import BasePrompts
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
