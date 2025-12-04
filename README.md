@@ -2,10 +2,10 @@
 
 0. AI
 
-pipenv lock
+pipenv --rm
 pipenv install
-pipenv shell
-
+pipenv shell # To activate this project's virtualenv
+pipenv lock  # optional unless you changed Pipfile
 pipenv run ai
 
 
