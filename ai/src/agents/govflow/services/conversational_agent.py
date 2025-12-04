@@ -119,7 +119,7 @@ class ConversationalGovFlowAgent:
             
        
             
-        elif task == "tax_control":
+        elif task == "tax_control_task":
             
             payload = self._extract_payload(user_query)
             result = self.task_tax_control(payload)
@@ -147,6 +147,7 @@ class ConversationalGovFlowAgent:
         """
         try:
             match = text[text.index("{") : text.rindex("}") + 1]
+            print("match",match)
             return json.loads(match)
         except Exception:
             return {}
@@ -158,10 +159,10 @@ class ConversationalGovFlowAgent:
         while True:
             cls_prompt = Prompt.classify_document(self.raw_text)
             classification = self.llm.call_llm_json(cls_prompt)
-            print("\n📌 Proposed classification:")
+            print("\n Proposed classification:")
             print(json.dumps(classification, indent=2, ensure_ascii=False))
 
-            if input("\n👍 Accept classification? (yes/no): ").strip().lower() == "yes":
+            if input("\n Accept classification? (yes/no): ").strip().lower() == "yes":
                 break
             else:
                 print("🔁 Regenerating classification...\n")

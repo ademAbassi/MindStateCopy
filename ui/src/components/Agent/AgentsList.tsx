@@ -31,7 +31,7 @@ const AgentsList: React.FC = () => {
             basePrompt: "",
             temperature: 0,
             id: "static-legal",
-            name: "Agent Légal",
+            name: "LegalAgent",
             description: "Analyse de contrats, conseils juridiques et assistance légale."
         };
         
@@ -46,7 +46,7 @@ const AgentsList: React.FC = () => {
             basePrompt: "",
             temperature: 0,
             id: "static-finance",
-            name: "Finance Bot",
+            name: "FinanceBot",
             description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF."
         };
         const smartDocsAgent: AgentConfig = {
@@ -60,7 +60,7 @@ const AgentsList: React.FC = () => {
             basePrompt: "",
             temperature: 0,
             id: "static-govflow",
-            name: "Gov Flow",
+            name: "GovFlow",
             description: "Automatisation administrative, classification et extraction de données."
         };
 
@@ -107,7 +107,7 @@ const AgentsList: React.FC = () => {
 
     // ICÔNES CUSTOM – AUCUNE COULEUR DES AUTRES AGENTS N'A ÉTÉ TOUCHÉE
     const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
-        "Agent Légal": (
+        "LegalAgent": (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-purple-400/60">
                 <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-2xl">
@@ -146,7 +146,7 @@ const AgentsList: React.FC = () => {
                 <div className="absolute top-1 right-1 w-6 h-6 bg-white/40 rounded-full blur-lg animate-pulse"></div>
             </div>
         ),
-        "Finance Bot": (
+        "FinanceBot": (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-yellow-300/50">
                 <svg width="50" height="50" viewBox="0 0 100 100" className="drop-shadow-2xl">
                     <ellipse cx="52" cy="68" rx="36" ry="11" fill="#d97706" stroke="#f59e0b" strokeWidth="4"/>
@@ -171,7 +171,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             </div>
         ),
-        "Gov Flow": (
+        "GovFlow": (
             <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-700 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-indigo-400/50">
                 <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-2xl">
@@ -246,15 +246,15 @@ const AgentsList: React.FC = () => {
         agentName: string,
         workspaceId?: string
     ): void => {
-        if (agentName === "Agent Légal") {
+        if (agentName === "LegalAgent") {
             navigate("/legal");
         } else if (agentName === "Recruiter") {
             navigate("/recruiter");
-        } else if (agentName === "Finance Bot") {
+        } else if (agentName === "FinanceBot") {
             navigate("/finance");
         } else if (agentName === "Smart Docs") {
             navigate("/smartdocs");
-        } else if (agentName === "Gov Flow") {
+        } else if (agentName === "GovFlow") {
             navigate("/govflow");
         } else if (agentName === "QA Tester") {
             navigate("/qatester");
@@ -374,11 +374,11 @@ const AgentsList: React.FC = () => {
                                     onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
                                     className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300"
                                 >
-                                    {agent.name === "Agent Légal" ? "Analyser un contrat" :
+                                    {agent.name === "LegalAgent" ? "Analyser un contrat" :
                                      agent.name === "Recruiter" ? "Lancer le recrutement" :
-                                     agent.name === "Finance Bot" ? "Analyse financière" :
+                                     agent.name === "FinanceBot" ? "Analyse financière" :
                                      agent.name === "Smart Docs" ? "Créer un document" :
-                                     agent.name === "Gov Flow" ? "Démarrer Gov Flow" :
+                                     agent.name === "GovFlow" ? "Démarrer Gov Flow" :
                                      agent.name === "QA Tester" ? "Générer des tests" :
                                      "Ouvrir l'agent"}
                                 </button>
