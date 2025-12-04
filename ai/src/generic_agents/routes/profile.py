@@ -1,3 +1,4 @@
+# ai/src/generic_agents/routes/profile.py
 """User profile routes."""
 
 from fastapi import APIRouter, Depends, HTTPException
