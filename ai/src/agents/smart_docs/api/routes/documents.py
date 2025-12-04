@@ -1,22 +1,22 @@
 import tempfile
 from fastapi import APIRouter, UploadFile, File, HTTPException, status, Form
-from ai.src.agents.doc_insight.api.schemas.document import (
+from ai.src.agents.smart_docs.api.schemas.document import (
     StartSessionResponse,
     AskResponse,
     Message,
     HistoryResponse
 )
-from ai.src.agents.doc_insight.services.parser import Parser
-from ai.src.agents.doc_insight.services.document_service import document_service
+from ai.src.agents.smart_docs.services.parser import Parser
+from ai.src.agents.smart_docs.services.document_service import document_service
 import os
 from uuid import uuid4
-from ai.src.agents.doc_insight.utils.logger import log
+from ai.src.agents.smart_docs.utils.logger import log
 from ai.src.data.db import engine
 from ai.src.data.db import get_db
 from fastapi import Depends
 import json
 from sqlalchemy.orm import Session
-from ai.src.agents.doc_insight.db.models import History
+from ai.src.agents.smart_docs.db.models import History
 
 router = APIRouter(prefix="/api/documents", tags=["Document Insight Agent"])
 

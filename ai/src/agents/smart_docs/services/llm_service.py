@@ -1,8 +1,8 @@
 import json
 import requests
 from typing import Dict, Any
-from ai.src.agents.doc_insight.config.settings import settings
-from ai.src.agents.doc_insight.utils.logger import log
+from ai.src.agents.smart_docs.config.settings import settings
+from ai.src.agents.smart_docs.utils.logger import log
 
 class LLMService:
     """Handle all LLM interactions for the recruiter agent."""

@@ -1,10 +1,10 @@
-from ai.src.agents.doc_insight.services.agent import ConversationalDocInsightAgent
-from ai.src.agents.doc_insight.services.parser import Parser
+from ai.src.agents.smart_docs.services.agent import ConversationalDocInsightAgent
+from ai.src.agents.smart_docs.services.parser import Parser
 from ai.src.clients.object.minio_storage import upload_file
 
 # === Step 1️: Upload File To MinIO ===
 #for now until the integration into the UI, we will be using local_pdf_path to simulate UI upload
-local_pdf_path = "ai/src/agents/doc_insight/tests/docs/one_page_col.pdf"
+local_pdf_path = "ai/src/agents/smart_docs/tests/docs/one_page_col.pdf"
 
 bucket_name = "documents"
 object_name = upload_file(local_pdf_path, bucket_name=bucket_name)

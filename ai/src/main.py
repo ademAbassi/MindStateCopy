@@ -14,7 +14,7 @@ from ai.src.routes import (
     profile,
     translator,
     users,
-    workspaces, chat, embed, usage,clients
+    workspaces, chat_embed, embed, usage, clients
 )
 from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
 
@@ -23,11 +23,11 @@ from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions, ma
 from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.agents.govflow.api.router import router as govflow_router
-from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
+from ai.src.agents.smart_docs.api.routes.documents import router as documents_router
 from ai.src.agents.qa_automation.qa_api import router as qa_router
 
 
-from ai.src.agents.doc_insight.utils.logger import log
+from ai.src.agents.smart_docs.utils.logger import log
 
 from dotenv import load_dotenv
 
@@ -52,7 +52,7 @@ app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
-api_router.include_router(chat.router)
+api_router.include_router(chat_embed.router)
 api_router.include_router(conversations.router)
 api_router.include_router(documents.router)
 api_router.include_router(embed.router)

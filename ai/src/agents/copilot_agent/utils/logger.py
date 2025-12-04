@@ -5,7 +5,7 @@ import sys
 
 def setup_logger():
     """Configure a global application logger."""
-    logger = logging.getLogger("doc_insight")
+    logger = logging.getLogger("smart_docs")
     log_level = getattr(logging, "INFO", logging.INFO)
 
     # Avoid duplicate handlers during re-import
