@@ -12,13 +12,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-COPY . /app/ai
+COPY ./ai /app/ai
+COPY ./Pipfile /app
+COPY ./Pipfile.lock /app
 
 # Upgrade pip and install dependencies using Pipenv
 RUN pip install --upgrade pip setuptools wheel
 RUN pip install --no-cache-dir pipenv
-RUN PIPENV_PIPFILE=/app/ai/Pipfile pipenv lock
-RUN PIPENV_PIPFILE=/app/ai/Pipfile pipenv install --deploy --system
+RUN PIPENV_PIPFILE=/app/Pipfile pipenv lock
+RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --deploy --system
 
 EXPOSE 8000
 
