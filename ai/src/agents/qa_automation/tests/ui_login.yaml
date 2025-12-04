@@ -1,7 +1,0 @@
-id: UI_LOGIN
-type: ui
-description: "Test login screen using Selenium"
-
-steps:
-  - step: login
-    action: login
