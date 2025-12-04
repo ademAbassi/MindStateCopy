@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "9afa96717e9287208321bc1f382f3e153f1fea8d09fd67b3f73866ccfefcf934"
+            "sha256": "6787eaeb684a06a088edd3a4c0c175166ed3b408893b7f70504a822e70c75181"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -598,12 +598,12 @@
         },
         "fastapi": {
             "hashes": [
-                "sha256:3294c127a33e945c778227e615ddfe527824e4dae56276e87e08c159ecb74058",
-                "sha256:48ec836abdc781b7e9f0f804963a82719c5ad681d24c35bba0b939e2e86b8a6a"
+                "sha256:54bbb660ca231d3985474498b51c621ddcf8888d9a4c1ecb10aa40ec217e4965",
+                "sha256:a9c708e47c0fa424139cddb8601d0f92d3111b77843c22e9c8d0164d65fe3c97"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.8'",
-            "version": "==0.123.6"
+            "version": "==0.123.5"
         },
         "frozenlist": {
             "hashes": [
@@ -2195,20 +2195,6 @@
             ],
             "markers": "python_version >= '3.9'",
             "version": "==6.33.1"
-        },
-        "psycopg2": {
-            "hashes": [
-                "sha256:103e857f46bb76908768ead4e2d0ba1d1a130e7b8ed77d3ae91e8b33481813e8",
-                "sha256:210daed32e18f35e3140a1ebe059ac29209dd96468f2f7559aa59f75ee82a5cb",
-                "sha256:6ecddcf573777536bddfefaea8079ce959287798c8f5804bee6933635d538924",
-                "sha256:8dc379166b5b7d5ea66dcebf433011dfc51a7bb8a5fc12367fa05668e5fc53c8",
-                "sha256:964d31caf728e217c697ff77ea69c2ba0865fa41ec20bb00f0977e62fdcc52e3",
-                "sha256:e03e4a6dbe87ff81540b434f2e5dc2bddad10296db5eea7bdc995bf5f4162938",
-                "sha256:f10a48acba5fe6e312b891f290b4d2ca595fc9a06850fe53320beac353575578"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.9'",
-            "version": "==2.9.11"
         },
         "psycopg2-binary": {
             "hashes": [
