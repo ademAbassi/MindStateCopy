@@ -14,7 +14,7 @@ from ai.src.routes import (
     profile,
     translator,
     users,
-    workspaces, chat, embed, usage,clients
+    workspaces, chat_embed, embed, usage, clients
 )
 from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
 
@@ -52,7 +52,7 @@ app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
-api_router.include_router(chat.router)
+api_router.include_router(chat_embed.router)
 api_router.include_router(conversations.router)
 api_router.include_router(documents.router)
 api_router.include_router(embed.router)

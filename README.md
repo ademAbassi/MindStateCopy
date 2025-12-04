@@ -1,5 +1,14 @@
 # MindState AI Platform
 
+0. AI
+
+pipenv lock
+pipenv install
+pipenv shell
+
+pipenv run ai
+
+
 1. Copy envs:
     - envs/.env.ai
     - envs/.env.api
