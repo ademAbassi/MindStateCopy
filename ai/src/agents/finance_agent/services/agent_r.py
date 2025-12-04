@@ -1,175 +1,214 @@
 from langchain_openai import ChatOpenAI
+import json
+from typing import Optional, Tuple
+
 from ai.src.agents.finance_agent.services.file_service import FileService
 from ai.src.agents.finance_agent.services.kpi_service import KpiService
-from ai.src.agents.finance_agent.services.pdf_service import PdfService
+from ai.src.agents.finance_agent.services.session_service import SessionService
 from ai.src.agents.finance_agent.prompts import Prompt
-from ai.src.agents.finance_agent.services.llm_service import llm_service
 from ai.src.agents.finance_agent.utils.logger import log
 from ai.src.agents.finance_agent.config.settings import settings
-from langchain_core.messages import HumanMessage, ToolMessage ,AIMessage
+
+from langchain_core.messages import HumanMessage, ToolMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-from datetime import datetime
-from typing import Optional
-import json
-import os
-from ai.src.data.db import engine  
-import os
-from langchain.agents import create_agent
-from langchain_core.prompts import ChatPromptTemplate
 from ai.src.data.db import engine
-from ai.src.agents.finance_agent.prompts import Prompt
-from ai.src.agents.finance_agent.tools.kpi import  calculate_financial_kpis_tool
+
+from langchain.agents import create_agent
+from ai.src.agents.finance_agent.tools.kpi import calculate_financial_kpis_tool
 from ai.src.agents.finance_agent.tools.pdf import generate_pdf_kpi_report_tool
 
+
 class FinanceBotAgent:
-    def __init__(self, file_id:str, session_id: str = "default_finance_session"):
-        self.llm_service = llm_service
-        self.session_id = session_id
+    def __init__(self, file_id: str, session_id: str = "default_finance_session"):
         self.file_id = file_id
+        self.session_id = session_id
         self.file_path = None
+
+        # Services
+        self.file_service = FileService()
+        self.kpi_service = KpiService()
+        self.session_service = SessionService()
+
+        # Chat history
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
             connection=engine,
             table_name="financebot_history"
         )
-        
-        # Cached last processed file
-        self.cached_last_file_payload = None
-        self.cached_kpis_json = None
 
-        log.info(f"FinanceBot initialized with session: {session_id}")
+        log.info(f"FinanceBot initialized → file_id='{file_id}', session='{session_id}'")
 
-    def load_context(self, include_kpis: bool = True , sheet_name: str = "Sheet1"):
-        """Télécharge le fichier depuis MinIO et charge le contexte"""
+    def load_context(self, session_id: str, include_kpis: bool = True, sheet_name: str = "Sheet1") -> Tuple[dict, dict]:
+        """Download from MinIO, process, and return payload + KPIs (store to in-memory for session via session_service)"""
         if not self.file_id:
-             raise ValueError("No file_id provided to load context")
+            raise ValueError("No file_id provided to load context")
 
-    # Télécharge depuis MinIO → chemin local
+        # Download file
         self.file_path = self.file_service.load_from_storage(
-        object_name_or_url=self.file_id,
-        bucket_name="mindstate"
+            object_name_or_url=self.file_id,
+            bucket_name="mindstate"
         )
 
-    # Traite le fichier
-        self.cached_last_file_payload = self.file_service.process_financial_file(
-        file_path=self.file_path,
-        sheet_name=sheet_name,                 
-        return_records_only=False
+        # Process file
+        raw_payload = self.file_service.process_financial_file(
+            file_path=self.file_path,
+            sheet_name=sheet_name,
+            return_records_only=False
         )
 
-        if include_kpis:
-           self.cached_kpis_json = self.kpi_service.calculate_kpis(
-            self.cached_last_file_payload
-           )
+        log.info(f"Raw payload type from process_financial_file: {type(raw_payload)}")
 
-        log.info(f"Context loaded from file_id={self.file_id}")    
+        # Handle JSON string case
+        if isinstance(raw_payload, str):
+            try:
+                payload = json.loads(raw_payload)
+                log.info("Parsed JSON string payload → dict")
+            except json.JSONDecodeError as e:
+                raise ValueError(f"Invalid JSON from process_financial_file: {e}")
+        else:
+            payload = raw_payload
 
-    # --------------------------------------------------------------------------
+        if not isinstance(payload, dict):
+            raise ValueError(f"Expected dict from process_financial_file, got {type(payload)}")
+        
+        records = payload.get("data", [])
+        # Calculate KPIs
+        kpis = {}
+        if include_kpis and records:
+            if include_kpis and records:
+                kpis_result = self.kpi_service.calculate_kpis(records)
+                if isinstance(kpis_result, str):
+                    kpis = json.loads(kpis_result) if kpis_result.strip() else {}
+                else:
+                    kpis = kpis_result or {}
+
+        # Store to in-memory using session_service
+        self.session_service.create_or_update_session(session_id, payload, kpis)
+
+        log.info(f"Context loaded and stored for session_id={session_id}")
+
+        return payload, kpis
+
     def build_agent(self):
-        """Initialize the LangChain agent with tools."""
+        """Create ReAct agent customized for this session (e.g., for traceability)"""
         try:
-            log.info(f"Initializing Finance Agent for session: {self.session_id}")
+            log.info(f"Building agent for session={self.session_id}")
 
-            # Initialize LLM 
             llm = ChatOpenAI(
-                model="gpt-4o-mini", 
-                api_key=settings.OPENAI_API_KEY_INSIGHT 
+                model="gpt-4o-mini",
+                api_key=settings.OPENAI_API_KEY_INSIGHT,
+                temperature=0
             )
-            # Register tools
             tools = [
                 calculate_financial_kpis_tool,
                 generate_pdf_kpi_report_tool
             ]
-            # Create agent
-            agent = create_agent(llm, tools,system_prompt=Prompt.system_prompt())
-            log.info(f"Finance Agent initialized successfully for session: {self.session_id}")
-            return agent
 
+            # Customize prompt with session for traceability
+            custom_prompt = Prompt.system_prompt() + f"\nSession ID for traceability: {self.session_id}"
+
+            agent = create_agent(llm, tools, system_prompt=custom_prompt)
+            log.info(f"Agent built successfully for session={self.session_id}")
+            return agent
         except Exception as e:
-            log.exception(f"Failed to initialize Finance Agent: {e}")
+            log.exception(f"Failed to build agent for session={self.session_id}: {e}")
             raise
 
-    def run(self, user_query: str, uploaded_file_path: Optional[str] = None, period: Optional[str] = None,
-        sheet_name: str = "Sheet1"):
-    
-        if uploaded_file_path:
-            self.file_id = None
-            self.file_path = uploaded_file_path
-            self.cached_last_file_payload = None
-            self.cached_kpis_json = None  # New file → reset KPIs
+    def run(self, user_query: str, session_id: str, uploaded_file_path: Optional[str] = None,
+            sheet_name: str = "Sheet1"):
+        """Main entry – process query with session-based data"""
 
-    # Load context if not already done
-        if not self.cached_last_file_payload and (self.file_id or self.file_path):
-            self.load_context(include_kpis=True, sheet_name=sheet_name)
+        # 1. History (handled by Langchain – separate table)
+        chat_history = SQLChatMessageHistory(
+            session_id=session_id,
+            connection=engine,
+            table_name="finance_agent"
+        )
+        messages = chat_history.messages.copy()
+        messages.append(HumanMessage(content=user_query))
 
-    # Handle new file upload (if any)
-        if uploaded_file_path:
-            processed = self.file_service.process_financial_file(
-            uploaded_file_path,
-            return_records_only=False
-            )
-            self.cached_last_file_payload = processed
-            log.info(f"Uploaded file processed: {uploaded_file_path}")
+        # 2. Get data for this session using session_service
+        payload, kpis = self.session_service.get_session_data(session_id)
+        if not payload:
+            if uploaded_file_path:
+                log.info(f"Processing upload for session={session_id}: {uploaded_file_path}")
+                raw = self.file_service.process_financial_file(
+                    file_path=uploaded_file_path,
+                    sheet_name=sheet_name,
+                    return_records_only=False
+                )
+                if isinstance(raw, str):
+                    raw = json.loads(raw)
+                if not isinstance(raw, dict):
+                    raise ValueError(f"Invalid payload from upload: {type(raw)}")
 
+                payload = raw
+                records = payload.get("data", [])
+                kpis = self.kpi_service.calculate_kpis(records) if records else {}
+                if isinstance(kpis, str):
+                    kpis = json.loads(kpis) if kpis.strip() else {}
+
+                self.session_service.create_or_update_session(session_id, payload, kpis)
+            else:
+                log.info(f"No data for session={session_id} → loading from MinIO")
+                payload, kpis = self.load_context(session_id, sheet_name=sheet_name)
+
+        # 3. Inject context
         try:
+            if kpis:
+                context_msg = f"""
+=== LOADED FINANCIAL DATA FOR SESSION {session_id} ===
+File: {uploaded_file_path or self.file_id or 'cached'}
+Total transactions: {kpis.get('total_transactions', 'N/A'):,}
+Total revenue: {kpis.get('total_revenue', 0):,} LYD
+Total expenses: {kpis.get('total_expenses', 0):,} LYD
+Net profit: {kpis.get('net_profit', 0):,} LYD
+Profit margin: {kpis.get('profit_margin_percent', 0):.2f}%
+Average transaction: {kpis.get('average_transaction_size', 0):,} LYD
+YTD profit: {kpis.get('ytd_profit', 0):,} LYD
+MTD profit: {kpis.get('mtd_profit', 0):,} LYD
+Calculation date: {kpis.get('calculation_date', 'N/A')}
 
-        # Map tool names → actual tool functions
-            tools_by_name = {
+Transactions (list of dicts):
+{json.dumps(payload.get('data', []), default=str)}
+                """
+            else:
+                context_msg = f"""
+=== FINANCIAL FILE LOADED FOR SESSION {session_id} ===
+Transactions count: {len(payload.get('data', []))}
+Full data:
+{json.dumps(payload.get('data', []), default=str)}
+                """
+            messages.insert(0, AIMessage(content=context_msg.strip()))
+        except Exception as e:
+            log.exception(f"Context injection failed for session={session_id}: {e}")
+            messages.insert(0, AIMessage(content="Financial data is loaded but context injection failed."))
+
+        # 4. Agent loop
+        tools_by_name = {
             calculate_financial_kpis_tool.name: calculate_financial_kpis_tool,
             generate_pdf_kpi_report_tool.name: generate_pdf_kpi_report_tool,
-            }
+        }
 
-        # Start message list with full chat history + current user query
-            messages = self.chat_history.messages.copy()
-            messages.append(HumanMessage(content=user_query))
-            
-            if self.cached_kpis_json:
-                try:
-                    kpis = json.loads(self.cached_kpis_json)
-                    context = f"""
-                === LOADED FINANCIAL DATA - THIS IS THE USER'S REAL DATA ===
-                You MUST use this for all answers:
-                File: {self.file_id}
-                KPIs: {self.cached_kpis_json}
-                DO NOT SAY "no data" – it's here!
-                """
-                    messages.insert(0, AIMessage(content=context))
-                except json.JSONDecodeError:
-                    log.warning("Failed to parse cached_kpis_json for injection")
+        agent_runnable = self.build_agent()
 
-            elif self.cached_last_file_payload:
-                data = self.cached_last_file_payload.get("data", [])
-                summary = self.cached_last_file_payload.get("financial_summary", {})
-                context_msg = f"""
-                === FINANCIAL FILE LOADED - RAW DATA AVAILABLE ===
-                File: {self.file_id or 'uploaded file'}
-                Summary: {len(self.cached_last_file_payload.get('data', []))} transactions
-                Net total: {summary.get('net_total', 'N/A')}
-                Use this context. Call calculate_financial_kpis_tool only if full KPIs are needed.
-                """
-                messages.insert(0, AIMessage(content=context_msg.strip()))
-
-            # Agent loop
-            agent_runnable = self.build_agent()
-            response = agent_runnable.invoke({"messages": messages}) 
-
+        try:
             iteration = 0
             max_iterations = 10
             while iteration < max_iterations:
                 response = agent_runnable.invoke({"messages": messages})
                 messages = response["messages"]
                 last_message = messages[-1]
+
                 if not hasattr(last_message, 'tool_calls') or not last_message.tool_calls:
                     ai_response = last_message.content
                     break
- 
 
-            # Execute all tool calls
                 for tool_call in last_message.tool_calls:
                     tool_name = tool_call["name"]
                     tool_input = tool_call["args"]
                     tool_call_id = tool_call["id"]
- 
+
                     tool = tools_by_name.get(tool_name)
                     if not tool:
                         tool_output = f"Tool {tool_name} not found"
@@ -179,32 +218,24 @@ class FinanceBotAgent:
                         except Exception as e:
                             tool_output = f"Error: {e}"
 
-                # Add tool result back to messages
-                        messages.append(ToolMessage(
+                    messages.append(ToolMessage(
                         content=str(tool_output),
                         tool_call_id=tool_call_id
-                        ))
-                    iteration += 1
+                    ))
+                iteration += 1
 
             else:
                 ai_response = "I couldn't complete the task after several attempts."
-            
-                                  
-        # Save to SQL history
-            self.chat_history.add_user_message(user_query)
-            self.chat_history.add_ai_message(ai_response)
+
+            # Save history
+            chat_history.add_user_message(user_query)
+            chat_history.add_ai_message(ai_response)
 
             return {
-            "result": ai_response,
-            "session_id": self.session_id
+                "result": ai_response,
+                "session_id": session_id
             }
 
         except Exception as e:
-            log.exception(f"FinanceBot run error: {e}")
+            log.exception(f"FinanceBot run error for session={session_id}: {e}")
             return {"error": str(e)}
-
-    
-
-    
-
-    
