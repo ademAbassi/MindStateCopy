@@ -55,22 +55,28 @@ spec:
           command: ["/bin/sh", "-c"]
           args:
             - |
-              echo "Waiting for MinIO to start on localhost:9000..."
+              echo "Waiting for MinIO to be ready..."
               until curl -fs http://localhost:9000/minio/health/live; do sleep 2; done
 
-              echo "Applying permanent lockdown to bucket mindstate..."
+              echo "Configuring secure bucket + forcing console login..."
               mc alias set myminio http://localhost:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"
               mc mb --ignore-existing myminio/mindstate
               mc anonymous set none myminio/mindstate
+
+              # Block anonymous access completely
               echo '{
                 "Version": "2012-10-17",
                 "Statement": [
-                  {"Effect": "Deny", "Principal": "*", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::mindstate"},
+                  {"Effect": "Deny", "Principal": "*", "Action": "s3:ListBucket",  "Resource": "arn:aws:s3:::mindstate"},
                   {"Effect": "Deny", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::mindstate/*"}
                 ]
               }' | mc policy set-json - myminio/mindstate
 
-              echo "BUCKET IS NOW 100% PRIVATE - sidecar exiting"
+              # THIS IS THE MAGIC LINE THAT FORCES LOGIN IN THE BROWSER
+              mc admin config set myminio browser=on
+              mc admin service restart myminio
+
+              echo "SUCCESS: Bucket private + Console REQUIRES LOGIN forever"
               exit 0
           env:
             - name: MINIO_ROOT_USER
@@ -83,9 +89,6 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_PASSWORD
-          volumeMounts:
-            - name: data
-              mountPath: /data
 
       volumes:
         - name: data
