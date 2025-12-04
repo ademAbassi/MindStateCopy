@@ -58,7 +58,7 @@ export default function QATester() {
             { id: "chat", label: "Chat Assistant", icon: "💬" },
             { id: "failed", label: "Tests en échec", icon: "❌" },
             { id: "bugs", label: "Bugs", icon: "🐛" },
-            { id: "testcases", label: "Cas de test", icon: "📋" },
+            { id: "testcases", label: "Cas de tests", icon: "📋" },
             { id: "codegen", label: "Générer code", icon: "💻" },
           ].map(tab => (
             <button
