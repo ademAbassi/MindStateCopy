@@ -8,7 +8,7 @@ from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
 
 from ai.src.generic_agents.routes import agents, conversations, llms, profile, users, workspaces, clients
 
-from ai.src.routes import documents, notifications, translator, chat, embed, usage
+from ai.src.routes import documents, notifications, translator, chat_embed, embed, usage
 from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
 
 from ai.src.agents.finance_agent.api.router import finance_router
