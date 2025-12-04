@@ -1,3 +1,4 @@
+# ai/src/generic_agents/routes/llms.py
 """LLM settings routes."""
 
 from fastapi import APIRouter, Depends, HTTPException

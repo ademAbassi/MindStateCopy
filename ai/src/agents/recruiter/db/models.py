@@ -49,7 +49,7 @@ class CV(Base):
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
-    matches = relationship("Match", back_populates="cv")
+    matches = relationship("Match", back_populates="cv", cascade="all, delete-orphan")
 
 
 class Match(Base):
