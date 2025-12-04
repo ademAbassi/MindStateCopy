@@ -83,14 +83,15 @@ const AgentsList: React.FC = () => {
         };
 
         const specializedAgents = [
-            legalAgent,
-            recruiterAgent,
-            financeAgent,
-            smartDocsAgent,
-            govFlowAgent,
-            bankChatAgent,
-            qaTesterAgent
+            recruiterAgent,   // 1
+            qaTesterAgent,    // 2
+            bankChatAgent,    // 3
+            smartDocsAgent,   // 4
+            legalAgent,       // 5
+            financeAgent,     // 6
+            govFlowAgent      // 7  
         ];
+
 
         try {
             const data = await getAgentsByUser(userId);
