@@ -177,9 +177,6 @@ class JSONLogger:
             self.log_entry(e)
 
 
-# =====================================================================
-# 📌 REAL WEB SEARCH TOOL (avec web_search_preview)
-# =====================================================================
 class WebSearchTool:
     """
     REAL web search using OpenAI's web_search_preview tool.
@@ -206,7 +203,6 @@ Then return EXACTLY {num_results} of the MOST relevant web pages as a JSON array
   {{
     "title": "...",
     "url": "https://...",
-    "source": "domain.com",
     "content": "3 to 8 full sentences summarizing ONLY the relevant parts."
   }}
 ]

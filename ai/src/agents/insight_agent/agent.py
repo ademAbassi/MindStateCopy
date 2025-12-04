@@ -1,10 +1,11 @@
 from openai import OpenAI
 from datetime import datetime
 import json
-from tools import (
+from ai.src.agents.insight_agent.tools import (
     CSVManager, DataCleaner, RelevanceFilter, WebSearchTool,
     CollectedData, SectorExtractor, CompanyExtractor
 )
+
 
 
 class DataCollectionAgent:
