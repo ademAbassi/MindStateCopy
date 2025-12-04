@@ -9,7 +9,18 @@ pipenv lock  # optional unless you changed Pipfile
 pipenv run ai
 
 
-1. Copy envs:
+1. Env.:
+
+setx PIPENV_DOTENV_LOCATION "C:\Users\...\MindStateAI\GitHub\app\ai\.env"
+
+Get-ChildItem -Path HKCU:\Environment
+
+Import-Module Microsoft.PowerShell.Management
+
+$env:PIPENV_DOTENV_LOCATION = [System.Environment]::GetEnvironmentVariable("PIPENV_DOTENV_LOCATION", "User")
+
+
+
     - envs/.env.ai
     - envs/.env.api
    
