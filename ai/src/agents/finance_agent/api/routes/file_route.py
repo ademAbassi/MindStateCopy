@@ -1,3 +1,4 @@
+from ai.src.agents.finance_agent.services.agent_r import FinanceBotAgent
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException ,Depends
 from uuid import uuid4
 from pathlib import Path
@@ -20,13 +21,11 @@ class StartSessionResponse(BaseModel):
     file_id: str
     message: str = "Session started – agent ready!"
 
-
 class AskResponse(BaseModel):
     session_id: str
     result: str
     task: str
  
-
 router = APIRouter(prefix="/file", tags=["File"])
 
 @router.post("/initialize", response_model=StartSessionResponse)
@@ -38,24 +37,21 @@ async def upload_and_start_session(
     if not file.filename:
         raise HTTPException(400, "No file selected")
     
-    # Read file bytes once
     file_bytes = await file.read()
-    
     suffix = Path(file.filename).suffix or ".xlsx"
     temp_path = Path(tempfile.gettempdir()) / f"{uuid4()}{suffix}"
     temp_path.write_bytes(file_bytes)
 
-    db_file_id = None
     minio_file_id = None
 
     try:
-        # 1. Process file to get JSON metadata
+         # 1. Process file to get JSON metadata
         processed_json = file_service.process_financial_file(
             file_path=str(temp_path),
             sheet_name=sheet_name
         )
 
-        # 2. SAVE TO POSTGRES (doesn't lock files)
+        # 2. SAVE TO POSTGRES 
         db_file_id = file_service.save_file_db(
             db=db,
             file_bytes=file_bytes,
@@ -65,7 +61,7 @@ async def upload_and_start_session(
         )
         log.info(f"✅ File saved to DB with ID: {db_file_id}")
 
-        # 3. Upload to MinIO with FORCE CLOSE
+        #  Upload to MinIO
         upload_result = file_service.upload_to_storage(
             file_path=str(temp_path),
             object_name=f"{uuid4()}_{file.filename}",
@@ -73,51 +69,36 @@ async def upload_and_start_session(
             expires=7 * 24 * 3600
         )
         minio_file_id = upload_result["file_id"]
-        log.info(f"✅ File uploaded to MinIO: {minio_file_id}")
+        log.info(f"File uploaded to MinIO: {minio_file_id}")
 
-        # 4. Generate session_id
+        # 2. Generate session_id
         session_id = str(uuid4())
 
-        # 5. Initialize agent
-        agent = file_service.initialize_agent(
-            file_id=minio_file_id,
-            session_id=session_id
-        )
-        agent.db_file_id = db_file_id  # Store DB reference
+        # 3. Create agent + load context (this stores data in SessionService)
+        agent = FinanceBotAgent(file_id=minio_file_id, session_id=session_id)
+        agent.load_context(session_id=session_id, sheet_name=sheet_name)
         
-        file_service.active_sessions[session_id] = agent
-
-        log.info(f"✅ Session started: {session_id}")
+        #agent.db_file_id = db_file_id
+        #file_service.active_sessions[session_id] = agent
+        
+        log.info(f"Session initialized successfully: {session_id}")
 
         return StartSessionResponse(
             session_id=session_id,
             file_id=minio_file_id,
-            message=f"✅ File uploaded to MinIO+DB (DB ID: {db_file_id}) & agent initialized!"
+            message="File uploaded & agent ready with loaded financial data!"
         )
 
     except Exception as e:
-        log.error(f"❌ Initialize failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Initialization failed: {str(e)}")
+        log.error(f"Initialize failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
     
     finally:
-        try:
-            if temp_path.exists():
-                # Method 1: Try normal delete
-                temp_path.unlink(missing_ok=True)
-                log.debug(f"✅ Temp file deleted: {temp_path}")
-        except PermissionError as pe:
-            log.warning(f"⚠️  Could not delete temp file (locked): {temp_path}")
-            log.warning(f"   Error: {pe}")
-            # Method 2: Force delete after delay 
-            import time
+        if temp_path.exists():
             try:
-                time.sleep(1)  
                 temp_path.unlink(missing_ok=True)
-                log.debug(f"✅ Temp file force-deleted: {temp_path}")
             except:
-                log.warning(f"⚠️  Temp file still locked, ignoring: {temp_path}")
-        except Exception as cleanup_error:
-            log.warning(f"⚠️  Cleanup error (non-critical): {cleanup_error}")
+                log.warning(f"Could not delete temp file: {temp_path}")
 
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
@@ -126,27 +107,25 @@ def ask_question(
     sheet_name: str = Form("Sheet1")
 ):
     """
-    Ask the agent a question in an ongoing session .
+    Ask the agent a question in an ongoing session.
     """
     try:
-        if session_id not in file_service.active_sessions:
-            raise HTTPException(
-                status_code=404,
-                detail="Session not found."
-            )
+        agent = FinanceBotAgent(file_id="unused", session_id=session_id) 
 
-        agent = file_service.active_sessions[session_id]
-
-        agent_response = agent.run(user_query, sheet_name=sheet_name)  
+        agent_response = agent.run(
+            user_query=user_query,
+            session_id=session_id,
+            sheet_name=sheet_name  
+        )
 
         if "error" in agent_response:
             raise HTTPException(status_code=500, detail=agent_response.get("error", "Unknown error"))
 
-        task = agent_response["task"]
+        task = agent_response.get("task", "chat")  
         result_data = agent_response["result"]
         result = ""
 
-        # Parse based on task 
+        # Parse based on task
         if task == "analyse_transactions":
             kpis = result_data.get("kpis_json")
             result = result_data.get("summary", "KPIs analyzed successfully.")
@@ -172,8 +151,6 @@ def ask_question(
     except Exception as e:
         log.error(f"Ask failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
-
-
 class Message(BaseModel):
     role: str
     content: str
