@@ -284,10 +284,7 @@ class FileService:
             if col not in df.columns:
                 df[col] = col.title()  # Default: "Description", "Category"
 
-        
-
-    
-        
+               
         # Replace various "null" representations
         df = df.replace(
             {pd.NA: None, "": None, "N/A": None, "null": None, "NULL": None}
