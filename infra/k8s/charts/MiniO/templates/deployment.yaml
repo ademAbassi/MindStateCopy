@@ -65,8 +65,20 @@ spec:
               echo "MinIO is up! Creating bucket..."
               mc alias set local http://minio.mindstate-ai.svc.cluster.local:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"
               mc mb --ignore-existing local/mindstate
+
+              # Disable basic anonymous access
               mc anonymous set none local/mindstate
-              echo "Bucket 'mindstate' ready!"
+
+              # Explicitly deny all anonymous listing + downloads (this kills public console browsing)
+              echo '{
+                "Version": "2012-10-17",
+                "Statement": [
+                  {"Effect": "Deny", "Principal": "*", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::mindstate"},
+                  {"Effect": "Deny", "Principal": "*", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::mindstate/*"}
+                ]
+              }' | mc policy set-json - local/mindstate
+
+              echo "mindstate bucket is now PERMANENTLY PRIVATE - only presigned URLs or logged-in users can access"
           env:
             - name: MINIO_ROOT_USER
               valueFrom:
