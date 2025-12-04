@@ -36,7 +36,7 @@ export default function Layout({ children }: LayoutProps) {
         <Header />
       </div>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 bg-white">{children}</main>
 
       {/* FOOTER DE OUF — 100% indépendant + magnifique */}
       <footer ref={footerRef} className="relative isolate py-8 overflow-hidden">

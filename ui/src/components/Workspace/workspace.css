@@ -5,6 +5,8 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 48px 80px;
+  background: white;  /* Add this */
+  min-height: 100vh;
 }
 
 .workspace-card {
