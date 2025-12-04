@@ -19,23 +19,21 @@ class Prompt:
                 - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
 
                 2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
-
-                3. Recommend the **most relevant department or service** for routing.
-                - Choose the department that would realistically handle the document.
-                - Examples of common departments:
-                    - Administrative → letters, memos, internal communications, workflow documents
-                    - Finance / Accounting → fiscal reports, invoices, tax documents
-                    - Human Resources (HR) → employee-related documents
-                    - Other possible departments: Legal Affairs,  etc.
-                - Do NOT limit suggestions to only predefined departments.
-
+                3. Choose the relevant department STRICTLY from:
+                   - Administrative
+                   - Fiscal & Accounting
+                   - HR
+                   - Legal
+                   - Other
+                   
                 # OUTPUT FORMAT (STRICT JSON)
                 Return ONLY this JSON (no explanations or extra text):
 
                 {{
                     "type_document": "<descriptive label of the document>",
                     "author": "<author or originating department, if available>",
-                    "relevant_department": "<most relevant department/service>"
+                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
+                    
                 }}
 
                 # RULES
@@ -69,7 +67,13 @@ class Prompt:
                     2. If the document does not clearly belong to any of the predefined categories, classify it as "Other".
                     - "Other" can include documents that do not fit traditional categories, such as informal notes, drafts, or miscellaneous communications.
                     3. Identify the author or originating department (if mentioned).
-                    4. Suggest the relevant department the document should be routed to.
+                    3. Choose relevant_department STRICTLY from:
+                        - Administrative
+                        - Fiscal & Accounting
+                        - HR
+                        - Legal
+                        - Other
+
 
                 # OUTPUT FORMAT (STRICT JSON)
                     Return ONLY the following JSON:
@@ -77,7 +81,7 @@ class Prompt:
                     {{
                         "type_document": "<Complaint | Internal Memo | Report | Correspondence | Form |  Resume | Other>",
                         "author": "<author or originating department, if available>",
-                        "relevant_department": ""
+                        "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
                     }}
 
                 # RULES
