@@ -83,7 +83,9 @@ services:
       '
 
   ai:
-    build: ../../ai
+    build:
+      context: ../../
+      dockerfile: ai/Dockerfile
     container_name: ai
     env_file: envs/.env.ai
 

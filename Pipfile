@@ -4,7 +4,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-psycopg2-binary = "*"
 pypdf = "*"
 python-docx = "*"
 python-dotenv = "*"
@@ -37,6 +36,8 @@ pdf2image = "*"
 openpyxl = "*"
 python-keycloak = "*"
 alembic = "*"
+psycopg2 = "*"
+psycopg2-binary = "*"
 
 [dev-packages]
 pytest = "*"
@@ -49,4 +50,4 @@ python_version = "3.14"
 python_full_version = "3.14.0"
 
 [scripts]
-api = "uvicorn src.main:app --reload"
+ai = "uvicorn ai.src.main:app --host localhost --port 8000 --reload"
