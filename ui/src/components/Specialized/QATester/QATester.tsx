@@ -44,10 +44,8 @@ export default function QATester() {
         <div className="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">Assistant QA Intelligent</h1>
           <div className="flex items-center gap-3">
-            <div className={`w-3 h-3 rounded-full ${isHealthy ? "bg-emerald-500 animate-pulse" : "bg-red-500"}`} />
-            <span className={`font-medium ${isHealthy ? "text-emerald-600" : "text-red-600"}`}>
-              {isHealthy ? "Connecté" : "Déconnecté"}
-            </span>
+            
+            
           </div>
         </div>
       </div>
@@ -60,7 +58,7 @@ export default function QATester() {
             { id: "chat", label: "Chat Assistant", icon: "💬" },
             { id: "failed", label: "Tests en échec", icon: "❌" },
             { id: "bugs", label: "Bugs", icon: "🐛" },
-            { id: "testcases", label: "Cas de test", icon: "📋" },
+            { id: "testcases", label: "Cas de tests", icon: "📋" },
             { id: "codegen", label: "Générer code", icon: "💻" },
           ].map(tab => (
             <button

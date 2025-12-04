@@ -5,17 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from ai.src.data.db import SessionLocal
 
 from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
-from ai.src.routes import (
-    agents,
-    conversations,
-    documents,
-    llms,
-    notifications,
-    profile,
-    translator,
-    users,
-    workspaces, chat, embed, usage,clients
-)
+
+from ai.src.generic_agents.routes import agents, conversations, llms, profile, users, workspaces, clients
+
+from ai.src.routes import documents, notifications, translator, chat_embed, embed, usage
 from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
 
 from ai.src.agents.finance_agent.api.router import finance_router
@@ -25,7 +18,6 @@ from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.smart_docs.api.routes.documents import router as documents_router
 from ai.src.agents.qa_automation.qa_api import router as qa_router
-
 
 from ai.src.agents.smart_docs.utils.logger import log
 
@@ -52,7 +44,7 @@ app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
-api_router.include_router(chat.router)
+api_router.include_router(chat_embed.router)
 api_router.include_router(conversations.router)
 api_router.include_router(documents.router)
 api_router.include_router(embed.router)

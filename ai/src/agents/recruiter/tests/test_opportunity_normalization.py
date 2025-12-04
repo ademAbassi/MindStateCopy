@@ -19,7 +19,7 @@ Profil : Confirmé / Senior. Poste basé à Tunis avec 2 jours de télétravail.
 
 def main():
     service = OpportunityNormalization(session, llm_service)
-    resource_id = "jd-test-001"
+    resource_id = "jd-tests-001"
     job = service.normalize(fake_opportunity, resource_id)
     print(f"✅ Job normalized with id={job.id}")
     print(f"Category: {job.category_specific} | Stack: {job.stack_principal}")
