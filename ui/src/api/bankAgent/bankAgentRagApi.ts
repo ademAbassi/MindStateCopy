@@ -7,7 +7,7 @@ import { apiClient } from "../client/apiClient";
 
 // List all RAG documents
 export const listRagDocuments = async () => {
-    const res = await apiClient.get("/bank-agent/rag/docs");
+    const res = await apiClient.get("/api/bank-agent/rag/docs");
     return res.data;
 };
 
@@ -22,7 +22,7 @@ export const uploadRagDocument = async (file: File) => {
 
     try {
         const response = await apiClient.post(
-            "/bank-agent/rag/docs",
+            "/api/bank-agent/rag/docs",
             form,
             {
                 headers: {
@@ -41,6 +41,6 @@ export const uploadRagDocument = async (file: File) => {
 
 // Delete a RAG document
 export const deleteRagDocument = async (filename: string) => {
-    const res = await apiClient.delete(`/bank-agent/rag/docs/${filename}`);
+    const res = await apiClient.delete(`/api/bank-agent/rag/docs/${filename}`);
     return res.data;
 };

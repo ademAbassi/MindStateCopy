@@ -1,18 +1,18 @@
-import os
+# ai/src/generic_agents/routes/agents.py
 from datetime import datetime
-from uuid import uuid4
-import openai
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
-from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel, Conversation, Workspace
-from openai import OpenAI
 
-from ai.src.routes.prompt import BasePrompts
+from ai.src.data.db import get_db
+from ai.src.data.models import Agent, UserModel
+
+from ai.src.generic_agents.services import chat_service
+from ai.src.generic_agents.services import agent_service
+from ai.src.generic_agents.services import workspace_service
+from ai.src.generic_agents.services import conversation_service
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
@@ -111,7 +111,7 @@ def list_agents(db: Session = Depends(get_db)):
 @router.get("/user/{user_id}")
 def list_agents_by_user(
     user_id: str,
-    workspace_id: str | None = None,   # 🆕 query param
+    workspace_id: str | None = None,
     db: Session = Depends(get_db)
 ):
     stmt = (
@@ -191,162 +191,52 @@ async def chat(
     - optional file (PDF, txt, CSV, images, etc.)
     - metadata via Form(...)
     """
-
-    # Normalize empty strings to None (frontend often sends "")
-    if workspace_id == "":
-        workspace_id = None
-    if conversation_id == "":
-        conversation_id = None
+    # Normalize empty strings to None
+    workspace_id = workspace_id if workspace_id else None
+    conversation_id = conversation_id if conversation_id else None
 
     print(
         f"[CHAT] Agent: {agent_id}, Model: {model}, "
         f"Workspace: {workspace_id or 'AUTO'}, File: {file.filename if file else 'None'}"
     )
 
-    # ============================
-    # 1) ENSURE WORKSPACE
-    # ============================
-    workspace = None
-    if workspace_id:
-        workspace = db.get(Workspace, workspace_id)
+    # 1) Ensure workspace exists
+    workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
 
-    if not workspace:
-        # Auto-create a workspace for this user
-        new_workspace_id = str(uuid4())
-        workspace = Workspace(
-            id=new_workspace_id,
-            name=f"Workspace {datetime.utcnow().strftime('%Y-%m-%d %H:%M')}",
-            description=f"Auto-created from first message: {message[:60]}",
-            user_id=user_id,
-        )
-        db.add(workspace)
-        db.flush()  # get workspace.id from DB
-        workspace_id = workspace.id
-        print(f"[CHAT] Auto-created workspace {workspace_id} for user {user_id}")
+    # 2) Ensure agent exists
+    agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id, message)
 
-    # ============================
-    # 2) ENSURE AGENT
-    # ============================
-    agent = db.get(Agent, agent_id)
+    # 3) Build system prompt
+    system_prompt = chat_service.build_system_prompt(agent, enable_web_search)
 
-    if not agent:
-        # Agent does not exist → auto-create it in the workspace
-        agent = Agent(
-            name=f"Agent - {message[:30]}",
-            description="Auto-created from first user message",
-            base_prompt=BasePrompts.system_prompt()+message,          # 👈 prompt = first message
-            temperature=0.7,
-            client_id="mindstate",        # adapt if needed
-            workspace_id=workspace_id,
-            user_id=user_id,
-        )
-        db.add(agent)
-        db.flush()  # get new agent.id
-        agent_id = str(agent.id)
-        print(f"[CHAT] Auto-created agent {agent_id} in workspace {workspace_id}")
+    # 4) Handle file upload if present
+    file_data = await chat_service.handle_file_upload(file) if file else None
 
-    base_prompt = BasePrompts.system_prompt() + agent.base_prompt
-    temperature_value = float(agent.temperature or 0.7)
+    # 5) Build OpenAI messages
+    messages = chat_service.build_openai_messages(system_prompt, message, file_data)
 
-    # ============================
-    # 3) BUILD OPENAI MESSAGES
-    # ============================
-    # Conditionally append web search instruction to the base prompt
-    if enable_web_search:
-        web_search_instruction = (
-            "\n\nYou have access to web search. Use it to answer questions about current events, "
-            "recent developments, real-time information, or any topic requiring up-to-date data."
-        )
-        system_prompt = base_prompt + web_search_instruction
-    else:
-        system_prompt = base_prompt
+    # 6) Get AI response
+    ai_reply = await chat_service.get_ai_response(
+        model=model,
+        messages=messages,
+        temperature=float(agent.temperature or 0.7),
+        enable_web_search=enable_web_search,
+        user_message=message
+    )
 
-    openai_msgs = [
-        {"role": "system", "content": system_prompt},
-    ]
+    # 7) Save conversation
+    conversation = conversation_service.save_message(
+        db=db,
+        conversation_id=conversation_id,
+        agent_id=str(agent.id),
+        user_id=user_id,
+        workspace_id=workspace.id,
+        message=message,
+        ai_reply=ai_reply,
+        file_name=file.filename if file else None
+    )
 
-    user_content = [{"type": "text", "text": message}]
-
-    # If a file is attached, add it to the OpenAI input
-    if file:
-        print(f"Uploading file to OpenAI: {file.filename}")
-
-        file_bytes = await file.read()
-
-        uploaded = openai.files.create(
-            file=(file.filename, file_bytes, file.content_type or "application/pdf"),
-            purpose="assistants",
-        )
-
-        user_content.append(
-            {
-                "type": "file",
-                "file": {
-                    "file_id": uploaded.id,
-                },
-            }
-        )
-
-    openai_msgs.append({"role": "user", "content": user_content})
-
-    # ============================
-    # 4) OPENAI REQUEST
-    # ============================
-    try:
-        if enable_web_search:
-            # Use the Responses API with the web_search tool
-            client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-            response = client.responses.create(
-                model=model,
-                tools=[{"type": "web_search"}],
-                input=message,
-            )
-            ai_reply = response.output_text
-        else:
-            # Normal Chat API
-
-            # Force temperature = 1 for specific models
-            if model in ("gpt-5", "gpt-5-mini"):
-                temperature_value = 1
-
-            response = openai.chat.completions.create(
-                model=model,
-                messages=openai_msgs,
-                temperature=temperature_value,
-            )
-            ai_reply = response.choices[0].message.content
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"OpenAI call failed: {str(e)}")
-
-    # ============================
-    # 5) SAVE MESSAGE TO DB
-    # ============================
-    message_block = {
-        "user_entry": message,
-        "assistant_entry": ai_reply,
-        "file_name": file.filename if file else None,
-    }
-
-    if conversation_id:
-        conversation = db.get(Conversation, conversation_id)
-        if not conversation:
-            raise HTTPException(status_code=404, detail="Conversation not found")
-
-        conversation.messages = (conversation.messages or []) + [message_block]
-    else:
-        conversation = Conversation(
-            user_id=user_id,
-            agent_id=agent_id,      # use the ensured/created agent
-            client_id="mindstate",  # adjust if needed
-            workspace_id=workspace_id,
-            title=message[:60],
-            messages=[message_block],
-        )
-        db.add(conversation)
-
-    db.commit()
-    db.refresh(conversation)
+    # Refresh to get latest state
     db.refresh(agent)
     db.refresh(workspace)
 

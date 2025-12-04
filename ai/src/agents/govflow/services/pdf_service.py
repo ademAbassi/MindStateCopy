@@ -74,7 +74,7 @@ class PdfService:
 #             print(f"[ERROR] OCR extraction failed for {path}: {e}")
 #             return ""
 
-# # --- fonction de test pour vérifier le texte extrait ---
+# # --- fonction de tests pour vérifier le texte extrait ---
 # def test_extraction(folder_path: str):
 #     service = PdfService()
 #     for filename in os.listdir(folder_path):

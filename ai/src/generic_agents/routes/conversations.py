@@ -1,3 +1,4 @@
+# ai/src/generic_agents/routes/conversations.py
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -34,13 +35,13 @@ def serialize_conversation(conv):
 @router.get("")
 def list_conversations(
 
-    user_id: str,   # ⭐ add this
-    workspace_id: str | None = None,
-    limit: int = Query(20, le=100),
-    db: Session = Depends(get_db)
+        user_id: str,  # ⭐ add this
+        workspace_id: str | None = None,
+        limit: int = Query(20, le=100),
+        db: Session = Depends(get_db)
 ):
     stmt = select(Conversation).where(
-        Conversation.user_id == user_id    # ⭐ filter here
+        Conversation.user_id == user_id  # ⭐ filter here
     )
 
     if workspace_id:
@@ -58,14 +59,14 @@ def list_conversations(
 
 @router.get("/{conversation_id}/messages")
 def list_conversation_messages(
-    conversation_id: str,
-    user_id: str = Query(...),
-    db: Session = Depends(get_db)
+        conversation_id: str,
+        user_id: str = Query(...),
+        db: Session = Depends(get_db)
 ):
     conv = db.get(Conversation, conversation_id)
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    
+
     # 🔒 SECURITY CHECK
     if conv.user_id != user_id:
         raise HTTPException(status_code=403, detail="Unauthorized conversation access")
@@ -76,11 +77,12 @@ def list_conversation_messages(
         "messages": conv.messages or [],
     }
 
+
 @router.delete("/{conversation_id}")
 def delete_conversation(
-    conversation_id: str,
-    user_id: str = Query(...),
-    db: Session = Depends(get_db)
+        conversation_id: str,
+        user_id: str = Query(...),
+        db: Session = Depends(get_db)
 ):
     conv = db.get(Conversation, conversation_id)
 

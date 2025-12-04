@@ -1,10 +1,12 @@
+#ai/src/agents/qa_automation/qa_api.py
+
 from fastapi import HTTPException, APIRouter
 from pydantic import BaseModel
 from typing import List, Optional
 
 # Reuse your QA assistant core -----------------------------------------------
-from .qa_assistant import QAAssistant, SimpleKnowledgeBase, TestCase, TestRun, Bug
-from .qa_codegen import CodeGenerator
+from ai.src.agents.qa_automation.qa_assistant import QAAssistant
+from ai.src.agents.qa_automation.qa_codegen import CodeGenerator
 
 router = APIRouter(prefix="/qa", tags=["QA Automation"])
 
@@ -69,7 +71,7 @@ def chat(request: ChatRequest):
 
 @router.get("/testcases", response_model=List[TestCaseResponse])
 def list_test_cases():
-    """List all test cases in the knowledge base."""
+    """List all tests cases in the knowledge base."""
     test_cases = []
     for tc in assistant.kb.test_cases.values():
         test_cases.append(TestCaseResponse(
@@ -84,7 +86,7 @@ def list_test_cases():
 
 @router.get("/testcases/{test_id}", response_model=TestCaseResponse)
 def get_test_case(test_id: str):
-    """Retrieve a specific test case."""
+    """Retrieve a specific tests case."""
     tc = assistant.kb.get_test_case(test_id)
     if not tc:
         raise HTTPException(status_code=404, detail="Test case not found")
@@ -100,7 +102,7 @@ def get_test_case(test_id: str):
 
 @router.get("/failed-tests", response_model=List[TestRunResponse])
 def failed_tests():
-    """List all currently failing test runs."""
+    """List all currently failing tests runs."""
     runs = assistant.kb.get_failed_tests()
     return [
         TestRunResponse(
@@ -152,11 +154,11 @@ def get_bug(bug_id: str):
 def generate_code(req: CodeGenRequest):
     """
     Generate QA automation code from:
-    - an existing test case id
+    - an existing tests case id
     - natural language description
     """
 
-    # Case 1: generate from existing test case
+    # Case 1: generate from existing tests case
     if req.test_case_id:
         tc = assistant.kb.get_test_case(req.test_case_id)
         if not tc:
@@ -167,11 +169,11 @@ def generate_code(req: CodeGenRequest):
 
     # Case 2: natural language → code
     if req.natural_language:
-        # Use assistant to generate a test case first
-        gen = assistant.handle_message(f"generate test cases for {req.natural_language}")
+        # Use assistant to generate a tests case first
+        gen = assistant.handle_message(f"generate tests cases for {req.natural_language}")
 
         # very rough extraction of the first generated scenario
-        title = f"Generated test for: {req.natural_language}"
+        title = f"Generated tests for: {req.natural_language}"
         steps = [
             f"Interpret requirement: {req.natural_language}",
             "Visit relevant page",
