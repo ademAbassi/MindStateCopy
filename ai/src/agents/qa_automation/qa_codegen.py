@@ -2,19 +2,19 @@
 
 import re
 from typing import List
-from ai.src.agents.qa_automation.tools.qa_assistant import TestCase
+from ai.src.agents.qa_automation.qa_assistant import TestCase
 
 
 class CodeGenerator:
     """
-    Very simple rule-based test code generator.
+    Very simple rule-based tests code generator.
     Later you can replace this with OpenAI or a local LLM.
     """
 
     def generate_playwright_test(self, test_title: str, steps: List[str], expected: str) -> str:
         safe_title = re.sub(r"[^a-zA-Z0-9]+", "_", test_title).lower()
 
-        header = f"""# Auto-generated Playwright test
+        header = f"""# Auto-generated Playwright tests
 # Title: {test_title}
 
 import pytest
@@ -54,7 +54,7 @@ def test_{safe_title}(page: Page):
             return 'page.goto("https://yourapp.com/login")'
 
         if "enter" in step_l and "email" in step_l:
-            return 'page.fill("input[name=email]", "test@example.com")'
+            return 'page.fill("input[name=email]", "tests@example.com")'
 
         if "enter" in step_l and "password" in step_l:
             return 'page.fill("input[name=password]", "Password123!")'

@@ -28,11 +28,11 @@ fake_cv = {
 
 # ---------- RUN TEST ----------
 def main():
-    print("⚙️  Starting CV categorization test...")
+    print("⚙️  Starting CV categorization tests...")
     service = CVCategorizationService(session, llm_service)
 
     # Provide a dummy UUID for now (it will be generated in DB anyway)
-    resource_id = "test-cv-123"
+    resource_id = "tests-cv-123"
 
     cv = service.categorize(fake_cv, resource_id)
     print(f"✅ CV stored successfully with id={cv.id}")

@@ -180,11 +180,11 @@ class QAAssistant:
         t = text.lower()
         if any(kw in t for kw in ["failed tests", "failing tests", "what is failing", "red tests"]):
             return "list_failures"
-        if any(kw in t for kw in ["regression tests", "what should we test", "impacted tests", "impact analysis"]):
+        if any(kw in t for kw in ["regression tests", "what should we tests", "impacted tests", "impact analysis"]):
             return "regression_suggestion"
-        if any(kw in t for kw in ["generate test", "test cases for", "add test cases", "write test cases"]):
+        if any(kw in t for kw in ["generate tests", "tests cases for", "add tests cases", "write tests cases"]):
             return "generate_test_cases"
-        if any(kw in t for kw in ["tc-", "test case", "find test", "show test"]):
+        if any(kw in t for kw in ["tc-", "tests case", "find tests", "show tests"]):
             return "find_test_case"
         return "chit_chat"
 
@@ -198,7 +198,7 @@ class QAAssistant:
         lines = ["Here are the tests currently failing:\n"]
         for run in failed:
             tc = self.kb.get_test_case(run.test_case_id)
-            title = tc.title if tc else "(unknown test case)"
+            title = tc.title if tc else "(unknown tests case)"
             bugs = self.kb.get_bugs_for_test(run.test_case_id)
             bug_info = ", ".join(b.id for b in bugs) if bugs else "none linked"
             lines.append(
@@ -247,7 +247,7 @@ class QAAssistant:
 
     def _handle_generate_test_cases(self, message: str) -> str:
         """
-        Generate some templated test cases from a requirement-like sentence.
+        Generate some templated tests cases from a requirement-like sentence.
         """
         requirement = self._extract_requirement(message)
         if not requirement:
@@ -267,7 +267,7 @@ class QAAssistant:
         ]
 
         lines = [
-            f"Here are some candidate test cases based on your requirement:",
+            f"Here are some candidate tests cases based on your requirement:",
             f"**Requirement:** {core}\n",
         ]
 
@@ -277,7 +277,7 @@ class QAAssistant:
             lines.append(f"- **Goal:** Ensure the feature works for {kind}.\n- **Notes:** {desc}\n")
 
         lines.append(
-            "You can copy these into your test management tool and refine the steps & data "
+            "You can copy these into your tests management tool and refine the steps & data "
             "for your specific system."
         )
         return "\n".join(lines)
@@ -289,23 +289,23 @@ class QAAssistant:
             tc_id = m.group(1).upper()
             tc = self.kb.get_test_case(tc_id)
             if not tc:
-                return f"I couldn’t find a test case with id `{tc_id}`."
+                return f"I couldn’t find a tests case with id `{tc_id}`."
             return self._format_test_case(tc)
 
         # Try fuzzy search on title/tags
-        cleaned = re.sub(r"(find|show|test case|test|please|for)", " ", message, flags=re.I)
+        cleaned = re.sub(r"(find|show|tests case|tests|please|for)", " ", message, flags=re.I)
         cleaned = " ".join(cleaned.split())
         if not cleaned:
             return "Tell me an id (like `TC-001`) or a keyword from the title and I’ll look it up."
 
         results = self.kb.search_test_cases(cleaned)
         if not results:
-            return f"I didn’t find any test cases matching `{cleaned}`."
+            return f"I didn’t find any tests cases matching `{cleaned}`."
 
         if len(results) == 1:
             return self._format_test_case(results[0])
 
-        lines = [f"I found {len(results)} test cases matching `{cleaned}`:\n"]
+        lines = [f"I found {len(results)} tests cases matching `{cleaned}`:\n"]
         for tc in results:
             lines.append(f"- {tc.id} **{tc.title}** (tags: {', '.join(tc.tags) or '-'})")
         lines.append("\nAsk me again with a specific id (e.g., `Show TC-001`).")
@@ -317,22 +317,22 @@ class QAAssistant:
         In a real system you’d call an LLM here. We just do a tiny echo.
         """
         # Simple heuristic: if question looks QA-ish, give guidance
-        if re.search(r"how.*write.*test", message, re.I):
+        if re.search(r"how.*write.*tests", message, re.I):
             return (
-                "A good test case usually has:\n"
+                "A good tests case usually has:\n"
                 "1. A clear title\n"
                 "2. Preconditions (starting state)\n"
                 "3. Well-defined steps\n"
                 "4. Expected result\n\n"
-                "If you paste a requirement, I can propose some concrete test cases."
+                "If you paste a requirement, I can propose some concrete tests cases."
             )
 
         return (
             "I’m a QA assistant prototype. You can ask things like:\n"
             "- \"What failed tests do we have?\"\n"
             "- \"Suggest regression tests for login changes\"\n"
-            "- \"Generate test cases for user registration\"\n"
-            "- \"Show test case TC-001\"\n"
+            "- \"Generate tests cases for user registration\"\n"
+            "- \"Show tests case TC-001\"\n"
         )
 
     # --- Helpers -------------------------------------------------------------
@@ -351,7 +351,7 @@ class QAAssistant:
     def _extract_requirement(self, text: str) -> str:
         """
         Try to pull out the part after phrases like 'for', 'about', etc.
-        Example: 'generate test cases for user registration with email verification'
+        Example: 'generate tests cases for user registration with email verification'
         """
         m = re.search(r"for (.+)", text, re.I)
         if m:
@@ -375,9 +375,9 @@ def main() -> None:
             """
         Example prompts:
           • what failed tests do we have?
-          • generate test cases for login with email + password
+          • generate tests cases for login with email + password
           • suggest regression tests for the login module
-          • show test case TC-001
+          • show tests case TC-001
         """
         )
     )
