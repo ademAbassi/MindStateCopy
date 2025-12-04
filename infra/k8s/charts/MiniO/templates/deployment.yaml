@@ -1,3 +1,4 @@
+# charts/MiniO/templates/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,22 +27,20 @@ spec:
             - --console-address
             - ":9001"
           env:
-            - name: MINIO_ROOT_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: minio-secret     # ← better: don't put password in plain text
-                  key: MINIO_ROOT_PASSWORD
             - name: MINIO_ROOT_USER
               valueFrom:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_USER
-
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secret
+                  key: MINIO_ROOT_PASSWORD
             - name: MINIO_SERVER_URL
               value: "https://s3.mindstate.tech"
             - name: MINIO_BROWSER_REDIRECT_URL
               value: "https://minio.mindstate.tech"
-
           ports:
             - containerPort: 9000
               name: s3
@@ -51,34 +50,28 @@ spec:
             - name: data
               mountPath: /data
 
-        # Fixed sidecar — uses proper service name, not localhost!
-        - name: create-bucket
+        - name: lockdown-bucket-once
           image: minio/mc:latest
-          command:
-            - /bin/sh
-            - -c
+          command: ["/bin/sh", "-c"]
+          args:
             - |
-              echo "Waiting for MinIO at minio.mindstate-ai.svc.cluster.local:9000..."
-              until curl -fs http://minio.mindstate-ai.svc.cluster.local:9000/minio/health/live; do
-                sleep 2
-              done
-              echo "MinIO is up! Creating bucket..."
-              mc alias set local http://minio.mindstate-ai.svc.cluster.local:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"
-              mc mb --ignore-existing local/mindstate
+              echo "Waiting for MinIO to start on localhost:9000..."
+              until curl -fs http://localhost:9000/minio/health/live; do sleep 2; done
 
-              # Disable basic anonymous access
-              mc anonymous set none local/mindstate
-
-              # Explicitly deny all anonymous listing + downloads (this kills public console browsing)
+              echo "Applying permanent lockdown to bucket mindstate..."
+              mc alias set myminio http://localhost:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"
+              mc mb --ignore-existing myminio/mindstate
+              mc anonymous set none myminio/mindstate
               echo '{
                 "Version": "2012-10-17",
                 "Statement": [
-                  {"Effect": "Deny", "Principal": "*", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::mindstate"},
-                  {"Effect": "Deny", "Principal": "*", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::mindstate/*"}
+                  {"Effect": "Deny", "Principal": "*", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::mindstate"},
+                  {"Effect": "Deny", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::mindstate/*"}
                 ]
-              }' | mc policy set-json - local/mindstate
+              }' | mc policy set-json - myminio/mindstate
 
-              echo "mindstate bucket is now PERMANENTLY PRIVATE - only presigned URLs or logged-in users can access"
+              echo "BUCKET IS NOW 100% PRIVATE - sidecar exiting"
+              exit 0
           env:
             - name: MINIO_ROOT_USER
               valueFrom:
@@ -90,6 +83,9 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_PASSWORD
+          volumeMounts:
+            - name: data
+              mountPath: /data
 
       volumes:
         - name: data
