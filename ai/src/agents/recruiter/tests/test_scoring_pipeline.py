@@ -13,17 +13,17 @@ session = SessionLocal()
 
 
 def main():
-    print("⚙️  Starting real scoring pipeline test...")
+    print("⚙️  Starting real scoring pipeline tests...")
 
     # 1️⃣ fetch an existing categorized CV
     cv = session.query(CV).order_by(CV.id.desc()).first()
     if not cv:
-        raise RuntimeError("❌ No CV found. Run cv_categorization_service test first.")
+        raise RuntimeError("❌ No CV found. Run cv_categorization_service tests first.")
 
     # 2️⃣ fetch existing normalized job descriptions
     opportunities = session.query(JobDescription).all()
     if not opportunities:
-        raise RuntimeError("❌ No job descriptions found. Run opportunity_normalization_service test first.")
+        raise RuntimeError("❌ No job descriptions found. Run opportunity_normalization_service tests first.")
 
     # 3️⃣ build lightweight dicts for prompt
     opp_dicts = []
