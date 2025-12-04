@@ -63,7 +63,7 @@ spec:
                 sleep 2
               done
               echo "MinIO is up! Creating bucket..."
-              mc alias set local http://minio.mindstate-ai.svc.cluster.local:9000 minioadmin minioadmin
+              mc alias set local http://minio.mindstate-ai.svc.cluster.local:9000 admindstate admin@MindState_2025
               mc mb --ignore-existing local/mindstate
               mc anonymous set download local/mindstate || true
               echo "Bucket 'mindstate' ready!"

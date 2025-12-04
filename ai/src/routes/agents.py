@@ -12,6 +12,8 @@ from ai.src.data.db import get_db
 from ai.src.data.models import Agent, UserModel, Conversation, Workspace
 from openai import OpenAI
 
+from ai.src.routes.prompt import BasePrompts
+
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
 
@@ -232,7 +234,7 @@ async def chat(
         agent = Agent(
             name=f"Agent - {message[:30]}",
             description="Auto-created from first user message",
-            base_prompt=message,          # 👈 prompt = first message
+            base_prompt=BasePrompts.system_prompt()+message,          # 👈 prompt = first message
             temperature=0.7,
             client_id="mindstate",        # adapt if needed
             workspace_id=workspace_id,
@@ -243,7 +245,7 @@ async def chat(
         agent_id = str(agent.id)
         print(f"[CHAT] Auto-created agent {agent_id} in workspace {workspace_id}")
 
-    base_prompt = agent.base_prompt or ""
+    base_prompt = BasePrompts.system_prompt() + agent.base_prompt
     temperature_value = float(agent.temperature or 0.7)
 
     # ============================
