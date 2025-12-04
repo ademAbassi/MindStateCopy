@@ -1,6 +1,8 @@
+#ai/src/agents/qa_automation/qa_codegen.py
+
 import re
 from typing import List
-from .qa_assistant import TestCase
+from ai.src.agents.qa_automation.tools.qa_assistant import TestCase
 
 
 class CodeGenerator:

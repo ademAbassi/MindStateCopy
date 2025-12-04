@@ -1,10 +1,12 @@
+#ai/src/agents/qa_automation/qa_api.py
+
 from fastapi import HTTPException, APIRouter
 from pydantic import BaseModel
 from typing import List, Optional
 
 # Reuse your QA assistant core -----------------------------------------------
-from .qa_assistant import QAAssistant, SimpleKnowledgeBase, TestCase, TestRun, Bug
-from .qa_codegen import CodeGenerator
+from ai.src.agents.qa_automation.tools.qa_assistant import QAAssistant
+from ai.src.agents.qa_automation.tools.qa_codegen import CodeGenerator
 
 router = APIRouter(prefix="/qa", tags=["QA Automation"])
 

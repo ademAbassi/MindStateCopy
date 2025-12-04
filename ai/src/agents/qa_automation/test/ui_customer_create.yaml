@@ -1,0 +1,13 @@
+id: UI_CUSTOMER_CREATE
+type: ui
+description: "Create customer using mock UI"
+
+steps:
+  - step: login
+    action: login
+
+  - step: create_customer
+    action: customer_creation
+    data:
+      name: "John Doe"
+      dob: "1990-01-01"
