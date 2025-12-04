@@ -1,111 +1,54 @@
+// src/api/govflowAgentService.ts
 import { apiClient } from "./client/apiClient";
-
-
-export interface DocumentUploadResponse {
-  document_id: number;
-  message: string;
-  analysis?: {
-    resume?: string;
-    informations_cles?: any;
-    service_concerne?: string;
-    [key: string]: any;
-  };
-}
 
 export interface TaskAnalysisResponse {
   document_id: number;
   analysis_id: number;
-  result: any;
+  result: {
+    task: string;
+    result: {
+      type_document?: string;
+      author?: string;
+      date?: string;
+      key_information?: string;
+      summary?: string;
+      relevant_department?: string;
+      [key: string]: any;
+    };
+  };
   message: string;
-}
-
-export interface Document {
-  id: number;
-  filename: string;
-  file_path: string;
-  upload_date: string;
-  file_type: string;
-  analysis?: Analysis;
-}
-
-export interface Analysis {
-  id: number;
-  document_id: number;
-  resume: string;
-  informations_cles: string; // JSON string
-  service_concerne: string;
-  created_at: string;
-}
-
-export interface ResumeResponse {
-  document_id: number;
-  resume: string;
-}
-
-export interface InformationsClesResponse {
-  document_id: number;
-  informations_cles: any; // JSON object
-}
-
-export interface ServiceConcerneResponse {
-  document_id: number;
-  service_concerne: string;
 }
 
 export interface GovFlowConversation {
   id: string;
   documentId?: number;
+  analysisId?: number;
   title: string;
   preview: string;
   lastActivity: string;
   messageCount: number;
-  type?: "VAT" | "IS" | "PAYROLL" | "CUSTOMS" | "CVAE" | "DAS2";
+  type?: string;
   status?: "processing" | "validated" | "anomalies" | "archived";
+  analysisData?: {
+    type_document?: string;
+    author?: string;
+    relevant_department?: string;
+    [key: string]: any;
+  };
 }
 
-// ---------------------------------------------
-// URL (backend: /ai/govflow/...)
-// apiClient already adds: http://localhost:8000/ai
-// ---------------------------------------------
 const API_BASE = "/govflow";
-
-// ---------------------------------------------
-// LOCAL STORAGE KEYS
-// ---------------------------------------------
 const CONVERSATIONS_STORAGE_KEY = "govflow-conversations";
 
 class GovFlowAgentService {
-  // Upload and analyze document (sans tâche spécifique)
-  async uploadAndAnalyzeDocument(file: File): Promise<DocumentUploadResponse> {
+  // Méthode principale pour analyser un document
+  async analyzeDocument(file: File, userQuery?: string): Promise<TaskAnalysisResponse> {
     const formData = new FormData();
     formData.append("file", file);
-
-    try {
-      const response = await apiClient.post(`${API_BASE}/analyze`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
-      // Save to local storage for conversations
-      this.saveDocumentToConversations(response.data.document_id, file.name);
-      
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de l'upload du document"
-      );
-    }
-  }
-
- 
-  async analyzeWithTask(
-    file: File,
-    userQuery: string
-  ): Promise<TaskAnalysisResponse> {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("user_query", userQuery);
+    
+    // Utiliser la requête de l'utilisateur ou une requête par défaut
+    const query = userQuery?.trim() || "Analyse complète du document: type, auteur, informations clés et service concerné";
+    formData.append("user_query", query);
 
     try {
       const response = await apiClient.post(`${API_BASE}/task`, formData, {
@@ -114,103 +57,85 @@ class GovFlowAgentService {
         },
       });
 
-      // Save to local storage for conversations
-      this.saveDocumentToConversations(response.data.document_id, file.name);
+      const result = response.data;
       
-      return response.data;
+      this.saveDocumentToConversations(
+        result.document_id, 
+        file.name, 
+        result.analysis_id,
+        result.result?.result
+      );
+      
+      return result;
     } catch (error: any) {
       throw new Error(
-        error.response?.data?.detail || "Erreur lors de l'analyse avec tâche"
+        error.response?.data?.detail || "Erreur lors de l'analyse du document"
       );
     }
   }
 
-  // Méthode unifiée pour analyser un document (choisit automatiquement entre /analyze et /task)
-  async analyzeDocument(file: File, userQuery?: string): Promise<any> {
-    if (userQuery && userQuery.trim()) {
-      return await this.analyzeWithTask(file, userQuery);
-    } else {
-      return await this.uploadAndAnalyzeDocument(file);
-    }
-  }
-
-  // Get all documents
-  async getAllDocuments(): Promise<Document[]> {
-    try {
-      const response = await apiClient.get(`${API_BASE}/documents`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de la récupération des documents"
-      );
-    }
-  }
-
-  // Get specific document
-  async getDocument(id: number): Promise<Document> {
-    try {
-      const response = await apiClient.get(`${API_BASE}/document/${id}`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de la récupération du document"
-      );
-    }
-  }
-
-  // Get analysis for document
-  async getAnalysis(documentId: number): Promise<Analysis> {
+  // Récupérer l'analyse d'un document
+  async getAnalysis(documentId: number): Promise<any> {
     try {
       const response = await apiClient.get(`${API_BASE}/analysis/${documentId}`);
       return response.data;
     } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de la récupération de l'analyse"
-      );
+      throw new Error("Impossible de récupérer l'analyse");
     }
   }
 
-  // Get resume for document
-  async getResume(documentId: number): Promise<ResumeResponse> {
+  // Récupérer le résumé
+  async getResume(documentId: number): Promise<{ document_id: number; summary: string }> {
     try {
-      const response = await apiClient.get(`${API_BASE}/resumes/${documentId}`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de la récupération du résumé"
-      );
+      const analysis = await this.getAnalysis(documentId);
+      return {
+        document_id: documentId,
+        summary: analysis.summary || "Résumé non disponible"
+      };
+    } catch (error) {
+      console.error("Error getting resume:", error);
+      return {
+        document_id: documentId,
+        summary: "Résumé non disponible"
+      };
     }
   }
 
-  // Get key information for document
-  async getInformationsCles(documentId: number): Promise<InformationsClesResponse> {
+  // Récupérer les informations clés
+  async getInformationsCles(documentId: number): Promise<{ document_id: number; key_information: string }> {
     try {
-      const response = await apiClient.get(`${API_BASE}/informations-cles/${documentId}`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de la récupération des informations clés"
-      );
+      const analysis = await this.getAnalysis(documentId);
+      return {
+        document_id: documentId,
+        key_information: analysis.key_information || "Informations non disponibles"
+      };
+    } catch (error) {
+      console.error("Error getting key information:", error);
+      return {
+        document_id: documentId,
+        key_information: "Informations non disponibles"
+      };
     }
   }
 
-  // Get concerned service for document
-  async getServiceConcerne(documentId: number): Promise<ServiceConcerneResponse> {
+  // Récupérer le service concerné
+  async getServiceConcerne(documentId: number): Promise<{ document_id: number; relevant_department: string }> {
     try {
-      const response = await apiClient.get(`${API_BASE}/services-concernes/${documentId}`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de la récupération du service concerné"
-      );
+      const analysis = await this.getAnalysis(documentId);
+      return {
+        document_id: documentId,
+        relevant_department: analysis.relevant_department || "Service non spécifié"
+      };
+    } catch (error) {
+      console.error("Error getting service:", error);
+      return {
+        document_id: documentId,
+        relevant_department: "Service non spécifié"
+      };
     }
   }
 
-  // ---------------------------------------------
-  // LOCAL STORAGE MANAGEMENT
-  // ---------------------------------------------
-
-  // Get stored conversations
+  // Gestion du stockage local
   getStoredConversations(): GovFlowConversation[] {
     if (typeof window === "undefined") return [];
 
@@ -222,7 +147,6 @@ class GovFlowAgentService {
     }
   }
 
-  // Save conversations to localStorage
   saveConversations(conversations: GovFlowConversation[]): void {
     if (typeof window === "undefined") return;
     try {
@@ -232,116 +156,58 @@ class GovFlowAgentService {
     }
   }
 
-  // Save document to conversations
-  private saveDocumentToConversations(documentId: number, filename: string): void {
+  private saveDocumentToConversations(
+    documentId: number, 
+    filename: string, 
+    analysisId?: number,
+    analysisData?: any
+  ): void {
     const conversations = this.getStoredConversations();
     const newConversation: GovFlowConversation = {
       id: `doc-${documentId}`,
       documentId: documentId,
+      analysisId: analysisId,
       title: filename,
-      preview: "Document fiscal analysé",
+      preview: analysisData?.type_document || "Document analysé",
       lastActivity: new Date().toISOString(),
       messageCount: 1,
-      type: this.detectDocumentType(filename),
+      type: analysisData?.type_document || this.detectDocumentType(filename),
       status: "processing",
+      analysisData: analysisData
     };
 
-    // Add new conversation at the beginning
     const updatedConversations = [
       newConversation,
       ...conversations.filter(c => c.id !== newConversation.id)
-    ].slice(0, 20); // Keep last 20 conversations
+    ].slice(0, 20);
 
     this.saveConversations(updatedConversations);
   }
 
-  // Detect document type from filename
-  private detectDocumentType(filename: string): GovFlowConversation["type"] {
+  private detectDocumentType(filename: string): string {
     const lowerName = filename.toLowerCase();
     
-    if (lowerName.includes("tva") || lowerName.includes("vat")) {
-      return "VAT";
-    } else if (lowerName.includes("is") || lowerName.includes("corporate")) {
-      return "IS";
-    } else if (lowerName.includes("paye") || lowerName.includes("payroll")) {
-      return "PAYROLL";
-    } else if (lowerName.includes("douane") || lowerName.includes("customs")) {
-      return "CUSTOMS";
-    } else if (lowerName.includes("cvae")) {
-      return "CVAE";
-    } else if (lowerName.includes("das2")) {
-      return "DAS2";
-    }
+    if (lowerName.includes("tva") || lowerName.includes("vat")) return "TVA";
+    if (lowerName.includes("cv") || lowerName.includes("resume")) return "CV";
+    if (lowerName.includes("contrat") || lowerName.includes("contract")) return "Contrat";
+    if (lowerName.includes("facture") || lowerName.includes("invoice")) return "Facture";
+    if (lowerName.includes("is") || lowerName.includes("corporate")) return "Impôt Société";
     
-    return "VAT"; // default
+    return "Document";
   }
 
-  // Delete conversation
-  deleteConversation(conversationId: string): GovFlowConversation[] {
-    const conversations = this.getStoredConversations();
-    const updated = conversations.filter((c) => c.id !== conversationId);
-    this.saveConversations(updated);
-    return updated;
-  }
-
-  // Get sessions (conversations) from localStorage
+  // Interface publique
   async getSessions(): Promise<GovFlowConversation[]> {
     return this.getStoredConversations();
   }
 
-  // Save session to localStorage
-  async saveSession(session: GovFlowConversation): Promise<void> {
-    const conversations = this.getStoredConversations();
-    const updatedConversations = [
-      session,
-      ...conversations.filter(s => s.id !== session.id)
-    ].slice(0, 20);
-    
-    this.saveConversations(updatedConversations);
-  }
-
-  // Update conversation status
-  async updateConversationStatus(
-    conversationId: string, 
-    status: GovFlowConversation["status"]
-  ): Promise<void> {
+  // Mettre à jour une conversation
+  async updateConversation(conversationId: string, updates: Partial<GovFlowConversation>): Promise<void> {
     const conversations = this.getStoredConversations();
     const updatedConversations = conversations.map(conv => 
-      conv.id === conversationId ? { ...conv, status } : conv
+      conv.id === conversationId ? { ...conv, ...updates } : conv
     );
     this.saveConversations(updatedConversations);
-  }
-
-  // Get recent analysis results
-  async getRecentAnalyses(limit: number = 5): Promise<Array<{
-    documentId: number;
-    filename: string;
-    type: string;
-    resume: string;
-    date: string;
-  }>> {
-    const conversations = this.getStoredConversations();
-    const recent = conversations.slice(0, limit);
-    
-    const results = [];
-    for (const conv of recent) {
-      if (conv.documentId) {
-        try {
-          const resumeData = await this.getResume(conv.documentId);
-          results.push({
-            documentId: conv.documentId,
-            filename: conv.title,
-            type: conv.type || "VAT",
-            resume: resumeData.resume,
-            date: conv.lastActivity,
-          });
-        } catch (error) {
-          console.error(`Error fetching resume for document ${conv.documentId}:`, error);
-        }
-      }
-    }
-    
-    return results;
   }
 }
 

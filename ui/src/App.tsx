@@ -20,7 +20,9 @@ import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
 import GovFlow from "./components/Specialized/GovFlow/GovFlow";
 import QATester from "./components/Specialized/QATester/QATester";
-
+import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout"; 
+import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat"; 
+import BankAgentWorkspace from "./components/Specialized/BankChat/Bankagentworkspace";
 // ⬆️ adjust the path to where your Recruiter.tsx actually lives
 
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
@@ -188,6 +190,23 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
+                         <Route
+    path="/bank-agent"
+    element={
+      <PageTransition>
+        <BankAgentLayout />
+      </PageTransition>
+    }
+  >
+    {/* route par défaut : /bank-agent → chat */}
+    <Route index element={<BankAgentChat />} />
+
+    {/* /bank-agent/chat */}
+    <Route path="chat" element={<BankAgentChat />} />
+
+    {/* /bank-agent/workspace */}
+    <Route path="workspace" element={<BankAgentWorkspace />} />
+  </Route>
 
                         <Route
                             path="*"
