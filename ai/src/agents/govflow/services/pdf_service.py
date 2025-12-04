@@ -1,7 +1,7 @@
 
 # govflow/services/pdf_service.py
 import os
-from pdfminer.high_level import extract_text_to_fp
+# from pdfminer.high_level import extract_text_to_fp
 from pdf2image import convert_from_path
 import pytesseract
 
@@ -10,19 +10,19 @@ class PdfService:
         print("Extract text from PDF using pdfminer, fallback to OCR.")
             
         """Extract text from PDF using pdfminer, fallback to OCR."""
-        try:
-            if not os.path.exists(path):
-                print(f"[ERROR] File not found: {path}")
-                return ""
+        # try:
+        #     if not os.path.exists(path):
+        #         print(f"[ERROR] File not found: {path}")
+        #         return ""
 
-            txt = extract_text_to_fp(path) or ""
-            txt = txt.replace("\x00", "").strip()
-            if len(txt) > 50:
-                return txt
-            print("[WARN] pdfminer extraction returned too little text, using OCR.")
+        #     txt = extract_text_to_fp(path) or ""
+        #     txt = txt.replace("\x00", "").strip()
+        #     if len(txt) > 50:
+        #         return txt
+        #     print("[WARN] pdfminer extraction returned too little text, using OCR.")
            
-        except Exception as e:
-           print(f"[WARN] pdfminer extraction failed for {path}: {e}")
+        # except Exception as e:
+        #    print(f"[WARN] pdfminer extraction failed for {path}: {e}")
 
         try:
             pages = convert_from_path(path)
