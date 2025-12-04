@@ -3,7 +3,7 @@ from ai.src.agents.qa_automation.tools.ui_testing_tool import UiTestingTool
 
 
 
-mock_page = """file:///C:/Users/MSI/Documents/MINDSTATE/app/ai/src/agents/qa_automation/mock_ui/login_page.html"""
+mock_page = "" #""""file:///C:/Users/MSI/Documents/MINDSTATE/app/ai/src/agents/qa_automation/mock_ui/login_page.html"""
 #TODO agent will create the page
 
 tool = UiTestingTool(base_url=mock_page, headless=False)
