@@ -77,3 +77,26 @@ async def talk_to_agent(
     except Exception as e:
         logger.exception("🔥 Erreur lors de l'exécution de l'agent: %s", e)
         raise HTTPException(status_code=500, detail=f"Agent error: {e}")
+
+@router.get("/debug/links/{session_id}", include_in_schema=False)
+def debug_get_links(session_id: str):
+    """
+    Endpoint de DEBUG (non documenté dans Swagger) pour voir
+    les liens du dernier web search de cette session.
+    """
+    from fastapi import HTTPException
+
+    if session_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Invalid session_id")
+
+    agent = SESSIONS[session_id]
+
+    # On lit directement le cache de l'agent
+    last_results = agent.web.last_results
+    links = [r.get("url") for r in last_results if r.get("url")]
+
+    return {
+        "session_id": session_id,
+        "nb_links": len(links),
+        "links": links,
+    }
