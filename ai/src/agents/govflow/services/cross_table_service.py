@@ -423,12 +423,7 @@ class CrossTableService:
     # ----------------------------
     # IS Calculé + Achats même entreprise
     # ----------------------------
-    def build_is_calcule_with_achats_file(
-    self,
-    df_global: pd.DataFrame,
-    ventes_path: str,
-    achats_dir: str,
-    tva_rate: float = 0.19
+    def build_is_calcule_with_achats_file(self, df_global: pd.DataFrame, ventes_path: str, achats_dir: str, tva_rate: float = 0.19
 ) -> pd.DataFrame:
 
             if df_global is None or df_global.empty:
