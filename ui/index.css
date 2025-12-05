@@ -1,6 +1,16 @@
-@import "tailwindcss";
+/* Preflight (resets / base styles) */
+@import "tailwindcss/preflight";
+
+/* Theme (spacing, radius, colors, shadows, typography, sizing) */
+@import "tailwindcss/theme";
+
+/* Utilities (flex, grid, layout, spacing, display, position, etc.) */
+@import "tailwindcss/utilities";
 
 
+/* ────────────────────────────────────────────── */
+/* Design tokens using Tailwind v4 @theme        */
+/* ────────────────────────────────────────────── */
 @theme {
     --color-background: #050510;
     --color-surface: #0c0c1c;
@@ -9,20 +19,24 @@
     --color-accent: #ff2eea;
     --color-text: #e2e8f0;
 
-    --font-inter: Inter, sans-serif;
+    --font-inter: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
     --shadow-glow: 0 0 30px rgba(0, 245, 255, 0.4);
 
     --bg-neural-gradient:
-            radial-gradient(circle at 30% 20%, rgba(0,245,255,0.15) 0%, transparent 40%),
-            radial-gradient(circle at 70% 80%, rgba(255,46,234,0.15) 0%, transparent 40%),
+            radial-gradient(circle at top left, rgba(139, 92, 246, 0.25), transparent 55%),
+            radial-gradient(circle at bottom right, rgba(34, 211, 238, 0.18), transparent 55%),
             linear-gradient(135deg, #050510 0%, #0c0c1c 100%);
 }
 
+/* Utility to match your old `font-inter` class */
 @utility font-inter {
-    font-family: "Inter", sans-serif;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* ────────────────────────────────────────────── */
+/* Legacy CSS variables used in the app          */
+/* ────────────────────────────────────────────── */
 :root {
     --orange: #FF5C00;
     --blue-night: #0A1B2A;
@@ -38,6 +52,10 @@
     );
 }
 
+/* ────────────────────────────────────────────── */
+/* Global layout / typography                    */
+/* ────────────────────────────────────────────── */
+
 html,
 body,
 #root {
@@ -46,11 +64,18 @@ body,
     overflow-y: auto;
 }
 
+/* IMPORTANT: no @apply with arbitrary values here */
 body {
+    margin: 0;
     overflow-x: hidden;
-    @apply bg-[color:var(--gray-light)] text-[color:var(--black-soft)] font-inter antialiased;
+    background-color: var(--gray-light);
+    color: var(--black-soft);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
+/* Headings using Tailwind utilities */
 h1 {
     @apply text-4xl font-bold;
     background-image: var(--gradient-pink-purple);
@@ -64,7 +89,7 @@ h2 {
     color: var(--black-soft);
 }
 
-
+/* Icon button used around the app */
 .icon-btn {
     @apply p-2.5 rounded-full shadow-sm transition-all duration-200;
     background: var(--white);
