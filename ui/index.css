@@ -1,83 +1,81 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Preflight (resets / base styles) */
+@import "tailwindcss/preflight";
 
-html, body, #root {
-  height: auto;
-  min-height: 100%;
-  overflow-y: auto;
+/* Theme (spacing, radius, colors, shadows, typography, sizing) */
+@import "tailwindcss/theme";
+
+/* Utilities (flex, grid, layout, spacing, display, position, etc.) */
+@import "tailwindcss/utilities";
+
+
+/* ────────────────────────────────────────────── */
+/* Design tokens using Tailwind v4 @theme        */
+/* ────────────────────────────────────────────── */
+@theme {
+    --color-background: #050510;
+    --color-surface: #0c0c1c;
+    --color-primary: #00f5ff;
+    --color-secondary: #8b5cf6;
+    --color-accent: #ff2eea;
+    --color-text: #e2e8f0;
+
+    --font-inter: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+    --shadow-glow: 0 0 30px rgba(0, 245, 255, 0.4);
+
+    --bg-neural-gradient:
+            radial-gradient(circle at top left, rgba(139, 92, 246, 0.25), transparent 55%),
+            radial-gradient(circle at bottom right, rgba(34, 211, 238, 0.18), transparent 55%),
+            linear-gradient(135deg, #050510 0%, #0c0c1c 100%);
 }
 
-body {
-  overflow-x: hidden;
+/* Utility to match your old `font-inter` class */
+@utility font-inter {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* === COLOR VARIABLES === */
+/* ────────────────────────────────────────────── */
+/* Legacy CSS variables used in the app          */
+/* ────────────────────────────────────────────── */
 :root {
-    --orange: #FF5C00; /* optional to remove */
+    --orange: #FF5C00;
     --blue-night: #0A1B2A;
     --gray-light: #F5F6FA;
     --white: #FFFFFF;
     --black-soft: #1C1C1E;
 
-    /* NEW GRADIENT */
-    --gradient-pink-purple: linear-gradient(135deg, #E73C7E 0%, #C471ED 50%, #A855F7 100%);
+    --gradient-pink-purple: linear-gradient(
+            135deg,
+            #E73C7E 0%,
+            #C471ED 50%,
+            #A855F7 100%
+    );
 }
 
-/* === GLOBAL BODY === */
+/* ────────────────────────────────────────────── */
+/* Global layout / typography                    */
+/* ────────────────────────────────────────────── */
+
+html,
+body,
+#root {
+    min-height: 100%;
+    height: auto;
+    overflow-y: auto;
+}
+
+/* IMPORTANT: no @apply with arbitrary values here */
 body {
-    @apply bg-[color:var(--gray-light)] text-[color:var(--black-soft)] font-inter antialiased;
+    margin: 0;
+    overflow-x: hidden;
+    background-color: var(--gray-light);
+    color: var(--black-soft);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-/* === FOCUS STATES === */
-
-
-/* === BUTTONS === */
-
-/* button,
-.btn {
-    @apply font-semibold rounded-xl transition-transform duration-200 focus:ring-2 text-[color:var(--white)];
-    background-image: var(--gradient-pink-purple);
-}
-button:hover,
-.btn:hover {
-    @apply scale-105 shadow-md;
-    background-image: linear-gradient(135deg, #d4326f 0%, #b45be0 50%, #9445d4 100%);
-} */
-
-/* === HEADER & NAVIGATION === */
-/* nav {
-    @apply bg-[color:var(--white)] text-[color:var(--white)] font-medium px-6 py-3 flex items-center justify-between;
-}
-
-nav div {
-    @apply flex items-center gap-2 cursor-pointer;
-    color: transparent;
-    background-image: var(--gradient-pink-purple);
-    -webkit-background-clip: text;
-    background-clip: text;
-} */
-
-/* === CHAT CONTAINER === */
-/* .chat-container {
-    @apply bg-[color:var(--white)] rounded-3xl shadow-xl p-4;
-    border: 2px solid transparent;
-    border-image: var(--gradient-pink-purple) 1;
-} */
-
-/* === INPUT BOX === */
-/* .input-box {
-    @apply border-2 rounded-2xl px-4 py-2 shadow-sm;
-    border-image: var(--gradient-pink-purple) 1;
-} */
-
-/* === SELECT === */
-/* select {
-    @apply border-2 rounded-2xl py-2 px-4 text-[color:var(--black-soft)] bg-[color:var(--white)] shadow-sm;
-    border-image: var(--gradient-pink-purple) 1;
-} */
-
-/* === TITLES === */
+/* Headings using Tailwind utilities */
 h1 {
     @apply text-4xl font-bold;
     background-image: var(--gradient-pink-purple);
@@ -87,23 +85,14 @@ h1 {
 }
 
 h2 {
-    @apply text-2xl font-semibold text-[color:var(--black-soft)];
+    @apply text-2xl font-semibold;
+    color: var(--black-soft);
 }
 
-/* === CHAT BUBBLES === */
-/* .message-user {
-    @apply text-[color:var(--white)] self-end rounded-2xl px-4 py-2 shadow-sm;
-    background-image: var(--gradient-pink-purple);
-}
-
-.message-assistant {
-    @apply bg-[color:var(--gray-light)] text-[color:var(--black-soft)] self-start rounded-2xl px-4 py-2 shadow-sm;
-} */
-
-/* === ICON BUTTONS === */
+/* Icon button used around the app */
 .icon-btn {
-    @apply p-2.5 rounded-full bg-[color:var(--white)] shadow-sm transition-all duration-200;
-    
+    @apply p-2.5 rounded-full shadow-sm transition-all duration-200;
+    background: var(--white);
     color: transparent;
     background-image: var(--gradient-pink-purple);
     -webkit-background-clip: text;
@@ -118,20 +107,25 @@ h2 {
     color: var(--white);
 }
 
-/* === FILE INPUT HIDDEN === */
+/* ------------------------------------------------------ */
+/* File Input                                         */
+/* ------------------------------------------------------ */
 input[type="file"] {
     display: none;
 }
 
-/* === SCROLLBAR === */
+/* ------------------------------------------------------ */
+/* Custom Scrollbar                                   */
+/* ------------------------------------------------------ */
 ::-webkit-scrollbar {
     width: 8px;
 }
+
 ::-webkit-scrollbar-thumb {
     background-image: var(--gradient-pink-purple);
     border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-    background-image: var(--gradient-pink-purple);
     filter: brightness(0.9);
 }
