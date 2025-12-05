@@ -57,7 +57,7 @@ class ConversationalGovFlowAgent:
 
     
 
-# ----------------- Mode conversationnel -----------------
+    # ----------------- Mode conversationnel -----------------
     def run(self, user_query: str):
         messages = self.chat_history.messages.copy()
         messages.append(HumanMessage(content=user_query))
@@ -66,39 +66,77 @@ class ConversationalGovFlowAgent:
         task_prompt = Prompt.classify_query(user_query, self.chat_history)
         task_resp = self.llm.call_llm_json(task_prompt)
         print("task_resp", task_resp)
-        task = task_resp.get("task", "other")
-        result = {}
-        if task == "classification":
-            cls_prompt = Prompt.classify_document(self.raw_text)
-            result = self.llm.call_llm_json(cls_prompt)
-            print("classification",result)
-            # result = self.handle_classification()
-        elif task == "key_information":
-            info_prompt = Prompt.extract_key_information(self.raw_text)
-            result = self.llm.call_llm_json(info_prompt)
-            # result = self.handle_key_information()
-        elif task == "summary":
-            sum_prompt = Prompt.summarize_document(self.raw_text)
-            result = self.llm.call_llm_json(sum_prompt)
 
-        elif task == "tax_control_task":
-            payload = self._extract_payload(user_query)
-            result = self.task_tax_control(payload)
+        # Sécurité si task_resp n'est pas un dict
+        if not isinstance(task_resp, dict):
+            task_resp = {"task": "other"}
+
+        task = task_resp.get("task", "other")
+
+        # ---------------- TASK HANDLING ----------------
+        if task == "classification":
+            # Step 1 → JSON classification
+            cls_prompt = Prompt.classify_document(self.raw_text)
+            json_result = self.llm.call_llm_json(cls_prompt)
+
+            # Step 2 → Interpret JSON to natural language (same language as user_query)
+            interp_prompt = Prompt.interpret_classification(
+                user_query, json_result, self.chat_history
+            )
+            ai_response = self.llm.call_llm(interp_prompt)
+
+            result = {
+                "task": "classification",
+                "result": ai_response,
+                "raw": json_result
+            }
+
+        elif task == "summary":
+            # Step 1 → JSON summary (language forced by user_query)
+            sum_prompt = Prompt.summarize_document(self.raw_text, user_query)
+            json_result = self.llm.call_llm_json(sum_prompt)
+
+            # Step 2 → Use global_summary directly (no 2nd LLM)
+            ai_response = json_result.get("global_summary", "")
+
+            result = {
+                "task": "summary",
+                "result": ai_response,
+                "raw": json_result
+            }
+
+        
+        # elif task == "key_information":
+        #     info_prompt = Prompt.extract_key_information(self.raw_text)
+        #     json_result = self.llm.call_llm_json(info_prompt)
+        #     interp_prompt = Prompt.interpret_key_information(user_query, json_result, self.chat_history)
+        #     ai_response = self.llm.call_llm(interp_prompt)
+        #     result = {"task":"key_information","result": ai_response,"raw": json_result}
+        # elif task == "tax_control_task":
+            #     payload = self._extract_payload(user_query)
+            #     result = self.task_tax_control(payload)
+
 
         else:
             prompt = Prompt.other_tasks(user_query, self.raw_text, self.chat_history)
-            result = self.llm.call(prompt)
-            # result = self.handle_other_tasks(user_query)
-            
+            ai_response = self.llm.call(prompt)
 
-        # Save conversation history (both user and AI messages)
+            result = {
+                "task": "other",
+                "result": ai_response
+            }
+
+        # ---------------- SAVE HISTORY ----------------
         self.chat_history.clear()
         for m in messages:
             self.chat_history.add_message(m)
         self.chat_history.add_message(AIMessage(content=str(result)))
-        
 
-        return {"task": task, "result": result}
+
+        return result
+
+
+    
     
     def _extract_payload(self, text: str) -> Dict[str, Any]:
         """

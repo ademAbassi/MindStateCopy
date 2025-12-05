@@ -18,10 +18,6 @@ def save_raw_document(file_path: str, raw_text: str):
         db.refresh(doc)
         return doc.id
 
-
-
-
-
 def save_analysis(document_id: int, analysis_data: dict):
     """Save structured analysis."""
     with next(get_db()) as db:   
@@ -66,17 +62,12 @@ def save_analysis_task(document_id: int, analysis_data: dict):
             resume=analysis_data.get("result", {}).get("global_summary", ""),
             service_concerne=analysis_data.get("result", {}).get("relevant_department"),
         )
-        
-
         db.add(analysis)
-
         doc = db.get(Document, document_id)
         if doc:
             doc.status = "analyzed"
-
         db.commit()
         db.refresh(analysis)
-
         return analysis
         
         

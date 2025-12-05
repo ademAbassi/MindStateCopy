@@ -1,12 +1,13 @@
 from asyncio import log
+import base64
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 import requests
 from ai.src.agents.govflow.config.settings import settings
 import os
 from dotenv import load_dotenv
 from ai.src.agents.govflow.utils.logger import log
-
+# from typing import Any, Dict, Optional
 
 print("settings",settings.model_name)
 
@@ -17,7 +18,7 @@ class LLMService:
         self.model_name = settings.model_name
         self.endpoint = "https://api.openai.com/v1/chat/completions"
         log.info(f"LLM Service initialized with model: {self.model_name}")
-
+        
     
 
     def call(self, prompt: str, temperature: float = 0):
@@ -42,7 +43,46 @@ class LLMService:
         # On retourne exactement le content comme ton agent initial
         return response.json()["choices"][0]["message"]["content"]
     
-    
+    def call_llm(self, prompt: str, temperature: float = 0.0) -> str:
+        """ Call OpenAI API with the given prompt using direct HTTP request """
+        try:
+            log.info(f"Calling LLM with model: {self.model_name}")
+
+            # Prepare API call payload
+            payload = {
+                "model": self.model_name,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": temperature,
+            }
+
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+
+            # Make API call via requests (instead of SDK)
+            response = requests.post(self.endpoint, headers=headers, json=payload)
+            response.raise_for_status()
+            response_data = response.json()
+
+            # Extract response text
+            content = response_data["choices"][0]["message"]["content"]
+
+            # Log usage and cost
+            usage = response_data["usage"]
+            input_tokens = usage["prompt_tokens"]
+            output_tokens = usage["completion_tokens"]
+            log.info(
+                f"LLM call successful - Input tokens: {input_tokens}, "
+            )
+
+            return content
+
+        except Exception as e:
+            log.error(f"LLM API call failed: {e}")
+            raise Exception(f"LLM API call failed: {e}")
+        
+        
     def call_llm_json(self, prompt: str, temperature: float = 0.0) -> Dict[Any, Any]:
         """ Call LLM and parse JSON response """
         raw_response = self.call(prompt, temperature)

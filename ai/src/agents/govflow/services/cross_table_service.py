@@ -5,13 +5,26 @@ from ai.src.agents.govflow.services.extraction_service import ExtractionService
 import os
 from pathlib import Path
 from dateutil import parser
+from ai.src.agents.govflow.prompts import Prompt
+from ai.src.agents.govflow.services.llm_service import llm_service
 
 
 class CrossTableService:
 
     def __init__(self):
         self.extractor = ExtractionService()
+        self.llm = llm_service
+    
+    
+    def llm_detect_and_normalize_from_text(self, table_text: str):
+            prompt = Prompt.normalize_tax_table_full(table_text)
+            resp = self.llm.call_llm_json(prompt)
 
+            file_type = (resp or {}).get("file_type", "none")
+            rows = (resp or {}).get("rows", [])
+            df_norm = pd.DataFrame(rows)
+
+            return file_type, df_norm
 
     
          
