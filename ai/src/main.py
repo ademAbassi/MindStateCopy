@@ -17,7 +17,7 @@ from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.smart_docs.api.routes.documents import router as documents_router
-from ai.src.agents.qa_automation.qa_api import router as qa_router
+from ai.src.agents.qa_automation.api.qa_api import router as qa_router
 
 from ai.src.agents.smart_docs.utils.logger import log
 

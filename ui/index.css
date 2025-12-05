@@ -1,16 +1,12 @@
-/* Preflight (resets / base styles) */
-@import "tailwindcss/preflight";
+@import "tailwindcss";
 
-/* Theme (spacing, radius, colors, shadows, typography, sizing) */
-@import "tailwindcss/theme";
+/* Fonts */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
 
-/* Utilities (flex, grid, layout, spacing, display, position, etc.) */
-@import "tailwindcss/utilities";
+/* Tell Tailwind where to scan */
+@source "./**/*.{html,js,jsx,ts,tsx}";
 
-
-/* ────────────────────────────────────────────── */
-/* Design tokens using Tailwind v4 @theme        */
-/* ────────────────────────────────────────────── */
+/* Tailwind 4 theme migration */
 @theme {
     --color-background: #050510;
     --color-surface: #0c0c1c;
@@ -19,63 +15,93 @@
     --color-accent: #ff2eea;
     --color-text: #e2e8f0;
 
-    --font-inter: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-inter: Inter, sans-serif;
 
     --shadow-glow: 0 0 30px rgba(0, 245, 255, 0.4);
 
     --bg-neural-gradient:
-            radial-gradient(circle at top left, rgba(139, 92, 246, 0.25), transparent 55%),
-            radial-gradient(circle at bottom right, rgba(34, 211, 238, 0.18), transparent 55%),
+            radial-gradient(circle at 30% 20%, rgba(0,245,255,0.15) 0%, transparent 40%),
+            radial-gradient(circle at 70% 80%, rgba(255,46,234,0.15) 0%, transparent 40%),
             linear-gradient(135deg, #050510 0%, #0c0c1c 100%);
 }
 
-/* Utility to match your old `font-inter` class */
-@utility font-inter {
-    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+html, body, #root {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
 }
 
-/* ────────────────────────────────────────────── */
-/* Legacy CSS variables used in the app          */
-/* ────────────────────────────────────────────── */
+body {
+    overflow-x: hidden;
+}
+
+/* === COLOR VARIABLES === */
 :root {
-    --orange: #FF5C00;
+    --orange: #FF5C00; /* optional to remove */
     --blue-night: #0A1B2A;
     --gray-light: #F5F6FA;
     --white: #FFFFFF;
     --black-soft: #1C1C1E;
 
-    --gradient-pink-purple: linear-gradient(
-            135deg,
-            #E73C7E 0%,
-            #C471ED 50%,
-            #A855F7 100%
-    );
+    /* NEW GRADIENT */
+    --gradient-pink-purple: linear-gradient(135deg, #E73C7E 0%, #C471ED 50%, #A855F7 100%);
 }
 
-/* ────────────────────────────────────────────── */
-/* Global layout / typography                    */
-/* ────────────────────────────────────────────── */
-
-html,
-body,
-#root {
-    min-height: 100%;
-    height: auto;
-    overflow-y: auto;
-}
-
-/* IMPORTANT: no @apply with arbitrary values here */
+/* === GLOBAL BODY === */
 body {
-    margin: 0;
-    overflow-x: hidden;
-    background-color: var(--gray-light);
-    color: var(--black-soft);
-    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply bg-[color:var(--gray-light)] text-[color:var(--black-soft)] font-inter antialiased;
 }
 
-/* Headings using Tailwind utilities */
+/* === FOCUS STATES === */
+
+
+/* === BUTTONS === */
+
+/* button,
+.btn {
+    @apply font-semibold rounded-xl transition-transform duration-200 focus:ring-2 text-[color:var(--white)];
+    background-image: var(--gradient-pink-purple);
+}
+button:hover,
+.btn:hover {
+    @apply scale-105 shadow-md;
+    background-image: linear-gradient(135deg, #d4326f 0%, #b45be0 50%, #9445d4 100%);
+} */
+
+/* === HEADER & NAVIGATION === */
+/* nav {
+    @apply bg-[color:var(--white)] text-[color:var(--white)] font-medium px-6 py-3 flex items-center justify-between;
+}
+
+nav div {
+    @apply flex items-center gap-2 cursor-pointer;
+    color: transparent;
+    background-image: var(--gradient-pink-purple);
+    -webkit-background-clip: text;
+    background-clip: text;
+} */
+
+/* === CHAT CONTAINER === */
+/* .chat-container {
+    @apply bg-[color:var(--white)] rounded-3xl shadow-xl p-4;
+    border: 2px solid transparent;
+    border-image: var(--gradient-pink-purple) 1;
+} */
+
+/* === INPUT BOX === */
+/* .input-box {
+    @apply border-2 rounded-2xl px-4 py-2 shadow-sm;
+    border-image: var(--gradient-pink-purple) 1;
+} */
+
+/* === SELECT === */
+/* select {
+    @apply border-2 rounded-2xl py-2 px-4 text-[color:var(--black-soft)] bg-[color:var(--white)] shadow-sm;
+    border-image: var(--gradient-pink-purple) 1;
+} */
+
+/* === TITLES === */
 h1 {
     @apply text-4xl font-bold;
     background-image: var(--gradient-pink-purple);
@@ -85,14 +111,23 @@ h1 {
 }
 
 h2 {
-    @apply text-2xl font-semibold;
-    color: var(--black-soft);
+    @apply text-2xl font-semibold text-[color:var(--black-soft)];
 }
 
-/* Icon button used around the app */
+/* === CHAT BUBBLES === */
+/* .message-user {
+    @apply text-[color:var(--white)] self-end rounded-2xl px-4 py-2 shadow-sm;
+    background-image: var(--gradient-pink-purple);
+}
+
+.message-assistant {
+    @apply bg-[color:var(--gray-light)] text-[color:var(--black-soft)] self-start rounded-2xl px-4 py-2 shadow-sm;
+} */
+
+/* === ICON BUTTONS === */
 .icon-btn {
-    @apply p-2.5 rounded-full shadow-sm transition-all duration-200;
-    background: var(--white);
+    @apply p-2.5 rounded-full bg-[color:var(--white)] shadow-sm transition-all duration-200;
+
     color: transparent;
     background-image: var(--gradient-pink-purple);
     -webkit-background-clip: text;
@@ -107,16 +142,12 @@ h2 {
     color: var(--white);
 }
 
-/* ------------------------------------------------------ */
-/* File Input                                         */
-/* ------------------------------------------------------ */
+/* === FILE INPUT HIDDEN === */
 input[type="file"] {
     display: none;
 }
 
-/* ------------------------------------------------------ */
-/* Custom Scrollbar                                   */
-/* ------------------------------------------------------ */
+/* === SCROLLBAR === */
 ::-webkit-scrollbar {
     width: 8px;
 }
@@ -127,5 +158,6 @@ input[type="file"] {
 }
 
 ::-webkit-scrollbar-thumb:hover {
+    background-image: var(--gradient-pink-purple);
     filter: brightness(0.9);
 }
