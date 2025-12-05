@@ -19,6 +19,7 @@ interface AllJDsProps {
 }
 
 const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
+  const [matchingJdId, setMatchingJdId] = useState<number | null>(null);
   const [jds, setJds] = useState<JobDescriptionSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -66,16 +67,18 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
 
   // JD → CV matching using /api/job-descriptions/{jdId}/find-profiles
   const handleMatch = async (jdId: number) => {
-    console.log('CALLING FIND PROFILES API FOR JD:', jdId);
-    try {
-      const results: JDMatchResponse = await findProfilesForJD(jdId);
-      console.log('PROFILE MATCH RESULT:', results);
-      onMatch(results); // Pass result up to Recruiter
-    } catch (error) {
-      console.error('PROFILE MATCH ERROR:', error);
-    }
-  };
-
+  console.log('CALLING FIND PROFILES API FOR JD:', jdId);
+  try {
+    setMatchingJdId(jdId);                             // ⬅️ start loading
+    const results: JDMatchResponse = await findProfilesForJD(jdId);
+    console.log('PROFILE MATCH RESULT:', results);
+    onMatch(results);
+  } catch (error) {
+    console.error('PROFILE MATCH ERROR:', error);
+  } finally {
+    setMatchingJdId(null);                             // ⬅️ stop loading
+  }
+};
   const filteredJDs = jds.filter((jd) => {
     const matchesSearch =
       searchTerm === '' ||
@@ -228,16 +231,17 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
         </div>
       ) : (
         <div className="jds-grid">
-          {filteredJDs.map((jd) => (
-            <JDCard
-              key={jd.id}
-              jd={jd}
-              onView={handleViewJD}
-              onDelete={loadJDs}
-              onMatch={handleMatch}
-            />
-          ))}
-        </div>
+  {filteredJDs.map((jd) => (
+    <JDCard
+      key={jd.id}
+      jd={jd}
+      onView={handleViewJD}
+      onDelete={loadJDs}
+      onMatch={handleMatch}
+      isMatching={matchingJdId === jd.id}   // ⬅️ AJOUT
+    />
+  ))}
+</div>
       )}
 
       {showModal && selectedJD && (

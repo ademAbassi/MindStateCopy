@@ -6,11 +6,12 @@ import './JDCard.css';
 interface JDCardProps {
   jd: JobDescriptionSummary;
   onView: (jdId: number) => void;
-  onDelete?: () => void; // Callback to refresh list after deletion
-  onMatch: (jdId: number) => void; // NEW: trigger "Find CV"
+  onDelete?: () => void;
+  onMatch: (jdId: number) => void;
+  isMatching?: boolean;                  // ⬅️ NOUVELLE PROP
 }
 
-const JDCard: React.FC<JDCardProps> = ({ jd, onView, onDelete, onMatch }) => {
+const JDCard: React.FC<JDCardProps> = ({ jd, onView, onDelete, onMatch, isMatching }) => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -78,20 +79,33 @@ const JDCard: React.FC<JDCardProps> = ({ jd, onView, onDelete, onMatch }) => {
 
         {/* NEW: Find CV button (symmetric to "Find Opportunities" on CV side) */}
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            console.log('FIND CV CLICKED:', jd.id);
-            onMatch(jd.id);
-          }}
-          className="btn-match"
-          title="Find Matching CVs"
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
-            <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <span>Find CV</span>
-        </button>
+  onClick={(e) => {
+    e.stopPropagation();
+    if (!isMatching) {
+      console.log('FIND CV CLICKED:', jd.id);
+      onMatch(jd.id);
+    }
+  }}
+  className={`btn-match ${isMatching ? 'btn-match-loading' : ''}`}
+  title="Find Matching CVs"
+  disabled={isMatching || isDeleting}
+>
+  {isMatching ? (
+    <>
+      <span className="btn-spinner" aria-hidden="true" />
+      <span>Finding CVs...</span>
+    </>
+  ) : (
+    <>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
+        <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <span>Find CV</span>
+    </>
+  )}
+</button>
+
       </div>
 
       <div className="jd-card-body">
