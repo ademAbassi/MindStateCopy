@@ -70,50 +70,53 @@ async def get_ai_response(
 ) -> str:
     """ Get AI response from OpenAI """
     try:
+        # Force temperature = 1 for specific models
+        temp_value = temperature
+        if model in ("gpt-5", "gpt-5-mini"):
+            temp_value = 1
+            
         if enable_web_search:
-            # Use the Responses API with web_search tool
-            # Convert messages array to preserve context in input
-            client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-            
-            # Build context-aware input from messages array
-            context_parts = []
-            
-            # Extract system prompt from messages
-            for msg in messages:
-                if msg["role"] == "system":
-                    context_parts.append(f"[System Instructions]\n{msg['content']}\n")
-                elif msg["role"] == "user":
-                    # Handle user content (could be text or multimodal)
-                    content = msg.get("content", "")
-                    if isinstance(content, list):
-                        # Multimodal content (text + files)
-                        for item in content:
-                            if item.get("type") == "text":
-                                context_parts.append(item.get("text", ""))
-                            elif item.get("type") == "file":
-                                file_id = item.get("file", {}).get("file_id")
-                                if file_id:
-                                    context_parts.append(f"[Attached File: {file_data["file_id"]}]")
-                    else:
-                        # Plain text content
-                        context_parts.append(content)
-            
-            # Combine context parts into single input  
-            combined_input = "\n\n".join(context_parts)
+            if file_data:
+                # Web search + file: Use Chat Completions API
+                # (Responses API doesn't support file attachments parameter)
+                # The file is already in the messages array
+                print("[WEB_SEARCH + FILE] Using Chat Completions API")
+                response = openai.chat.completions.create(
+                    model=model,
+                    messages=messages,  # Contains system prompt, user message, and file
+                    temperature=temp_value,
+                )
+                return response.choices[0].message.content
+            else:
+                # Web search only: Use Responses API for best web search capability
+                print("[WEB_SEARCH ONLY] Using Responses API")
+                client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+                
+                # Build context-aware input from messages array
+                context_parts = []
+                
+                for msg in messages:
+                    if msg["role"] == "system":
+                        context_parts.append(f"[System Instructions]\n{msg['content']}\n")
+                    elif msg["role"] == "user":
+                        content = msg.get("content", "")
+                        if isinstance(content, list):
+                            for item in content:
+                                if item.get("type") == "text":
+                                    context_parts.append(item.get("text", ""))
+                        else:
+                            context_parts.append(content)
+                
+                combined_input = "\n\n".join(context_parts)
 
-            response = client.responses.create(
-                model=model,
-                tools=[{"type": "web_search"}],
-                input=combined_input,  # ✅ Full context preserved in input
-            )
-            return response.output_text
+                response = client.responses.create(
+                    model=model,
+                    tools=[{"type": "web_search"}],
+                    input=combined_input,
+                )
+                return response.output_text
         else:
-            # Normal Chat API
-            # Force temperature = 1 for specific models
-            temp_value = temperature
-            if model in ("gpt-5", "gpt-5-mini"):
-                temp_value = 1
-            
+            # Normal Chat API without web search
             response = openai.chat.completions.create(
                 model=model,
                 messages=messages,
