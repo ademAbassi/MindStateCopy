@@ -96,7 +96,19 @@ export default function ConfigForm({
     };
 
     return (
-        <div className="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 relative overflow-hidden">
+        <div
+    className="
+      w-full
+      min-h-[calc(100vh-var(--header-height)-var(--footer-height))]
+      flex
+      items-center
+      justify-center
+      p-4
+      bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50
+      relative
+      overflow-hidden
+    "
+  >
             {/* Background Elements */}
             <div className="absolute inset-0 overflow-hidden">
                 <div className="absolute -top-20 -left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
