@@ -185,10 +185,7 @@ const ConversationsInterface: React.FC = () => {
     return (
         <div>
             {/* Page Header */}
-            <div className="page-header">
-                <h1>Conversations</h1>
-                <p>Communiquez avec vos agents IA</p>
-            </div>
+          
 
             <div className="conversations-container">
                 {/* Sidebar */}

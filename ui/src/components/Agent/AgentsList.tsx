@@ -408,10 +408,7 @@ const AgentsList: React.FC = () => {
                 />
             )}
 
-            <div className="page-header">
-                <h1>Agents Neural AI</h1>
-                <p>Des assistants IA spécialisés conçus pour automatiser et optimiser vos processus métier</p>
-            </div>
+          
 
             <section id="agents" className="agents-section">
                 {loading && <p className="text-center">Chargement...</p>}
