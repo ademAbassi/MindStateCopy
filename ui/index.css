@@ -1,15 +1,39 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Fonts */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
+
+/* Tell Tailwind where to scan */
+@source "./**/*.{html,js,jsx,ts,tsx}";
+
+/* Tailwind 4 theme migration */
+@theme {
+    --color-background: #050510;
+    --color-surface: #0c0c1c;
+    --color-primary: #00f5ff;
+    --color-secondary: #8b5cf6;
+    --color-accent: #ff2eea;
+    --color-text: #e2e8f0;
+
+    --font-inter: Inter, sans-serif;
+
+    --shadow-glow: 0 0 30px rgba(0, 245, 255, 0.4);
+
+    --bg-neural-gradient:
+            radial-gradient(circle at 30% 20%, rgba(0,245,255,0.15) 0%, transparent 40%),
+            radial-gradient(circle at 70% 80%, rgba(255,46,234,0.15) 0%, transparent 40%),
+            linear-gradient(135deg, #050510 0%, #0c0c1c 100%);
+}
+
 
 html, body, #root {
-  height: auto;
-  min-height: 100%;
-  overflow-y: auto;
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
 }
 
 body {
-  overflow-x: hidden;
+    overflow-x: hidden;
 }
 
 /* === COLOR VARIABLES === */
@@ -103,7 +127,7 @@ h2 {
 /* === ICON BUTTONS === */
 .icon-btn {
     @apply p-2.5 rounded-full bg-[color:var(--white)] shadow-sm transition-all duration-200;
-    
+
     color: transparent;
     background-image: var(--gradient-pink-purple);
     -webkit-background-clip: text;
@@ -127,10 +151,12 @@ input[type="file"] {
 ::-webkit-scrollbar {
     width: 8px;
 }
+
 ::-webkit-scrollbar-thumb {
     background-image: var(--gradient-pink-purple);
     border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
     background-image: var(--gradient-pink-purple);
     filter: brightness(0.9);

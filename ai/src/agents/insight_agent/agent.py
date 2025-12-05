@@ -1,18 +1,19 @@
-from openai import OpenAI
-from datetime import datetime
 import json
+import logging
+from datetime import datetime
+from openai import OpenAI
+
 from ai.src.agents.insight_agent.tools import (
     DataCleaner, RelevanceFilter, WebSearchTool,
     CollectedData, SectorExtractor, CompanyExtractor
 )
 
+logger = logging.getLogger(__name__)
 
 
 class DataCollectionAgent:
 
-    def __init__(self, api_key: str, model_name: str,
-                num_results: int):
-
+    def __init__(self, api_key: str, model_name: str, num_results: int):
         self.client = OpenAI(api_key=api_key)
         self.model = model_name
 
@@ -20,13 +21,14 @@ class DataCollectionAgent:
         self.relevance = RelevanceFilter(self.client, model_name)
         self.web = WebSearchTool(self.client, model_name)
 
-
         self.sector = SectorExtractor(self.client, model_name)
         self.company = CompanyExtractor(self.client, model_name)
 
         self.num_results = num_results
 
-
+    # ----------------------------------------------------------------------
+    # Detect FR / EN
+    # ----------------------------------------------------------------------
     def detect_lang(self, text: str):
         prompt = f"""
 Detect language of this text:
@@ -43,9 +45,12 @@ Reply ONLY JSON:
                 temperature=0
             )
             return json.loads(r.choices[0].message.content)["lang"]
-        except:
+        except Exception:
             return "en"
 
+    # ----------------------------------------------------------------------
+    # Intent detection
+    # ----------------------------------------------------------------------
     def classify(self, text: str):
         prompt = f"""
 Classify user intent for:
@@ -62,9 +67,12 @@ Reply JSON ONLY:
                 temperature=0
             )
             return json.loads(r.choices[0].message.content)["intent"]
-        except:
+        except Exception:
             return "unknown"
 
+    # ----------------------------------------------------------------------
+    # Synthesis generator
+    # ----------------------------------------------------------------------
     def generate_final_answer(self, lang: str, user_input: str, cleaned_data: list):
         merged_content = "\n\n".join([d.contenu_nettoye for d in cleaned_data])
 
@@ -103,7 +111,9 @@ Output ONLY the final text.
         except Exception as e:
             return f"❌ Error during synthesis generation: {e}"
 
-
+    # ----------------------------------------------------------------------
+    # Main pipeline
+    # ----------------------------------------------------------------------
     def run(self, user_input: str):
 
         # Detect language
@@ -114,13 +124,19 @@ Output ONLY the final text.
 
         # Greetings
         if intent == "greeting":
-            return "👋 Bonjour ! Comment puis-je vous aider ?" if lang == "fr" else "👋 Hello! How can I help you?"
+            return (
+                "👋 Bonjour ! Comment puis-je vous aider ?"
+                if lang == "fr"
+                else "👋 Hello! How can I help you?"
+            )
 
         # Unsupported
         if intent != "collect":
-            return "❌ Je ne peux traiter que les requêtes d’analyse et de recherche." \
-                if lang == "fr" else \
-                   "❌ I only support analysis and data-collection queries."
+            return (
+                "❌ Je ne peux traiter que les requêtes d’analyse et de recherche."
+                if lang == "fr"
+                else "❌ I only support analysis and data-collection queries."
+            )
 
         # Metadata extraction
         secteur = self.sector.extract(user_input)
@@ -128,6 +144,16 @@ Output ONLY the final text.
 
         # Web search
         results = self.web.search(user_input, self.num_results)
+
+        # 🔎 DEBUG : log des liens utilisés
+        logger.info("Liens bruts utilisés pour la requête %r :", user_input)
+        if not results:
+            logger.info("  (aucun résultat)")
+        else:
+            for r in results:
+                url = r.get("url")
+                if url:
+                    logger.info("  - %s", url)
 
         cleaned = []
         for item in results:
@@ -142,15 +168,17 @@ Output ONLY the final text.
                         company=company,
                         lien_url=item["url"],
                         date_heure=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        contenu_nettoye=content
+                        contenu_nettoye=content,
                     )
                 )
 
-
-
         # If no data
         if not cleaned:
-            return "❌ Aucune donnée pertinente trouvée." if lang == "fr" else "❌ No relevant data found."
+            return (
+                "❌ Aucune donnée pertinente trouvée."
+                if lang == "fr"
+                else "❌ No relevant data found."
+            )
 
         # Coherent final synthesis
         synthesis = self.generate_final_answer(lang, user_input, cleaned)

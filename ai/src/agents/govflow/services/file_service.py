@@ -23,20 +23,24 @@ class GovflowFileService:
 
         return file_path
 
-    def upload_to_storage(self, file_path: str, object_name: str = None, presign=True):
+    def upload_to_storage(self, file_path: str, object_name: str = None, presign=True, department: str = None):
         """Télécharge un fichier vers MinIO avec le nom exact du fichier d'origine."""
         # Extraire uniquement le nom du fichier à partir du chemin complet
         object_name = object_name or os.path.basename(file_path)  # Utilise seulement le nom de fichier sans chemin
-
+        # Normaliser department -> préfixe
+        if department:
+            # éviter doubles slash et espaces bizarres
+            safe_department = department.strip().replace("\\", "/")
+            object_name_final = f"{safe_department}/{object_name}"
+        else:
+            object_name_final = object_name
         # Upload du fichier avec le nom du fichier d'origine
-        upload_file(file_path, object_name, self.bucket)
-
+        upload_file(file_path, object_name_final, self.bucket)
         # Générer une URL pré-signée si nécessaire
         if presign:
-            url = get_presigned_url(object_name, bucket_name=self.bucket)
+            url = get_presigned_url(object_name_final, bucket_name=self.bucket)
         else:
-            url = f"http://{MINIO_URL}/{self.bucket}/{object_name}"
-
+            url = f"http://{MINIO_URL}/{self.bucket}/{object_name_final}"
         return {
             "file_url": url,
             "file_id": object_name,

@@ -7,10 +7,6 @@ from typing import Optional, Dict, Any
 from ai.src.agents.govflow.prompts import Prompt
 from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.llm_service import llm_service
-
-
-
-
 class ConversationalGovFlowAgent:
 
     def __init__(self, raw_text, engine, session_id="default_session"):
@@ -18,8 +14,6 @@ class ConversationalGovFlowAgent:
         self.llm = llm_service
         self.session_id = session_id
         self.cross_service = CrossTableService()
-
-
         # mémoire SQL
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
@@ -33,49 +27,22 @@ class ConversationalGovFlowAgent:
     # ----------------- Pipeline interactif -----------------
     def run_pipeline_interactive(self):
             result = {}
-
             # ---------------------------------------------
             # 1. CLASSIFICATION
-    
             cls_prompt = Prompt.classify_document(self.raw_text)
-                
-
             classification = self.llm.call_llm_json(cls_prompt)
             print("classification", classification)
-
-
             result["classification"] = classification  # save and refine
-
-            
-
-
             # ---------------------------------------------
             # 2. KEY INFORMATION
-            # ---------------------------------------------
-            
             info_prompt = Prompt.extract_key_information(self.raw_text)
-              
-
             key_info = self.llm.call_llm_json(info_prompt)
-
-                
             result["key_information"] = key_info
-
-
             # ---------------------------------------------
             # 3. SUMMARY
-            # ---------------------------------------------
-            
             sum_prompt = Prompt.summarize_document(self.raw_text)
-                
-
             summary = self.llm.call_llm_json(sum_prompt)
-
-            
-
             result["summary"] = summary
-
-
             # ---------------------------------------------
             # FINAL OUTPUT
             # ---------------------------------------------
@@ -100,11 +67,8 @@ class ConversationalGovFlowAgent:
         task_resp = self.llm.call_llm_json(task_prompt)
         print("task_resp", task_resp)
         task = task_resp.get("task", "other")
-
         result = {}
-
         if task == "classification":
-            
             cls_prompt = Prompt.classify_document(self.raw_text)
             result = self.llm.call_llm_json(cls_prompt)
             print("classification",result)
@@ -116,16 +80,11 @@ class ConversationalGovFlowAgent:
         elif task == "summary":
             sum_prompt = Prompt.summarize_document(self.raw_text)
             result = self.llm.call_llm_json(sum_prompt)
-            
-       
-            
+
         elif task == "tax_control_task":
-            
             payload = self._extract_payload(user_query)
             result = self.task_tax_control(payload)
-               
-                
-            
+
         else:
             prompt = Prompt.other_tasks(user_query, self.raw_text, self.chat_history)
             result = self.llm.call(prompt)
@@ -152,8 +111,6 @@ class ConversationalGovFlowAgent:
         except Exception:
             return {}
 
-
-
     def handle_classification(self):
         """Handle the classification task interactively."""
         while True:
@@ -177,7 +134,7 @@ class ConversationalGovFlowAgent:
         while True:
             info_prompt = Prompt.extract_key_information(self.raw_text)
             key_info = self.llm.call_llm_json(info_prompt)
-            print("\n📌 Proposed key information:")
+            print("\n Proposed key information:")
             print(json.dumps(key_info, indent=2, ensure_ascii=False))
 
             if input("\n👍 Accept key information? (yes/no): ").strip().lower() == "yes":
