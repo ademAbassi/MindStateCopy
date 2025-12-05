@@ -598,12 +598,12 @@
         },
         "fastapi": {
             "hashes": [
-                "sha256:d106de125c8dd3d4341517fa2ae36d9cffe82a6500bd910d3c080e6c42b1b490",
-                "sha256:d7c8db95f61d398f7e1491ad52e6b2362755f8ec61c7a740b29e70f18a2901e3"
+                "sha256:ab33d672d8e1cc6e0b49777eb73c32ccf20761011f5ca16755889ab406fd1de0",
+                "sha256:f54c69f23db14bd3dbcdfaf3fdce0483ca5f499512380c8e379a70cda30aa920"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.8'",
-            "version": "==0.123.8"
+            "version": "==0.123.9"
         },
         "frozenlist": {
             "hashes": [
@@ -1157,11 +1157,11 @@
         },
         "langsmith": {
             "hashes": [
-                "sha256:362255850ac80abf6edc9e9b3455c42aa248e12686a24c637d4c56fc41139ffe",
-                "sha256:62e0b69d0f3b25afbd63dc5743a3bcec52993fe6c4e43e5b9e5311606aa04e9e"
+                "sha256:d15d8425056117ae1adb245ca68c22f128e1b1b3fa95b2ff5caf65e2ce255a02",
+                "sha256:fb944ea491d7c9cb87e2126c8e2040688f117d4b96a882bf7795cdc6c8cb13a0"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==0.4.53"
+            "version": "==0.4.55"
         },
         "lxml": {
             "hashes": [
