@@ -1,11 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { getJobDescriptions, getJobDescriptionById } from '../../../api/recruter/jobDescription';
-import { JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse } from './types';
+import {
+  getJobDescriptions,
+  getJobDescriptionById,
+  findProfilesForJD,
+} from '../../../api/recruter/jobDescription';
+import {
+  JobDescriptionSummary,
+  JobDescriptionDetail,
+  JobDescriptionListResponse,
+  JDMatchResponse,
+} from './types';
 import JDCard from './Jdcard';
 import JDDetailModal from './JDDetailModal';
 import './AllJDs.css';
 
-const AllJDs: React.FC = () => {
+interface AllJDsProps {
+  onMatch: (result: JDMatchResponse) => void;
+}
+
+const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   const [jds, setJds] = useState<JobDescriptionSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -51,6 +64,18 @@ const AllJDs: React.FC = () => {
     setSelectedJD(null);
   };
 
+  // JD → CV matching using /api/job-descriptions/{jdId}/find-profiles
+  const handleMatch = async (jdId: number) => {
+    console.log('CALLING FIND PROFILES API FOR JD:', jdId);
+    try {
+      const results: JDMatchResponse = await findProfilesForJD(jdId);
+      console.log('PROFILE MATCH RESULT:', results);
+      onMatch(results); // Pass result up to Recruiter
+    } catch (error) {
+      console.error('PROFILE MATCH ERROR:', error);
+    }
+  };
+
   const filteredJDs = jds.filter((jd) => {
     const matchesSearch =
       searchTerm === '' ||
@@ -71,9 +96,15 @@ const AllJDs: React.FC = () => {
     return matchesSearch && matchesSeniorite && matchesCategoryGlobal && matchesCategorySpecific;
   });
 
-  const uniqueSeniorite = Array.from(new Set(jds.map((jd) => jd.seniorite_souhaitee).filter(Boolean)));
-  const uniqueCategoryGlobal = Array.from(new Set(jds.map((jd) => jd.category_global).filter(Boolean)));
-  const uniqueCategorySpecific = Array.from(new Set(jds.map((jd) => jd.category_specific).filter(Boolean)));
+  const uniqueSeniorite = Array.from(
+    new Set(jds.map((jd) => jd.seniorite_souhaitee).filter(Boolean))
+  );
+  const uniqueCategoryGlobal = Array.from(
+    new Set(jds.map((jd) => jd.category_global).filter(Boolean))
+  );
+  const uniqueCategorySpecific = Array.from(
+    new Set(jds.map((jd) => jd.category_specific).filter(Boolean))
+  );
 
   return (
     <div className="all-jds-container">
@@ -112,7 +143,11 @@ const AllJDs: React.FC = () => {
       <div className="filters-container">
         <div className="search-bar">
           <svg className="search-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" clipRule="evenodd" d="M8 4C5.79086 4 4 5.79086 4 8C4 10.2091 5.79086 12 8 12C10.2091 12 12 10.2091 12 8C12 5.79086 10.2091 4 8 4ZM2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 9.29583 13.5892 10.4957 12.8907 11.4765L17.7071 16.2929C18.0976 16.6834 18.0976 17.3166 17.7071 17.7071C17.3166 18.0976 16.6834 18.0976 16.2929 17.7071L11.4765 12.8907C10.4957 13.5892 9.29583 14 8 14C4.68629 14 2 11.3137 2 8Z" />
+            <path
+              fillRule="evenodd"
+              clipRule="evenodd"
+              d="M8 4C5.79086 4 4 5.79086 4 8C4 10.2091 5.79086 12 8 12C10.2091 12 12 10.2091 12 8C12 5.79086 10.2091 4 8 4ZM2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 9.29583 13.5892 10.4957 12.8907 11.4765L17.7071 16.2929C18.0976 16.6834 18.0976 17.3166 17.7071 17.7071C17.3166 18.0976 16.6834 18.0976 16.2929 17.7071L11.4765 12.8907C10.4957 13.5892 9.29583 14 8 14C4.68629 14 2 11.3137 2 8Z"
+            />
           </svg>
           <input
             type="text"
@@ -194,13 +229,19 @@ const AllJDs: React.FC = () => {
       ) : (
         <div className="jds-grid">
           {filteredJDs.map((jd) => (
-            <JDCard key={jd.id} jd={jd} onView={handleViewJD} onDelete={loadJDs} />
+            <JDCard
+              key={jd.id}
+              jd={jd}
+              onView={handleViewJD}
+              onDelete={loadJDs}
+              onMatch={handleMatch}
+            />
           ))}
         </div>
       )}
 
       {showModal && selectedJD && (
-        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} onDelete={loadJDs}/>
+        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} onDelete={loadJDs} />
       )}
     </div>
   );
