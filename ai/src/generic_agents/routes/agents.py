@@ -221,7 +221,7 @@ async def chat(
         messages=messages,
         temperature=float(agent.temperature or 0.7),
         enable_web_search=enable_web_search,
-        user_message=message
+        file_data=file_data
     )
 
     # 7) Save conversation

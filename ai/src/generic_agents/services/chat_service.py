@@ -66,17 +66,45 @@ async def get_ai_response(
     messages: list,
     temperature: float,
     enable_web_search: bool,
-    user_message: str
+    file_data: Optional[dict] = None
 ) -> str:
     """ Get AI response from OpenAI """
     try:
         if enable_web_search:
-            # Use the Responses API with the web_search tool
+            # Use the Responses API with web_search tool
+            # Convert messages array to preserve context in input
             client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+            
+            # Build context-aware input from messages array
+            context_parts = []
+            
+            # Extract system prompt from messages
+            for msg in messages:
+                if msg["role"] == "system":
+                    context_parts.append(f"[System Instructions]\n{msg['content']}\n")
+                elif msg["role"] == "user":
+                    # Handle user content (could be text or multimodal)
+                    content = msg.get("content", "")
+                    if isinstance(content, list):
+                        # Multimodal content (text + files)
+                        for item in content:
+                            if item.get("type") == "text":
+                                context_parts.append(item.get("text", ""))
+                            elif item.get("type") == "file":
+                                file_id = item.get("file", {}).get("file_id")
+                                if file_id:
+                                    context_parts.append(f"[Attached File: {file_data["file_id"]}]")
+                    else:
+                        # Plain text content
+                        context_parts.append(content)
+            
+            # Combine context parts into single input  
+            combined_input = "\n\n".join(context_parts)
+
             response = client.responses.create(
                 model=model,
                 tools=[{"type": "web_search"}],
-                input=user_message,
+                input=combined_input,  # ✅ Full context preserved in input
             )
             return response.output_text
         else:
