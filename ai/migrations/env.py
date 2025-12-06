@@ -18,6 +18,9 @@ config = context.config
 fileConfig(config.config_file_name)
 
 from ai.src.data.models import Base
+from ai.src.agents.govflow.db.models import Base
+
+
 
 target_metadata = Base.metadata
 

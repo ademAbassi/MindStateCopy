@@ -13,6 +13,9 @@ from ai.src.agents.govflow.services.extraction_service import ExtractionService
 from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
 from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis, save_analysis_task
+from ai.src.agents.govflow.db.db_utils import save_ventes_normalisees,save_achats_normalises,save_is_mensuel,save_is_annuel,save_cross_mensuel
+
+
 from ai.src.data.db import engine
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
@@ -26,6 +29,7 @@ class GovFlowAgentService:
         self.tax_service = CrossTableService()
         self.file_service = GovflowFileService()
         
+        
     def _fiscal_subfolder(self, file_type: str) -> str:
         ft = (file_type or "other").lower().strip()
         mapping = {
@@ -36,6 +40,30 @@ class GovFlowAgentService:
             "is_annuel": "is_annuel",
         }
         return mapping.get(ft, "other")
+    
+    def _save_fiscal_table_to_db(self, document_id: int, file_type: str, df_norm: pd.DataFrame):
+        """
+        Router central pour sauvegarder le DataFrame normalisé dans la bonne table SQL.
+        """
+        if not document_id or df_norm is None or df_norm.empty:
+            return
+
+        file_type = (file_type or "").lower().strip()
+
+        if file_type == "ventes":
+            save_ventes_normalisees(document_id, df_norm)
+        elif file_type == "achats":
+            save_achats_normalises(document_id, df_norm)
+        elif file_type == "is_calcule_mensuel":
+            save_is_mensuel(document_id, df_norm)
+        elif file_type == "is_annuel":
+            save_is_annuel(document_id, df_norm)
+        elif file_type == "cross":
+            save_cross_mensuel(document_id, df_norm)
+        else:
+            # "other" ou type non géré : on ne sauvegarde rien
+            pass
+
 
     def _clean_json_output(self, raw_output: str):
         try:
@@ -337,22 +365,18 @@ class GovFlowAgentService:
         print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
 
         try:
-            # 1) Extract raw text for ANY file (pdf/docx/txt/xlsx/csv)
+            # 1) Extract raw text pour tout type de fichier
             extracted = self.extractor.extract_text(file_path)
 
-            # If ExtractionService returns dict for Excel/CSV, convert to string placeholder
-            # because classification prompt expects text.
             if isinstance(extracted, dict):
                 raw_text = json.dumps(extracted, ensure_ascii=False)
             else:
                 raw_text = extracted
 
-            # 2) Save raw document (for auditing)
+            # 2) Save raw document
             document_id = save_raw_document(file_path, str(raw_text)[:20000])
 
-            # ======================================================
-            # 3) ALWAYS run classification FIRST (before user task)
-            # ======================================================
+            # 3) Classification d’abord
             cls_prompt = Prompt.classify_document(str(raw_text))
             classification = self.llm.call_llm_json(cls_prompt)
             dept_raw = classification.get("relevant_department")
@@ -361,18 +385,12 @@ class GovFlowAgentService:
             print("[Classification First]", classification)
             print("[Department]", dept)
 
-            normalized_info = None  # will store fiscal normalization results if any
+            normalized_info = None
 
-            # ======================================================
-            # 4) If Fiscal & Accounting => detect/normalize fiscal tables
-            # ======================================================
+            # 4) Normalisation fiscale éventuelle
             if dept == "Fiscal & Accounting":
                 try:
-                    # We send table-like text to LLM fiscal detector
-                    # - For Excel/CSV, extracted is already CSV text (or dict->json), so:
-                    #   use "extracted" if it's string, else fallback to raw_text.
                     table_text = extracted if isinstance(extracted, str) else str(raw_text)
-
                     file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
 
                     if file_type != "none" and df_norm is not None and not df_norm.empty:
@@ -400,13 +418,12 @@ class GovFlowAgentService:
                         "normalized_preview": []
                     }
 
-            # ======================================================
-            # 5) NOW run the user task (same logic as before)
-            # ======================================================
+            # 5) Exécution de la tâche utilisateur (dont tax_control_task)
             agent = ConversationalGovFlowAgent(
                 raw_text=str(raw_text),
                 engine=engine,
-                session_id=f"doc_{document_id}"
+                session_id=f"doc_{document_id}",
+                source_file_path=file_path
             )
 
             print("user_query", user_query)
@@ -415,15 +432,62 @@ class GovFlowAgentService:
             print("\n📊 USER TASK RESULT:")
             print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
 
-            # ======================================================
-            # 6) Upload original (+ normalized if fiscal)
-            
-            dept_folder = dept
+            # 🎯 5bis) Si c’est un contrôle fiscal, uploader les 3 fichiers dans MinIO
+            if analysis_data.get("task") == "tax_control_task":
+                tax_raw = analysis_data.get("raw") or {}
+                if tax_raw.get("status") == "success":
+                    try:
+                        # chemins locaux
+                        base_dir = os.getcwd()
+                        global_file_name = tax_raw.get("global_file")
+                        is_mensuel_name = tax_raw.get("is_mensuel")
+                        is_annuel_name = tax_raw.get("is_annuel")
 
-            # If fiscal + we have a detected type => subfolder
+                        global_path = os.path.join(base_dir, global_file_name) if global_file_name else None
+                        is_mensuel_path = os.path.join(base_dir, is_mensuel_name) if is_mensuel_name else None
+                        is_annuel_path = os.path.join(base_dir, is_annuel_name) if is_annuel_name else None
+
+                        # dossiers MinIO cibles
+                        dept_name = "Fiscal & Accounting"
+                        cross_folder = f"{dept_name}/{self._fiscal_subfolder('cross')}"                  # Fiscal & Accounting/cross
+                        is_mensuel_folder = f"{dept_name}/{self._fiscal_subfolder('is_calcule_mensuel')}" # Fiscal & Accounting/is_calcule_mensuel
+                        is_annuel_folder = f"{dept_name}/{self._fiscal_subfolder('is_annuel')}"           # Fiscal & Accounting/is_annuel
+
+                        # Upload global cross
+                        if global_path and os.path.exists(global_path):
+                            up_global = self.file_service.upload_to_storage(
+                                global_path,
+                                department=cross_folder
+                            )
+                            tax_raw["global_file_url"] = up_global["file_url"]
+
+                        # Upload IS mensuel
+                        if is_mensuel_path and os.path.exists(is_mensuel_path):
+                            up_mensuel = self.file_service.upload_to_storage(
+                                is_mensuel_path,
+                                department=is_mensuel_folder
+                            )
+                            tax_raw["is_mensuel_url"] = up_mensuel["file_url"]
+
+                        # Upload IS annuel
+                        if is_annuel_path and os.path.exists(is_annuel_path):
+                            up_annuel = self.file_service.upload_to_storage(
+                                is_annuel_path,
+                                department=is_annuel_folder
+                            )
+                            tax_raw["is_annuel_url"] = up_annuel["file_url"]
+
+                        # remettre à jour dans analysis_data
+                        analysis_data["raw"] = tax_raw
+
+                    except Exception as upload_err:
+                        print(f"[MinIO Upload ERROR] {upload_err}")
+
+            # 6) Upload original (+ normalisé) comme avant
+            dept_folder = dept
             if dept == "Fiscal & Accounting" and normalized_info:
                 subfolder = self._fiscal_subfolder(normalized_info.get("file_type"))
-                dept_folder = f"{dept}/{subfolder}"   # ex: Fiscal & Accounting/achats
+                dept_folder = f"{dept}/{subfolder}"
 
             upload_orig = self.file_service.upload_to_storage(
                 file_path,
@@ -438,10 +502,7 @@ class GovFlowAgentService:
                 )
                 upload_norm_url = upload_norm["file_url"]
 
-
-            # ======================================================
-            # 7) Save analysis task (classification + task + fiscal data)
-            # ======================================================
+            # 7) Save analysis task
             final_analysis_to_save = {
                 "initial_classification": classification,
                 "user_task_output": analysis_data,
@@ -740,7 +801,7 @@ if __name__ == "__main__":
         print(f"[File not found] {file_path}")
         raise SystemExit(1)
 
-    user_query = "Classify this file"
+    user_query = "Effectue un contrôle fiscal sur ce document et compare-le avec tous les fichiers d’achats."
     result = agent_service.analyze_document_task(file_path, user_query)
 
     if result:

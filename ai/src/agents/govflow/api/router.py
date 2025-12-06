@@ -97,7 +97,7 @@ async def analyze_with_task(
 ):
     try:
         ext = file.filename.split(".")[-1].lower()
-        if ext not in ["pdf", "txt", "docx"]:
+        if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
             raise HTTPException(status_code=400, detail="Format non supporté")
 
         file_path = os.path.join(UPLOAD_DIR, file.filename)
