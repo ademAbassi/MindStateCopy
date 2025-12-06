@@ -12,18 +12,6 @@ from ai.src.agents.govflow.services.llm_service import llm_service
 class ConversationalGovFlowAgent:
     
     
-
-    # def __init__(self, raw_text, engine, session_id="default_session"):
-    #     self.raw_text = raw_text  
-    #     self.llm = llm_service
-    #     self.session_id = session_id
-    #     self.cross_service = CrossTableService()
-    #     # mémoire SQL
-    #     self.chat_history = SQLChatMessageHistory(
-    #         session_id=session_id,
-    #         connection=engine,
-    #         table_name="govflow_history"
-    #     )
     def __init__(self, raw_text, engine, session_id="default_session", source_file_path: Optional[str] = None):
         self.raw_text = raw_text
         self.llm = llm_service
@@ -218,6 +206,7 @@ class ConversationalGovFlowAgent:
                     ventes_path=ventes_path,
                     achats_dir=achats_dir
                 )
+                
                 is_mensuel_file = "IS_Calcule_Mensuel_Final.xlsx"
                 df_is_mensuel.to_excel(is_mensuel_file, index=False)
 
@@ -305,44 +294,7 @@ class ConversationalGovFlowAgent:
 
         return summary
     
-    # def task_tax_control(self, payload: Dict[str, Any]):
-
-    #     ventes_path = payload.get("ventes_path")
-    #     achats_dir = payload.get("achats_dir")
-
-    #     if not ventes_path or not achats_dir:
-    #         return {
-    #             "status": "error",
-    #             "message": "Payload invalid : 'ventes_path' et 'achats_dir' nécessaires"
-    #         }
-
-    #     # Étape 1 – CrossTable global
-    #     df_global = self.tax_service.build_cross_table_global(
-    #         ventes_path, achats_dir
-    #     )
-
-    #     # Étape 2 – IS mensuel
-    #     df_is_mensuel = self.tax_service.build_is_calcule_with_achats_file(
-    #         df_global=df_global,
-    #         ventes_path=ventes_path,
-    #         achats_dir=achats_dir
-    #     )
-    #     df_is_mensuel.to_excel("IS_Calcule_Mensuel_Final.xlsx", index=False)
-
-    #     # Étape 3 – IS annuel
-    #     df_is_yearly = self.tax_service.build_is_table_yearly(
-    #         df_monthly=df_is_mensuel,
-    #         taux_is=0.15,
-    #         mois_retard=0
-    #     )
-    #     df_is_yearly.to_excel("IS_Annuel.xlsx", index=False)
-
-    #     return {
-    #         "status": "success",
-    #         "global_file": "cross_GLOBAL_MENSUEL.xlsx",
-    #         "is_mensuel": "IS_Calcule_Mensuel_Final.xlsx",
-    #         "is_annuel": "IS_Annuel.xlsx",
-    #     }
+    
 
 
     def handle_other_tasks(self, user_query):

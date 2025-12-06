@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 import json
+import re
+import unicodedata
 import pandas as pd
 
 from ai.src.data.db import get_db
@@ -14,6 +16,48 @@ from ai.src.agents.govflow.db.models import (
 )
 from sqlalchemy import desc
 
+import numpy as np
+import math
+
+
+def to_py_number(x):
+    """
+    Convertit x en float Python propre pour PostgreSQL.
+    Gère : np.float64, NaN, None, "", "1 234,56", "1234.56", etc.
+    """
+    if x is None:
+        return 0.0
+
+    # numpy scalar -> python scalar
+    if isinstance(x, np.generic):
+        x = x.item()
+
+    # NaN
+    try:
+        if isinstance(x, float) and math.isnan(x):
+            return 0.0
+    except Exception:
+        pass
+
+    # string nettoyage
+    if isinstance(x, str):
+        s = x.strip()
+        if s == "":
+            return 0.0
+        # enlève espaces et remplace virgule FR par point
+        s = s.replace(" ", "").replace("\u00A0", "")
+        s = s.replace(",", ".")
+        # garde seulement chiffres / points / signe
+        s = re.sub(r"[^0-9\.\-+]", "", s)
+        if s in ("", ".", "-", "+"):
+            return 0.0
+        x = s
+
+    # fallback pandas
+    try:
+        return float(pd.to_numeric(x, errors="coerce") or 0.0)
+    except Exception:
+        return 0.0
 
 def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     """
@@ -53,10 +97,6 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
         db.commit()
 
 def save_achats_normalises(document_id: int, df: pd.DataFrame):
-    """
-    Colonnes attendues : mois, facture, date, fournisseur, nif_fournisseur,
-                         ht, tva, ttc, mode, date_str, year, month, year_month
-    """
     if df is None or df.empty:
         return
 
@@ -79,9 +119,9 @@ def save_achats_normalises(document_id: int, df: pd.DataFrame):
                 date=date_val,
                 fournisseur=str(row.get("fournisseur") or ""),
                 nif_fournisseur=str(row.get("nif_fournisseur") or ""),
-                ht=row.get("ht") or 0,
-                tva=row.get("tva") or 0,
-                ttc=row.get("ttc") or 0,
+                ht=to_py_number(row.get("ht")),
+                tva=to_py_number(row.get("tva")),
+                ttc=to_py_number(row.get("ttc")),
                 mode=str(row.get("mode") or ""),
                 year_month=str(row.get("year_month") or ""),
             )
@@ -131,27 +171,21 @@ def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISMensuel, records)
         db.commit()
+def _norm(c: str) -> str:
+    # strip + lower + enlever accents + espaces multiples
+    c = str(c).strip()
+    c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
+    c = c.lower()
+    c = " ".join(c.split())
+    return c
+
+def _norm_col(c: str) -> str:
+    c = str(c).strip()
+    c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
+    c = " ".join(c.split()).lower()
+    return c
 
 def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
-    """
-    Colonnes attendues :
-    'Année',
-    'HT Vente Déclarée',
-    'HT Vente Vérifiée',
-    'HT Achat Déclarée',
-    'RNC',
-    'reintegrations',
-    'deductions',
-    'RFI',
-    'Taux IS',
-    'IS Calculé',
-    'IS Déclaré',
-    'Écart IS',
-    'IS dû',
-    'Pénalités',
-    'Majoration',
-    'Total à payer'
-    """
     if df_yearly is None or df_yearly.empty:
         return
 
@@ -161,27 +195,82 @@ def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
             dict(
                 document_id=document_id,
                 annee=int(row.get("Année") or 0),
-                ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
-                ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
-                ht_achat_declaree=row.get("HT Achat Déclarée") or 0,
-                rnc=row.get("RNC") or 0,
-                reintegrations=row.get("reintegrations") or 0,
-                deductions=row.get("deductions") or 0,
-                rfi=row.get("RFI") or 0,
-                taux_is=row.get("Taux IS") or 0,
-                is_calcule=row.get("IS Calculé") or 0,
-                is_declare=row.get("IS Déclaré") or 0,
-                ecart_is=row.get("Écart IS") or 0,
-                is_du=row.get("IS dû") or 0,
-                penalites=row.get("Pénalités") or 0,
-                majoration=row.get("Majoration") or 0,
-                total_a_payer=row.get("Total à payer") or 0,
+
+                ht_vente_declaree=to_py_number(row.get("HT Vente Déclarée")),
+                ht_vente_verifiee=to_py_number(row.get("HT Vente Vérifiée")),
+                ht_achat_declaree=to_py_number(row.get("HT Achat Déclarée")),
+
+                rnc=to_py_number(row.get("RNC")),
+                reintegrations=to_py_number(row.get("reintegrations")),
+                deductions=to_py_number(row.get("deductions")),
+                rfi=to_py_number(row.get("RFI")),
+                taux_is=to_py_number(row.get("Taux IS")),
+
+                is_calcule=to_py_number(row.get("IS Calculé")),
+                is_declare=to_py_number(row.get("IS Déclaré")),
+                ecart_is=to_py_number(row.get("Écart IS")),
+                is_du=to_py_number(row.get("IS dû")),
+
+                penalites=to_py_number(row.get("Pénalités")),
+                majoration=to_py_number(row.get("Majoration")),
+                total_a_payer=to_py_number(row.get("Total à payer")),
             )
         )
 
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISAnnuel, records)
         db.commit()
+
+# def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
+#     """
+#     Colonnes attendues :
+#     'Année',
+#     'HT Vente Déclarée',
+#     'HT Vente Vérifiée',
+#     'HT Achat Déclarée',
+#     'RNC',
+#     'reintegrations',
+#     'deductions',
+#     'RFI',
+#     'Taux IS',
+#     'IS Calculé',
+#     'IS Déclaré',
+#     'Écart IS',
+#     'IS dû',
+#     'Pénalités',
+#     'Majoration',
+#     'Total à payer'
+#     """
+#     if df_yearly is None or df_yearly.empty:
+#         return
+
+#     records = []
+#     for _, row in df_yearly.iterrows():
+#         records.append(
+#             dict(
+#                 document_id=document_id,
+#                 annee=int(row.get("Année") or 0),
+#                 ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
+#                 ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
+#                 ht_achat_declaree=row.get("HT Achat Déclarée") or 0,
+#                 rnc=row.get("RNC") or 0,
+#                 reintegrations=row.get("reintegrations") or 0,
+#                 deductions=row.get("deductions") or 0,
+#                 rfi=row.get("RFI") or 0,
+#                 taux_is=row.get("Taux IS") or 0,
+#                 is_calcule=row.get("IS Calculé") or 0,
+#                 is_declare=row.get("IS Déclaré") or 0,
+#                 ecart_is=row.get("Écart IS") or 0,
+#                 is_du=row.get("IS dû") or 0,
+#                 penalites=row.get("Pénalités") or 0,
+#                 majoration=row.get("Majoration") or 0,
+#                 total_a_payer=row.get("Total à payer") or 0,
+#             )
+#         )
+
+#     with next(get_db()) as db:
+#         db.bulk_insert_mappings(FiscalISAnnuel, records)
+#         db.commit()
 def save_cross_mensuel(document_id: int, df_global: pd.DataFrame):
     """
     Colonnes attendues (build_cross_table_global) :

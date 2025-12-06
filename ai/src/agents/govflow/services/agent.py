@@ -49,6 +49,7 @@ class GovFlowAgentService:
             return
 
         file_type = (file_type or "").lower().strip()
+        print("file_typeaaaaaaaaaaaaaaa", file_type)
 
         if file_type == "ventes":
             save_ventes_normalisees(document_id, df_norm)
@@ -107,27 +108,58 @@ class GovFlowAgentService:
     
     # FISCAL ROUTE
     # ======================================================
-    def handle_fiscal_accounting(self, file_path: str, raw_text):
-        """
-        If relevant_department == Fiscal & Accounting:
-        - detect if file contains a fiscal table
-        - normalize via LLM
-        - save normalized XLSX
-        """
+    # def handle_fiscal_accounting(self, file_path: str, raw_text):
+    #     """
+    #     If relevant_department == Fiscal & Accounting:
+    #     - detect if file contains a fiscal table
+    #     - normalize via LLM
+    #     - save normalized XLSX
+    #     """
+    #     ext = Path(file_path).suffix.lower()
+
+    #     # A) Excel / CSV => we already have CSV raw_text
+    #     if ext in [".xlsx", ".xls", ".csv"]:
+    #         table_text = str(raw_text)
+
+    #     # B) PDF / DOCX / TXT => try to find tabular segments
+    #     else:
+    #         # for now, send full text to LLM and let it decide
+    #         table_text = str(raw_text)
+
+    #     file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
+
+    #     if file_type == "none" or df_norm.empty:
+    #         return {
+    #             "file_type": "none",
+    #             "normalized_columns": [],
+    #             "row_count": 0,
+    #             "normalized_file_path": None,
+    #             "normalized_preview": []
+    #         }
+
+    #     base, _ = os.path.splitext(file_path)
+    #     normalized_path = f"{base}__normalized_{file_type}.xlsx"
+    #     df_norm.to_excel(normalized_path, index=False)
+
+    #     return {
+    #         "file_type": file_type,
+    #         "normalized_columns": list(df_norm.columns),
+    #         "row_count": int(len(df_norm)),
+    #         "normalized_file_path": normalized_path,
+    #         "normalized_preview": df_norm.head(20).to_dict(orient="records")
+    #     }
+    
+    def handle_fiscal_accounting(self, file_path: str, raw_text, document_id: int):
         ext = Path(file_path).suffix.lower()
 
-        # A) Excel / CSV => we already have CSV raw_text
         if ext in [".xlsx", ".xls", ".csv"]:
             table_text = str(raw_text)
-
-        # B) PDF / DOCX / TXT => try to find tabular segments
         else:
-            # for now, send full text to LLM and let it decide
             table_text = str(raw_text)
 
         file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
 
-        if file_type == "none" or df_norm.empty:
+        if file_type == "none" or df_norm is None or df_norm.empty:
             return {
                 "file_type": "none",
                 "normalized_columns": [],
@@ -136,6 +168,11 @@ class GovFlowAgentService:
                 "normalized_preview": []
             }
 
+        # ✅ 1) SAVE dans la base via tes fonctions
+        self._save_fiscal_table_to_db(document_id, file_type, df_norm)
+
+        # ✅ 2) Export excel sans date_str/year/month
+        # df_export = df_norm.drop(columns=["date_str", "year", "month"], errors="ignore")
         base, _ = os.path.splitext(file_path)
         normalized_path = f"{base}__normalized_{file_type}.xlsx"
         df_norm.to_excel(normalized_path, index=False)
@@ -153,213 +190,92 @@ class GovFlowAgentService:
     # ======================================================
     #                 MAIN ANALYSIS PIPELINE
     def analyze_document(self, file_path: str):
-        print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
+            print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
 
-        try:
-            # 1. Extract raw text or normalized JSON depending on file type
-            extracted = self.extractor.extract_text(file_path)
-            raw_text = extracted
-            document_id = save_raw_document(file_path, str(raw_text)[:20000])
-            # 2) ALWAYS start with classification task
-            cls_prompt = Prompt.classify_document(str(raw_text))
-            classification = self.llm.call_llm_json(cls_prompt)
+            try:
+                extracted = self.extractor.extract_text(file_path)
+                raw_text = extracted
 
-            dept_raw = classification.get("relevant_department")
-            dept = self._normalize_department(dept_raw)
+                document_id = save_raw_document(file_path, str(raw_text)[:20000])
 
-            print("[Classification]", classification)
-            print("[Department]", dept)
-            
-            
-            
-            # CASE A: TABULAR FILE (Excel/CSV) → LLM already normalized
-            # ======================================================
-            if dept == "Fiscal & Accounting":
-                fiscal_result = self.handle_fiscal_accounting(file_path, raw_text)
+                cls_prompt = Prompt.classify_document(str(raw_text))
+                classification = self.llm.call_llm_json(cls_prompt)
 
-                # 🔥 choose fiscal subfolder based on file_type
-                subfolder = self._fiscal_subfolder(fiscal_result.get("file_type"))
-                dept_folder = f"{dept}/{subfolder}"  # ex: Fiscal & Accounting/achats
+                dept_raw = classification.get("relevant_department")
+                dept = self._normalize_department(dept_raw)
 
-                # upload original + normalized into dept/subfolder
-                upload_orig = self.file_service.upload_to_storage(
-                    file_path, department=dept_folder
-                )
-                upload_norm = None
-                if fiscal_result.get("normalized_file_path"):
-                    upload_norm = self.file_service.upload_to_storage(
-                        fiscal_result["normalized_file_path"], department=dept_folder
+                print("[Classification]", classification)
+                print("[Department]", dept)
+
+                # ---------- FISCAL ----------
+                if dept == "Fiscal & Accounting":
+                    fiscal_result = self.handle_fiscal_accounting(file_path, raw_text, document_id)
+
+                    subfolder = self._fiscal_subfolder(fiscal_result.get("file_type"))
+                    dept_folder = f"{dept}/{subfolder}"
+
+                    upload_orig = self.file_service.upload_to_storage(
+                        file_path, department=dept_folder
                     )
 
-                analysis_data = {
-                    "task": "classification",
-                    "classification": classification,
-                    "fiscal_table_type": fiscal_result.get("file_type"),
-                    "normalized_columns": fiscal_result.get("normalized_columns"),
-                    "row_count": fiscal_result.get("row_count"),
-                    "minio_folder": dept_folder
-                }
+                    upload_norm = None
+                    if fiscal_result.get("normalized_file_path"):
+                        upload_norm = self.file_service.upload_to_storage(
+                            fiscal_result["normalized_file_path"], department=dept_folder
+                        )
 
-                save_analysis(document_id, analysis_data)
+                    analysis_data = {
+                        "task": "classification",
+                        "classification": classification,
+                        "fiscal_table_type": fiscal_result.get("file_type"),
+                        "normalized_columns": fiscal_result.get("normalized_columns"),
+                        "row_count": fiscal_result.get("row_count"),
+                        "minio_folder": dept_folder
+                    }
+
+                    save_analysis(document_id, analysis_data)
+
+                    return {
+                        "document_id": document_id,
+                        "analysis": analysis_data,
+                        "file_url_original": upload_orig["file_url"],
+                        "file_url_normalized": upload_norm["file_url"] if upload_norm else None,
+                        "minio_department": dept_folder,
+                        "normalized_preview": fiscal_result.get("normalized_preview"),
+                        "status": "completed"
+                    }
+
+                # ---------- TEXT PIPELINE ----------
+                raw_text = extracted
+                document_id = save_raw_document(file_path, raw_text)
+
+                agent = ConversationalGovFlowAgent(
+                    raw_text=raw_text,
+                    engine=engine,
+                    session_id=f"doc_{document_id}"
+                )
+
+                analysis_data = agent.run_pipeline_interactive()
+                dept = self._normalize_department(analysis_data.get("service_concerne"))
+
+                upload_response = self.file_service.upload_to_storage(
+                    file_path,
+                    department=dept
+                )
 
                 return {
                     "document_id": document_id,
                     "analysis": analysis_data,
-                    "file_url_original": upload_orig["file_url"],
-                    "file_url_normalized": upload_norm["file_url"] if upload_norm else None,
-                    "minio_department": dept_folder,
-                    "normalized_preview": fiscal_result.get("normalized_preview"),
+                    "file_url": upload_response["file_url"],
+                    "minio_department": dept,
                     "status": "completed"
                 }
-            # if isinstance(extracted, dict) and "file_type" in extracted:
-            #     file_type = extracted.get("file_type", "other")
-            #     rows = extracted.get("rows", [])
 
-            #     df_norm = pd.DataFrame(rows)
+            except Exception as e:
+                print(f"[ERROR] Analysis failed for {file_path}: {e}")
+                return None
 
-            #     # Save a preview as raw_document
-            #     preview_text = df_norm.head(50).to_csv(index=False) if not df_norm.empty else ""
-            #     document_id = save_raw_document(file_path, preview_text)
-
-            #     # Save analysis
-            #     analysis_data = {
-            #         "task": "llm_tabular_normalization",
-            #         "file_type": file_type,
-            #         "normalized_columns": list(df_norm.columns),
-            #         "row_count": int(len(df_norm))
-            #     }
-            #     save_analysis(document_id, analysis_data)
-
-            #     # Save normalized file locally
-            #     base, _ = os.path.splitext(file_path)
-            #     normalized_path = f"{base}__normalized_{file_type}.xlsx"
-            #     if not df_norm.empty:
-            #         df_norm.to_excel(normalized_path, index=False)
-            #     else:
-            #         # create empty file with headers if possible
-            #         pd.DataFrame(columns=df_norm.columns).to_excel(normalized_path, index=False)
-
-            #     # Upload original + normalized to MinIO under Fiscal & Accounting
-            #     upload_orig = self.file_service.upload_to_storage(
-            #         file_path,
-            #         department="Fiscal & Accounting"
-            #     )
-            #     upload_norm = self.file_service.upload_to_storage(
-            #         normalized_path,
-            #         department="Fiscal & Accounting"
-            #     )
-
-            #     print(f"[Upload] Original uploaded: {upload_orig['file_url']}")
-            #     print(f"[Upload] Normalized uploaded: {upload_norm['file_url']}")
-
-            #     return {
-            #         "document_id": document_id,
-            #         "analysis": analysis_data,
-            #         "file_type": file_type,
-            #         "file_url_original": upload_orig["file_url"],
-            #         "file_url_normalized": upload_norm["file_url"],
-            #         "minio_department": "Fiscal & Accounting",
-            #         "normalized_preview": df_norm.head(20).to_dict(orient="records"),
-            #         "status": "completed"
-            #     }
-            # CASE B: TEXT FILE (PDF/DOCX/TXT) → old pipeline
-            # ======================================================
-            raw_text = extracted  # string
-
-            # 2. Save raw document
-            document_id = save_raw_document(file_path, raw_text)
-
-            # 3. Create conversational agent
-            agent = ConversationalGovFlowAgent(
-                raw_text=raw_text,
-                engine=engine,
-                session_id=f"doc_{document_id}"
-            )
-
-            # 4. Run interactive pipeline (classification inside)
-            analysis_data = agent.run_pipeline_interactive()
-
-            print("\n FINAL PROPOSED ANALYSIS:")
-            print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
-
-            # 5. Normalize department
-            dept = self._normalize_department(analysis_data.get("service_concerne"))
-
-            # 6. Upload to MinIO in correct folder
-            upload_response = self.file_service.upload_to_storage(
-                file_path,
-                department=dept
-            )
-            file_url = upload_response["file_url"]
-
-            print(f"[Upload] File uploaded to MinIO in '{dept}': {file_url}")
-
-            return {
-                "document_id": document_id,
-                "analysis": analysis_data,
-                "file_url": file_url,
-                "minio_department": dept,
-                "status": "completed"
-            }
-
-        except Exception as e:
-            print(f"[ERROR] Analysis failed for {file_path}: {e}")
-            return None
-
-            
-            
-            
-            
-            
-            
-            
-            
-            #######################################
-            
-            # 1. Upload to MinIO
-        #     upload_response = self.file_service.upload_to_storage(file_path)
-        #     file_url = upload_response["file_url"]
-        #     print(f"[Upload] File uploaded to MinIO: {file_url}")
-
-           
-        #     # 2. Extract raw text
-        #     raw_text = self.extractor.extract_text(file_path)
-        #     # print("raw_text", raw_text)
-
-            
-        #     # 3. Save raw document (but NOT analysis)
-        #     document_id = save_raw_document(file_path, raw_text)
-
-            
-        #     # 4. Create agent with SQL memory + raw_text
-        #     agent = ConversationalGovFlowAgent(
-        #         raw_text=raw_text,
-        #         engine=engine,
-        #         session_id=f"doc_{document_id}"
-        #     )
-
-            
-        #     # 5. Interactive pipeline 
-            
-        #     analysis_data = agent.run_pipeline_interactive()
-
-        #     print("\n📊 FINAL PROPOSED ANALYSIS:")
-        #     print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
-
-        #     # ----------------------------------------------------
-        #     # 6. Confirmation to save
-        
-
-        #     return {
-        #         "document_id": document_id,
-        #         "analysis": analysis_data,
-        #         "status": "completed"
-        #     }
-
-        # except Exception as e:
-        #     print(f"[ERROR] Analysis failed for {file_path}: {e}")
-        #     return None
-    
+         
     
     def analyze_document_task(self, file_path: str, user_query: str):
         print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
@@ -394,20 +310,22 @@ class GovFlowAgentService:
                     file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
 
                     if file_type != "none" and df_norm is not None and not df_norm.empty:
+                        # ✅ SAVE DB via tes fonctions
+                        self._save_fiscal_table_to_db(document_id, file_type, df_norm)
+
+                        # ✅ Excel sans colonnes internes
+                        df_export = df_norm.drop(columns=["date_str", "year", "month"], errors="ignore")
                         base, _ = os.path.splitext(file_path)
                         normalized_path = f"{base}__normalized_{file_type}.xlsx"
-                        df_norm.to_excel(normalized_path, index=False)
+                        df_export.to_excel(normalized_path, index=False)
 
                         normalized_info = {
                             "file_type": file_type,
                             "normalized_file_path": normalized_path,
-                            "normalized_columns": list(df_norm.columns),
-                            "row_count": int(len(df_norm)),
-                            "normalized_preview": df_norm.head(20).to_dict(orient="records"),
+                            "normalized_columns": list(df_export.columns),
+                            "row_count": int(len(df_export)),
+                            "normalized_preview": df_export.head(20).to_dict(orient="records"),
                         }
-
-                        print(f"[Fiscal Normalize] Type={file_type} saved => {normalized_path}")
-
                 except Exception as fe:
                     print(f"[Fiscal Normalize] skipped (error): {fe}")
                     normalized_info = {
@@ -417,6 +335,7 @@ class GovFlowAgentService:
                         "row_count": 0,
                         "normalized_preview": []
                     }
+            
 
             # 5) Exécution de la tâche utilisateur (dont tax_control_task)
             agent = ConversationalGovFlowAgent(
@@ -446,6 +365,24 @@ class GovFlowAgentService:
                         global_path = os.path.join(base_dir, global_file_name) if global_file_name else None
                         is_mensuel_path = os.path.join(base_dir, is_mensuel_name) if is_mensuel_name else None
                         is_annuel_path = os.path.join(base_dir, is_annuel_name) if is_annuel_name else None
+                        try:
+                            if os.path.exists(global_path):
+                                df_global = pd.read_excel(global_path)
+                                self._save_fiscal_table_to_db(document_id, "cross", df_global)
+
+                            if os.path.exists(is_mensuel_path):
+                                df_mensuel = pd.read_excel(is_mensuel_path)
+                                self._save_fiscal_table_to_db(document_id, "is_calcule_mensuel", df_mensuel)
+
+                            if os.path.exists(is_annuel_path):
+                                df_annuel = pd.read_excel(is_annuel_path)
+                                # ✅ DEBUG ICI
+                                print("IS ANNUEL COLS:", df_annuel.columns.tolist())
+                                print("IS ANNUEL HEAD:\n", df_annuel.head())
+                                print("NaN count:\n", df_annuel.isna().sum())
+                                self._save_fiscal_table_to_db(document_id, "is_annuel", df_annuel)
+                        except Exception as db_err:
+                            print(f"[DB SAVE tax_control_task ERROR] {db_err}")
 
                         # dossiers MinIO cibles
                         dept_name = "Fiscal & Accounting"
@@ -525,269 +462,6 @@ class GovFlowAgentService:
             print(f"[ERROR] Analysis failed for {file_path}: {e}")
             return None
 
-    
-    # Analyzes the document based on the task given by the user.
-    # def analyze_document_task(self, file_path: str, user_query: str):
-    #     print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
-
-    #     try:
-    #          # 1. Extract raw text or normalized JSON depending on file type
-    #         extracted = self.extractor.extract_text(file_path)
-    #         document_id = save_raw_document(file_path, str(raw_text)[:20000])
-    #         raw_text = extracted
-    #         # 2) ALWAYS start with classification task
-    #         cls_prompt = Prompt.classify_document(str(raw_text))
-    #         classification = self.llm.call_llm_json(cls_prompt)
-
-    #         dept_raw = classification.get("relevant_department")
-    #         dept = self._normalize_department(dept_raw)
-
-    #         print("[Classification]", classification)
-    #         print("[Department]", dept)
-            
-            
-            
-    #         normalized_info = None  # will store fiscal normalization results if any
-
-    #         # ======================================================
-    #         # 4) If Fiscal & Accounting => detect/normalize fiscal tables
-    #         # ======================================================
-            
-    #         if dept == "Fiscal & Accounting":
-    #             try:
-    #                 # We send table-like text to LLM fiscal detector
-    #                 # - For Excel/CSV, extracted is already CSV text (or dict->json), so:
-    #                 #   use "extracted" if it's string, else fallback to raw_text.
-    #                 table_text = extracted if isinstance(extracted, str) else str(raw_text)
-
-    #                 file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
-
-    #                 if file_type != "none" and df_norm is not None and not df_norm.empty:
-    #                     base, _ = os.path.splitext(file_path)
-    #                     normalized_path = f"{base}__normalized_{file_type}.xlsx"
-    #                     df_norm.to_excel(normalized_path, index=False)
-
-    #                     normalized_info = {
-    #                         "file_type": file_type,
-    #                         "normalized_file_path": normalized_path,
-    #                         "normalized_columns": list(df_norm.columns),
-    #                         "row_count": int(len(df_norm)),
-    #                         "normalized_preview": df_norm.head(20).to_dict(orient="records"),
-    #                     }
-                        
-                        
-                     
-
-    #                     print(f"[Fiscal Normalize] Type={file_type} saved => {normalized_path}")
-
-    #             except Exception as fe:
-    #                 print(f"[Fiscal Normalize] skipped (error): {fe}")
-    #                 normalized_info = {
-    #                     "file_type": "none",
-    #                     "normalized_file_path": None,
-    #                     "normalized_columns": [],
-    #                     "row_count": 0,
-    #                     "normalized_preview": []
-    #                 }
-
-            # If tabular → already normalized by LLM
-            # if isinstance(extracted, dict) and "file_type" in extracted:
-            #     file_type = extracted.get("file_type", "other")
-            #     rows = extracted.get("rows", [])
-            #     df_norm = pd.DataFrame(rows)
-
-            #     preview_text = df_norm.head(50).to_csv(index=False) if not df_norm.empty else ""
-            #     document_id = save_raw_document(file_path, preview_text)
-
-            #     analysis_data = {
-            #         "task": "llm_tabular_normalization",
-            #         "file_type": file_type,
-            #         "normalized_columns": list(df_norm.columns),
-            #         "row_count": int(len(df_norm))
-            #     }
-            #     save_analysis_task(document_id, analysis_data)
-
-            #     base, _ = os.path.splitext(file_path)
-            #     normalized_path = f"{base}__normalized_{file_type}.xlsx"
-            #     if not df_norm.empty:
-            #         df_norm.to_excel(normalized_path, index=False)
-            #     else:
-            #         pd.DataFrame(columns=df_norm.columns).to_excel(normalized_path, index=False)
-
-            #     upload_orig = self.file_service.upload_to_storage(
-            #         file_path,
-            #         department="Fiscal & Accounting"
-            #     )
-            #     upload_norm = self.file_service.upload_to_storage(
-            #         normalized_path,
-            #         department="Fiscal & Accounting"
-            #     )
-
-            #     return {
-            #         "document_id": document_id,
-            #         "analysis_data": analysis_data,
-            #         "file_url_original": upload_orig["file_url"],
-            #         "file_url_normalized": upload_norm["file_url"],
-            #         "minio_department": "Fiscal & Accounting",
-            #         "normalized_preview": df_norm.head(20).to_dict(orient="records"),
-            #         "status": "completed"
-            #     }
-
-            # Else classic text pipeline
-        #     raw_text = extracted
-        #     agent = ConversationalGovFlowAgent(
-        #         raw_text=str(raw_text),
-        #         engine=engine,
-        #         session_id=f"doc_{document_id}"
-        #     )
-
-        #     print("user_query", user_query)
-        #     analysis_data = agent.run(user_query)
-
-        #     print("\n📊 USER TASK RESULT:")
-        #     print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
-
-        #     # ======================================================
-        #     # 6) Upload original (+ normalized if fiscal)
-        #     # ======================================================
-        #     upload_orig = self.file_service.upload_to_storage(
-        #         file_path,
-        #         department=dept
-        #     )
-
-        #     upload_norm_url = None
-        #     if normalized_info and normalized_info.get("normalized_file_path"):
-        #         upload_norm = self.file_service.upload_to_storage(
-        #             normalized_info["normalized_file_path"],
-        #             department=dept
-        #         )
-        #         upload_norm_url = upload_norm["file_url"]
-
-        #     # ======================================================
-        #     # 7) Save analysis task (classification + task + fiscal data)
-        #     # ======================================================
-        #     final_analysis_to_save = {
-        #         "initial_classification": classification,
-        #         "user_task_output": analysis_data,
-        #         "fiscal_normalization": normalized_info
-        #     }
-        #     save_analysis_task(document_id, final_analysis_to_save)
-
-        #     return {
-        #         "document_id": document_id,
-        #         "analysis_data": analysis_data,
-        #         "initial_classification": classification,
-        #         "fiscal_normalization": normalized_info,
-        #         "file_url_original": upload_orig["file_url"],
-        #         "file_url_normalized": upload_norm_url,
-        #         "minio_department": dept,
-        #         "status": "completed"
-        #     }
-
-        # except Exception as e:
-        #     print(f"[ERROR] Analysis failed for {file_path}: {e}")
-        #     return None
-        
-        
-        #     raw_text = extracted
-
-        #     document_id = save_raw_document(file_path, raw_text)
-
-        #     agent = ConversationalGovFlowAgent(
-        #         raw_text=raw_text,
-        #         engine=engine,
-        #         session_id=f"doc_{document_id}"
-        #     )
-
-        #     print("user_query", user_query)
-
-        #     analysis_data = agent.run(user_query)
-
-        #     print("\n📊 FINAL PROPOSED ANALYSIS:")
-        #     print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
-
-        #     dept_raw = None
-        #     if analysis_data.get("task") == "classification":
-        #         dept_raw = analysis_data.get("result", {}).get("relevant_department")
-        #     else:
-        #         cls = self.llm.call_llm_json(Prompt.classify_document(raw_text))
-        #         dept_raw = cls.get("relevant_department")
-
-        #     dept = self._normalize_department(dept_raw)
-
-        #     upload_response = self.file_service.upload_to_storage(
-        #         file_path,
-        #         department=dept
-        #     )
-        #     file_url = upload_response["file_url"]
-
-        #     print(f"[Upload] File uploaded to MinIO in '{dept}': {file_url}")
-
-        #     return {
-        #         "document_id": document_id,
-        #         "analysis_data": analysis_data,
-        #         "file_url": file_url,
-        #         "minio_department": dept,
-        #         "status": "completed"
-        #     }
-
-        # except Exception as e:
-        #     print(f"[ERROR] Analysis failed for {file_path}: {e}")
-        #     return None
-    
-    # def analyze_document_task(self, file_path: str, user_query: str):
-    
-    #         print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
-
-    #         try:
-                
-    #             # 1. Upload to MinIO
-                
-    #             upload_response = self.file_service.upload_to_storage(file_path)
-    #             file_url = upload_response["file_url"]
-    #             print(f"[Upload] File uploaded to MinIO: {file_url}")
-
-                
-    #             # 2. Extract raw text
-                
-    #             raw_text = self.extractor.extract_text(file_path)
-                
-    #             # 3. Save raw document 
-                
-    #             document_id = save_raw_document(file_path, raw_text)
-
-                
-    #             # 4. Create agent with SQL memory + raw_text
-                
-    #             agent = ConversationalGovFlowAgent(
-    #                 raw_text=raw_text,
-    #                 engine=engine,
-    #                 session_id=f"doc_{document_id}"
-    #             )
-                
-    #             print("user_query", user_query)
-                
-    #             # 5. Pass the user query to the agent's run method
-               
-    #             analysis_data = agent.run(user_query)
-                
-                
-
-    #             # Print the analysis data
-    #             print("\n📊 FINAL PROPOSED ANALYSIS:")
-    #             print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
-
-    #             # Return relevant data as a dictionary
-    #             return {
-    #                 "document_id": document_id,
-    #                 "analysis_data": analysis_data,
-    #                 "status": "completed"
-    #             }
-
-    #         except Exception as e:
-    #             print(f"[ERROR] Analysis failed for {file_path}: {e}")
-    #             return None
-
 
 
 # ======================================================
@@ -807,57 +481,3 @@ if __name__ == "__main__":
     if result:
         print(json.dumps(result, indent=2, ensure_ascii=False))
 
-# if __name__ == "__main__":
-#     agent_service = GovFlowAgentService()
-
-#     base_path = r"ai/src/agents/govflow/data/"
-#     # base_path =""
-#     ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
-#     achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
-#     test_files = [achats_dir]
-    
- 
-    
-#     user_query = "Classify this file"
-#     for name in test_files:
-#         # full_path = test_files
-#         full_path = os.path.join(base_path,name)
-
-#         if os.path.exists(full_path):
-#             # agent_service.analyze_document(full_path)
-#             result = agent_service.analyze_document_task(full_path, user_query) 
-#             #result = agent_service.analyze_document(full_path, user_query)
-
-#             # ----------------------------------------------------
-#             # 6. Confirmation to save
-#             # ----------------------------------------------------
-#             if result:
-#                 print("\n📊 FINAL PROPOSED ANALYSIS:")
-#                 print(json.dumps(result['analysis_data'], indent=2, ensure_ascii=False))
-                
-#                 confirm = input("\n💾 Save this analysis to the database? (yes/no): ").strip().lower()
-
-#                 if confirm == "yes":
-#                     # Save analysis to database using the returned result
-#                     save_analysis_task(result['document_id'], result['analysis_data'])
-#                     print("✅ Analysis saved in PostgreSQL.")
-#                 else:
-#                     print("❌ Analysis NOT saved.")
-           
-#         else:
-#             print(f"[File not found] {full_path}")
-            
-            
-# if __name__ == "__main__":
-#     agent_service = GovFlowAgentService()
-
-#     file_path = input("Chemin du fichier à analyser : ").strip().strip('"')
-#     if not os.path.exists(file_path):
-#         print(f"[File not found] {file_path}")
-#         raise SystemExit(1)
-
-#     result = agent_service.analyze_document(file_path)
-
-#     if result:
-#         print("\n📊 FINAL OUTPUT:")
-#         print(json.dumps(result, indent=2, ensure_ascii=False))

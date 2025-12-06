@@ -1,4 +1,3 @@
-# src/agents/govflow/prompts.py
 class Prompt:
 
     @staticmethod
@@ -440,20 +439,20 @@ class Prompt:
     
     Each row must be a JSON object with **exactly** these keys:
     
+    ### 1. If file_type = "achats"
+    Each row must be a JSON object with **exactly** these keys:
+
     [
-      "mois",
-      "facture",
-      "date",
-      "fournisseur",
-      "nif_fournisseur",
-      "ht",
-      "tva",
-      "ttc",
-      "mode",
-      "date_str",
-      "year",
-      "month",
-      "year_month"
+    "mois",
+    "facture",
+    "date",
+    "fournisseur",
+    "nif_fournisseur",
+    "ht",
+    "tva",
+    "ttc",
+    "mode",
+    "year_month"
     ]
     
     **Column semantics:**
@@ -467,9 +466,6 @@ class Prompt:
     - "tva"             : VAT amount (JSON number).
     - "ttc"             : total amount including tax (JSON number).
     - "mode"            : payment mode (string, e.g. "VIR", "CHQ", "ESP", "CARD", etc.).
-    - "date_str"        : same as "date" (copy of the normalized date string).
-    - "year"            : calendar year as integer (e.g. 2024). If "date" is unknown, set 0.
-    - "month"           : calendar month as integer 1–12. If "date" is unknown, set 0.
     - "year_month"      : "YYYY-MM" string derived from the date (or "" if unknown).
     
     ### 2. If file_type = "ventes" (Sales / Customer invoices)
@@ -485,9 +481,6 @@ class Prompt:
       "ht",
       "tva",
       "ttc",
-      "date_str",
-      "year",
-      "month",
       "year_month"
     ]
     
@@ -522,10 +515,10 @@ class Prompt:
     **Constraints:**
     
     - "year_month" must be a "YYYY-MM" string.
-      - If the source uses "YYYY/MM" or "MM-YYYY", convert it.
-      - If you cannot determine a valid year and month, set it to "".
+    - If the source uses "YYYY/MM" or "MM-YYYY", convert it.
+    - If you cannot determine a valid year and month, set it to "".
     - All other fields are JSON numbers (floats).
-      - If a cell is empty or not numeric, use 0.0.
+    - If a cell is empty or not numeric, use 0.0.
     
     
     ### 4. If file_type = "is_annuel" (Annual IS summary)
