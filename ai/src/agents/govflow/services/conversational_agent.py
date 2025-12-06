@@ -12,13 +12,13 @@ from ai.src.agents.govflow.services.llm_service import llm_service
 class ConversationalGovFlowAgent:
     
     
-    def __init__(self, raw_text, engine, session_id="default_session", source_file_path: Optional[str] = None):
+    def __init__(self, raw_text, engine, session_id="default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None):
         self.raw_text = raw_text
         self.llm = llm_service
         self.session_id = session_id
         self.cross_service = CrossTableService()
         self.source_file_path = source_file_path  # <-- chemin réel du fichier uploadé
-
+        self.initial_classification = initial_classification
         # mémoire SQL
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
@@ -81,8 +81,12 @@ class ConversationalGovFlowAgent:
         # ---------------- TASK HANDLING ----------------
         if task == "classification":
             # Step 1 → JSON classification
-            cls_prompt = Prompt.classify_document(self.raw_text)
-            json_result = self.llm.call_llm_json(cls_prompt)
+            if self.initial_classification is not None:
+                json_result = self.initial_classification
+            else:
+                cls_prompt = Prompt.classify_document(self.raw_text)
+                json_result = self.llm.call_llm_json(cls_prompt)
+            
 
             # Step 2 → Interpret JSON to natural language (same language as user_query)
             interp_prompt = Prompt.interpret_classification(

@@ -14,8 +14,6 @@ from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
 from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis, save_analysis_task
 from ai.src.agents.govflow.db.db_utils import save_ventes_normalisees,save_achats_normalises,save_is_mensuel,save_is_annuel,save_cross_mensuel
-
-
 from ai.src.data.db import engine
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
@@ -32,6 +30,7 @@ class GovFlowAgentService:
         
     def _fiscal_subfolder(self, file_type: str) -> str:
         ft = (file_type or "other").lower().strip()
+        ft = ft.replace("/", "_").replace(" ", "_")
         mapping = {
             "achats": "achats",
             "ventes": "ventes",
@@ -49,8 +48,7 @@ class GovFlowAgentService:
             return
 
         file_type = (file_type or "").lower().strip()
-        print("file_typeaaaaaaaaaaaaaaa", file_type)
-
+    
         if file_type == "ventes":
             save_ventes_normalisees(document_id, df_norm)
         elif file_type == "achats":
@@ -65,29 +63,14 @@ class GovFlowAgentService:
             # "other" ou type non géré : on ne sauvegarde rien
             pass
 
-
-    def _clean_json_output(self, raw_output: str):
-        try:
-            match = re.search(r"\{.*\}", raw_output, re.DOTALL)
-            cleaned = match.group(0) if match else raw_output
-            cleaned = cleaned.replace("```json", "").replace("```", "").strip()
-            return json.loads(cleaned)
-        except Exception as e:
-            print("[PARSE ERROR] Raw LLM output was:")
-            print(raw_output)
-            raise e
-
-
     def _normalize_department(self, dept: str) -> str:
         """
-        Force dept à être exactement:
-        Administrative | Fiscal & Accounting | HR | Other
+        Force dept à être exactement: Administrative | Fiscal & Accounting | HR | Other
         """
         if not dept:
             return "Other"
 
         d = str(dept).strip().lower()
-
         mapping = {
             "administrative": "Administrative",
             "admin": "Administrative",
@@ -151,13 +134,9 @@ class GovFlowAgentService:
     
     def handle_fiscal_accounting(self, file_path: str, raw_text, document_id: int):
         ext = Path(file_path).suffix.lower()
-
-        if ext in [".xlsx", ".xls", ".csv"]:
-            table_text = str(raw_text)
-        else:
-            table_text = str(raw_text)
-
-        file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
+        table_text = str(raw_text)
+        
+        file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
 
         if file_type == "none" or df_norm is None or df_norm.empty:
             return {
@@ -168,11 +147,9 @@ class GovFlowAgentService:
                 "normalized_preview": []
             }
 
-        # ✅ 1) SAVE dans la base via tes fonctions
+        # SAVE dans la base via tes fonctions
         self._save_fiscal_table_to_db(document_id, file_type, df_norm)
-
-        # ✅ 2) Export excel sans date_str/year/month
-        # df_export = df_norm.drop(columns=["date_str", "year", "month"], errors="ignore")
+        # Export excel 
         base, _ = os.path.splitext(file_path)
         normalized_path = f"{base}__normalized_{file_type}.xlsx"
         df_norm.to_excel(normalized_path, index=False)
@@ -181,8 +158,7 @@ class GovFlowAgentService:
             "file_type": file_type,
             "normalized_columns": list(df_norm.columns),
             "row_count": int(len(df_norm)),
-            "normalized_file_path": normalized_path,
-            "normalized_preview": df_norm.head(20).to_dict(orient="records")
+            "normalized_file_path": normalized_path
         }
 
 
@@ -196,7 +172,7 @@ class GovFlowAgentService:
                 extracted = self.extractor.extract_text(file_path)
                 raw_text = extracted
 
-                document_id = save_raw_document(file_path, str(raw_text)[:20000])
+                document_id = save_raw_document(file_path, str(raw_text))
 
                 cls_prompt = Prompt.classify_document(str(raw_text))
                 classification = self.llm.call_llm_json(cls_prompt)
@@ -252,7 +228,8 @@ class GovFlowAgentService:
                 agent = ConversationalGovFlowAgent(
                     raw_text=raw_text,
                     engine=engine,
-                    session_id=f"doc_{document_id}"
+                    session_id=f"doc_{document_id}",
+                    initial_classification=classification 
                 )
 
                 analysis_data = agent.run_pipeline_interactive()
@@ -290,7 +267,7 @@ class GovFlowAgentService:
                 raw_text = extracted
 
             # 2) Save raw document
-            document_id = save_raw_document(file_path, str(raw_text)[:20000])
+            document_id = save_raw_document(file_path, str(raw_text))
 
             # 3) Classification d’abord
             cls_prompt = Prompt.classify_document(str(raw_text))
@@ -307,24 +284,24 @@ class GovFlowAgentService:
             if dept == "Fiscal & Accounting":
                 try:
                     table_text = extracted if isinstance(extracted, str) else str(raw_text)
-                    file_type, df_norm = self.tax_service.llm_detect_and_normalize_from_text(table_text)
+                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
 
                     if file_type != "none" and df_norm is not None and not df_norm.empty:
-                        # ✅ SAVE DB via tes fonctions
+                        # SAVE DB via tes fonctions
                         self._save_fiscal_table_to_db(document_id, file_type, df_norm)
 
                         # ✅ Excel sans colonnes internes
-                        df_export = df_norm.drop(columns=["date_str", "year", "month"], errors="ignore")
+                        # df_export = df_norm.drop(columns=["date_str", "year", "month"], errors="ignore")
                         base, _ = os.path.splitext(file_path)
                         normalized_path = f"{base}__normalized_{file_type}.xlsx"
-                        df_export.to_excel(normalized_path, index=False)
+                        df_norm.to_excel(normalized_path, index=False)
 
                         normalized_info = {
                             "file_type": file_type,
                             "normalized_file_path": normalized_path,
-                            "normalized_columns": list(df_export.columns),
-                            "row_count": int(len(df_export)),
-                            "normalized_preview": df_export.head(20).to_dict(orient="records"),
+                            "normalized_columns": list(df_norm.columns),
+                            "row_count": int(len(df_norm)),
+                            # "normalized_preview": df_norm.head(20).to_dict(orient="records"),
                         }
                 except Exception as fe:
                     print(f"[Fiscal Normalize] skipped (error): {fe}")
@@ -333,7 +310,7 @@ class GovFlowAgentService:
                         "normalized_file_path": None,
                         "normalized_columns": [],
                         "row_count": 0,
-                        "normalized_preview": []
+                        # "normalized_preview": []
                     }
             
 
@@ -351,7 +328,7 @@ class GovFlowAgentService:
             print("\n📊 USER TASK RESULT:")
             print(json.dumps(analysis_data, indent=2, ensure_ascii=False))
 
-            # 🎯 5bis) Si c’est un contrôle fiscal, uploader les 3 fichiers dans MinIO
+            # 6) Si c’est un contrôle fiscal, uploader les 3 fichiers dans MinIO
             if analysis_data.get("task") == "tax_control_task":
                 tax_raw = analysis_data.get("raw") or {}
                 if tax_raw.get("status") == "success":
@@ -376,10 +353,6 @@ class GovFlowAgentService:
 
                             if os.path.exists(is_annuel_path):
                                 df_annuel = pd.read_excel(is_annuel_path)
-                                # ✅ DEBUG ICI
-                                print("IS ANNUEL COLS:", df_annuel.columns.tolist())
-                                print("IS ANNUEL HEAD:\n", df_annuel.head())
-                                print("NaN count:\n", df_annuel.isna().sum())
                                 self._save_fiscal_table_to_db(document_id, "is_annuel", df_annuel)
                         except Exception as db_err:
                             print(f"[DB SAVE tax_control_task ERROR] {db_err}")

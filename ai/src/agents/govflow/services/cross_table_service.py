@@ -17,7 +17,7 @@ class CrossTableService:
         self.llm = llm_service
     
     
-    def llm_detect_and_normalize_from_text(self, table_text: str):
+    def llm_detect_and_normalize(self, table_text: str):
             prompt = Prompt.normalize_tax_table_full(table_text)
             resp = self.llm.call_llm_json(prompt)
 

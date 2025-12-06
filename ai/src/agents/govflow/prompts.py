@@ -255,13 +255,7 @@ class Prompt:
             Return ONLY this JSON:
 
             {{
-            "global_summary": "",
-            "sections": [
-                {{
-                "title": "",
-                "summary": ""
-                }}
-            ]
+            "global_summary": ""
             }}
 
             # RULES
