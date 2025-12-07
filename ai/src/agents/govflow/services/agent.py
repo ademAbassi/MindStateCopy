@@ -252,8 +252,8 @@ class GovFlowAgentService:
                 print(f"[ERROR] Analysis failed for {file_path}: {e}")
                 return None
 
-         
-    
+
+
     def analyze_document_task(self, file_path: str, user_query: str):
         print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
 
@@ -331,6 +331,8 @@ class GovFlowAgentService:
             # 6) Si c’est un contrôle fiscal, uploader les 3 fichiers dans MinIO
             if analysis_data.get("task") == "tax_control_task":
                 tax_raw = analysis_data.get("raw") or {}
+                analysis_data["has_alert"] = bool(tax_raw.get("suspicion"))
+                analysis_data["anomalies_count"] = int(tax_raw.get("anomalies_count", 0))
                 if tax_raw.get("status") == "success":
                     try:
                         # chemins locaux
@@ -412,13 +414,36 @@ class GovFlowAgentService:
                 )
                 upload_norm_url = upload_norm["file_url"]
 
-            # 7) Save analysis task
-            final_analysis_to_save = {
-                "initial_classification": classification,
-                "user_task_output": analysis_data,
-                "fiscal_normalization": normalized_info
+            # ======================================================
+            # ✅ SAVE in document_analysis (IMPORTANT FIX)
+            # ======================================================
+            payload = {
+                "type_document": classification.get("type_document"),
+                "auteur": classification.get("author"),
+                "date": None,
+                "service_concerne": classification.get("relevant_department"),
+                "informations_cles": {},
+                "resume": None,
             }
-            save_analysis_task(document_id, final_analysis_to_save)
+
+            task = analysis_data.get("task")
+            if task == "summary":
+                raw_sum = analysis_data.get("raw") or {}
+                payload["resume"] = raw_sum.get("global_summary") or analysis_data.get("result")
+                payload["informations_cles"] = raw_sum
+
+            elif task == "classification":
+                payload["informations_cles"] = analysis_data.get("raw") or classification
+
+            elif task == "tax_control_task":
+                payload["resume"] = analysis_data.get("result")
+                payload["informations_cles"] = analysis_data.get("raw") or {}
+
+            else:
+                payload["resume"] = analysis_data.get("result")
+                payload["informations_cles"] = analysis_data
+
+            save_analysis(document_id, payload)
 
             return {
                 "document_id": document_id,
@@ -448,7 +473,7 @@ if __name__ == "__main__":
         print(f"[File not found] {file_path}")
         raise SystemExit(1)
 
-    user_query = "Effectue un contrôle fiscal sur ce document et compare-le avec tous les fichiers d’achats."
+    user_query = "Perform a fiscal control on this sales file and compare it with the purchases folder"
     result = agent_service.analyze_document_task(file_path, user_query)
 
     if result:

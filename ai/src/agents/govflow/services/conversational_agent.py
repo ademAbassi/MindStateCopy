@@ -71,6 +71,7 @@ class ConversationalGovFlowAgent:
         task_prompt = Prompt.classify_query(user_query, self.chat_history)
         task_resp = self.llm.call_llm_json(task_prompt)
         print("task_resp", task_resp)
+        
 
         # Sécurité si task_resp n'est pas un dict
         if not isinstance(task_resp, dict):
@@ -115,26 +116,30 @@ class ConversationalGovFlowAgent:
             }
 
         elif task == "tax_control_task":
-            # Contrôle fiscal automatique : le fichier uploadé est le fichier VENTES
-            payload = self._extract_payload(user_query)  # optionnel : l'utilisateur peut surcharger ventes_path / achats_dir
+            payload = self._extract_payload(user_query)
             tax_raw = self.task_tax_control(payload)
 
-            # Réponse simple en texte (tu peux la remplacer par un prompt LLM si tu veux plus naturel)
             if tax_raw.get("status") == "success":
-                ai_response = (
-                    "Le contrôle fiscal a été effectué avec succès. "
-                    f"Tableau croisé mensuel : {tax_raw.get('global_file')}, "
-                    f"IS mensuel : {tax_raw.get('is_mensuel')}, "
-                    f"IS annuel : {tax_raw.get('is_annuel')}."
+                interp_prompt = Prompt.interpret_tax_control(
+                    user_query=user_query,
+                    tax_raw=tax_raw,
+                    previous_context=self.chat_history
                 )
+                ai_response = self.llm.call_llm(interp_prompt)
             else:
-                ai_response = f"Le contrôle fiscal n'a pas pu être exécuté : {tax_raw.get('message', 'erreur inconnue')}."
+                ai_response = (
+                    "Le contrôle fiscal n'a pas pu être exécuté : "
+                    f"{tax_raw.get('message', 'erreur inconnue')}."
+                )
 
             result = {
                 "task": "tax_control_task",
-                "result": ai_response,   # texte renvoyé par l'API
-                "raw": tax_raw           # détails techniques pour la DB / MinIO
+                "result": ai_response,# texte renvoyé par l'API
+                "raw": tax_raw # détails techniques pour la DB / MinIO
             }
+
+
+            
         # elif task == "key_information":
         #     info_prompt = Prompt.extract_key_information(self.raw_text)
         #     json_result = self.llm.call_llm_json(info_prompt)
@@ -224,13 +229,60 @@ class ConversationalGovFlowAgent:
                 df_is_yearly.to_excel(is_annuel_file, index=False)
 
                 ventes_name = Path(ventes_path).stem
+                company_name = ventes_name.replace("_VENTES", "").replace("_ventes", "")
                 global_file = f"cross_GLOBAL_MENSUEL_{ventes_name}.xlsx"
+                
+                # 4) Detect anomalies in global cross
+                anomalies_df = df_global[df_global["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])].copy()
+
+                anomalies = []
+                if not anomalies_df.empty:
+                    for _, r in anomalies_df.iterrows():
+                        ht_v = float(r.get("ht_vente_mois", 0.0) or 0.0)
+                        ht_a = float(r.get("ht_achat_mois", 0.0) or 0.0)
+
+                        anomalies.append({
+                            "year_month": str(r.get("year_month", "")),
+                            "client": str(r.get("client", "")),
+                            "fournisseur": str(r.get("fournisseur", "")),
+                            "statut": str(r.get("statut", "")),
+                            "factures_ventes": str(r.get("factures_ventes", "")),
+                            "factures_achats": str(r.get("factures_achats", "")),
+                            "ht_vente_mois": ht_v,
+                            "ht_achat_mois": ht_a,
+                            "ecart_ht": round(ht_v - ht_a, 2)
+                        })
+
+                suspicion = len(anomalies) > 0
+
+                # 5) Yearly IS summary for report
+                yearly_summary = []
+                if df_is_yearly is not None and not df_is_yearly.empty:
+                    for _, y in df_is_yearly.iterrows():
+                        yearly_summary.append({
+                            "annee": int(y.get("Année")),
+                            "ht_vente_declaree": float(y.get("HT Vente Déclarée", 0.0) or 0.0),
+                            "ht_vente_verifiee": float(y.get("HT Vente Vérifiée", 0.0) or 0.0),
+                            "ht_achat_declaree": float(y.get("HT Achat Déclarée", 0.0) or 0.0),
+                            "is_calcule": float(y.get("IS Calculé", 0.0) or 0.0),
+                            "is_declare": float(y.get("IS Déclaré", 0.0) or 0.0),
+                            "ecart_is": float(y.get("Écart IS", 0.0) or 0.0),
+                            "is_du": float(y.get("IS dû", 0.0) or 0.0),
+                            "penalites": float(y.get("Pénalités", 0.0) or 0.0),
+                            "majoration": float(y.get("Majoration", 0.0) or 0.0),
+                            "total_a_payer": float(y.get("Total à payer", 0.0) or 0.0),
+                        })
 
                 return {
                     "status": "success",
+                    "company_name": company_name,
                     "global_file": global_file,
                     "is_mensuel": is_mensuel_file,
                     "is_annuel": is_annuel_file,
+                    "anomalies_count": len(anomalies),
+                    "anomalies": anomalies,
+                    "suspicion": suspicion,
+                    "yearly_summary": yearly_summary
                 }
 
     def _extract_payload(self, text: str) -> Dict[str, Any]:

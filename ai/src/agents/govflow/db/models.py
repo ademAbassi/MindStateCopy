@@ -1,6 +1,3 @@
-
-# src/agents/govflow/db/models.py
-
 from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, Date, Numeric
 
 
