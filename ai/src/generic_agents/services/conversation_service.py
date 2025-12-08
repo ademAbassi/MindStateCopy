@@ -44,3 +44,38 @@ def save_message(
     db.refresh(conversation)
     
     return conversation
+
+
+def build_conversation_history(conversation: Conversation, system_prompt: str) -> list:
+    """
+    Build OpenAI messages array from conversation history.
+    
+    Converts stored messages to OpenAI format:
+    [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": "first message"},
+        {"role": "assistant", "content": "first response"},
+        {"role": "user", "content": "second message"},
+        ...
+    ]
+    """
+    messages = [{"role": "system", "content": system_prompt}]
+    
+    # Add conversation history
+    if conversation and conversation.messages:
+        for msg_block in conversation.messages:
+            # Add user message
+            if msg_block.get("user_entry"):
+                messages.append({
+                    "role": "user",
+                    "content": msg_block["user_entry"]
+                })
+            
+            # Add assistant response
+            if msg_block.get("assistant_entry"):
+                messages.append({
+                    "role": "assistant", 
+                    "content": msg_block["assistant_entry"]
+                })
+    
+    return messages

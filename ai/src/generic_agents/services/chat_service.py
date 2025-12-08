@@ -66,26 +66,57 @@ async def get_ai_response(
     messages: list,
     temperature: float,
     enable_web_search: bool,
-    user_message: str
+    file_data: Optional[dict] = None
 ) -> str:
     """ Get AI response from OpenAI """
     try:
-        if enable_web_search:
-            # Use the Responses API with the web_search tool
-            client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-            response = client.responses.create(
-                model=model,
-                tools=[{"type": "web_search"}],
-                input=user_message,
-            )
-            return response.output_text
-        else:
-            # Normal Chat API
-            # Force temperature = 1 for specific models
-            temp_value = temperature
-            if model in ("gpt-5", "gpt-5-mini"):
-                temp_value = 1
+        # Force temperature = 1 for specific models
+        temp_value = temperature
+        if model in ("gpt-5", "gpt-5-mini"):
+            temp_value = 1
             
+        if enable_web_search:
+            if file_data:
+                # Web search + file: Use Chat Completions API
+                # (Responses API doesn't support file attachments parameter)
+                # The file is already in the messages array
+                print("[WEB_SEARCH + FILE] Using Chat Completions API")
+                response = openai.chat.completions.create(
+                    model=model,
+                    messages=messages,  # Contains system prompt, user message, and file
+                    temperature=temp_value,
+                )
+                return response.choices[0].message.content
+            else:
+                # Web search only: Use Responses API for best web search capability
+                print("[WEB_SEARCH ONLY] Using Responses API")
+                client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+                
+                # Build context-aware input from messages array
+                context_parts = []
+                
+                for msg in messages:
+                    if msg["role"] == "system":
+                        context_parts.append(f"[System Instructions]\n{msg['content']}\n")
+                    elif msg["role"] == "user":
+                        content = msg.get("content", "")
+                        if isinstance(content, list):
+                            for item in content:
+                                if item.get("type") == "text":
+                                    context_parts.append(item.get("text", ""))
+                        else:
+                            context_parts.append(content)
+                
+                combined_input = "\n\n".join(context_parts)
+
+                response = client.responses.create(
+                    model=model,
+                    tools=[{"type": "web_search"}],
+                    input=combined_input,
+                )
+                return response.output_text
+        else:
+            # Normal Chat API without web search
             response = openai.chat.completions.create(
                 model=model,
                 messages=messages,
