@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from ai.src.clients.object.minio_storage import list_objects
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 from typing import Optional, Dict, Any
@@ -116,8 +117,26 @@ class ConversationalGovFlowAgent:
             }
 
         elif task == "tax_control_task":
+            """ 1)  tester MinIO prefix Fiscal & Accounting/achats/
+                2) Si MinIO vide -> erreur
+                3) Sinon télécharger vers local puis OK
+                """
+
             payload = self._extract_payload(user_query)
-            tax_raw = self.task_tax_control(payload)
+            achats_local_dir = payload.get("achats_dir") 
+            prep = self._prepare_achats_for_tax_control(achats_local_dir)
+            print("[ACHATS PREP]", prep)
+
+            if prep["status"] == "error":
+                tax_raw = {
+                    "status": "error",
+                    "message": prep["message"]
+                }
+            else:
+                payload["achats_dir"] = prep["local_dir"]
+                tax_raw = self.task_tax_control(payload)
+                
+            # tax_raw = self.task_tax_control(payload)
 
             if tax_raw.get("status") == "success":
                 interp_prompt = Prompt.interpret_tax_control(
@@ -170,7 +189,42 @@ class ConversationalGovFlowAgent:
         return result
 
 
-    
+    def _prepare_achats_for_tax_control(self, achats_local_dir: str) -> Dict[str, Any]:
+        """
+        Tester directement MinIO prefix Fiscal & Accounting/achats/
+        - Si vide => erreur + message demandant d'uploader les achats des autres sociétés
+        - Sinon => téléchargement local pour le calcul
+        """
+        from pathlib import Path
+        Path(achats_local_dir).mkdir(parents=True, exist_ok=True)
+
+        achats_prefix = "Fiscal & Accounting/achats/"
+        achats_objects = list_objects(prefix=achats_prefix)
+
+        if not achats_objects:
+            return {
+                "status": "error",
+                "message": (
+                    "Aucun fichier d’ACHATS n’a été trouvé dans MinIO (Fiscal & Accounting/achats/). "
+                    "Pour exécuter le contrôle fiscal, vous devez d’abord uploader "
+                    "les fichiers ACHATS des autres sociétés (fournisseurs/clients)."
+                ),
+                "count": 0,
+                "local_dir": achats_local_dir
+            }
+
+        downloaded = self.file_service.download_department(
+            department_prefix=achats_prefix,
+            download_dir=achats_local_dir
+        )
+
+        return {
+            "status": "ok",
+            "message": f"{len(downloaded)} fichiers achats téléchargés depuis MinIO.",
+            "count": len(downloaded),
+            "local_dir": achats_local_dir
+        }
+
     def task_tax_control(self, payload: Dict[str, Any]):
                 """
                 Exécute le contrôle fiscal en comparant :
