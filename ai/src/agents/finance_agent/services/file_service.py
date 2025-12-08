@@ -18,7 +18,6 @@ class FileService:
 
     def __init__(self):
         self.bucket = "mindstate"
-        self.active_sessions: dict[str, Any] = {}
 
     def upload_to_storage(
             self,
