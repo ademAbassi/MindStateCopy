@@ -15,7 +15,7 @@ from ...services import session_manager
 from ...utils.logger import log
 from ai.src.data.db import get_db
 
-router = APIRouter(prefix="/file", tags=["File"])
+router = APIRouter(prefix="/api/finance_agent", tags=["Finance Agent"])
 
 
 class StartSessionResponse(BaseModel):
@@ -166,7 +166,7 @@ def ask_question(
 def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
     try:
         sql = text(
-            "SELECT message FROM financebot_history "
+            "SELECT message FROM finance_agent "
             "WHERE session_id = :sid ORDER BY id ASC"
         )
         rows = db.execute(sql, {"sid": session_id}).fetchall()
