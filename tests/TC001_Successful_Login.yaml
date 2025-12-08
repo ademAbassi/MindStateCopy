@@ -1,0 +1,19 @@
+test_name: TC001_Successful_Login
+steps:
+  - action: open_url
+    url: https://www.saucedemo.com/
+  - action: input_text
+    locator:
+      id: user-name
+    text: standard_user
+  - action: input_text
+    locator:
+      id: password
+    text: secret_sauce
+  - action: click
+    locator:
+      id: login-button
+  - action: wait_for_url_contains
+    text: inventory.html
+  - action: assert_url_contains
+    text: inventory.html
