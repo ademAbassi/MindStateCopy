@@ -7,10 +7,6 @@ from openai import OpenAI
 
 logger = logging.getLogger(__name__)
 
-
-# =====================================================================
-# 📌 STRUCTURE DONNÉES COLLECTÉES
-# =====================================================================
 @dataclass
 class CollectedData:
     user_input: str
@@ -20,10 +16,6 @@ class CollectedData:
     date_heure: str
     contenu_nettoye: str
 
-
-# =====================================================================
-# 📌 DATA CLEANER
-# =====================================================================
 class DataCleaner:
     @staticmethod
     def clean_text(text: str) -> str:
@@ -34,10 +26,6 @@ class DataCleaner:
         text = text.replace('"', "'").replace("\n", " ").replace("\r", "")
         return text.strip()
 
-
-# =====================================================================
-# 📌 EXTRACTORS
-# =====================================================================
 class SectorExtractor:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -61,7 +49,6 @@ Respond with 1 to 3 words only.
         except Exception:
             return "Unknown"
 
-
 class CompanyExtractor:
     def __init__(self, client: OpenAI, model: str):
         self.client = client
@@ -73,7 +60,7 @@ Extract the main company mentioned in this query:
 
 {text}
 
-Respond with only the company name.
+Respond with ONLY the company name.
 """
         try:
             resp = self.client.chat.completions.create(
@@ -84,48 +71,56 @@ Respond with only the company name.
             return resp.choices[0].message.content.strip()
         except Exception:
             return "Unknown"
-
-
-# =====================================================================
-# 📌 RELEVANCE FILTER
-# =====================================================================
+        
 class RelevanceFilter:
+    """
+    Autonomous relevance filter:
+    The LLM decides if a content block should be kept.
+    No fixed thresholds, no hand-coded rules.
+    """
+
     def __init__(self, client: OpenAI, model: str):
         self.client = client
         self.model = model
 
-    def score(self, query: str, content: str) -> float:
+    def keep(self, query: str, content: str) -> bool:
         prompt = f"""
-Evaluate relevance:
+You are an autonomous research agent.
 
-Query: {query}
-Content: {content[:800]}
+USER REQUEST:
+"{query}"
 
-Respond ONLY with a number between 0.0 and 1.0.
+CONTENT:
+"{content[:2000]}"
+
+Task:
+Decide if this content should be kept to help answer the user's request.
+Consider ANY type of relevance:
+direct, indirect, contextual, strategic, sector-related.
+
+Respond ONLY with:
+KEEP
+or
+DROP
 """
+
         try:
             resp = self.client.chat.completions.create(
                 model=self.model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0
             )
-            val = resp.choices[0].message.content.strip()
-            m = re.search(r"0?\.\d+|1\.0|0", val)
-            return float(m.group()) if m else 0.0
+            decision = resp.choices[0].message.content.strip().upper()
+            return decision == "KEEP"
+
         except Exception:
-            return 0.0
-
-
-# =====================================================================
-# 📌 WEB SEARCH TOOL — OPTION A (NO LIMITS)
-# =====================================================================
+            return False
+        
 class WebSearchTool:
-
     """
-    Nouvelle logique :
-    - L'agent décide seul du nombre de liens à extraire.
-    - Aucun plafond n'est imposé.
-    - La liste renvoyée peut être de taille variable.
+    Autonomous search:
+    - The agent determines the number of links needed.
+    - Results list has variable length.
     """
 
     def __init__(self, client: OpenAI, model_name: str, enable_cache: bool = True):
@@ -135,13 +130,13 @@ class WebSearchTool:
         self.cache: Dict[str, List[Dict[str, Any]]] = {}
         self.last_results: List[Dict[str, Any]] = []
 
-    def _normalize_query(self, q: str) -> str:
+    def _normalize(self, q: str) -> str:
         return q.strip().lower()
 
     def search(self, query: str) -> List[Dict[str, Any]]:
-        normalized = self._normalize_query(query)
+        normalized = self._normalize(query)
 
-        # (1) CACHE
+        # (1) Cache
         if self.enable_cache and normalized in self.cache:
             self.last_results = self.cache[normalized]
 
@@ -152,40 +147,33 @@ class WebSearchTool:
 
             return self.last_results
 
-        # (2) RECHERCHE WEB SANS LIMITE FIXE
+        # (2) Autonomous Web Search
         prompt = f"""
-You are a senior web research expert.
+You are a senior autonomous web research agent.
 
 Task:
 Search the public internet for:
-
 "{query}"
 
-Determine **BY YOURSELF** how many sources are required
-to produce a complete, accurate, reliable answer.
+Determine BY YOURSELF how many sources are necessary
+to provide a complete and reliable answer.
 
 Rules:
-- Retrieve AS MANY LINKS AS NECESSARY.
-- No minimum, no maximum — use your own judgment.
+- Retrieve AS MANY LINKS AS NECESSARY
+- No minimum, no maximum
 - Each entry must contain:
-  - "title"
-  - "url"
-  - "content": 3 to 6 full, well-written sentences.
-- Use the web_search_preview tool.
-- Output **ONLY clean JSON** in the format:
-
+  "title", "url", and "content" (3 to 6 full sentences)
+- Output ONLY pure JSON:
 [
   {{
     "title": "...",
     "url": "https://...",
-    "content": "Full summary..."
+    "content": "..."
   }},
   ...
 ]
 
-Do NOT justify.
-Do NOT comment.
-Return ONLY the JSON array.
+Do NOT add commentary.
 """
 
         try:
@@ -196,18 +184,16 @@ Return ONLY the JSON array.
                 max_output_tokens=4096,
             )
 
-            raw_text = getattr(response, "output_text", "") or ""
+            raw = getattr(response, "output_text", "") or ""
 
-            # fallback extraction
-            if raw_text == "":
+            if raw == "":
                 for out in response.output:
                     if hasattr(out, "content"):
                         for c in out.content:
                             if getattr(c, "type", "") == "output_text":
-                                raw_text += c.text or ""
+                                raw += c.text or ""
 
-            # Extract JSON array
-            json_match = re.search(r"\[[\s\S]*\]", raw_text)
+            json_match = re.search(r"\[[\s\S]*\]", raw)
             if not json_match:
                 self.last_results = []
                 return []
@@ -219,11 +205,9 @@ Return ONLY the JSON array.
 
             self.last_results = results
 
-            # store in cache
             if self.enable_cache:
                 self.cache[normalized] = results
 
-            # log only links
             for r in self.last_results:
                 url = r.get("url")
                 if url:

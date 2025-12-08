@@ -30,8 +30,7 @@ Detect language:
 
 {text}
 
-Reply JSON:
-{{"lang":"fr"|"en"}}
+Reply JSON: {{"lang":"fr"|"en"}}
 """
         try:
             r = self.client.chat.completions.create(
@@ -62,34 +61,30 @@ Reply JSON:
         except Exception:
             return "unknown"
 
-    def generate_final_answer(self, lang: str, user_input: str, cleaned_data: list):
-        merged_content = "\n\n".join([d.contenu_nettoye for d in cleaned_data])
+    def generate_final_answer(self, lang: str, user_input: str, cleaned: list):
+        merged = "\n\n".join([d.contenu_nettoye for d in cleaned])
 
         prompt = f"""
-You are an expert summarizer.
+You are an expert analyst.
 
-LANGUAGE = {lang}
+LANG = {lang}
 QUERY = "{user_input}"
 
-RAW DATA:
-{merged_content}
+DATA:
+{merged}
 
-TASK:
-- Extract unique facts
-- Merge
-- Remove duplicates
-- Produce 3–5 natural paragraphs
-- No bullet points
-- Write ONLY in the user's language
+Write a complete, clear, structured synthesis (3–5 paragraphs),
+without bullet points,
+ONLY in the user's language.
 """
+
         try:
             r = self.client.chat.completions.create(
                 model=self.model,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.4
+                temperature=0.4,
             )
             return r.choices[0].message.content.strip()
-
         except Exception as e:
             return f"❌ Error during synthesis: {e}"
 
@@ -111,15 +106,14 @@ TASK:
         secteur = self.sector.extract(user_input)
         company = self.company.extract(user_input)
 
-        # 🔥 SEARCH WITHOUT LIMITS
         results = self.web.search(user_input)
 
         cleaned = []
         for item in results:
             content = self.cleaner.clean_text(item["content"])
-            score = self.relevance.score(user_input, content)
 
-            if score >= 0.4:
+            # Autonomous filtering
+            if self.relevance.keep(user_input, content):
                 cleaned.append(
                     CollectedData(
                         user_input=user_input,
@@ -132,6 +126,10 @@ TASK:
                 )
 
         if not cleaned:
-            return "❌ Aucune donnée pertinente trouvée." if lang == "fr" else "❌ No relevant data found."
+            return (
+                "❌ Aucune donnée pertinente trouvée."
+                if lang == "fr"
+                else "❌ No relevant data found."
+            )
 
         return self.generate_final_answer(lang, user_input, cleaned)

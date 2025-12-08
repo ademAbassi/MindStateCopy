@@ -16,22 +16,16 @@ router = APIRouter(
     tags=["Insight Agent"],
 )
 
-# Session memory
 SESSIONS: dict[str, DataCollectionAgent] = {}
 
 
 def create_insight_agent() -> DataCollectionAgent:
     if not OPENAI_API_KEY:
         raise HTTPException(
-            status_code=500,
-            detail="Missing OPENAI_API_KEY_MARKET_ANALYSIS_AGENT in environment.",
+            500, "Missing API key"
         )
-
     logger.info("🧠 New DataCollectionAgent instance created")
-    return DataCollectionAgent(
-        api_key=OPENAI_API_KEY,
-        model_name=MODEL,
-    )
+    return DataCollectionAgent(api_key=OPENAI_API_KEY, model_name=MODEL)
 
 
 @router.post("/initialize")
@@ -44,7 +38,7 @@ def initialize_session() -> dict:
 @router.post("/talk/{session_id}", response_model=InsightAgentResponse)
 async def talk_to_agent(session_id: str, payload: InsightAgentRequest):
     if session_id not in SESSIONS:
-        raise HTTPException(status_code=404, detail="Invalid session_id")
+        raise HTTPException(404, "Invalid session_id")
 
     agent = SESSIONS[session_id]
 
@@ -53,17 +47,16 @@ async def talk_to_agent(session_id: str, payload: InsightAgentRequest):
         return InsightAgentResponse(answer=answer)
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Agent error: {e}")
+        raise HTTPException(500, f"Agent error: {e}")
 
 
 @router.get("/debug/links/{session_id}", include_in_schema=False)
 def debug_get_links(session_id: str):
     if session_id not in SESSIONS:
-        raise HTTPException(status_code=404, detail="Invalid session_id")
+        raise HTTPException(404, "Invalid session_id")
 
     agent = SESSIONS[session_id]
-    last_results = agent.web.last_results
-    links = [r.get("url") for r in last_results if r.get("url")]
+    links = [r.get("url") for r in agent.web.last_results if r.get("url")]
 
     return {
         "session_id": session_id,
