@@ -10,6 +10,8 @@ from typing import Optional, Dict, Any
 from ai.src.agents.govflow.prompts import Prompt
 from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.llm_service import llm_service
+from ai.src.agents.govflow.services.file_service import GovflowFileService
+
 class ConversationalGovFlowAgent:
     
     
@@ -20,6 +22,9 @@ class ConversationalGovFlowAgent:
         self.cross_service = CrossTableService()
         self.source_file_path = source_file_path  # <-- chemin réel du fichier uploadé
         self.initial_classification = initial_classification
+        # FIX : service fichiers pour MinIO (tax control, sync achats, etc.)
+        self.file_service = GovflowFileService()
+        
         # mémoire SQL
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
@@ -123,7 +128,12 @@ class ConversationalGovFlowAgent:
                 """
 
             payload = self._extract_payload(user_query)
-            achats_local_dir = payload.get("achats_dir") 
+            
+            # dossier local où on veut les fichiers achats
+            achats_local_dir = payload.get(
+                "achats_dir", "ai/src/agents/govflow/data/achats"
+            )
+
             prep = self._prepare_achats_for_tax_control(achats_local_dir)
             print("[ACHATS PREP]", prep)
 
@@ -213,9 +223,10 @@ class ConversationalGovFlowAgent:
                 "local_dir": achats_local_dir
             }
 
+        # 🔹 utiliser GovflowFileService pour tout télécharger
         downloaded = self.file_service.download_department(
-            department_prefix=achats_prefix,
-            download_dir=achats_local_dir
+            department="Fiscal & Accounting/achats",
+            local_dir=achats_local_dir,
         )
 
         return {
@@ -344,6 +355,7 @@ class ConversationalGovFlowAgent:
         Détecte si l’utilisateur a envoyé un JSON dans sa question.
         """
         try:
+            
             match = text[text.index("{") : text.rindex("}") + 1]
             print("match",match)
             return json.loads(match)

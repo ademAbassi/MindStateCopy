@@ -265,6 +265,119 @@ class GovFlowAgentService:
     #         "normalized_preview": df_norm.head(20).to_dict(orient="records")
     #     }
     
+    # NEW: Upload multiple achats files pipeline
+    def upload_achats_files(self, file_paths: List[str]) -> Dict[str, Any]:
+        """
+        Upload plusieurs fichiers ACHATS:
+        - extract
+        - classify + normalize (LLM)
+        - save DB achats_normalises
+        - upload original + normalized vers MinIO Fiscal & Accounting/achats
+        """
+        results = []
+        achats_target_folder = "Fiscal & Accounting/achats"
+
+        for file_path in file_paths:
+            try:
+                print(f"\n[GovFlowAgent] Upload achats file: {file_path}")
+
+                extracted = self.extractor.extract_text(file_path)
+                raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
+
+                document_id = save_raw_document(file_path, str(raw_text))
+
+                # Classification
+                cls_prompt = Prompt.classify_document(str(raw_text))
+                classification = self.llm.call_llm_json(cls_prompt)
+                dept = self._normalize_department(classification.get("relevant_department"))
+
+                normalized_info = None
+
+                # On normalise fiscal si possible
+                if dept == "Fiscal & Accounting":
+                    table_text = extracted if isinstance(extracted, str) else str(raw_text)
+                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+
+                    if file_type != "none" and df_norm is not None and not df_norm.empty:
+                        # ⚠️ Ici on accepte uniquement achats
+                        if file_type != "achats":
+                            results.append({
+                                "file": os.path.basename(file_path),
+                                "document_id": document_id,
+                                "status": "skipped",
+                                "reason": f"Type fiscal détecté = {file_type}, pas achats."
+                            })
+                            continue
+
+                        self._save_fiscal_table_to_db(document_id, "achats", df_norm)
+
+                        base, _ = os.path.splitext(file_path)
+                        normalized_path = f"{base}__normalized_achats.xlsx"
+                        df_norm.to_excel(normalized_path, index=False)
+
+                        normalized_info = {
+                            "file_type": "achats",
+                            "normalized_file_path": normalized_path,
+                            "normalized_columns": list(df_norm.columns),
+                            "row_count": int(len(df_norm)),
+                        }
+
+                if not normalized_info:
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "document_id": document_id,
+                        "status": "error",
+                        "reason": "Fichier non reconnu comme achats fiscal."
+                    })
+                    continue
+
+                # Upload original + normalized dans MinIO achats
+                up_orig = self.file_service.upload_to_storage(
+                    file_path, department=achats_target_folder
+                )
+
+                up_norm = self.file_service.upload_to_storage(
+                    normalized_info["normalized_file_path"],
+                    department=achats_target_folder
+                )
+
+                analysis_payload = {
+                    "task": "upload_achats",
+                    "classification": classification,
+                    "file_type": "achats",
+                    "row_count": normalized_info["row_count"],
+                    "normalized_columns": normalized_info["normalized_columns"],
+                    "minio_folder": achats_target_folder,
+                    "original_url": up_orig["file_url"],
+                    "normalized_url": up_norm["file_url"],
+                }
+                save_analysis(document_id, analysis_payload)
+
+                results.append({
+                    "file": os.path.basename(file_path),
+                    "document_id": document_id,
+                    "status": "uploaded",
+                    "original_url": up_orig["file_url"],
+                    "normalized_url": up_norm["file_url"],
+                    "row_count": normalized_info["row_count"]
+                })
+
+            except Exception as e:
+                results.append({
+                    "file": os.path.basename(file_path),
+                    "status": "error",
+                    "reason": str(e)
+                })
+
+        return {
+            "status": "completed",
+            "uploaded_count": len([r for r in results if r["status"] == "uploaded"]),
+            "results": results
+        }
+
+    
+    
+    
     def handle_fiscal_accounting(self, file_path: str, raw_text, document_id: int):
         ext = Path(file_path).suffix.lower()
         table_text = str(raw_text)

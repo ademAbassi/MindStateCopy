@@ -1,5 +1,6 @@
 import json
 import os
+from typing import List
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
@@ -8,7 +9,8 @@ from ai.src.agents.govflow.db.models import DocumentAnalysis
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
 from ai.src.agents.govflow.db.db_utils import get_document, get_analysis, get_all_documents, save_analysis, save_analysis_task
 
-router = APIRouter(prefix="/govflow", tags=["GovFlow"])
+
+router = APIRouter(prefix="/ai/govflow", tags=["GovFlow"])
 
 UPLOAD_DIR = "uploads/govflow"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -89,6 +91,42 @@ agent = GovFlowAgentService()
 
 #     except Exception as e:
 #         raise HTTPException(status_code=500, detail=str(e))
+
+
+# NEW: upload multiple achats files
+@router.post("/upload-achats", response_class=JSONResponse)
+async def upload_multiple_achats(files: List[UploadFile] = File(...)):
+    """
+    Upload plusieurs fichiers ACHATS:
+    - extract
+    - classify + normalize (LLM)
+    - save DB achats_normalises
+    - upload original + normalized vers MinIO Fiscal & Accounting/achats
+    """
+    try:
+        saved_paths = []
+        for f in files:
+            ext = f.filename.split(".")[-1].lower()
+            if ext not in ["pdf", "xlsx", "xls", "csv"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Format non supporté pour {f.filename}"
+                )
+
+            file_path = os.path.join(UPLOAD_DIR, f.filename)
+            with open(file_path, "wb") as out:
+                out.write(await f.read())
+
+            saved_paths.append(file_path)
+
+        result = agent.upload_achats_files(saved_paths)
+        return JSONResponse(content=result)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/task", response_class=PlainTextResponse)
 async def analyze_with_task(
