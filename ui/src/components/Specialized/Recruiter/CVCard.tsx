@@ -7,10 +7,11 @@ interface CVCardProps {
   cv: CVSummary;
   onView: (cvId: number) => void;
   onMatch: (id: number) => void;
-  onDelete?: () => void;  // Callback to refresh list after deletion
+  onDelete?: () => void;
+  isMatching?: boolean;            // ⬅️ NOUVELLE PROP
 }
 
-const CVCard: React.FC<CVCardProps> = ({ cv, onView, onMatch, onDelete }) => {
+const CVCard: React.FC<CVCardProps> = ({ cv, onView, onMatch, onDelete, isMatching }) => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -69,17 +70,34 @@ const CVCard: React.FC<CVCardProps> = ({ cv, onView, onMatch, onDelete }) => {
             <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
         </button>
-        <button onClick={(e) => {
-          e.stopPropagation();
-          console.log("MATCH CLICKED: ", cv.id);
-          onMatch(cv.id);
-        }} className="btn-match" title="Find Matching Opportunities">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
-            <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <span>Find Opportunities</span>
-        </button>
+        <button
+  onClick={(e) => {
+    e.stopPropagation();
+    if (!isMatching) {
+      console.log("MATCH CLICKED: ", cv.id);
+      onMatch(cv.id);
+    }
+  }}
+  className={`btn-match ${isMatching ? 'btn-match-loading' : ''}`}
+  title="Find Matching Opportunities"
+  disabled={isDeleting || isMatching}
+>
+  {isMatching ? (
+    <>
+      <span className="btn-spinner" aria-hidden="true" />
+      <span>Finding opportunities...</span>
+    </>
+  ) : (
+    <>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M8.5 3a5.5 5.5 0 014.39 8.9l3.6 3.6a1 1 0 01-1.42 1.42l-3.6-3.6A5.5 5.5 0 118.5 3zm0 2a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
+        <path d="M14 14l4 4m-4-4h3v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <span>Find Opportunities</span>
+    </>
+  )}
+</button>
+
       </div>
 
       <div className="cv-card-body">

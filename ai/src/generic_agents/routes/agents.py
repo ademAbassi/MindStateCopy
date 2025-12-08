@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel
+from ai.src.data.models import Agent, UserModel, Conversation
 
 from ai.src.generic_agents.services import chat_service
 from ai.src.generic_agents.services import agent_service
@@ -209,22 +209,46 @@ async def chat(
     # 3) Build system prompt
     system_prompt = chat_service.build_system_prompt(agent, enable_web_search)
 
-    # 4) Handle file upload if present
+    # 4) Load conversation history if continuing existing conversation
+    if conversation_id:
+        existing_conversation = db.get(Conversation, conversation_id)
+        if existing_conversation:
+            # Build messages with conversation history
+            messages = conversation_service.build_conversation_history(
+                existing_conversation, 
+                system_prompt
+            )
+        else:
+            # Conversation not found, start fresh
+            messages = [{"role": "system", "content": system_prompt}]
+    else:
+        # New conversation, start fresh
+        messages = [{"role": "system", "content": system_prompt}]
+
+    # 5) Handle file upload if present
     file_data = await chat_service.handle_file_upload(file) if file else None
 
-    # 5) Build OpenAI messages
-    messages = chat_service.build_openai_messages(system_prompt, message, file_data)
+    # 6) Add current user message (with optional file) to messages
+    user_content = [{"type": "text", "text": message}]
+    if file_data:
+        user_content.append({
+            "type": "file",
+            "file": {
+                "file_id": file_data["file_id"],
+            },
+        })
+    messages.append({"role": "user", "content": user_content})
 
-    # 6) Get AI response
+    # 7) Get AI response
     ai_reply = await chat_service.get_ai_response(
         model=model,
-        messages=messages,
+        messages=messages,  # Now includes full conversation history!
         temperature=float(agent.temperature or 0.7),
         enable_web_search=enable_web_search,
-        user_message=message
+        file_data=file_data
     )
 
-    # 7) Save conversation
+    # 8) Save conversation
     conversation = conversation_service.save_message(
         db=db,
         conversation_id=conversation_id,

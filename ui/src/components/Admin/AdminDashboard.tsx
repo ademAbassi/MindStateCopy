@@ -136,10 +136,7 @@ const AdminDashboard: React.FC = () => {
         <div>
 
             {/* === Page Header === */}
-            <div className="page-header">
-                <h1>Tableau de bord Admin</h1>
-                <p>Gérez votre plateforme, vos utilisateurs et vos agents IA</p>
-            </div>
+          
             <div className="page-content">
                 {/* === Stats === */}
                 <div className="dashboard-grid">

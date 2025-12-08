@@ -1002,3 +1002,73 @@
         break-inside: avoid;
     }
 }
+
+/* ============================================
+   SPEECH-TO-TEXT STYLES
+   ============================================ */
+
+/* Microphone Button */
+.microphone-btn {
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.microphone-btn:hover:not(:disabled) {
+    color: #E73C7E;
+    transform: scale(1.1);
+}
+
+.microphone-btn.recording {
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.1) !important;
+    animation: pulse-recording 1.5s ease-in-out infinite;
+}
+
+.microphone-btn.recording::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.2);
+    animation: ripple-mic 1.5s ease-out infinite;
+}
+
+@keyframes pulse-recording {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+@keyframes ripple-mic {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.8); opacity: 0; }
+}
+
+/* Voice Visualizer Bars */
+.voice-bar {
+    width: 6px;
+    background: linear-gradient(180deg, #E73C7E 0%, #C471ED 50%, #A855F7 100%);
+    border-radius: 100px;
+    transition: height 0.1s ease-out;
+    animation: voiceWave 0.8s ease-in-out infinite;
+    box-shadow: 0 0 15px rgba(231, 60, 126, 0.4);
+}
+
+@keyframes voiceWave {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(1.5); }
+}
+
+/* Slide Up Animation */
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slideUp {
+    animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Make input section relative for overlay positioning */
+.input-section-modern {
+    position: relative;
+}
