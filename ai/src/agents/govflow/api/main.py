@@ -6,6 +6,6 @@ app = FastAPI(title="GovFlow AI")
 
 app.include_router(govflow_router)
 
-@app.get("/")
+@app.get("/ai")
 def root():
     return {"message": "GovFlow API is running"}
