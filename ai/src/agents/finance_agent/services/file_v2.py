@@ -1,23 +1,15 @@
-import os
-import json
-from pathlib import Path
-from typing import List, Dict, Any, Optional
-from uuid import uuid4
-import pandas as pd
-from ai.src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url 
-from ai.src.agents.finance_agent.utils.logger import log
-from ai.src.clients.object.minio_storage import MINIO_URL
-from urllib.parse import urlparse
-import requests
-import tempfile
-import pandas as pd
-from pathlib import Path
+# ai/src/agents/finance_agent/services/file_v2.py
 import os
 import json
 from typing import List, Dict, Any
-import logging
+from pathlib import Path
+from uuid import uuid4
+import pandas as pd
+import requests
+import tempfile
 
-log = logging.getLogger(__name__)
+from ..utils.logger import log
+from ai.src.clients.object.minio_storage import upload_file , download_file ,get_presigned_url, MINIO_URL
 
 class FileService:
     """Read a financial CSV/Excel file and return a normalised payload."""

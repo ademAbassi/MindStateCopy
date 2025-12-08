@@ -1,4 +1,4 @@
-from ai.src.agents.finance_agent.services.agent_r import FinanceBotAgent
+# ai/src/agents/finance_agent/api/routes/file_route.py
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends
 from uuid import uuid4
 from pathlib import Path
@@ -9,8 +9,9 @@ from typing import Any, Optional, Dict, List
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from ai.src.agents.finance_agent.services.file_service import file_service
-from ai.src.agents.finance_agent.utils.logger import log
+from ...services.agent_r import FinanceBotAgent
+from ...services.file_service import file_service
+from ...utils.logger import log
 from ai.src.data.db import get_db
 
 router = APIRouter(prefix="/file", tags=["File"])

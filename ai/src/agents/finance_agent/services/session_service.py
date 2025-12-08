@@ -1,8 +1,8 @@
+# ai/src/agents/finance_agent/services/session_service.py
 from typing import Dict, Tuple
 from dataclasses import dataclass
-import json
 from datetime import datetime
-from ai.src.agents.finance_agent.utils.logger import log
+from ..utils.logger import log
 
 @dataclass
 class ConversationState:

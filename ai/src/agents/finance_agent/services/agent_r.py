@@ -1,21 +1,20 @@
+# ai/src/agents/finance_agent/services/agent_r.py
 from langchain_openai import ChatOpenAI
 import json
 from typing import Optional, Tuple
-
-from ai.src.agents.finance_agent.services.file_service import FileService
-from ai.src.agents.finance_agent.services.kpi_service import KpiService
-from ai.src.agents.finance_agent.services.session_service import SessionService
-from ai.src.agents.finance_agent.prompts import Prompt
-from ai.src.agents.finance_agent.utils.logger import log
-from ai.src.agents.finance_agent.config.settings import settings
-
 from langchain_core.messages import HumanMessage, ToolMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-from ai.src.data.db import engine
-
 from langchain.agents import create_agent
-from ai.src.agents.finance_agent.tools.kpi import calculate_financial_kpis_tool
-from ai.src.agents.finance_agent.tools.pdf import generate_pdf_kpi_report_tool
+
+from ..services.file_service import FileService
+from ..services.kpi_service import KpiService
+from ..services.session_service import SessionService
+from ..prompts import Prompt
+from ..utils.logger import log
+from ..config.settings import settings
+from ..tools.kpi import calculate_financial_kpis_tool
+from ..tools.pdf import generate_pdf_kpi_report_tool
+from ai.src.data.db import engine
 
 
 class FinanceBotAgent:

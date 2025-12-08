@@ -1,9 +1,10 @@
+# ai/src/agents/finance_agent/services/kpi_v2.py
 import json
-import pandas as pd
 from typing import List, Dict, Any, Union
-from pathlib import Path
+from datetime import datetime
+import pandas as pd
 
-from ai.src.agents.finance_agent.utils.logger import log
+from ..utils.logger import log
 
 
 class KpiService:
