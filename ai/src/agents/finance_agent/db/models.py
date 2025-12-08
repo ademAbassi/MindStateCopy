@@ -1,5 +1,6 @@
+# ai/src/agents/finance_agent/db/models.py
 from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, ForeignKey
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import relationship
 from datetime import datetime
 from ai.src.data.models import Base
 

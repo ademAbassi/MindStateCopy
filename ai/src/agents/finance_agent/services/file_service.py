@@ -1,27 +1,16 @@
+# ai/src/agents/finance_agent/services/file_service.py
 import os
 import json
 from pathlib import Path
-from typing import List, Dict, Any, Optional
-from uuid import uuid4
-import uuid
+from typing import List, Dict, Any
 import pandas as pd
-from ai.src.agents.finance_agent.db.models import FinancialFile, FinancialRecord, FinancialKPIReport
-from ai.src.clients.object.minio_storage import upload_file, download_file, get_presigned_url
-from ai.src.agents.finance_agent.utils.logger import log
-from ai.src.clients.object.minio_storage import MINIO_URL
-from urllib.parse import urlparse
 import requests
 import tempfile
-import pandas as pd
-from pathlib import Path
-import os
-import json
-from typing import List, Dict, Any
-import logging
 from sqlalchemy.orm import Session
-from ai.src.data.db import get_db
 
-log = logging.getLogger(__name__)
+from ..db.models import FinancialFile, FinancialRecord, FinancialKPIReport
+from ..utils.logger import log
+from ai.src.clients.object.minio_storage import upload_file, download_file, get_presigned_url, MINIO_URL
 
 
 class FileService:
@@ -29,7 +18,6 @@ class FileService:
 
     def __init__(self):
         self.bucket = "mindstate"
-        self.active_sessions: dict[str, Any] = {}
 
     def upload_to_storage(
             self,

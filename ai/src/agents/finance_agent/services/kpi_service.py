@@ -2,9 +2,8 @@ import json
 import pandas as pd
 from datetime import datetime
 from typing import List, Dict, Any, Union
-from pathlib import Path
 
-from ai.src.agents.finance_agent.utils.logger import log
+from ..utils.logger import log
 
 
 class KpiService:
