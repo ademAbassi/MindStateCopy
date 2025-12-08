@@ -1,3 +1,4 @@
+# ai/src/agents/finance_agent/api/schemas/file_schema.py
 from pydantic import BaseModel, HttpUrl, Field
 from typing import Optional
 from typing import List, Dict, Any

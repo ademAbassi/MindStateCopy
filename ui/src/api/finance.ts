@@ -78,7 +78,7 @@ export interface SessionInfo {
 // apiClient already adds:  http://localhost:8000/ai
 // ---------------------------------------------
 
-const API_BASE = "/finance/file";
+const API_BASE = "/api/finance_agent";
 
 // ---------------------------------------------
 // LOCAL STORAGE

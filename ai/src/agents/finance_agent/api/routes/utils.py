@@ -1,7 +1,8 @@
+# ai/src/agents/finance_agent/api/routes/utils.py
 import os
 from fastapi import HTTPException
-from ai.src.agents.finance_agent.services.file_service import file_service
-from ai.src.agents.finance_agent.utils.logger import log
+from ...services.file_service import file_service
+from ...utils.logger import log
 
 def get_local_path(file_id: str, bucket: str = "mindstate") -> str:
     """
