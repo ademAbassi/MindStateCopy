@@ -939,7 +939,7 @@ const cancelSpeechRecording = () => {
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <img src="../../../NoMessages.png" alt="Aucun message" className="empty-image-modern" />
+                                    <img src="../../../NoMessages.svg" alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
                                         Lancez votre première automatisation !
                                     </h3>

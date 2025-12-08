@@ -91,21 +91,26 @@
   width: 100%;
 }
 
+/* Both logos keep their aspect ratio */
 .logo-main,
 .logo-secondary {
-  height: auto;
+  height: 54px;
   object-fit: contain;
 }
 
+/* Bigger MindState logo */
 .logo-main {
-  max-height: 32px;
-  flex: 1;
+  width: 50%;    /* was max-height: 32px */
+  flex: 0 0 auto;    /* don't stretch/shrink */
 }
 
+/* Bigger Inetum logo */
 .logo-secondary {
-  max-height: 28px;
-  flex: 1;
+  width: 50%;     /* was max-height: 32px */
+   
+  flex: 0 0 auto; 
 }
+
 
 /* ================================================
    NAVIGATION LINKS
