@@ -1,0 +1,75 @@
+test_name: SauceDemo_Login_Tests
+steps:
+  - action: open_url
+    url: https://www.saucedemo.com/
+
+  # TC001: Successful Login with Valid Credentials
+  - action: input_text
+    locator:
+      id: user-name
+    text: standard_user
+  - action: input_text
+    locator:
+      id: password
+    text: secret_sauce
+  - action: click
+    locator:
+      id: login-button
+  - action: wait_for_url_contains
+    text: inventory.html
+  - action: assert_url_contains
+    text: inventory.html
+
+  # TC002: Login Attempt with Invalid Username
+  - action: open_url
+    url: https://www.saucedemo.com/
+  - action: input_text
+    locator:
+      id: user-name
+    text: invalid_user
+  - action: input_text
+    locator:
+      id: password
+    text: secret_sauce
+  - action: click
+    locator:
+      id: login-button
+  - action: wait_for_element
+    locator:
+      css_selector: .error-message-container
+  - action: assert_element_present
+    locator:
+      css_selector: .error-message-container
+    description: Error message container should be visible
+
+  # TC003: UI Validation of Login Elements
+  - action: open_url
+    url: https://www.saucedemo.com/
+  - action: assert_element_present
+    locator:
+      id: user-name
+    description: Username input field should be visible
+  - action: assert_element_present
+    locator:
+      id: password
+    description: Password input field should be visible
+  - action: assert_element_present
+    locator:
+      id: login-button
+    description: Login button should be visible
+  - action: assert_element_present
+    locator:
+      css_selector: [data-test='login-credentials']
+    description: Login credentials information should be visible
+
+  # TC004: Navigation to Login Credentials Information
+  - action: open_url
+    url: https://www.saucedemo.com/
+  - action: assert_element_present
+    locator:
+      css_selector: [data-test='login-credentials']
+    description: Login credentials information container should be present
+  - action: assert_element_present
+    locator:
+      css_selector: [data-test='login-password']
+    description: Login password information container should be present
