@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 class DataCollectionAgent:
 
-    def __init__(self, api_key: str, model_name: str, num_results: int):
+    def __init__(self, api_key: str, model_name: str):
         self.client = OpenAI(api_key=api_key)
         self.model = model_name
 
@@ -24,18 +24,13 @@ class DataCollectionAgent:
         self.sector = SectorExtractor(self.client, model_name)
         self.company = CompanyExtractor(self.client, model_name)
 
-        self.num_results = num_results
-
-    # ----------------------------------------------------------------------
-    # Detect FR / EN
-    # ----------------------------------------------------------------------
     def detect_lang(self, text: str):
         prompt = f"""
-Detect language of this text:
+Detect language:
 
 {text}
 
-Reply ONLY JSON:
+Reply JSON:
 {{"lang":"fr"|"en"}}
 """
         try:
@@ -48,16 +43,13 @@ Reply ONLY JSON:
         except Exception:
             return "en"
 
-    # ----------------------------------------------------------------------
-    # Intent detection
-    # ----------------------------------------------------------------------
     def classify(self, text: str):
         prompt = f"""
-Classify user intent for:
+Classify user intent:
 
 {text}
 
-Reply JSON ONLY:
+Reply JSON:
 {{"intent":"collect"|"greeting"|"unknown"}}
 """
         try:
@@ -70,36 +62,26 @@ Reply JSON ONLY:
         except Exception:
             return "unknown"
 
-    # ----------------------------------------------------------------------
-    # Synthesis generator
-    # ----------------------------------------------------------------------
     def generate_final_answer(self, lang: str, user_input: str, cleaned_data: list):
         merged_content = "\n\n".join([d.contenu_nettoye for d in cleaned_data])
 
         prompt = f"""
 You are an expert summarizer.
 
-USER LANGUAGE = {lang}
-USER QUERY = "{user_input}"
+LANGUAGE = {lang}
+QUERY = "{user_input}"
 
-Here is all extracted content:
-
---- START RAW DATA ---
+RAW DATA:
 {merged_content}
---- END RAW DATA ---
 
 TASK:
-1. Identify ALL unique facts, remove duplicates.
-2. Merge EVERYTHING into a single coherent synthesis.
-3. Produce 3 to 5 paragraphs, fluid and natural.
-4. NO bullet points, NO lists.
-5. Avoid repetition, avoid restating the same company twice.
-6. Write ONLY in the user's language.
-7. Tone: professional, clean, informative.
-
-Output ONLY the final text.
+- Extract unique facts
+- Merge
+- Remove duplicates
+- Produce 3–5 natural paragraphs
+- No bullet points
+- Write ONLY in the user's language
 """
-
         try:
             r = self.client.chat.completions.create(
                 model=self.model,
@@ -109,58 +91,35 @@ Output ONLY the final text.
             return r.choices[0].message.content.strip()
 
         except Exception as e:
-            return f"❌ Error during synthesis generation: {e}"
+            return f"❌ Error during synthesis: {e}"
 
-    # ----------------------------------------------------------------------
-    # Main pipeline
-    # ----------------------------------------------------------------------
     def run(self, user_input: str):
 
-        # Detect language
         lang = self.detect_lang(user_input)
-
-        # Detect intent
         intent = self.classify(user_input)
 
-        # Greetings
         if intent == "greeting":
-            return (
-                "👋 Bonjour ! Comment puis-je vous aider ?"
-                if lang == "fr"
-                else "👋 Hello! How can I help you?"
-            )
+            return "👋 Bonjour ! Comment puis-je vous aider ?" if lang == "fr" else "👋 Hello! How can I help you?"
 
-        # Unsupported
         if intent != "collect":
             return (
-                "❌ Je ne peux traiter que les requêtes d’analyse et de recherche."
+                "❌ Je ne peux traiter que les requêtes d’analyse."
                 if lang == "fr"
-                else "❌ I only support analysis and data-collection queries."
+                else "❌ I only support analysis queries."
             )
 
-        # Metadata extraction
         secteur = self.sector.extract(user_input)
         company = self.company.extract(user_input)
 
-        # Web search
-        results = self.web.search(user_input, self.num_results)
-
-        # 🔎 DEBUG : log des liens utilisés
-        logger.info("Liens bruts utilisés pour la requête %r :", user_input)
-        if not results:
-            logger.info("  (aucun résultat)")
-        else:
-            for r in results:
-                url = r.get("url")
-                if url:
-                    logger.info("  - %s", url)
+        # 🔥 SEARCH WITHOUT LIMITS
+        results = self.web.search(user_input)
 
         cleaned = []
         for item in results:
             content = self.cleaner.clean_text(item["content"])
             score = self.relevance.score(user_input, content)
 
-            if score >= 0.4:  # keep moderately relevant results
+            if score >= 0.4:
                 cleaned.append(
                     CollectedData(
                         user_input=user_input,
@@ -172,15 +131,7 @@ Output ONLY the final text.
                     )
                 )
 
-        # If no data
         if not cleaned:
-            return (
-                "❌ Aucune donnée pertinente trouvée."
-                if lang == "fr"
-                else "❌ No relevant data found."
-            )
+            return "❌ Aucune donnée pertinente trouvée." if lang == "fr" else "❌ No relevant data found."
 
-        # Coherent final synthesis
-        synthesis = self.generate_final_answer(lang, user_input, cleaned)
-
-        return synthesis
+        return self.generate_final_answer(lang, user_input, cleaned)
