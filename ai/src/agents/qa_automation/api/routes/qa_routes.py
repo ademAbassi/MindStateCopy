@@ -1,0 +1,88 @@
+# ai/src/agents/qa_automation/api/routes/qa_routes.py
+from typing import Annotated
+import logging
+
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
+from pydantic import BeforeValidator
+from pydantic.json_schema import SkipJsonSchema
+from sqlalchemy.orm import Session
+from uuid import uuid4
+
+from langchain_core.messages import HumanMessage
+
+from ai.src.agents.qa_automation.services.agent import create_qa_agent, run_agent, get_chat_history, empty_str_to_none
+from ai.src.agents.qa_automation.services.history_service import get_session_history, delete_session_history
+from ai.src.agents.qa_automation.api.schemas.qa_agent import HistoryResponse
+from ai.src.data.db import get_db
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/qa-agent", tags=["QA Agent"])
+
+# In-memory store for agent instances
+SESSIONS = {}
+
+
+@router.post("/initialize")
+def initialize_session():
+    """Initialize a new QA agent session and return the session ID."""
+    session_id = str(uuid4())
+    SESSIONS[session_id] = {"agent": create_qa_agent()}
+    return {"session_id": session_id}
+
+
+@router.post("/talk/{session_id}")
+async def talk_to_agent(
+        session_id: str,
+        user_input: str = Form(...),
+        file: Annotated[
+            UploadFile | SkipJsonSchema[None],
+            File(description="Optional file to upload"),
+            BeforeValidator(empty_str_to_none),
+        ] = None,
+):
+    """Send a message to the QA agent and receive a response."""
+    if session_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Invalid session_id")
+
+    # Get chat history from database
+    chat_history = get_chat_history(session_id)
+    
+    # For now, we'll keep it simple - just use the user input
+    # File upload support can be added later if needed
+    message_content = user_input
+
+    # Load all previous messages from database
+    previous_messages = chat_history.messages
+    
+    # Add current user message
+    current_user_message = HumanMessage(content=message_content)
+    all_messages = previous_messages + [current_user_message]
+
+    # Get agent from session
+    agent = SESSIONS[session_id]["agent"]
+    
+    # Run agent with full conversation history
+    result = run_agent(agent, all_messages)
+    assistant_message = result["messages"][-1].content
+
+    # Save user message and AI response to database
+    chat_history.add_user_message(user_input)
+    chat_history.add_ai_message(assistant_message)
+
+    return {
+        "session_id": session_id,
+        "response": assistant_message
+    }
+
+
+@router.get("/history/{session_id}", response_model=HistoryResponse)
+def get_history(session_id: str, db: Session = Depends(get_db)):
+    """ Retrieve conversation history for a session """
+    return get_session_history(session_id, db)
+
+
+@router.delete("/history/{session_id}")
+def delete_history(session_id: str, db: Session = Depends(get_db)):
+    """ Delete conversation history for a session """
+    return delete_session_history(session_id, db)
