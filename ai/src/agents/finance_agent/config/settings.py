@@ -1,3 +1,4 @@
+# ai/src/agents/finance_agent/config/settings.py
 from typing import ClassVar
 
 from pydantic_settings import BaseSettings, SettingsConfigDict

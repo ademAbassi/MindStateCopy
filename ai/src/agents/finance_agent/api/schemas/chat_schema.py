@@ -1,3 +1,4 @@
+# ai/src/agents/finance_agent/api/schemas/chat_schema.py
 from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional
 from ai.src.agents.finance_agent.api.schemas.kpi_schema import KpiResponse

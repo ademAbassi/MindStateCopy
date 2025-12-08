@@ -1,9 +1,10 @@
+# ai/src/agents/finance_agent/utils/logger.py
 import logging
 import sys
 
 def setup_logger():
     """Configure a global application logger."""
-    logger = logging.getLogger("agent_core")
+    logger = logging.getLogger("finance_agent")
     log_level = getattr(logging, "INFO", logging.INFO)
 
     # Avoid duplicate handlers during re-import
