@@ -1,6 +1,6 @@
 # ai/src/agents/qa_automation/api/schemas/qa_agent.py
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional, Dict, Any
 
 
 class Message(BaseModel):
@@ -13,3 +13,12 @@ class HistoryResponse(BaseModel):
     """Response containing conversation history"""
     session_id: str
     messages: List[Message]
+
+
+class TalkResponse(BaseModel):
+    """Response from talk endpoint with state tracking"""
+    session_id: str
+    response: str
+    test_cases: Optional[List[Dict[str, Any]]] = None
+    selenium_code: Optional[str] = None
+

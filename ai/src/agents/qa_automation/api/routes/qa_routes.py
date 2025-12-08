@@ -12,7 +12,8 @@ from langchain_core.messages import HumanMessage
 
 from ai.src.agents.qa_automation.services.agent import create_qa_agent, run_agent, get_chat_history, empty_str_to_none
 from ai.src.agents.qa_automation.services.history_service import get_session_history, delete_session_history
-from ai.src.agents.qa_automation.api.schemas.qa_agent import HistoryResponse
+from ai.src.agents.qa_automation.services.state_extractor import update_session_state
+from ai.src.agents.qa_automation.api.schemas.qa_agent import HistoryResponse, TalkResponse
 from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
@@ -27,11 +28,15 @@ SESSIONS = {}
 def initialize_session():
     """Initialize a new QA agent session and return the session ID."""
     session_id = str(uuid4())
-    SESSIONS[session_id] = {"agent": create_qa_agent()}
+    SESSIONS[session_id] = {
+        "agent": create_qa_agent(),
+        "test_cases": None,  # Stores generated test cases
+        "selenium_code": None  # Stores generated Selenium code
+    }
     return {"session_id": session_id}
 
 
-@router.post("/talk/{session_id}")
+@router.post("/talk/{session_id}", response_model=TalkResponse)
 async def talk_to_agent(
         session_id: str,
         user_input: str = Form(...),
@@ -66,14 +71,19 @@ async def talk_to_agent(
     result = run_agent(agent, all_messages)
     assistant_message = result["messages"][-1].content
 
+    # Update session state with extracted data
+    SESSIONS[session_id] = update_session_state(SESSIONS[session_id], assistant_message)
+
     # Save user message and AI response to database
     chat_history.add_user_message(user_input)
     chat_history.add_ai_message(assistant_message)
 
-    return {
-        "session_id": session_id,
-        "response": assistant_message
-    }
+    return TalkResponse(
+        session_id=session_id,
+        response=assistant_message,
+        test_cases=SESSIONS[session_id].get("test_cases"),
+        selenium_code=SESSIONS[session_id].get("selenium_code")
+    )
 
 
 @router.get("/history/{session_id}", response_model=HistoryResponse)
