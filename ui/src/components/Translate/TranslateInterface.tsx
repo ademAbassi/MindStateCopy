@@ -177,10 +177,7 @@ const TranslatorInterface: React.FC = () => {
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Traducteur IA</h1>
-        <p>Traduction professionnelle multilingue avec adaptation culturelle</p>
-      </div>
+      
       <div className="translator-container">
         <div className="translator-interface">
           {/* Language Selector */}

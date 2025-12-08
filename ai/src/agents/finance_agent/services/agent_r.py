@@ -38,8 +38,11 @@ class FinanceBotAgent:
 
         log.info(f"FinanceBot initialized → file_id='{file_id}', session='{session_id}'")
 
-    def load_context(self, session_id: str, include_kpis: bool = True, sheet_name: str = "Sheet1") -> Tuple[dict, dict]:
+    def load_context(self, session_id: Optional[str] = None, include_kpis: bool = True, sheet_name: str = "Sheet1") -> \
+    Tuple[dict, dict]:
         """Download from MinIO, process, and return payload + KPIs (store to in-memory for session via session_service)"""
+        session_id = session_id or self.session_id
+
         if not self.file_id:
             raise ValueError("No file_id provided to load context")
 
@@ -70,17 +73,16 @@ class FinanceBotAgent:
 
         if not isinstance(payload, dict):
             raise ValueError(f"Expected dict from process_financial_file, got {type(payload)}")
-        
+
         records = payload.get("data", [])
         # Calculate KPIs
         kpis = {}
         if include_kpis and records:
-            if include_kpis and records:
-                kpis_result = self.kpi_service.calculate_kpis(records)
-                if isinstance(kpis_result, str):
-                    kpis = json.loads(kpis_result) if kpis_result.strip() else {}
-                else:
-                    kpis = kpis_result or {}
+            kpis_result = self.kpi_service.calculate_kpis(records)
+            if isinstance(kpis_result, str):
+                kpis = json.loads(kpis_result) if kpis_result.strip() else {}
+            else:
+                kpis = kpis_result or {}
 
         # Store to in-memory using session_service
         self.session_service.create_or_update_session(session_id, payload, kpis)
@@ -114,9 +116,10 @@ class FinanceBotAgent:
             log.exception(f"Failed to build agent for session={self.session_id}: {e}")
             raise
 
-    def run(self, user_query: str, session_id: str, uploaded_file_path: Optional[str] = None,
+    def run(self, user_query: str, session_id: Optional[str] = None, uploaded_file_path: Optional[str] = None,
             sheet_name: str = "Sheet1"):
         """Main entry – process query with session-based data"""
+        session_id = session_id or self.session_id
 
         # 1. History (handled by Langchain – separate table)
         chat_history = SQLChatMessageHistory(
@@ -232,7 +235,10 @@ Full data:
             chat_history.add_ai_message(ai_response)
 
             return {
-                "result": ai_response,
+                "task": "chat",
+                "result": {
+                    "response": ai_response
+                },
                 "session_id": session_id
             }
 

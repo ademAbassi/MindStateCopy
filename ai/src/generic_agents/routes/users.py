@@ -109,19 +109,20 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
         }],
     }
 
+
     url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users"
     resp = requests.post(url, headers=headers, json=kc_user)
 
     print("🔍 KC Create User:", resp.status_code, resp.text[:200])
 
-    #if resp.status_code not in (201, 204): FIXME
-     #   raise HTTPException(status_code=500, detail="Failed to create user in Keycloak")
+    if resp.status_code not in (201, 204):
+        raise HTTPException(status_code=500, detail="Failed to create user in Keycloak")
 
     location = resp.headers.get("Location")
-    #if not location: FIXME
-     #   raise HTTPException(status_code=500, detail="Cannot obtain Keycloak user ID")
+    if not location:
+        raise HTTPException(status_code=500, detail="Cannot obtain Keycloak user ID")
 
-    return location #.rstrip("/").split("/")[-1] FIXME
+    return location.rstrip("/").split("/")[-1]
 
 
 # ==============================

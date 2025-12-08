@@ -5,15 +5,42 @@ from ai.src.agents.govflow.services.extraction_service import ExtractionService
 import os
 from pathlib import Path
 from dateutil import parser
+from ai.src.agents.govflow.prompts import Prompt
+from ai.src.agents.govflow.services.llm_service import llm_service
+
 
 
 class CrossTableService:
 
     def __init__(self):
         self.extractor = ExtractionService()
-
-
+        self.llm = llm_service
     
+    
+    def llm_detect_and_normalize(self, table_text: str):
+            prompt = Prompt.normalize_tax_table_full(table_text)
+            resp = self.llm.call_llm_json(prompt)
+
+            file_type = (resp or {}).get("file_type", "none")
+            rows = (resp or {}).get("rows", [])
+            df_norm = pd.DataFrame(rows)
+
+            return file_type, df_norm
+
+    @staticmethod
+    def normalize_company_stem(file_path: str) -> str:
+        """
+        Nettoie le nom société à partir du fichier.
+        Ex:
+          "Délice_Danone_VENTES (9).pdf" -> "Délice_Danone"
+          "ABC_ACHATS (2).xlsx"          -> "ABC"
+        """
+        stem = Path(file_path).stem  # ex: "Délice_Danone_VENTES (9)"
+        stem = re.sub(r"\s*\(\d+\)$", "", stem)  # enlève " (9)" en fin
+        stem = stem.replace("_VENTES", "").replace("_ventes", "")
+        stem = stem.replace("_ACHATS", "").replace("_achats", "")
+        return stem.strip()
+
          
     def clean_line(self, line: str):
         if line is None:
@@ -115,9 +142,7 @@ class CrossTableService:
 
         # normaliser
         df["date"] = df["date"].apply(self.normalize_date_value)
-        df["date_str"] = df["date"].dt.strftime("%Y-%m-%d")
-        df["year"] = df["date"].dt.year
-        df["month"] = df["date"].dt.month
+        
         df["year_month"] = df["date"].dt.to_period("M").astype(str)
 
         df["ht"] = pd.to_numeric(df["ht"], errors="coerce").fillna(0.0)
@@ -186,9 +211,7 @@ class CrossTableService:
 
         # normaliser
         df["date"] = df["date"].apply(self.normalize_date_value)
-        df["date_str"] = df["date"].dt.strftime("%Y-%m-%d")
-        df["year"] = df["date"].dt.year
-        df["month"] = df["date"].dt.month
+        
         df["year_month"] = df["date"].dt.to_period("M").astype(str)
 
         df["ht"] = pd.to_numeric(df["ht"], errors="coerce").fillna(0.0)
@@ -230,8 +253,12 @@ class CrossTableService:
     def cross_match_pair(self, df_ventes: pd.DataFrame, df_achats: pd.DataFrame,
                      ventes_path: str, achats_path: str) -> pd.DataFrame:
 
-            fournisseur_ventes = os.path.basename(ventes_path).replace("_VENTES", "").replace(".xlsx","").replace(".pdf","")
-            client_achats = os.path.basename(achats_path).replace("_ACHATS", "").replace(".xlsx","").replace(".pdf","")
+            # fournisseur_ventes = os.path.basename(ventes_path).replace("_VENTES", "").replace(".xlsx","").replace(".pdf","")
+            # client_achats = os.path.basename(achats_path).replace("_ACHATS", "").replace(".xlsx","").replace(".pdf","")
+            fournisseur_ventes = self.normalize_company_stem(ventes_path)
+            client_achats = self.normalize_company_stem(achats_path)
+
+
 
             results = []
 
@@ -323,12 +350,26 @@ class CrossTableService:
             # normaliser si excel non normalisé
             df_ventes["date"] = df_ventes["date"].apply(self.normalize_date_value)
             df_ventes["year_month"] = df_ventes["date"].dt.to_period("M").astype(str)
-            df_ventes["ht"] = pd.to_numeric(df_ventes["ht"], errors="coerce").fillna(0.0)
-            df_ventes["tva"] = pd.to_numeric(df_ventes.get("tva"), errors="coerce").fillna(0.0)
-            df_ventes["client"] = df_ventes["client"].apply(self.clean_name)
+            # coercition numeric robuste
+            if "ht" in df_ventes.columns:
+                df_ventes["ht"] = pd.to_numeric(df_ventes["ht"], errors="coerce").fillna(0.0)
+            else:
+                df_ventes["ht"] = 0.0
 
-        fournisseur_ventes = os.path.basename(ventes_path) \
-            .replace("_VENTES", "").replace(".xlsx", "").replace(".pdf", "")
+            if "tva" in df_ventes.columns:
+                df_ventes["tva"] = pd.to_numeric(df_ventes["tva"], errors="coerce").fillna(0.0)
+            else:
+                df_ventes["tva"] = 0.0
+
+            if "client" in df_ventes.columns:
+                df_ventes["client"] = df_ventes["client"].apply(self.clean_name)
+            else:
+                df_ventes["client"] = ""
+
+        # fournisseur_ventes = os.path.basename(ventes_path) \
+        #     .replace("_VENTES", "").replace(".xlsx", "").replace(".pdf", "")
+        fournisseur_ventes = self.normalize_company_stem(ventes_path)
+
 
         # --- Grouper VENTES par mois
         ventes_mois = self.group_ht_by_month_ventes(df_ventes)
@@ -339,6 +380,11 @@ class CrossTableService:
         global_cross["ht_achat_mois"] = np.nan
         global_cross["factures_achats"] = None
         global_cross["statut"] = "ACHAT NON DÉCLARÉ"
+        # Sécuriser numeric dès maintenant
+        for col in ["ht_vente_mois", "tva_collectee", "ht_achat_mois"]:
+            if col in global_cross.columns:
+                global_cross[col] = pd.to_numeric(global_cross[col], errors="coerce").fillna(0.0)
+
 
         achats_dir = Path(achats_dir)
         achats_pdfs = list(achats_dir.glob("*.pdf"))
@@ -346,10 +392,25 @@ class CrossTableService:
         for pdf in achats_pdfs:
             df_achats = self.load_achats_pdf(str(pdf), save_excel=True)
 
-            client_achats = os.path.basename(str(pdf)) \
-                .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
+            # client_achats = os.path.basename(str(pdf)) \
+            #     .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
+            client_achats = self.normalize_company_stem(str(pdf))
 
-            df_achats["fournisseur"] = df_achats["fournisseur"].apply(self.clean_name)
+            # Nettoyage fournisseur + coercition numeric
+            if "fournisseur" in df_achats.columns:
+                df_achats["fournisseur"] = df_achats["fournisseur"].apply(self.clean_name)
+            else:
+                df_achats["fournisseur"] = ""
+
+            if "ht" in df_achats.columns:
+                df_achats["ht"] = pd.to_numeric(df_achats["ht"], errors="coerce").fillna(0.0)
+            else:
+                df_achats["ht"] = 0.0
+
+            if "tva" in df_achats.columns:
+                df_achats["tva"] = pd.to_numeric(df_achats["tva"], errors="coerce").fillna(0.0)
+            else:
+                df_achats["tva"] = 0.0
 
             # Filtrer achats faits au fournisseur des ventes
             achats_filtre = df_achats[df_achats["fournisseur"] == fournisseur_ventes].copy()
@@ -357,6 +418,14 @@ class CrossTableService:
                 continue
 
             achats_mois = self.group_ht_by_month_achats(achats_filtre)
+            # Sécuriser numeric dans achats_mois
+            if "ht_achat_mois" in achats_mois.columns:
+                achats_mois["ht_achat_mois"] = pd.to_numeric(
+                    achats_mois["ht_achat_mois"], errors="coerce"
+                ).fillna(0.0)
+            else:
+                achats_mois["ht_achat_mois"] = 0.0
+
 
             # ---- MATCH mensuel
             for _, a in achats_mois.iterrows():
@@ -397,7 +466,13 @@ class CrossTableService:
               .dt.to_period("M")
               .astype(str)
         )
-        global_cross = global_cross.sort_values("year_month").reset_index(drop=True)
+        # coercition final numeric (anti dtype object)
+        for col in ["ht_vente_mois", "tva_collectee", "ht_achat_mois"]:
+            if col in global_cross.columns:
+                global_cross[col] = pd.to_numeric(global_cross[col], errors="coerce").fillna(0.0)
+
+        global_cross = global_cross.sort_values("year_month").reset_index(drop=True)    
+       
 
         # --- Export
         ventes_name = Path(ventes_path).stem
@@ -407,142 +482,215 @@ class CrossTableService:
         print(f"\n✅ Fichier global mensuel généré : {output_file}\n")
         return global_cross
 
-    # ----------------------------
-    # IS Calculé + Achats même entreprise
-    # ----------------------------
+        # ----------------------------
+        # IS Calculé + Achats même entreprise
+        # ----------------------------
     def build_is_calcule_with_achats_file(
-    self,
-    df_global: pd.DataFrame,
-    ventes_path: str,
-    achats_dir: str,
-    tva_rate: float = 0.19
-) -> pd.DataFrame:
+        self,
+        df_global: pd.DataFrame,
+        ventes_path: str,
+        achats_dir: str,
+        tva_rate: float = 0.19
+    ) -> pd.DataFrame:
 
-            if df_global is None or df_global.empty:
-                return pd.DataFrame(columns=[
-                    "year_month",
-                    "HT Vente Déclarée", "HT Vente Vérifiée", "HT Achat Déclarée",
-                    "TVA Collectée", "TVA Collectée Vérifiée",
-                    "TVA Calculée", "TVA DUE", "Ecart",
-                    "TVA Déductible", "TVA Déductible Vérifiée"
-                ])
+        if df_global is None or df_global.empty:
+            return pd.DataFrame(columns=[
+                "year_month", "HT Vente Déclarée", "HT Vente Vérifiée",
+                "HT Achat Déclarée", "TVA Collectée", "TVA Collectée Vérifiée",
+                "TVA Calculée", "Ecart", "TVA Déductible",
+                "TVA Déductible Vérifiée", "TVA DUE"
+            ])
+        v = df_global.copy()
+        print("\n========== DEBUG build_is_calcule_with_achats_file ==========")
+        print("DTYPES INITIAUX df_global:\n", v.dtypes)
+        print("HEAD INITIALE:\n", v.head(5))
+        # -----------------------
+        # 0) Helpers numeric robustes
+        # -----------------------
+        def to_num(x):
+            """
+            Convertit une valeur vers float proprement :
+            - gère virgules, espaces, texte parasite, NaN
+            """
+            if pd.isna(x):
+                return 0.0
+            s = str(x).strip()
+            if s == "":
+                return 0.0
+            # enlever espaces et remplacer virgule
+            s = s.replace(" ", "").replace(",", ".")
+            # enlever tout sauf chiffres . et -
+            s = re.sub(r"[^0-9\.\-]", "", s)
+            try:
+                return float(s)
+            except:
+                return 0.0
+        # def to_num(s):
+        #     """Convertit proprement en float, même si string avec virgule/espaces."""
+        #     if pd.isna(s):
+        #         return 0.0
+        #     x = str(s).strip()
+        #     if x == "":
+        #         return 0.0
+        #     # cas "1 234,56" ou "1,234.56"
+        #     x = x.replace(" ", "")
+        #     x = x.replace(",", ".")  # si virgule décimale FR
+        #     return pd.to_numeric(x, errors="coerce") or 0.0
 
-            # -----------------------
-            # 1) GLOBAL_CROSS → calculs ligne AVANT groupby
-            # -----------------------
-            v = df_global.copy()
-            v["ht_vente_mois"] = pd.to_numeric(v.get("ht_vente_mois"), errors="coerce").fillna(0.0)
-            v["ht_achat_mois"] = pd.to_numeric(v.get("ht_achat_mois"), errors="coerce").fillna(0.0)
-            v["tva_collectee"] = pd.to_numeric(v.get("tva_collectee"), errors="coerce").fillna(0.0)
+        # v = df_global.copy()
+        numeric_cols = ["ht_vente_mois", "ht_achat_mois", "tva_collectee"]
 
-            # ✅ MAX ligne (HT Vente Vérifiée ligne)
-            v["HT_verifiee_ligne"] = v[["ht_vente_mois", "ht_achat_mois"]].max(axis=1)
+        for col in numeric_cols:
+            if col not in v.columns:
+                v[col] = 0.0
+            # DEBUG avant conversion
+            bad_mask = v[col].apply(lambda x: isinstance(x, str))
+            if bad_mask.any():
+                print(f"\n[DEBUG] Colonne '{col}' contient du texte avant coercion:")
+                print(v.loc[bad_mask, [col]].head(10))
 
-            # ✅ TVA Calculée ligne = max(ht vente, ht achat) * 19%
-            v["TVA_Calculee_ligne"] = (v["HT_verifiee_ligne"] * tva_rate).round(2)
+            v[col] = v[col].apply(to_num).astype(float)
 
-            ventes_monthly = (
-                v.groupby("year_month", as_index=False)
+        print("\nDTYPES APRÈS COERCION:\n", v.dtypes)
+        print(v[numeric_cols].head(5))
+        # ==========================================================
+        # 2) Vérification finale : détecter si reste du object
+        # ==========================================================
+        for col in numeric_cols:
+            if v[col].dtype == "object":
+                print(f"\n❌ ERREUR: '{col}' est toujours object après coercion.")
+                print(v[[col]].head(20))
+                raise ValueError(f"Colonne {col} non numérique")
+
+
+
+        # -----------------------
+        # 1) Forcer types numériques sur df_global
+        # -----------------------
+        # for col in ["ht_vente_mois", "ht_achat_mois", "tva_collectee"]:
+        #     if col not in v.columns:
+        #         v[col] = 0.0
+        #     v[col] = v[col].apply(to_num).astype(float)
+
+        # year_month sécurisé
+        v["year_month"] = v["year_month"].astype(str).str.strip()
+        v["year_month"] = (
+            pd.to_datetime(v["year_month"], errors="coerce")
+            .dt.to_period("M")
+            .astype(str)
+        )
+
+        # ✅ MAX ligne (HT Vente Vérifiée ligne)
+        v["HT_verifiee_ligne"] = v[["ht_vente_mois", "ht_achat_mois"]].max(axis=1)
+
+        # ✅ TVA Calculée ligne
+        v["TVA_Calculee_ligne"] = (v["HT_verifiee_ligne"] * tva_rate).round(2)
+
+        ventes_monthly = (
+            v.groupby("year_month", as_index=False)
+            .agg(
+                HT_Vente_Declaree=("ht_vente_mois", "sum"),
+                HT_Vente_Verifiee=("HT_verifiee_ligne", "sum"),
+                TVA_Collectee=("tva_collectee", "sum"),
+                TVA_Calculee=("TVA_Calculee_ligne", "sum"),
+            )
+        )
+
+        ventes_monthly["TVA_Collectee_Verifiee"] = (
+            ventes_monthly["HT_Vente_Declaree"] * tva_rate
+        ).round(2)
+
+        ventes_monthly = ventes_monthly.sort_values("year_month").reset_index(drop=True)
+
+        # -----------------------
+        # 2) ACHATS même entreprise (fichier *_ACHATS.xlsx)
+        # -----------------------
+        ventes_name = Path(ventes_path).stem
+        achats_file = Path(achats_dir) / f"{ventes_name.replace('_VENTES', '')}_ACHATS.xlsx"
+
+        if not achats_file.exists():
+            achats_monthly = pd.DataFrame(columns=[
+                "year_month", "HT_Achat", "TVA_Deductible", "TVA_Deductible_Verifiee"
+            ])
+        else:
+            df_achats = pd.read_excel(achats_file)
+            df_achats.columns = df_achats.columns.astype(str).str.strip().str.lower()
+
+            if "year_month" not in df_achats.columns and "date" in df_achats.columns:
+                df_achats["date"] = df_achats["date"].apply(self.normalize_date_value)
+                df_achats["year_month"] = df_achats["date"].dt.to_period("M").astype(str)
+
+            if "ht" not in df_achats.columns:
+                df_achats["ht"] = 0.0
+            if "tva" not in df_achats.columns:
+                df_achats["tva"] = 0.0
+
+            df_achats["ht"] = df_achats["ht"].apply(to_num).astype(float)
+            df_achats["tva"] = df_achats["tva"].apply(to_num).astype(float)
+
+            achats_monthly = (
+                df_achats.groupby("year_month", as_index=False)
                 .agg(
-                    HT_Vente_Declaree=("ht_vente_mois", "sum"),
-                    HT_Vente_Verifiee=("HT_verifiee_ligne", "sum"),   
-                    TVA_Collectee=("tva_collectee", "sum"),
-                    TVA_Calculee=("TVA_Calculee_ligne", "sum")
+                    HT_Achat=("ht", "sum"),
+                    TVA_Deductible=("tva", "sum"),
                 )
             )
-
-            ventes_monthly["TVA_Collectee_Verifiee"] = (
-                ventes_monthly["HT_Vente_Declaree"] * tva_rate
+            achats_monthly["year_month"] = (
+                pd.to_datetime(achats_monthly["year_month"], errors="coerce")
+                .dt.to_period("M")
+                .astype(str)
+            )
+            achats_monthly["TVA_Deductible_Verifiee"] = (
+                achats_monthly["HT_Achat"] * tva_rate
             ).round(2)
 
-            # forcer format YYYY-MM et trier
-            ventes_monthly["year_month"] = (
-                pd.to_datetime(ventes_monthly["year_month"], errors="coerce")
-                .dt.to_period("M").astype(str)
-            )
-            ventes_monthly = ventes_monthly.sort_values("year_month").reset_index(drop=True)
+        # -----------------------
+        # 3) MERGE ventes + achats
+        # -----------------------
+        monthly = pd.merge(
+            ventes_monthly, achats_monthly,
+            on="year_month", how="outer"
+        ).fillna(0.0)
 
-            # -----------------------
-            # 2) ACHATS même entreprise (fichier *_ACHATS.xlsx)
-            # -----------------------
-            ventes_name = Path(ventes_path).stem
-            achats_file = Path(achats_dir) / f"{ventes_name.replace('_VENTES', '')}_ACHATS.xlsx"
+        # Forcer numeric après merge aussi
+        for col in [
+            "HT_Vente_Declaree", "HT_Vente_Verifiee",
+            "TVA_Collectee", "TVA_Collectee_Verifiee", "TVA_Calculee",
+            "HT_Achat", "TVA_Deductible", "TVA_Deductible_Verifiee"
+        ]:
+            if col in monthly.columns:
+                monthly[col] = monthly[col].apply(to_num).astype(float)
 
-            if not achats_file.exists():
-                achats_monthly = pd.DataFrame(columns=["year_month", "HT_Achat", "TVA_Deductible"])
-            else:
-                df_achats = pd.read_excel(achats_file)
-                df_achats.columns = df_achats.columns.astype(str).str.strip().str.lower()
+        # -----------------------
+        # 4) CALCULS finaux
+        # -----------------------
+        monthly["Ecart"] = (monthly["TVA_Calculee"] - monthly["TVA_Collectee"]).round(2)
+        monthly["TVA_DUE"] = (monthly["TVA_Calculee"] - monthly["TVA_Deductible_Verifiee"]).round(2)
 
-                if "year_month" not in df_achats.columns and "date" in df_achats.columns:
-                    df_achats["date"] = df_achats["date"].apply(self.normalize_date_value)
-                    df_achats["year_month"] = df_achats["date"].dt.to_period("M").astype(str)
+        # -----------------------
+        # 5) FORMAT final colonnes
+        # -----------------------
+        final_df = monthly.rename(columns={
+            "HT_Vente_Declaree": "HT Vente Déclarée",
+            "HT_Vente_Verifiee": "HT Vente Vérifiée",
+            "HT_Achat": "HT Achat Déclarée",
+            "TVA_Collectee": "TVA Collectée",
+            "TVA_Collectee_Verifiee": "TVA Collectée Vérifiée",
+            "TVA_Calculee": "TVA Calculée",
+            "TVA_Deductible": "TVA Déductible",
+            "TVA_Deductible_Verifiee": "TVA Déductible Vérifiée",
+            "TVA_DUE": "TVA DUE"
+        })[
+            [
+                "year_month", "HT Vente Déclarée", "HT Vente Vérifiée",
+                "TVA Collectée", "TVA Collectée Vérifiée", "TVA Calculée",
+                "Ecart", "HT Achat Déclarée", "TVA Déductible",
+                "TVA Déductible Vérifiée", "TVA DUE"
+            ]
+        ].sort_values("year_month").reset_index(drop=True)
 
-                df_achats["ht"] = pd.to_numeric(df_achats.get("ht"), errors="coerce").fillna(0.0)
-                df_achats["tva"] = pd.to_numeric(df_achats.get("tva"), errors="coerce").fillna(0.0)
+        return final_df
 
-                achats_monthly = (
-                    df_achats.groupby("year_month", as_index=False)
-                            .agg(
-                                HT_Achat=("ht", "sum"),
-                                TVA_Deductible=("tva", "sum")
-                            )
-                )
-
-                achats_monthly["year_month"] = (
-                    pd.to_datetime(achats_monthly["year_month"], errors="coerce")
-                    .dt.to_period("M").astype(str)
-                )
-                achats_monthly = achats_monthly.sort_values("year_month").reset_index(drop=True)
-
-            achats_monthly["TVA_Deductible_Verifiee"] = (achats_monthly["HT_Achat"] * tva_rate).round(2)
-
-            # -----------------------
-            # 3) MERGE ventes + achats
-            # -----------------------
-            monthly = pd.merge(
-                ventes_monthly,
-                achats_monthly,
-                on="year_month",
-                how="outer"
-            ).fillna(0.0)
-
-            # -----------------------
-            # 4) CALCULS finaux
-            # -----------------------
-            monthly["Ecart"] = (monthly["TVA_Calculee"] - monthly["TVA_Collectee"]).round(2)
-            monthly["TVA_DUE"] = (monthly["TVA_Calculee"] - monthly["TVA_Deductible_Verifiee"]).round(2)
-
-            # -----------------------
-            # 5) FORMAT final colonnes
-            # -----------------------
-            final_df = monthly.rename(columns={
-                "HT_Vente_Declaree": "HT Vente Déclarée",
-                "HT_Vente_Verifiee": "HT Vente Vérifiée",
-                "HT_Achat": "HT Achat Déclarée",
-                "TVA_Collectee": "TVA Collectée",
-                "TVA_Collectee_Verifiee": "TVA Collectée Vérifiée",
-                "TVA_Calculee": "TVA Calculée",
-                "TVA_Deductible": "TVA Déductible",
-                "TVA_Deductible_Verifiee": "TVA Déductible Vérifiée",
-                "TVA_DUE": "TVA DUE"
-            })[
-                [
-                    "year_month",
-                    "HT Vente Déclarée",
-                    "HT Vente Vérifiée",
-                    "TVA Collectée",
-                    "TVA Collectée Vérifiée",
-                    "TVA Calculée",
-                    "Ecart",
-                    "HT Achat Déclarée",
-                    "TVA Déductible",
-                    "TVA Déductible Vérifiée",
-                    "TVA DUE"
-                ]
-            ].sort_values("year_month").reset_index(drop=True)
-
-            return final_df
     def build_is_table_yearly(
                 self,
                 df_monthly: pd.DataFrame,
