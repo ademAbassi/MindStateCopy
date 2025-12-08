@@ -27,7 +27,20 @@ class CrossTableService:
 
             return file_type, df_norm
 
-    
+    @staticmethod
+    def normalize_company_stem(file_path: str) -> str:
+        """
+        Nettoie le nom société à partir du fichier.
+        Ex:
+          "Délice_Danone_VENTES (9).pdf" -> "Délice_Danone"
+          "ABC_ACHATS (2).xlsx"          -> "ABC"
+        """
+        stem = Path(file_path).stem  # ex: "Délice_Danone_VENTES (9)"
+        stem = re.sub(r"\s*\(\d+\)$", "", stem)  # enlève " (9)" en fin
+        stem = stem.replace("_VENTES", "").replace("_ventes", "")
+        stem = stem.replace("_ACHATS", "").replace("_achats", "")
+        return stem.strip()
+
          
     def clean_line(self, line: str):
         if line is None:
@@ -240,8 +253,12 @@ class CrossTableService:
     def cross_match_pair(self, df_ventes: pd.DataFrame, df_achats: pd.DataFrame,
                      ventes_path: str, achats_path: str) -> pd.DataFrame:
 
-            fournisseur_ventes = os.path.basename(ventes_path).replace("_VENTES", "").replace(".xlsx","").replace(".pdf","")
-            client_achats = os.path.basename(achats_path).replace("_ACHATS", "").replace(".xlsx","").replace(".pdf","")
+            # fournisseur_ventes = os.path.basename(ventes_path).replace("_VENTES", "").replace(".xlsx","").replace(".pdf","")
+            # client_achats = os.path.basename(achats_path).replace("_ACHATS", "").replace(".xlsx","").replace(".pdf","")
+            fournisseur_ventes = self.normalize_company_stem(ventes_path)
+            client_achats = self.normalize_company_stem(achats_path)
+
+
 
             results = []
 
@@ -349,8 +366,10 @@ class CrossTableService:
             else:
                 df_ventes["client"] = ""
 
-        fournisseur_ventes = os.path.basename(ventes_path) \
-            .replace("_VENTES", "").replace(".xlsx", "").replace(".pdf", "")
+        # fournisseur_ventes = os.path.basename(ventes_path) \
+        #     .replace("_VENTES", "").replace(".xlsx", "").replace(".pdf", "")
+        fournisseur_ventes = self.normalize_company_stem(ventes_path)
+
 
         # --- Grouper VENTES par mois
         ventes_mois = self.group_ht_by_month_ventes(df_ventes)
@@ -373,8 +392,9 @@ class CrossTableService:
         for pdf in achats_pdfs:
             df_achats = self.load_achats_pdf(str(pdf), save_excel=True)
 
-            client_achats = os.path.basename(str(pdf)) \
-                .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
+            # client_achats = os.path.basename(str(pdf)) \
+            #     .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
+            client_achats = self.normalize_company_stem(str(pdf))
 
             # Nettoyage fournisseur + coercition numeric
             if "fournisseur" in df_achats.columns:
