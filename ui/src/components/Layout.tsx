@@ -30,21 +30,22 @@ export default function Layout({ children }: LayoutProps) {
   }, []);
 
   return (
-    <div className="min-h-screen w-full flex flex-col">
-
-      <div ref={headerRef}>
+    <div className="min-h-screen w-full flex flex-col relative bg-white">
+      {/* Header */}
+      <div ref={headerRef} className="flex-shrink-0 relative z-50">
         <Header />
       </div>
 
-      <main className="flex-1 bg-white">{children}</main>
+      {/* Main Content - flex-1 with min-h to fill remaining space */}
+      <main className="flex-1 bg-white relative z-10">{children}</main>
 
-      {/* FOOTER DE OUF — 100% indépendant + magnifique */}
-      <footer ref={footerRef} className="relative isolate py-8 overflow-hidden">
-        {/* Fond + glassmorphism */}
+      {/* Footer - positioned relative to stay in document flow */}
+      <footer ref={footerRef} className="relative isolate py-8 overflow-hidden flex-shrink-0 z-40">
+        {/* Background + glassmorphism */}
         <div className="absolute inset-0 bg-gradient-to-r from-purple-900/20 via-pink-900/20 to-purple-900/20 backdrop-blur-2xl" />
         <div className="absolute inset-0 bg-black/50" />
         
-        {/* Ligne lumineuse subtile */}
+        {/* Subtle light line at top */}
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-purple-400 to-transparent" />
 
         <div className="relative max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-6 text-sm">
@@ -56,9 +57,9 @@ export default function Layout({ children }: LayoutProps) {
             </p>
           </div>
 
-          {/* Liens */}
+          {/* Links */}
           <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-            {/* Site Web */}
+            {/* Website */}
             <a
               href="https://www.mindstate.tech"
               target="_blank"

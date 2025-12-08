@@ -1,7 +1,6 @@
 // src/components/Workspaces/WorkspacesInterface.tsx
 import React, { useEffect, useState } from "react";
-import "./workspace.css";
-import "../styles.css";
+import { createPortal } from "react-dom";
 import {
     createWorkspace,
     listWorkspaces,
@@ -57,6 +56,17 @@ const WorkspacesInterface: React.FC = () => {
         }
     };
 
+    useEffect(() => {
+        if (showModal) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [showModal]);
+
     const handleDeleteWorkspace = async (id: string) => {
         if (!window.confirm("Voulez-vous vraiment supprimer cet espace ?"))
             return;
@@ -105,7 +115,7 @@ const WorkspacesInterface: React.FC = () => {
         }
 
         if (!form.name.trim()) {
-            alert("Veuillez entrer un nom d’espace de travail.");
+            alert("Veuillez entrer un nom d'espace de travail.");
             return;
         }
 
@@ -133,7 +143,7 @@ const WorkspacesInterface: React.FC = () => {
 
     const handleOpenWorkspace = async (id: string) => {
         try {
-            await selectWorkspace(id); // optionnel
+            await selectWorkspace(id);
         } catch (err) {
             console.warn("selectWorkspace error:", err);
         }
@@ -156,87 +166,112 @@ const WorkspacesInterface: React.FC = () => {
     };
 
     return (
-        <div>
+        <div className="min-h-full bg-white">
             {/* Page Header */}
-            <div className="page-header">
-                <h1>Espaces de Travail</h1>
-                <p>
-                    Organisez vos projets et collaborez avec vos
-                    équipes
+            <div className="text-center py-12 px-6">
+                <h1 className="text-4xl font-extrabold text-gray-900 mb-3">
+                    Espaces de Travail
+                </h1>
+                <p className="text-gray-600 text-lg">
+                    Organisez vos projets et collaborez avec vos équipes
                 </p>
             </div>
 
             {/* Create Workspace Button */}
             <button
-                className="create-workspace-btn"
+                className="mx-auto mb-10 block bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 
+                           text-white px-8 py-4 rounded-xl font-bold text-base
+                           hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300
+                           shadow-lg"
                 onClick={handleOpenCreateModal}
             >
                 + Créer un espace de travail
             </button>
 
-            {/* Modal */}
-            {showModal && (
-                <div className="create-workspace-overlay">
-                    <div className="create-workspace-box">
+            {/* Modal Overlay - Rendered via Portal to cover ENTIRE page */}
+            {showModal && createPortal(
+                <div 
+                    className="fixed inset-0 z-[9999] 
+                               bg-gray-900/70 backdrop-blur-md
+                               flex items-center justify-center 
+                               overflow-y-auto p-6
+                               animate-[fadeIn_0.3s_ease-in-out]"
+                    onClick={handleCloseModal}
+                >
+                    {/* Modal Box */}
+                    <div 
+                        className="bg-white rounded-3xl shadow-2xl w-[90%] max-w-[700px] 
+                                   p-10 md:p-12 relative
+                                   animate-[slideDown_0.4s_ease-out]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Close Button */}
                         <button
-                            className="close-btn"
+                            className="absolute top-5 right-6 w-9 h-9 rounded-full 
+                                       bg-gray-100 text-gray-500 text-xl
+                                       hover:bg-purple-600 hover:text-white
+                                       transition-all duration-200 flex items-center justify-center"
                             onClick={handleCloseModal}
                         >
                             ×
                         </button>
 
-                        <h2>
+                        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-6">
                             {editing
-                                ? "Modifier l’espace de travail"
+                                ? "Modifier l'espace de travail"
                                 : "Créer un nouvel espace"}
                         </h2>
 
                         <form
-                            className="create-workspace-form"
-                            onSubmit={
-                                editing
-                                    ? handleUpdateWorkspace
-                                    : handleCreateWorkspace
-                            }
+                            className="flex flex-col gap-6"
+                            onSubmit={editing ? handleUpdateWorkspace : handleCreateWorkspace}
                         >
-                            <div>
-                                <label>Nom de l’espace *</label>
+                            <div className="flex flex-col gap-2">
+                                <label className="font-semibold text-gray-900">
+                                    Nom de l'espace *
+                                </label>
                                 <input
                                     type="text"
                                     placeholder="Ex: Projet Marketing"
                                     value={form.name}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            name: e.target.value,
-                                        })
+                                        setForm({ ...form, name: e.target.value })
                                     }
+                                    className="w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl
+                                               text-gray-900 bg-white text-base
+                                               focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10
+                                               outline-none transition-all duration-200"
                                 />
                             </div>
 
-                            <div>
-                                <label>Description</label>
+                            <div className="flex flex-col gap-2">
+                                <label className="font-semibold text-gray-900">
+                                    Description
+                                </label>
                                 <textarea
-                                    placeholder="Décrivez brièvement l’objectif..."
+                                    placeholder="Décrivez brièvement l'objectif..."
                                     value={form.description}
                                     onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            description: e.target.value,
-                                        })
+                                        setForm({ ...form, description: e.target.value })
                                     }
+                                    className="w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl
+                                               text-gray-900 bg-white text-base resize-y min-h-[120px]
+                                               focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10
+                                               outline-none transition-all duration-200"
                                 />
                             </div>
 
                             {error && (
-                                <p style={{ color: "red" }}>
-                                    ❌ {error}
-                                </p>
+                                <p className="text-red-500 text-sm">❌ {error}</p>
                             )}
 
-                            <div className="create-workspace-actions">
+                            <div className="flex justify-center mt-4">
                                 <button
-                                    className="create-workspace-submit"
+                                    className="bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600
+                                               text-white px-10 py-3.5 rounded-xl font-bold text-base
+                                               hover:-translate-y-0.5 hover:shadow-xl
+                                               transition-all duration-300 shadow-lg
+                                               disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                                     type="submit"
                                     disabled={creating || !userId}
                                 >
@@ -244,47 +279,50 @@ const WorkspacesInterface: React.FC = () => {
                                         ? "Mettre à jour"
                                         : creating
                                         ? "Création en cours..."
-                                        : "Créer l’espace"}
+                                        : "Créer l'espace"}
                                 </button>
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* Loading */}
             {loading && (
-                <p style={{ textAlign: "center" }}>
-                    Chargement...
-                </p>
+                <p className="text-center text-gray-600 py-8">Chargement...</p>
             )}
 
             {/* Error */}
             {error && !showModal && (
-                <p
-                    style={{
-                        color: "red",
-                        textAlign: "center",
-                    }}
-                >
-                    ❌ {error}
-                </p>
+                <p className="text-center text-red-500 py-4">❌ {error}</p>
             )}
 
             {/* Workspaces Grid */}
-            <div className="workspaces-grid">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 
+                            max-w-7xl mx-auto px-6 md:px-12 pb-20">
                 {workspaces.map((ws) => (
-                    <div key={ws.id} className="workspace-card">
-                        <div className="workspace-actions">
+                    <div
+                        key={ws.id}
+                        className="bg-white rounded-2xl p-8 shadow-md border-2 border-transparent
+                                   hover:-translate-y-1 hover:shadow-xl hover:border-purple-500
+                                   transition-all duration-300 cursor-pointer relative"
+                    >
+                        {/* Action Icons */}
+                        <div className="absolute top-3 right-3 flex gap-2.5 z-10">
                             <Pencil
-                                className="action-icon edit-icon"
+                                className="w-5 h-5 text-blue-500 opacity-70 
+                                           hover:scale-110 hover:opacity-100 
+                                           transition-all duration-200 cursor-pointer"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     openEditModal(ws);
                                 }}
                             />
                             <Trash2
-                                className="action-icon delete-icon"
+                                className="w-5 h-5 text-red-500 opacity-70 
+                                           hover:scale-110 hover:opacity-100 
+                                           transition-all duration-200 cursor-pointer"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     handleDeleteWorkspace(ws.id);
@@ -292,18 +330,18 @@ const WorkspacesInterface: React.FC = () => {
                             />
                         </div>
 
-                        <div
-                            onClick={() =>
-                                handleOpenWorkspace(ws.id)
-                            }
-                        >
-                            <div className="workspace-header">
-                                <div className="workspace-icon">
+                        <div onClick={() => handleOpenWorkspace(ws.id)}>
+                            {/* Header */}
+                            <div className="flex items-center gap-4 mb-5">
+                                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-100 to-pink-100
+                                                flex items-center justify-center text-3xl">
                                     {ws.icon || "🏢"}
                                 </div>
-                                <div className="workspace-info">
-                                    <h3>{ws.name}</h3>
-                                    <div className="workspace-members">
+                                <div>
+                                    <h3 className="text-xl font-extrabold text-gray-900 mb-1">
+                                        {ws.name}
+                                    </h3>
+                                    <div className="text-sm text-gray-500">
                                         {ws.members
                                             ? `${ws.members} membres`
                                             : "0 membre"}
@@ -311,33 +349,34 @@ const WorkspacesInterface: React.FC = () => {
                                 </div>
                             </div>
 
-                            <p className="workspace-description">
-                                {ws.description ||
-                                    "Aucune description."}
+                            {/* Description */}
+                            <p className="text-gray-500 text-[15px] leading-relaxed mb-5">
+                                {ws.description || "Aucune description."}
                             </p>
 
-                            <div className="workspace-stats">
-                                <div className="stat">
-                                    <span className="stat-number">
+                            {/* Stats */}
+                            <div className="flex gap-5 pt-5 border-t border-gray-100">
+                                <div className="flex-1 text-center">
+                                    <span className="block text-2xl font-extrabold text-purple-600">
                                         {ws.documents || 0}
                                     </span>
-                                    <span className="stat-label">
+                                    <span className="text-xs text-gray-500 uppercase tracking-wide">
                                         Documents
                                     </span>
                                 </div>
-                                <div className="stat">
-                                    <span className="stat-number">
+                                <div className="flex-1 text-center">
+                                    <span className="block text-2xl font-extrabold text-purple-600">
                                         {ws.tasks || 0}
                                     </span>
-                                    <span className="stat-label">
+                                    <span className="text-xs text-gray-500 uppercase tracking-wide">
                                         Tâches
                                     </span>
                                 </div>
-                                <div className="stat">
-                                    <span className="stat-number">
+                                <div className="flex-1 text-center">
+                                    <span className="block text-2xl font-extrabold text-purple-600">
                                         {ws.agents || 0}
                                     </span>
-                                    <span className="stat-label">
+                                    <span className="text-xs text-gray-500 uppercase tracking-wide">
                                         Agents
                                     </span>
                                 </div>
@@ -346,6 +385,18 @@ const WorkspacesInterface: React.FC = () => {
                     </div>
                 ))}
             </div>
+
+            {/* Custom keyframes for animations */}
+            <style>{`
+                @keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+                @keyframes slideDown {
+                    from { opacity: 0; transform: translateY(-20px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+            `}</style>
         </div>
     );
 };
