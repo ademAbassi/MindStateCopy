@@ -5,7 +5,7 @@ import React, {
     KeyboardEvent,
     ChangeEvent,
 } from "react";
-import {FaUserPlus, FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop} from "react-icons/fa";
+import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop} from "react-icons/fa";
 import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
 import {getConversationMessages} from "../../api/conversations";
 import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
@@ -100,7 +100,6 @@ declare global {
 interface ChatInterfaceProps {
     agentId?: number | string | null,
     userId?: string,
-    onAddAgentClick?: () => void,
     onSendFromDashboard?: (agentId: string | number, prompt: string) => void,
     initialPrompt?: string,
     conversationId?: string | null,
@@ -109,7 +108,7 @@ interface ChatInterfaceProps {
 }
 
 /*charting libs */
-// Chart colors matching the gradient theme
+   // Chart colors matching the gradient theme
 // Chart colors matching the gradient theme
 const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6366F1'];
 
@@ -135,11 +134,11 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
     // Try to extract data from markdown table
     const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
     const match = tableRegex.exec(text);
-
+    
     if (match) {
         const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
         const rows = match[2].trim().split('\n');
-
+        
         const data = rows.map(row => {
             const values = row.split('|').map(v => v.trim()).filter(Boolean);
             const obj: any = {};
@@ -157,7 +156,7 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
             if (hasPieKeywords) type = 'pie';
             else if (hasLineKeywords) type = 'line';
             else if (hasBarKeywords) type = 'bar';
-
+            
             return { type, data };
         }
     }
@@ -215,12 +214,12 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                         <XAxis dataKey={nameKey} stroke="#6b7280" />
                         <YAxis stroke="#6b7280" />
-                        <Tooltip
-                            contentStyle={{
-                                background: 'white',
+                        <Tooltip 
+                            contentStyle={{ 
+                                background: 'white', 
                                 border: '1px solid #e5e7eb',
                                 borderRadius: '8px'
-                            }}
+                            }} 
                         />
                         <Legend />
                         {valueKeys.map((key, index) => (
@@ -247,12 +246,12 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                     <XAxis dataKey={nameKey} stroke="#6b7280" />
                     <YAxis stroke="#6b7280" />
-                    <Tooltip
-                        contentStyle={{
-                            background: 'white',
+                    <Tooltip 
+                        contentStyle={{ 
+                            background: 'white', 
                             border: '1px solid #e5e7eb',
                             borderRadius: '8px'
-                        }}
+                        }} 
                     />
                     <Legend />
                     {valueKeys.map((key, index) => (
@@ -271,14 +270,14 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
 
 const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
     const bars = 5;
-
+    
     return (
         <div className="flex items-center justify-center gap-1.5 h-16 px-5">
             {Array.from({ length: bars }).map((_, i) => {
                 const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
                 const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
                 const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-
+                
                 return (
                     <div
                         key={i}
@@ -297,7 +296,6 @@ const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = 
 
 export default function ChatInterface({
                                           agentId: initialAgentId,
-                                          onAddAgentClick,
                                           onSendFromDashboard,
                                           initialPrompt,
                                           conversationId,
@@ -312,17 +310,17 @@ export default function ChatInterface({
         initialAgentId ? String(initialAgentId) : null
     );
     const [isRecording, setIsRecording] = useState(false);
-    const [speechText, setSpeechText] = useState("");
-    const [interimText, setInterimText] = useState("");
-    const [audioLevel, setAudioLevel] = useState(0);
-    const [speechSupported, setSpeechSupported] = useState(true);
+const [speechText, setSpeechText] = useState("");
+const [interimText, setInterimText] = useState("");
+const [audioLevel, setAudioLevel] = useState(0);
+const [speechSupported, setSpeechSupported] = useState(true);
 
 // Add these refs
-    const recognitionRef = useRef<SpeechRecognition | null>(null);
-    const audioContextRef = useRef<AudioContext | null>(null);
-    const analyserRef = useRef<AnalyserNode | null>(null);
-    const mediaStreamRef = useRef<MediaStream | null>(null);
-    const animationFrameRef = useRef<number | null>(null);
+const recognitionRef = useRef<SpeechRecognition | null>(null);
+const audioContextRef = useRef<AudioContext | null>(null);
+const analyserRef = useRef<AnalyserNode | null>(null);
+const mediaStreamRef = useRef<MediaStream | null>(null);
+const animationFrameRef = useRef<number | null>(null);
     const [llms, setLlms] = useState<LLM[]>([]);
     const [selectedLLM, setSelectedLLM] = useState<string | null>(null);
 
@@ -341,165 +339,165 @@ export default function ChatInterface({
         workspaceId || null
     );
     // Check speech recognition support
-    useEffect(() => {
-        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionAPI) {
-            setSpeechSupported(false);
-        }
-    }, []);
+useEffect(() => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+        setSpeechSupported(false);
+    }
+}, []);
 
 // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            if (recognitionRef.current) {
-                recognitionRef.current.abort();
-            }
-            if (mediaStreamRef.current) {
-                mediaStreamRef.current.getTracks().forEach(track => track.stop());
-            }
-            if (audioContextRef.current) {
-                audioContextRef.current.close();
-            }
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
-        };
-    }, []);
-
-// Audio level analyzer for visualizer
-    const startAudioAnalyzer = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaStreamRef.current = stream;
-
-            audioContextRef.current = new AudioContext();
-            analyserRef.current = audioContextRef.current.createAnalyser();
-            const source = audioContextRef.current.createMediaStreamSource(stream);
-            source.connect(analyserRef.current);
-
-            analyserRef.current.fftSize = 256;
-            const bufferLength = analyserRef.current.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength);
-
-            const updateLevel = () => {
-                if (!analyserRef.current || !isRecording) return;
-
-                analyserRef.current.getByteFrequencyData(dataArray);
-                const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-                setAudioLevel(average / 255);
-
-                animationFrameRef.current = requestAnimationFrame(updateLevel);
-            };
-
-            updateLevel();
-        } catch (err) {
-            console.error("Error accessing microphone for visualization:", err);
-        }
-    };
-
-    const stopAudioAnalyzer = () => {
-        if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
+useEffect(() => {
+    return () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.abort();
         }
         if (mediaStreamRef.current) {
             mediaStreamRef.current.getTracks().forEach(track => track.stop());
         }
-        if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        if (audioContextRef.current) {
             audioContextRef.current.close();
         }
-        setAudioLevel(0);
-    };
-
-    const startRecording = () => {
-        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionAPI) {
-            setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
-            return;
-        }
-
-        const recognition = new SpeechRecognitionAPI();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'fr-FR';
-
-        recognition.onstart = () => {
-            setIsRecording(true);
-            setSpeechText("");
-            setInterimText("");
-            startAudioAnalyzer();
-        };
-
-        recognition.onresult = (event: SpeechRecognitionEvent) => {
-            let finalTranscript = "";
-            let interimTranscript = "";
-
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript;
-                if (event.results[i].isFinal) {
-                    finalTranscript += transcript;
-                } else {
-                    interimTranscript += transcript;
-                }
-            }
-
-            if (finalTranscript) {
-                setSpeechText(prev => prev + finalTranscript);
-            }
-            setInterimText(interimTranscript);
-        };
-
-        recognition.onerror = (event: any) => {
-            console.error("Speech recognition error:", event.error);
-            if (event.error === 'not-allowed') {
-                setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
-            } else if (event.error !== 'aborted') {
-                setError("Erreur de reconnaissance vocale. Veuillez réessayer.");
-            }
-            stopRecording();
-        };
-
-        recognition.onend = () => {
-            if (isRecording && recognitionRef.current) {
-                try {
-                    recognition.start();
-                } catch (e) {}
-            }
-        };
-
-        recognitionRef.current = recognition;
-
-        try {
-            recognition.start();
-        } catch (err) {
-            setError("Impossible de démarrer la reconnaissance vocale.");
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
         }
     };
+}, []);
 
-    const stopRecording = () => {
-        setIsRecording(false);
-        if (recognitionRef.current) {
-            recognitionRef.current.abort();
-            recognitionRef.current = null;
-        }
-        stopAudioAnalyzer();
-    };
+// Audio level analyzer for visualizer
+const startAudioAnalyzer = async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = stream;
+        
+        audioContextRef.current = new AudioContext();
+        analyserRef.current = audioContextRef.current.createAnalyser();
+        const source = audioContextRef.current.createMediaStreamSource(stream);
+        source.connect(analyserRef.current);
+        
+        analyserRef.current.fftSize = 256;
+        const bufferLength = analyserRef.current.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        
+        const updateLevel = () => {
+            if (!analyserRef.current || !isRecording) return;
+            
+            analyserRef.current.getByteFrequencyData(dataArray);
+            const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+            setAudioLevel(average / 255);
+            
+            animationFrameRef.current = requestAnimationFrame(updateLevel);
+        };
+        
+        updateLevel();
+    } catch (err) {
+        console.error("Error accessing microphone for visualization:", err);
+    }
+};
 
-    const confirmSpeechText = () => {
-        const finalText = (speechText + interimText).trim();
-        if (finalText) {
-            setInput(prev => prev + (prev ? " " : "") + finalText);
-        }
-        stopRecording();
+const stopAudioAnalyzer = () => {
+    if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+    }
+    if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+    }
+    setAudioLevel(0);
+};
+
+const startRecording = () => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+        setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
+        return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'fr-FR';
+
+    recognition.onstart = () => {
+        setIsRecording(true);
         setSpeechText("");
         setInterimText("");
-        inputRef.current?.focus();
+        startAudioAnalyzer();
     };
 
-    const cancelSpeechRecording = () => {
-        stopRecording();
-        setSpeechText("");
-        setInterimText("");
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+        let finalTranscript = "";
+        let interimTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+                finalTranscript += transcript;
+            } else {
+                interimTranscript += transcript;
+            }
+        }
+
+        if (finalTranscript) {
+            setSpeechText(prev => prev + finalTranscript);
+        }
+        setInterimText(interimTranscript);
     };
+
+    recognition.onerror = (event: any) => {
+        console.error("Speech recognition error:", event.error);
+        if (event.error === 'not-allowed') {
+            setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
+        } else if (event.error !== 'aborted') {
+            setError("Erreur de reconnaissance vocale. Veuillez réessayer.");
+        }
+        stopRecording();
+    };
+
+    recognition.onend = () => {
+        if (isRecording && recognitionRef.current) {
+            try {
+                recognition.start();
+            } catch (e) {}
+        }
+    };
+
+    recognitionRef.current = recognition;
+    
+    try {
+        recognition.start();
+    } catch (err) {
+        setError("Impossible de démarrer la reconnaissance vocale.");
+    }
+};
+
+const stopRecording = () => {
+    setIsRecording(false);
+    if (recognitionRef.current) {
+        recognitionRef.current.abort();
+        recognitionRef.current = null;
+    }
+    stopAudioAnalyzer();
+};
+
+const confirmSpeechText = () => {
+    const finalText = (speechText + interimText).trim();
+    if (finalText) {
+        setInput(prev => prev + (prev ? " " : "") + finalText);
+    }
+    stopRecording();
+    setSpeechText("");
+    setInterimText("");
+    inputRef.current?.focus();
+};
+
+const cancelSpeechRecording = () => {
+    stopRecording();
+    setSpeechText("");
+    setInterimText("");
+};
     // keep in sync with prop if parent passes something later
     useEffect(() => {
         setEffectiveWorkspaceId(workspaceId || null);
@@ -523,7 +521,7 @@ export default function ChatInterface({
         if (Array.isArray(data?.data)) return data.data;
         return [];
     };
-
+   
 
     /* ----------------------- Load conversation messages ----------------------- */
     useEffect(() => {
@@ -920,28 +918,33 @@ export default function ChatInterface({
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
-                    {/* Header with Download Button */}
-                    {activeConversationId && (
-                        <div className="chat-header-modern">
-                            <button className="download-btn" onClick={handleDownloadPDF}>
-                                <span className="download-icon">📄</span>
-                                Télécharger PDF
-                            </button>
+                    {/* Header */}
+                    <div className="chat-header-modern">
+                        <h1 className="chat-title">Conversation active</h1>
+                        <div className="header-actions">
+                            {activeConversationId && (
+                                <button className="download-btn" onClick={handleDownloadPDF} title="Télécharger la conversation">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                </button>
+                            )}
                         </div>
-                    )}
+                    </div>
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <div className="empty-icon">💬</div>
+                                    <img src="../../../NoMessages.png" alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
-                                        Commencez une conversation
+                                        Lancez votre première automatisation !
                                     </h3>
                                     <p className="empty-text">
-                                        Tapez votre message, un agent et un espace de travail
-                                        seront créés automatiquement si nécessaire.
+                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
                                     </p>
                                 </div>
                             ) : (
@@ -952,62 +955,62 @@ export default function ChatInterface({
                                             className={`message-row-modern ${msg.from === "user"
                                                 ? "message-row-user-modern"
                                                 : "message-row-assistant-modern"
-                                            }`}
+                                                }`}
                                         >
                                             <div
                                                 className={`message-bubble-modern ${msg.from === "user"
                                                     ? "message-user-modern"
                                                     : "message-assistant-modern"
-                                                }`}
+                                                    }`}
                                             >
                                                 <div className="message-text-modern">
-                                                    {msg.from === "assistant" ? (
-                                                        (() => {
-                                                            const chartInfo = detectChartData(msg.text);
-
-                                                            if (chartInfo) {
-                                                                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
-
-                                                                return (
-                                                                    <>
-                                                                        {textWithoutChart && (
-                                                                            <ReactMarkdown
-                                                                                remarkPlugins={[remarkGfm]}
-                                                                                components={{
-                                                                                    table: ({node, ...props}) => (
-                                                                                        <div className="table-wrapper-modern">
-                                                                                            <table {...props} />
-                                                                                        </div>
-                                                                                    ),
-                                                                                }}
-                                                                            >
-                                                                                {textWithoutChart}
-                                                                            </ReactMarkdown>
-                                                                        )}
-                                                                        <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
-                                                                    </>
-                                                                );
-                                                            }
-
-                                                            return (
-                                                                <ReactMarkdown
-                                                                    remarkPlugins={[remarkGfm]}
-                                                                    components={{
-                                                                        table: ({node, ...props}) => (
-                                                                            <div className="table-wrapper-modern">
-                                                                                <table {...props} />
-                                                                            </div>
-                                                                        ),
-                                                                    }}
-                                                                >
-                                                                    {msg.text}
-                                                                </ReactMarkdown>
-                                                            );
-                                                        })()
-                                                    ) : (
-                                                        msg.text
-                                                    )}
-                                                </div>
+    {msg.from === "assistant" ? (
+        (() => {
+            const chartInfo = detectChartData(msg.text);
+            
+            if (chartInfo) {
+                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
+                
+                return (
+                    <>
+                        {textWithoutChart && (
+                            <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                    table: ({node, ...props}) => (
+                                        <div className="table-wrapper-modern">
+                                            <table {...props} />
+                                        </div>
+                                    ),
+                                }}
+                            >
+                                {textWithoutChart}
+                            </ReactMarkdown>
+                        )}
+                        <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
+                    </>
+                );
+            }
+            
+            return (
+                <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                        table: ({node, ...props}) => (
+                            <div className="table-wrapper-modern">
+                                <table {...props} />
+                            </div>
+                        ),
+                    }}
+                >
+                    {msg.text}
+                </ReactMarkdown>
+            );
+        })()
+    ) : (
+        msg.text
+    )}
+</div>
                                             </div>
                                         </div>
                                     ))}
@@ -1039,126 +1042,56 @@ export default function ChatInterface({
                             </div>
                         )}
 
-                        {/* Selectors Row */}
-                        <div className="selectors-row-modern">
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">Agent</label>
-                                <select
-                                    value={selectedAgent || ""}
-                                    onChange={(e) =>
-                                        setSelectedAgent(
-                                            e.target.value || null
-                                        )
-                                    }
-                                    className="selector-modern"
-                                >
-                                    <option value="">
-                                        (Auto-création si aucun agent)
-                                    </option>
-                                    {agents.length > 0 &&
-                                        agents.map((agent) => (
-                                            <option
-                                                key={String(agent.id)}
-                                                value={String(agent.id)}
-                                            >
-                                                {agent.name ?? `Agent ${agent.id}`}
-                                            </option>
-                                        ))}
-                                </select>
-                            </div>
-
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">
-                                    Modèle
-                                </label>
-                                <select
-                                    value={selectedLLM || ""}
-                                    onChange={(e) =>
-                                        handleLLMChange(e.target.value)
-                                    }
-                                    className="selector-modern"
-                                >
-                                    {llms.length > 0 ? (
-                                        llms.map((llm) => (
-                                            <option key={llm.id} value={llm.id}>
-                                                {llm.name ?? llm.id}
-                                            </option>
-                                        ))
-                                    ) : (
-                                        <option disabled>
-                                            Aucun modèle disponible
-                                        </option>
-                                    )}
-                                </select>
-                            </div>
-
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">Web Search</label>
-                                <button
-                                    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
-                                    className={`web-search-toggle-btn ${webSearchEnabled ? 'active' : ''}`}
-                                    title={webSearchEnabled
-                                        ? 'Web search enabled - AI can access real-time information'
-                                        : 'Web search disabled - AI uses only training data'
-                                    }
-                                    type="button"
-                                >
-    <span className="web-search-toggle-text">
-      {webSearchEnabled ? 'Enabled' : 'Disabled'}
-    </span>
-                                </button>
-                            </div>
-                        </div>
                         {/* Speech Recording Overlay */}
-                        {isRecording && (
-                            <div className="absolute bottom-full left-0 right-0 mb-3 z-50 animate-slideUp">
-                                <div className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-purple-900 rounded-2xl p-6 shadow-2xl border border-white/10 backdrop-blur-xl">
-                                    {/* Header */}
-                                    <div className="flex items-center justify-center mb-5">
-                                        <div className="flex items-center gap-2.5 px-4 py-2 bg-red-500/15 rounded-full border border-red-500/30">
-                                            <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse shadow-lg shadow-red-500/50"></span>
-                                            <span className="text-red-200 text-sm font-medium tracking-wide">Enregistrement en cours...</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Visualizer */}
-                                    <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
-
-                                    {/* Text Preview */}
-                                    <div className="bg-black/30 rounded-xl p-5 min-h-[80px] max-h-[150px] overflow-y-auto mb-5 border border-white/5">
-                                        {speechText || interimText ? (
-                                            <>
-                                                <span className="text-white">{speechText}</span>
-                                                <span className="text-white/50 italic">{interimText}</span>
-                                            </>
-                                        ) : (
-                                            <span className="text-white/40 italic flex items-center justify-center h-full">Parlez maintenant...</span>
-                                        )}
-                                    </div>
-
-                                    {/* Action Buttons */}
-                                    <div className="flex gap-3 justify-center">
-                                        <button
-                                            className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white/10 text-white border border-white/20 font-semibold text-sm hover:bg-white/15 hover:-translate-y-0.5 transition-all duration-200"
-                                            onClick={cancelSpeechRecording}
-                                            type="button"
-                                        >
-                                            <FaTimes />
-                                            <span>Annuler</span>
-                                        </button>
-                                        <button
-                                            className="flex items-center gap-2 px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm shadow-lg shadow-emerald-500/30 hover:from-emerald-400 hover:to-emerald-500 hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-                                            onClick={confirmSpeechText}
-                                            type="button"
-                                            disabled={!speechText && !interimText}
-                                        >
-                                            <FaCheck />
-                                            <span>Confirmer</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+{isRecording && (
+    <div className="absolute bottom-full left-0 right-0 mb-3 z-50 animate-slideUp">
+        <div className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-purple-900 rounded-2xl p-6 shadow-2xl border border-white/10 backdrop-blur-xl">
+            {/* Header */}
+            <div className="flex items-center justify-center mb-5">
+                <div className="flex items-center gap-2.5 px-4 py-2 bg-red-500/15 rounded-full border border-red-500/30">
+                    <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse shadow-lg shadow-red-500/50"></span>
+                    <span className="text-red-200 text-sm font-medium tracking-wide">Enregistrement en cours...</span>
+                </div>
+            </div>
+            
+            {/* Visualizer */}
+            <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+            
+            {/* Text Preview */}
+            <div className="bg-black/30 rounded-xl p-5 min-h-[80px] max-h-[150px] overflow-y-auto mb-5 border border-white/5">
+                {speechText || interimText ? (
+                    <>
+                        <span className="text-white">{speechText}</span>
+                        <span className="text-white/50 italic">{interimText}</span>
+                    </>
+                ) : (
+                    <span className="text-white/40 italic flex items-center justify-center h-full">Parlez maintenant...</span>
+                )}
+            </div>
+            
+            {/* Action Buttons */}
+            <div className="flex gap-3 justify-center">
+                <button 
+                    className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white/10 text-white border border-white/20 font-semibold text-sm hover:bg-white/15 hover:-translate-y-0.5 transition-all duration-200"
+                    onClick={cancelSpeechRecording}
+                    type="button"
+                >
+                    <FaTimes />
+                    <span>Annuler</span>
+                </button>
+                <button 
+                    className="flex items-center gap-2 px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm shadow-lg shadow-emerald-500/30 hover:from-emerald-400 hover:to-emerald-500 hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                    onClick={confirmSpeechText}
+                    type="button"
+                    disabled={!speechText && !interimText}
+                >
+                    <FaCheck />
+                    <span>Confirmer</span>
+                </button>
+            </div>
+        </div>
+    </div>
+)}
                         {/* Input Box */}
                         <div className="input-box-modern">
                             {selectedFile && (
@@ -1177,18 +1110,102 @@ export default function ChatInterface({
                             )}
 
                             <div className="input-wrapper-modern">
+                                {/* Controls avant le textarea */}
+                                <div className="input-controls-inline">
+    {/* Attach file */}
+    <button
+        className="input-control-icon-btn"
+        type="button"
+        onClick={handleFileUploadClick}
+        title="Joindre un fichier"
+    >
+        <FaPaperclip />
+    </button>
+
+    {/* Agent select */}
+    <select
+        value={selectedAgent || ""}
+        onChange={(e) =>
+            setSelectedAgent(e.target.value || null)
+        }
+        className="input-control-select"
+    >
+        <option value="">
+            Sélectionner un agent
+        </option>
+        {agents.length > 0 &&
+            agents.map((agent) => (
+                <option
+                    key={String(agent.id)}
+                    value={String(agent.id)}
+                >
+                    {agent.name ?? `Agent ${agent.id}`}
+                </option>
+            ))}
+    </select>
+
+    {/* LLM select */}
+    <select
+        value={selectedLLM || ""}
+        onChange={(e) => handleLLMChange(e.target.value)}
+        className="input-control-select"
+    >
+        {llms.length > 0 ? (
+            llms.map((llm) => (
+                <option key={llm.id} value={llm.id}>
+                    {llm.name ?? llm.id}
+                </option>
+            ))
+        ) : (
+            <option disabled>
+                Aucun modèle disponible
+            </option>
+        )}
+    </select>
+
+    {/* Microphone icon beside other controls */}
+    {speechSupported && (
+        <button
+            title={
+                isRecording
+                    ? "Arrêter l'enregistrement"
+                    : "Reconnaissance vocale"
+            }
+            className={`input-control-icon-btn microphone-btn ${
+                isRecording ? "recording" : ""
+            }`}
+            type="button"
+            onClick={isRecording ? stopRecording : startRecording}
+            disabled={isSending}
+        >
+            {isRecording ? <FaStop /> : <FaMicrophone />}
+        </button>
+    )}
+
+    {/* Web search toggle aligned to the right */}
+    <label className="web-search-toggle">
+        <input
+            type="checkbox"
+            checked={webSearchEnabled}
+            onChange={(e) => setWebSearchEnabled(e.target.checked)}
+            className="web-search-checkbox"
+        />
+        <span className="web-search-label">Recherche Web</span>
+    </label>
+</div>
+
+
                                 <textarea
                                     ref={inputRef}
                                     placeholder={
-                                        "Tapez votre message... (un agent sera créé si nécessaire)"
+                                        "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne"
                                     }
                                     value={input}
                                     onChange={handleInputChange}
                                     onKeyDown={handleInputKeyDown}
                                     className="message-input-modern"
-                                    // CHANGED: don't disable when no agents
                                     disabled={isSending|| isRecording}
-                                    rows={1}
+                                    rows={4}
                                 />
 
                                 {/* @Mention Dropdown */}
@@ -1218,88 +1235,42 @@ export default function ChatInterface({
                                 )}
 
                                 <div className="input-actions-modern">
-                                    <input
-                                        type="file"
-                                        ref={fileInputRef}
-                                        onChange={handleFileChange}
-                                        style={{display: "none"}}
-                                        accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
-                                    />
-                                    {/* Speech-to-Text Button */}
-                                    {speechSupported && (
-                                        <button
-                                            title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-                                            className={`icon-button-modern microphone-btn ${isRecording ? 'recording' : ''}`}
-                                            type="button"
-                                            onClick={isRecording ? stopRecording : startRecording}
-                                            disabled={isSending}
-                                        >
-                                            {isRecording ? <FaStop /> : <FaMicrophone />}
-                                        </button>
-                                    )}
-                                    <button
-                                        title="Joindre un fichier"
-                                        className="icon-button-modern"
-                                        type="button"
-                                        onClick={handleFileUploadClick}
-                                        disabled={isSending}
-                                    >
-                                        <FaPaperclip/>
-                                    </button>
+    <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        style={{ display: "none" }}
+        accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+    />
 
-                                    <button
-                                        title="Ajouter un agent"
-                                        className="icon-button-modern"
-                                        type="button"
-                                        onClick={onAddAgentClick}
-                                        disabled={isSending}
-                                    >
-                                        <FaUserPlus/>
-                                    </button>
+    <button
+        type="button"
+        onClick={() => handleSend()}
+        disabled={!input.trim() || isSending}
+        className="send-button-modern"
+    >
+        {isSending ? (
+            <div className="spinner-modern"></div>
+        ) : (
+            <svg
+                className="send-icon-modern"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+            >
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+                />
+            </svg>
+        )}
+    </button>
+</div>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSend()}
-                                        // CHANGED: remove !selectedAgent from disabling
-                                        disabled={
-                                            !input.trim() || isSending
-                                        }
-                                        className="send-button-modern"
-                                    >
-                                        {isSending ? (
-                                            <>
-                                                <div className="spinner-modern"></div>
-                                                <span>Envoi...</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <svg
-                                                    className="send-icon-modern"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    stroke="currentColor"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                                                    />
-                                                </svg>
-                                                <span>Envoyer</span>
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
                             </div>
 
-                            <div className="input-hint-modern">
-                                <span className="hint-text-modern">
-                                    Appuyez sur <kbd>Entrée</kbd> pour
-                                    envoyer, <kbd>Shift + Entrée</kbd> pour
-                                    une nouvelle ligne
-                                </span>
-                            </div>
                         </div>
                     </div>
                 </div>
