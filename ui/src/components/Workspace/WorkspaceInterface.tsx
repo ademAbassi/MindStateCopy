@@ -11,7 +11,7 @@ import {
 } from "../../api/workspaces";
 import { Workspace } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, FileText, Users, Plus, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const WorkspacesInterface: React.FC = () => {
@@ -26,6 +26,7 @@ const WorkspacesInterface: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [editing, setEditing] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
+    const [selectedWorkspaces, setSelectedWorkspaces] = useState<Set<string>>(new Set());
 
     const openEditModal = (ws: Workspace) => {
         setForm({ name: ws.name, description: ws.description || "" });
@@ -74,6 +75,11 @@ const WorkspacesInterface: React.FC = () => {
         try {
             await deleteWorkspace(id);
             setWorkspaces((prev) => prev.filter((w) => w.id !== id));
+            setSelectedWorkspaces((prev) => {
+                const newSet = new Set(prev);
+                newSet.delete(id);
+                return newSet;
+            });
         } catch (err: any) {
             alert(err.message);
         }
@@ -165,121 +171,204 @@ const WorkspacesInterface: React.FC = () => {
         setForm({ name: "", description: "" });
     };
 
+    const toggleWorkspaceSelection = (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setSelectedWorkspaces((prev) => {
+            const newSet = new Set(prev);
+            if (newSet.has(id)) {
+                newSet.delete(id);
+            } else {
+                newSet.add(id);
+            }
+            return newSet;
+        });
+    };
+
+    const formatDate = (date: Date) => {
+        const day = date.getDate().toString().padStart(2, '0');
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}-${month}-${year}`;
+    };
+
     return (
-        <div className="min-h-full bg-white">
-            {/* Page Header */}
-            <div className="text-center py-12 px-6">
-                <h1 className="text-4xl font-extrabold text-gray-900 mb-3">
-                    Espaces de Travail
+        <div className="min-h-full bg-white p-6">
+            {/* En-tête */}
+            <div className="flex justify-between items-center mb-8">
+                <h1 className="text-2xl font-semibold text-gray-900">
+                    Espaces de travail
                 </h1>
-                <p className="text-gray-600 text-lg">
-                    Organisez vos projets et collaborez avec vos équipes
-                </p>
+                
+                {/* Bouton créer un espace */}
+                <button
+                    className="flex items-center justify-center gap-2
+                               px-4 py-2.5 bg-purple-600 text-white rounded-lg
+                               hover:bg-purple-700 transition-colors duration-200
+                               text-sm font-medium"
+                    onClick={handleOpenCreateModal}
+                >
+                    <Plus className="w-4 h-4" />
+                    <span>Créer un nouvel espace</span>
+                </button>
             </div>
 
-            {/* Create Workspace Button */}
-            <button
-                className="mx-auto mb-10 block bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 
-                           text-white px-8 py-4 rounded-xl font-bold text-base
-                           hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300
-                           shadow-lg"
-                onClick={handleOpenCreateModal}
-            >
-                + Créer un espace de travail
-            </button>
+            {/* Grid des workspaces avec dimensions exactes */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl">
+                {workspaces.map((ws) => (
+                    <div
+                        key={ws.id}
+                        className="bg-white rounded-lg border border-gray-200 
+                                   hover:border-purple-300 hover:shadow-sm
+                                   transition-all duration-200 cursor-pointer relative
+                                   /* Dimensions exactes : 318×105 */
+                                   w-[318px] h-[105px]"
+                    >
+                        <div className="h-full p-6">
+                            <div className="flex items-start h-full">
+                                {/* Checkbox - padding left 12px */}
+                                <div 
+                                    className="flex-shrink-0 mr-3"
+                                    onClick={(e) => toggleWorkspaceSelection(ws.id, e)}
+                                >
+                                    <div className={`
+                                        w-4 h-4 rounded border flex items-center justify-center
+                                        transition-all duration-150 mt-0.5
+                                        ${selectedWorkspaces.has(ws.id) 
+                                            ? 'bg-purple-600 border-purple-600' 
+                                            : 'border-gray-300 hover:border-purple-400'}
+                                    `}>
+                                        {selectedWorkspaces.has(ws.id) && (
+                                            <Check className="w-3 h-3 text-white" />
+                                        )}
+                                    </div>
+                                </div>
 
-            {/* Modal Overlay - Rendered via Portal to cover ENTIRE page */}
+                                {/* Contenu principal */}
+                                <div 
+                                    className="flex-1 min-w-0 h-full flex flex-col"
+                                    onClick={() => handleOpenWorkspace(ws.id)}
+                                >
+                                    {/* Première ligne : Titre • Documents */}
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <span className="text-sm font-medium text-gray-900 truncate">
+                                            {ws.name}
+                                        </span>
+                                        <span className="text-gray-300 flex-shrink-0">•</span>
+                                        <span className="text-xs text-gray-600 flex items-center gap-1 flex-shrink-0">
+                                            <FileText className="w-3.5 h-3.5" />
+                                            Documents
+                                        </span>
+                                        
+                                        {/* Actions - position absolute top right */}
+                                        <div className="ml-auto flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button
+                                                className="p-1 text-gray-400 hover:text-blue-600 
+                                                           hover:bg-blue-50 rounded"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    openEditModal(ws);
+                                                }}
+                                                title="Modifier"
+                                            >
+                                                <Pencil className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                                className="p-1 text-gray-400 hover:text-red-600 
+                                                           hover:bg-red-50 rounded"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleDeleteWorkspace(ws.id);
+                                                }}
+                                                title="Supprimer"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Deuxième ligne : Agents */}
+                                    <div className="flex items-center gap-1 text-xs text-gray-600 mb-2">
+                                        <Users className="w-3.5 h-3.5 text-gray-400" />
+                                        <span>Agents: {ws.agents || 0}</span>
+                                    </div>
+
+                                    {/* Date en bas */}
+                                    <div className="mt-auto text-xs text-gray-400">
+                                        {formatDate(new Date())} 14:04
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            {/* Modal */}
             {showModal && createPortal(
                 <div 
-                    className="fixed inset-0 z-[9999] 
-                               bg-gray-900/70 backdrop-blur-md
-                               flex items-center justify-center 
-                               overflow-y-auto p-6
-                               animate-[fadeIn_0.3s_ease-in-out]"
+                    className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center p-4"
                     onClick={handleCloseModal}
                 >
-                    {/* Modal Box */}
                     <div 
-                        className="bg-white rounded-3xl shadow-2xl w-[90%] max-w-[700px] 
-                                   p-10 md:p-12 relative
-                                   animate-[slideDown_0.4s_ease-out]"
+                        className="bg-white rounded-lg shadow-xl w-full max-w-sm p-6 relative"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        {/* Close Button */}
-                        <button
-                            className="absolute top-5 right-6 w-9 h-9 rounded-full 
-                                       bg-gray-100 text-gray-500 text-xl
-                                       hover:bg-purple-600 hover:text-white
-                                       transition-all duration-200 flex items-center justify-center"
-                            onClick={handleCloseModal}
-                        >
-                            ×
-                        </button>
-
-                        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-6">
-                            {editing
-                                ? "Modifier l'espace de travail"
-                                : "Créer un nouvel espace"}
+                        <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                            {editing ? "Modifier l'espace" : "Créer un nouvel espace"}
                         </h2>
 
-                        <form
-                            className="flex flex-col gap-6"
+                        <form 
+                            className="space-y-4"
                             onSubmit={editing ? handleUpdateWorkspace : handleCreateWorkspace}
                         >
-                            <div className="flex flex-col gap-2">
-                                <label className="font-semibold text-gray-900">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Nom de l'espace *
                                 </label>
                                 <input
                                     type="text"
-                                    placeholder="Ex: Projet Marketing"
+                                    placeholder="Titre de l'espace de travail"
                                     value={form.name}
-                                    onChange={(e) =>
-                                        setForm({ ...form, name: e.target.value })
-                                    }
-                                    className="w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl
-                                               text-gray-900 bg-white text-base
-                                               focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10
-                                               outline-none transition-all duration-200"
+                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm
+                                               focus:ring-2 focus:ring-purple-500 focus:border-purple-500
+                                               outline-none"
+                                    required
                                 />
                             </div>
 
-                            <div className="flex flex-col gap-2">
-                                <label className="font-semibold text-gray-900">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Description
                                 </label>
                                 <textarea
-                                    placeholder="Décrivez brièvement l'objectif..."
+                                    placeholder="Description (optionnelle)"
                                     value={form.description}
-                                    onChange={(e) =>
-                                        setForm({ ...form, description: e.target.value })
-                                    }
-                                    className="w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl
-                                               text-gray-900 bg-white text-base resize-y min-h-[120px]
-                                               focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10
-                                               outline-none transition-all duration-200"
+                                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm
+                                               focus:ring-2 focus:ring-purple-500 focus:border-purple-500
+                                               outline-none min-h-[80px] resize-none"
                                 />
                             </div>
 
-                            {error && (
-                                <p className="text-red-500 text-sm">❌ {error}</p>
-                            )}
+                            {error && <p className="text-red-500 text-sm">{error}</p>}
 
-                            <div className="flex justify-center mt-4">
+                            <div className="flex justify-end gap-3 pt-4">
                                 <button
-                                    className="bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600
-                                               text-white px-10 py-3.5 rounded-xl font-bold text-base
-                                               hover:-translate-y-0.5 hover:shadow-xl
-                                               transition-all duration-300 shadow-lg
-                                               disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-                                    type="submit"
-                                    disabled={creating || !userId}
+                                    type="button"
+                                    className="px-4 py-2.5 text-gray-700 hover:text-gray-900 text-sm"
+                                    onClick={handleCloseModal}
                                 >
-                                    {editing
-                                        ? "Mettre à jour"
-                                        : creating
-                                        ? "Création en cours..."
-                                        : "Créer l'espace"}
+                                    Annuler
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="px-4 py-2.5 bg-purple-600 text-white rounded-lg text-sm
+                                               hover:bg-purple-700 font-medium
+                                               disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={creating || !form.name.trim()}
+                                >
+                                    {editing ? "Modifier" : creating ? "Création..." : "Créer"}
                                 </button>
                             </div>
                         </form>
@@ -290,111 +379,95 @@ const WorkspacesInterface: React.FC = () => {
 
             {/* Loading */}
             {loading && (
-                <p className="text-center text-gray-600 py-8">Chargement...</p>
+                <div className="flex justify-center py-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                </div>
+            )}
+
+            {/* Empty State */}
+            {!loading && workspaces.length === 0 && !error && (
+                <div className="text-center py-16">
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+                        <FileText className="w-8 h-8 text-gray-400" />
+                    </div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Aucun espace de travail</h3>
+                    <p className="text-gray-500 text-sm mb-6">Commencez par créer votre premier espace</p>
+                    <button
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-lg
+                                   hover:bg-purple-700 transition-colors text-sm font-medium"
+                        onClick={handleOpenCreateModal}
+                    >
+                        <Plus className="w-4 h-4" />
+                        Créer un espace
+                    </button>
+                </div>
             )}
 
             {/* Error */}
             {error && !showModal && (
-                <p className="text-center text-red-500 py-4">❌ {error}</p>
+                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 max-w-3xl mx-auto mt-4">
+                    ❌ {error}
+                </div>
             )}
 
-            {/* Workspaces Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 
-                            max-w-7xl mx-auto px-6 md:px-12 pb-20">
-                {workspaces.map((ws) => (
-                    <div
-                        key={ws.id}
-                        className="bg-white rounded-2xl p-8 shadow-md border-2 border-transparent
-                                   hover:-translate-y-1 hover:shadow-xl hover:border-purple-500
-                                   transition-all duration-300 cursor-pointer relative"
-                    >
-                        {/* Action Icons */}
-                        <div className="absolute top-3 right-3 flex gap-2.5 z-10">
-                            <Pencil
-                                className="w-5 h-5 text-blue-500 opacity-70 
-                                           hover:scale-110 hover:opacity-100 
-                                           transition-all duration-200 cursor-pointer"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    openEditModal(ws);
-                                }}
-                            />
-                            <Trash2
-                                className="w-5 h-5 text-red-500 opacity-70 
-                                           hover:scale-110 hover:opacity-100 
-                                           transition-all duration-200 cursor-pointer"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteWorkspace(ws.id);
-                                }}
-                            />
-                        </div>
-
-                        <div onClick={() => handleOpenWorkspace(ws.id)}>
-                            {/* Header */}
-                            <div className="flex items-center gap-4 mb-5">
-                                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-100 to-pink-100
-                                                flex items-center justify-center text-3xl">
-                                    {ws.icon || "🏢"}
-                                </div>
-                                <div>
-                                    <h3 className="text-xl font-extrabold text-gray-900 mb-1">
-                                        {ws.name}
-                                    </h3>
-                                    <div className="text-sm text-gray-500">
-                                        {ws.members
-                                            ? `${ws.members} membres`
-                                            : "0 membre"}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Description */}
-                            <p className="text-gray-500 text-[15px] leading-relaxed mb-5">
-                                {ws.description || "Aucune description."}
-                            </p>
-
-                            {/* Stats */}
-                            <div className="flex gap-5 pt-5 border-t border-gray-100">
-                                <div className="flex-1 text-center">
-                                    <span className="block text-2xl font-extrabold text-purple-600">
-                                        {ws.documents || 0}
-                                    </span>
-                                    <span className="text-xs text-gray-500 uppercase tracking-wide">
-                                        Documents
-                                    </span>
-                                </div>
-                                <div className="flex-1 text-center">
-                                    <span className="block text-2xl font-extrabold text-purple-600">
-                                        {ws.tasks || 0}
-                                    </span>
-                                    <span className="text-xs text-gray-500 uppercase tracking-wide">
-                                        Tâches
-                                    </span>
-                                </div>
-                                <div className="flex-1 text-center">
-                                    <span className="block text-2xl font-extrabold text-purple-600">
-                                        {ws.agents || 0}
-                                    </span>
-                                    <span className="text-xs text-gray-500 uppercase tracking-wide">
-                                        Agents
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-
-            {/* Custom keyframes for animations */}
+            {/* Styles pour dimensions exactes */}
             <style>{`
-                @keyframes fadeIn {
-                    from { opacity: 0; }
-                    to { opacity: 1; }
+                /* Dimensions exactes du workspace */
+                .w-\[318px\] {
+                    width: 318px;
                 }
-                @keyframes slideDown {
-                    from { opacity: 0; transform: translateY(-20px); }
-                    to { opacity: 1; transform: translateY(0); }
+                .h-\[105px\] {
+                    height: 105px;
+                }
+                
+                /* Padding intérieur : 24px tout autour */
+                .p-6 {
+                    padding: 24px;
+                }
+                
+                /* Border : 1px */
+                .border {
+                    border-width: 1px;
+                }
+                
+                /* Checkbox à 12px du bord gauche */
+                .mr-3 {
+                    margin-right: 12px;
+                }
+                
+                /* Grid gap : 24px */
+                .gap-6 {
+                    gap: 24px;
+                }
+                
+                /* Texte avec taille spécifique */
+                .text-sm {
+                    font-size: 14px;
+                    line-height: 1.4;
+                }
+                .text-xs {
+                    font-size: 12px;
+                    line-height: 1.3;
+                }
+                
+                /* Icônes taille spécifique */
+                .w-3\\.5 {
+                    width: 14px;
+                }
+                .h-3\\.5 {
+                    height: 14px;
+                }
+                .w-4 {
+                    width: 16px;
+                }
+                .h-4 {
+                    height: 16px;
+                }
+                .w-3 {
+                    width: 12px;
+                }
+                .h-3 {
+                    height: 12px;
                 }
             `}</style>
         </div>
