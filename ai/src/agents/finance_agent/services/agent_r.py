@@ -8,7 +8,6 @@ from langchain.agents import create_agent
 
 from ..services.file_service import FileService
 from ..services.kpi_service import KpiService
-from ..services.session_service import SessionService
 from ..prompts import Prompt
 from ..utils.logger import log
 from ..config.settings import settings
@@ -26,7 +25,6 @@ class FinanceBotAgent:
         # Services
         self.file_service = FileService()
         self.kpi_service = KpiService()
-        self.session_service = SessionService()
 
         # Chat history
         self.chat_history = SQLChatMessageHistory(
@@ -83,10 +81,7 @@ class FinanceBotAgent:
             else:
                 kpis = kpis_result or {}
 
-        # Store to in-memory using session_service
-        self.session_service.create_or_update_session(session_id, payload, kpis)
-
-        log.info(f"Context loaded and stored for session_id={session_id}")
+        log.info(f"Context loaded and cached in agent for session_id={session_id}")
 
         return payload, kpis
 
@@ -129,8 +124,11 @@ class FinanceBotAgent:
         messages = chat_history.messages.copy()
         messages.append(HumanMessage(content=user_query))
 
-        # 2. Get data for this session using session_service
-        payload, kpis = self.session_service.get_session_data(session_id)
+        # 2. Get data for this session
+        # Try to use cached data from agent first
+        payload = getattr(self, 'cached_last_file_payload', None)
+        kpis = getattr(self, 'cached_kpis_json', None)
+        
         if not payload:
             if uploaded_file_path:
                 log.info(f"Processing upload for session={session_id}: {uploaded_file_path}")
@@ -149,8 +147,10 @@ class FinanceBotAgent:
                 kpis = self.kpi_service.calculate_kpis(records) if records else {}
                 if isinstance(kpis, str):
                     kpis = json.loads(kpis) if kpis.strip() else {}
-
-                self.session_service.create_or_update_session(session_id, payload, kpis)
+                
+                # Cache in agent for subsequent requests
+                self.cached_last_file_payload = payload
+                self.cached_kpis_json = kpis
             else:
                 log.info(f"No data for session={session_id} → loading from MinIO")
                 payload, kpis = self.load_context(session_id, sheet_name=sheet_name)
