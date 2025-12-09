@@ -73,13 +73,13 @@ class CrossTableService:
         # nettoyer caractères parasites pdf: ) } ] etc
         s = re.sub(r"[)\}\]]+$", "", s).strip()
 
-        # 1) pandas (dayfirst=True pour formats FR)
-        dt = pd.to_datetime(
-            s,
-            errors="coerce",
-            infer_datetime_format=True,
-            dayfirst=True
-        )
+        # Si format ISO clair (YYYY-MM-DD), on laisse pandas gérer sans dayfirst
+        iso_match = re.match(r"^\d{4}-\d{2}-\d{2}$", s)
+        if iso_match:
+            dt = pd.to_datetime(s, errors="coerce")
+        else:
+            dt = pd.to_datetime(s, errors="coerce", dayfirst=True)
+
         if not pd.isna(dt):
             return dt
 
@@ -88,6 +88,7 @@ class CrossTableService:
             return parser.parse(s, dayfirst=True, fuzzy=True)
         except Exception:
             return pd.NaT
+
     
     def load_achats_pdf(self, pdf_path: str, save_excel=True) -> pd.DataFrame:
         text = self.extractor.extract_text(pdf_path)
@@ -647,10 +648,20 @@ class CrossTableService:
         # -----------------------
         # 3) MERGE ventes + achats
         # -----------------------
-        monthly = pd.merge(
-            ventes_monthly, achats_monthly,
-            on="year_month", how="outer"
-        ).fillna(0.0)
+        # monthly = pd.merge(
+        #     ventes_monthly, achats_monthly,
+        #     on="year_month", how="outer"
+        # ).fillna(0.0)
+        
+        
+        monthly = pd.merge(ventes_monthly, achats_monthly, on="year_month", how="outer")
+
+        # Convertit les object en types plus précis (int/float) quand c'est possible
+        monthly = monthly.infer_objects(copy=False)
+
+        # Puis seulement on met les NaN à 0.0
+        monthly = monthly.fillna(0.0)
+
 
         # Forcer numeric après merge aussi
         for col in [

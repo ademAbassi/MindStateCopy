@@ -327,11 +327,6 @@ def save_analysis(document_id: int, analysis_data: dict):
         if existing:
             existing.type_document = analysis_data.get("type_document")
             existing.auteur = analysis_data.get("auteur")
-            existing.date = analysis_data.get("date")
-            existing.informations_cles = json.dumps(
-                analysis_data.get("informations_cles") or {},
-                ensure_ascii=False
-            )
             existing.resume = analysis_data.get("resume")
             existing.service_concerne = analysis_data.get("service_concerne")
             analysis = existing
@@ -340,11 +335,6 @@ def save_analysis(document_id: int, analysis_data: dict):
                 document_id=document_id,
                 type_document=analysis_data.get("type_document"),
                 auteur=analysis_data.get("auteur"),
-                date=analysis_data.get("date"),
-                informations_cles=json.dumps(
-                    analysis_data.get("informations_cles") or {},
-                    ensure_ascii=False
-                ),
                 resume=analysis_data.get("resume"),
                 service_concerne=analysis_data.get("service_concerne"),
             )
@@ -360,46 +350,17 @@ def save_analysis(document_id: int, analysis_data: dict):
         return analysis
 
 
-# def save_analysis(document_id: int, analysis_data: dict):
-#     """Save structured analysis."""
-#     with next(get_db()) as db:   
-       
-#         analysis = DocumentAnalysis(
-#             document_id=document_id,
-#             type_document=analysis_data.get("type_document"),
-#             auteur=analysis_data.get("auteur"),
-#             date=analysis_data.get("date"),
-#             informations_cles=json.dumps(analysis_data.get("informations_cles")),
-#             resume=analysis_data.get("resume"),
-#             service_concerne=analysis_data.get("service_concerne"),
-#         )
 
-#         db.add(analysis)
-
-#         doc = db.get(Document, document_id)
-#         if doc:
-#             doc.status = "analyzed"
-
-#         db.commit()
-#         db.refresh(analysis) 
-
-#         print(f"Analyse sauvegardée pour le document {document_id}")
-#         return analysis  
         
 def save_analysis_task(document_id: int, analysis_data: dict):
     with next(get_db()) as db:
         task = analysis_data.get("task", "")
-        informations_cles = None
-        if task == "key_information":
-            # For 'key_information' task, save the entire 'result' as 'informations_cles'
-            informations_cles = json.dumps(analysis_data.get("result", {})) 
-            print(f"[DEBUG] Author: {informations_cles}")
+       
+        
         analysis = DocumentAnalysis(
             document_id=document_id,
             type_document=analysis_data.get("result", {}).get("type_document"),
             auteur=analysis_data.get("result", {}).get("author"),
-            date=analysis_data.get("result", {}).get("date"),
-            informations_cles=informations_cles,
             # resume=analysis_data.get("resume"),
             resume=analysis_data.get("result", {}).get("global_summary", ""),
             service_concerne=analysis_data.get("result", {}).get("relevant_department"),

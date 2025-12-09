@@ -346,18 +346,7 @@ class GovFlowAgentService:
                 analysis_payload = {
                     "type_document": classification.get("type_document"),
                     "auteur": classification.get("author"),
-                    "date": None,
                     "service_concerne": dept,
-                    "informations_cles": {
-                        "task": "upload_achats",
-                        "file_type": "achats",
-                        "row_count": normalized_info["row_count"],
-                        "normalized_columns": normalized_info["normalized_columns"],
-                        "minio_folder": achats_target_folder,
-                        "original_url": up_orig["file_url"],
-                        "normalized_url": up_norm["file_url"],
-                        "classification": classification,
-                    },
                     "resume": None,
                 }
 
@@ -681,9 +670,7 @@ class GovFlowAgentService:
             payload = {
                 "type_document": classification.get("type_document"),
                 "auteur": classification.get("author"),
-                "date": None,
                 "service_concerne": classification.get("relevant_department"),
-                "informations_cles": {},
                 "resume": None,
             }
 
@@ -691,19 +678,17 @@ class GovFlowAgentService:
             if task == "summary":
                 raw_sum = analysis_data.get("raw") or {}
                 payload["resume"] = raw_sum.get("global_summary") or analysis_data.get("result")
-                payload["informations_cles"] = raw_sum
+                
 
             elif task == "classification":
-                payload["informations_cles"] = analysis_data.get("raw") or classification
+                payload["resume"] = analysis_data.get("raw") or classification
 
             elif task == "tax_control_task":
                 payload["resume"] = analysis_data.get("result")
-                payload["informations_cles"] = analysis_data.get("raw") or {}
-
+                
             else:
                 payload["resume"] = analysis_data.get("result")
-                payload["informations_cles"] = analysis_data
-
+                
             save_analysis(document_id, payload)
 
             return {

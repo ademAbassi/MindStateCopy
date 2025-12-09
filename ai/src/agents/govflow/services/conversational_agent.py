@@ -44,6 +44,8 @@ class ConversationalGovFlowAgent:
         activity_sector = classification.get("activity_sector")
         raw_rate = classification.get("taux_is")
 
+        print(f"[DEBUG] activity_sector={activity_sector}, raw_taux_is={raw_rate}")
+
         taux_is = default
 
         try:
@@ -64,7 +66,9 @@ class ConversationalGovFlowAgent:
             print(f"[WARN] Failed to parse taux_is from classification, fallback {default}: {e}")
             taux_is = default
 
+        print(f"[DEBUG] taux_is_decimal={taux_is}")
         return taux_is
+
 
     def _normalize_department(self, dept: str) -> str:
         """
@@ -95,39 +99,7 @@ class ConversationalGovFlowAgent:
 
 
 
-    
-    # ----------------- Pipeline interactif -----------------
-    def run_pipeline_interactive(self):
-            result = {}
-            # ---------------------------------------------
-            # 1. CLASSIFICATION
-            cls_prompt = Prompt.classify_document(self.raw_text)
-            classification = self.llm.call_llm_json(cls_prompt)
-            print("classification", classification)
-            result["classification"] = classification  # save and refine
-            # ---------------------------------------------
-            # 2. KEY INFORMATION
-            info_prompt = Prompt.extract_key_information(self.raw_text)
-            key_info = self.llm.call_llm_json(info_prompt)
-            result["key_information"] = key_info
-            # ---------------------------------------------
-            # 3. SUMMARY
-            sum_prompt = Prompt.summarize_document(self.raw_text)
-            summary = self.llm.call_llm_json(sum_prompt)
-            result["summary"] = summary
-            # ---------------------------------------------
-            # FINAL OUTPUT
-            # ---------------------------------------------
-            return {
-                "type_document": classification.get("document_type"),
-                "auteur": key_info.get("author") or classification.get("author"),
-                "service_concerne": classification.get("relevant_department"),
-                "date": key_info.get("date"),
-                "informations_cles": key_info,
-                "resume": summary.get("global_summary"),
-            }
 
-    
 
     # ----------------- Mode conversationnel -----------------
     def run(self, user_query: str):
@@ -275,17 +247,7 @@ class ConversationalGovFlowAgent:
 
 
             
-        # elif task == "key_information":
-        #     info_prompt = Prompt.extract_key_information(self.raw_text)
-        #     json_result = self.llm.call_llm_json(info_prompt)
-        #     interp_prompt = Prompt.interpret_key_information(user_query, json_result, self.chat_history)
-        #     ai_response = self.llm.call_llm(interp_prompt)
-        #     result = {"task":"key_information","result": ai_response,"raw": json_result}
-        # elif task == "tax_control_task":
-            #     payload = self._extract_payload(user_query)
-            #     result = self.task_tax_control(payload)
-
-
+       
         else:
             prompt = Prompt.other_tasks(user_query, self.raw_text, self.chat_history)
             ai_response = self.llm.call(prompt)
@@ -342,9 +304,10 @@ class ConversationalGovFlowAgent:
                 """
                 Exécute le contrôle fiscal en comparant :
                 - le fichier VENTES = fichier actuellement uploadé (self.source_file_path)
-                - les fichiers ACHATS = tous les fichiers présents dans un dossier local,
+                - les fichiers ACHATS = tous les fichiers présents dans un dossier local
                 miroir du dossier MinIO `Fiscal & Accounting/achats`.
                 """
+                from datetime import datetime
 
                 # 1) Chemin du fichier VENTES
                 ventes_path = payload.get("ventes_path") or getattr(self, "source_file_path", None)
@@ -382,23 +345,46 @@ class ConversationalGovFlowAgent:
                     ventes_path=ventes_path,
                     achats_dir=achats_dir
                 )
-                
-                is_mensuel_file = "IS_Calcule_Mensuel_Final.xlsx"
-                df_is_mensuel.to_excel(is_mensuel_file, index=False)
-                taux_is = self._get_taux_is_from_classification(default=0.15)
-                
 
+                # 4.bis) récupérer le taux IS depuis la classification initiale
+                taux_is = self._get_taux_is_from_classification(default=0.15)
 
                 # 5) IS annuel
-                df_is_yearly = self.cross_service.build_is_table_yearly(df_monthly=df_is_mensuel, taux_is=taux_is, mois_retard=0)
-                is_annuel_file = "IS_Annuel.xlsx"
-                df_is_yearly.to_excel(is_annuel_file, index=False)
+                df_is_yearly = self.cross_service.build_is_table_yearly(
+                    df_monthly=df_is_mensuel,
+                    taux_is=taux_is,
+                    mois_retard=0
+                )
 
+                # 6) Générer des noms de fichiers UNIQUES (évite les locks sur un nom fixe)
+                ventes_name = Path(ventes_path).stem          # ex: "Délice_Danone_VENTES (9)"
+                slug = ventes_name.replace(" ", "_").replace("/", "_")
+                ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+                is_mensuel_file = f"IS_Calcule_Mensuel_Final_{slug}_{ts}.xlsx"
+                is_annuel_file = f"IS_Annuel_{slug}_{ts}.xlsx"
+
+                # On entoure pour éviter les PermissionError si jamais Excel garde un fichier ouvert
+                try:
+                    df_is_mensuel.to_excel(is_mensuel_file, index=False)
+                except PermissionError as e:
+                    print(f"[WARN] PermissionError on {is_mensuel_file}: {e}")
+                    is_mensuel_file = f"IS_Calcule_Mensuel_Final_{slug}_{ts}_alt.xlsx"
+                    df_is_mensuel.to_excel(is_mensuel_file, index=False)
+
+                try:
+                    df_is_yearly.to_excel(is_annuel_file, index=False)
+                except PermissionError as e:
+                    print(f"[WARN] PermissionError on {is_annuel_file}: {e}")
+                    is_annuel_file = f"IS_Annuel_{slug}_{ts}_alt.xlsx"
+                    df_is_yearly.to_excel(is_annuel_file, index=False)
+
+                # 7) Global cross (déjà exporté dans build_cross_table_global)
                 ventes_name = Path(ventes_path).stem
                 company_name = ventes_name.replace("_VENTES", "").replace("_ventes", "")
                 global_file = f"cross_GLOBAL_MENSUEL_{ventes_name}.xlsx"
-                
-                # 4) Detect anomalies in global cross
+
+                # 8) Détection des anomalies
                 anomalies_df = df_global[df_global["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])].copy()
 
                 anomalies = []
@@ -421,7 +407,7 @@ class ConversationalGovFlowAgent:
 
                 suspicion = len(anomalies) > 0
 
-                # 5) Yearly IS summary for report
+                # 9) Résumé annuel pour le rapport
                 yearly_summary = []
                 if df_is_yearly is not None and not df_is_yearly.empty:
                     for _, y in df_is_yearly.iterrows():
