@@ -504,17 +504,23 @@ if (sessionId === sessionIdToDelete) {
                                 list-style-type: disc;
                                 list-style-position: outside;
                                 margin: 0.5rem 0;
-                                padding-left: 1.5rem;
+                                padding-left: 2rem;
                             }
                             .markdown-content ol {
                                 list-style-type: decimal;
                                 list-style-position: outside;
                                 margin: 0.5rem 0;
-                                padding-left: 1.5rem;
+                                padding-left: 2rem;
                             }
                             .markdown-content li {
                                 margin: 0.3rem 0;
                                 display: list-item;
+                                line-height: 1.6;
+                                padding-left: 0.5rem;
+                            }
+                            .markdown-content li p {
+                                margin: 0;
+                                display: inline;
                             }
                             .markdown-content strong {
                                 font-weight: 700;
