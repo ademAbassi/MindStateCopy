@@ -1,0 +1,98 @@
+test_name: OrangeHRM_Login_Tests
+steps:
+  - action: open_url
+    url: https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
+
+  # TC001: Successful Login with Valid Credentials
+  - action: input_text
+    locator:
+      name: username
+    text: Admin
+  - action: input_text
+    locator:
+      name: password
+    text: admin123
+  - action: click
+    locator:
+      css_selector: button[type="submit"]
+  - action: wait_for_url_contains
+    text: /web/index.php/dashboard/index
+  - action: assert_url_contains
+    text: /web/index.php/dashboard/index
+
+  # TC002: Login Attempt with Invalid Username
+  - action: open_url
+    url: https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
+  - action: input_text
+    locator:
+      name: username
+    text: invalid_user
+  - action: input_text
+    locator:
+      name: password
+    text: admin123
+  - action: click
+    locator:
+      css_selector: button[type="submit"]
+  - action: wait_for_element
+    locator:
+      css_selector: .oxd-text.oxd-text--p
+    timeout: 10
+  - action: assert_element_present
+    locator:
+      css_selector: .oxd-text.oxd-text--p
+    description: Error message for invalid credentials
+
+  # TC003: Login Attempt with Invalid Password
+  - action: open_url
+    url: https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
+  - action: input_text
+    locator:
+      name: username
+    text: Admin
+  - action: input_text
+    locator:
+      name: password
+    text: InvalidPassword123
+  - action: click
+    locator:
+      css_selector: button[type="submit"]
+  - action: wait_for_element
+    locator:
+      css_selector: .oxd-text.oxd-text--p.oxd-alert-content
+    timeout: 10
+  - action: assert_element_present
+    locator:
+      css_selector: .oxd-text.oxd-text--p.oxd-alert-content
+    description: Error message for invalid credentials
+
+  # TC004: UI Validation of Login Elements
+  - action: open_url
+    url: https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
+  - action: assert_element_present
+    locator:
+      name: username
+    description: Username input field visible
+  - action: assert_element_present
+    locator:
+      name: password
+    description: Password input field visible
+  - action: assert_element_present
+    locator:
+      css_selector: button[type="submit"]
+    description: Login button visible
+  - action: assert_element_present
+    locator:
+      css_selector: a[href*="forgot"]
+    description: Forgot Password link visible
+
+  # TC005: Navigation to Forgot Password Page
+  - action: open_url
+    url: https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
+  - action: click
+    locator:
+      css_selector: a[href*="forgot"]
+  - action: wait_for_url_contains
+    text: forgot
+  - action: assert_url_contains
+    text: forgot
