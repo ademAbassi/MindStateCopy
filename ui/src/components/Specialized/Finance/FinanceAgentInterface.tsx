@@ -11,6 +11,8 @@ import {
     X,
     Zap
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {financeAgentService} from "../../../api/finance";
 
 interface Message {
@@ -503,6 +505,57 @@ setMessages(prev => [
                             .chat-scrollbar::-webkit-scrollbar-thumb:hover {
                                 background: rgb(17 24 39);
                             }
+
+                            /* Markdown styles */
+                            .markdown-content ul {
+                                list-style-type: disc;
+                                list-style-position: outside;
+                                margin: 0.5rem 0;
+                                padding-left: 2rem;
+                            }
+                            .markdown-content ol {
+                                list-style-type: decimal;
+                                list-style-position: outside;
+                                margin: 0.5rem 0;
+                                padding-left: 2rem;
+                            }
+                            .markdown-content li {
+                                margin: 0.3rem 0;
+                                display: list-item;
+                                line-height: 1.6;
+                                padding-left: 0.5rem;
+                            }
+                            .markdown-content li p {
+                                margin: 0;
+                                display: inline;
+                            }
+                            .markdown-content strong {
+                                font-weight: 700;
+                                color: #1f2937;
+                            }
+                            .markdown-content p {
+                                margin: 0.5rem 0;
+                            }
+                            .markdown-content code {
+                                background: #e5e7eb;
+                                padding: 0.2rem 0.5rem;
+                                border-radius: 4px;
+                                font-family: monospace;
+                                font-size: 0.9em;
+                            }
+                            .markdown-content pre {
+                                background: #1f2937;
+                                color: #f9fafb;
+                                padding: 1rem;
+                                border-radius: 8px;
+                                overflow-x: auto;
+                                margin: 0.75rem 0;
+                            }
+                            .markdown-content pre code {
+                                background: transparent;
+                                color: inherit;
+                                padding: 0;
+                            }
                         `}</style>
 
                         {loadingHistory ? (
@@ -557,18 +610,10 @@ setMessages(prev => [
                     <div className="flex justify-start">
                         <div className="bg-gray-50 border border-gray-200/30 rounded-2xl rounded-tl-sm px-4 sm:px-6 py-5 max-w-4xl w-full shadow-sm relative overflow-hidden group">
                             {msg.content && (
-                                <div className="text-sm leading-relaxed whitespace-pre-wrap text-gray-800">
-                                    {msg.content.split('\n').map((line, idx) => {
-                                        // ❗ On ne montre PAS la ligne avec le lien Markdown brut
-                                        if (/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/i.test(line)) {
-                                            return null;
-                                        }
-                                        return (
-                                            <div key={idx} className="mb-2 last:mb-0">
-                                                {line}
-                                            </div>
-                                        );
-                                    })}
+                                <div className="text-sm leading-relaxed text-gray-800 markdown-content">
+                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                        {msg.content.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
+                                    </ReactMarkdown>
                                 </div>
                             )}
 
