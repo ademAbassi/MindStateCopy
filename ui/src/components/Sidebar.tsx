@@ -50,6 +50,18 @@ const Sidebar: React.FC = () => {
 
   const firstName = getFirstName();
 
+  const getDisplayedRole = () => {
+  if (isSuperAdmin) return "Super Admin";
+  if (isAdmin) return "Admin";
+
+  // If the user has other roles, show the first one
+  if (roles.length > 0) return roles[0];
+
+  return "Utilisateur";
+};
+
+const displayedRole = getDisplayedRole();
+
   const isActive = (path: string) => location.pathname === path;
 
   return (
@@ -147,7 +159,7 @@ const Sidebar: React.FC = () => {
             </div>
             <div className="user-details">
               <span className="user-name">{firstName}</span>
-              <span className="user-role">Ux/UI Designer</span>
+              <span className="user-role">{displayedRole}</span>
             </div>
           </Link>
         </div>
