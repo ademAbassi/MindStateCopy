@@ -14,6 +14,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import NoMessages from "../../../NoMessages.png";
 import {
     LineChart,
     Line,
@@ -939,7 +940,7 @@ const cancelSpeechRecording = () => {
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <img src="../../../NoMessages.svg" alt="Aucun message" className="empty-image-modern" />
+                                    <img src={NoMessages} alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
                                         Lancez votre première automatisation !
                                     </h3>
