@@ -1,130 +1,122 @@
 <#import "template.ftl" as layout>
 
-<@layout.registrationLayout displayMessage=false; section>
-    <#if section = "styles">
+<@layout.registrationLayout displayMessage=true; section>
+    <#if section == "styles">
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
-        <style>
-            /* Style pour le logo seul */
-            .logo-alone {
-                position: absolute;
-                top: 20px;
-                left: 40px;
-                z-index: 100;
-            }
-            
-          
-            
-            /* Style pour le lien contact */
-            .contact-link {
-                color: var(--primary-blue);
-                text-decoration: none;
-                font-weight: 500;
-                margin-left: 4px;
-                cursor: pointer;
-            }
-            
-            .contact-link:hover {
-                text-decoration: underline;
-            }
-        </style>
-    <#elseif section = "form">
-
-<div class="fullscreen-container">
-    <!-- Logo seul en haut à gauche -->
-   
-
-    <!-- Main Content - Centré verticalement -->
-    <div class="main-content">
-        <div class="login-box">
-            <!-- Titre -->
-            <div class="title-section">
+    <#elseif section == "form">
+    
+    <!-- Logo TRÈS long en haut à gauche -->
+    <div class="logo-top-left">
+        <img src="${url.resourcesPath}/images/logg.jpg" alt="ITA Logo" class="logo-img" />
+    </div>
+    
+    
+    <!-- Background avec gradient similaire à l'image -->
+    <div class="background-container">
+        <div class="gradient-bottom"></div>
+    </div>
+    
+    <!-- Carte de login centrée -->
+    <div class="login-container">
+        <div class="login-card">
+            <div class="card-title">
                 <h1>Se connecter</h1>
-                <p class="subtitle">Transformez votre entreprise avec l'IA</p>
+                <p class="subtitle">Transformer votre entreprise avec l'IA</p>
             </div>
-
-            <!-- Formulaire -->
+            
+            <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
+                <div class="alert alert-${message.type}">
+                    ${message.summary?no_esc}
+                </div>
+            </#if>
+            
             <form id="kc-form-login" action="${url.loginAction}" method="post">
-                <!-- Username -->
-                <div class="input-field">
+                
+                <div class="form-group">
                     <label for="username">Nom d'utilisateur ou e-mail</label>
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        value="${(login.username!'')}"
-                        placeholder="Entrez le nom d'utilisateur"
-                        required
-                        autofocus
-                    />
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12Z" 
+                                      stroke="currentColor" stroke-width="2"/>
+                                <path d="M20 21V19C20 16.79 18.21 15 16 15H8C5.79 15 4 16.79 4 19V21" 
+                                      stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            value="${(login.username!'')}"
+                            placeholder="entrer le nom d'utilisateur"
+                            required autofocus
+                            autocomplete="username"
+                        />
+                    </div>
                 </div>
-
-                <!-- Password -->
-                <div class="input-field">
+                
+                <div class="form-group">
                     <label for="password">Mot de passe</label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Entrez le mot de passe"
-                        required
-                    />
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <rect x="3" y="11" width="18" height="11" rx="2"
+                                      stroke="currentColor" stroke-width="2"/>
+                                <path d="M7 11V7C7 4.24 9.24 2 12 2C14.76 2 17 4.24 17 7V11"
+                                      stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="entrer le mot de passe"
+                            required
+                            autocomplete="current-password"
+                        />
+                    </div>
                 </div>
-
-                <!-- Options -->
+                
                 <div class="form-options">
-                    <div class="remember-me">
+                    <div class="checkbox-wrapper">
                         <input type="checkbox" id="rememberMe" name="rememberMe"
                                <#if login.rememberMe??>checked</#if>>
                         <label for="rememberMe">Se souvenir de moi</label>
                     </div>
                     
                     <#if realm.resetPasswordAllowed>
-                        <a href="${url.loginResetCredentialsUrl}" class="forgot-password">
+                        <a href="${url.loginResetCredentialsUrl}" class="forgot-link">
                             Mot de passe oublié ?
                         </a>
                     </#if>
                 </div>
-
-                <!-- Login Button -->
-                <button type="submit" class="login-btn">
+                
+                <button type="submit" class="login-btn" id="kc-login">
                     Se connecter
                 </button>
-            </form>
-
-            <!-- Separator -->
-            <div class="separator">
-                <div class="line"></div>
-                <span>Ou</span>
-                <div class="line"></div>
-            </div>
-
-            <!-- Microsoft Button -->
-            <#if social?? && social.providers?? && social.providers?size != 0>
-                <#list social.providers as p>
-                    <#if p.alias == "microsoft">
-                        <a href="${p.loginUrl}" class="microsoft-btn">
-                            <svg width="20" height="20" viewBox="0 0 21 21">
-                                <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
-                                <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
-                                <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
-                                <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
-                            </svg>
+                
+                <#if social?? && social.providers?? && social.providers?size != 0>
+                    <div class="divider">
+                        <div class="divider-line"></div>
+                        <span class="divider-text">ou</span>
+                        <div class="divider-line"></div>
+                    </div>
+                    
+                    <#list social.providers as p>
+                        <button type="button" onclick="location.href='${p.loginUrl}'" class="microsoft-btn">
+                            <span class="microsoft-icon"></span>
                             Se connecter avec Microsoft
-                        </a>
-                    </#if>
-                </#list>
-            </#if>
-
-            <!-- Contact -->
-            <div class="contact-info">
-                Vous n'avez pas de compte ? 
-                <a href="mailto:ai@mindstate.tech" class="contact-link">
-                    Contactez-nous
-                </a>
-            </div>
+                        </button>
+                    </#list>
+                </#if>
+                
+                <div class="contact-section">
+                    Vous n'avez pas de compte ? <a href="mailto:contact@entreprise.com" class="contact-link">Contactez-nous</a>
+                </div>
+                
+            </form>
         </div>
     </div>
-</div>
-
+    
     </#if>
 </@layout.registrationLayout>
