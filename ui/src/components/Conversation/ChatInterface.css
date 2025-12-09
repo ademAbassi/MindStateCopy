@@ -1277,7 +1277,7 @@
     transform: translateY(-50%) scale(1.1);
 }
 
-.modern-select-wrapper:focus-within::after {
+.modern-select-wrapper.open::after {
     transform: translateY(-50%) rotate(180deg);
     border-top-color: #E73C7E;
 }
