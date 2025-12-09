@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "684a53abf3f0c8cd6281371d78126f675d5030e81bc1fc16c6e87f11956d4369"
+            "sha256": "61e90f041774cbedb7608ffbc0749dfc4b01987f58e19a5c5c07043475e0ff2e"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -254,15 +254,6 @@
             ],
             "markers": "python_version >= '3.9'",
             "version": "==25.4.0"
-        },
-        "beautifulsoup4": {
-            "hashes": [
-                "sha256:0918bfe44902e6ad8d57732ba310582e98da931428d231a5ecb9e7c703a735bb",
-                "sha256:6292b1c5186d356bba669ef9f7f051757099565ad9ada5dd630bd9de5fa7fb86"
-            ],
-            "index": "pypi",
-            "markers": "python_full_version >= '3.7.0'",
-            "version": "==4.14.3"
         },
         "certifi": {
             "hashes": [
@@ -607,12 +598,12 @@
         },
         "fastapi": {
             "hashes": [
-                "sha256:d106de125c8dd3d4341517fa2ae36d9cffe82a6500bd910d3c080e6c42b1b490",
-                "sha256:d7c8db95f61d398f7e1491ad52e6b2362755f8ec61c7a740b29e70f18a2901e3"
+                "sha256:ab33d672d8e1cc6e0b49777eb73c32ccf20761011f5ca16755889ab406fd1de0",
+                "sha256:f54c69f23db14bd3dbcdfaf3fdce0483ca5f499512380c8e379a70cda30aa920"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.8'",
-            "version": "==0.123.8"
+            "version": "==0.123.9"
         },
         "frozenlist": {
             "hashes": [
@@ -2937,14 +2928,6 @@
                 "sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0"
             ],
             "version": "==2.4.0"
-        },
-        "soupsieve": {
-            "hashes": [
-                "sha256:0cc76456a30e20f5d7f2e14a98a4ae2ee4e5abdc7c5ea0aafe795f344bc7984c",
-                "sha256:e2dd4a40a628cb5f28f6d4b0db8800b8f581b65bb380b97de22ba5ca8d72572f"
-            ],
-            "markers": "python_version >= '3.9'",
-            "version": "==2.8"
         },
         "sqlalchemy": {
             "hashes": [
