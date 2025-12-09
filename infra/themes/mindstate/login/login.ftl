@@ -21,7 +21,7 @@
         <div class="login-card">
             <div class="card-title">
                 <h1>Se connecter</h1>
-                <p class="subtitle">Transformer votre entreprise avec l'IA</p>
+                <p class="subtitle">AGENTIC AI PLATFORM</p>
             </div>
             
             <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
@@ -48,7 +48,7 @@
                             id="username"
                             name="username"
                             value="${(login.username!'')}"
-                            placeholder="entrer le nom d'utilisateur"
+                            placeholder="Entrez votre nom d'utilisateur"
                             required autofocus
                             autocomplete="username"
                         />
@@ -70,7 +70,7 @@
                             type="password"
                             id="password"
                             name="password"
-                            placeholder="entrer le mot de passe"
+                            placeholder="Entrez votre mot de passe"
                             required
                             autocomplete="current-password"
                         />
