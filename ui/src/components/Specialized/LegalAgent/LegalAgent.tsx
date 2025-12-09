@@ -1,105 +1,54 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
-  Send, 
-  FileText, 
-  Loader2, 
-  Upload, 
-  Plus, 
-  X, 
-  FileSpreadsheet,
-  File,
-  Download,
-  Trash2,
-  FileIcon,
-  Clock
+  Send, FileText, Loader2, Plus, X, 
+  FileSpreadsheet, File, Download, Trash2, FileIcon, Clock
 } from "lucide-react";
 import { legalAgentService, LegalAgentSessionInfo } from "../../../api/legalAgent";
 
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-  timestamp: Date;
-  files?: { name: string; url: string; type: string }[];
-}
-
-// Fonction pour extraire les fichiers
+// ——— TES FONCTIONS 100% INTACTES ———
 const extractAllFilesFromMessage = (content: string): Array<{ name: string; url: string; type: string }> => {
   const files: Array<{ name: string; url: string; type: string }> = [];
-
   if (!content) return files;
 
-  // Chercher les patterns markdown [fichier](url)
   const markdownRegex = /\[([^\]]+)\]\((https?:\/\/[^\s]+\.(docx|pdf|txt|rtf|xlsx|xls|csv))\)/gi;
   let markdownMatch;
   while ((markdownMatch = markdownRegex.exec(content)) !== null) {
     const fileName = markdownMatch[1].trim();
     const fileUrl = markdownMatch[2].trim();
     const fileType = markdownMatch[3].toLowerCase();
-    
-    if (!files.some(f => f.url === fileUrl)) {
-      files.push({ 
-        name: fileName, 
-        url: fileUrl,
-        type: fileType
-      });
-    }
+    if (!files.some(f => f.url === fileUrl)) files.push({ name: fileName, url: fileUrl, type: fileType });
   }
 
-  // Chercher les URLs directes
   const rawUrlRegex = /(https?:\/\/[^\s]+\.(docx|pdf|txt|rtf|xlsx|xls|csv))\b/gi;
   const rawMatches = content.match(rawUrlRegex) || [];
   rawMatches.forEach((url) => {
-    if (!files.some((f) => f.url === url.trim())) {
-      const fileName = decodeURIComponent(url.split("/").pop() || `document_${Date.now()}.docx`).replace(
-        /[?#].*$/,
-        ""
-      );
+    if (!files.some(f => f.url === url.trim())) {
+      const fileName = decodeURIComponent(url.split("/").pop() || `document_${Date.now()}.docx`).replace(/[?#].*$/, "");
       const fileType = fileName.split('.').pop()?.toLowerCase() || 'docx';
-      files.push({ 
-        name: fileName, 
-        url: url.trim(),
-        type: fileType
-      });
+      files.push({ name: fileName, url: url.trim(), type: fileType });
     }
   });
 
-  // Chercher les mentions de fichiers sans URL explicite
   const fileNameRegex = /([A-Za-z0-9À-ÿ_\-.()\s]+\.(docx|pdf|txt|rtf|xlsx|xls|csv))\b/gi;
   const fileNameMatches = content.match(fileNameRegex) || [];
-  
   fileNameMatches.forEach(fileName => {
     const cleanName = fileName.trim();
     const fileType = cleanName.split('.').pop()?.toLowerCase() || 'docx';
-    
-    // Vérifier si le nom de fichier est déjà dans une URL
     const hasUrl = files.some(f => f.name === cleanName || f.name.includes(cleanName));
-    
     if (!hasUrl) {
       const encodedName = encodeURIComponent(cleanName);
       const url = `/api/legal-agent/download/${encodedName}`;
-      
-      files.push({ 
-        name: cleanName, 
-        url,
-        type: fileType
-      });
+      files.push({ name: cleanName, url, type: fileType });
     }
   });
 
   return files;
 };
 
-// Fonction pour nettoyer le message
 const cleanMessageContent = (content: string): string => {
   if (!content) return "";
-
   let cleaned = content;
-
-  // Garder les liens markdown pour l'affichage, mais pas pour le nettoyage
-  // On ne supprime que les URLs brutes
   cleaned = cleaned.replace(/https?:\/\/[^\s"']+\.(docx|pdf|txt|rtf|xlsx|xls|csv)\b/gi, "");
-  
-  // Phrases spécifiques à supprimer
   const phrases = [
     /Souhaitez-vous que je vous fournisse un lien de téléchargement ou préférez-vous un autre type de document\s*\?/gi,
     /N’hésitez pas à me dire si vous souhaitez apporter des modifications au contenu\./gi,
@@ -117,25 +66,15 @@ const cleanMessageContent = (content: string): string => {
     /Vous pouvez maintenant télécharger\s*:/gi,
   ];
   phrases.forEach((regex) => (cleaned = cleaned.replace(regex, "")));
-
-  // Nettoyer les espaces
   cleaned = cleaned.replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
-
-  // Message par défaut si vide
-  if (!cleaned) {
-    cleaned = "Votre document juridique a été généré avec succès.";
-  }
-
+  if (!cleaned) cleaned = "Votre document juridique a été généré avec succès.";
   return cleaned;
 };
 
-// Fonction pour extraire le titre
 const extractConversationTitle = (message: string): string => {
   if (!message) return "Nouvelle consultation";
-  
   const words = message.split(/\s+/).filter(word => word.length > 0);
   if (words.length === 0) return "Nouvelle consultation";
-  
   const firstWords = words.slice(0, 4).join(' ');
   return firstWords.length > 30 ? firstWords.substring(0, 30) + '...' : firstWords;
 };
@@ -143,16 +82,11 @@ const extractConversationTitle = (message: string): string => {
 const getFileIcon = (filename: string, type?: string) => {
   const ext = type || filename.toLowerCase().split('.').pop();
   switch (ext) {
-    case 'docx': case 'doc': 
-      return <FileText className="w-4 h-4 text-blue-600" />;
-    case 'pdf': 
-      return <File className="w-4 h-4 text-red-600" />;
-    case 'xlsx': case 'xls': case 'csv': 
-      return <FileSpreadsheet className="w-4 h-4 text-green-600" />;
-    case 'txt': case 'rtf':
-      return <FileIcon className="w-4 h-4 text-gray-600" />;
-    default: 
-      return <File className="w-4 h-4 text-gray-600" />;
+    case 'docx': case 'doc': return <FileText className="w-4 h-4 text-blue-600" />;
+    case 'pdf': return <File className="w-4 h-4 text-red-600" />;
+    case 'xlsx': case 'xls': case 'csv': return <FileSpreadsheet className="w-4 h-4 text-green-600" />;
+    case 'txt': case 'rtf': return <FileIcon className="w-4 h-4 text-gray-600" />;
+    default: return <File className="w-4 h-4 text-gray-600" />;
   }
 };
 
@@ -177,12 +111,7 @@ const formatFileSize = (bytes: number): string => {
 
 const formatDateShort = (dateString: string) => {
   const date = new Date(dateString);
-  return new Intl.DateTimeFormat('fr-FR', {
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date);
+  return new Intl.DateTimeFormat('fr-FR', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date);
 };
 
 export default function LegalAgentChat() {
@@ -198,10 +127,12 @@ export default function LegalAgentChat() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<LegalAgentSessionInfo[]>([]);
   const [selectedSession, setSelectedSession] = useState<string>("new");
-  const [loadingHistory, setLoadingHistory] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [isDownloading, setIsDownloading] = useState<{[key: string]: boolean}>({});
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -209,7 +140,7 @@ export default function LegalAgentChat() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+  }, [messages, isLoading, isTyping]);
 
   useEffect(() => {
     loadSessions();
@@ -241,13 +172,10 @@ export default function LegalAgentChat() {
 
       await legalAgentService.saveSession(newSession);
       await loadSessions();
-      
       return newSessionId;
     } catch (error) {
-      console.error("Failed to create session:", error);
       const localId = `local_${Date.now()}`;
       setSessionId(localId);
-      
       const localSession: LegalAgentSessionInfo = {
         id: localId,
         title: "Session locale",
@@ -255,10 +183,8 @@ export default function LegalAgentChat() {
         lastActivity: new Date().toISOString(),
         messageCount: 1,
       };
-      
       await legalAgentService.saveSession(localSession);
       await loadSessions();
-      
       return localId;
     } finally {
       setIsLoading(false);
@@ -277,49 +203,24 @@ export default function LegalAgentChat() {
       return;
     }
 
-    setLoadingHistory(true);
     setSelectedSession(sessionIdToLoad);
-
     try {
       const history = await legalAgentService.getHistory(sessionIdToLoad);
-      
-      const formattedMessages: Message[] = history.messages.map(msg => {
-        const extractedFiles = extractAllFilesFromMessage(msg.content);
-        const combinedFiles = [...(msg.files || []), ...extractedFiles];
-        
-        const uniqueFiles = combinedFiles.filter((file, index, self) =>
-          index === self.findIndex(f => f.name === file.name && f.url === file.url)
-        );
-
-        return {
-          role: msg.role,
-          content: cleanMessageContent(msg.content),
-          timestamp: new Date(),
-          files: uniqueFiles.length > 0 ? uniqueFiles.map(f => ({
-            ...f,
-            type: f.name.split('.').pop()?.toLowerCase() || 'docx'
-          })) : undefined
-        };
-      });
-
-      setMessages(formattedMessages.length > 0 ? formattedMessages : [{
-        role: "assistant",
-        content: `Session ${sessionIdToLoad.slice(0, 8)}... chargée`,
+      const formattedMessages: Message[] = history.messages.map(msg => ({
+        role: msg.role,
+        content: cleanMessageContent(msg.content),
         timestamp: new Date(),
-      }]);
+        files: extractAllFilesFromMessage(msg.content).map(f => ({
+          ...f,
+          type: f.name.split('.').pop()?.toLowerCase() || 'docx'
+        }))
+      }));
+      setMessages(formattedMessages.length > 0 ? formattedMessages : [{ role: "assistant", content: "Session chargée", timestamp: new Date() }]);
       setSessionId(sessionIdToLoad);
-      
-    } catch (error) {
-      console.error("Erreur chargement session:", error);
-      setMessages([{
-        role: "assistant",
-        content: "Session introuvable. Créons une nouvelle consultation.",
-        timestamp: new Date(),
-      }]);
+    } catch {
+      setMessages([{ role: "assistant", content: "Session introuvable.", timestamp: new Date() }]);
       setSessionId(null);
       setSelectedSession("new");
-    } finally {
-      setLoadingHistory(false);
     }
   };
 
@@ -327,114 +228,52 @@ export default function LegalAgentChat() {
     if (!input.trim() || isLoading) return;
     const currentInput = input.trim();
     setInput("");
+    setIsTyping(true);
 
-    const userMsg: Message = { 
-      role: "user", 
-      content: currentInput, 
-      timestamp: new Date() 
-    };
+    const userMsg: Message = { role: "user", content: currentInput, timestamp: new Date() };
     setMessages(prev => [...prev, userMsg]);
-    setIsLoading(true);
 
     try {
       let currentSessionId = sessionId;
-      if (!currentSessionId) {
-        currentSessionId = await createSession(currentInput);
-      }
+      if (!currentSessionId) currentSessionId = await createSession(currentInput);
 
       const response = await legalAgentService.sendMessage(currentInput, currentSessionId!);
-      
-      // Extraire les fichiers de la réponse
       const extractedFiles = extractAllFilesFromMessage(response.content);
-      const allFiles = [...(response.files || []), ...extractedFiles];
-      
-      const uniqueFiles = allFiles.filter((file, index, self) =>
-        index === self.findIndex(f => f.name === file.name && f.url === file.url)
-      ).map(f => ({
-        ...f,
-        type: f.name.split('.').pop()?.toLowerCase() || 'docx'
-      }));
 
       const assistantMsg: Message = {
         role: "assistant",
         content: cleanMessageContent(response.content),
         timestamp: new Date(),
-        files: uniqueFiles.length > 0 ? uniqueFiles : undefined
+        files: extractedFiles.length > 0 ? extractedFiles.map(f => ({ ...f, type: f.name.split('.').pop()?.toLowerCase() || 'docx' })) : undefined
       };
 
       setMessages(prev => [...prev, assistantMsg]);
-
-      // Mettre à jour la session
-      const sessionToUpdate = sessions.find(s => s.id === currentSessionId);
-      if (sessionToUpdate) {
-        const updated: LegalAgentSessionInfo = {
-          ...sessionToUpdate,
-          title: extractConversationTitle(currentInput),
-          preview: uniqueFiles.length > 0 
-            ? `${uniqueFiles.length} document(s) généré(s)` 
-            : assistantMsg.content.substring(0, 50) + (assistantMsg.content.length > 50 ? "..." : ""),
-          lastActivity: new Date().toISOString(),
-          messageCount: (sessionToUpdate.messageCount || 0) + 1
-        };
-        await legalAgentService.saveSession(updated);
-        await loadSessions();
-      }
-
-    } catch (error: any) {
-      console.error("Erreur envoi message:", error);
-      setMessages(prev => [...prev, {
-        role: "assistant",
-        content: "Désolé, je rencontre un problème. Veuillez réessayer.",
-        timestamp: new Date(),
-      }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "Désolé, je rencontre un problème.", timestamp: new Date() }]);
     } finally {
-      setIsLoading(false);
+      setIsTyping(false);
     }
   };
 
   const downloadDocument = async (filename: string, url?: string, fileType?: string) => {
     try {
       setIsDownloading(prev => ({ ...prev, [filename]: true }));
-      
       if (url && url.startsWith('http')) {
         await legalAgentService.downloadDocumentByUrl(url, filename);
       } else {
         const blob = await legalAgentService.downloadDocument(filename);
-        const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = downloadUrl;
+        a.href = window.URL.createObjectURL(blob);
         a.download = filename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        window.URL.revokeObjectURL(downloadUrl);
       }
-      
     } catch (error) {
       console.error("Erreur téléchargement:", error);
-      alert(`Impossible de télécharger "${filename}". Veuillez réessayer.`);
+      alert(`Impossible de télécharger "${filename}".`);
     } finally {
       setIsDownloading(prev => ({ ...prev, [filename]: false }));
-    }
-  };
-
-  const handleFileUpload = async () => {
-    if (!file) return;
-    
-    setUploading(true);
-    try {
-      const result = await legalAgentService.uploadFile(file);
-      console.log("Fichier uploadé:", result);
-      setMessages(prev => [...prev, {
-        role: "user",
-        content: `J'ai joint le fichier : ${file.name}`,
-        timestamp: new Date(),
-      }]);
-      setFile(null);
-    } catch (error) {
-      console.error("Erreur upload:", error);
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -446,11 +285,7 @@ export default function LegalAgentChat() {
   };
 
   const triggerFileUpload = () => fileInputRef.current?.click();
-
-  const resetFileInput = () => { 
-    setFile(null); 
-    if (fileInputRef.current) fileInputRef.current.value = ''; 
-  };
+  const resetFileInput = () => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; };
 
   const createNewConversation = async () => {
     await createSession();
@@ -463,23 +298,23 @@ export default function LegalAgentChat() {
     setSessionId(null);
   };
 
-  const deleteSession = async (sessionId: string, e: React.MouseEvent) => {
+  const confirmDelete = (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    
-    if (confirm("Voulez-vous vraiment supprimer cette session ?")) {
-      try {
-        const sessionsFromStorage = await legalAgentService.getSessions();
-        const updatedSessions = sessionsFromStorage.filter(s => s.id !== sessionId);
-        
-        localStorage.setItem("legal_sessions", JSON.stringify(updatedSessions));
-        setSessions(updatedSessions);
-        
-        if (selectedSession === sessionId) {
-          await createNewConversation();
-        }
-      } catch (error) {
-        console.error("Erreur suppression session:", error);
-      }
+    setDeleteCandidate(sessionId);
+  };
+
+  const performDelete = async () => {
+    if (!deleteCandidate) return;
+    try {
+      const sessionsFromStorage = await legalAgentService.getSessions();
+      const updatedSessions = sessionsFromStorage.filter(s => s.id !== deleteCandidate);
+      localStorage.setItem("legal_sessions", JSON.stringify(updatedSessions));
+      setSessions(updatedSessions);
+      if (selectedSession === deleteCandidate) await createNewConversation();
+    } catch (error) {
+      console.error("Erreur suppression session:", error);
+    } finally {
+      setDeleteCandidate(null);
     }
   };
 
@@ -499,266 +334,147 @@ export default function LegalAgentChat() {
   };
 
   return (
-    <div className="h-[calc(100vh-var(--header-height)-var(--footer-height))] flex bg-gray-50">
-      {/* Sidebar avec scrollbar stylisée */}
-      <div className="w-64 bg-white border-r border-gray-200 h-full flex flex-col">
-        <div className="p-3 border-b border-gray-200 flex-shrink-0">
-          <button
-            onClick={createNewConversation}
-            className="w-full py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-medium rounded-lg text-sm transition flex items-center justify-center gap-2"
-          >
-            <Plus size={16} />
-            Nouvelle consultation
-          </button>
-        </div>
-        
-        <div className="flex-1 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 hover:scrollbar-thumb-gray-400">
-          {loadingHistory && (
-            <div className="flex justify-center p-4">
-              <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-            </div>
-          )}
-          
-          {sessions.map(session => (
-            <div key={session.id} className="relative group mb-2">
-              <button 
-                onClick={() => loadSession(session.id)}
-                className={`w-full p-3 text-left rounded-lg cursor-pointer transition-all duration-150 ${
-                  selectedSession === session.id 
-                    ? "bg-blue-50 border border-blue-200 shadow-sm" 
-                    : "hover:bg-gray-50 border border-transparent hover:border-gray-200"
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex-shrink-0 pt-0.5">
-                    {session.id.includes('local') ? (
-                      <FileIcon className="text-gray-400" size={14} />
-                    ) : (
-                      <FileText className="text-blue-500" size={14} />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 text-sm truncate">
-                      {session.title}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1 truncate">
-                      {session.preview}
-                    </p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Clock size={10} className="text-gray-400" />
-                      <p className="text-xs text-gray-400">
-                        {formatDateShort(session.lastActivity)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </button>
-              
-              <button
-                onClick={(e) => deleteSession(session.id, e)}
-                className="absolute right-2 top-2 p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 rounded"
-                title="Supprimer la session"
-              >
-                <Trash2 size={14} className="text-red-500" />
-              </button>
-            </div>
-          ))}
-          
-          {sessions.length === 0 && !loadingHistory && (
-            <div className="text-center py-4 text-gray-500 text-sm">
-              <FileText className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-              <p>Aucune session</p>
-              <p className="text-xs text-gray-400 mt-1">Commencez une nouvelle consultation</p>
-            </div>
-          )}
-        </div>
-      </div>
+    <>
+      <style jsx global>{`
+        * { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.4) transparent; }
+        *::-webkit-scrollbar { width: 8px; }
+        *::-webkit-scrollbar-track { background: transparent; }
+        *::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.4); border-radius: 4px; }
+        *::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.6); }
+      `}</style>
 
-      {/* Zone principale - Chat */}
-      <div className="flex-1 flex flex-col min-h-0">
-        {/* Messages avec scrollbar stylisée */}
-        <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
-          <div className="max-w-3xl mx-auto space-y-6">
-            {messages.map((msg, i) => (
-              <div 
-                key={i} 
-                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${
-                  msg.role === "user"
-                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm"
-                    : "bg-white border border-gray-200 text-gray-800 shadow-sm"
-                }`}>
-                  <div 
-                    className="whitespace-pre-wrap text-sm leading-relaxed"
-                    dangerouslySetInnerHTML={{
-                      __html: msg.content
-                        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
-                        .replace(/\n/g, "<br>")
-                        // Garder les liens markdown pour l'affichage
-                        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-blue-600 hover:underline" target="_blank">$1</a>')
-                    }} 
-                  />
-
-                  {msg.files && msg.files.length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-gray-300">
-                      <div className="flex items-center gap-2 mb-3">
-                        <FileText className="w-4 h-4 text-blue-600" />
-                        <span className="text-sm font-medium">
-                          Documents générés ({msg.files.length})
-                        </span>
-                      </div>
-                      <div className="space-y-3">
-                        {msg.files.map((f, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-200 hover:border-blue-300 transition-all group">
-                            <div className="flex items-center gap-3 min-w-0">
-                              {getFileIcon(f.name, f.type)}
-                              <div className="min-w-0">
-                                <div className="font-medium text-gray-900 text-sm truncate">
-                                  {f.name}
-                                </div>
-                                <div className="text-xs text-gray-500 mt-0.5">
-                                  {getFileTypeLabel(f.type)} • Prêt à télécharger
-                                </div>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => downloadDocument(f.name, f.url, f.type)}
-                              disabled={isDownloading[f.name]}
-                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                              title={`Télécharger ${f.name}`}
-                            >
-                              {isDownloading[f.name] ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                              ) : (
-                                <>
-                                  <Download className="w-4 h-4" />
-                                  <span className="text-xs font-medium hidden lg:inline">
-                                    Télécharger
-                                  </span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+      <div className="h-screen bg-gray-100 p-6 flex gap-8">
+        {/* CARD HISTORIQUE */}
+        <div className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+          <div className="p-5 border-b border-gray-200">
+            <button onClick={createNewConversation} className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md">
+              <Plus size={18} /> Nouvelle consultation
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {sessions.map(session => (
+              <div key={session.id} onClick={() => loadSession(session.id)}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${selectedSession === session.id ? "bg-indigo-50 border-indigo-300 shadow-sm" : "bg-gray-50 border-transparent hover:bg-gray-100 hover:border-gray-300"}`}>
+                <button onClick={(e) => confirmDelete(session.id, e)}
+                  className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-2 hover:bg-gray-100 rounded-lg transition">
+                  <Trash2 size={15} className="text-gray-500" />
+                </button>
+                <div className="flex items-start gap-3 pr-10">
+                  {session.id.includes('local') ? <FileIcon className="text-gray-400 mt-1" size={18} /> : <FileText className="text-indigo-600 mt-1" size={18} />}
+                  <div>
+                    <p className="font-medium text-gray-900 truncate">{session.title}</p>
+                    <p className="text-xs text-gray-500 mt-1">{session.preview}</p>
+                    <p className="text-xs text-gray-400 mt-1 flex items-center gap-1"><Clock size={11} /> {formatDateShort(session.lastActivity)}</p>
+                  </div>
                 </div>
               </div>
             ))}
-
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-white border border-gray-200 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="flex space-x-1">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" style={{ animationDelay: '150ms' }} />
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" style={{ animationDelay: '300ms' }} />
-                    </div>
-                    <div className="flex-1">
-                      <span className="text-sm text-gray-600 font-medium">
-                        Génération en cours...
-                      </span>
-                      <p className="text-xs text-gray-500 mt-1">
-                        L'assistant prépare votre document
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-            
-            <div ref={messagesEndRef} />
+            {sessions.length === 0 && <p className="text-center text-gray-400 py-10 text-sm">Aucune consultation</p>}
           </div>
         </div>
 
-        {/* Zone de saisie */}
-        <div className="border-t border-gray-200 bg-white p-4 flex-shrink-0">
-          <div className="max-w-3xl mx-auto">
-            {file && (
-              <div className="mb-3 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {getFileIcon(file.name)}
-                  <div>
-                    <div className="text-sm font-medium text-blue-900">{file.name}</div>
-                    <div className="text-xs text-blue-700">
-                      {formatFileSize(file.size)} • Prêt à être uploadé
+        {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+
+        {/* CARD CHAT */}
+        <div className="flex-1 max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-y-auto p-8">
+            <div className="max-w-3xl mx-auto space-y-6">
+              {messages.map((msg, i) => (
+                <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-2xl px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-indigo-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
+                    <div className="text-sm leading-relaxed whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: msg.content.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>') }} />
+
+                    {msg.role === "user" && file && msg.content.includes(file.name) && (
+                      <div className="mt-3 flex items-center gap-2 text-white">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        <span className="font-medium">{file.name}</span>
+                      </div>
+                    )}
+
+                    {msg.files && msg.files.length > 0 && (
+                      <div className="mt-4 pt-4 border-t border-white/30">
+                        <div className="flex items-center gap-2 mb-3 text-white">
+                          <FileText className="w-4 h-4" />
+                          <span className="text-sm font-medium">Documents générés ({msg.files.length})</span>
+                        </div>
+                        <div className="space-y-3">
+                          {msg.files.map((f, idx) => (
+                            <div key={idx} className="flex items-center justify-between p-3 bg-white/10 rounded-xl border border-white/20 hover:border-white/40 transition-all group">
+                              <div className="flex items-center gap-3 min-w-0">
+                                {getFileIcon(f.name, f.type)}
+                                <div className="min-w-0">
+                                  <div className="font-medium text-white text-sm truncate">{f.name}</div>
+                                  <div className="text-xs text-white/70">{getFileTypeLabel(f.type)}</div>
+                                </div>
+                              </div>
+                              <button onClick={() => downloadDocument(f.name, f.url, f.type)}
+                                className="p-2 text-white hover:bg-white/20 rounded-lg transition-all flex items-center gap-2">
+                                {isDownloading[f.name] ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              {isTyping && (
+                <div className="flex justify-start">
+                  <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
+                    <div className="flex items-center gap-4">
+                      <div className="flex space-x-2">
+                        {[0, 150, 300].map(d => <div key={d} className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
+                      </div>
+                      <span className="text-gray-600">L'assistant rédige votre réponse...</span>
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {uploading && (
-                    <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
-                  )}
-                  <button 
-                    onClick={resetFileInput}
-                    className="p-1.5 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Supprimer le fichier"
-                  >
-                    <X className="w-4 h-4 text-red-500"/>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+          </div>
+
+          {/* INPUT — SANS ICÔNE UPLOAD */}
+          <div className="border-t border-gray-200 p-6 bg-gray-50/50">
+            <div className="max-w-3xl mx-auto">
+              <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} accept=".pdf,.docx,.txt,.jpg,.png,.xlsx,.xls,.csv,.rtf" />
+
+              {file && (
+                <div className="mb-4 p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
+                  <div className="flex items-center gap-3">
+                    {getFileIcon(file.name)}
+                    <div>
+                      <p className="font-medium text-gray-900">{file.name}</p>
+                      <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
+                    </div>
+                  </div>
+                  <button onClick={resetFileInput} className="p-2 hover:bg-red-50 rounded-lg transition">
+                    <X className="w-5 h-5 text-red-500" />
                   </button>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="relative">
-              <input 
-                ref={fileInputRef} 
-                type="file" 
-                className="hidden" 
-                onChange={handleFileChange} 
-                accept=".pdf,.docx,.txt,.jpg,.png,.xlsx,.xls,.csv,.rtf" 
-              />
-
-              <div className="relative bg-gradient-to-r from-gray-50 to-gray-100 border border-gray-300 rounded-xl overflow-hidden focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all duration-200 shadow-sm">
-                <button
-                  onClick={triggerFileUpload}
-                  disabled={uploading || isLoading}
-                  className={`absolute left-3 top-1/2 -translate-y-1/2 p-2 transition-all rounded-lg ${
-                    uploading || isLoading
-                      ? 'text-gray-400 cursor-not-allowed'
-                      : 'text-gray-600 hover:text-blue-600 hover:bg-white hover:shadow-sm'
-                  }`}
-                  title="Joindre un fichier"
-                >
-                  {uploading ? (
-                    <Loader2 className="animate-spin" size={18} />
-                  ) : (
-                    <Upload size={18} />
-                  )}
-                </button>
-
+              <div className="bg-white border-2 border-gray-300 rounded-3xl shadow-lg focus-within:border-indigo-500 focus-within:shadow-indigo-200 transition-all flex items-center">
                 <textarea
                   ref={textareaRef}
                   value={input}
                   onChange={(e) => { setInput(e.target.value); adjustTextareaHeight(); }}
                   onKeyDown={handleKeyPress}
                   placeholder="Décrivez le document juridique dont vous avez besoin..."
-                  disabled={isLoading || uploading}
-                  className="w-full p-3 pl-12 pr-12 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 py-5 pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500"
                   rows={1}
-                  style={{ 
-                    minHeight: '44px',
-                    maxHeight: '120px'
-                  }}
+                  style={{ minHeight: "60px", maxHeight: "160px" }}
                 />
 
-                <button
-                  onClick={sendMessage}
-                  disabled={!input.trim() || isLoading || uploading}
-                  className={`absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-xl transition-all ${
-                    !input.trim() || isLoading || uploading
-                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white hover:shadow-md active:scale-95'
-                  }`}
-                >
-                  {isLoading ? (
-                    <Loader2 className="animate-spin" size={18} />
-                  ) : (
-                    <Send size={18} />
-                  )}
+                <button onClick={sendMessage} disabled={!input.trim() || isLoading || uploading}
+                  className={`mx-4 p-3 rounded-xl transition-all ${input.trim() && !isLoading && !uploading ? "bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
+                  <Send size={22} />
                 </button>
               </div>
             </div>
@@ -766,65 +482,30 @@ export default function LegalAgentChat() {
         </div>
       </div>
 
-      {/* Styles globaux pour les scrollbars */}
-      <style >{`
-        /* Scrollbar pour Webkit (Chrome, Safari, Edge) */
-        .scrollbar-thin::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
-        }
-        
-        .scrollbar-thin::-webkit-scrollbar-track {
-          background: transparent;
-          border-radius: 4px;
-        }
-        
-        .scrollbar-thin::-webkit-scrollbar-thumb {
-          background: #d1d5db; /* gray-300 */
-          border-radius: 4px;
-          transition: background 0.2s ease;
-        }
-        
-        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-          background: #9ca3af; /* gray-400 */
-        }
-        
-        .scrollbar-thin::-webkit-scrollbar-track:hover {
-          background: #f3f4f6; /* gray-100 */
-        }
-        
-        .scrollbar-track-gray-100::-webkit-scrollbar-track {
-          background: #f3f4f6;
-        }
-        
-        .scrollbar-track-transparent::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        
-        /* Scrollbar pour Firefox */
-        .scrollbar-thin {
-          scrollbar-width: thin;
-          scrollbar-color: #d1d5db transparent;
-        }
-        
-        .scrollbar-thin:hover {
-          scrollbar-color: #9ca3af transparent;
-        }
-        
-        .scrollbar-track-gray-100 {
-          scrollbar-color: #d1d5db #f3f4f6;
-        }
-        
-        /* Cache la scrollbar mais permet le scroll */
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-      `}</style>
-    </div>
+      {/* MODALE DE SUPPRESSION CENTRÉE — MAINTENANT ELLE APPARAÎT BIEN */}
+      {deleteCandidate && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
+            <div className="flex items-center gap-3 mb-4">
+              <Trash2 className="w-6 h-6 text-red-500" />
+              <h3 className="text-lg font-semibold text-gray-900">Supprimer la consultation ?</h3>
+            </div>
+            <p className="text-sm text-gray-600 mb-6">
+              Cette action est irréversible. Tous les messages et documents seront perdus.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setDeleteCandidate(null)}
+                className="px-5 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
+                Annuler
+              </button>
+              <button onClick={performDelete}
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
