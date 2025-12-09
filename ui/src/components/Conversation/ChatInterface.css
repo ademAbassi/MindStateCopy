@@ -256,7 +256,7 @@
 .message-assistant-modern .message-text-modern ul,
 .message-assistant-modern .message-text-modern ol {
     margin: 0.5rem 0;
-    padding-left: 1.5rem;
+    padding-left: 2rem;
     display: block;
 }
 
@@ -274,6 +274,13 @@
     margin: 0.3rem 0;
     display: list-item;
     line-height: 1.6;
+    padding-left: 0.5rem;
+}
+
+/* Fix paragraph inside list items */
+.message-assistant-modern .message-text-modern li p {
+    margin: 0;
+    display: inline;
 }
 
 .message-assistant-modern .message-text-modern ul ul {
