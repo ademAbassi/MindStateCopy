@@ -29,6 +29,19 @@ interface SessionInfo {
     lastActivity: string;
     messageCount: number;
 }
+const extractPdfUrlFromContent = (content?: string): string | null => {
+    if (!content) return null;
+
+    // Cherche un lien Markdown du type [Texte](http://...pdf...)
+    const markdownMatch = content.match(/\((https?:\/\/[^\s)]+\.pdf[^\s)]*)\)/i);
+    if (markdownMatch) return markdownMatch[1];
+
+    // Fallback : lien brut qui finit en .pdf
+    const plainMatch = content.match(/(https?:\/\/[^\s]+\.pdf[^\s)]*)/i);
+    if (plainMatch) return plainMatch[1];
+
+    return null;
+};
 
 const FinanceAgentInterface: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([
@@ -173,32 +186,39 @@ const FinanceAgentInterface: React.FC = () => {
 
             if (userMessage && userMessage.trim()) {
                 setThinking(true);
-                try {
-                    const chatResponse = await financeAgentService.sendMessage(userMessage.trim(), session_id);
-                    const {result} = chatResponse;
+try {
+    const chatResponse = await financeAgentService.sendMessage(userMessage.trim(), session_id);
+    const { result } = chatResponse;
 
-                    setMessages(prev => [
-                        ...prev,
-                        {
-                            role: "assistant",
-                            content: result.response || "Analyse effectuée avec succès.",
-                            kpis: result.kpis || undefined,
-                            pdfUrl: result.pdf_url || undefined,
-                            timestamp: new Date(),
-                        },
-                    ]);
-                } catch (chatError: any) {
-                    setMessages(prev => [
-                        ...prev,
-                        {
-                            role: "assistant",
-                            content: `⚠️ Erreur lors de l'analyse: ${chatError.message}`,
-                            timestamp: new Date(),
-                        },
-                    ]);
-                } finally {
-                    setThinking(false);
-                }
+    let content = result.response || "Analyse effectuée avec succès.";
+
+    if (result.pdf_url) {
+        content = "🎉 Rapport PDF généré !\n\nVotre analyse détaillée est prête au téléchargement.";
+    }
+
+    setMessages(prev => [
+        ...prev,
+        {
+            role: "assistant",
+            content,
+            kpis: result.kpis || undefined,
+            pdfUrl: result.pdf_url || undefined,
+            timestamp: new Date(),
+        },
+    ]);
+} catch (chatError: any) {
+    setMessages(prev => [
+        ...prev,
+        {
+            role: "assistant",
+            content: `⚠️ Erreur lors de l'analyse: ${chatError.message}`,
+            timestamp: new Date(),
+        },
+    ]);
+} finally {
+    setThinking(false);
+}
+
             } else {
                 setMessages(prev => [
                     ...prev,
@@ -251,23 +271,26 @@ const FinanceAgentInterface: React.FC = () => {
 
         try {
             const response = await financeAgentService.sendMessage(userMsg, sessionId);
-            const {result} = response;
+const { result } = response;
 
-            let content = result.response || "Analyse complétée avec succès.";
-            if (result.pdf_url) {
-                content = "🎉 Rapport PDF généré !\n\nVotre analyse détaillée est prête au téléchargement.";
-            }
+let content = result.response || "Analyse complétée avec succès.";
 
-            setMessages(prev => [
-                ...prev,
-                {
-                    role: "assistant",
-                    content: content,
-                    kpis: result.kpis || undefined,
-                    pdfUrl: result.pdf_url || undefined,
-                    timestamp: new Date(),
-                },
-            ]);
+if (result.pdf_url) {
+    // Remplace le texte de l'IA par un message propre FR
+    content = "🎉 Rapport PDF généré !\n\nVotre analyse détaillée est prête au téléchargement.";
+}
+
+setMessages(prev => [
+    ...prev,
+    {
+        role: "assistant",
+        content,
+        kpis: result.kpis || undefined,
+        pdfUrl: result.pdf_url || undefined,
+        timestamp: new Date(),
+    },
+]);
+
         } catch (error: any) {
             const errorMsg = error.message || "Service temporairement indisponible. Veuillez réessayer.";
             setMessages(prev => [...prev, {
@@ -491,106 +514,113 @@ const FinanceAgentInterface: React.FC = () => {
                             </div>
                         ) : (
                             <>
-                                {messages.map((msg, i) => (
-                                    <div
-                                        key={i}
-                                        className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-in slide-in-from-bottom-2 duration-300`}
-                                    >
-                                        <div
-                                            className={`max-w-4xl w-full ${msg.role === "user" ? "max-w-2xl lg:max-w-3xl" : "max-w-4xl"}`}>
+                                {messages.map((msg, i) => {
+    const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
 
-                                            {/* Messages utilisateur */}
-                                            {msg.role === "user" && msg.content && !msg.file && (
-                                                <div className="flex justify-end">
-                                                    <div
-                                                        className="bg-gray-900 text-white px-4 sm:px-6 py-3 rounded-2xl rounded-tr-sm max-w-2xl lg:max-w-3xl">
-                                                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                                                    </div>
-                                                </div>
-                                            )}
+    return (
+        <div
+            key={i}
+            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-in slide-in-from-bottom-2 duration-300`}
+        >
+            <div
+                className={`max-w-4xl w-full ${msg.role === "user" ? "max-w-2xl lg:max-w-3xl" : "max-w-4xl"}`}
+            >
 
-                                            {/* Fichier uploadé */}
-                                            {msg.file && (
-                                                <div className="flex justify-end max-w-2xl lg:max-w-3xl">
-                                                    <div
-                                                        className="bg-gray-100 rounded-2xl p-4 border border-gray-200/30 w-full max-w-2xl lg:max-w-3xl">
-                                                        <div className="flex items-center gap-3">
-                                                            <FileSpreadsheet
-                                                                className="w-5 h-5 text-gray-600 flex-shrink-0"/>
-                                                            <div className="flex-1 min-w-0">
-                                                                <p className="font-medium text-sm text-gray-900 truncate">{msg.file.name}</p>
-                                                                <p className="text-xs text-gray-500 mt-0.5">
-                                                                    {(msg.file.size / 1024 / 1024).toFixed(1)} MB
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
+                {/* Messages utilisateur */}
+                {msg.role === "user" && msg.content && !msg.file && (
+                    <div className="flex justify-end">
+                        <div className="bg-gray-900 text-white px-4 sm:px-6 py-3 rounded-2xl rounded-tr-sm max-w-2xl lg:max-w-3xl">
+                            <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                        </div>
+                    </div>
+                )}
 
-                                            {/* Messages assistant */}
-                                            {msg.role === "assistant" && (
-                                                <div className="flex justify-start">
-                                                    <div
-                                                        className="bg-gray-50 border border-gray-200/30 rounded-2xl rounded-tl-sm px-4 sm:px-6 py-5 max-w-4xl w-full shadow-sm relative overflow-hidden group">
-                                                        {msg.content && (
-                                                            <div
-                                                                className="text-sm leading-relaxed whitespace-pre-wrap text-gray-800">
-                                                                {msg.content.split('\n').map((line, idx) => (
-                                                                    <div key={idx} className="mb-2 last:mb-0">
-                                                                        {line}
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        )}
+                {/* Fichier uploadé */}
+                {msg.file && (
+                    <div className="flex justify-end max-w-2xl lg:max-w-3xl">
+                        <div className="bg-gray-100 rounded-2xl p-4 border border-gray-200/30 w-full max-w-2xl lg:max-w-3xl">
+                            <div className="flex items-center gap-3">
+                                <FileSpreadsheet className="w-5 h-5 text-gray-600 flex-shrink-0" />
+                                <div className="flex-1 min-w-0">
+                                    <p className="font-medium text-sm text-gray-900 truncate">{msg.file.name}</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">
+                                        {(msg.file.size / 1024 / 1024).toFixed(1)} MB
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
-                                                        {/* KPIs */}
-                                                        {msg.kpis && (
-                                                            <div className="mt-6 pt-6 border-t border-gray-200/30">
-                                                                <div
-                                                                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                                                                    {Object.entries(msg.kpis).map(([key, value]) => (
-                                                                        <div
-                                                                            key={key}
-                                                                            className="group relative p-4 bg-white rounded-xl border border-gray-200/30 hover:border-emerald-300/50 hover:shadow-sm transition-all duration-200"
-                                                                        >
-                                                                            <div
-                                                                                className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-cyan-500/5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-                                                                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">
-                                                                                {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                                                                            </p>
-                                                                            <p className="text-2xl font-bold text-gray-900">
-                                                                                {typeof value === "number"
-                                                                                    ? key.includes("percent") || key.includes("margin")
-                                                                                        ? `${value.toFixed(1)}%`
-                                                                                        : `$${value.toLocaleString("fr-FR")}`
-                                                                                    : value}
-                                                                            </p>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            </div>
-                                                        )}
+                {/* Messages assistant */}
+                {msg.role === "assistant" && (
+                    <div className="flex justify-start">
+                        <div className="bg-gray-50 border border-gray-200/30 rounded-2xl rounded-tl-sm px-4 sm:px-6 py-5 max-w-4xl w-full shadow-sm relative overflow-hidden group">
+                            {msg.content && (
+                                <div className="text-sm leading-relaxed whitespace-pre-wrap text-gray-800">
+                                    {msg.content.split('\n').map((line, idx) => {
+                                        // ❗ On ne montre PAS la ligne avec le lien Markdown brut
+                                        if (/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/i.test(line)) {
+                                            return null;
+                                        }
+                                        return (
+                                            <div key={idx} className="mb-2 last:mb-0">
+                                                {line}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
 
-                                                        {/* Bouton PDF */}
-                                                        {msg.pdfUrl && (
-                                                            <div className="mt-6 flex justify-center">
-                                                                <button
-                                                                    onClick={() => downloadPDF(msg.pdfUrl!)}
-                                                                    className="group inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
-                                                                >
-                                                                    <Download
-                                                                        className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform"/>
-                                                                    <span>Télécharger le rapport PDF</span>
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
+                            {/* KPIs */}
+                            {msg.kpis && (
+                                <div className="mt-6 pt-6 border-t border-gray-200/30">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                        {Object.entries(msg.kpis).map(([key, value]) => (
+                                            <div
+                                                key={key}
+                                                className="group relative p-4 bg-white rounded-xl border border-gray-200/30 hover:border-emerald-300/50 hover:shadow-sm transition-all duration-200"
+                                            >
+                                                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-cyan-500/5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+                                                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">
+                                                    {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                                </p>
+                                                <p className="text-2xl font-bold text-gray-900">
+                                                    {typeof value === "number"
+                                                        ? (key.includes("percent") || key.includes("margin")
+                                                            ? `${value.toFixed(1)}%`
+                                                            : `$${value.toLocaleString("fr-FR")}`)
+                                                        : value}
+                                                </p>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
+                                </div>
+                            )}
+
+                            {/* Bouton PDF PRO */}
+                            {pdfLink && (
+                                <div className="mt-6 flex flex-col items-center gap-2">
+                                    <button
+                                        onClick={() => downloadPDF(pdfLink)}
+                                        className="group inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+                                    >
+                                        <Download className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+                                        <span>Télécharger le rapport PDF</span>
+                                    </button>
+                                    <p className="text-xs text-gray-500">
+                                        🔐 Lien sécurisé, valable 1 heure.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+})}
+
 
                                 {(thinking || uploading) && (
                                     <div className="flex justify-start">
