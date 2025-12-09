@@ -1,71 +1,71 @@
-// src/api/qaAgentService.ts
 import { apiClient } from "./client/apiClient";
 
-const API_BASE = "/qa";
+const API_BASE = "/api/qa-agent";
 
-export interface TestRun {
-  id: string;
-  test_case_id: string;
-  status: string;
-  last_run_at: string;
-  notes: string;
-}
-
-export interface Bug {
-  id: string;
-  title: string;
-  status: string;
-  severity: string;
-  description: string;
-  linked_test_cases: string[];
-}
 
 export interface TestCase {
-  id: string;
+  test_id?: string;
   title: string;
   steps: string[];
-  expected: string;
-  tags: string[];
+  expected_result: string;
+  priority?: string;
+  checked?: boolean;
 }
 
-export interface CodeGenResponse {
-  code: string;
-  framework?: string;
+export interface TalkResponse {
+  session_id: string;
+  response: string;
+  test_cases: TestCase[] | null;
+  selenium_code: string | null;
+}
+
+export interface SessionInfo {
+  id: string;
+  title: string;
+  preview: string;
+  lastActivity: string;
+  messageCount: number;
 }
 
 class QAAgentService {
-  async chat(message: string): Promise<string> {
-    const res = await apiClient.post(`${API_BASE}/chat`, { message });
-    return res.data.reply;
+  async initialize(): Promise<string> {
+    const res = await apiClient.post(`${API_BASE}/initialize`);
+    return res.data.session_id;
   }
 
-  async getFailedTests(): Promise<TestRun[]> {
-    const res = await apiClient.get(`${API_BASE}/failed-tests`);
+  async talk(sessionId: string, message: string): Promise<TalkResponse> {
+    const formData = new FormData();
+    formData.append("user_input", message);
+
+    const res = await apiClient.post(`${API_BASE}/talk/${sessionId}`, formData);
     return res.data;
   }
 
-  async getBugs(): Promise<Bug[]> {
-    const res = await apiClient.get(`${API_BASE}/bugs`);
-    return res.data;
-  }
-
-  async getTestCases(): Promise<TestCase[]> {
-    const res = await apiClient.get(`${API_BASE}/testcases`);
-    return res.data;
-  }
-
-  async generateCode(payload: { natural_language?: string; test_case_id?: string }): Promise<CodeGenResponse> {
-    const res = await apiClient.post(`${API_BASE}/generate-code`, payload);
-    return res.data;
-  }
-
-  async health(): Promise<boolean> {
+  async getHistory(sessionId: string): Promise<any[]> {
     try {
-      await apiClient.get(`${API_BASE}/health`);
-      return true;
+      const res = await apiClient.get(`${API_BASE}/history/${sessionId}`);
+      return res.data.messages || [];
     } catch {
-      return false;
+      return [];
     }
+  }
+
+  async getSessions(): Promise<SessionInfo[]> {
+    try {
+      const stored = localStorage.getItem("qa_sessions");
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async saveSession(session: SessionInfo): Promise<void> {
+    const existing = await this.getSessions();
+    const updated = [
+      session,
+      ...existing.filter((s) => s.id !== session.id),
+    ].slice(0, 15);
+    localStorage.setItem("qa_sessions", JSON.stringify(updated));
   }
 }
 
