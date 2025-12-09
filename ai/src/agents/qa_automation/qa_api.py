@@ -6,7 +6,7 @@ from typing import List, Optional
 
 # Reuse your QA assistant core -----------------------------------------------
 from ai.src.agents.qa_automation.qa_assistant import QAAssistant
-from ai.src.agents.qa_automation.qa_codegen import CodeGenerator
+#from ai.src.agents.qa_automation.qa_codegen import CodeGenerator
 
 router = APIRouter(prefix="/qa", tags=["QA Automation"])
 
@@ -58,7 +58,7 @@ class CodeGenResponse(BaseModel):
 # Create a global assistant instance
 assistant = QAAssistant()
 
-codegen = CodeGenerator()
+#codegen = CodeGenerator()
 
 # ------------------------- ENDPOINTS -----------------------------------------
 
