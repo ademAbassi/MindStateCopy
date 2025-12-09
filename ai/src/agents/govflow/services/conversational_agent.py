@@ -15,22 +15,52 @@ from ai.src.agents.govflow.services.file_service import GovflowFileService
 class ConversationalGovFlowAgent:
     
     
-    def __init__(self, raw_text, engine, session_id="default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None):
+    def __init__(self,raw_text,engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None):
         self.raw_text = raw_text
         self.llm = llm_service
         self.session_id = session_id
         self.cross_service = CrossTableService()
-        self.source_file_path = source_file_path  # <-- chemin réel du fichier uploadé
-        self.initial_classification = initial_classification
-        # FIX : service fichiers pour MinIO (tax control, sync achats, etc.)
+        self.source_file_path = source_file_path  # chemin réel du fichier uploadé
+        # Toujours un dict (éventuellement vide)
+        self.initial_classification: Dict[str, Any] = initial_classification or {}
+
+        # service fichiers MinIO (tax control, sync achats, etc.)
         self.file_service = GovflowFileService()
-        
+
         # mémoire SQL
         self.chat_history = SQLChatMessageHistory(
             session_id=session_id,
             connection=engine,
-            table_name="govflow_history"
+            table_name="govflow_history",
         )
+    
+    
+    def _normalize_department(self, dept: str) -> str:
+        """
+        Force dept à être exactement: Administrative | Fiscal & Accounting | HR | Legal | Other
+        """
+        if not dept:
+            return "Other"
+
+        d = str(dept).strip().lower()
+        mapping = {
+            "administrative": "Administrative",
+            "admin": "Administrative",
+            "fiscal": "Fiscal & Accounting",
+            "fiscal & accounting": "Fiscal & Accounting",
+            "fiscal and accounting": "Fiscal & Accounting",
+            "finance": "Fiscal & Accounting",
+            "accounting": "Fiscal & Accounting",
+            "hr": "HR",
+            "human resources": "HR",
+            "ressources humaines": "HR",
+            "legal": "Legal",
+            "juridique": "Legal",
+            "other": "Other",
+            "autre": "Other",
+        }
+
+        return mapping.get(d, "Other")
 
 
 
@@ -122,50 +152,95 @@ class ConversationalGovFlowAgent:
             }
 
         elif task == "tax_control_task":
-            """ 1)  tester MinIO prefix Fiscal & Accounting/achats/
-                2) Si MinIO vide -> erreur
-                3) Sinon télécharger vers local puis OK
-                """
+            classification = self.initial_classification
+            if not classification:
+                cls_prompt = Prompt.classify_document(self.raw_text)
+                classification = self.llm.call_llm_json(cls_prompt)
+                self.initial_classification = classification
 
-            payload = self._extract_payload(user_query)
-            
-            # dossier local où on veut les fichiers achats
-            achats_local_dir = payload.get(
-                "achats_dir", "ai/src/agents/govflow/data/achats"
+            dept_norm = self._normalize_department(
+                classification.get("relevant_department")
             )
 
-            prep = self._prepare_achats_for_tax_control(achats_local_dir)
-            print("[ACHATS PREP]", prep)
-
-            if prep["status"] == "error":
-                tax_raw = {
-                    "status": "error",
-                    "message": prep["message"]
-                }
-            else:
-                payload["achats_dir"] = prep["local_dir"]
-                tax_raw = self.task_tax_control(payload)
-                
-            # tax_raw = self.task_tax_control(payload)
-
-            if tax_raw.get("status") == "success":
-                interp_prompt = Prompt.interpret_tax_control(
+            # ---------- CAS NON FISCAL : tax_control_task NON APPLICABLE ----------
+            if dept_norm != "Fiscal & Accounting":
+                explain_prompt = Prompt.tax_control_not_applicable(
                     user_query=user_query,
-                    tax_raw=tax_raw,
-                    previous_context=self.chat_history
+                    classification_json=classification,
+                    previous_context=self.chat_history,
                 )
-                ai_response = self.llm.call_llm(interp_prompt)
+                ai_response = self.llm.call_llm(explain_prompt)
+
+                tax_raw = {
+                    "status": "not_applicable",
+                    "reason": "Document department is not Fiscal & Accounting",
+                    "normalized_department": dept_norm,
+                    "classification": classification,
+                }
+
+                result = {
+                    "task": "tax_control_task",
+                    "result": ai_response,
+                    "raw": tax_raw,
+                }
+
+            # ---------- CAS FISCAL : on lance vraiment le contrôle ----------
             else:
-                ai_response = (
-                    "Le contrôle fiscal n'a pas pu être exécuté : "
-                    f"{tax_raw.get('message', 'erreur inconnue')}."
+            
+                """ 1)  tester MinIO prefix Fiscal & Accounting/achats/
+                    2) Si MinIO vide -> erreur
+                    3) Sinon télécharger vers local puis OK
+                    """
+
+                payload = self._extract_payload(user_query)
+                
+                # dossier local où on veut les fichiers achats
+                achats_local_dir = payload.get(
+                    "achats_dir", "ai/src/agents/govflow/data/achats"
                 )
 
-            result = {
-                "task": "tax_control_task",
-                "result": ai_response,# texte renvoyé par l'API
-                "raw": tax_raw # détails techniques pour la DB / MinIO
-            }
+                prep = self._prepare_achats_for_tax_control(achats_local_dir)
+                print("[ACHATS PREP]", prep)
+
+                # 1) Cas ERREUR : aucun fichier d’ACHATS dispo
+                if prep["status"] == "error":
+                    tax_raw = {
+                        "status": "error",
+                        "reason": prep.get("reason", "UNKNOWN")
+                    }
+
+                    # LLM génère le message final dans la langue du user
+                    explain_prompt = Prompt.tax_control_missing_achats(
+                        user_query=user_query,
+                        previous_context=self.chat_history
+                    )
+                    ai_response = self.llm.call_llm(explain_prompt)
+
+                else:
+                    # 2) Cas OK : on a des achats, on lance le contrôle fiscal normal
+                    payload["achats_dir"] = prep["local_dir"]
+                    tax_raw = self.task_tax_control(payload)
+
+                    if tax_raw.get("status") == "success":
+                        interp_prompt = Prompt.interpret_tax_control(
+                            user_query=user_query,
+                            tax_raw=tax_raw,
+                            previous_context=self.chat_history
+                        )
+                        ai_response = self.llm.call_llm(interp_prompt)
+                    else:
+                        # Autre type d'erreur, tu peux ici plus tard gérer d'autres codes
+                        generic_msg_prompt = Prompt.tax_control_missing_achats(
+                            user_query=user_query,
+                            previous_context=self.chat_history
+                        )
+                        ai_response = self.llm.call_llm(generic_msg_prompt)
+
+                result = {
+                    "task": "tax_control_task",
+                    "result": ai_response,   # texte renvoyé à l’API (dans la langue du user)
+                    "raw": tax_raw           # détails techniques (code d'erreur, etc.)
+                }
 
 
             
@@ -190,7 +265,7 @@ class ConversationalGovFlowAgent:
             }
 
         # ---------------- SAVE HISTORY ----------------
-        self.chat_history.clear()
+        # self.chat_history.clear()
         for m in messages:
             self.chat_history.add_message(m)
         self.chat_history.add_message(AIMessage(content=str(result)))
@@ -214,11 +289,7 @@ class ConversationalGovFlowAgent:
         if not achats_objects:
             return {
                 "status": "error",
-                "message": (
-                    "Aucun fichier d’ACHATS n’a été trouvé dans MinIO (Fiscal & Accounting/achats/). "
-                    "Pour exécuter le contrôle fiscal, vous devez d’abord uploader "
-                    "les fichiers ACHATS des autres sociétés (fournisseurs/clients)."
-                ),
+                "reason": "NO_ACHATS_IN_MINIO",
                 "count": 0,
                 "local_dir": achats_local_dir
             }
@@ -361,63 +432,6 @@ class ConversationalGovFlowAgent:
             return json.loads(match)
         except Exception:
             return {}
-
-    def handle_classification(self):
-        """Handle the classification task interactively."""
-        while True:
-            cls_prompt = Prompt.classify_document(self.raw_text)
-            classification = self.llm.call_llm_json(cls_prompt)
-            print("\n Proposed classification:")
-            print(json.dumps(classification, indent=2, ensure_ascii=False))
-
-            if input("\n Accept classification? (yes/no): ").strip().lower() == "yes":
-                break
-            else:
-                print("🔁 Regenerating classification...\n")
-                # If not accepted, refine the classification
-                cls_prompt_refine = Prompt.classify_document_refine(self.raw_text, json.dumps(classification))
-                classification = self.llm.call_llm_json(cls_prompt_refine)
-
-        return classification
-
-    def handle_key_information(self):
-        """Handle the key information extraction task interactively."""
-        while True:
-            info_prompt = Prompt.extract_key_information(self.raw_text)
-            key_info = self.llm.call_llm_json(info_prompt)
-            print("\n Proposed key information:")
-            print(json.dumps(key_info, indent=2, ensure_ascii=False))
-
-            if input("\n👍 Accept key information? (yes/no): ").strip().lower() == "yes":
-                break
-            else:
-                print("🔁 Regenerating key information...\n")
-                # If not accepted, refine the key information
-                info_prompt_refine = Prompt.extract_key_information_refine(self.raw_text, json.dumps(key_info))
-                key_info = self.llm.call_llm_json(info_prompt_refine)
-
-        return key_info
-
-    def handle_summary(self):
-        """Handle the summarization task interactively."""
-        while True:
-            sum_prompt = Prompt.summarize_document(self.raw_text)
-            summary = self.llm.call_llm_json(sum_prompt)
-            print("\n📌 Proposed summary:")
-            print(summary.get("global_summary"))
-
-            if input("\n👍 Accept summary? (yes/no): ").strip().lower() == "yes":
-                break
-            else:
-                print("🔁 Regenerating summary...\n")
-                # If not accepted, refine the summary
-                sum_prompt_refine = Prompt.summarize_document_refine(self.raw_text, json.dumps(summary))
-                summary = self.llm.call_llm_json(sum_prompt_refine)
-
-        return summary
-    
-    
-
 
     def handle_other_tasks(self, user_query):
         """Handle any other tasks (beyond classification, key information, and summary)."""

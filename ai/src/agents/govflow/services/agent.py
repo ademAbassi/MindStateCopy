@@ -284,22 +284,22 @@ class GovFlowAgentService:
                 extracted = self.extractor.extract_text(file_path)
                 raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
 
+                # 1) save_raw_document
                 document_id = save_raw_document(file_path, str(raw_text))
 
-                # Classification
+                # 2) Classification
                 cls_prompt = Prompt.classify_document(str(raw_text))
                 classification = self.llm.call_llm_json(cls_prompt)
                 dept = self._normalize_department(classification.get("relevant_department"))
 
                 normalized_info = None
 
-                # On normalise fiscal si possible
+                # 3) Normalisation fiscale uniquement si Fiscal & Accounting
                 if dept == "Fiscal & Accounting":
                     table_text = extracted if isinstance(extracted, str) else str(raw_text)
                     file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
 
                     if file_type != "none" and df_norm is not None and not df_norm.empty:
-                        # ⚠️ Ici on accepte uniquement achats
                         if file_type != "achats":
                             results.append({
                                 "file": os.path.basename(file_path),
@@ -309,6 +309,7 @@ class GovFlowAgentService:
                             })
                             continue
 
+                        # 3bis) sauvegarde dans achats_normalises
                         self._save_fiscal_table_to_db(document_id, "achats", df_norm)
 
                         base, _ = os.path.splitext(file_path)
@@ -331,7 +332,7 @@ class GovFlowAgentService:
                     })
                     continue
 
-                # Upload original + normalized dans MinIO achats
+                # 4) Upload original + normalisé vers MinIO
                 up_orig = self.file_service.upload_to_storage(
                     file_path, department=achats_target_folder
                 )
@@ -341,16 +342,26 @@ class GovFlowAgentService:
                     department=achats_target_folder
                 )
 
+                # 5) Préparation du payload pour document_analysis
                 analysis_payload = {
-                    "task": "upload_achats",
-                    "classification": classification,
-                    "file_type": "achats",
-                    "row_count": normalized_info["row_count"],
-                    "normalized_columns": normalized_info["normalized_columns"],
-                    "minio_folder": achats_target_folder,
-                    "original_url": up_orig["file_url"],
-                    "normalized_url": up_norm["file_url"],
+                    "type_document": classification.get("type_document"),
+                    "auteur": classification.get("author"),
+                    "date": None,
+                    "service_concerne": dept,
+                    "informations_cles": {
+                        "task": "upload_achats",
+                        "file_type": "achats",
+                        "row_count": normalized_info["row_count"],
+                        "normalized_columns": normalized_info["normalized_columns"],
+                        "minio_folder": achats_target_folder,
+                        "original_url": up_orig["file_url"],
+                        "normalized_url": up_norm["file_url"],
+                        "classification": classification,
+                    },
+                    "resume": None,
                 }
+
+                # 6) Sauvegarde dans document_analysis
                 save_analysis(document_id, analysis_payload)
 
                 results.append({
@@ -374,6 +385,7 @@ class GovFlowAgentService:
             "uploaded_count": len([r for r in results if r["status"] == "uploaded"]),
             "results": results
         }
+
 
     
     
@@ -565,8 +577,10 @@ class GovFlowAgentService:
                 raw_text=str(raw_text),
                 engine=engine,
                 session_id=f"doc_{document_id}",
-                source_file_path=file_path
+                source_file_path=file_path,
+                initial_classification=classification   # <<< important
             )
+
 
             print("user_query", user_query)
             
