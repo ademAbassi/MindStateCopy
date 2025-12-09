@@ -1,9 +1,9 @@
+# ai/src/agents/finance_agent/db/db_utils.py
 from datetime import datetime, timezone
 import json
-from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.agents.finance_agent.db.models import FinancialFile, FinancialRecord, FinancialKPIReport, PDFReport
+from ..db.models import FinancialFile, FinancialRecord, FinancialKPIReport, PDFReport
 
 
 def save_financial_file(filename: str, sheet_name: str = "Sheet1", total_rows: int = None, columns: list = None):

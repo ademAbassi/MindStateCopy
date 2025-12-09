@@ -2,7 +2,7 @@ import os
 import tempfile
 import requests
 from pathlib import Path
-from ai.src.clients.object.minio_storage import upload_file, download_file, get_presigned_url, MINIO_URL
+from ai.src.clients.object.minio_storage import upload_file, download_file, get_presigned_url, MINIO_URL ,  list_objects, object_exists
 
 class GovflowFileService:
     """Gère les fichiers (local, URL, MinIO) pour GovFlow."""
@@ -62,6 +62,42 @@ class GovflowFileService:
         download_file(object_name, download_path, self.bucket)
         
         return download_path  # Retourne le chemin du fichier téléchargé
+    
+    
+    #  NEW: check if object exists
+    def exists_in_storage(self, object_name: str) -> bool:
+        try:
+            return object_exists(object_name, bucket_name=self.bucket)
+        except Exception:
+            return False
+
+    #  NEW: list all objects in a MinIO prefix/department
+    def list_department_objects(self, department: str):
+        prefix = department.strip().replace("\\", "/").rstrip("/") + "/"
+        try:
+            return list_objects(prefix=prefix, bucket_name=self.bucket)
+        except Exception:
+            return []
+
+    #  NEW: download all objects from department into local folder
+    def download_department(self, department: str, local_dir: str):
+        Path(local_dir).mkdir(parents=True, exist_ok=True)
+        objects = self.list_department_objects(department)
+
+        downloaded = []
+        for obj in objects:
+            obj_name = obj if isinstance(obj, str) else obj.get("object_name")
+            if not obj_name:
+                continue
+
+            local_path = os.path.join(local_dir, os.path.basename(obj_name))
+            try:
+                download_file(obj_name, local_path, self.bucket)
+                downloaded.append(local_path)
+            except Exception as e:
+                print(f"[MinIO download skip] {obj_name}: {e}")
+
+        return downloaded
 
 
 file_service = GovflowFileService()

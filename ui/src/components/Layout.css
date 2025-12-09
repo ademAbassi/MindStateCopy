@@ -1,0 +1,30 @@
+/* ================================================
+   LAYOUT - SIDEBAR RESPONSIVE STYLES
+   ================================================ */
+
+/* Desktop - Full sidebar */
+.layout-content-wrapper {
+  margin-left: 280px;
+  transition: margin-left 0.3s ease;
+}
+
+/* Tablet and below - Collapsed sidebar */
+@media (max-width: 1024px) {
+  .layout-content-wrapper {
+    margin-left: 80px;
+  }
+}
+
+/* Mobile - No sidebar margin (sidebar hidden by default) */
+@media (max-width: 768px) {
+  .layout-content-wrapper {
+    margin-left: 0;
+  }
+}
+
+/* Smooth transitions for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .layout-content-wrapper {
+    transition-duration: 0.01ms !important;
+  }
+}

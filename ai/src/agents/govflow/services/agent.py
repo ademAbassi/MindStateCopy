@@ -15,6 +15,9 @@ from ai.src.agents.govflow.services.file_service import GovflowFileService
 from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis, save_analysis_task
 from ai.src.agents.govflow.db.db_utils import save_ventes_normalisees,save_achats_normalises,save_is_mensuel,save_is_annuel,save_cross_mensuel
 from ai.src.data.db import engine
+from typing import Optional, Tuple, Dict, Any, List
+
+from ai.src.clients.object.minio_storage import list_objects
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
 
@@ -39,6 +42,136 @@ class GovFlowAgentService:
             "is_annuel": "is_annuel",
         }
         return mapping.get(ft, "other")
+    
+    
+    def upload_achats_batch(self, file_paths: list[str]):
+        """
+        Upload plusieurs fichiers achats:
+        - extract
+        - classify + normalize (LLM)
+        - save DB achats_normalises
+        - upload original + normalized vers MinIO Fiscal & Accounting/achats
+        """
+        results = []
+        achats_folder = "Fiscal & Accounting/achats"
+
+        for file_path in file_paths:
+            try:
+                extracted = self.extractor.extract_text(file_path)
+                raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else str(extracted)
+
+                document_id = save_raw_document(file_path, raw_text)
+
+                # classification
+                cls_prompt = Prompt.classify_document(raw_text)
+                classification = self.llm.call_llm_json(cls_prompt)
+                dept = self._normalize_department(classification.get("relevant_department"))
+
+                # normalisation fiscale
+                file_type, df_norm = self.tax_service.llm_detect_and_normalize(raw_text)
+
+                if file_type != "achats" or df_norm is None or df_norm.empty:
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "status": "skipped",
+                        "reason": f"type detecté = {file_type}",
+                        "document_id": document_id
+                    })
+                    continue
+
+                # save DB achats_normalises
+                self._save_fiscal_table_to_db(document_id, "achats", df_norm)
+
+                # export normalized local
+                base, _ = os.path.splitext(file_path)
+                normalized_path = f"{base}__normalized_achats.xlsx"
+                df_norm.to_excel(normalized_path, index=False)
+
+                # éviter duplicate MinIO
+                object_name_orig = os.path.basename(file_path)
+                object_name_norm = os.path.basename(normalized_path)
+
+                minio_orig_key = f"{achats_folder}/{object_name_orig}"
+                minio_norm_key = f"{achats_folder}/{object_name_norm}"
+
+                up_orig_url = None
+                up_norm_url = None
+
+                if not self.file_service.exists_in_storage(minio_orig_key):
+                    up_orig = self.file_service.upload_to_storage(file_path, department=achats_folder)
+                    up_orig_url = up_orig["file_url"]
+                else:
+                    up_orig_url = self.file_service.upload_to_storage(file_path, department=achats_folder)["file_url"]
+
+                if not self.file_service.exists_in_storage(minio_norm_key):
+                    up_norm = self.file_service.upload_to_storage(normalized_path, department=achats_folder)
+                    up_norm_url = up_norm["file_url"]
+                else:
+                    up_norm_url = self.file_service.upload_to_storage(normalized_path, department=achats_folder)["file_url"]
+
+                results.append({
+                    "file": os.path.basename(file_path),
+                    "status": "uploaded",
+                    "document_id": document_id,
+                    "file_type": "achats",
+                    "file_url_original": up_orig_url,
+                    "file_url_normalized": up_norm_url
+                })
+
+            except Exception as e:
+                results.append({
+                    "file": os.path.basename(file_path),
+                    "status": "error",
+                    "error": str(e)
+                })
+
+        return results
+    
+    def _sync_achats_from_minio(self) -> Tuple[bool, List[str]]:
+        """
+        Télécharge tous les achats présents dans MinIO
+        `Fiscal & Accounting/achats/`
+        vers le dossier local mirroir.
+
+        Return:
+            (has_achats, local_paths)
+        """
+        prefix = "Fiscal & Accounting/achats/"
+        objects = list_objects(prefix)
+
+        if not objects:
+            return False, []
+
+        local_paths = []
+        for obj_name in objects:
+            try:
+                # obj_name inclut déjà le prefix
+                filename = os.path.basename(obj_name)
+                local_path = os.path.join(self.local_achats_dir, filename)
+
+                # évite re-download si déjà présent
+                if not os.path.exists(local_path):
+
+                    self.file_service.load_from_storage(
+                        object_name=obj_name,  # full path
+                        download_dir=self.local_achats_dir
+                    )
+
+                local_paths.append(local_path)
+            except Exception as e:
+                print(f"[ACHATS SYNC ERROR] {obj_name}: {e}")
+
+        return True, local_paths
+    def sync_achats_from_minio_if_needed(self, achats_local_dir: str):
+        Path(achats_local_dir).mkdir(parents=True, exist_ok=True)
+
+        local_files = list(Path(achats_local_dir).glob("*.*"))
+        if local_files:
+            return [str(p) for p in local_files]
+
+        achats_folder = "Fiscal & Accounting/achats"
+        downloaded = self.file_service.download_department(achats_folder, achats_local_dir)
+        return downloaded
     
     def _save_fiscal_table_to_db(self, document_id: int, file_type: str, df_norm: pd.DataFrame):
         """
@@ -323,6 +456,7 @@ class GovFlowAgentService:
             )
 
             print("user_query", user_query)
+            
             analysis_data = agent.run(user_query)
 
             print("\n📊 USER TASK RESULT:")

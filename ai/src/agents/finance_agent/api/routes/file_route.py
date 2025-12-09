@@ -1,4 +1,4 @@
-from ai.src.agents.finance_agent.services.agent_r import FinanceBotAgent
+# ai/src/agents/finance_agent/api/routes/file_route.py
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Depends
 from uuid import uuid4
 from pathlib import Path
@@ -9,15 +9,15 @@ from typing import Any, Optional, Dict, List
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from ai.src.agents.finance_agent.services.file_service import file_service
-from ai.src.agents.finance_agent.utils.logger import log
+from ...services.agent_r import FinanceBotAgent
+from ...services.file_service import file_service
+from ...services import session_manager
+from ...utils.logger import log
 from ai.src.data.db import get_db
 
-router = APIRouter(prefix="/file", tags=["File"])
+router = APIRouter(prefix="/api/finance_agent", tags=["Finance Agent"])
 
-# -----------------------------
-# Response Models
-# -----------------------------
+
 class StartSessionResponse(BaseModel):
     session_id: str
     file_id: str
@@ -41,9 +41,7 @@ class HistoryResponse(BaseModel):
     session_id: str
     messages: List[Message]
 
-# -----------------------------
-# Initialize Session
-# -----------------------------
+
 @router.post("/initialize", response_model=StartSessionResponse)
 async def upload_and_start_session(
         file: UploadFile = File(...),
@@ -89,7 +87,7 @@ async def upload_and_start_session(
         session_id = str(uuid4())
         agent = FinanceBotAgent(file_id=file_id, session_id=session_id)
         agent.load_context(session_id=session_id, sheet_name=sheet_name)
-        file_service.active_sessions[session_id] = agent
+        session_manager.create_session(session_id, agent, file_id)
 
         log.info(f"Session initialized successfully: {session_id}")
 
@@ -105,19 +103,18 @@ async def upload_and_start_session(
     finally:
         temp_path.unlink(missing_ok=True)
 
-# -----------------------------
-# Ask Question
-# -----------------------------
+
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
         session_id: str = Form(...),
         user_query: str = Form(...),
         sheet_name: str = Form("Sheet1")
 ):
-    if session_id not in file_service.active_sessions:
+    session = session_manager.get_session(session_id)
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found. Please upload a file first.")
 
-    agent = file_service.active_sessions[session_id]
+    agent = session["agent"]
 
     # Normalize agent state/context
     for attr in ["state", "context", "input_data", "financial_data", "payload"]:
@@ -164,14 +161,12 @@ def ask_question(
         log.error(f"Ask failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# -----------------------------
-# Get Session History
-# -----------------------------
+
 @router.get("/history/{session_id}", response_model=HistoryResponse)
 def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
     try:
         sql = text(
-            "SELECT message FROM financebot_history "
+            "SELECT message FROM finance_agent "
             "WHERE session_id = :sid ORDER BY id ASC"
         )
         rows = db.execute(sql, {"sid": session_id}).fetchall()

@@ -11,13 +11,13 @@ from ai.src.generic_agents.routes import agents, conversations, llms, profile, u
 from ai.src.routes import documents, notifications, translator, chat_embed, embed, usage
 from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
 
-from ai.src.agents.finance_agent.api.router import finance_router
+from ai.src.agents.finance_agent.api.routes.file_route import router as finance_router
 from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.smart_docs.api.routes.documents import router as documents_router
-from ai.src.agents.qa_automation.qa_api import router as qa_router
+from ai.src.agents.qa_automation.api.routes.qa_routes import router as qa_router
 
 from ai.src.agents.smart_docs.utils.logger import log
 

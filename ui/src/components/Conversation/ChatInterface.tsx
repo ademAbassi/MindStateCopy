@@ -5,7 +5,7 @@ import React, {
     KeyboardEvent,
     ChangeEvent,
 } from "react";
-import {FaUserPlus, FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop} from "react-icons/fa";
+import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop} from "react-icons/fa";
 import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
 import {getConversationMessages} from "../../api/conversations";
 import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
@@ -14,6 +14,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import NoMessages from "../../../NoMessages.png";
 import {
     LineChart,
     Line,
@@ -100,7 +101,6 @@ declare global {
 interface ChatInterfaceProps {
     agentId?: number | string | null,
     userId?: string,
-    onAddAgentClick?: () => void,
     onSendFromDashboard?: (agentId: string | number, prompt: string) => void,
     initialPrompt?: string,
     conversationId?: string | null,
@@ -271,14 +271,14 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
 
 const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
     const bars = 5;
-    
+
     return (
         <div className="flex items-center justify-center gap-1.5 h-16 px-5">
             {Array.from({ length: bars }).map((_, i) => {
                 const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
                 const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
                 const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-                
+
                 return (
                     <div
                         key={i}
@@ -295,9 +295,74 @@ const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = 
     );
 };
 
+// Custom Select Component
+interface SelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+
+interface CustomSelectProps {
+    value: string;
+    onChange: (value: string) => void;
+    options: SelectOption[];
+    className?: string;
+    placeholder?: string;
+}
+
+const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, className, placeholder }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const selectRef = useRef<HTMLDivElement>(null);
+
+    const selectedOption = options.find(opt => opt.value === value);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleSelect = (optionValue: string, disabled?: boolean) => {
+        if (disabled) return;
+        onChange(optionValue);
+        setIsOpen(false);
+    };
+
+    return (
+        <div ref={selectRef} className={`modern-select-wrapper ${className || ''} ${isOpen ? 'open' : ''}`}>
+            <div
+                className="modern-select-display"
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedOption?.value ? 'modern-select-text' : 'modern-select-placeholder'}>
+                    {selectedOption?.label || placeholder || 'Select...'}
+                </span>
+            </div>
+
+            {isOpen && (
+                <div className="modern-select-dropdown">
+                    {options.map((option) => (
+                        <div
+                            key={option.value}
+                            className={`modern-select-option ${option.value === value ? 'selected' : ''} ${option.disabled ? 'disabled' : ''}`}
+                            onClick={() => handleSelect(option.value, option.disabled)}
+                        >
+                            {option.label}
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
 export default function ChatInterface({
                                           agentId: initialAgentId,
-                                          onAddAgentClick,
                                           onSendFromDashboard,
                                           initialPrompt,
                                           conversationId,
@@ -598,17 +663,18 @@ const cancelSpeechRecording = () => {
     }, []);
 
     /* ---------------------- Load default LLM ---------------------- */
-    useEffect(() => {
-        const load = async () => {
-            try {
-                const def: DefaultLLMResponse = await getDefaultLLM();
-                setSelectedLLM(def.id);
-            } catch {
-            }
-        };
+    /* ---------------------- Load default LLM ---------------------- */
+useEffect(() => {
+    const load = async () => {
+        try {
+            const def: DefaultLLMResponse = await getDefaultLLM();
+            setSelectedLLM(def.id);
+        } catch {
+        }
+    };
 
-        load();
-    }, []);
+    load();
+}, []);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
@@ -920,28 +986,33 @@ const cancelSpeechRecording = () => {
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
-                    {/* Header with Download Button */}
-                    {activeConversationId && (
-                        <div className="chat-header-modern">
-                            <button className="download-btn" onClick={handleDownloadPDF}>
-                                <span className="download-icon">📄</span>
-                                Télécharger PDF
-                            </button>
+                    {/* Header */}
+                    <div className="chat-header-modern">
+                        <h1 className="chat-title">Conversation active</h1>
+                        <div className="header-actions">
+                            {activeConversationId && (
+                                <button className="download-btn" onClick={handleDownloadPDF} title="Télécharger la conversation">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                </button>
+                            )}
                         </div>
-                    )}
+                    </div>
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <div className="empty-icon">💬</div>
+                                    <img src={NoMessages} alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
-                                        Commencez une conversation
+                                        Lancez votre première automatisation !
                                     </h3>
                                     <p className="empty-text">
-                                        Tapez votre message, un agent et un espace de travail
-                                        seront créés automatiquement si nécessaire.
+                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
                                     </p>
                                 </div>
                             ) : (
@@ -1039,76 +1110,6 @@ const cancelSpeechRecording = () => {
                             </div>
                         )}
 
-                        {/* Selectors Row */}
-                        <div className="selectors-row-modern">
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">Agent</label>
-                                <select
-                                    value={selectedAgent || ""}
-                                    onChange={(e) =>
-                                        setSelectedAgent(
-                                            e.target.value || null
-                                        )
-                                    }
-                                    className="selector-modern"
-                                >
-                                    <option value="">
-                                        (Auto-création si aucun agent)
-                                    </option>
-                                    {agents.length > 0 &&
-                                        agents.map((agent) => (
-                                            <option
-                                                key={String(agent.id)}
-                                                value={String(agent.id)}
-                                            >
-                                                {agent.name ?? `Agent ${agent.id}`}
-                                            </option>
-                                        ))}
-                                </select>
-                            </div>
-
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">
-                                    Modèle
-                                </label>
-                                <select
-                                    value={selectedLLM || ""}
-                                    onChange={(e) =>
-                                        handleLLMChange(e.target.value)
-                                    }
-                                    className="selector-modern"
-                                >
-                                    {llms.length > 0 ? (
-                                        llms.map((llm) => (
-                                            <option key={llm.id} value={llm.id}>
-                                                {llm.name ?? llm.id}
-                                            </option>
-                                        ))
-                                    ) : (
-                                        <option disabled>
-                                            Aucun modèle disponible
-                                        </option>
-                                    )}
-                                </select>
-                            </div>
-
-                           <div className="selector-group-modern">
-  <label className="selector-label-modern">Web Search</label>
-  <button
-    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
-    className={`web-search-toggle-btn ${webSearchEnabled ? 'active' : ''}`}
-    title={webSearchEnabled 
-      ? 'Web search enabled - AI can access real-time information' 
-      : 'Web search disabled - AI uses only training data'
-    }
-    type="button"
-  >
-    <span className="web-search-toggle-text">
-      {webSearchEnabled ? 'Enabled' : 'Disabled'}
-    </span>
-  </button>
-</div>
-                        </div>
                         {/* Speech Recording Overlay */}
 {isRecording && (
     <div className="absolute bottom-full left-0 right-0 mb-3 z-50 animate-slideUp">
@@ -1177,18 +1178,92 @@ const cancelSpeechRecording = () => {
                             )}
 
                             <div className="input-wrapper-modern">
+                                {/* Controls avant le textarea */}
+                                <div className="input-controls-inline">
+    {/* Attach file */}
+    <button
+        className="input-control-icon-btn"
+        type="button"
+        onClick={handleFileUploadClick}
+        title="Joindre un fichier"
+    >
+        <FaPaperclip />
+    </button>
+
+    {/* Agent select */}
+<CustomSelect
+    value={selectedAgent || ""}
+    onChange={(value) => setSelectedAgent(value || null)}
+    options={[
+        { value: "", label: "Sélectionner un agent" },
+        ...agents.map((agent) => ({
+            value: String(agent.id),
+            label: agent.name ?? `Agent ${agent.id}`
+        }))
+    ]}
+    className="agent-select"
+    placeholder="Sélectionner un agent"
+/>
+
+{/* LLM select */}
+<CustomSelect
+    value={selectedLLM || ""}
+    onChange={(value) => handleLLMChange(value)}
+    options={llms.length > 0
+        ? llms.map((llm) => ({
+            value: llm.id,
+            label: llm.name ?? llm.id
+        }))
+        : [{ value: "", label: "Aucun modèle disponible", disabled: true }]
+    }
+    className="llm-select"
+    placeholder="Sélectionner un modèle"
+/>
+
+
+    {/* Microphone icon beside other controls */}
+    {speechSupported && (
+        <button
+            title={
+                isRecording
+                    ? "Arrêter l'enregistrement"
+                    : "Reconnaissance vocale"
+            }
+            className={`input-control-icon-btn microphone-btn ${
+                isRecording ? "recording" : ""
+            }`}
+            type="button"
+            onClick={isRecording ? stopRecording : startRecording}
+            disabled={isSending}
+        >
+            {isRecording ? <FaStop /> : <FaMicrophone />}
+        </button>
+    )}
+
+    {/* Web search toggle aligned to the right */}
+    <label className="web-search-toggle">
+        <input
+            type="checkbox"
+            checked={webSearchEnabled}
+            onChange={(e) => setWebSearchEnabled(e.target.checked)}
+            className="web-search-checkbox"
+        />
+        <span className="web-search-label">Recherche Web</span>
+    </label>
+</div>
+
+
                                 <textarea
                                     ref={inputRef}
                                     placeholder={
-                                        "Tapez votre message... (un agent sera créé si nécessaire)"
+                                        "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne"
                                     }
                                     value={input}
                                     onChange={handleInputChange}
                                     onKeyDown={handleInputKeyDown}
                                     className="message-input-modern"
-                                    // CHANGED: don't disable when no agents
                                     disabled={isSending|| isRecording}
-                                    rows={1}
+                                    rows={4}
                                 />
 
                                 {/* @Mention Dropdown */}
@@ -1218,88 +1293,42 @@ const cancelSpeechRecording = () => {
                                 )}
 
                                 <div className="input-actions-modern">
-                                    <input
-                                        type="file"
-                                        ref={fileInputRef}
-                                        onChange={handleFileChange}
-                                        style={{display: "none"}}
-                                        accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
-                                    />
-                                    {/* Speech-to-Text Button */}
-{speechSupported && (
+    <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        style={{ display: "none" }}
+        accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+    />
+
     <button
-        title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-        className={`icon-button-modern microphone-btn ${isRecording ? 'recording' : ''}`}
         type="button"
-        onClick={isRecording ? stopRecording : startRecording}
-        disabled={isSending}
+        onClick={() => handleSend()}
+        disabled={!input.trim() || isSending}
+        className="send-button-modern"
     >
-        {isRecording ? <FaStop /> : <FaMicrophone />}
+        {isSending ? (
+            <div className="spinner-modern"></div>
+        ) : (
+            <svg
+                className="send-icon-modern"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+            >
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+                />
+            </svg>
+        )}
     </button>
-)}
-                                    <button
-                                        title="Joindre un fichier"
-                                        className="icon-button-modern"
-                                        type="button"
-                                        onClick={handleFileUploadClick}
-                                        disabled={isSending}
-                                    >
-                                        <FaPaperclip/>
-                                    </button>
+</div>
 
-                                    <button
-                                        title="Ajouter un agent"
-                                        className="icon-button-modern"
-                                        type="button"
-                                        onClick={onAddAgentClick}
-                                        disabled={isSending}
-                                    >
-                                        <FaUserPlus/>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSend()}
-                                        // CHANGED: remove !selectedAgent from disabling
-                                        disabled={
-                                            !input.trim() || isSending
-                                        }
-                                        className="send-button-modern"
-                                    >
-                                        {isSending ? (
-                                            <>
-                                                <div className="spinner-modern"></div>
-                                                <span>Envoi...</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <svg
-                                                    className="send-icon-modern"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    stroke="currentColor"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                                                    />
-                                                </svg>
-                                                <span>Envoyer</span>
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
                             </div>
 
-                            <div className="input-hint-modern">
-                                <span className="hint-text-modern">
-                                    Appuyez sur <kbd>Entrée</kbd> pour
-                                    envoyer, <kbd>Shift + Entrée</kbd> pour
-                                    une nouvelle ligne
-                                </span>
-                            </div>
                         </div>
                     </div>
                 </div>
