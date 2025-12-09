@@ -3,21 +3,17 @@ from fastapi import FastAPI
 
 from ai.src.agents.insight_agent.api.routes.insight_agent_routes import router
 
-
 logging.basicConfig(
-    level=logging.INFO,  # affiche INFO, WARNING, ERROR, ...
+    level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 
 logger = logging.getLogger(__name__)
 logger.info("🚀 Insight Agent API démarrée avec logging niveau INFO")
 
-
 app = FastAPI(
     title="Insight Agent API",
     version="1.0.0",
 )
-
-
 
 app.include_router(router)
