@@ -14,6 +14,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import NoMessages from "../../../NoMessages.png";
 import {
     LineChart,
     Line,
@@ -270,14 +271,14 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
 
 const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
     const bars = 5;
-    
+
     return (
         <div className="flex items-center justify-center gap-1.5 h-16 px-5">
             {Array.from({ length: bars }).map((_, i) => {
                 const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
                 const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
                 const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-                
+
                 return (
                     <div
                         key={i}
@@ -290,6 +291,72 @@ const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = 
                     />
                 );
             })}
+        </div>
+    );
+};
+
+// Custom Select Component
+interface SelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+
+interface CustomSelectProps {
+    value: string;
+    onChange: (value: string) => void;
+    options: SelectOption[];
+    className?: string;
+    placeholder?: string;
+}
+
+const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, className, placeholder }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const selectRef = useRef<HTMLDivElement>(null);
+
+    const selectedOption = options.find(opt => opt.value === value);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleSelect = (optionValue: string, disabled?: boolean) => {
+        if (disabled) return;
+        onChange(optionValue);
+        setIsOpen(false);
+    };
+
+    return (
+        <div ref={selectRef} className={`modern-select-wrapper ${className || ''}`}>
+            <div
+                className="modern-select-display"
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedOption?.value ? 'modern-select-text' : 'modern-select-placeholder'}>
+                    {selectedOption?.label || placeholder || 'Select...'}
+                </span>
+            </div>
+
+            {isOpen && (
+                <div className="modern-select-dropdown">
+                    {options.map((option) => (
+                        <div
+                            key={option.value}
+                            className={`modern-select-option ${option.value === value ? 'selected' : ''} ${option.disabled ? 'disabled' : ''}`}
+                            onClick={() => handleSelect(option.value, option.disabled)}
+                        >
+                            {option.label}
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 };
@@ -596,17 +663,18 @@ const cancelSpeechRecording = () => {
     }, []);
 
     /* ---------------------- Load default LLM ---------------------- */
-    useEffect(() => {
-        const load = async () => {
-            try {
-                const def: DefaultLLMResponse = await getDefaultLLM();
-                setSelectedLLM(def.id);
-            } catch {
-            }
-        };
+    /* ---------------------- Load default LLM ---------------------- */
+useEffect(() => {
+    const load = async () => {
+        try {
+            const def: DefaultLLMResponse = await getDefaultLLM();
+            setSelectedLLM(def.id);
+        } catch {
+        }
+    };
 
-        load();
-    }, []);
+    load();
+}, []);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
@@ -939,7 +1007,7 @@ const cancelSpeechRecording = () => {
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <img src="../../../NoMessages.svg" alt="Aucun message" className="empty-image-modern" />
+                                    <img src={NoMessages} alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
                                         Lancez votre première automatisation !
                                     </h3>
@@ -1123,45 +1191,35 @@ const cancelSpeechRecording = () => {
     </button>
 
     {/* Agent select */}
-    <select
-        value={selectedAgent || ""}
-        onChange={(e) =>
-            setSelectedAgent(e.target.value || null)
-        }
-        className="input-control-select"
-    >
-        <option value="">
-            Sélectionner un agent
-        </option>
-        {agents.length > 0 &&
-            agents.map((agent) => (
-                <option
-                    key={String(agent.id)}
-                    value={String(agent.id)}
-                >
-                    {agent.name ?? `Agent ${agent.id}`}
-                </option>
-            ))}
-    </select>
+<CustomSelect
+    value={selectedAgent || ""}
+    onChange={(value) => setSelectedAgent(value || null)}
+    options={[
+        { value: "", label: "Sélectionner un agent" },
+        ...agents.map((agent) => ({
+            value: String(agent.id),
+            label: agent.name ?? `Agent ${agent.id}`
+        }))
+    ]}
+    className="agent-select"
+    placeholder="Sélectionner un agent"
+/>
 
-    {/* LLM select */}
-    <select
-        value={selectedLLM || ""}
-        onChange={(e) => handleLLMChange(e.target.value)}
-        className="input-control-select"
-    >
-        {llms.length > 0 ? (
-            llms.map((llm) => (
-                <option key={llm.id} value={llm.id}>
-                    {llm.name ?? llm.id}
-                </option>
-            ))
-        ) : (
-            <option disabled>
-                Aucun modèle disponible
-            </option>
-        )}
-    </select>
+{/* LLM select */}
+<CustomSelect
+    value={selectedLLM || ""}
+    onChange={(value) => handleLLMChange(value)}
+    options={llms.length > 0
+        ? llms.map((llm) => ({
+            value: llm.id,
+            label: llm.name ?? llm.id
+        }))
+        : [{ value: "", label: "Aucun modèle disponible", disabled: true }]
+    }
+    className="llm-select"
+    placeholder="Sélectionner un modèle"
+/>
+
 
     {/* Microphone icon beside other controls */}
     {speechSupported && (
