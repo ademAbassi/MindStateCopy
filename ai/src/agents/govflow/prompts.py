@@ -2,11 +2,10 @@ import json
 
 
 class Prompt:
-
     @staticmethod
     def classify_document(raw_text):
         return f"""
-               # ROLE
+            # ROLE
                 You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
                 Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
 
@@ -22,20 +21,46 @@ class Prompt:
 
                 2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
                 3. Choose the relevant department STRICTLY from:
-                   - Administrative
-                   - Fiscal & Accounting
-                   - HR
-                   - Legal
-                   - Other
-                   
+                - Administrative
+                - Fiscal & Accounting
+                - HR
+                - Legal
+                - Other
+
+                4. If the document concerns a **Tunisian company subject to Corporate Tax (IS)**, determine:
+                - its **main activity sector**, choosing exactly one of:
+                    - "industries_commerce_services"
+                    - "financial_sector"
+                    - "sensitive_non_financial"
+                    - "agriculture"
+                    - "export_total"
+                    - "unknown"
+                - the applicable **IS rate (taux_is)** according to Tunisian law (after reform):
+
+                    - Industries, commerce, services  → 15%
+                    - Financial sector (banks, insurance, etc.) → 35%
+                    - Sensitive non-financial activities → 35%
+                    - Agriculture → 10%
+                    - Export total → 10%
+
+                - `taux_is` MUST be a **decimal number** used in formulas:
+                    - 15%  → 0.15
+                    - 35%  → 0.35
+                    - 10%  → 0.10
+
+                If you cannot confidently determine the sector, set:
+                - "activity_sector": "unknown"
+                - "taux_is": 0.15      // default general rate
+
                 # OUTPUT FORMAT (STRICT JSON)
                 Return ONLY this JSON (no explanations or extra text):
 
                 {{
                     "type_document": "<descriptive label of the document>",
                     "author": "<author or originating department, if available>",
-                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
-                    
+                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>",
+                    "activity_sector": "<industries_commerce_services | financial_sector | sensitive_non_financial | agriculture | export_total | unknown>",
+                    "taux_is": 0.15
                 }}
 
                 # RULES
@@ -43,8 +68,53 @@ class Prompt:
                 - If the author cannot be identified, leave the field empty.
                 - Always provide a descriptive and meaningful document type, not a generic label.
                 - Suggest a realistic department that would handle the document, even if it is uncommon.
+                - taux_is must always be a JSON number (0.15, 0.35, 0.10...) not a string and not "15%".
                 - Do NOT provide explanations, commentary, or any text outside the JSON.
                 """
+
+
+    # @staticmethod
+    # def classify_document(raw_text):
+    #     return f"""
+    #            # ROLE
+    #             You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
+    #             Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
+
+    #             # DOCUMENT CONTENT
+    #             ---
+    #             {raw_text}
+    #             ---
+
+    #             # TASK
+    #             1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
+    #             - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
+    #             - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
+
+    #             2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
+    #             3. Choose the relevant department STRICTLY from:
+    #                - Administrative
+    #                - Fiscal & Accounting
+    #                - HR
+    #                - Legal
+    #                - Other
+                   
+    #             # OUTPUT FORMAT (STRICT JSON)
+    #             Return ONLY this JSON (no explanations or extra text):
+
+    #             {{
+    #                 "type_document": "<descriptive label of the document>",
+    #                 "author": "<author or originating department, if available>",
+    #                 "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
+                    
+    #             }}
+
+    #             # RULES
+    #             - Base classification and routing strictly on the content of the document.
+    #             - If the author cannot be identified, leave the field empty.
+    #             - Always provide a descriptive and meaningful document type, not a generic label.
+    #             - Suggest a realistic department that would handle the document, even if it is uncommon.
+    #             - Do NOT provide explanations, commentary, or any text outside the JSON.
+    #             """
                 
     
 

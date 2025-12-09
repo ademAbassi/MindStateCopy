@@ -34,7 +34,38 @@ class ConversationalGovFlowAgent:
             table_name="govflow_history",
         )
     
-    
+    def _get_taux_is_from_classification(self, default: float = 0.15) -> float:
+        """
+        Récupère activity_sector et taux_is depuis self.initial_classification,
+        les affiche (print) pour debug, et retourne un taux IS numérique en décimal.
+        """
+        classification = self.initial_classification or {}
+
+        activity_sector = classification.get("activity_sector")
+        raw_rate = classification.get("taux_is")
+
+        taux_is = default
+
+        try:
+            if raw_rate is not None:
+                # accepte 0.15, 15, "0.15", "15", "15%"
+                if isinstance(raw_rate, str):
+                    txt = raw_rate.replace("%", "").strip()
+                    num = float(txt)
+                else:
+                    num = float(raw_rate)
+
+                if num > 1:      # si 15 → 0.15
+                    num = num / 100.0
+
+                taux_is = num
+
+        except Exception as e:
+            print(f"[WARN] Failed to parse taux_is from classification, fallback {default}: {e}")
+            taux_is = default
+
+        return taux_is
+
     def _normalize_department(self, dept: str) -> str:
         """
         Force dept à être exactement: Administrative | Fiscal & Accounting | HR | Legal | Other
@@ -354,13 +385,12 @@ class ConversationalGovFlowAgent:
                 
                 is_mensuel_file = "IS_Calcule_Mensuel_Final.xlsx"
                 df_is_mensuel.to_excel(is_mensuel_file, index=False)
+                taux_is = self._get_taux_is_from_classification(default=0.15)
+                
+
 
                 # 5) IS annuel
-                df_is_yearly = self.cross_service.build_is_table_yearly(
-                    df_monthly=df_is_mensuel,
-                    taux_is=0.15,
-                    mois_retard=0
-                )
+                df_is_yearly = self.cross_service.build_is_table_yearly(df_monthly=df_is_mensuel, taux_is=taux_is, mois_retard=0)
                 is_annuel_file = "IS_Annuel.xlsx"
                 df_is_yearly.to_excel(is_annuel_file, index=False)
 

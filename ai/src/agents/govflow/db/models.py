@@ -20,8 +20,6 @@ class DocumentAnalysis(Base):
     document_id = Column(Integer, ForeignKey("documents.id"))
     type_document = Column(String)
     auteur = Column(String)
-    date = Column(String)
-    informations_cles = Column(Text)
     resume = Column(Text)
     service_concerne = Column(String)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
