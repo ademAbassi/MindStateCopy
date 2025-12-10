@@ -18,6 +18,8 @@ from ai.src.agents.legal_agent.api.routes import legal_agent
 from ai.src.agents.govflow.api.router import router as govflow_router
 from ai.src.agents.smart_docs.api.routes.documents import router as documents_router
 from ai.src.agents.qa_automation.api.routes.qa_routes import router as qa_router
+from ai.src.agents.insight_agent.api.routes.insight_agent import router as insight_router
+
 
 from ai.src.agents.smart_docs.utils.logger import log
 
@@ -91,6 +93,10 @@ log.info("Legal Agent API initialized")
 # qa automation agent
 api_router.include_router(qa_router)
 log.info("QA automation Agent API initialized")
+
+# insight agent
+api_router.include_router(insight_router)
+log.info("Insight Agent API initialized")
 
 
 app.include_router(api_router)

@@ -1,9 +1,5 @@
+# ai/src/agents/insight_agent/api/schemas/insight_agent.py
 from pydantic import BaseModel
-
-
-class InsightAgentRequest(BaseModel):
-    user_input: str  
-
 
 class InsightAgentResponse(BaseModel):
     answer: str
