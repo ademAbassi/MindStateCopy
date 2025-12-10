@@ -117,6 +117,31 @@ export default function FinanceAgentInterface() {
         }
     };
 
+    // Paste this inside the component (before the `return(...)`)
+const downloadPDF = async (pdfUrl?: string | null) => {
+  if (!pdfUrl) return;
+
+  try {
+    const date = new Date();
+    const formattedDate = date.toISOString().split('T')[0];
+    const customFileName = `Rapport_Finance_Intelligence_${formattedDate}.pdf`;
+
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.download = customFileName;
+    link.target = '_blank';
+    link.style.display = 'none';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (error) {
+    console.error("Erreur de téléchargement:", error);
+    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+  }
+};
+
+
     const handleFileUpload = async (userMessage?: string) => {
         if (!file || uploading) return;
 
