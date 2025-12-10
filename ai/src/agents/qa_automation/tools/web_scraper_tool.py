@@ -1,3 +1,4 @@
+#ai/src/agents/qa_automation/tools/web_scraper_tool.py
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 import requests
