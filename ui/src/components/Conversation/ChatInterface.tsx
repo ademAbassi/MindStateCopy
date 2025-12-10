@@ -14,7 +14,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
-import NoMessages from "../../../NoMessages.png";
+import NoMessages from "../../../fixfav.png";
 import {
     LineChart,
     Line,

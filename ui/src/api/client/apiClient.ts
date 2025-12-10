@@ -10,6 +10,7 @@ export const apiClient = axios.create({
 // Automatically attach Keycloak token to ALL requests
 apiClient.interceptors.request.use((config) => {
   console.log("🚀 Axios Request →", config.url);
+  console.log("🚀 token →", keycloak.token);
   if (keycloak.authenticated && keycloak.token) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${keycloak.token}`;
