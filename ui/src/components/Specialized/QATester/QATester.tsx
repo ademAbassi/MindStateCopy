@@ -136,9 +136,7 @@ export default function QAAgentInterface() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 flex items-center justify-center p-6">
         <div className="text-center max-w-2xl">
-          <div className="w-20 h-20 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-2xl">
-            <TestTube className="w-12 h-12 text-white" />
-          </div>
+         
           <h1 className="text-5xl font-bold text-gray-900 mb-4">QA Automation Assistant</h1>
           <p className="text-xl text-gray-600 mb-12">
             Génération automatique de cas de test + code Selenium
@@ -165,9 +163,7 @@ export default function QAAgentInterface() {
           <div className="border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-white px-6 py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-                  <TestTube className="w-6 h-6 text-white" />
-                </div>
+                
                 <div>
                   <h1 className="text-xl font-bold text-gray-900">QA Automation Assistant</h1>
                   <p className="text-gray-600 text-xs">Génération intelligente de tests</p>
