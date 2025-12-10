@@ -1,0 +1,56 @@
+test_name: Submit form with valid data
+steps:
+  - action: open_url
+    url: https://www.selenium.dev/selenium/web/web-form.html
+  - action: input_text
+    locator:
+      id: my-text-id
+    text: Test User
+  - action: input_text
+    locator:
+      name: my-password
+    text: Password123
+  - action: input_text
+    locator:
+      name: my-textarea
+    text: This is a test.
+  - action: input_text
+    locator:
+      name: my-select
+    text: One
+  - action: input_text
+    locator:
+      name: my-datalist
+    text: San Francisco
+  - action: input_text
+    locator:
+      name: my-file
+    text: path/to/your/file.txt
+  - action: click
+    locator:
+      id: my-check-1
+  - action: click
+    locator:
+      id: my-check-2
+  - action: click
+    locator:
+      id: my-radio-2
+  - action: input_text
+    locator:
+      name: my-colors
+    text: '#ff0000'
+  - action: input_text
+    locator:
+      name: my-date
+    text: 2023-10-01
+  - action: input_text
+    locator:
+      name: my-range
+    text: '7'
+  - action: click
+    locator:
+      css_selector: button[type='submit']
+  - action: wait_for_url_contains
+    text: submitted-form.html
+  - action: assert_url_contains
+    text: submitted-form.html
