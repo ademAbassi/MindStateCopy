@@ -323,12 +323,25 @@ if (sessionId === sessionIdToDelete) {
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files?.[0]) {
-            const selectedFile = e.target.files[0];
-            setFile(selectedFile);
-            e.target.value = '';
+    if (e.target.files?.[0]) {
+        const selectedFile = e.target.files[0];
+
+        // 🔥 Vérifier le type du fichier
+        const allowed = [
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ];
+
+        if (!allowed.includes(selectedFile.type)) {
+            alert("❌ Seuls les fichiers .doc et .docx sont acceptés.");
+            e.target.value = "";
+            return;
         }
-    };
+
+        setFile(selectedFile);
+        e.target.value = "";
+    }
+};
 
     const resetFileInput = () => {
         if (fileInputRef.current) {
@@ -683,6 +696,7 @@ if (sessionId === sessionIdToDelete) {
                                 ref={fileInputRef}
                                 type="file"
                                 className="hidden"
+                                accept=".doc,.docx"
                                 onChange={handleFileChange}
                             />
 
