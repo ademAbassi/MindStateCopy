@@ -14,6 +14,8 @@ from ai.src.agents.qa_automation.services.agent import create_qa_agent, run_agen
 from ai.src.agents.qa_automation.services.history_service import get_session_history, delete_session_history
 from ai.src.agents.qa_automation.services.state_extractor import update_session_state
 from ai.src.agents.qa_automation.api.schemas.qa_agent import HistoryResponse, TalkResponse
+from ai.src.agents.qa_automation.services.history_service import add_message_to_history
+
 from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
@@ -92,3 +94,52 @@ def get_history(session_id: str, db: Session = Depends(get_db)):
 def delete_history(session_id: str, db: Session = Depends(get_db)):
     """ Delete conversation history for a session """
     return delete_session_history(session_id, db)
+
+
+@router.post("/rerun/{session_id}")
+async def rerun_test(session_id: str, payload: dict, db: Session = Depends(get_db)):
+    """Rerun test with modified Selenium code."""
+    if session_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    updated_code = payload.get("selenium_code")
+    test_cases = payload.get("test_cases") or SESSIONS[session_id].get("test_cases")
+
+    if updated_code is None:
+        raise HTTPException(status_code=400, detail="Missing selenium_code")
+
+    # Get agent from session
+    agent = SESSIONS[session_id]["agent"]
+
+    # Update session state with new code
+    SESSIONS[session_id] = update_session_state(
+        SESSIONS[session_id],
+        test_cases=test_cases,
+        selenium_code=updated_code
+    )
+
+    # Prepare message to run the updated code
+    run_message = HumanMessage(
+        content=f"Run this selenium code:\n\n```python\n{updated_code}\n```"
+    )
+
+    # Get chat history
+    chat_history = get_chat_history(session_id)
+    previous_messages = chat_history.messages
+
+    # Run agent with updated code
+    result = run_agent(agent, previous_messages + [run_message])
+    output_text = result["messages"][-1].content
+
+    # Save user request and AI response to database
+    chat_history.add_user_message(f"Rerun with modified code:\n```python\n{updated_code}\n```")
+    chat_history.add_ai_message(output_text)
+
+    return {
+        "session_id": session_id,
+        "results": output_text,
+        "selenium_code": updated_code,
+        "test_cases": test_cases
+    }
+
+

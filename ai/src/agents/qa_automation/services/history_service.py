@@ -95,3 +95,27 @@ def delete_session_history(session_id: str, db: Session) -> dict:
         log.exception(f"Failed to delete history: {e}")
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
+def add_message_to_history(session_id: str, message: dict, db: Session):
+    """Store a new message for a session in the QAChatHistory table."""
+    try:
+        # Convert dict to JSON string
+        message_json = json.dumps(message)
+
+        entry = QAChatHistory(
+            session_id=session_id,
+            message=message_json
+        )
+
+        db.add(entry)
+        db.commit()
+        db.refresh(entry)
+
+        log.info(f"Message added to history for session {session_id}")
+
+        return entry
+
+    except Exception as e:
+        db.rollback()
+        log.exception(f"Failed to save message: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save message.")
