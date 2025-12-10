@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 # INPUT MODEL
 # ------------------------------------------------------
 
-class SaveYAMLTestInput(BaseModel):
-    test_name: str = Field(..., description="Name of the YAML test file")
+class GenerateYAMLTestInput(BaseModel):
+    test_name: str = Field(..., description="Name of the test")
     yaml_content: str = Field(..., description="Full YAML test definition")
 
 
@@ -16,23 +16,12 @@ class SaveYAMLTestInput(BaseModel):
 # TOOL IMPLEMENTATION
 # ------------------------------------------------------
 
-def save_yaml_file(test_name: str, yaml_content: str):
-    """Save YAML test file to /tests/ folder."""
-    import os
+def generate_yaml_string(test_name: str, yaml_content: str):
+    """Generate and return YAML test content."""
     
-    # Create tests directory if it doesn't exist
-    os.makedirs("tests", exist_ok=True)
-    
-    path = f"tests/{test_name}.yaml"
-
-    try:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(yaml_content)
-
-        return f"YAML test saved: {path}"
-
-    except Exception as e:
-        return f"ERROR: {str(e)}"
+    # We simply return the formatted result so the agent can display it
+    # or pass it to the user.
+    return f"--- YAML GENERATED FOR: {test_name} ---\n{yaml_content}\n--- END YAML ---"
 
 
 # ------------------------------------------------------
@@ -41,7 +30,7 @@ def save_yaml_file(test_name: str, yaml_content: str):
 
 generate_yaml_test_tool = StructuredTool(
     name="generate_yaml_test",
-    description="Save a generated YAML UI test file.",
-    func=save_yaml_file,
-    args_schema=SaveYAMLTestInput
+    description="Generate a YAML UI test definition string.",
+    func=generate_yaml_string,
+    args_schema=GenerateYAMLTestInput
 )

@@ -130,7 +130,7 @@ User: "Convert this test case to Selenium code: {test_case_json}"
    
    **Option A: YAML-based Dynamic Test Runner (Recommended)**
    - Generate YAML test definition following schema below
-   - Call `generate_yaml_test` to save the YAML
+   - Call `generate_yaml_test` to generate the YAML definition
    - Call `run_dynamic_ui_test` with steps list
    - Better for simpler interaction tests
    
