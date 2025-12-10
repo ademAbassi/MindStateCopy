@@ -385,13 +385,13 @@ export default function QAAgentInterface() {
           <div className="border-t border-gray-200 bg-gray-50 px-4 py-2">
             <div className="flex items-center justify-between text-xs text-gray-500">
               <div className="flex items-center gap-2">
-                <span className="flex items-center gap-1">
+                {/*<span className="flex items-center gap-1">
                   <span className="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
                   Session active
-                </span>
-                <span className="font-mono bg-gray-200 px-1.5 py-0.5 rounded text-[10px]">
+                </span>*/}
+                {/*<span className="font-mono bg-gray-200 px-1.5 py-0.5 rounded text-[10px]">
                   {sessionId?.substring(0, 6)}...
-                </span>
+                </span>*/}
               </div>
               <button
                 onClick={scrollToBottom}
