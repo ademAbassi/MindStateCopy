@@ -51,4 +51,4 @@ python_version = "3.14"
 python_full_version = "3.14.0"
 
 [scripts]
-ai = "uvicorn ai.src.test:app --host localhost --port 8 --reload"
+ai = "uvicorn ai.src.main:app --host localhost --port 8000 --reload"
