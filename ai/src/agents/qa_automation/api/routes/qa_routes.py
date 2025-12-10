@@ -40,11 +40,7 @@ def initialize_session():
 async def talk_to_agent(
         session_id: str,
         user_input: str = Form(...),
-        file: Annotated[
-            UploadFile | SkipJsonSchema[None],
-            File(description="Optional file to upload"),
-            BeforeValidator(empty_str_to_none),
-        ] = None,
+
 ):
     """Send a message to the QA agent and receive a response."""
     if session_id not in SESSIONS:
@@ -54,7 +50,7 @@ async def talk_to_agent(
     chat_history = get_chat_history(session_id)
     
     # For now, we'll keep it simple - just use the user input
-    # File upload support can be added later if needed
+
     message_content = user_input
 
     # Load all previous messages from database
