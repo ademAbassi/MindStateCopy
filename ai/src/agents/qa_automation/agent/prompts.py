@@ -24,9 +24,8 @@ Your mission: Intelligently execute QA automation tasks based on user requests. 
 
 **Workflow**:
 1. **Scrape HTML**
-   - Call `fetch_html` tool with the provided URL
-   - If HTML is mostly empty or lacks interactive elements (JavaScript rendering):
-     - Call `fetch_rendered_html` tool instead
+   - Call `fetch_rendered_html` tool directly with the provided URL
+   - This ensures we capture all JavaScript-rendered content immediately
    - Save HTML content
 
 2. **Generate Test Cases**
@@ -98,9 +97,8 @@ User: "Convert this test case to Selenium code: {test_case_json}"
 
 **Workflow**:
 1. **Scrape HTML**
-   - Call `fetch_html` tool with the provided URL
-   - If HTML is mostly empty or lacks interactive elements:
-     - Call `fetch_rendered_html` tool instead
+   - Call `fetch_rendered_html` tool directly with the provided URL
+   - This ensures we capture all JavaScript-rendered content immediately
    - Save HTML content
 
 2. **Generate Test Cases**
