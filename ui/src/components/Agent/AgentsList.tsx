@@ -422,7 +422,8 @@ const AgentsList: React.FC = () => {
                         return (
                             <div
                                 key={agent.id || agent.name}
-                                className="agent-card group relative overflow-hidden rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300"
+                                onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
+                                className="agent-card group relative overflow-hidden rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer"
                             >
                                 <div className="agent-card-top">
                                     {STATIC_AGENT_ICONS[agent.name] ? (
@@ -438,10 +439,10 @@ const AgentsList: React.FC = () => {
 
                                     {!isStatic && (
                                         <div className="agent-actions opacity-0 group-hover:opacity-100 transition-all duration-300 flex gap-3 bg-blue-50/80 backdrop-blur-sm p-3 rounded-xl border border-blue-200/50 shadow-sm absolute top-4 right-4 z-10">
-                                            <button onClick={() => handleEditAgent(agent)} title="Modifier" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0">
+                                            <button onClick={(e) => { e.stopPropagation(); handleEditAgent(agent); }} title="Modifier" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0 cursor-pointer">
                                                 <FiEdit3 size={16} className="drop-shadow-sm" />
                                             </button>
-                                            <button onClick={() => handleDeleteAgent(agent.id, agent.name)} title="Supprimer" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0">
+                                            <button onClick={(e) => { e.stopPropagation(); handleDeleteAgent(agent.id, agent.name); }} title="Supprimer" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0 cursor-pointer">
                                                 <FiTrash2 size={16} className="drop-shadow-sm" />
                                             </button>
                                         </div>
@@ -451,14 +452,8 @@ const AgentsList: React.FC = () => {
                                 <h3 className="text-xl font-bold text-gray-800">{agent.name}</h3>
                                 <p className="text-sm text-gray-600 mt-1">{agent.description || "Aucune description disponible."}</p>
 
-                                <span className="agent-status inline-flex items-center gap-2 mt-3 text-sm">
-                                    <span className="status-dot inline-block w-3 h-3 rounded-full animate-pulse" style={{ backgroundColor: getColorForAgent(agent.name) }}></span>
-                                    <span className="text-green-600 font-medium">Actif</span>
-                                </span>
-
                                 <button
-                                    onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
-                                    className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300"
+                                    className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
                                 >
                                     {agent.name === "LegalAgent" ? "Analyser un contrat" :
                                      agent.name === "Recruiter" ? "Lancer le recrutement" :

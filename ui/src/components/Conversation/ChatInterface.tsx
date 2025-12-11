@@ -14,7 +14,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
-import NoMessages from "../../../NoMessages.png";
+import NoMessages from "../../../lastfav.png";
 import {
     LineChart,
     Line,
@@ -334,7 +334,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, c
     };
 
     return (
-        <div ref={selectRef} className={`modern-select-wrapper ${className || ''}`}>
+        <div ref={selectRef} className={`modern-select-wrapper ${className || ''} ${isOpen ? 'open' : ''}`}>
             <div
                 className="modern-select-display"
                 onClick={() => setIsOpen(!isOpen)}

@@ -124,6 +124,14 @@
     padding: 3rem;
 }
 
+.empty-image-modern {
+    max-width: 300px;
+    width: 60%;
+    height: 60%;
+    margin-bottom: 1.5rem;
+    object-fit: contain;
+}
+
 .empty-icon {
     width: 80px;
     height: 80px;
@@ -969,6 +977,10 @@
         margin: 0 1rem 1rem 1rem;
     }
 
+    .empty-image-modern {
+        max-width: 250px;
+    }
+
     .empty-icon {
         width: 60px;
         height: 60px;
@@ -1016,6 +1028,10 @@
 
     .input-box-modern {
         padding: 0.5rem;
+    }
+
+    .empty-image-modern {
+        max-width: 200px;
     }
 
     .message-input-modern {
@@ -1277,7 +1293,7 @@
     transform: translateY(-50%) scale(1.1);
 }
 
-.modern-select-wrapper:focus-within::after {
+.modern-select-wrapper.open::after {
     transform: translateY(-50%) rotate(180deg);
     border-top-color: #E73C7E;
 }
