@@ -45,6 +45,7 @@ async def talk_to_agent(
 
 ):
     """Send a message to the QA agent and receive a response."""
+    log.info(f"Received message from session {session_id}: {user_input[:50]}...")
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
 
@@ -68,6 +69,7 @@ async def talk_to_agent(
     # Run agent with full conversation history
     result = run_agent(agent, all_messages)
     assistant_message = result["messages"][-1].content
+    log.info(f"Agent execution completed for session {session_id}")
 
     # Update session state with extracted data
     SESSIONS[session_id] = update_session_state(SESSIONS[session_id], assistant_message)

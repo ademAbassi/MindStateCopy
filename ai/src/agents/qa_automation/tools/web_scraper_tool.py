@@ -5,10 +5,8 @@ import requests
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
+from ai.src.agents.qa_automation.utils.logger import log
 
-# ------------------------------------------------------
-# INPUT MODELS
-# ------------------------------------------------------
 
 class FetchHTMLInput(BaseModel):
     url: str = Field(..., description="The URL to fetch static HTML from.")
@@ -18,16 +16,11 @@ class FetchRenderedHTMLInput(BaseModel):
     url: str = Field(..., description="The URL to fetch fully rendered HTML from.")
 
 
-# ------------------------------------------------------
-# TOOL LOGIC
-# ------------------------------------------------------
 
 def fetch_html_static(url: str):
     """Fetch raw static HTML (no JS execution)."""
-    print(f"📥 Fetching HTML from {url}...")
     try:
         response = requests.get(url, timeout=10)
-        print(f"✅ HTML fetched ({len(response.text)} bytes)")
         return response.text
     except Exception as e:
         return f"ERROR: {str(e)}"
@@ -35,7 +28,7 @@ def fetch_html_static(url: str):
 
 def fetch_html_rendered(url: str):
     """Fetch JS-rendered HTML by running Chromium in headless mode."""
-    print(f"🌐 Fetching rendered HTML from {url} (launching Chrome headless)...")
+    log.info(f"Fetching rendered HTML from {url} (launching Chrome headless)...")
     try:
         chrome_opts = Options()
         chrome_opts.add_argument("--headless")
@@ -47,15 +40,12 @@ def fetch_html_rendered(url: str):
         html = driver.page_source
         driver.quit()
         
-        print(f"✅ Rendered HTML fetched ({len(html)} bytes)")
+        log.info(f"Successfully fetched {len(html)} bytes. Returning HTML to agent.")
         return html
     except Exception as e:
         return f"ERROR: {str(e)}"
 
 
-# ------------------------------------------------------
-# STRUCTURED TOOLS
-# ------------------------------------------------------
 
 fetch_html_tool = StructuredTool(
     name="fetch_html",
