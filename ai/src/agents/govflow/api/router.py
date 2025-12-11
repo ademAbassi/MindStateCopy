@@ -3,36 +3,133 @@ import json
 import logging
 from math import log
 import os
-from typing import List
-
-from ai.src.agents.govflow.api.schemas import  GovFlowHistoryResponse, GovFlowMessage
-from ai.src.agents.govflow.api.schemas import GovFlowHistoryResponse
+from ai.src.clients.object.minio_storage import list_objects
+from pydantic import BeforeValidator
+import uuid
+from pydantic.json_schema import SkipJsonSchema
+from typing import Annotated,  List, Dict, Any
+from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage
 from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
-from fastapi.responses import JSONResponse, PlainTextResponse
-from ai.src.agents.govflow.db.models import DocumentAnalysis
+from fastapi.responses import JSONResponse, PlainTextResponse, FileResponse
+from ai.src.agents.govflow.db.models import DocumentAnalysis, FiscalAchat
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
 from ai.src.agents.govflow.db.db_utils import get_document, get_analysis, get_all_documents, save_analysis, save_analysis_task
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
-from ai.src.data.db import engine
-from typing import List, Dict, Any
 from ai.src.data.db import get_db
 from sqlalchemy import text 
 from sqlalchemy.orm import Session
+from ai.src.clients.object.minio_storage import delete_file
+
+from ai.src.clients.object.minio_storage import download_file, get_presigned_url, object_exists
+import tempfile
+
+
 
 router = APIRouter(prefix="/ai/govflow", tags=["GovFlow"])
 log = logging.getLogger(__name__) 
+SESSIONS: dict[str, GovFlowAgentService] = {}
+
+
+
+
+
+
+def empty_str_to_none(v):
+    return None if v == "" else v
+
 
 UPLOAD_DIR = "uploads/govflow"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# Initialisation de l'agent GovFlow
-agent = GovFlowAgentService()
+@router.post("/initialize")
+def initialize_session():
+    """Crée une session unique et persistante"""
+    session_id = str(uuid.uuid4())
+    agent = GovFlowAgentService(session_id=session_id)
+    SESSIONS[session_id] = agent
+    log.info(f"Session GovFlow initialisée : {session_id}")
+    return {"session_id": session_id}
+
+
+@router.post("/task/{session_id}") 
+async def analyze_with_task(
+    session_id: str,
+    user_query: str = Form(...),
+    file: Annotated[
+        UploadFile | SkipJsonSchema[None],
+        File(description="Document optionnel à analyser"),
+        BeforeValidator(empty_str_to_none),
+    ] = None,
+):
+    if session_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Session invalide ou expirée. Créez-en une avec /initialize")
+
+    agent = SESSIONS[session_id] 
+    try:
+        file_path = None
+        message_content = user_query  # ce qui sera affiché dans l'historique
+        if file:
+            
+            ext = file.filename.split(".")[-1].lower()
+            if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
+                raise HTTPException(status_code=400, detail="Format non supporté")
+
+            file_path = os.path.join(UPLOAD_DIR, file.filename)
+            with open(file_path, "wb") as f:
+                f.write(await file.read())
+        
+
+        # === Gestion du fichier (s'il est fourni) ===
+        # if file and file.filename:
+        #     ext = file.filename.split(".")[-1].lower()
+        #     if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+        #         raise HTTPException(status_code=400, detail="Format de fichier non supporté")
+
+            
+
+        #     message_content += f"\n\n[Document joint : {file.filename}]"
+        print("file_path", file_path)
+
+        # === Exécution de la tâche avec l'agent persistant ===
+        result = agent.analyze_document_task(file_path, user_query) if file_path else agent.run_conversation_only(user_query) 
+        print("result",result )
+
+        if not result:
+            raise HTTPException(status_code=500, detail="Échec de l'analyse")
+
+        analysis_data = result.get("analysis_data") or result  # compatibilité avec les deux formats
+        print("bbbbbbbbbbbbbanalysis_data", analysis_data)
+        # === Extraction de la réponse naturelle ===
+        if isinstance(analysis_data, dict):
+            ai_response = analysis_data.get("result") or str(analysis_data)
+            task = analysis_data.get("task", "other")
+            raw = analysis_data.get("raw")
+        else:
+            ai_response = str(analysis_data)
+            task = "other"
+            raw = None
+        print("bbbbbbbbbbbbbai_response",ai_response,"task", task, "raw", raw)
+        # === Sauvegarde dans l'historique de conversation ===
+        # chat_history = agent.chat_history  # Modification: Accéder à l'historique via l'agent conversationnel persistant
+        # chat_history.add_user_message(message_content)
+        # chat_history.add_ai_message(ai_response)  # on garde tout pour le /history
+
+        # === Réponse finale ===
+        return ai_response  
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Erreur dans /task/{session_id} : {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur interne : {str(e)}")
+
 ROLE_MAP = {
     "human": "user",
     "ai": "assistant",
     "system": "system",
 }
+
 
 @router.get("/history/{session_id}", response_model=GovFlowHistoryResponse, response_model_exclude_none=True)
 def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
@@ -40,7 +137,7 @@ def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
     try:
         sql = text(
             "SELECT message FROM govflow_history "
-            "WHERE session_id = :sid ORDER BY id ASC"
+            "WHERE session_id = :sid ORDER BY id DESC "
         )
         rows = db.execute(sql, {"sid": session_id}).fetchall()
 
@@ -120,51 +217,38 @@ def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
             status_code=500,
             detail=f"Failed to fetch GovFlow history: {str(e)}",
         )
-# @router.get("/history/{session_id}")
-# async def get_history(session_id: str) -> Dict[str, Any]:
-#     """
-#     Retourne l'historique de conversation pour un session_id donné.
-#     Les messages viennent de la table SQL utilisée par SQLChatMessageHistory
-#     (table_name = 'govflow_history').
-#     """
-#     try:
-#         history = SQLChatMessageHistory(
-#             session_id=session_id,
-#             connection=engine,
-#             table_name="govflow_history",
-#         )
+@router.delete("/history/{session_id}")
+def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
+    """Supprime tout l'historique GovFlow pour une session."""
+    try:
+        sql = text("""
+            DELETE FROM govflow_history
+            WHERE session_id = :sid
+        """)
 
-#         messages_serialized: List[Dict[str, Any]] = []
+        result = db.execute(sql, {"sid": session_id})
+        db.commit()
 
-#         for msg in history.messages:
-#             # map LangChain → rôle simple
-#             if isinstance(msg, HumanMessage):
-#                 role = "user"
-#             elif isinstance(msg, AIMessage):
-#                 role = "assistant"
-#             else:
-#                 role = "system"
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="No history found for this session.")
 
-#             messages_serialized.append(
-#                 {
-#                     "role": role,
-#                     "content": msg.content,          # ce que tu as stocké (texte ou str(dict))
-#                     "metadata": msg.additional_kwargs or {},
-#                 }
-#             )
+        # On peut aussi nettoyer la session en RAM
+        if session_id in SESSIONS:
+            del SESSIONS[session_id]
 
-#         return {
-#             "session_id": session_id,
-#             "messages": messages_serialized,
-#         }
+        return {"session_id": session_id, "deleted": True}
 
-#     except Exception as e:
-#         raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error deleting govflow history: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete session history")
+    
 
 
-# upload multiple achats files
-@router.post("/upload-achats", response_class=JSONResponse)
-async def upload_multiple_achats(files: List[UploadFile] = File(...)):
+@router.post("/upload-achats/{session_id}", response_class=JSONResponse)
+async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
     """
     Upload plusieurs fichiers ACHATS:
     - extract
@@ -176,17 +260,20 @@ async def upload_multiple_achats(files: List[UploadFile] = File(...)):
         saved_paths = []
         for f in files:
             ext = f.filename.split(".")[-1].lower()
-            if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
+            if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Format non supporté pour {f.filename}"
                 )
 
+            
             file_path = os.path.join(UPLOAD_DIR, f.filename)
             with open(file_path, "wb") as out:
                 out.write(await f.read())
-
             saved_paths.append(file_path)
+
+        # Passer le session_id capturé à l'initialisation de GovFlowAgentService
+        agent = GovFlowAgentService(session_id=session_id)
 
         result = agent.upload_achats_files(saved_paths)
         return JSONResponse(content=result)
@@ -197,40 +284,141 @@ async def upload_multiple_achats(files: List[UploadFile] = File(...)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/task", response_class=PlainTextResponse)
-async def analyze_with_task(
-    user_query: str = Form(...),
-    file: UploadFile = File(...)
-):
+
+
+@router.get("/fiscal/achats", response_model=List[FiscalAchatResponse])
+async def get_all_fiscal_achats(db: Session = Depends(get_db)):
+    """
+    Récupère tous les achats fiscaux de la base de données.
+    """
     try:
-        ext = file.filename.split(".")[-1].lower()
-        if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
-            raise HTTPException(status_code=400, detail="Format non supporté")
-
-        file_path = os.path.join(UPLOAD_DIR, file.filename)
-        with open(file_path, "wb") as f:
-            f.write(await file.read())
-
-        result = agent.analyze_document_task(file_path, user_query)
-        if not result:
-            raise HTTPException(status_code=500, detail="Analysis task failed.")
-
-        analysis_data = result.get("analysis_data")
-
-        #  si analysis_data est un dict → on renvoie juste le texte naturel
-        if isinstance(analysis_data, dict):
-            ai_answer = analysis_data.get("result")
-            if ai_answer:
-                return ai_answer
-
-        #  fallback : renvoyer brut si structure inattendue
-        return str(analysis_data)
-
-    except HTTPException:
-        raise
+        achats = db.query(FiscalAchat).all()  # Récupère tous les enregistrements de la table fiscal_achats
+        if not achats:
+            raise HTTPException(status_code=404, detail="Aucun achat fiscal trouvé.")
+        
+        # Return the list of fiscal purchases converted to the response model
+        return [FiscalAchatResponse.from_orm(achat) for achat in achats]
+    
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des achats fiscaux: {str(e)}")
 
+
+
+
+
+from ai.src.clients.object.minio_storage import list_objects, get_presigned_url
+
+
+@router.get("/download-all-achats", response_model=List[str])
+async def download_all_achats_files():
+    """
+    Endpoint pour récupérer tous les fichiers .xlsx dans le dossier 'Fiscal & Accounting/achats/' de MinIO.
+    """
+    # Définir le préfixe du dossier où les fichiers sont stockés
+    prefix = "Fiscal & Accounting/achats/"
+    
+    try:
+        # Liste tous les fichiers sous ce préfixe
+        objects = list_objects(prefix)
+
+        # Filtrer les fichiers qui ont l'extension .xlsx
+        xlsx_files = [obj for obj in objects if obj.endswith(".xlsx")]
+
+        if not xlsx_files:
+            raise HTTPException(status_code=404, detail="Aucun fichier .xlsx trouvé dans le dossier 'Fiscal & Accounting/achats/'")
+
+        # Générer des liens presignés pour chaque fichier .xlsx
+        presigned_urls = []
+        for file in xlsx_files:
+            url = get_presigned_url(file)
+            presigned_urls.append(url)
+
+        # Retourner les URL presignées pour le téléchargement
+        return JSONResponse(content={"files": presigned_urls})
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des fichiers: {str(e)}")
+
+
+    
+
+# upload multiple achats files
+# @router.post("/upload-achats", response_class=JSONResponse)
+# async def upload_multiple_achats(files: List[UploadFile] = File(...)):
+#     """
+#     Upload plusieurs fichiers ACHATS:
+#     - extract
+#     - classify + normalize (LLM)
+#     - save DB achats_normalises
+#     - upload original + normalized vers MinIO Fiscal & Accounting/achats
+#     """
+#     try:
+#         saved_paths = []
+#         for f in files:
+#             ext = f.filename.split(".")[-1].lower()
+#             if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
+#                 raise HTTPException(
+#                     status_code=400,
+#                     detail=f"Format non supporté pour {f.filename}"
+#                 )
+
+#             file_path = os.path.join(UPLOAD_DIR, f.filename)
+#             with open(file_path, "wb") as out:
+#                 out.write(await f.read())
+
+#             saved_paths.append(file_path)
+
+#         result = agent.upload_achats_files(saved_paths)
+#         return JSONResponse(content=result)
+
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
+
+
+
+
+
+    
+
+    
+# @router.post("/task/{session_id}", response_class=PlainTextResponse)   
+# async def analyze_with_task(session_id: str, user_query: str = Form(...), file: UploadFile = File(...)):
+#     if session_id not in SESSIONS:
+#         raise HTTPException(status_code=404, detail="Session invalide ou expirée")
+
+#     agent_wrapper = SESSIONS[session_id]
+#     agent = agent_wrapper["agent"]
+    
+#     try:
+#         ext = file.filename.split(".")[-1].lower()
+#         if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
+#             raise HTTPException(status_code=400, detail="Format non supporté")
+
+#         file_path = os.path.join(UPLOAD_DIR, file.filename)
+#         with open(file_path, "wb") as f:
+#             f.write(await file.read())
+
+#         result = agent.analyze_document_task(file_path, user_query)
+#         if not result:
+#             raise HTTPException(status_code=500, detail="Analysis task failed.")
+
+#         analysis_data = result.get("analysis_data")
+
+#         #  si analysis_data est un dict → on renvoie juste le texte naturel
+#         if isinstance(analysis_data, dict):
+#             ai_answer = analysis_data.get("result")
+#             if ai_answer:
+#                 return ai_answer
+
+#         #  fallback : renvoyer brut si structure inattendue
+#         return str(analysis_data)
+
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
 
 
 # # --- GET ALL DOCUMENTS --- #

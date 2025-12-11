@@ -11,17 +11,17 @@ from ai.src.agents.govflow.prompts import Prompt
 from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
+from ai.src.clients.object.minio_storage import get_presigned_url
 
 class ConversationalGovFlowAgent:
     
     
-    def __init__(self,raw_text,engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None):
+    def __init__(self, raw_text, engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None):
         self.raw_text = raw_text
         self.llm = llm_service
         self.session_id = session_id
         self.cross_service = CrossTableService()
-        self.source_file_path = source_file_path  # chemin réel du fichier uploadé
-        # Toujours un dict (éventuellement vide)
+        self.source_file_path = source_file_path  
         self.initial_classification: Dict[str, Any] = initial_classification or {}
 
         # service fichiers MinIO (tax control, sync achats, etc.)
@@ -33,6 +33,13 @@ class ConversationalGovFlowAgent:
             connection=engine,
             table_name="govflow_history",
         )
+
+    def run_conversation_only(self, user_query: str):
+        return self.run(user_query)
+    
+    
+    
+  
     
     def _get_taux_is_from_classification(self, default: float = 0.15) -> float:
         """
@@ -96,7 +103,6 @@ class ConversationalGovFlowAgent:
         }
 
         return mapping.get(d, "Other")
-
 
 
 
@@ -299,7 +305,13 @@ class ConversationalGovFlowAgent:
             "count": len(downloaded),
             "local_dir": achats_local_dir
         }
-
+    # def get_presigned_url(self, object_name: str) -> str:
+    #         """
+    #         Récupère un lien pré-signé pour un fichier MinIO.
+    #         """
+    #         bucket_name = "mindstate"
+    #         url = get_presigned_url(bucket_name, object_name, expires_in=3600)  # Lien valide pendant 1 heure
+    #         return url
     def task_tax_control(self, payload: Dict[str, Any]):
                 """
                 Exécute le contrôle fiscal en comparant :
@@ -424,6 +436,25 @@ class ConversationalGovFlowAgent:
                             "majoration": float(y.get("Majoration", 0.0) or 0.0),
                             "total_a_payer": float(y.get("Total à payer", 0.0) or 0.0),
                         })
+                        
+                 # 10) Générer les liens MinIO
+                # global_file_url = self.file_service.get_presigned_url(global_file)
+                # is_mensuel_url = self.file_service.get_presigned_url(is_mensuel_file)
+                # is_annuel_url = self.file_service.get_presigned_url(is_annuel_file)
+                # print("global_file_url, ")
+
+                # return {
+                #     "status": "success",
+                #     "company_name": company_name,
+                #     "global_file": global_file_url,
+                #     "is_mensuel": is_mensuel_url,
+                #     "is_annuel": is_annuel_url,
+                #     "anomalies_count": len(anomalies)
+                #     # "anomalies": anomalies,
+                #     # "suspicion": suspicion,
+                #     # "yearly_summary": yearly_summary
+                # }
+
 
                 return {
                     "status": "success",
@@ -431,10 +462,10 @@ class ConversationalGovFlowAgent:
                     "global_file": global_file,
                     "is_mensuel": is_mensuel_file,
                     "is_annuel": is_annuel_file,
-                    "anomalies_count": len(anomalies),
-                    "anomalies": anomalies,
-                    "suspicion": suspicion,
-                    "yearly_summary": yearly_summary
+                    "anomalies_count": len(anomalies)
+                    # "anomalies": anomalies,
+                    # "suspicion": suspicion,
+                    # "yearly_summary": yearly_summary
                 }
 
     def _extract_payload(self, text: str) -> Dict[str, Any]:

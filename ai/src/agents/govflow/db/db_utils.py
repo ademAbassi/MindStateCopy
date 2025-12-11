@@ -179,11 +179,6 @@ def _norm(c: str) -> str:
     c = " ".join(c.split())
     return c
 
-def _norm_col(c: str) -> str:
-    c = str(c).strip()
-    c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
-    c = " ".join(c.split()).lower()
-    return c
 
 def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
     if df_yearly is None or df_yearly.empty:

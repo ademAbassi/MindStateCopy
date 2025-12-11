@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from datetime import date
+from pydantic import BaseModel, root_validator
 from typing import Optional
 from typing import List, Optional, Dict, Any
 class DocumentResponse(BaseModel):
@@ -33,3 +34,40 @@ class GovFlowHistoryResponse(BaseModel):
     session_id: str
     messages: List[GovFlowMessage]
 
+
+
+
+class FiscalAchatResponse(BaseModel):
+    id: int
+    document_id: int
+    facture: Optional[str] = None
+    date: Optional[str] = None  # Keep as string in response
+    fournisseur: Optional[str] = None
+    nif_fournisseur: Optional[str] = None
+    ht: Optional[float] = None
+    tva: Optional[float] = None
+    ttc: Optional[float] = None
+    mode: Optional[str] = None
+    year_month: Optional[str] = None
+
+    class Config:
+        orm_mode = True  
+
+    @classmethod
+    def from_orm(cls, orm_obj):
+        """Custom method to handle conversion of ORM object to Pydantic model"""
+        
+        response = cls(
+            id=orm_obj.id,
+            document_id=orm_obj.document_id,
+            facture=orm_obj.facture,
+            date=orm_obj.date.strftime("%Y-%m-%d") if orm_obj.date else None,  # Convert date if present
+            fournisseur=orm_obj.fournisseur,
+            nif_fournisseur=orm_obj.nif_fournisseur,
+            ht=float(orm_obj.ht) if orm_obj.ht else None,
+            tva=float(orm_obj.tva) if orm_obj.tva else None,
+            ttc=float(orm_obj.ttc) if orm_obj.ttc else None,
+            mode=orm_obj.mode,
+            year_month=orm_obj.year_month
+        )
+        return response

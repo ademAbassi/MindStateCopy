@@ -1,5 +1,4 @@
 
-# govflow/services/pdf_service.py
 import os
 # from pdfminer.high_level import extract_text_to_fp
 from pdf2image import convert_from_path
