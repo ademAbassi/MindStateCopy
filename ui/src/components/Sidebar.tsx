@@ -1,16 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import {
-  MessageSquare,
-  FolderOpen,
-  Bot,
-  Plus,
-  Globe,
-  Shield,
-  User,
-  Crown,
-  Bell
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import keycloak from "../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import "./Sidebar.css";
@@ -19,152 +9,437 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
 
   useEffect(() => {
     if (keycloak.tokenParsed) {
       setUserProfile(keycloak.tokenParsed);
     }
+    // Récupérer la langue sauvegardée depuis localStorage
+    const savedLanguage = localStorage.getItem("selectedLanguage");
+    if (savedLanguage) {
+      setSelectedLanguage(savedLanguage);
+    }
   }, []);
 
-  // ---- ROLES FROM TOKEN ----
   const roles: string[] = userProfile?.realm_access?.roles || [];
   const isAdmin = roles.includes("admin");
   const isSuperAdmin = roles.includes("super_admin");
   const canSeeAdmin = isAdmin || isSuperAdmin;
 
-  // Get first name
   const getFirstName = () => {
-    if (!userProfile) return "User";
-
-    if (userProfile.given_name) {
-      return userProfile.given_name;
-    }
-
-    if (userProfile.display_name) {
-      const nameParts = userProfile.display_name.split(' ');
-      return nameParts[0];
-    }
-
-    return userProfile.preferred_username || "User";
+    if (!userProfile) return "A";
+    if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
+    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+    return "A";
   };
 
-  const firstName = getFirstName();
+  const getFullName = () => {
+    if (!userProfile) return "Username";
+    if (userProfile.given_name)
+      return userProfile.given_name + (userProfile.family_name ? " " + userProfile.family_name : "");
+    return userProfile.preferred_username || "Username";
+  };
 
-  const getDisplayedRole = () => {
-  if (isSuperAdmin) return "Super Admin";
-  if (isAdmin) return "Admin";
+  const getRole = () => {
+    if (isSuperAdmin) return "Super Admin";
+    if (isAdmin) return "Admin";
+    return "Job title";
+  };
 
-  // If the user has other roles, show the first one
-  if (roles.length > 0) return roles[0];
+  const isActive = (path: string) => location.pathname.startsWith(path);
 
-  return "Utilisateur";
-};
+  const handleProfileClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isCollapsed) {
+      setShowProfileDropdown(!showProfileDropdown);
+      setShowLanguageDropdown(false);
+    } else {
+      navigate("/profile");
+    }
+  };
 
-const displayedRole = getDisplayedRole();
+  const handleLanguageClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowLanguageDropdown(!showLanguageDropdown);
+  };
 
-  const isActive = (path: string) => location.pathname === path;
+  const handleLanguageSelect = (language: string) => {
+    setSelectedLanguage(language);
+    setShowLanguageDropdown(false);
+    
+    // Sauvegarder la langue dans localStorage
+    localStorage.setItem("selectedLanguage", language);
+    
+    // Ici vous pouvez ajouter la logique pour changer la langue dans votre application
+    // Par exemple, changer le contexte de langue ou appeler une API
+    
+    console.log(`Langue sélectionnée: ${language}`);
+    
+    // Vous pouvez aussi fermer les dropdowns
+    setShowProfileDropdown(false);
+  };
+
+  const handleLogout = () => {
+    keycloak.logout();
+  };
+
+  const handleNavigateToProfile = () => {
+    navigate("/profile");
+    setShowProfileDropdown(false);
+  };
+
+  // Fermer les dropdowns quand on clique ailleurs
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowProfileDropdown(false);
+      setShowLanguageDropdown(false);
+    };
+
+    if (showProfileDropdown || showLanguageDropdown) {
+      document.addEventListener('click', handleClickOutside);
+      return () => {
+        document.removeEventListener('click', handleClickOutside);
+      };
+    }
+  }, [showProfileDropdown, showLanguageDropdown]);
+
+  // Définir les langues disponibles
+  const languages = [
+    { code: "en", name: "English", displayName: "English" },
+    { code: "es", name: "Espagnol", displayName: "Espagnol" },
+    { code: "de", name: "Deutsch", displayName: "Deutsch" },
+    { code: "fr", name: "Français", displayName: "Français" },
+  ];
+
+  // Fonction pour traduire les textes selon la langue sélectionnée
+  const getTranslatedText = () => {
+    const translations: Record<string, Record<string, string>> = {
+      en: {
+        profile: "Profile",
+        language: "English",
+        logout: "Logout",
+        conversations: "Conversations",
+        workspaces: "Workspaces",
+        agents: "Agents",
+        translator: "AI Translator",
+        admin: "Admin",
+        superAdmin: "SuperAdmin",
+        createAgent: "Create an agent",
+        languageHeader: "Language",
+      },
+      es: {
+        profile: "Perfil",
+        language: "Español",
+        logout: "Cerrar sesión",
+        conversations: "Conversaciones",
+        workspaces: "Espacios de trabajo",
+        agents: "Agentes",
+        translator: "Traductor IA",
+        admin: "Admin",
+        superAdmin: "SuperAdmin",
+        createAgent: "Crear un agente",
+        languageHeader: "Idioma",
+      },
+      de: {
+        profile: "Profil",
+        language: "Deutsch",
+        logout: "Abmelden",
+        conversations: "Konversationen",
+        workspaces: "Arbeitsbereiche",
+        agents: "Agenten",
+        translator: "KI-Übersetzer",
+        admin: "Admin",
+        superAdmin: "SuperAdmin",
+        createAgent: "Agent erstellen",
+        languageHeader: "Sprache",
+      },
+      fr: {
+        profile: "Profil",
+        language: "Français",
+        logout: "Déconnexion",
+        conversations: "Conversations",
+        workspaces: "Espaces de travail",
+        agents: "Agents",
+        translator: "Traducteur IA",
+        admin: "Admin",
+        superAdmin: "SuperAdmin",
+        createAgent: "Créer un agent",
+        languageHeader: "Langue",
+      },
+    };
+
+    const languageCode = languages.find(lang => lang.name === selectedLanguage)?.code || "fr";
+    return translations[languageCode] || translations.fr;
+  };
+
+  const translatedText = getTranslatedText();
 
   return (
-    <aside className="sidebar">
-      <div className="sidebar-container">
-        {/* Logo Section */}
-        <div className="sidebar-header">
-          <div className="sidebar-logo" onClick={() => navigate("/")}>
-            <div className="logo-container">
-              <img src="/MSAI.png" alt="MindState AI" className="logo-main" />
-              <img src="/inetum.png" alt="Inetum" className="logo-secondary" />
-            </div>
-          </div>
-        </div>
-
-        {/* Create Agent Button */}
-        <div className="sidebar-create">
-          <button
-            onClick={() => navigate("/agent")}
-            className="create-agent-btn"
-          >
-            <Plus className="create-icon" />
-            <span className="create-text">Créer un agent</span>
-          </button>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="sidebar-nav">
-          <Link
-            to="/convers"
-            className={`sidebar-link ${isActive("/convers") ? "active" : ""}`}
-          >
-            <MessageSquare className="sidebar-icon" />
-            <span className="sidebar-text">Conversations</span>
-          </Link>
-
-          <Link
-            to="/workspaces"
-            className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`}
-          >
-            <FolderOpen className="sidebar-icon" />
-            <span className="sidebar-text">Espaces de travail</span>
-          </Link>
-
-          <Link
-            to="/agents"
-            className={`sidebar-link ${isActive("/agents") ? "active" : ""}`}
-          >
-            <Bot className="sidebar-icon" />
-            <span className="sidebar-text">Agents</span>
-          </Link>
-
-          <Link
-            to="/translate"
-            className={`sidebar-link ${isActive("/translate") ? "active" : ""}`}
-          >
-            <Globe className="sidebar-icon" />
-            <span className="sidebar-text">Traducteur IA</span>
-          </Link>
-
-          {/* Admin Links */}
-          {canSeeAdmin && (
-            <Link
-              to="/admin"
-              className={`sidebar-link ${isActive("/admin") ? "active" : ""}`}
-            >
-              <Shield className="sidebar-icon" />
-              <span className="sidebar-text">Admin</span>
-            </Link>
-          )}
-
-          {isSuperAdmin && (
-            <Link
-              to="/superadmin"
-              className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`}
-            >
-              <Crown className="sidebar-icon" />
-              <span className="sidebar-text">SuperAdmin</span>
-            </Link>
-          )}
-        </nav>
-
-        {/* Bottom Section - Notifications & User */}
-        <div className="sidebar-footer">
-          {/* Notifications */}
-          <button className="sidebar-notification">
-            <Bell className="notification-icon" />
-            <span className="sidebar-text">Notifications</span>
-          </button>
-
-          {/* User Profile */}
-          <Link to="/profile" className="sidebar-user">
-            <div className="user-avatar">
-              <User className="user-icon" />
-            </div>
-            <div className="user-details">
-              <span className="user-name">{firstName}</span>
-              <span className="user-role">{displayedRole}</span>
-            </div>
-          </Link>
-        </div>
+    <>
+      {/* Container du logo */}
+      <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
+        <img src="/MSAI.png" alt="MindState AI" />
+        <img src="/inetum.png" alt="inetum" />
       </div>
-    </aside>
+
+      {/* Sidebar */}
+      <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+        <div className="sidebar-main-content">
+          {/* Profil avec dropdown */}
+          <div className="profile-section">
+            <div 
+              className="user-profile-container"
+              onClick={handleProfileClick}
+            >
+              <div className="user-avatar">
+                <span className="avatar-text">{getFirstName()}</span>
+              </div>
+              <div className="user-info">
+                <div className="user-name">{getFullName()}</div>
+                <div className="user-role">{getRole()}</div>
+              </div>
+            </div>
+
+            {/* Dropdown Profil et Paramètres - CONTAINER FIXE */}
+            {showProfileDropdown && !isCollapsed && (
+              <div className="profile-dropdown">
+                <div className="profile-dropdown-container">
+                  <div className="dropdown-content">
+                    {/* Item 1: Profil */}
+                    <div 
+                      className="dropdown-item"
+                      onClick={handleNavigateToProfile}
+                    >
+                      <svg 
+                        xmlns="http://www.w3.org/2000/svg" 
+                        width="24" 
+                        height="24" 
+                        viewBox="0 0 24 24" 
+                        fill="none"
+                        className="profile-icon"
+                      >
+                        <g clipPath="url(#clip0_334_260)">
+                          <path d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 10.8181 20.7672 9.64778 20.3149 8.55585C19.8626 7.46392 19.1997 6.47177 18.364 5.63604C17.5282 4.80031 16.5361 4.13738 15.4442 3.68508C14.3522 3.23279 13.1819 3 12 3C10.8181 3 9.64778 3.23279 8.55585 3.68508C7.46392 4.13738 6.47177 4.80031 5.63604 5.63604C4.80031 6.47177 4.13738 7.46392 3.68508 8.55585C3.23279 9.64778 3 10.8181 3 12Z" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M9 10C9 10.7956 9.31607 11.5587 9.87868 12.1213C10.4413 12.6839 11.2044 13 12 13C12.7956 13 13.5587 12.6839 14.1213 12.1213C14.6839 11.5587 15 10.7956 15 10C15 9.20435 14.6839 8.44129 14.1213 7.87868C13.5587 7.31607 12.7956 7 12 7C11.2044 7 10.4413 7.31607 9.87868 7.87868C9.31607 8.44129 9 9.20435 9 10Z" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M6.16797 18.849C6.41548 18.0252 6.92194 17.3032 7.61222 16.79C8.30249 16.2768 9.13982 15.9997 9.99997 16H14C14.8612 15.9997 15.6996 16.2774 16.3904 16.7918C17.0811 17.3062 17.5874 18.0298 17.834 18.855" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </g>
+                        <defs>
+                          <clipPath id="clip0_334_260">
+                            <rect width="24" height="24" fill="white"/>
+                          </clipPath>
+                        </defs>
+                      </svg>
+                      <span>{translatedText.profile}</span>
+                    </div>
+
+                    {/* Item 2: Langue avec sous-menu */}
+                    <div 
+                      className="dropdown-item with-submenu"
+                      onClick={handleLanguageClick}
+                    >
+                      <div className="item-content">
+                        <div className="item-text">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <g clipPath="url(#clip0_332_1132)">
+                              <path d="M9 6.371C9 10.789 6.761 13 4 13" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M4 6.371H11" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M5 9C5 11.144 7.252 12.908 11 13" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M12 20L16 11L20 20" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M19.1004 18H12.9004" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                              <path d="M6.69434 3L7.48734 3.582" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </g>
+                            <defs>
+                              <clipPath id="clip0_332_1132">
+                                <rect width="24" height="24" fill="white"/>
+                              </clipPath>
+                            </defs>
+                          </svg>
+                          <span>{selectedLanguage}</span>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" className="chevron-icon">
+                          <path d="M9 18L15 12L9 6" stroke="#666666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Item 3: Déconnexion */}
+                    <div 
+                      className="dropdown-item logout-item"
+                      onClick={handleLogout}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <g clipPath="url(#clip0_332_1144)">
+                          <path d="M10 8V6C10 5.46957 10.2107 4.96086 10.5858 4.58579C10.9609 4.21071 11.4696 4 12 4H19C19.5304 4 20.0391 4.21071 20.4142 4.58579C20.7893 4.96086 21 5.46957 21 6V18C21 18.5304 20.7893 19.0391 20.4142 19.4142C20.0391 19.7893 19.5304 20 19 20H12C11.4696 20 10.9609 19.7893 10.5858 19.4142C10.2107 19.0391 10 18.5304 10 18V16" stroke="#FF6A52" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M15 12H3L6 9" stroke="#FF6A52" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M6 15L3 12" stroke="#FF6A52" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </g>
+                        <defs>
+                          <clipPath id="clip0_332_1144">
+                            <rect width="24" height="24" fill="white"/>
+                          </clipPath>
+                        </defs>
+                      </svg>
+                      <span>{translatedText.logout}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dropdown Langue (sous-menu) - À DROITE du premier container */}
+                {showLanguageDropdown && (
+                  <div className="language-dropdown">
+                    <div className="dropdown-header">{translatedText.languageHeader}</div>
+                    <div className="dropdown-content">
+                      {languages.map((language) => (
+                        <div 
+                          key={language.code}
+                          className={`dropdown-item ${selectedLanguage === language.name ? "selected" : ""}`}
+                          onClick={() => handleLanguageSelect(language.name)}
+                        >
+                          <span>{language.displayName}</span>
+                          {selectedLanguage === language.name && (
+                            <div className="selected-indicator">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Bouton Créer un agent */}
+          <button onClick={() => navigate("/agent")} className="create-agent-btn">
+            <Plus size={20} />
+            <span className="create-text">{translatedText.createAgent}</span>
+          </button>
+
+          {/* Navigation */}
+          <nav className="sidebar-nav">
+            {/* Conversations */}
+            <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                <g clipPath="url(#clip0_82_1742)">
+                  <path d="M3 20L4.3 16.1C1.976 12.663 2.874 8.22797 6.4 5.72597C9.926 3.22497 14.99 3.42997 18.245 6.20597C21.5 8.98297 21.94 13.472 19.274 16.707C16.608 19.942 11.659 20.922 7.7 19L3 20Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+                <defs>
+                  <clipPath id="clip0_82_1742">
+                    <rect width="24" height="24" fill="white"/>
+                  </clipPath>
+                </defs>
+              </svg>
+              <span>{translatedText.conversations}</span>
+            </Link>
+
+            {/* Espaces de travail */}
+            <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                <g clipPath="url(#clip0_82_1737)">
+                  <path d="M5 19L7.757 11.649C7.82844 11.4584 7.95632 11.2942 8.12357 11.1782C8.29082 11.0623 8.48948 11.0001 8.693 11H21M5 19H19.026C19.4913 18.9999 19.942 18.8375 20.3004 18.5409C20.6589 18.2443 20.9028 17.832 20.99 17.375L21.986 12.164C22.0098 12.0208 22.0022 11.8741 21.9636 11.7342C21.925 11.5943 21.8564 11.4644 21.7626 11.3536C21.6688 11.2429 21.5519 11.1539 21.4203 11.0928C21.2886 11.0317 21.1452 11.0001 21 11M5 19C4.46957 19 3.96086 18.7893 3.58579 18.4142C3.21071 18.0391 3 17.5304 3 17V6C3 5.46957 3.21071 4.96086 3.58579 4.58579C3.96086 4.21071 4.46957 4 5 4H9L12 7H19C19.5304 7 20.0391 7.21071 20.4142 7.58579C20.7893 7.96086 21 8.46957 21 9V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+                <defs>
+                  <clipPath id="clip0_82_1737">
+                    <rect width="24" height="24" fill="white"/>
+                  </clipPath>
+                </defs>
+              </svg>
+              <span>{translatedText.workspaces}</span>
+            </Link>
+
+            {/* Agents */}
+            <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                <g clipPath="url(#clip0_82_1747)">
+                  <path d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+                <defs>
+                  <clipPath id="clip0_82_1747">
+                    <rect width="24" height="24" fill="white"/>
+                  </clipPath>
+                </defs>
+              </svg>
+              <span>{translatedText.agents}</span>
+            </Link>
+
+            {/* Traducteur IA */}
+            <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                <g clipPath="url(#clip0_82_1757)">
+                  <path d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 9.61305 20.0518 7.32387 18.364 5.63604C16.6761 3.94821 14.3869 3 12 3C9.61305 3 7.32387 3.94821 5.63604 5.63604C3.94821 7.32387 3 9.61305 3 12Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M3.6001 9H20.4001" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M3.6001 15H20.4001" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M11.5002 3C9.8155 5.69961 8.92236 8.81787 8.92236 12C8.92236 15.1821 9.8155 18.3004 11.5002 21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M12.5 3C14.1847 5.69961 15.0778 8.81787 15.0778 12C15.0778 15.1821 14.1847 18.3004 12.5 21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+                <defs>
+                  <clipPath id="clip0_82_1757">
+                    <rect width="24" height="24" fill="white"/>
+                  </clipPath>
+                </defs>
+              </svg>
+              <span>{translatedText.translator}</span>
+            </Link>
+
+            {/* Admin (si autorisé) */}
+            {canSeeAdmin && (
+              <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                  <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <span>{translatedText.admin}</span>
+              </Link>
+            )}
+
+            {/* SuperAdmin (si autorisé) */}
+            {isSuperAdmin && (
+              <Link to="/superadmin" className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                  <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <span>{translatedText.superAdmin}</span>
+              </Link>
+            )}
+
+            {/* BOUTON DE RETOUR */}
+            <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
+              <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none"
+                style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }}
+              >
+                <g clipPath="url(#clip0_290_2847)">
+                  <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M17 7L12 12L17 17" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+                <defs>
+                  <clipPath id="clip0_290_2847">
+                    <rect width="24" height="24" fill="white"/>
+                  </clipPath>
+                </defs>
+              </svg>
+            </div>
+          </nav>
+        </div>
+      </aside>
+    </>
   );
 };
 
