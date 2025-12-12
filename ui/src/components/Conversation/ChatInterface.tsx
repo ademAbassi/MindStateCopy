@@ -1008,7 +1008,7 @@ useEffect(() => {
                                 <div className="empty-state-modern">
                                     <img src={NoMessages} alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
-                                        Lancez votre première automatisation !
+                                        Lancez votre première conversation !
                                     </h3>
                                     <p className="empty-text">
                                         Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
