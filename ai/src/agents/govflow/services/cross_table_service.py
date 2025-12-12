@@ -835,97 +835,40 @@ class CrossTableService:
 
 
 
-def main():
-    service = CrossTableService()
+# def main():
+#     service = CrossTableService()
+#     taux_is = 0.15 
 
-    # 1) Inputs utilisateur
-    ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
-    achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
-
-    # 2) Classification LLM pour récupérer taux_is
-    taux_is = 0.15  # valeur par défaut
-    classification = {}
-
-    try:
-        # on réutilise l'extractor déjà présent dans CrossTableService
-        raw_text = service.extractor.extract_text(ventes_path)
-        cls_prompt = Prompt.classify_document(str(raw_text))
-        classification = service.llm.call_llm_json(cls_prompt)
-        print("Classification LLM :", classification)
-
-        taux_is = service.parse_taux_is(classification, default=0.15)
-        print(f"Taux IS utilisé (décimal) : {taux_is}")
-    except Exception as e:
-        print(f"[WARN] Impossible de récupérer taux_is depuis le LLM, on utilise 0.15 : {e}")
-        taux_is = 0.15
-
-    # 3) Tableau global mensuel (cross ventes/achats)
-    df_global = service.build_cross_table_global(ventes_path, achats_dir)
-    print(df_global.head(20))
-
-    # 4) IS calculé mensuel
-    df_is = service.build_is_calcule_with_achats_file(
-        df_global=df_global,
-        ventes_path=ventes_path,
-        achats_dir=achats_dir
-    )
-
-    output_file = "IS_Calcule_Mensuel_Final.xlsx"
-    df_is.to_excel(output_file, index=False)
-    print(df_is)
-    print(f" Fichier généré : {output_file}")
-
-    # 5) IS annuel avec le bon taux IS
-    df_is_yearly = service.build_is_table_yearly(
-        df_monthly=df_is,
-        taux_is=taux_is,
-        mois_retard=0   # ou colonne mois_retard dans df_is si tu l’ajoutes
-    )
-
-    df_is_yearly.to_excel("IS_Annuel.xlsx", index=False)
-    print(df_is_yearly)
+#     ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
+#     achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
 
 
-if __name__ == "__main__":
-    main()
-
-
-def main():
-    service = CrossTableService()
-    taux_is = 0.15 
-
-    # ventes_path = r"C:\Users\NOURHENE\Documents\Projects\MINDSTATE\app\Délice_Danone_VENTES.xlsx"
-    # achats_dir = r"C:\Users\NOURHENE\Downloads\ACHATS"
-    ventes_path = input(" Chemin du fichier VENTES : ").strip().strip('"')
-    achats_dir  = input("Dossier contenant les ACHATS : ").strip().strip('"')
-
-
-    df_global = service.build_cross_table_global(ventes_path, achats_dir)
-    print(df_global.head(20))
+#     df_global = service.build_cross_table_global(ventes_path, achats_dir)
+#     print(df_global.head(20))
     
-    df_is = service.build_is_calcule_with_achats_file(
-        df_global=df_global,
-        ventes_path=ventes_path,
-        achats_dir=achats_dir
-    )
+#     df_is = service.build_is_calcule_with_achats_file(
+#         df_global=df_global,
+#         ventes_path=ventes_path,
+#         achats_dir=achats_dir
+#     )
 
-    output_file = "IS_Calcule_Mensuel_Final.xlsx"
-    df_is.to_excel(output_file, index=False)
-    taux_is = 0.15
+#     output_file = "IS_Calcule_Mensuel_Final.xlsx"
+#     df_is.to_excel(output_file, index=False)
+#     taux_is = 0.15
 
-    df_is_yearly = service.build_is_table_yearly(
-        df_monthly=df_is,
-        taux_is=taux_is,
-        mois_retard=0,
-    )
+#     df_is_yearly = service.build_is_table_yearly(
+#         df_monthly=df_is,
+#         taux_is=taux_is,
+#         mois_retard=0,
+#     )
 
-    df_is_yearly.to_excel("IS_Annuel.xlsx", index=False)
-    print(df_is_yearly)
-    print("Fichier généré : IS_Annuel.xlsx")
+#     df_is_yearly.to_excel("IS_Annuel.xlsx", index=False)
+#     print(df_is_yearly)
+#     print("Fichier généré : IS_Annuel.xlsx")
 
     
 
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__":
+#     main()
 
 

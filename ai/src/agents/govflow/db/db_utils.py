@@ -171,8 +171,10 @@ def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISMensuel, records)
         db.commit()
+        
+        
 def _norm(c: str) -> str:
-    # strip + lower + enlever accents + espaces multiples
+    
     c = str(c).strip()
     c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
     c = c.lower()
@@ -215,57 +217,7 @@ def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISAnnuel, records)
         db.commit()
-
-# def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
-#     """
-#     Colonnes attendues :
-#     'Année',
-#     'HT Vente Déclarée',
-#     'HT Vente Vérifiée',
-#     'HT Achat Déclarée',
-#     'RNC',
-#     'reintegrations',
-#     'deductions',
-#     'RFI',
-#     'Taux IS',
-#     'IS Calculé',
-#     'IS Déclaré',
-#     'Écart IS',
-#     'IS dû',
-#     'Pénalités',
-#     'Majoration',
-#     'Total à payer'
-#     """
-#     if df_yearly is None or df_yearly.empty:
-#         return
-
-#     records = []
-#     for _, row in df_yearly.iterrows():
-#         records.append(
-#             dict(
-#                 document_id=document_id,
-#                 annee=int(row.get("Année") or 0),
-#                 ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
-#                 ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
-#                 ht_achat_declaree=row.get("HT Achat Déclarée") or 0,
-#                 rnc=row.get("RNC") or 0,
-#                 reintegrations=row.get("reintegrations") or 0,
-#                 deductions=row.get("deductions") or 0,
-#                 rfi=row.get("RFI") or 0,
-#                 taux_is=row.get("Taux IS") or 0,
-#                 is_calcule=row.get("IS Calculé") or 0,
-#                 is_declare=row.get("IS Déclaré") or 0,
-#                 ecart_is=row.get("Écart IS") or 0,
-#                 is_du=row.get("IS dû") or 0,
-#                 penalites=row.get("Pénalités") or 0,
-#                 majoration=row.get("Majoration") or 0,
-#                 total_a_payer=row.get("Total à payer") or 0,
-#             )
-#         )
-
-#     with next(get_db()) as db:
-#         db.bulk_insert_mappings(FiscalISAnnuel, records)
-#         db.commit()
+        
 def save_cross_mensuel(document_id: int, df_global: pd.DataFrame):
     """
     Colonnes attendues (build_cross_table_global) :
@@ -346,27 +298,7 @@ def save_analysis(document_id: int, analysis_data: dict):
 
 
 
-        
-def save_analysis_task(document_id: int, analysis_data: dict):
-    with next(get_db()) as db:
-        task = analysis_data.get("task", "")
-       
-        
-        analysis = DocumentAnalysis(
-            document_id=document_id,
-            type_document=analysis_data.get("result", {}).get("type_document"),
-            auteur=analysis_data.get("result", {}).get("author"),
-            # resume=analysis_data.get("resume"),
-            resume=analysis_data.get("result", {}).get("global_summary", ""),
-            service_concerne=analysis_data.get("result", {}).get("relevant_department"),
-        )
-        db.add(analysis)
-        doc = db.get(Document, document_id)
-        if doc:
-            doc.status = "analyzed"
-        db.commit()
-        db.refresh(analysis)
-        return analysis
+
         
         
 def get_document(document_id: int):

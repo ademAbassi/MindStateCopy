@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from ai.src.agents.govflow.db.db_utils import save_analysis
 from ai.src.clients.object.minio_storage import list_objects
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
@@ -145,6 +146,7 @@ class ConversationalGovFlowAgent:
                 "result": ai_response,
                 "raw": json_result
             }
+            
 
         elif task == "summary":
             # Step 1 → JSON summary (language forced by user_query)
@@ -247,8 +249,8 @@ class ConversationalGovFlowAgent:
 
                 result = {
                     "task": "tax_control_task",
-                    "result": ai_response,   # texte renvoyé à l’API (dans la langue du user)
-                    "raw": tax_raw           # détails techniques (code d'erreur, etc.)
+                    "result": ai_response,   
+                    "raw": tax_raw          
                 }
 
 
@@ -305,13 +307,7 @@ class ConversationalGovFlowAgent:
             "count": len(downloaded),
             "local_dir": achats_local_dir
         }
-    # def get_presigned_url(self, object_name: str) -> str:
-    #         """
-    #         Récupère un lien pré-signé pour un fichier MinIO.
-    #         """
-    #         bucket_name = "mindstate"
-    #         url = get_presigned_url(bucket_name, object_name, expires_in=3600)  # Lien valide pendant 1 heure
-    #         return url
+    
     def task_tax_control(self, payload: Dict[str, Any]):
                 """
                 Exécute le contrôle fiscal en comparant :
@@ -437,35 +433,16 @@ class ConversationalGovFlowAgent:
                             "total_a_payer": float(y.get("Total à payer", 0.0) or 0.0),
                         })
                         
-                 # 10) Générer les liens MinIO
-                # global_file_url = self.file_service.get_presigned_url(global_file)
-                # is_mensuel_url = self.file_service.get_presigned_url(is_mensuel_file)
-                # is_annuel_url = self.file_service.get_presigned_url(is_annuel_file)
-                # print("global_file_url, ")
-
-                # return {
-                #     "status": "success",
-                #     "company_name": company_name,
-                #     "global_file": global_file_url,
-                #     "is_mensuel": is_mensuel_url,
-                #     "is_annuel": is_annuel_url,
-                #     "anomalies_count": len(anomalies)
-                #     # "anomalies": anomalies,
-                #     # "suspicion": suspicion,
-                #     # "yearly_summary": yearly_summary
-                # }
-
+               
 
                 return {
                     "status": "success",
                     "company_name": company_name,
-                    "global_file": global_file,
+                    "global_file_url": global_file,
                     "is_mensuel": is_mensuel_file,
                     "is_annuel": is_annuel_file,
                     "anomalies_count": len(anomalies)
-                    # "anomalies": anomalies,
-                    # "suspicion": suspicion,
-                    # "yearly_summary": yearly_summary
+                   
                 }
 
     def _extract_payload(self, text: str) -> Dict[str, Any]:
