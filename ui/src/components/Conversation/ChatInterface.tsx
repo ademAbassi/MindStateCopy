@@ -575,7 +575,7 @@ const cancelSpeechRecording = () => {
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(true);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
