@@ -663,7 +663,6 @@ const cancelSpeechRecording = () => {
     }, []);
 
     /* ---------------------- Load default LLM ---------------------- */
-    /* ---------------------- Load default LLM ---------------------- */
 useEffect(() => {
     const load = async () => {
         try {
