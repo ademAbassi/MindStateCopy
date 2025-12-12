@@ -12,12 +12,12 @@ from ai.src.data.models import DefaultModelSetting
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
 AVAILABLE_MODELS = [
-    "gpt-5.1",
-    "gpt-5",
-    "gpt-5-mini",
-    "gpt-4.1",
+    "gpt-4o-mini",
     "gpt-4o",
-    "gpt-4o-mini"
+    "gpt-4.1",
+    "gpt-5-mini",
+    "gpt-5",
+    "gpt-5.1"
 ]
 
 
@@ -40,7 +40,7 @@ def get_default_model(scope: str = "global", scope_id: str = "global", db: Sessi
             DefaultModelSetting.scope_id == scope_id,
         )
     ).scalar_one_or_none()
-    model = record.model if record else "gpt-4.1"
+    model = record.model if record else "gpt-4o-mini"
     return {"model": model, "scope": scope, "scope_id": scope_id}
 
 
