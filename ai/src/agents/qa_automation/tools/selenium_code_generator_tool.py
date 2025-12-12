@@ -11,12 +11,10 @@ import os
 from dotenv import load_dotenv
 import json
 
+from ai.src.agents.qa_automation.utils.logger import log
+
 load_dotenv()
 
-
-# -------------------------
-# INPUT MODELS
-# -------------------------
 
 class SeleniumCodeGeneratorInput(BaseModel):
     test_case: Dict[str, Any] = Field(..., description="Test case object to convert to code")
@@ -24,9 +22,6 @@ class SeleniumCodeGeneratorInput(BaseModel):
     url: str = Field(..., description="URL of the page being tested")
 
 
-# -------------------------
-# IMPLEMENTATION
-# -------------------------
 
 def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: str) -> Dict[str, Any]:
     """
@@ -110,17 +105,16 @@ Return ONLY the Python code, no explanations. The code should be a complete func
         }
 
 
-# -------------------------
-# TOOL WRAPPER
-# -------------------------
 
 def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str, url: str) -> str:
     """Handler for the Selenium code generator tool"""
+    log.info(f"Start: Generating Selenium code for test case {test_case.get('test_id')}")
     result = generate_selenium_code(
         test_case=test_case,
         html_context=html_context,
         url=url
     )
+    log.info("Complete: Selenium code generation successful")
     
     if result.get("error"):
         return f"ERROR: {result['error']}\nDetails: {result.get('details', 'N/A')}"
@@ -142,9 +136,6 @@ def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str
     return "\n".join(output_lines)
 
 
-# -------------------------
-# STRUCTURED TOOL
-# -------------------------
 
 selenium_code_generator_tool = StructuredTool(
     name="generate_selenium_code",
