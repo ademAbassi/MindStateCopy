@@ -6,12 +6,10 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support import expected_conditions as ec
 
+from ai.src.agents.qa_automation.utils.logger import log
 
-# ------------------------------------------------------
-# INPUT MODELS FOR SELENIUM TEST
-# ------------------------------------------------------
 
 class Locator(BaseModel):
     name: Optional[str] = None
@@ -32,9 +30,6 @@ class RunDynamicUITestInput(BaseModel):
     steps: List[Step] = Field(..., description="List of UI test steps.")
 
 
-# ------------------------------------------------------
-# SELENIUM HELPERS
-# ------------------------------------------------------
 
 def resolve_locator(driver, locator: Locator):
     if locator.name:
@@ -46,9 +41,6 @@ def resolve_locator(driver, locator: Locator):
     raise Exception("Invalid locator")
 
 
-# ------------------------------------------------------
-# EXECUTION FUNCTION
-# ------------------------------------------------------
 
 def run_dynamic_ui_test_handler(input: RunDynamicUITestInput):
     """Main StructuredTool entry point. Accepts a full Pydantic schema as input."""
@@ -65,6 +57,7 @@ def run_dynamic_ui_test_handler(input: RunDynamicUITestInput):
         for step in input.steps:
             try:
                 action = step.action.lower()
+                log.info(f"Executing step: {action} on {step.locator}")
 
                 if action == "open_url":
                     driver.get(step.url)
@@ -89,15 +82,15 @@ def run_dynamic_ui_test_handler(input: RunDynamicUITestInput):
 
                     if step.locator.name:
                         WebDriverWait(driver, timeout).until(
-                            EC.presence_of_element_located((By.NAME, step.locator.name))
+                            ec.presence_of_element_located((By.NAME, step.locator.name))
                         )
                     elif step.locator.css_selector:
                         WebDriverWait(driver, timeout).until(
-                            EC.presence_of_element_located((By.CSS_SELECTOR, step.locator.css_selector))
+                            ec.presence_of_element_located((By.CSS_SELECTOR, step.locator.css_selector))
                         )
                     elif step.locator.xpath:
                         WebDriverWait(driver, timeout).until(
-                            EC.presence_of_element_located((By.XPATH, step.locator.xpath))
+                            ec.presence_of_element_located((By.XPATH, step.locator.xpath))
                         )
 
                     results.append({"action": "wait_for_element", "status": "OK"})
@@ -113,7 +106,7 @@ def run_dynamic_ui_test_handler(input: RunDynamicUITestInput):
                 if action == "wait_for_url_contains":
                     timeout = step.timeout or 10
                     WebDriverWait(driver, timeout).until(
-                        EC.url_contains(step.text)
+                        ec.url_contains(step.text)
                     )
                     results.append({"action": "wait_for_url_contains", "status": "OK"})
                     continue
@@ -135,9 +128,6 @@ def run_dynamic_ui_test_handler(input: RunDynamicUITestInput):
         driver.quit()
 
 
-# ------------------------------------------------------
-# TOOL HANDLER WRAPPER
-# ------------------------------------------------------
 
 def run_dynamic_ui_test_wrapper(steps: List[Dict[str, Any]]):
     """Wrapper that accepts steps as list of dicts and converts to Step models"""
@@ -163,9 +153,6 @@ def run_dynamic_ui_test_wrapper(steps: List[Dict[str, Any]]):
     return run_dynamic_ui_test_handler(input_model)
 
 
-# ------------------------------------------------------
-# STRUCTURED TOOL DEFINITION  
-# ------------------------------------------------------
 
 # Custom schema for the wrapper
 class RunDynamicUITestWrapperInput(BaseModel):
