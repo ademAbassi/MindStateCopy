@@ -2,16 +2,21 @@
    LAYOUT - SIDEBAR RESPONSIVE STYLES
    ================================================ */
 
-/* Desktop - Full sidebar */
 .layout-content-wrapper {
-  margin-left: 280px;
+  margin-left: 296px;
   transition: margin-left 0.3s ease;
+}
+
+/* When sidebar is collapsed (80px sidebar + 16px left + 16px gap = 112px) */
+.sidebar.collapsed ~ * .layout-content-wrapper,
+body:has(.sidebar.collapsed) .layout-content-wrapper {
+  margin-left: 112px;
 }
 
 /* Tablet and below - Collapsed sidebar */
 @media (max-width: 1024px) {
   .layout-content-wrapper {
-    margin-left: 80px;
+    margin-left: 112px;
   }
 }
 

@@ -446,7 +446,25 @@
   gap: 1rem;
   background: #f5f5f5;
   overflow-y: auto;
+  overflow-x: hidden;
   height: 100%;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.conversations-sidebar.collapsed {
+  width: 60px;
+  padding: 1.5rem 0.5rem;
+  overflow: hidden;
+}
+
+.collapsed-sidebar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 0;
+  color: #6b7280;
+  margin-bottom: 2rem;
 }
 
 /* Header "Historique" + search icon */
@@ -656,4 +674,72 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* Sidebar Collapse Toggle Button */
+.conversations-collapse-toggle {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #7C3AED;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.conversations-collapse-toggle:hover {
+  background: #f9fafb;
+  border-color: #7C3AED;
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 4px 8px rgba(124, 58, 237, 0.15);
+}
+
+.conversations-collapse-toggle svg {
+  transition: transform 0.3s ease;
+}
+
+.conversations-sidebar.collapsed .conversations-collapse-toggle {
+  left: 50%;
+}
+
+/* Responsive - Mobile */
+@media (max-width: 768px) {
+  .conversations-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    z-index: 100;
+    transform: translateX(0);
+  }
+
+  .conversations-sidebar.collapsed {
+    transform: translateX(-100%);
+  }
+
+  .conversations-collapse-toggle {
+    bottom: auto;
+    top: 1rem;
+    right: -40px;
+    left: auto;
+    transform: none;
+  }
+
+  .conversations-sidebar.collapsed .conversations-collapse-toggle {
+    right: -40px;
+    transform: none;
+  }
+
+  .chat-area {
+    margin-left: 0;
+  }
 }
