@@ -5,7 +5,6 @@ from dotenv import load_dotenv
 import os
 
 from ai.src.agents.qa_automation.tools.web_scraper_tool import (
-    fetch_html_tool,
     fetch_rendered_html_tool
 )
 from ai.src.agents.qa_automation.tools.file_tools import (
@@ -40,7 +39,6 @@ def create_qa_agent():
     )
 
     tools = [
-        fetch_html_tool,
         fetch_rendered_html_tool,
         test_case_generator_tool,
         selenium_code_generator_tool,
