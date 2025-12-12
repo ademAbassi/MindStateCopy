@@ -575,7 +575,7 @@ const cancelSpeechRecording = () => {
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(true);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -662,7 +662,6 @@ const cancelSpeechRecording = () => {
         loadLLMs();
     }, []);
 
-    /* ---------------------- Load default LLM ---------------------- */
     /* ---------------------- Load default LLM ---------------------- */
 useEffect(() => {
     const load = async () => {
@@ -1009,7 +1008,7 @@ useEffect(() => {
                                 <div className="empty-state-modern">
                                     <img src={NoMessages} alt="Aucun message" className="empty-image-modern" />
                                     <h3 className="empty-title">
-                                        Lancez votre première automatisation !
+                                        Lancez votre première conversation !
                                     </h3>
                                     <p className="empty-text">
                                         Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.

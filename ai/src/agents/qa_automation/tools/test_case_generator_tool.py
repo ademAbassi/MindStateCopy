@@ -1,8 +1,4 @@
 #ai/src/agents/qa_automation/tools/test_case_generator_tool.py
-"""
-Test case generator tool that uses LLM to analyze HTML and generate semantic test cases.
-"""
-
 from langchain_core.tools import StructuredTool
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
@@ -11,12 +7,11 @@ import os
 from dotenv import load_dotenv
 import json
 
+from ai.src.agents.legal_agent.utils import log
+
 load_dotenv()
 
 
-# -------------------------
-# INPUT/OUTPUT MODELS
-# -------------------------
 
 class TestCaseGeneratorInput(BaseModel):
     html_content: str = Field(..., description="HTML content of the page to analyze")
@@ -35,22 +30,9 @@ class GeneratedTestCase(BaseModel):
     tags: List[str]
 
 
-# -------------------------
-# IMPLEMENTATION
-# -------------------------
 
 def generate_test_cases(html_content: str, url: str, max_test_cases: int = 5) -> Dict[str, Any]:
-    """
-    Analyze HTML content and generate semantic test cases using LLM.
-    
-    Args:
-        html_content: HTML content of the page
-        url: URL of the page
-        max_test_cases: Maximum number of test cases to generate
-    
-    Returns:
-        Dictionary containing generated test cases and analysis
-    """
+    """ Analyze HTML content and generate semantic test cases using LLM """
     try:
         # Initialize LLM
         llm = ChatOpenAI(
@@ -115,7 +97,6 @@ Only return valid JSON, no additional text."""
         content = response.content
         
         # Parse JSON response
-        # Remove markdown code blocks if present
         if "```json" in content:
             content = content.split("```json")[1].split("```")[0].strip()
         elif "```" in content:
@@ -150,19 +131,17 @@ Only return valid JSON, no additional text."""
         }
 
 
-# -------------------------
-# TOOL WRAPPER
-# -------------------------
-
 def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 5) -> str:
-    """Handler for the test case generator tool"""
-    print(f"🤖 Analyzing HTML and generating test cases... (this may take 30-60 seconds)")
+    """ Handler for the test case generator tool """
+    log.info(f"Start: Analyzing HTML and generating test cases for {url}")
     
     result = generate_test_cases(
         html_content=html_content,
         url=url,
         max_test_cases=max_test_cases
     )
+    
+    log.info(f"Complete: Generated {result.get('total_test_cases', 0)} test cases. Returning to agent.")
     
     # Format output as readable string
     if result.get("error"):
@@ -190,10 +169,6 @@ def test_case_generator_handler(html_content: str, url: str, max_test_cases: int
     
     return "\n".join(output_lines)
 
-
-# -------------------------
-# STRUCTURED TOOL
-# -------------------------
 
 test_case_generator_tool = StructuredTool(
     name="generate_test_cases",

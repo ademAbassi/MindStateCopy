@@ -60,6 +60,7 @@ const BankAgentChat: React.FC = () => {
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     useEffect(() => {
         // Load sessions from localStorage on mount
@@ -348,6 +349,16 @@ if (sessionId === sessionIdToDelete) {
             fileInputRef.current.value = '';
         }
         setFile(null);
+    };
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        setInput(e.target.value);
+
+        // Auto-resize textarea
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
+            textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
+        }
     };
 
     return (
@@ -701,13 +712,14 @@ if (sessionId === sessionIdToDelete) {
                             />
 
                             <div className="flex-1 relative min-w-0">
-                                <input
-                                    type="text"
+                                <textarea
+                                    ref={textareaRef}
                                     value={input}
-                                    onChange={(e) => setInput(e.target.value)}
+                                    onChange={handleInputChange}
                                     onKeyPress={handleKeyPress}
                                     placeholder="Posez votre question bancaire..."
-                                    className="w-full bg-gray-100 border border-gray-300/30 rounded-2xl px-5 py-4 pr-12 text-sm focus:outline-none focus:border-gray-400 focus:ring-4 focus:ring-gray-100/50 focus:bg-white transition-all duration-200 placeholder-gray-500 resize-none"
+                                    className="w-full bg-gray-100 border border-gray-300/30 rounded-2xl px-5 py-4 pr-12 text-sm focus:outline-none focus:border-gray-400 focus:ring-4 focus:ring-gray-100/50 focus:bg-white transition-all duration-200 placeholder-gray-500 resize-none min-h-[52px] max-h-[200px] overflow-y-auto"
+                                    rows={1}
                                 />
                             </div>
 
