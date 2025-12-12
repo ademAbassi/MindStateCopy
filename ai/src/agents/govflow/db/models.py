@@ -4,7 +4,7 @@ from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, Date
 from ai.src.data.models import Base
 from datetime import datetime, timezone
 
-
+from sqlalchemy.orm import relationship
 
 class Document(Base):
     __tablename__ = "documents"
@@ -30,6 +30,7 @@ class FiscalVente(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    file_url = Column(String, nullable=True)
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     client = Column(String, nullable=True)
@@ -49,6 +50,7 @@ class FiscalAchat(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    file_url = Column(String, nullable=True)
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     fournisseur = Column(String, nullable=True)
@@ -67,6 +69,7 @@ class FiscalISMensuel(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    file_url = Column(String, nullable=True)
 
     year_month = Column(String, index=True, nullable=False)
 
@@ -90,6 +93,7 @@ class FiscalISAnnuel(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    file_url = Column(String, nullable=True)
 
     annee = Column(Integer, index=True, nullable=False)
 
@@ -136,3 +140,17 @@ class FiscalCrossMensuel(Base):
     statut = Column(String, nullable=True)  # MATCH / NON MATCH / VENTE NON DÉCLARÉE etc.
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+class MinioFileLink(Base):
+    __tablename__ = "minio_file_links"
+
+    id = Column(Integer, primary_key=True)
+    document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    file_type = Column(String, nullable=False)  # Par exemple, "ventes", "achats", "mensuel", "annuel", etc.
+    minio_url = Column(String, nullable=False)  # URL du fichier dans MinIO
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    # Relation avec le document
+    document = relationship("Document", backref="minio_file_links")
+
+    def __repr__(self):
+        return f"<MinioFileLink(document_id={self.document_id}, file_type={self.file_type}, minio_url={self.minio_url})>"

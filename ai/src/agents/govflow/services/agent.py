@@ -13,8 +13,9 @@ from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.extraction_service import ExtractionService
 from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
-from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis
+from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis ,save_minio_file_link
 from ai.src.agents.govflow.db.db_utils import save_ventes_normalisees,save_achats_normalises,save_is_mensuel,save_is_annuel,save_cross_mensuel
+ 
 from ai.src.data.db import engine
 from typing import Optional, Tuple, Dict, Any, List
 from ai.src.clients.object.minio_storage import list_objects
@@ -58,7 +59,6 @@ class GovFlowAgentService:
         return mapping.get(ft, "other")
     
     
-
     def upload_achats_batch(self, file_paths: list[str]):
         
         results = []
@@ -118,6 +118,10 @@ class GovFlowAgentService:
                 else:
                     up_norm_url = self.file_service.upload_to_storage(normalized_path, department=achats_folder)["file_url"]
 
+                save_minio_file_link(document_id, "achats", up_orig_url)
+                if up_norm_url:
+                    save_minio_file_link(document_id, "achats_normalized", up_norm_url)
+
                 results.append({
                     "file": os.path.basename(file_path),
                     "status": "uploaded",
@@ -135,6 +139,82 @@ class GovFlowAgentService:
                 })
 
         return results
+    # def upload_achats_batch(self, file_paths: list[str]):
+        
+    #     results = []
+    #     achats_folder = "Fiscal & Accounting/achats"
+
+    #     for file_path in file_paths:
+    #         try:
+    #             extracted = self.extractor.extract_text(file_path)
+    #             raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else str(extracted)
+
+    #             document_id = save_raw_document(file_path, raw_text)
+
+    #             # classification
+    #             cls_prompt = Prompt.classify_document(raw_text)
+    #             classification = self.llm.call_llm_json(cls_prompt)
+    #             dept = self._normalize_department(classification.get("relevant_department"))
+
+    #             # normalisation fiscale
+    #             file_type, df_norm = self.tax_service.llm_detect_and_normalize(raw_text)
+
+    #             if file_type != "achats" or df_norm is None or df_norm.empty:
+    #                 results.append({
+    #                     "file": os.path.basename(file_path),
+    #                     "status": "skipped",
+    #                     "reason": f"type detecté = {file_type}",
+    #                     "document_id": document_id
+    #                 })
+    #                 continue
+
+    #             # save DB achats_normalises
+    #             self._save_fiscal_table_to_db(document_id, "achats", df_norm)
+
+    #             # export normalized local
+    #             base, _ = os.path.splitext(file_path)
+    #             normalized_path = f"{base}__normalized_achats.xlsx"
+    #             df_norm.to_excel(normalized_path, index=False)
+
+    #             # éviter duplicate MinIO
+    #             object_name_orig = os.path.basename(file_path)
+    #             object_name_norm = os.path.basename(normalized_path)
+
+    #             minio_orig_key = f"{achats_folder}/{object_name_orig}"
+    #             minio_norm_key = f"{achats_folder}/{object_name_norm}"
+
+    #             up_orig_url = None
+    #             up_norm_url = None
+
+    #             if not self.file_service.exists_in_storage(minio_orig_key):
+    #                 up_orig = self.file_service.upload_to_storage(file_path, department=achats_folder)
+    #                 up_orig_url = up_orig["file_url"]
+    #             else:
+    #                 up_orig_url = self.file_service.upload_to_storage(file_path, department=achats_folder)["file_url"]
+
+    #             if not self.file_service.exists_in_storage(minio_norm_key):
+    #                 up_norm = self.file_service.upload_to_storage(normalized_path, department=achats_folder)
+    #                 up_norm_url = up_norm["file_url"]
+    #             else:
+    #                 up_norm_url = self.file_service.upload_to_storage(normalized_path, department=achats_folder)["file_url"]
+
+    #             results.append({
+    #                 "file": os.path.basename(file_path),
+    #                 "status": "uploaded",
+    #                 "document_id": document_id,
+    #                 "file_type": "achats",
+    #                 "file_url_original": up_orig_url,
+    #                 "file_url_normalized": up_norm_url
+    #             })
+
+    #         except Exception as e:
+    #             results.append({
+    #                 "file": os.path.basename(file_path),
+    #                 "status": "error",
+    #                 "error": str(e)
+    #             })
+
+    #     return results
     
     def _sync_achats_from_minio(self) -> Tuple[bool, List[str]]:
         """
@@ -307,6 +387,8 @@ class GovFlowAgentService:
                     normalized_info["normalized_file_path"],
                     department=achats_target_folder
                 )
+                save_minio_file_link(document_id, "achats", up_orig["file_url"])
+                save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"])
 
                 # 5) Préparation du payload pour document_analysis
                 analysis_payload = {
@@ -378,6 +460,7 @@ class GovFlowAgentService:
 
     # ======================================================
     #                 MAIN ANALYSIS PIPELINE
+    
     def analyze_document(self, file_path: str):
             print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
 
@@ -407,11 +490,14 @@ class GovFlowAgentService:
                         file_path, department=dept_folder
                     )
 
+                    save_minio_file_link(document_id, fiscal_result.get("file_type"), upload_orig["file_url"])
+
                     upload_norm = None
                     if fiscal_result.get("normalized_file_path"):
                         upload_norm = self.file_service.upload_to_storage(
                             fiscal_result["normalized_file_path"], department=dept_folder
                         )
+                        save_minio_file_link(document_id, fiscal_result.get("file_type") + "_normalized", upload_norm["file_url"])
 
                     analysis_data = {
                         "task": "classification",
@@ -453,6 +539,8 @@ class GovFlowAgentService:
                     department=dept
                 )
 
+                save_minio_file_link(document_id, dept.lower(), upload_response["file_url"])
+
                 return {
                     "document_id": document_id,
                     "analysis": analysis_data,
@@ -464,6 +552,9 @@ class GovFlowAgentService:
             except Exception as e:
                 print(f"[ERROR] Analysis failed for {file_path}: {e}")
                 return None
+    
+    
+    
 
 
     def run_conversation_only(self, user_query: str):
@@ -479,7 +570,6 @@ class GovFlowAgentService:
             return agent.run_conversation_only(user_query)
 
 
- 
     def analyze_document_task(self, file_path: str, user_query: str):
         print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
 
@@ -599,6 +689,7 @@ class GovFlowAgentService:
                                 department=cross_folder
                             )
                             tax_raw["global_file_url"] = up_global["file_url"]
+                            save_minio_file_link(document_id, "cross", up_global["file_url"])
 
                         # Upload IS mensuel
                         if is_mensuel_path and os.path.exists(is_mensuel_path):
@@ -607,6 +698,7 @@ class GovFlowAgentService:
                                 department=is_mensuel_folder
                             )
                             tax_raw["is_mensuel_url"] = up_mensuel["file_url"]
+                            save_minio_file_link(document_id, "is_calcule_mensuel", up_mensuel["file_url"])
 
                         # Upload IS annuel
                         if is_annuel_path and os.path.exists(is_annuel_path):
@@ -615,6 +707,7 @@ class GovFlowAgentService:
                                 department=is_annuel_folder
                             )
                             tax_raw["is_annuel_url"] = up_annuel["file_url"]
+                            save_minio_file_link(document_id, "is_annuel", up_annuel["file_url"])
 
                         # remettre à jour dans analysis_data
                         analysis_data["raw"] = tax_raw
@@ -676,6 +769,9 @@ class GovFlowAgentService:
         except Exception as e:
             print(f"[ERROR] Analysis failed for {file_path}: {e}")
             return None
+        
+        
+    
 
-
+                       
 

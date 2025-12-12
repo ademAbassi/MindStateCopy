@@ -13,6 +13,7 @@ from ai.src.agents.govflow.db.models import (
     FiscalISMensuel,
     FiscalISAnnuel,
     FiscalCrossMensuel,
+    MinioFileLink
 )
 from sqlalchemy import desc
 
@@ -95,7 +96,19 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalVente, records)
         db.commit()
-
+def save_minio_file_link(document_id: int, file_type: str, minio_url: str):
+    with next(get_db()) as db:
+        link = MinioFileLink(
+            document_id=document_id,
+            file_type=file_type,
+            minio_url=minio_url,
+            created_at=datetime.now(timezone.utc)
+        )
+        db.add(link)
+        db.commit()
+        db.refresh(link)
+        print(f"[DB] Lien MinIO sauvegardé pour document {document_id}, type {file_type}")
+        return link
 def save_achats_normalises(document_id: int, df: pd.DataFrame):
     if df is None or df.empty:
         return
