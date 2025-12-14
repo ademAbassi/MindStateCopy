@@ -136,7 +136,7 @@ export default function ConfigForm({
                     </div>
 
                     <div className="form-field">
-                        <label className="form-label">Invite du système de base</label>
+                        <label className="form-label">Règles et rôle de l’agent</label>
                         <textarea
                             required
                             className="input textarea"
