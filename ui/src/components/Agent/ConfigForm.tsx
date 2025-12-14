@@ -119,7 +119,7 @@ export default function ConfigForm({
                             name="name"
                             value={agent.name}
                             onChange={handleChange}
-                            placeholder="Entrer le nom de l'agent"
+                            placeholder="Entrez le nom de l'agent"
                         />
                     </div>
 
@@ -130,20 +130,20 @@ export default function ConfigForm({
                             name="description"
                             value={agent.description}
                             onChange={handleChange}
-                            placeholder="Entrer la description de l'agent"
+                            placeholder="Entrez la description de l'agent"
                             rows={3}
                         />
                     </div>
 
                     <div className="form-field">
-                        <label className="form-label">Invite du système de base</label>
+                        <label className="form-label">Règles et rôle de l’agent</label>
                         <textarea
                             required
                             className="input textarea"
                             name="basePrompt"
                             value={agent.basePrompt}
                             onChange={handleChange}
-                            placeholder="Entrer l'invite du système de base"
+                            placeholder="Décrivez le prompt principal de l'agent"
                             rows={3}
                         />
                     </div>
