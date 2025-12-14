@@ -458,105 +458,6 @@ class GovFlowAgentService:
 
 
 
-    # ======================================================
-    #                 MAIN ANALYSIS PIPELINE
-    
-    def analyze_document(self, file_path: str):
-            print(f"\n[GovFlowAgent] Analyzing file: {file_path}")
-
-            try:
-                extracted = self.extractor.extract_text(file_path)
-                raw_text = extracted
-
-                document_id = save_raw_document(file_path, str(raw_text))
-
-                cls_prompt = Prompt.classify_document(str(raw_text))
-                classification = self.llm.call_llm_json(cls_prompt)
-
-                dept_raw = classification.get("relevant_department")
-                dept = self._normalize_department(dept_raw)
-
-                print("[Classification]", classification)
-                print("[Department]", dept)
-
-                # ---------- FISCAL ----------
-                if dept == "Fiscal & Accounting":
-                    fiscal_result = self.handle_fiscal_accounting(file_path, raw_text, document_id)
-
-                    subfolder = self._fiscal_subfolder(fiscal_result.get("file_type"))
-                    dept_folder = f"{dept}/{subfolder}"
-
-                    upload_orig = self.file_service.upload_to_storage(
-                        file_path, department=dept_folder
-                    )
-
-                    save_minio_file_link(document_id, fiscal_result.get("file_type"), upload_orig["file_url"])
-
-                    upload_norm = None
-                    if fiscal_result.get("normalized_file_path"):
-                        upload_norm = self.file_service.upload_to_storage(
-                            fiscal_result["normalized_file_path"], department=dept_folder
-                        )
-                        save_minio_file_link(document_id, fiscal_result.get("file_type") + "_normalized", upload_norm["file_url"])
-
-                    analysis_data = {
-                        "task": "classification",
-                        "classification": classification,
-                        "fiscal_table_type": fiscal_result.get("file_type"),
-                        "normalized_columns": fiscal_result.get("normalized_columns"),
-                        "row_count": fiscal_result.get("row_count"),
-                        "minio_folder": dept_folder
-                    }
-
-                    save_analysis(document_id, analysis_data)
-
-                    return {
-                        "document_id": document_id,
-                        "analysis": analysis_data,
-                        "file_url_original": upload_orig["file_url"],
-                        "file_url_normalized": upload_norm["file_url"] if upload_norm else None,
-                        "minio_department": dept_folder,
-                        "normalized_preview": fiscal_result.get("normalized_preview"),
-                        "status": "completed"
-                    }
-
-                # ---------- TEXT PIPELINE ----------
-                raw_text = extracted
-                document_id = save_raw_document(file_path, raw_text)
-
-                agent = ConversationalGovFlowAgent(
-                    raw_text=raw_text,
-                    engine=engine,
-                    session_id=f"doc_{document_id}",
-                    initial_classification=classification 
-                )
-
-                analysis_data = agent.run_pipeline_interactive()
-                dept = self._normalize_department(analysis_data.get("service_concerne"))
-
-                upload_response = self.file_service.upload_to_storage(
-                    file_path,
-                    department=dept
-                )
-
-                save_minio_file_link(document_id, dept.lower(), upload_response["file_url"])
-
-                return {
-                    "document_id": document_id,
-                    "analysis": analysis_data,
-                    "file_url": upload_response["file_url"],
-                    "minio_department": dept,
-                    "status": "completed"
-                }
-
-            except Exception as e:
-                print(f"[ERROR] Analysis failed for {file_path}: {e}")
-                return None
-    
-    
-    
-
-
     def run_conversation_only(self, user_query: str):
             # Initialisation de l'agent conversationnel avec des valeurs appropriées
             agent = ConversationalGovFlowAgent(
@@ -564,7 +465,8 @@ class GovFlowAgentService:
                 engine=engine,  
                 session_id=self.session_id,
                 source_file_path=None,  
-                initial_classification=None  
+                initial_classification=None,
+                document_id=None 
             )
 
             return agent.run_conversation_only(user_query)
@@ -636,85 +538,21 @@ class GovFlowAgentService:
                 engine=engine,
                 session_id=self.session_id,
                 source_file_path=file_path,
-                initial_classification=classification   
+                initial_classification=classification, 
+                document_id=document_id  
             )
             
 
             analysis_data = agent.run(user_query)
 
 
-            
-
             # 6) Si c’est un contrôle fiscal, uploader les 3 fichiers dans MinIO
             if analysis_data.get("task") == "tax_control_task":
+               
                 tax_raw = analysis_data.get("raw") or {}
                 analysis_data["has_alert"] = bool(tax_raw.get("suspicion"))
                 analysis_data["anomalies_count"] = int(tax_raw.get("anomalies_count", 0))
-                if tax_raw.get("status") == "success":
-                    try:
-                        # chemins locaux
-                        base_dir = os.getcwd()
-                        global_file_name = tax_raw.get("global_file")
-                        is_mensuel_name = tax_raw.get("is_mensuel")
-                        is_annuel_name = tax_raw.get("is_annuel")
-
-                        global_path = os.path.join(base_dir, global_file_name) if global_file_name else None
-                        is_mensuel_path = os.path.join(base_dir, is_mensuel_name) if is_mensuel_name else None
-                        is_annuel_path = os.path.join(base_dir, is_annuel_name) if is_annuel_name else None
-                        try:
-                            if os.path.exists(global_path):
-                                df_global = pd.read_excel(global_path)
-                                self._save_fiscal_table_to_db(document_id, "cross", df_global)
-
-                            if os.path.exists(is_mensuel_path):
-                                df_mensuel = pd.read_excel(is_mensuel_path)
-                                self._save_fiscal_table_to_db(document_id, "is_calcule_mensuel", df_mensuel)
-
-                            if os.path.exists(is_annuel_path):
-                                df_annuel = pd.read_excel(is_annuel_path)
-                                self._save_fiscal_table_to_db(document_id, "is_annuel", df_annuel)
-                        except Exception as db_err:
-                            print(f"[DB SAVE tax_control_task ERROR] {db_err}")
-
-                        # dossiers MinIO cibles
-                        dept_name = "Fiscal & Accounting"
-                        cross_folder = f"{dept_name}/{self._fiscal_subfolder('cross')}"                  # Fiscal & Accounting/cross
-                        is_mensuel_folder = f"{dept_name}/{self._fiscal_subfolder('is_calcule_mensuel')}" # Fiscal & Accounting/is_calcule_mensuel
-                        is_annuel_folder = f"{dept_name}/{self._fiscal_subfolder('is_annuel')}"           # Fiscal & Accounting/is_annuel
-
-                        # Upload global cross
-                        if global_path and os.path.exists(global_path):
-                            up_global = self.file_service.upload_to_storage(
-                                global_path,
-                                department=cross_folder
-                            )
-                            tax_raw["global_file_url"] = up_global["file_url"]
-                            save_minio_file_link(document_id, "cross", up_global["file_url"])
-
-                        # Upload IS mensuel
-                        if is_mensuel_path and os.path.exists(is_mensuel_path):
-                            up_mensuel = self.file_service.upload_to_storage(
-                                is_mensuel_path,
-                                department=is_mensuel_folder
-                            )
-                            tax_raw["is_mensuel_url"] = up_mensuel["file_url"]
-                            save_minio_file_link(document_id, "is_calcule_mensuel", up_mensuel["file_url"])
-
-                        # Upload IS annuel
-                        if is_annuel_path and os.path.exists(is_annuel_path):
-                            up_annuel = self.file_service.upload_to_storage(
-                                is_annuel_path,
-                                department=is_annuel_folder
-                            )
-                            tax_raw["is_annuel_url"] = up_annuel["file_url"]
-                            save_minio_file_link(document_id, "is_annuel", up_annuel["file_url"])
-
-                        # remettre à jour dans analysis_data
-                        analysis_data["raw"] = tax_raw
-
-                    except Exception as upload_err:
-                        print(f"[MinIO Upload ERROR] {upload_err}")
-
+                
             # 6) Upload original (+ normalisé) comme avant
             dept_folder = dept
             if dept == "Fiscal & Accounting" and normalized_info:

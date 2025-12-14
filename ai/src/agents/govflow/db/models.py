@@ -30,7 +30,7 @@ class FiscalVente(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
-    file_url = Column(String, nullable=True)
+    
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     client = Column(String, nullable=True)
@@ -50,7 +50,6 @@ class FiscalAchat(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
-    file_url = Column(String, nullable=True)
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     fournisseur = Column(String, nullable=True)
@@ -69,7 +68,7 @@ class FiscalISMensuel(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
-    file_url = Column(String, nullable=True)
+    
 
     year_month = Column(String, index=True, nullable=False)
 
@@ -93,7 +92,7 @@ class FiscalISAnnuel(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
-    file_url = Column(String, nullable=True)
+    
 
     annee = Column(Integer, index=True, nullable=False)
 

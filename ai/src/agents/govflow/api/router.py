@@ -3,20 +3,22 @@ import json
 import logging
 from math import log
 import os
-from ai.src.clients.object.minio_storage import list_objects
 from pydantic import BeforeValidator
 import uuid
 from pydantic.json_schema import SkipJsonSchema
 from typing import Annotated, List
-from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage
+from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse
 from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
-from ai.src.agents.govflow.db.models import DocumentAnalysis, FiscalAchat
+from ai.src.agents.govflow.db.models import  FiscalAchat, MinioFileLink
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
 from ai.src.data.db import get_db
 from sqlalchemy import text 
 from sqlalchemy.orm import Session
-from ai.src.clients.object.minio_storage import get_presigned_url, list_objects, get_presigned_url
+from ai.src.clients.object.minio_storage import get_presigned_url
+from ai.src.clients.object.minio_storage import delete_file,  MINIO_BUCKET
+from sqlalchemy import delete
+from urllib.parse import urlparse, unquote
 
 
 router = APIRouter(prefix="/ai/govflow", tags=["GovFlow"])
@@ -40,7 +42,7 @@ def initialize_session():
     return {"session_id": session_id}
 
 
-@router.post("/task/{session_id}") 
+@router.post("/task/{session_id}", response_model=TaskResponse)
 async def analyze_with_task(
     session_id: str,
     user_query: str = Form(...),
@@ -87,7 +89,22 @@ async def analyze_with_task(
             raw = None
         
         # === Réponse finale ===
-        return ai_response  
+        if task == "tax_control_task":
+            
+
+            return TaskResponse(
+                
+                result=ai_response,
+                files={
+                    "global_file": raw.get("global_file"),
+                    "is_mensuel": raw.get("is_mensuel"),
+                    "is_annuel": raw.get("is_annuel"),
+                }
+            )
+                
+            # return result  # Return full result including URLs for tax_control_task
+        else:
+                return TaskResponse( result=ai_response )
 
     except HTTPException:
         raise
@@ -250,53 +267,85 @@ async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File
 
 
 
+
 @router.get("/fiscal/achats", response_model=List[FiscalAchatResponse])
 async def get_all_fiscal_achats(db: Session = Depends(get_db)):
     
     try:
-        achats = db.query(FiscalAchat).all()  # Récupère tous les enregistrements de la table fiscal_achats
+        # Jointure entre FiscalAchat et MinioFileLink sur document_id, filtré par file_type="achats"
+        achats = db.query(FiscalAchat, MinioFileLink.minio_url.label("minio_url")) \
+                   .join(MinioFileLink, FiscalAchat.document_id == MinioFileLink.document_id) \
+                   .filter(MinioFileLink.file_type == "achats") \
+                   .all()
+        
         if not achats:
             raise HTTPException(status_code=404, detail="Aucun achat fiscal trouvé.")
         
-        # Return the list of fiscal purchases converted to the response model
-        return [FiscalAchatResponse.from_orm(achat) for achat in achats]
+        # Mapper les résultats (tuples) vers le modèle de réponse
+        return [FiscalAchatResponse(**achat.__dict__, minio_url=url) for achat, url in achats]
     
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des achats fiscaux: {str(e)}")
 
 
 
-
-
-
-
-@router.get("/download-all-achats", response_model=List[str])
-async def download_all_achats_files():
-    
-   
-    prefix = "Fiscal & Accounting/achats/"
-    
+@router.delete("/fiscal/achats/{document_id}")
+def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
     try:
-        # Liste tous les fichiers sous ce préfixe
-        objects = list_objects(prefix)
-
-        # Filtrer les fichiers qui ont l'extension .xlsx
-        xlsx_files = [obj for obj in objects if obj.endswith(".xlsx")]
-
-        if not xlsx_files:
-            raise HTTPException(status_code=404, detail="Aucun fichier .xlsx trouvé dans le dossier 'Fiscal & Accounting/achats/'")
-
-        # Générer des liens presignés pour chaque fichier .xlsx
-        presigned_urls = []
-        for file in xlsx_files:
-            url = get_presigned_url(file)
-            presigned_urls.append(url)
-
-        # Retourner les URL presignées pour le téléchargement
-        return JSONResponse(content={"files": presigned_urls})
-
+        # Delete from fiscal_achats table
+        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
+        db.execute(stmt)
+        
+        # Get MinIO links
+        links = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+        ).all()
+        
+        
+        for link in links:
+            # Parse minio_url to extract object_name
+            parsed = urlparse(link.minio_url)
+            # Extract path after /bucket/
+            object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
+            delete_file(object_name)
+        
+        # Delete MinIO links from DB
+        stmt_links = delete(MinioFileLink).where(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+        )
+        db.execute(stmt_links)
+        
+        db.commit()
+        return {"deleted": True, "document_id": document_id}
+    
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des fichiers: {str(e)}")
+        db.rollback()
+        log.error(f"Error deleting fiscal achat {document_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/download-achats/{document_id}")
+async def download_achats(document_id: int, db: Session = Depends(get_db)):
+    try:
+        # Query MinioFileLink for the given document_id and file_type="achats"
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == "achats"
+        ).first()
+        
+        if not link:
+            raise HTTPException(status_code=404, detail=f"Aucun fichier achats trouvé pour le document_id {document_id}.")
+        
+        # Generate presigned URL for download (assuming minio_url is the object key)
+        presigned_url = get_presigned_url(link.minio_url)
+        
+        # Return the presigned URL in JSON
+        return presigned_url
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération du fichier: {str(e)}")
 
 
   

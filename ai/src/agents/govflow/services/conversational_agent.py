@@ -3,7 +3,8 @@
 import json
 import os
 from pathlib import Path
-from ai.src.agents.govflow.db.db_utils import save_analysis
+
+from ai.src.agents.govflow.db.db_utils import save_analysis, save_cross_mensuel, save_is_annuel, save_is_mensuel
 from ai.src.clients.object.minio_storage import list_objects
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
@@ -14,17 +15,19 @@ from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
 from ai.src.clients.object.minio_storage import get_presigned_url
 from ai.src.agents.govflow.db.db_utils import save_analysis, save_minio_file_link
+import pandas as pd
 
 class ConversationalGovFlowAgent:
     
     
-    def __init__(self, raw_text, engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None):
+    def __init__(self, raw_text, engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None , document_id: Optional[int] = None):
         self.raw_text = raw_text
         self.llm = llm_service
         self.session_id = session_id
         self.cross_service = CrossTableService()
         self.source_file_path = source_file_path  
         self.initial_classification: Dict[str, Any] = initial_classification or {}
+        self.document_id = document_id
 
         # service fichiers MinIO (tax control, sync achats, etc.)
         self.file_service = GovflowFileService()
@@ -253,8 +256,8 @@ class ConversationalGovFlowAgent:
                     "result": ai_response,   
                     "raw": tax_raw          
                 }
-
-
+                
+                
             
        
         else:
@@ -436,15 +439,54 @@ class ConversationalGovFlowAgent:
                         
                
 
-                return {
+                
+                return_dict = {
                     "status": "success",
                     "company_name": company_name,
-                    "global_file_url": global_file,
+                    "global_file": global_file,
                     "is_mensuel": is_mensuel_file,
                     "is_annuel": is_annuel_file,
-                    "anomalies_count": len(anomalies)
-                   
+                    "anomalies_count": len(anomalies),
+                    "suspicion": suspicion
                 }
+
+                if self.document_id:
+                    dept_name = "Fiscal & Accounting"
+                    cross_folder = f"{dept_name}/cross"
+                    is_mensuel_folder = f"{dept_name}/is_calcule_mensuel"
+                    is_annuel_folder = f"{dept_name}/is_annuel"
+
+                    # global cross
+                    if os.path.exists(global_file):
+                        df_global = pd.read_excel(global_file)
+                        save_cross_mensuel(self.document_id, df_global)
+                        up_global = self.file_service.upload_to_storage(
+                            global_file, department=cross_folder
+                        )
+                        return_dict["global_file"] = up_global["file_url"]
+                        save_minio_file_link(self.document_id, "cross", up_global["file_url"])
+
+                    # is mensuel
+                    if os.path.exists(is_mensuel_file):
+                        df_mensuel = pd.read_excel(is_mensuel_file)
+                        save_is_mensuel(self.document_id, df_mensuel)
+                        up_mensuel = self.file_service.upload_to_storage(
+                            is_mensuel_file, department=is_mensuel_folder
+                        )
+                        return_dict["is_mensuel"] = up_mensuel["file_url"]
+                        save_minio_file_link(self.document_id, "is_calcule_mensuel", up_mensuel["file_url"])
+
+                    # is annuel
+                    if os.path.exists(is_annuel_file):
+                        df_annuel = pd.read_excel(is_annuel_file)
+                        save_is_annuel(self.document_id, df_annuel)
+                        up_annuel = self.file_service.upload_to_storage(
+                            is_annuel_file, department=is_annuel_folder
+                        )
+                        return_dict["is_annuel"] = up_annuel["file_url"]
+                        save_minio_file_link(self.document_id, "is_annuel", up_annuel["file_url"])
+
+                return return_dict
 
     def _extract_payload(self, text: str) -> Dict[str, Any]:
         """
