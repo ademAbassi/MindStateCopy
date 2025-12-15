@@ -31,15 +31,9 @@ class GeneratedTestCase(BaseModel):
 
 
 
-def generate_test_cases(html_content: str, url: str, max_test_cases: int = 5) -> Dict[str, Any]:
+def generate_test_cases(llm, html_content: str, url: str, max_test_cases: int = 5) -> Dict[str, Any]:
     """ Analyze HTML content and generate semantic test cases using LLM """
     try:
-        # Initialize LLM
-        llm = ChatOpenAI(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY"),
-            temperature=0.3,
-        )
         
         # Create prompt for test case generation
         prompt = f"""You are a QA automation expert. Analyze the following HTML content from {url} and generate comprehensive test cases.
@@ -131,11 +125,12 @@ Only return valid JSON, no additional text."""
         }
 
 
-def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 5) -> str:
+def test_case_generator_handler(llm, html_content: str, url: str, max_test_cases: int = 5) -> str:
     """ Handler for the test case generator tool """
     log.info(f"Start: Analyzing HTML and generating test cases for {url}")
     
     result = generate_test_cases(
+        llm=llm,
         html_content=html_content,
         url=url,
         max_test_cases=max_test_cases

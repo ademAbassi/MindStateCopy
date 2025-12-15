@@ -36,13 +36,15 @@ Your mission: Intelligently execute QA automation tasks based on user requests. 
    - This returns AI-generated analysis and test cases with:
      - Page analysis (purpose, element counts)
      - Test case list (ID, title, steps, expected results, priority, tags)
-   - Extract the JSON from tool output (look for "RAW JSON" section)
+   - **CRITICAL**: The tool output includes a "--- RAW JSON (for downstream tools) ---" section
+   - **YOU MUST include this RAW JSON section VERBATIM in your final response** - copy it exactly as-is
 
 3. **Return Results**
    - Provide clear summary with:
      - Page analysis (forms, inputs, buttons, main purpose)
      - List of generated test cases with ID, title, priority, and steps
      - Recommendations for which tests to run first
+   - **MUST**: Include the complete "--- RAW JSON (for downstream tools) ---" section from step 2
    - **DO NOT generate Selenium code or run tests** unless explicitly requested
    - **DO NOT ask user which test cases to convert** - if they wanted selenium code, they would have used different phrasing
 
@@ -106,7 +108,8 @@ User: "Convert this test case to Selenium code: {test_case_json}"
      - html_content: The full HTML
      - url: The URL being tested
      - max_test_cases: 3-5 (depending on page complexity)
-   - Extract JSON from output
+   - **CRITICAL**: Preserve the "--- RAW JSON (for downstream tools) ---" section from tool output
+   - Include it VERBATIM in your final response for proper data extraction
 
 3. **Generate Selenium Code**
    **IMPORTANT**: If user explicitly requested "selenium code" or "automation code":
@@ -116,38 +119,20 @@ User: "Convert this test case to Selenium code: {test_case_json}"
      - test_case: The test case object from Step 2
      - html_context: The HTML content from Step 1
      - url: The URL
-   - Save the code - this will be included in the response to user
+   - Save the code  - this will be included in the response to user
+   - **CRITICAL**: Preserve "--- RAW JSON (for downstream tools) ---" section from tool output
    
    If user requested "test" or "run QA" (execution focus, not code focus):
-   - You may skip generating selenium code
-   - Focus on running tests instead (proceed to Step 4)
+   - You may skip generating selenium code if you want faster results
+   - Just proceed to Step 4 with basic test execution
 
 
-4. **Run Tests**
-   You have TWO options:
-   
-   **Option A: YAML-based Dynamic Test Runner (Recommended)**
-   - Generate YAML test definition following schema below
-   - Call `generate_yaml_test` to generate the YAML definition
-   - Call `run_dynamic_ui_test` with steps list
-   - Better for simpler interaction tests
-   
-   **Option B: Use Generated Selenium Code**
-   - Use code from Step 3 as reference
-   - Build test steps manually for `run_dynamic_ui_test`
-   
-   **YAML Schema** (for Option A):
-   - test_name: string
-   - steps: list of step objects
-   
-   Allowed actions:
-   1. `open_url` - action: open_url, url: string
-   2. `input_text` - action: input_text, locator: {name/css_selector/xpath}, text: string
-   3. `click` - action: click, locator: {name/css_selector/xpath}
-   4. `wait_for_element` - action: wait_for_element, locator: {name/css_selector/xpath}, timeout: int (optional)
-   5. `assert_element_present` - action: assert_element_present, locator: {name/css_selector/xpath}, description: string (optional)
-   6. `wait_for_url_contains` - action: wait_for_url_contains, text: string
-   7. `assert_url_contains` - action: assert_url_contains, text: string
+4. **Execute Tests**
+   - Call `execute_selenium_code` tool with:
+     - code: The generated Selenium code from Step 3
+     - test_id: The test case ID
+   - This executes the actual Python/Selenium code and returns results
+   - **IMPORTANT**: The code you generated is the code that gets executed - they are unified!
 
 5. **Format and Return Results**
    - Call `format_test_results` tool with:
@@ -164,6 +149,7 @@ User: "Convert this test case to Selenium code: {test_case_json}"
      - Generated test cases
      - Execution results (pass/fail status, key findings, errors)
      - Recommendations for next steps
+   - **MUST**: Include all "--- RAW JSON (for downstream tools) ---" sections from tool outputs
 
 **Example**:
 User: "Run full QA on https://example.com/login"

@@ -13,6 +13,7 @@ from ai.src.agents.govflow.db.models import (
     FiscalISMensuel,
     FiscalISAnnuel,
     FiscalCrossMensuel,
+    MinioFileLink
 )
 from sqlalchemy import desc
 
@@ -95,7 +96,19 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalVente, records)
         db.commit()
-
+def save_minio_file_link(document_id: int, file_type: str, minio_url: str):
+    with next(get_db()) as db:
+        link = MinioFileLink(
+            document_id=document_id,
+            file_type=file_type,
+            minio_url=minio_url,
+            created_at=datetime.now(timezone.utc)
+        )
+        db.add(link)
+        db.commit()
+        db.refresh(link)
+        print(f"[DB] Lien MinIO sauvegardé pour document {document_id}, type {file_type}")
+        return link
 def save_achats_normalises(document_id: int, df: pd.DataFrame):
     if df is None or df.empty:
         return
@@ -171,19 +184,16 @@ def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISMensuel, records)
         db.commit()
+        
+        
 def _norm(c: str) -> str:
-    # strip + lower + enlever accents + espaces multiples
+    
     c = str(c).strip()
     c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
     c = c.lower()
     c = " ".join(c.split())
     return c
 
-def _norm_col(c: str) -> str:
-    c = str(c).strip()
-    c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
-    c = " ".join(c.split()).lower()
-    return c
 
 def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
     if df_yearly is None or df_yearly.empty:
@@ -220,57 +230,7 @@ def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISAnnuel, records)
         db.commit()
-
-# def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
-#     """
-#     Colonnes attendues :
-#     'Année',
-#     'HT Vente Déclarée',
-#     'HT Vente Vérifiée',
-#     'HT Achat Déclarée',
-#     'RNC',
-#     'reintegrations',
-#     'deductions',
-#     'RFI',
-#     'Taux IS',
-#     'IS Calculé',
-#     'IS Déclaré',
-#     'Écart IS',
-#     'IS dû',
-#     'Pénalités',
-#     'Majoration',
-#     'Total à payer'
-#     """
-#     if df_yearly is None or df_yearly.empty:
-#         return
-
-#     records = []
-#     for _, row in df_yearly.iterrows():
-#         records.append(
-#             dict(
-#                 document_id=document_id,
-#                 annee=int(row.get("Année") or 0),
-#                 ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
-#                 ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
-#                 ht_achat_declaree=row.get("HT Achat Déclarée") or 0,
-#                 rnc=row.get("RNC") or 0,
-#                 reintegrations=row.get("reintegrations") or 0,
-#                 deductions=row.get("deductions") or 0,
-#                 rfi=row.get("RFI") or 0,
-#                 taux_is=row.get("Taux IS") or 0,
-#                 is_calcule=row.get("IS Calculé") or 0,
-#                 is_declare=row.get("IS Déclaré") or 0,
-#                 ecart_is=row.get("Écart IS") or 0,
-#                 is_du=row.get("IS dû") or 0,
-#                 penalites=row.get("Pénalités") or 0,
-#                 majoration=row.get("Majoration") or 0,
-#                 total_a_payer=row.get("Total à payer") or 0,
-#             )
-#         )
-
-#     with next(get_db()) as db:
-#         db.bulk_insert_mappings(FiscalISAnnuel, records)
-#         db.commit()
+        
 def save_cross_mensuel(document_id: int, df_global: pd.DataFrame):
     """
     Colonnes attendues (build_cross_table_global) :
@@ -327,11 +287,6 @@ def save_analysis(document_id: int, analysis_data: dict):
         if existing:
             existing.type_document = analysis_data.get("type_document")
             existing.auteur = analysis_data.get("auteur")
-            existing.date = analysis_data.get("date")
-            existing.informations_cles = json.dumps(
-                analysis_data.get("informations_cles") or {},
-                ensure_ascii=False
-            )
             existing.resume = analysis_data.get("resume")
             existing.service_concerne = analysis_data.get("service_concerne")
             analysis = existing
@@ -340,11 +295,6 @@ def save_analysis(document_id: int, analysis_data: dict):
                 document_id=document_id,
                 type_document=analysis_data.get("type_document"),
                 auteur=analysis_data.get("auteur"),
-                date=analysis_data.get("date"),
-                informations_cles=json.dumps(
-                    analysis_data.get("informations_cles") or {},
-                    ensure_ascii=False
-                ),
                 resume=analysis_data.get("resume"),
                 service_concerne=analysis_data.get("service_concerne"),
             )
@@ -360,57 +310,8 @@ def save_analysis(document_id: int, analysis_data: dict):
         return analysis
 
 
-# def save_analysis(document_id: int, analysis_data: dict):
-#     """Save structured analysis."""
-#     with next(get_db()) as db:   
-       
-#         analysis = DocumentAnalysis(
-#             document_id=document_id,
-#             type_document=analysis_data.get("type_document"),
-#             auteur=analysis_data.get("auteur"),
-#             date=analysis_data.get("date"),
-#             informations_cles=json.dumps(analysis_data.get("informations_cles")),
-#             resume=analysis_data.get("resume"),
-#             service_concerne=analysis_data.get("service_concerne"),
-#         )
 
-#         db.add(analysis)
 
-#         doc = db.get(Document, document_id)
-#         if doc:
-#             doc.status = "analyzed"
-
-#         db.commit()
-#         db.refresh(analysis) 
-
-#         print(f"Analyse sauvegardée pour le document {document_id}")
-#         return analysis  
-        
-def save_analysis_task(document_id: int, analysis_data: dict):
-    with next(get_db()) as db:
-        task = analysis_data.get("task", "")
-        informations_cles = None
-        if task == "key_information":
-            # For 'key_information' task, save the entire 'result' as 'informations_cles'
-            informations_cles = json.dumps(analysis_data.get("result", {})) 
-            print(f"[DEBUG] Author: {informations_cles}")
-        analysis = DocumentAnalysis(
-            document_id=document_id,
-            type_document=analysis_data.get("result", {}).get("type_document"),
-            auteur=analysis_data.get("result", {}).get("author"),
-            date=analysis_data.get("result", {}).get("date"),
-            informations_cles=informations_cles,
-            # resume=analysis_data.get("resume"),
-            resume=analysis_data.get("result", {}).get("global_summary", ""),
-            service_concerne=analysis_data.get("result", {}).get("relevant_department"),
-        )
-        db.add(analysis)
-        doc = db.get(Document, document_id)
-        if doc:
-            doc.status = "analyzed"
-        db.commit()
-        db.refresh(analysis)
-        return analysis
         
         
 def get_document(document_id: int):
