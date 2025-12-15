@@ -354,8 +354,8 @@ class ConversationalGovFlowAgent:
                 # 4) IS mensuel
                 df_is_mensuel = self.cross_service.build_is_calcule_with_achats_file(
                     df_global=df_global,
-                    ventes_path=ventes_path,
-                    achats_dir=achats_dir
+                    ventes_object_name=ventes_path,
+                    # achats_dir=achats_dir
                 )
 
                 # 4.bis) récupérer le taux IS depuis la classification initiale

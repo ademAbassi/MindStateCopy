@@ -20,7 +20,7 @@ from ai.src.data.db import engine
 from typing import Optional, Tuple, Dict, Any, List
 from ai.src.clients.object.minio_storage import list_objects
 load_dotenv(dotenv_path=Path(__file__).resolve().parents[4] / ".env")
-from ai.src.clients.object.minio_storage import get_presigned_url
+from ai.src.clients.object.minio_storage import list_objects
 
 
     
