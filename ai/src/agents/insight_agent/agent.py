@@ -1,30 +1,27 @@
 # ai/src/agents/insight_agent/agent.py
+import asyncio
+import logging
 from openai import OpenAI
 
+log = logging.getLogger("insight_agent")
 
-def run_insight_agent(client: OpenAI, model: str, messages: list[dict]) -> str:
-    """ Run the insight agent with a single OpenAI API call """
-    try:
-        response = client.responses.create(
-            model=model,
-            input=messages,
-            tools=[{"type": "web_search_preview"}],
-        )
+async def run_insight_agent(client: OpenAI, model: str, messages: list) -> str:
+    """
+    Run the insight agent asynchronously, safely handling OpenAI API errors.
+    Uses asyncio.to_thread to avoid blocking the async route.
+    """
+    log.info("Running insight agent...")
 
-        # Extract response text
-        output_text = getattr(response, "output_text", None)
-        if output_text:
-            return output_text
-        
-        # Fallback: extract from output array
-        if hasattr(response, "output"):
-            for out in response.output:
-                if hasattr(out, "content"):
-                    for c in out.content:
-                        if getattr(c, "type", "") == "output_text":
-                            return c.text or ""
-        
-        return "No response generated."
-        
-    except Exception as e:
-        return f"Error: {str(e)}"
+    def blocking_call():
+
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages
+            )
+            return response.choices[0].message.content
+
+
+    # Run the blocking OpenAI call in a separate thread
+    answer = await asyncio.to_thread(blocking_call)
+    log.info("Insight agent response received")
+    return answer

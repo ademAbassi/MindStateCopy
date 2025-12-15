@@ -1,66 +1,117 @@
-# ai/src/agents/insight_agent/api/routes/insight_agent.py
+#ai/src/agents/insight_agent/api/routes/insight_agent.py
+
 import os
-from uuid import uuid4
+import re
 from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from dotenv import load_dotenv
+from openai import OpenAI
 
 from ai.src.data.db import get_db
 from ai.src.agents.insight_agent.db.models import InsightChat
-from ai.src.agents.insight_agent.agent import run_insight_agent
-from ai.src.agents.insight_agent.api.schemas.insight_agent import InsightAgentResponse
-from ai.src.agents.insight_agent.utils.logger import log
 
-load_dotenv()
+router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT")
-MODEL = "gpt-4o-mini"
-SESSIONS: dict[str, dict] = {}
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-router = APIRouter(prefix="/api/insight-agent", tags=["Insight Agent"])
+# --------------------
+# Schemas
+# --------------------
+
+class InitializeResponse(BaseModel):
+    session_id: str
 
 
-@router.post("/initialize")
-def initialize_session(db: Session = Depends(get_db)) -> dict:
-    if not OPENAI_API_KEY:
-        raise HTTPException(500, "Missing API key")
+class TalkRequest(BaseModel):
+    session_id: str
+    question: str
 
-    session_id = str(uuid4())
 
-    # Crée juste une ligne en DB pour cette session (msgs vide)
-    db.add(InsightChat(session_id=session_id, msgs=[]))
+# --------------------
+# Utils
+# --------------------
+
+def clean_markdown(text: str) -> str:
+    text = text.strip()
+    text = re.sub(r"\r\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    text = re.sub(r"\n?-{3,}\n?", "\n", text)
+
+    text = re.sub(
+        r"(Si vous souhaitez.*$|N’hésitez pas.*$|N'hésite pas.*$)",
+        "",
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+
+    text = re.sub(r"\n-(\S)", r"\n- \1", text)
+    text = re.sub(r"^###\s*", "## ", text, flags=re.MULTILINE)
+
+    return text.strip()
+
+
+def generate_insight(question: str) -> str:
+    prompt = f"""
+Tu es un assistant expert en analyse de marché et veille concurrentielle.
+
+RÈGLES STRICTES :
+- Réponse concise, informative uniquement
+- Aucune phrase de politesse ou de conclusion
+- Pas de phrases conditionnelles
+- Markdown structuré avec :
+  - ## Titres
+  - - Listes courtes
+- Pas de '---'
+
+Question :
+{question}
+"""
+
+    response = client.chat.completions.create(
+        model="gpt-4.1-mini",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2,
+        max_tokens=1000,
+    )
+
+    raw_answer = response.choices[0].message.content
+    return clean_markdown(raw_answer)
+
+
+# --------------------
+# Endpoints (ONLY 2)
+# --------------------
+
+@router.post("/initialize", response_model=InitializeResponse)
+def initialize(db: Session = Depends(get_db)):
+    chat = InsightChat(msgs=[])
+    db.add(chat)
+    db.commit()
+    db.refresh(chat)
+
+    return {"session_id": chat.session_id}
+
+
+@router.post("/talk")
+def talk(request: TalkRequest, db: Session = Depends(get_db)):
+    chat = (
+        db.query(InsightChat)
+        .filter(InsightChat.session_id == request.session_id)
+        .first()
+    )
+
+    if not chat:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    answer = generate_insight(request.question)
+
+    chat.msgs.append(
+        {
+            "question": request.question,
+            "answer": answer,
+        }
+    )
+
     db.commit()
 
-    log.info(f"New session created: {session_id}")
-    return {"session_id": session_id}
-
-@router.post("/talk/{session_id}", response_model=InsightAgentResponse)
-async def talk_to_agent(session_id: str, user_input: str, db: Session = Depends(get_db)):
-    if session_id not in SESSIONS:
-        raise HTTPException(404, "Invalid session_id")
-
-    session = SESSIONS[session_id]
-    session["messages"].append({"role": "user", "content": user_input})
-
-    # Sauvegarde du message utilisateur dans la DB
-    db.add(InsightChat(session_id=session_id, role="user", content=user_input))
-    db.commit()
-
-    try:
-        answer = run_insight_agent(
-            client=session.get("client"),
-            model=MODEL,
-            messages=session["messages"]
-        )
-
-        session["messages"].append({"role": "assistant", "content": answer})
-
-        # Sauvegarde de la réponse assistant dans la DB
-        db.add(InsightChat(session_id=session_id, role="assistant", content=answer))
-        db.commit()
-        return InsightAgentResponse(answer=answer)
-
-
-    except Exception as e:
-        log.error(f"Error in session {session_id}: {e}")
-        raise HTTPException(500, f"Agent error: {e}")
+    return {"answer": answer}
