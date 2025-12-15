@@ -1,6 +1,8 @@
 # ai/src/agents/qa_automation/api/routes/qa_routes.py
 from typing import Annotated
 import logging
+import asyncio
+from functools import partial
 
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from pydantic import BeforeValidator
@@ -33,9 +35,11 @@ def initialize_session():
     SESSIONS[session_id] = {
         "agent": create_qa_agent(),
         "test_cases": None,  # Stores generated test cases
-        "selenium_code": None  # Stores generated Selenium code
+        "selenium_code": None,  # Stores generated Selenium code
+        "test_results": None  # Stores test execution results
     }
     return {"session_id": session_id}
+
 
 
 @router.post("/talk/{session_id}", response_model=TalkResponse)
@@ -66,8 +70,13 @@ async def talk_to_agent(
     # Get agent from session
     agent = SESSIONS[session_id]["agent"]
     
-    # Run agent with full conversation history
-    result = run_agent(agent, all_messages)
+    # Run agent in thread pool to avoid blocking the event loop
+    # This is critical for Selenium test execution which is synchronous
+    loop = asyncio.get_event_loop()
+    result = await loop.run_in_executor(
+        None,  # Use default thread pool executor
+        partial(run_agent, agent, all_messages)
+    )
     assistant_message = result["messages"][-1].content
     log.info(f"Agent execution completed for session {session_id}")
 
@@ -82,7 +91,8 @@ async def talk_to_agent(
         session_id=session_id,
         response=assistant_message,
         test_cases=SESSIONS[session_id].get("test_cases"),
-        selenium_code=SESSIONS[session_id].get("selenium_code")
+        selenium_code=SESSIONS[session_id].get("selenium_code"),
+        test_results=SESSIONS[session_id].get("test_results")
     )
 
 
@@ -129,8 +139,12 @@ async def rerun_test(session_id: str, payload: dict, db: Session = Depends(get_d
     chat_history = get_chat_history(session_id)
     previous_messages = chat_history.messages
 
-    # Run agent with updated code
-    result = run_agent(agent, previous_messages + [run_message])
+    # Run agent with updated code in thread pool to avoid blocking
+    loop = asyncio.get_event_loop()
+    result = await loop.run_in_executor(
+        None,
+        partial(run_agent, agent, previous_messages + [run_message])
+    )
     output_text = result["messages"][-1].content
 
     # Save user request and AI response to database

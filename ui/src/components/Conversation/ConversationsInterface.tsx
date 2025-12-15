@@ -5,7 +5,7 @@ import { listConversations, deleteConversation } from "../../api/conversations";
 import { listWorkspaces } from "../../api/workspaces";
 import ChatInterface from "../Conversation/ChatInterface";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Trash2, ChevronDown, ChevronRight , MoreVertical, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, MoreVertical, Search, ChevronsLeft } from "lucide-react";
 import DeleteConversationModal from "./DeleteConversationModal";
 import AgentInlineForm from "./AgentInlineForm";
 
@@ -52,7 +52,7 @@ const ConversationsInterface: React.FC = () => {
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
-
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     // ─────────────────────────────
     // Delete conversation logic
     // ─────────────────────────────
@@ -187,17 +187,23 @@ const ConversationsInterface: React.FC = () => {
 
             <div className="conversations-container">
   {/* Sidebar */}
-  <aside className="conversations-sidebar">
-    <div className="history-header">
-      <h2 className="history-title">Historique</h2>
-      <button type="button" className="history-search-btn">
-        <Search size={18} />
-      </button>
-    </div>
+  <aside className={`conversations-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
+    {isSidebarCollapsed ? (
+      <div className="collapsed-sidebar-icon">
+        <Search size={24} />
+      </div>
+    ) : (
+      <>
+        <div className="history-header">
+          <h2 className="history-title">Historique</h2>
+          <button type="button" className="history-search-btn">
+            <Search size={18} />
+          </button>
+        </div>
 
-    <button className="new-conversation-btn" onClick={handleNewConversation}>
-      + Nouvelle conversation
-    </button>
+        <button className="new-conversation-btn" onClick={handleNewConversation}>
+          + Nouvelle conversation
+        </button>
 
     {loadingWorkspaces && <p>Chargement des workspaces...</p>}
     {workspaceError && <p style={{ color: "red" }}>❌ {workspaceError}</p>}
@@ -315,6 +321,21 @@ const ConversationsInterface: React.FC = () => {
         );
       })}
     </div>
+      </>
+    )}
+
+    {/* Collapse Toggle Button */}
+    <button
+      type="button"
+      className="conversations-collapse-toggle"
+      onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+      title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+    >
+      <ChevronsLeft
+        size={20}
+        style={{ transform: isSidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
+      />
+    </button>
   </aside>
 
                 {/* Chat Interface */}
@@ -325,7 +346,6 @@ const ConversationsInterface: React.FC = () => {
                         conversationId={selectedConversationId}
                         initialPrompt={prompt || ""}
                         workspaceId={selectedWorkspaceId}
-                        onAddAgentClick={() => setShowAgentModal(true)}
                         onConversationCreated={newId => {
                             // Set the new selected conversation
                             setSelectedConversationId(newId);

@@ -5,7 +5,7 @@ import React, {
     KeyboardEvent,
     ChangeEvent,
 } from "react";
-import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop} from "react-icons/fa";
+import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy} from "react-icons/fa";
 import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
 import {getConversationMessages} from "../../api/conversations";
 import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
@@ -163,6 +163,41 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
     }
 
     return null;
+};
+
+// Code Block with Copy Button Component
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({ children, className }) => {
+    const [copied, setCopied] = useState(false);
+
+    const handleCopy = () => {
+        const code = String(children).replace(/\n$/, '');
+        navigator.clipboard.writeText(code).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        });
+    };
+
+    // Check if it's a code block (pre) or inline code
+    const isCodeBlock = className?.includes('language-');
+
+    if (!isCodeBlock) {
+        return <code className={className}>{children}</code>;
+    }
+
+    return (
+        <div className="code-block-wrapper">
+            <button
+                className="copy-code-btn"
+                onClick={handleCopy}
+                title={copied ? "Copié !" : "Copier le code"}
+            >
+                {copied ? <FaCheck /> : <FaCopy />}
+            </button>
+            <pre>
+                <code className={className}>{children}</code>
+            </pre>
+        </div>
+    );
 };
 
 // Chart Renderer Component
@@ -689,128 +724,179 @@ useEffect(() => {
     };
 
     /* ------------------------ Download PDF ------------------------ */
-    const handleDownloadPDF = async () => {
-        const original = document.querySelector(".chat-pdf-target");
-        if (!original) return;
+    /* ------------------------ Download PDF ------------------------ */
+const handleDownloadPDF = async () => {
+    const original = document.querySelector(".chat-pdf-target");
+    if (!original) return;
 
-        const cloneContainer = document.getElementById("pdf-clone");
-        if (!cloneContainer) return;
+    const cloneContainer = document.getElementById("pdf-clone");
+    if (!cloneContainer) return;
 
-        cloneContainer.innerHTML = "";
-        const clone = original.cloneNode(true) as HTMLElement;
+    cloneContainer.innerHTML = "";
+    const clone = original.cloneNode(true) as HTMLElement;
 
-        // Remove animations and reset styles for PDF
-        clone.querySelectorAll("*").forEach((el) => {
-            const element = el as HTMLElement;
-            element.style.animation = "none";
-            element.style.transform = "none";
-            element.style.transition = "none";
-        });
+    // Remove animations and reset styles for PDF
+    clone.querySelectorAll("*").forEach((el) => {
+        const element = el as HTMLElement;
+        element.style.animation = "none";
+        element.style.transform = "none";
+        element.style.transition = "none";
+    });
 
-        // Style the container
-        (clone as HTMLElement).style.maxHeight = "none";
-        (clone as HTMLElement).style.overflow = "visible";
-        (clone as HTMLElement).style.padding = "10px";
-        (clone as HTMLElement).style.background = "white";
+    // Style the container
+    (clone as HTMLElement).style.maxHeight = "none";
+    (clone as HTMLElement).style.overflow = "visible";
+    (clone as HTMLElement).style.padding = "10px";
+    (clone as HTMLElement).style.background = "white";
 
-        // Fix message bubbles for PDF
-        clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
-            const el = bubble as HTMLElement;
-            el.style.maxWidth = "100%";
-            el.style.width = "auto";
-            el.style.display = "block";
-            el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-            el.style.overflow = "visible";
-            el.style.wordWrap = "break-word";
-            el.style.whiteSpace = "normal";
-        });
+    // Fix message bubbles for PDF
+    clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
+        const el = bubble as HTMLElement;
+        el.style.maxWidth = "100%";
+        el.style.width = "auto";
+        el.style.display = "block";
+        el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+        el.style.overflow = "visible";
+        el.style.wordWrap = "break-word";
+        el.style.whiteSpace = "normal";
+    });
 
-        // Fix message rows - allow natural flow
-        clone.querySelectorAll(".message-row-modern").forEach((row) => {
-            const el = row as HTMLElement;
-            el.style.marginBottom = "12px";
-            el.style.pageBreakInside = "auto";
-            el.style.display = "block";
-        });
+    // Fix message rows - allow natural flow
+    clone.querySelectorAll(".message-row-modern").forEach((row) => {
+        const el = row as HTMLElement;
+        el.style.marginBottom = "12px";
+        el.style.pageBreakInside = "auto";
+        el.style.display = "block";
+    });
 
-        // Fix text content
-        clone.querySelectorAll(".message-text-modern").forEach((text) => {
-            const el = text as HTMLElement;
-            el.style.whiteSpace = "pre-wrap";
-            el.style.wordWrap = "break-word";
-        });
+    // Fix text content
+    clone.querySelectorAll(".message-text-modern").forEach((text) => {
+        const el = text as HTMLElement;
+        el.style.whiteSpace = "pre-wrap";
+        el.style.wordWrap = "break-word";
+    });
 
-        // Fix code blocks
-        clone.querySelectorAll("pre").forEach((pre) => {
-            const el = pre as HTMLElement;
-            el.style.whiteSpace = "pre-wrap";
-            el.style.wordWrap = "break-word";
-            el.style.overflow = "visible";
-            el.style.maxWidth = "100%";
-            el.style.fontSize = "10px";
-            el.style.padding = "8px";
-            el.style.pageBreakInside = "auto";
-        });
+    // Fix code blocks
+    clone.querySelectorAll("pre").forEach((pre) => {
+        const el = pre as HTMLElement;
+        el.style.whiteSpace = "pre-wrap";
+        el.style.wordWrap = "break-word";
+        el.style.overflow = "visible";
+        el.style.maxWidth = "100%";
+        el.style.fontSize = "10px";
+        el.style.padding = "8px";
+        el.style.pageBreakInside = "auto";
+    });
 
-        clone.querySelectorAll("code").forEach((code) => {
-            const el = code as HTMLElement;
-            el.style.whiteSpace = "pre-wrap";
-            el.style.wordWrap = "break-word";
-            el.style.fontSize = "10px";
-        });
+    clone.querySelectorAll("code").forEach((code) => {
+        const el = code as HTMLElement;
+        el.style.whiteSpace = "pre-wrap";
+        el.style.wordWrap = "break-word";
+        el.style.fontSize = "10px";
+    });
 
-        // Fix tables
-        clone.querySelectorAll("table").forEach((table) => {
-            const el = table as HTMLElement;
-            el.style.width = "100%";
-            el.style.fontSize = "9px";
-            el.style.pageBreakInside = "auto";
-        });
+    // Fix tables
+    clone.querySelectorAll("table").forEach((table) => {
+        const el = table as HTMLElement;
+        el.style.width = "100%";
+        el.style.fontSize = "9px";
+        el.style.pageBreakInside = "auto";
+    });
 
-        clone.querySelectorAll("th, td").forEach((cell) => {
-            const el = cell as HTMLElement;
-            el.style.padding = "6px 8px";
-            el.style.fontSize = "9px";
-        });
+    clone.querySelectorAll("th, td").forEach((cell) => {
+        const el = cell as HTMLElement;
+        el.style.padding = "6px 8px";
+        el.style.fontSize = "9px";
+    });
+     // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
+// --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
+const header = document.createElement("div");
+header.setAttribute("aria-hidden", "true");
 
-        cloneContainer.appendChild(clone);
+header.style.display = "flex";
+header.style.alignItems = "center";
+header.style.justifyContent = "center";
+header.style.gap = "16px"; // espace clair entre logo et texte
+header.style.marginBottom = "18px";
+header.style.paddingBottom = "10px";
+header.style.borderBottom = "1px solid #e5e7eb";
+header.style.pageBreakInside = "avoid";
+header.style.breakInside = "avoid";
+header.style.width = "100%";
 
-        const opt = {
-            margin: 10,
-            filename: `conversation-${activeConversationId || "chat"}.pdf`,
-            image: {
-                type: "jpeg" as "jpeg" | "png" | "webp" | undefined,
-                quality: 0.95,
-            },
-            html2canvas: {
-                scale: 1.5,
-                useCORS: true,
-                logging: false,
-                letterRendering: true,
-                allowTaint: false,
-                backgroundColor: "#ffffff",
-                windowWidth: 800,
-            },
-            jsPDF: {
-                unit: "mm",
-                format: "a4",
-                orientation: "portrait" as "portrait" | "landscape" | undefined,
-            },
-            pagebreak: {
-                mode: "css",
-                avoid: [".message-row-modern"],
-            },
-        };
+// LOGO (PLUS GRAND)
+const img = document.createElement("img");
+img.src = "/MSAI.svg";
+img.alt = "MindState AI";
 
-        try {
-            await html2pdf().set(opt).from(clone).save();
-        } catch (error) {
-            console.error("Error generating PDF:", error);
-            setError("Erreur lors de la génération du PDF");
-        } finally {
-            cloneContainer.innerHTML = "";
-        }
+// ✅ logo plus grand mais stable
+img.style.height = "80px";   // ← augmente ici si tu veux encore plus
+img.style.width = "auto";
+img.style.objectFit = "contain";
+img.style.flexShrink = "0"; // empêche le texte de pousser le logo
+(img as any).crossOrigin = "anonymous";
+
+// TEXTE COPYRIGHT
+const text = document.createElement("div");
+text.textContent =
+  "© Ce document a été généré par MindState AI - The Agentic AI Platform";
+
+text.style.fontSize = "12px";
+text.style.lineHeight = "1.4";
+text.style.color = "#6b7280";
+text.style.maxWidth = "480px";
+text.style.marginBottom = "6px"; // 🔥 ajuste visuellement la ligne
+text.style.whiteSpace = "normal";
+text.style.wordBreak = "break-word";
+
+// assemble
+header.appendChild(img);
+header.appendChild(text);
+
+// 👉 header en haut du PDF
+clone.prepend(header);
+
+    // Append clone to hidden container
+    cloneContainer.appendChild(clone);
+
+
+    const opt = {
+        margin: 10,
+        filename: `conversation-${activeConversationId || "chat"}.pdf`,
+        image: {
+            type: "jpeg" as "jpeg" | "png" | "webp" | undefined,
+            quality: 0.95,
+        },
+        html2canvas: {
+            scale: 1.5,
+            useCORS: true,
+            logging: false,
+            letterRendering: true,
+            allowTaint: false,
+            backgroundColor: "#ffffff",
+            windowWidth: 800,
+        },
+        jsPDF: {
+            unit: "mm",
+            format: "a4",
+            orientation: "portrait" as "portrait" | "landscape" | undefined,
+        },
+        pagebreak: {
+            mode: "css",
+            avoid: [".message-row-modern"],
+        },
     };
+
+    try {
+        await html2pdf().set(opt).from(clone).save();
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        setError("Erreur lors de la génération du PDF");
+    } finally {
+        cloneContainer.innerHTML = "";
+    }
+};
+
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
@@ -1049,6 +1135,14 @@ useEffect(() => {
                                             <table {...props} />
                                         </div>
                                     ),
+                                    code: ({node, className, children, ...props}: any) => {
+                                        const match = /language-(\w+)/.exec(className || '');
+                                        return match ? (
+                                            <CodeBlock className={className}>{children}</CodeBlock>
+                                        ) : (
+                                            <code className={className} {...props}>{children}</code>
+                                        );
+                                    },
                                 }}
                             >
                                 {textWithoutChart}
@@ -1068,6 +1162,14 @@ useEffect(() => {
                                 <table {...props} />
                             </div>
                         ),
+                        code: ({node, className, children, ...props}: any) => {
+                            const match = /language-(\w+)/.exec(className || '');
+                            return match ? (
+                                <CodeBlock className={className}>{children}</CodeBlock>
+                            ) : (
+                                <code className={className} {...props}>{children}</code>
+                            );
+                        },
                     }}
                 >
                     {msg.text}
