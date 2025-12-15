@@ -119,35 +119,16 @@ User: "Convert this test case to Selenium code: {test_case_json}"
    - Save the code - this will be included in the response to user
    
    If user requested "test" or "run QA" (execution focus, not code focus):
-   - You may skip generating selenium code
-   - Focus on running tests instead (proceed to Step 4)
+   - You may skip generating selenium code if you want faster results
+   - Just proceed to Step 4 with basic test execution
 
 
-4. **Run Tests**
-   You have TWO options:
-   
-   **Option A: YAML-based Dynamic Test Runner (Recommended)**
-   - Generate YAML test definition following schema below
-   - Call `generate_yaml_test` to generate the YAML definition
-   - Call `run_dynamic_ui_test` with steps list
-   - Better for simpler interaction tests
-   
-   **Option B: Use Generated Selenium Code**
-   - Use code from Step 3 as reference
-   - Build test steps manually for `run_dynamic_ui_test`
-   
-   **YAML Schema** (for Option A):
-   - test_name: string
-   - steps: list of step objects
-   
-   Allowed actions:
-   1. `open_url` - action: open_url, url: string
-   2. `input_text` - action: input_text, locator: {name/css_selector/xpath}, text: string
-   3. `click` - action: click, locator: {name/css_selector/xpath}
-   4. `wait_for_element` - action: wait_for_element, locator: {name/css_selector/xpath}, timeout: int (optional)
-   5. `assert_element_present` - action: assert_element_present, locator: {name/css_selector/xpath}, description: string (optional)
-   6. `wait_for_url_contains` - action: wait_for_url_contains, text: string
-   7. `assert_url_contains` - action: assert_url_contains, text: string
+4. **Execute Tests**
+   - Call `execute_selenium_code` tool with:
+     - code: The generated Selenium code from Step 3
+     - test_id: The test case ID
+   - This executes the actual Python/Selenium code and returns results
+   - **IMPORTANT**: The code you generated is the code that gets executed - they are unified!
 
 5. **Format and Return Results**
    - Call `format_test_results` tool with:

@@ -23,11 +23,12 @@ class SeleniumCodeGeneratorInput(BaseModel):
 
 
 
-def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: str) -> Dict[str, Any]:
+def generate_selenium_code(llm, test_case: Dict[str, Any], html_context: str, url: str) -> Dict[str, Any]:
     """
     Convert a test case into executable Selenium Python code.
     
     Args:
+        llm: Language model instance to use for code generation
         test_case: Test case object with title, steps, expected_result
         html_context: HTML content for finding appropriate selectors
         url: URL of the page
@@ -36,12 +37,6 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
         Dictionary with generated code and metadata
     """
     try:
-        # Initialize LLM
-        llm = ChatOpenAI(
-            model="gpt-4o-mini",
-            api_key=os.getenv("OPENAI_API_KEY"),
-            temperature=0.2,
-        )
         
         # Create prompt for code generation
         prompt = f"""You are a Selenium automation expert. Convert the following test case into executable Python/Selenium code.
@@ -106,10 +101,11 @@ Return ONLY the Python code, no explanations. The code should be a complete func
 
 
 
-def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str, url: str) -> str:
+def selenium_code_generator_handler(llm, test_case: Dict[str, Any], html_context: str, url: str) -> str:
     """Handler for the Selenium code generator tool"""
     log.info(f"Start: Generating Selenium code for test case {test_case.get('test_id')}")
     result = generate_selenium_code(
+        llm=llm,
         test_case=test_case,
         html_context=html_context,
         url=url
