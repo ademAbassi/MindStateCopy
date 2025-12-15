@@ -21,4 +21,5 @@ class TalkResponse(BaseModel):
     response: str
     test_cases: Optional[List[Dict[str, Any]]] = None
     selenium_code: Optional[str] = None
+    test_results: Optional[List[Dict[str, Any]]] = None
 
