@@ -1,6 +1,10 @@
+# ai/src/agents/insight_agent/db/models.py
+
 import uuid
 from datetime import datetime, timezone
+
 from sqlalchemy import Column, Integer, String, DateTime, JSON
+from sqlalchemy.ext.mutable import MutableList
 
 from ai.src.data.db import Base
 
@@ -15,12 +19,18 @@ class InsightChat(Base):
         index=True,
         default=lambda: str(uuid.uuid4()),
     )
-    msgs = Column(JSON, nullable=False, default=list)
+
+    msgs = Column(
+        MutableList.as_mutable(JSON),
+        nullable=False,
+        default=lambda: [],
+    )
 
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
     )
+
     updated_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
