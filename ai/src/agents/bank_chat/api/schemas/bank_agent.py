@@ -13,3 +13,8 @@ class HistoryResponse(BaseModel):
     """Response containing conversation history"""
     session_id: str
     messages: List[Message]
+
+
+class InitSessionRequest(BaseModel):
+    """Request model for initializing a session"""
+    user_id: str

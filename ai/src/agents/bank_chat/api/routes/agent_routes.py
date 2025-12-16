@@ -14,7 +14,7 @@ from ...services.agent import create_bank_agent, run_agent, get_chat_history, em
 from ...services.chat_service import process_file_for_chat, build_chat_response
 from ...services.history_service import get_session_history, delete_session_history
 from ...tools.docx_edit import set_current_session_id
-from ...api.schemas.bank_agent import HistoryResponse
+from ...api.schemas.bank_agent import HistoryResponse, InitSessionRequest
 from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
@@ -26,15 +26,19 @@ SESSIONS = {}
 
 
 @router.post("/initialize")
-def initialize_session():
+def initialize_session(request: InitSessionRequest):
     session_id = str(uuid4())
-    SESSIONS[session_id] = {"agent": create_bank_agent()}
+    SESSIONS[session_id] = {
+        "agent": create_bank_agent(),
+        "user_id": request.user_id
+    }
     return {"session_id": session_id}
 
 
 @router.post("/talk/{session_id}")
 async def talk_to_agent(
         session_id: str,
+        user_id: str = Form(...),
         user_input: str = Form(...),
         file: Annotated[
             UploadFile | SkipJsonSchema[None],
@@ -44,6 +48,11 @@ async def talk_to_agent(
 ):
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
+
+    # Validate that the user_id matches the one in the session
+    session_data = SESSIONS[session_id]
+    if session_data.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="User ID mismatch for this session")
 
     # Set current session for tool access
     set_current_session_id(session_id)
