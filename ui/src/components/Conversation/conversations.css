@@ -438,7 +438,9 @@
 
 /* Left column: history */
 .conversations-sidebar {
-  width: 340px; /* wider */
+  width: 280px; /* responsive base width */
+  min-width: 240px;
+  max-width: 320px;
   border-right: 1px solid #e5e7eb;
   padding: 1.5rem 1.25rem;
   display: flex;
@@ -454,6 +456,7 @@
 
 .conversations-sidebar.collapsed {
   width: 60px;
+  min-width: 60px;
   padding: 1.5rem 0.5rem;
   overflow: hidden;
 }
@@ -711,19 +714,73 @@
   left: 50%;
 }
 
-/* Responsive - Mobile */
-@media (max-width: 768px) {
+/* Responsive Breakpoints */
+
+/* Large screens (1400px+) */
+@media (min-width: 1400px) {
+  .conversations-sidebar {
+    width: 300px;
+    max-width: 340px;
+  }
+}
+
+/* Desktop (1024px - 1400px) */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .conversations-sidebar {
+    width: 260px;
+    min-width: 240px;
+    max-width: 280px;
+  }
+}
+
+/* Tablet (768px - 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .conversations-sidebar {
+    width: 240px;
+    min-width: 220px;
+    max-width: 260px;
+    padding: 1.25rem 1rem;
+  }
+
+  .workspace-name {
+    font-size: 0.85rem;
+  }
+
+  .workspace-description {
+    font-size: 0.7rem;
+  }
+
+  .conversation-title {
+    font-size: 0.85rem;
+  }
+
+  .conversation-snippet {
+    font-size: 0.75rem;
+  }
+
+  .new-conversation-btn {
+    font-size: 0.9rem;
+    padding: 0.6rem 0.9rem;
+  }
+}
+
+/* Mobile (up to 767px) */
+@media (max-width: 767px) {
   .conversations-sidebar {
     position: fixed;
     left: 0;
     top: 0;
     height: 100vh;
     z-index: 100;
+    width: 280px;
+    max-width: 80vw;
     transform: translateX(0);
   }
 
   .conversations-sidebar.collapsed {
     transform: translateX(-100%);
+    width: 0;
+    min-width: 0;
   }
 
   .conversations-collapse-toggle {
@@ -741,5 +798,39 @@
 
   .chat-area {
     margin-left: 0;
+  }
+}
+
+/* Small mobile (up to 480px) */
+@media (max-width: 480px) {
+  .conversations-sidebar {
+    width: 260px;
+    max-width: 85vw;
+    padding: 1rem 0.75rem;
+  }
+
+  .history-title {
+    font-size: 1rem;
+  }
+
+  .workspace-name {
+    font-size: 0.8rem;
+  }
+
+  .conversation-item {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .conversation-date {
+    font-size: 0.7rem;
+  }
+
+  .conversation-title {
+    font-size: 0.8rem;
+  }
+
+  .new-conversation-btn {
+    font-size: 0.85rem;
+    padding: 0.6rem 0.85rem;
   }
 }
