@@ -111,7 +111,7 @@
                 </#if>
                 
                 <div class="contact-section">
-                    Vous n'avez pas de compte ? <a href="mailto:contact@entreprise.com" class="contact-link">Contactez-nous</a>
+                    Vous n'avez pas de compte ? <a href="mailto:support@mindstate.tech" class="contact-link">Contactez-nous</a>
                 </div>
                 
             </form>
