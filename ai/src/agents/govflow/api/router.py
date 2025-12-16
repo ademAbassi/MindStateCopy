@@ -83,6 +83,7 @@ async def analyze_with_task(
             ai_response = analysis_data.get("result") or str(analysis_data)
             task = analysis_data.get("task", "other")
             raw = analysis_data.get("raw")
+            
         else:
             ai_response = str(analysis_data)
             task = "other"
@@ -90,6 +91,8 @@ async def analyze_with_task(
         
         # === Réponse finale ===
         if task == "tax_control_task":
+            
+            
             
 
             return TaskResponse(
@@ -111,6 +114,11 @@ async def analyze_with_task(
     except Exception as e:
         log.error(f"Erreur dans /task/{session_id} : {e}")
         raise HTTPException(status_code=500, detail=f"Erreur interne : {str(e)}")
+    finally:
+        # Suppression du fichier input local après traitement (réussite ou échec)
+        if file_path and os.path.exists(file_path):
+            os.remove(file_path)
+            print(f"[INFO] Fichier input supprimé : {file_path}")
 
 ROLE_MAP = {
     "human": "user",
@@ -263,6 +271,12 @@ async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        # Suppression des fichiers input locaux après traitement
+        for p in saved_paths:
+            if os.path.exists(p):
+                os.remove(p)
+                print(f"[INFO] Fichier input supprimé : {p}")
 
 
 

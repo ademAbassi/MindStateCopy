@@ -485,6 +485,11 @@ class ConversationalGovFlowAgent:
                         )
                         return_dict["is_annuel"] = up_annuel["file_url"]
                         save_minio_file_link(self.document_id, "is_annuel", up_annuel["file_url"])
+                
+                for temp_file in [global_file, is_mensuel_file, is_annuel_file]:
+                    if os.path.exists(temp_file):
+                        os.remove(temp_file)
+                        print(f"[INFO] Fichier local supprimé : {temp_file}")
 
                 return return_dict
 

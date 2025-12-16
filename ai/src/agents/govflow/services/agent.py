@@ -130,6 +130,10 @@ class GovFlowAgentService:
                     "file_url_original": up_orig_url,
                     "file_url_normalized": up_norm_url
                 })
+                
+                if os.path.exists(normalized_path):
+                    os.remove(normalized_path)
+                    print(f"[INFO] Fichier normalisé supprimé : {normalized_path}")
 
             except Exception as e:
                 results.append({
@@ -389,6 +393,10 @@ class GovFlowAgentService:
                 )
                 save_minio_file_link(document_id, "achats", up_orig["file_url"])
                 save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"])
+                # Suppression du fichier normalisé local après upload
+                if os.path.exists(normalized_info["normalized_file_path"]):
+                    os.remove(normalized_info["normalized_file_path"])
+                    print(f"[INFO] Fichier normalisé supprimé : {normalized_info['normalized_file_path']}")
 
                 # 5) Préparation du payload pour document_analysis
                 analysis_payload = {
@@ -571,6 +579,11 @@ class GovFlowAgentService:
                     department=dept_folder
                 )
                 upload_norm_url = upload_norm["file_url"]
+                
+                # Suppression du fichier normalisé local après upload
+                if os.path.exists(normalized_info["normalized_file_path"]):
+                    os.remove(normalized_info["normalized_file_path"])
+                    print(f"[INFO] Fichier normalisé supprimé : {normalized_info['normalized_file_path']}")
 
             #  SAVE in document_analysis (IMPORTANT FIX)
 
@@ -607,6 +620,12 @@ class GovFlowAgentService:
         except Exception as e:
             print(f"[ERROR] Analysis failed for {file_path}: {e}")
             return None
+        
+        finally:
+            # Suppression du fichier input local après traitement
+            if file_path and os.path.exists(file_path):
+                os.remove(file_path)
+                print(f"[INFO] Fichier input supprimé : {file_path}")
         
         
     
