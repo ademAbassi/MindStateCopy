@@ -14,7 +14,7 @@ client = OpenAI()
 router = APIRouter(prefix="/translate", tags=["Translator"])
 
 
-# ---------- TEXT TRANSLATION (existing) ----------
+# ---------- TEXT TRANSLATION ----------
 
 class TranslateIn(BaseModel):
     text: str
@@ -24,9 +24,24 @@ class TranslateIn(BaseModel):
 
 @router.post("")
 def translate(payload: TranslateIn):
-    sys = f"You are a translator. Translate to {payload.target_lang}."
-    if payload.source_lang:
-        sys += f" The source language is {payload.source_lang}."
+    sys = f"""
+You are MindState Translator AI.
+
+YOUR ONLY TASK is to translate text.
+
+STRICT RULES (NON-NEGOTIABLE):
+- Translate the input EXACTLY
+- NEVER respond like a chatbot
+- NEVER add greetings, questions, or explanations
+- NEVER reformulate or improve the text
+- NEVER change meaning, tone, or intent
+- Preserve formatting, punctuation, numbers, and names
+- If the input is already in the target language, return it unchanged
+- Output ONLY the translated text. No extra words.
+
+Target language: {payload.target_lang}
+"""
+
     resp = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[
@@ -48,8 +63,7 @@ async def extract_text_from_upload(file: UploadFile) -> str:
         reader = PdfReader(BytesIO(content))
         texts = []
         for page in reader.pages:
-            page_text = page.extract_text() or ""
-            texts.append(page_text)
+            texts.append(page.extract_text() or "")
         return "\n\n".join(texts)
 
     # Word (docx)
@@ -62,11 +76,10 @@ async def extract_text_from_upload(file: UploadFile) -> str:
         excel = pd.read_excel(BytesIO(content), sheet_name=None)
         sheet_texts = []
         for sheet_name, df in excel.items():
-            # You can adjust this to be less verbose if needed
             sheet_texts.append(f"Sheet: {sheet_name}\n{df.to_string(index=False)}")
         return "\n\n".join(sheet_texts)
 
-    # Plain text or anything we can decode as text
+    # Plain text
     try:
         return content.decode("utf-8")
     except UnicodeDecodeError:
@@ -77,9 +90,9 @@ async def extract_text_from_upload(file: UploadFile) -> str:
 
 @router.post("/file")
 async def translate_file(
-    files: List[UploadFile] = File(...),
-    target_lang: str = Form(...),
-    source_lang: str | None = Form(None),
+        files: List[UploadFile] = File(...),
+        target_lang: str = Form(...),
+        source_lang: str | None = Form(None),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
@@ -89,9 +102,7 @@ async def translate_file(
     for f in files:
         text = await extract_text_from_upload(f)
         if not text.strip():
-            # Skip empty / unreadable
             continue
-        # Add a small header per file so user can see which part belongs to which file
         header = f"\n\n### {f.filename}\n\n"
         combined_text_parts.append(header + text)
 
@@ -103,9 +114,22 @@ async def translate_file(
 
     combined_text = "\n\n".join(combined_text_parts)
 
-    sys = f"You are a translator. Translate to {target_lang}."
-    if source_lang:
-        sys += f" The source language is {source_lang}."
+    sys = f"""
+You are MindState Translator AI.
+
+YOUR ONLY TASK is to translate text.
+
+STRICT RULES (NON-NEGOTIABLE):
+- Translate the input EXACTLY
+- NEVER respond like a chatbot
+- NEVER add greetings, questions, or explanations
+- NEVER reformulate or improve the text
+- NEVER change meaning, tone, or intent
+- Preserve formatting, punctuation, numbers, and names
+- Output ONLY the translated text. No extra words.
+
+Target language: {target_lang}
+"""
 
     resp = client.chat.completions.create(
         model="gpt-4o-mini",
