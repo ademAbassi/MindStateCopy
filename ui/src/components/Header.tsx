@@ -37,21 +37,15 @@ const Header: React.FC = () => {
   const getFirstName = () => {
     if (!userProfile) return "User";
     
-    // Priorité 1: family_name
     if (userProfile.given_name) {
       return userProfile.given_name;
     }
     
-    // Priorité 2: extraire le nom de famille du champ 'name' si disponible
     if (userProfile.display_name) {
       const nameParts = userProfile.display_name.split(' ');
-/*      if (nameParts.length > 1) {
-        return nameParts[nameParts.length - 1]; // Dernier mot = nom de famille
-      }*/
-        return nameParts[0];
+      return nameParts[0];
     }
     
-    // Fallback: preferred_username
     return userProfile.preferred_username || "User";
   };
 
@@ -68,10 +62,31 @@ const Header: React.FC = () => {
       <div className="header-container">
         {/* Navigation Section */}
         <nav className="header-nav">
-          {/* Logo */}
-          <div className="nav-logo" onClick={() => navigate("/")}>
-            <img src="/MSAI.png" alt="MindState AI" className="logo-image ms-logo" />
-            <img src="/inetum.png" alt="Banque Zitouna" className="logo-image zitouna-logo" />
+          {/* Logos cliquables */}
+          <div className="nav-logo">
+            <a
+              href="https://www.mindstate.tech"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="/MSAI.png"
+                alt="MindState AI"
+                className="logo-image ms-logo"
+              />
+            </a>
+
+            <a
+              href="https://www.inetum.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="/inetum.png"
+                alt="Inetum"
+                className="logo-image inetum-logo"
+              />
+            </a>
           </div>
 
           <Link 
@@ -156,7 +171,6 @@ const Header: React.FC = () => {
             <ChevronDown className="language-chevron" />
           </button>
 
-       
           <Link to="/profile" className="user-profile">
             <div className="user-avatar">
               <User className="user-icon" />
