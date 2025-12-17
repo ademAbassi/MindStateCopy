@@ -9,21 +9,52 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
-  const [isCollapsed, setIsCollapsed] = useState(true); // Collapsed by default
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
+  const [profileImage, setProfileImage] = useState<string | null>(null); // AJOUTÉ
 
   useEffect(() => {
     if (keycloak.tokenParsed) {
       setUserProfile(keycloak.tokenParsed);
     }
+    
     // Récupérer la langue sauvegardée depuis localStorage
     const savedLanguage = localStorage.getItem("selectedLanguage");
     if (savedLanguage) {
       setSelectedLanguage(savedLanguage);
     }
+    
+    // AJOUTÉ: Récupérer l'image de profil depuis localStorage
+    const savedImage = localStorage.getItem('profileImage');
+    if (savedImage) {
+      setProfileImage(savedImage);
+    }
   }, []);
+
+  // AJOUTÉ: Écouter les changements de l'image de profil
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const savedImage = localStorage.getItem('profileImage');
+      setProfileImage(savedImage);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Écouter aussi les changements dans le même onglet
+    const interval = setInterval(() => {
+      const savedImage = localStorage.getItem('profileImage');
+      if (savedImage !== profileImage) {
+        setProfileImage(savedImage);
+      }
+    }, 1000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [profileImage]);
 
   const roles: string[] = userProfile?.realm_access?.roles || [];
   const isAdmin = roles.includes("admin");
@@ -73,15 +104,10 @@ const Sidebar: React.FC = () => {
     setSelectedLanguage(language);
     setShowLanguageDropdown(false);
     
-    // Sauvegarder la langue dans localStorage
     localStorage.setItem("selectedLanguage", language);
-    
-    // Ici vous pouvez ajouter la logique pour changer la langue dans votre application
-    // Par exemple, changer le contexte de langue ou appeler une API
     
     console.log(`Langue sélectionnée: ${language}`);
     
-    // Vous pouvez aussi fermer les dropdowns
     setShowProfileDropdown(false);
   };
 
@@ -94,7 +120,6 @@ const Sidebar: React.FC = () => {
     setShowProfileDropdown(false);
   };
 
-  // Fermer les dropdowns quand on clique ailleurs
   useEffect(() => {
     const handleClickOutside = () => {
       setShowProfileDropdown(false);
@@ -109,7 +134,6 @@ const Sidebar: React.FC = () => {
     }
   }, [showProfileDropdown, showLanguageDropdown]);
 
-  // Définir les langues disponibles
   const languages = [
     { code: "en", name: "English", displayName: "English" },
     { code: "es", name: "Espagnol", displayName: "Espagnol" },
@@ -117,7 +141,6 @@ const Sidebar: React.FC = () => {
     { code: "fr", name: "Français", displayName: "Français" },
   ];
 
-  // Fonction pour traduire les textes selon la langue sélectionnée
   const getTranslatedText = () => {
     const translations: Record<string, Record<string, string>> = {
       en: {
@@ -138,7 +161,7 @@ const Sidebar: React.FC = () => {
         language: "Español",
         logout: "Cerrar sesión",
         conversations: "Conversaciones",
-        workspaces: "Espacios de trabajo",
+        workspaces: "Espacios de travail",
         agents: "Agentes",
         translator: "Traductor IA",
         admin: "Admin",
@@ -184,8 +207,18 @@ const Sidebar: React.FC = () => {
     <>
       {/* Container du logo */}
       <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
-        <img src="/MSAI.png" alt="MindState AI" />
-        <img src="/inetum.png" alt="inetum" />
+        <img 
+          src="/MSAI.png" 
+          alt="MindState AI" 
+          onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
+          style={{ cursor: "pointer" }}
+        />
+        <img 
+          src="/inetum.png" 
+          alt="inetum" 
+          onClick={() => window.open("https://inetum.com", "_blank")}
+          style={{ cursor: "pointer" }}
+        />
       </div>
 
       {/* Sidebar */}
@@ -198,7 +231,17 @@ const Sidebar: React.FC = () => {
               onClick={handleProfileClick}
             >
               <div className="user-avatar">
-                <span className="avatar-text">{getFirstName()}</span>
+                {profileImage ? (
+                  // AFFICHER L'IMAGE SI ELLE EXISTE
+                  <img 
+                    src={profileImage} 
+                    alt="Profile" 
+                    className="avatar-image-sidebar" // AJOUTÉ: classe spécifique
+                  />
+                ) : (
+                  // SINON AFFICHER LES INITIALES
+                  <span className="avatar-text">{getFirstName()}</span>
+                )}
               </div>
               <div className="user-info">
                 <div className="user-name">{getFullName()}</div>
