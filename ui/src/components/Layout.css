@@ -3,27 +3,20 @@
    ================================================ */
 
 .layout-content-wrapper {
-  margin-left: 296px;
+  margin-left: 108px; /* Default collapsed state (80px + 16px left + 12px gap) */
   transition: margin-left 0.3s ease;
 }
 
-/* When sidebar is collapsed (80px sidebar + 16px left + 16px gap = 112px) */
-.sidebar.collapsed ~ * .layout-content-wrapper,
-body:has(.sidebar.collapsed) .layout-content-wrapper {
-  margin-left: 112px;
-}
-
-/* Tablet and below - Collapsed sidebar */
-@media (max-width: 1024px) {
-  .layout-content-wrapper {
-    margin-left: 112px;
-  }
+/* When sidebar is expanded */
+.sidebar:not(.collapsed) ~ * .layout-content-wrapper,
+body:has(.sidebar:not(.collapsed)) .layout-content-wrapper {
+  margin-left: 292px; /* Expanded state (264px + 16px left + 12px gap) */
 }
 
 /* Mobile - No sidebar margin (sidebar hidden by default) */
 @media (max-width: 768px) {
   .layout-content-wrapper {
-    margin-left: 0;
+    margin-left: 0 !important;
   }
 }
 

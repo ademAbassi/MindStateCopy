@@ -938,12 +938,6 @@ clone.prepend(header);
 
         setInput(value);
 
-        // Auto-resize textarea
-        if (inputRef.current) {
-            inputRef.current.style.height = "auto";
-            inputRef.current.style.height = inputRef.current.scrollHeight + "px";
-        }
-
         // Detect @ symbol
         const textBeforeCursor = value.slice(0, cursorPos);
         const lastAtIndex = textBeforeCursor.lastIndexOf("@");
@@ -1010,6 +1004,11 @@ clone.prepend(header);
         setIsAssistantTyping(true);
         setError(null);
 
+        // Reset textarea height after sending
+        if (inputRef.current) {
+            inputRef.current.style.height = 'auto';
+        }
+
         try {
             const res = await sendMessage(
                 agentIdToUse,
@@ -1055,15 +1054,23 @@ clone.prepend(header);
     };
 
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-        // Allow Shift+Enter for new line
+        // Submit on Enter (without Shift)
         if (e.key === "Enter" && !e.shiftKey && !isSending && !showAgentDropdown) {
-            e.preventDefault(); // Prevent new line
+            e.preventDefault();
             handleSend();
         }
 
         if (e.key === "Escape" && showAgentDropdown) {
             setShowAgentDropdown(false);
         }
+    };
+
+    // Auto-resize textarea
+    const handleTextareaInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+        const target = e.target as HTMLTextAreaElement;
+        target.style.height = 'auto';
+        const maxHeight = Math.min(window.innerHeight * 0.4, 300); // 40vh or 300px max
+        target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px';
     };
 
     /* ----------------------------------- UI ----------------------------------- */
@@ -1073,7 +1080,6 @@ clone.prepend(header);
                 <div className="chat-container-modern">
                     {/* Header */}
                     <div className="chat-header-modern">
-                        <h1 className="chat-title">Conversation active</h1>
                         <div className="header-actions">
                             {activeConversationId && (
                                 <button className="download-btn" onClick={handleDownloadPDF} title="Télécharger la conversation">
@@ -1353,20 +1359,6 @@ clone.prepend(header);
     </label>
 </div>
 
-
-                                <textarea
-                                    ref={inputRef}
-                                    placeholder={
-                                        "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne"
-                                    }
-                                    value={input}
-                                    onChange={handleInputChange}
-                                    onKeyDown={handleInputKeyDown}
-                                    className="message-input-modern"
-                                    disabled={isSending|| isRecording}
-                                    rows={4}
-                                />
-
                                 {/* @Mention Dropdown */}
                                 {showAgentDropdown && filteredAgents.length > 0 && (
                                     <div className="agent-dropdown-modern">
@@ -1393,40 +1385,52 @@ clone.prepend(header);
                                     </div>
                                 )}
 
-                                <div className="input-actions-modern">
-    <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        style={{ display: "none" }}
-        accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
-    />
+                                <div className="input-with-send">
+                                    <textarea
+                                        ref={inputRef}
+                                        placeholder="Tapez votre message et appuyez sur Entrée pour envoyer..."
+                                        value={input}
+                                        onChange={handleInputChange}
+                                        onKeyDown={handleInputKeyDown}
+                                        onInput={handleTextareaInput}
+                                        className="message-input-modern"
+                                        disabled={isSending || isRecording}
+                                        rows={1}
+                                    />
 
-    <button
-        type="button"
-        onClick={() => handleSend()}
-        disabled={!input.trim() || isSending}
-        className="send-button-modern"
-    >
-        {isSending ? (
-            <div className="spinner-modern"></div>
-        ) : (
-            <svg
-                className="send-icon-modern"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-            >
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                />
-            </svg>
-        )}
-    </button>
-</div>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSend()}
+                                        disabled={!input.trim() || isSending}
+                                        className="send-button-modern"
+                                    >
+                                        {isSending ? (
+                                            <div className="spinner-modern"></div>
+                                        ) : (
+                                            <svg
+                                                className="send-icon-modern"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+                                                />
+                                            </svg>
+                                        )}
+                                    </button>
+                                </div>
+
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleFileChange}
+                                    style={{ display: "none" }}
+                                    accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+                                />
 
                             </div>
 
