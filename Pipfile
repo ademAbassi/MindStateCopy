@@ -41,6 +41,8 @@ selenium = "*"
 webdriver-manager = "*"
 utils = "*"
 beautifulsoup4 = "*"
+plotly = "*"
+fpdf2 = "*"
 
 [dev-packages]
 pytest = "*"

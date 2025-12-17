@@ -1,4 +1,4 @@
-# ai/src/agents/insight_agent/api/schemas.py
+# ai/src/agents/insight_agent/api/schemas/schemas.py
 
 from pydantic import BaseModel, ConfigDict
 
@@ -15,6 +15,7 @@ class TalkRequest(BaseModel):
 class MsgSchema(BaseModel):
     question: str
     answer: str
+    report_pdf: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
 
