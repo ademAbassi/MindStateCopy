@@ -466,7 +466,7 @@ const Sidebar: React.FC = () => {
                 height="24" 
                 viewBox="0 0 24 24" 
                 fill="none"
-                style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }}
+                style={{ transform: isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
               >
                 <g clipPath="url(#clip0_290_2847)">
                   <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
