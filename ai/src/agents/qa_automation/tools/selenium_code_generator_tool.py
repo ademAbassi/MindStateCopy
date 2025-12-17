@@ -1,17 +1,12 @@
-#ai/src/agents/qa_automation/tools/selenium_code_generator_tool.py
-"""
-Selenium code generator tool that converts test cases into executable Python/Selenium code.
-"""
-
+# ai/src/agents/qa_automation/tools/selenium_code_generator_tool.py
 from langchain_core.tools import StructuredTool
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
-from typing import List, Dict, Any, Optional
-import os
+from typing import Dict, Any
 from dotenv import load_dotenv
 import json
 
-from ai.src.agents.qa_automation.utils.logger import log
+from ..agent.openai_client import llm
+from ..utils.logger import log
 
 load_dotenv()
 
@@ -22,22 +17,20 @@ class SeleniumCodeGeneratorInput(BaseModel):
     url: str = Field(..., description="URL of the page being tested")
 
 
-
-def generate_selenium_code(llm, test_case: Dict[str, Any], html_context: str, url: str) -> Dict[str, Any]:
+def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: str) -> Dict[str, Any]:
     """
     Convert a test case into executable Selenium Python code.
-    
+
     Args:
-        llm: Language model instance to use for code generation
         test_case: Test case object with title, steps, expected_result
         html_context: HTML content for finding appropriate selectors
         url: URL of the page
-    
+
     Returns:
         Dictionary with generated code and metadata
     """
     try:
-        
+
         # Create prompt for code generation
         prompt = f"""You are a Selenium automation expert. Convert the following test case into executable Python/Selenium code.
 
@@ -46,7 +39,7 @@ Test Case:
 - Title: {test_case.get('title', 'N/A')}
 - Description: {test_case.get('description', 'N/A')}
 - Steps:
-{chr(10).join(f"  {i+1}. {step}" for i, step in enumerate(test_case.get('steps', [])))}
+{chr(10).join(f"  {i + 1}. {step}" for i, step in enumerate(test_case.get('steps', [])))}
 - Expected Result: {test_case.get('expected_result', 'N/A')}
 
 HTML Context (first 6000 chars):
@@ -76,13 +69,13 @@ Return ONLY the Python code, no explanations. The code should be a complete func
         # Call LLM
         response = llm.invoke(prompt)
         code = response.content
-        
-        # Clean up markdown code blocks if present
+
+        # Clean up Markdown code blocks if present
         if "```python" in code:
             code = code.split("```python")[1].split("```")[0].strip()
         elif "```" in code:
             code = code.split("```")[1].split("```")[0].strip()
-        
+
         return {
             "success": True,
             "test_id": test_case.get('test_id'),
@@ -91,7 +84,7 @@ Return ONLY the Python code, no explanations. The code should be a complete func
             "language": "python",
             "framework": "selenium"
         }
-        
+
     except Exception as e:
         return {
             "error": f"Error generating Selenium code: {str(e)}",
@@ -100,37 +93,30 @@ Return ONLY the Python code, no explanations. The code should be a complete func
         }
 
 
-
-def selenium_code_generator_handler(llm, test_case: Dict[str, Any], html_context: str, url: str) -> str:
+def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str, url: str) -> str:
     """Handler for the Selenium code generator tool"""
     log.info(f"Start: Generating Selenium code for test case {test_case.get('test_id')}")
     result = generate_selenium_code(
-        llm=llm,
         test_case=test_case,
         html_context=html_context,
         url=url
     )
     log.info("Complete: Selenium code generation successful")
-    
+
     if result.get("error"):
         return f"ERROR: {result['error']}\nDetails: {result.get('details', 'N/A')}"
-    
-    output_lines = [
-        f"✅ Generated Selenium code for test case: {result['test_id']}",
-        f"📝 Test: {result['test_title']}\n",
-        "--- GENERATED CODE ---",
-        result['code'],
-        "\n--- END CODE ---",
-        f"\nLanguage: {result['language']}",
-        f"Framework: {result['framework']}"
-    ]
-    
-    # Also include JSON for downstream tools
-    output_lines.append("\n--- RAW JSON (for downstream tools) ---")
-    output_lines.append(json.dumps(result, indent=2))
-    
-    return "\n".join(output_lines)
 
+    output_lines = [f"✅ Generated Selenium code for test case: {result['test_id']}",
+                    f"📝 Test: {result['test_title']}\n",
+                    "--- GENERATED CODE ---", result['code'],
+                    "\n--- END CODE ---",
+                    f"\nLanguage: {result['language']}",
+                    f"Framework: {result['framework']}",
+                    "\n--- RAW JSON (for downstream tools) ---",
+                    json.dumps(result, indent=2)
+                    ]
+
+    return "\n".join(output_lines)
 
 
 selenium_code_generator_tool = StructuredTool(

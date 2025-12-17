@@ -1,16 +1,11 @@
-#ai/src/agents/qa_automation/tools/test_case_generator_tool.py
+# ai/src/agents/qa_automation/tools/test_case_generator_tool.py
 from langchain_core.tools import StructuredTool
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any
-import os
-from dotenv import load_dotenv
 import json
 
-from ai.src.agents.legal_agent.utils import log
-
-load_dotenv()
-
+from ..utils.logger import log
+from ..agent.openai_client import llm
 
 
 class TestCaseGeneratorInput(BaseModel):
@@ -30,11 +25,11 @@ class GeneratedTestCase(BaseModel):
     tags: List[str]
 
 
-
-def generate_test_cases(llm, html_content: str, url: str, max_test_cases: int = 5) -> Dict[str, Any]:
+def generate_test_cases(html_content: str, url: str, max_test_cases: int = 5) -> Dict[str, Any]:
     """ Analyze HTML content and generate semantic test cases using LLM """
+    content = None
     try:
-        
+
         # Create prompt for test case generation
         prompt = f"""You are a QA automation expert. Analyze the following HTML content from {url} and generate comprehensive test cases.
 
@@ -89,22 +84,22 @@ Only return valid JSON, no additional text."""
         # Call LLM
         response = llm.invoke(prompt)
         content = response.content
-        
+
         # Parse JSON response
         if "```json" in content:
             content = content.split("```json")[1].split("```")[0].strip()
         elif "```" in content:
             content = content.split("```")[1].split("```")[0].strip()
-        
+
         result = json.loads(content)
-        
+
         # Validate structure
         if "test_cases" not in result:
             return {
                 "error": "Invalid response structure from LLM",
                 "raw_response": content
             }
-        
+
         return {
             "success": True,
             "url": url,
@@ -112,7 +107,7 @@ Only return valid JSON, no additional text."""
             "test_cases": result["test_cases"],
             "total_test_cases": len(result["test_cases"])
         }
-        
+
     except json.JSONDecodeError as e:
         return {
             "error": f"Failed to parse LLM response as JSON: {str(e)}",
@@ -125,23 +120,22 @@ Only return valid JSON, no additional text."""
         }
 
 
-def test_case_generator_handler(llm, html_content: str, url: str, max_test_cases: int = 5) -> str:
+def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 5) -> str:
     """ Handler for the test case generator tool """
     log.info(f"Start: Analyzing HTML and generating test cases for {url}")
-    
+
     result = generate_test_cases(
-        llm=llm,
         html_content=html_content,
         url=url,
         max_test_cases=max_test_cases
     )
-    
+
     log.info(f"Complete: Generated {result.get('total_test_cases', 0)} test cases. Returning to agent.")
-    
+
     # Format output as readable string
     if result.get("error"):
         return f"ERROR: {result['error']}\nDetails: {result.get('details', 'N/A')}"
-    
+
     output_lines = [
         f"✅ Generated {result['total_test_cases']} test cases for {result['url']}\n",
         "📊 Page Analysis:",
@@ -151,17 +145,17 @@ def test_case_generator_handler(llm, html_content: str, url: str, max_test_cases
         f"  Buttons: {result['page_analysis'].get('buttons_count', 0)}\n",
         "🧪 Test Cases Generated:",
     ]
-    
+
     for tc in result['test_cases']:
         output_lines.append(f"\n  [{tc['test_id']}] {tc['title']} (Priority: {tc['priority']})")
         output_lines.append(f"  Description: {tc['description']}")
         output_lines.append(f"  Steps: {len(tc['steps'])} steps defined")
         output_lines.append(f"  Tags: {', '.join(tc['tags'])}")
-    
+
     # Also include the raw JSON for downstream tools to parse
     output_lines.append("\n--- RAW JSON (for downstream tools) ---")
     output_lines.append(json.dumps(result, indent=2))
-    
+
     return "\n".join(output_lines)
 
 
