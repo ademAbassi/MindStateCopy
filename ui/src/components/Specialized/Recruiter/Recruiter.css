@@ -149,3 +149,29 @@ code {
     transform: rotate(360deg);
   }
 }
+
+
+/* Use column layout when using topnav */
+.app.topnav-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background-color: var(--color-bg-main);
+}
+
+/* main content should sit under the fixed top nav */
+.app.topnav-app .main-content {
+  margin-left: 0;
+  margin-top: 72px; /* match TopNav height */
+  padding: 24px;
+  flex: 1;
+  background-color: var(--color-bg-main);
+}
+
+/* mobile tweak: if the top nav expands, main content gets extra top spacing */
+@media (max-width: 880px) {
+  .app.topnav-app .main-content {
+    margin-top: 72px; /* top nav + mobile menu overlays; keep consistent */
+    padding-top: 12px;
+  }
+}

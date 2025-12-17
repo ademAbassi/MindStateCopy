@@ -1,13 +1,8 @@
 import React, { useState, useRef, ChangeEvent, DragEvent } from "react";
 import { translateText, translateFiles } from "../../api/translate";
 import type { TranslatePayload } from "../../api/translate";
-import { pdf, Document, Page, Text, StyleSheet } from "@react-pdf/renderer";
+import { jsPDF } from "jspdf";
 import "./translate.css";
-
-const pdfStyles = StyleSheet.create({
-  page: { padding: 40, fontSize: 12, lineHeight: 1.5 },
-  paragraph: { marginBottom: 8 },
-});
 
 const TranslatorInterface: React.FC = () => {
   const [sourceLang, setSourceLang] = useState("auto");
@@ -128,21 +123,213 @@ const TranslatorInterface: React.FC = () => {
 
   const downloadPDF = async () => {
     if (!translatedText) return;
-    const blob = await pdf(
-      <Document>
-        <Page size="A4" style={pdfStyles.page}>
-          {translatedText.split("\n").map((l, i) => (
-            <Text key={i} style={pdfStyles.paragraph}>{l || " "}</Text>
-          ))}
-        </Page>
-      </Document>
-    ).toBlob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "traduction.pdf";
-    a.click();
-    URL.revokeObjectURL(url);
+
+    // Detect if text contains Arabic characters
+    const isArabic = /[\u0600-\u06FF]/.test(translatedText);
+
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 20;
+    const contentWidth = pageWidth - margin * 2;
+
+// ------------------ REPLACE START ------------------
+// Add logo + copyright on same line (centered as a group)
+try {
+  const logoImg = new Image();
+  logoImg.crossOrigin = "anonymous";
+  logoImg.src = "/MSAI.png";
+
+  await new Promise<void>((resolve) => {
+    logoImg.onload = () => {
+      try {
+        // Choose a visual height in mm that pairs well with the font (not too small, not too big).
+        // 6 mm is a good default for a small header icon next to 9pt text.
+        const logoHeightMM = 6;
+
+        // Preserve aspect ratio based on natural image dimensions
+        const aspect = (logoImg.naturalWidth || logoImg.width) / (logoImg.naturalHeight || logoImg.height || 1);
+        const logoWidthMM = logoHeightMM * aspect;
+
+        // Create canvas at higher pixel scale for quality, then export PNG
+        const scale = 3;
+        const canvas = document.createElement("canvas");
+        const drawW = (logoImg.naturalWidth || logoImg.width) || 300;
+        const drawH = (logoImg.naturalHeight || logoImg.height) || 150;
+        canvas.width = Math.max(1, Math.round(drawW * scale));
+        canvas.height = Math.max(1, Math.round(drawH * scale));
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          // draw the SVG image scaled to canvas size
+          ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+        }
+        const pngDataUrl = canvas.toDataURL("image/png");
+
+        // Prepare copyright text and measure width
+        doc.setFontSize(9);
+        doc.setTextColor(107, 114, 128);
+        const copyrightText = "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
+        const textWidth = doc.getTextWidth(copyrightText);
+
+        // spacing between logo and text (mm)
+        const spacing = 2;
+
+        // total group width and starting X to center it
+        const totalWidth = logoWidthMM + spacing + textWidth;
+        const groupX = (pageWidth - totalWidth) / 2;
+
+        // Choose Y (top of group). Adjust as needed; 18mm looks good with your layout
+        const groupYTop = 18;
+
+        // Add the image then the text, keeping vertical alignment.
+        // Because jsPDF text baseline isn't exact pixel-perfect for vertical centering,
+        // we approximate baseline by offsetting the text a bit so it visually centers with the icon.
+        const textBaselineOffset = logoHeightMM * 0.7; // tweakable if you want tighter vertical centering
+
+        doc.addImage(pngDataUrl, "PNG", groupX, groupYTop, logoWidthMM, logoHeightMM);
+        doc.text(copyrightText, groupX + logoWidthMM + spacing, groupYTop + textBaselineOffset);
+      } catch (e) {
+        console.log("Logo conversion failed:", e);
+        
+      }
+      resolve();
+    };
+    logoImg.onerror = () => {
+      // On image load error fallback to centered text
+      doc.setFontSize(9);
+      doc.setTextColor(107, 114, 128);
+      const copyrightText = "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
+      const copyrightWidth = doc.getTextWidth(copyrightText);
+      doc.text(copyrightText, (pageWidth - copyrightWidth) / 2, 30);
+      resolve();
+    };
+  });
+} catch (e) {
+  // Continue without logo if it fails
+  doc.setFontSize(9);
+  doc.setTextColor(107, 114, 128);
+  const copyrightText = "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
+  const copyrightWidth = doc.getTextWidth(copyrightText);
+  doc.text(copyrightText, (pageWidth - copyrightWidth) / 2, 30);
+}
+// ------------------ REPLACE END ------------------
+
+
+   
+
+    // Add separator line
+    doc.setDrawColor(229, 231, 235);
+    doc.line(margin, 35, pageWidth - margin, 35);
+
+    // Configure font for content
+    let startY = 45;
+
+    if (isArabic) {
+      // For Arabic text, we need to use a special approach
+      // jsPDF doesn't natively support Arabic, so we'll use html2canvas approach
+      // or embed the text with proper RTL handling
+      
+      // Create a temporary div to render Arabic text
+      const tempDiv = document.createElement("div");
+      tempDiv.style.cssText = `
+        position: absolute;
+        left: -9999px;
+        width: ${contentWidth * 3.78}px;
+        font-family: 'Arial', 'Tahoma', sans-serif;
+        font-size: 14px;
+        line-height: 1.8;
+        direction: rtl;
+        text-align: right;
+        padding: 30px;
+        background: white;
+      `;
+      tempDiv.innerHTML = translatedText.split("\n").map(line => 
+        `<p style="margin: 0 0 10px 0;">${line || "&nbsp;"}</p>`
+      ).join("");
+      document.body.appendChild(tempDiv);
+
+      // Use html2canvas to capture the Arabic text
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(tempDiv, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+      });
+      
+      document.body.removeChild(tempDiv);
+
+      // Calculate dimensions
+      const imgData = canvas.toDataURL("image/png");
+      const imgWidth = contentWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      // Check if content fits on one page
+      const availableHeight = pageHeight - startY - margin;
+      
+      if (imgHeight <= availableHeight) {
+        doc.addImage(imgData, "PNG", margin, startY, imgWidth, imgHeight);
+      } else {
+        // Multi-page handling for long Arabic content
+        let remainingHeight = imgHeight;
+        let sourceY = 0;
+        let currentPage = 1;
+        
+        while (remainingHeight > 0) {
+          if (currentPage > 1) {
+            doc.addPage();
+            startY = margin;
+          }
+          
+          const sliceHeight = Math.min(remainingHeight, availableHeight);
+          const sliceCanvas = document.createElement("canvas");
+          sliceCanvas.width = canvas.width;
+          sliceCanvas.height = (sliceHeight / imgWidth) * canvas.width;
+          
+          const ctx = sliceCanvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(
+              canvas,
+              0, sourceY * (canvas.width / imgWidth),
+              canvas.width, sliceCanvas.height,
+              0, 0,
+              sliceCanvas.width, sliceCanvas.height
+            );
+            
+            const sliceData = sliceCanvas.toDataURL("image/png");
+            doc.addImage(sliceData, "PNG", margin, startY, imgWidth, sliceHeight);
+          }
+          
+          sourceY += sliceHeight;
+          remainingHeight -= sliceHeight;
+          currentPage++;
+        }
+      }
+    } else {
+      // For non-Arabic text (French, English, etc.)
+      doc.setFontSize(12);
+      doc.setTextColor(38, 38, 38);
+      
+      const lines = doc.splitTextToSize(translatedText, contentWidth);
+      const lineHeight = 7;
+      let y = startY;
+      
+      for (let i = 0; i < lines.length; i++) {
+        if (y + lineHeight > pageHeight - margin) {
+          doc.addPage();
+          y = margin;
+        }
+        doc.text(lines[i], margin, y);
+        y += lineHeight;
+      }
+    }
+
+    doc.save("traduction.pdf");
   };
 
   const langNames: Record<string, string> = {
@@ -293,8 +480,16 @@ const TranslatorInterface: React.FC = () => {
                         📥 Télécharger en PDF
                       </button>
                     </div>
-                    <div className="textarea-container">
-                      <div className="translated-text aligned-textarea">{translatedText}</div>
+                    <div className="textarea-container output-textarea-container">
+                      <div 
+                        className="translated-text aligned-textarea"
+                        style={{
+                          direction: /[\u0600-\u06FF]/.test(translatedText) ? 'rtl' : 'ltr',
+                          textAlign: /[\u0600-\u06FF]/.test(translatedText) ? 'right' : 'left'
+                        }}
+                      >
+                        {translatedText}
+                      </div>
                     </div>
                   </>
                 ) : (
