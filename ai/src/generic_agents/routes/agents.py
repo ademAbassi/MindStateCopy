@@ -182,6 +182,8 @@ async def chat(
     conversation_id: Optional[str] = Form(None),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
+    file_id: Optional[str] = Form(None),           # NEW: workspace file ID
+    file_content_type: Optional[str] = Form(None), # NEW: file content type
     enable_web_search: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
 ):
@@ -194,6 +196,8 @@ async def chat(
     # Normalize empty strings to None
     workspace_id = workspace_id if workspace_id else None
     conversation_id = conversation_id if conversation_id else None
+    file_id = file_id if file_id else None           # NEW
+    file_content_type = file_content_type if file_content_type else None  # NEW
 
     print(
         f"[CHAT] Agent: {agent_id}, Model: {model}, "
@@ -242,13 +246,22 @@ async def chat(
     # 7) Get AI response
     ai_reply = await chat_service.get_ai_response(
         model=model,
-        messages=messages,  # Now includes full conversation history!
+        messages=messages,
         temperature=float(agent.temperature or 0.7),
         enable_web_search=enable_web_search,
         file_data=file_data
     )
 
-    # 8) Save conversation
+    # NEW: Build file_info for storage (using workspace file info from frontend)
+    file_info = None
+    if file and file_id:
+        file_info = {
+            "id": file_id,
+            "filename": file.filename,
+            "content_type": file_content_type or file.content_type,
+        }
+
+    # 8) Save conversation with file info
     conversation = conversation_service.save_message(
         db=db,
         conversation_id=conversation_id,
@@ -257,7 +270,7 @@ async def chat(
         workspace_id=workspace.id,
         message=message,
         ai_reply=ai_reply,
-        file_name=file.filename if file else None
+        file_info=file_info  # CHANGED: from file_name to file_info
     )
 
     # Refresh to get latest state
