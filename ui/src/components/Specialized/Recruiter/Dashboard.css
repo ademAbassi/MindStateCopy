@@ -27,8 +27,8 @@
 }
 
 .hero-card {
-  background: var(--gradient-primary);
-  color: white;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4ebf5 100%);
+  color: #1f2937; /* dark gray, easy on eyes */
   border-radius: var(--radius-xl);
   padding: 48px;
   box-shadow: var(--shadow-xl);
