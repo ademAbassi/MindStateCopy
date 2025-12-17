@@ -1,144 +1,77 @@
 # ai/src/agents/insight_agent/agent.py
 
 import os
-import re
-import asyncio
 import logging
 from fastapi import HTTPException
-from openai import OpenAI
-from .prompt import SYSTEM_PROMPT
+
+from langchain.chat_models.openai import ChatOpenAI
+from langchain.agents import create_agent, Tool
+from langchain.prompts import ChatPromptTemplate
+from langchain_tavily.web_search import TavilySearch  # pour Tavily
 
 log = logging.getLogger("insight_agent")
 
-# ---------------- Utility functions ----------------
+# ---------------- OpenAI client ----------------
 
-def get_openai_client() -> OpenAI:
+def get_openai_client():
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY not set")
-    return OpenAI(api_key=api_key)
+    return ChatOpenAI(model_name="gpt-4o-mini", temperature=0.2, openai_api_key=api_key)
 
-
-def clean_markdown(text: str) -> str:
-    text = text.strip()
-    text = re.sub(r"\r\n", "\n", text)
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    text = re.sub(r"\n?-{3,}\n?", "\n", text)
-    text = re.sub(
-        r"(Si vous souhaitez.*$|N’hésitez pas.*$|N'hésite pas.*$)",
-        "",
-        text,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    text = re.sub(r"\n-(\S)", r"\n- \1", text)
-    text = re.sub(r"^###\s*", "## ", text, flags=re.MULTILINE)
-    return text.strip()
-
-
-# ---------------- Tool functions ----------------
+# ---------------- Tools ----------------
 
 async def web_search_tool(query: str) -> str:
-    client = get_openai_client()
+    """Recherche approfondie sur le web via Tavily."""
     try:
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": f"Web search: {query}"}],
-            plugins=["web-search-preview"],
-            temperature=0.0,
-            max_tokens=500
-        )
-        return clean_markdown(response.choices[0].message.content)
+        tavily = TavilySearch(api_key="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")
+        results = await tavily.run(query)
+        return results
     except Exception as e:
         log.error(f"Web search failed: {e}")
         return "No web results available."
 
+# ---------------- Création de l'agent autonome ----------------
 
-async def market_analysis_tool(query: str) -> str:
-    client = get_openai_client()
-    prompt = f"Analyse les tendances du marché et opportunités pour : {query}"
-    try:
-        response = client.chat.completions.create(
-            model="gpt-4.1-mini",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.2,
-            max_tokens=800
+def create_insight_agent():
+    """
+    Crée un agent LangChain autonome.
+    L'agent décide combien de recherches effectuer et reformule
+    la réponse de manière concise et correcte.
+    """
+    tools = [
+        Tool(
+            name="WEB_SEARCH",
+            func=web_search_tool,
+            description="Recherche web approfondie pour collecter des informations pertinentes."
         )
-        return clean_markdown(response.choices[0].message.content)
-    except Exception as e:
-        log.error(f"Market analysis failed: {e}")
-        return "Market analysis failed."
+    ]
 
+    agent_prompt = ChatPromptTemplate.from_template(
+        """
+        Tu es un assistant autonome très intelligent.
+        - Ton objectif est de répondre à la question de l'utilisateur.
+        - Tu peux effectuer plusieurs recherches web si nécessaire.
+        - Après avoir collecté les informations, rédige une réponse concise, claire et correcte.
+        - Reformule les informations pour que la réponse soit facile à comprendre et synthétique.
+        """
+    )
 
-async def competitor_analysis_tool(query: str) -> str:
-    client = get_openai_client()
-    prompt = f"Analyse les concurrents pour : {query}, résume leurs forces et faiblesses"
-    try:
-        response = client.chat.completions.create(
-            model="gpt-4.1-mini",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.2,
-            max_tokens=800
-        )
-        return clean_markdown(response.choices[0].message.content)
-    except Exception as e:
-        log.error(f"Competitor analysis failed: {e}")
-        return "Competitor analysis failed."
+    agent = create_agent(
+        tools=tools,
+        llm=get_openai_client(),
+        prompt=agent_prompt
+    )
+    return agent
 
-
-# ---------------- Main autonomous agent ----------------
+# ---------------- Fonction principale ----------------
 
 async def run_insight_agent(question: str) -> str:
-    """
-    Décide quel outil utiliser selon la question et retourne la réponse.
-    """
-
-    client = get_openai_client()
-
-    # 1️⃣ Détecter dynamiquement le type de tâche
+    """Exécute l'agent autonome et renvoie la réponse synthétisée."""
+    agent = create_insight_agent()
     try:
-        detection_prompt = f"""
-        Détermine le type de requête : WEB, MARCHE, CONCURRENT ou DIRECT.
-        Répond uniquement avec un mot clé.
-        Question : {question}
-        """
-        detection_resp = client.chat.completions.create(
-            model="gpt-4.1-mini",
-            messages=[{"role": "user", "content": detection_prompt}],
-            temperature=0
-        )
-        task_type = detection_resp.choices[0].message.content.strip().upper()
+        response = await agent.arun(question)
+        return response
     except Exception as e:
-        log.error(f"Task detection failed: {e}")
-        task_type = "DIRECT"
-
-    log.info(f"Detected task type: {task_type}")
-
-    # 2️⃣ Appeler le tool correspondant
-    if task_type == "WEB":
-        answer = await web_search_tool(question)
-    elif task_type == "MARCHE":
-        answer = await market_analysis_tool(question)
-    elif task_type == "CONCURRENT":
-        answer = await competitor_analysis_tool(question)
-    else:
-        # fallback direct LLM answer
-        def call_llm():
-            try:
-                response = client.chat.completions.create(
-                    model="gpt-4.1-mini",
-                    messages=[
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": question},
-                    ],
-                    temperature=0.2,
-                    max_tokens=1000
-                )
-                return clean_markdown(response.choices[0].message.content)
-            except Exception as e:
-                log.error(f"Direct LLM failed: {e}")
-                raise HTTPException(status_code=500, detail=str(e))
-
-        answer = await asyncio.to_thread(call_llm)
-
-    log.info("Insight agent response received")
-    return answer
+        log.error(f"Insight agent failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
