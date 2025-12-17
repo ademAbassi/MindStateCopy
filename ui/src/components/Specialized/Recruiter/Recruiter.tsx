@@ -8,6 +8,7 @@ import MatchJD from './MatchJD';
 import AllMatches from './AllMatches';
 import ProfileMatchResults from './ProfileMatchResults';
 import './Recruiter.css';
+import TopNav from './TopNav';
 import { CVMatchResponse, JDMatchResponse } from './types';
 
 function Recruiter() {
@@ -83,8 +84,8 @@ function Recruiter() {
   };
 
   return (
-    <div className="app">
-      <Sidebar activeView={activeView} onNavigate={setActiveView} />
+    <div className="app topnav-app">
+      <TopNav activeView={activeView} onNavigate={setActiveView} />
       <main className="main-content">
         {renderContent()}
       </main>

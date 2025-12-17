@@ -15,6 +15,7 @@ from ...services.chat_service import process_file_for_chat, build_chat_response
 from ...services.history_service import get_session_history, delete_session_history
 from ...tools.docx_edit import set_current_session_id
 from ...api.schemas.bank_agent import HistoryResponse
+
 from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ SESSIONS = {}
 
 @router.post("/initialize")
 def initialize_session():
+
     session_id = str(uuid4())
     SESSIONS[session_id] = {"agent": create_bank_agent()}
     return {"session_id": session_id}
