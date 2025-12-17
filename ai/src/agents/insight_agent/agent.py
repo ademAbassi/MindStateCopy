@@ -1,7 +1,6 @@
-# ai/src/agents/insight_agent/agent.py
-
 import os
 import re
+import uuid
 import asyncio
 import logging
 import io
@@ -13,9 +12,15 @@ from plotly.subplots import make_subplots
 import plotly.graph_objects as go
 from fpdf import FPDF
 from .prompt import SYSTEM_PROMPT
-import textwrap
+from sqlalchemy.orm import Session
+import plotly.io as pio
 
 log = logging.getLogger("insight_agent")
+
+# ---------------- Kaleido default settings ----------------
+pio.kaleido.scope.default_format = "png"
+pio.kaleido.scope.default_width = 1400
+pio.kaleido.scope.default_height = 800
 
 # ---------------- Structured Output Models ----------------
 
@@ -49,12 +54,20 @@ def clean_markdown(text: str) -> str:
     text = re.sub(r"^###\s*", "## ", text, flags=re.MULTILINE)
     return text.strip()
 
+def truncate_text(text: str, max_len: int = 60) -> str:
+    """Tronque le texte trop long pour la table Plotly"""
+    if len(text) <= max_len:
+        return text
+    return text[:max_len-3] + "..."
+
+# ---------------- Session ----------------
+
+def initialize_session() -> str:
+    return str(uuid.uuid4())
+
 # ---------------- Web Search ----------------
 
 async def web_search_tool(query: str) -> str:
-    """
-    Recherche web approfondie via OpenAI + résumé.
-    """
     client = get_openai_client()
     results_content = []
     for _ in range(3):
@@ -74,14 +87,14 @@ async def competitor_structured_analysis(web_content: str) -> CompetitorAnalysis
     llm = ChatOpenAI(model="gpt-4.1-mini", temperature=0.2)
     structured_llm = llm.with_structured_output(CompetitorAnalysis)
     prompt = f"""
-    Analyse le contenu suivant et retourne un JSON structuré :
-    - Liste des concurrents
-    - Forces et faiblesses
-    - Scores : innovation, prix, présence (1-5)
-    - Opportunités et risques de marché
-    Contenu:
-    {web_content}
-    """
+Analyse le contenu suivant et retourne un JSON structuré :
+- Liste des concurrents
+- Forces et faiblesses
+- Scores : innovation, prix, présence (1-5)
+- Opportunités et risques de marché
+Contenu:
+{web_content}
+"""
     return structured_llm.invoke(prompt)
 
 # ---------------- Visualisation ----------------
@@ -91,9 +104,11 @@ def generate_swot_plot(data: CompetitorAnalysis) -> go.Figure | None:
     if not competitors:
         return None
     categories = ["Innovation", "Prix", "Présence"]
-    fig = make_subplots(rows=1, cols=2,
-                        specs=[[{"type":"polar"}, {"type":"table"}]],
-                        subplot_titles=("Radar SWOT", "SWOT Détails"))
+    fig = make_subplots(
+        rows=1, cols=2,
+        specs=[[{"type":"polar"}, {"type":"table"}]],
+        subplot_titles=("Radar SWOT", "SWOT Détails")
+    )
     for c in competitors:
         fig.add_trace(go.Scatterpolar(
             r=[c.score_innovation or 0, c.score_price or 0, c.score_market_presence or 0],
@@ -101,60 +116,66 @@ def generate_swot_plot(data: CompetitorAnalysis) -> go.Figure | None:
             fill='toself',
             name=c.name
         ), row=1, col=1)
+
     swot_table = go.Table(
         header=dict(values=["Concurrent","Forces","Faiblesses","Opportunités","Risques"],
                     fill_color='paleturquoise', align='left'),
         cells=dict(values=[
-            [c.name for c in competitors],
-            [", ".join(c.strengths) for c in competitors],
-            [", ".join(c.weaknesses) for c in competitors],
-            [", ".join(data.market_opportunities)]*len(competitors),
-            [", ".join(data.market_risks)]*len(competitors)
+            [truncate_text(c.name) for c in competitors],
+            [truncate_text(", ".join(c.strengths)) for c in competitors],
+            [truncate_text(", ".join(c.weaknesses)) for c in competitors],
+            [truncate_text(", ".join(data.market_opportunities))]*len(competitors),
+            [truncate_text(", ".join(data.market_risks))]*len(competitors)
         ], fill_color='lavender', align='left')
     )
     fig.add_trace(swot_table, row=1, col=2)
-    fig.update_layout(title="Analyse SWOT des concurrents", showlegend=True)
+
+    fig.update_layout(
+        title="Analyse SWOT des concurrents",
+        showlegend=True,
+        width=1400,
+        height=800
+    )
     return fig
 
 def plot_to_image(fig: go.Figure) -> str:
     buf = io.BytesIO()
-    fig.write_image(buf, format="png")
+    fig.write_image(buf, format="png", engine="kaleido")  # explicit engine
     buf.seek(0)
-    img_base64 = base64.b64encode(buf.read()).decode("utf-8")
-    return img_base64
+    return base64.b64encode(buf.read()).decode("utf-8")
 
 # ---------------- PDF Report ----------------
 
-def split_long_text(text: str, width=80) -> str:
-    return "\n".join(textwrap.wrap(text, width=width))
+def sanitize_for_pdf(text: str) -> str:
+    text = re.sub(r'[^\x20-\x7E\n]', '?', text)
+    text = re.sub(r'\n+', '\n', text)
+    return text
 
-def create_report(text_sections: dict, swot_img_base64: str | None = None, filename="rapport.pdf") -> str:
+def create_report(text_sections: dict, swot_img_base64: str | None, filename="rapport.pdf") -> str:
+    pdf_dir = os.path.join(os.getcwd(), "reports")
+    os.makedirs(pdf_dir, exist_ok=True)
+    pdf_path = os.path.join(pdf_dir, filename)
+
     pdf = FPDF()
     pdf.add_page()
-
-    # Police Unicode pour éviter les caractères spéciaux
-    pdf.add_font("DejaVu", "", "DejaVuSans.ttf", uni=True)
-    pdf.set_font("DejaVu", "B", 16)
-    pdf.multi_cell(0, 10, "Rapport d'analyse de marché\n\n")
-
+    pdf.set_font("Arial", "B", 16)
+    pdf.multi_cell(0, 10, sanitize_for_pdf("Rapport d'analyse de marché\n\n"))
+    pdf.set_font("Arial", "", 12)
     for title, content in text_sections.items():
-        pdf.set_font("DejaVu", "B", 14)
-        pdf.multi_cell(0, 8, split_long_text(title, 80))
-        pdf.set_font("DejaVu", "", 12)
-        pdf.multi_cell(0, 6, split_long_text(content, 90))
+        pdf.set_font("Arial", "B", 14)
+        pdf.multi_cell(0, 8, sanitize_for_pdf(title))
+        pdf.set_font("Arial", "", 12)
+        pdf.multi_cell(0, 6, sanitize_for_pdf(content))
         pdf.ln(5)
-
     if swot_img_base64:
-        img_bytes = base64.b64decode(swot_img_base64)
-        temp_img_path = "swot_temp.png"
+        swot_img_bytes = base64.b64decode(swot_img_base64)
+        temp_img_path = os.path.join(pdf_dir, "swot_temp.png")
         with open(temp_img_path, "wb") as f:
-            f.write(img_bytes)
-        # Largeur max = page width - marges
-        pdf.image(temp_img_path, x=10, w=pdf.w - 20)
+            f.write(swot_img_bytes)
+        pdf.image(temp_img_path, w=150)
         os.remove(temp_img_path)
-
-    pdf.output(filename)
-    return filename
+    pdf.output(pdf_path)
+    return pdf_path
 
 # ---------------- Run Agent ----------------
 
@@ -162,14 +183,15 @@ async def market_and_competitor_analysis_tool(web_content: str) -> tuple[str, st
     structured = await competitor_structured_analysis(web_content)
     fig = generate_swot_plot(structured)
     img_base64 = plot_to_image(fig) if fig else None
-
     text_sections = {
         "Opportunités de Marché": "\n".join(f"- {o}" for o in structured.market_opportunities),
         "Risques de Marché": "\n".join(f"- {r}" for r in structured.market_risks),
         "Synthèse": "Analyse basée sur les recherches web approfondies."
     }
-
-    pdf_path = create_report(text_sections, img_base64)
+    pdf_path = create_report(
+        text_sections, img_base64,
+        filename=f"insight_report_{uuid.uuid4().hex[:8]}.pdf"
+    )
     summary_text = "\n".join([f"{k}:\n{v}" for k, v in text_sections.items()])
     return pdf_path, summary_text
 
@@ -181,10 +203,10 @@ async def run_insight_agent(question: str) -> str:
     client = get_openai_client()
     try:
         detection_prompt = f"""
-        La requête utilisateur est : "{question}".
-        Indique si c'est une analyse des concurrents, analyse du marché, résumé web ou autre.
-        Répond par : CONCURRENT, MARCHE, WEB ou DIRECT.
-        """
+La requête utilisateur est : "{question}".
+Indique si c'est une analyse des concurrents, analyse du marché, résumé web ou autre.
+Répond par : CONCURRENT, MARCHE, WEB ou DIRECT.
+"""
         detection_resp = client.chat.completions.create(
             model="gpt-4.1-mini",
             messages=[{"role":"user","content":detection_prompt}],
@@ -195,7 +217,7 @@ async def run_insight_agent(question: str) -> str:
         task_type = "DIRECT"
     log.info(f"Detected task type: {task_type}")
 
-    if task_type in ["CONCURRENT","MARCHE"]:
+    if task_type in ["CONCURRENT", "MARCHE"]:
         pdf_path, summary = await generate_report_for_question(question)
         return summary
 
@@ -209,3 +231,9 @@ async def run_insight_agent(question: str) -> str:
         return clean_markdown(response.choices[0].message.content)
 
     return await asyncio.to_thread(call_llm)
+
+# ---------------- Process User Message ----------------
+
+async def process_user_message(session_id: str, question: str, db: Session) -> str:
+    # Ici tu peux sauvegarder le chat dans la DB si nécessaire
+    return await run_insight_agent(question)
