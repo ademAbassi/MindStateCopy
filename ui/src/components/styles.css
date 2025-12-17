@@ -38,38 +38,6 @@
     --text-error: #dc2626;
 
 }
-/* SOLUTION NUCLÉAIRE POUR LA BARRE DE TEMPÉRATURE */
-input[name="temperature"] {
-    display: block !important;
-    margin-top: 10px !important;
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-}
-
-.form-field:has(input[name="temperature"]) {
-    display: flex !important;
-    flex-direction: column !important;
-}/* SOLUTION NUCLÉAIRE POUR LA BARRE DE TEMPÉRATURE */
-input[name="temperature"] {
-    display: block !important;
-    margin-top: 10px !important;
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    background: var(--primary-purple) !important; /* <-- AJOUTE ÇA */
-    accent-color: var(--primary-purple) !important; /* <-- ET ÇA POUR LE CURSEUR */
-}
-
-.form-field:has(input[name="temperature"]) {
-    display: flex !important;
-    flex-direction: column !important;
-}
-/*****/
 
 * {
     margin: 0;
