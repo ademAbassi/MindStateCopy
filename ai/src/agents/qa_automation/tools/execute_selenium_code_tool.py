@@ -81,7 +81,27 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
             "result": str(result) if result is not None else None
         }
         
-    except Exception as e:
+    except SystemExit as e:
+        # Restore stdout/stderr
+        sys.stdout = old_stdout
+        sys.stderr = old_stderr
+        
+        output = stdout_capture.getvalue()
+        errors = stderr_capture.getvalue()
+        
+        log.warning(f"Selenium code called sys.exit({e.code}) for test case {test_id}")
+        
+        return {
+            "success": e.code == 0 or e.code is None,
+            "test_id": test_id,
+            "status": "STOPPED_BY_EXIT" if e.code != 0 else "PASSED",
+            "output": output,
+            "errors": errors,
+            "exception": f"SystemExit: {e.code}",
+            "traceback": ""
+        }
+        
+    except BaseException as e:
         # Restore stdout/stderr
         sys.stdout = old_stdout
         sys.stderr = old_stderr
