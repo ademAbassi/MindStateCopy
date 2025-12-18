@@ -79,7 +79,7 @@ const AgentModal: React.FC<AgentModalProps> = ({ isOpen, onClose, workspaceId, w
                         <div style={{ width: '100%', height: 44, padding: '0 12px', background: '#FAFAFA', borderRadius: 12, border: '1px solid #D9D9D9', fontSize: 14, color: '#A3A3A3', display: 'flex', alignItems: 'center', boxSizing: 'border-box' }}>{workspaceName || "Espace"}</div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><span style={{ color: '#52525B', fontSize: 14, fontWeight: 500 }}>Température</span><span style={{ color: '#262626', fontSize: 14, fontWeight: 500 }}>{agent.temperature.toFixed(1)}</span></div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><span style={{ color: '#52525B', fontSize: 14, fontWeight: 500 }}>Créativité</span><span style={{ color: '#262626', fontSize: 14, fontWeight: 500 }}>{agent.temperature.toFixed(1)}</span></div>
                         <div style={{ position: 'relative', height: 20 }}>
                             <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 20, background: '#f5f5f5', borderRadius: 9999, overflow: 'hidden' }}><div style={{ height: '100%', width: `${agent.temperature * 100}%`, background: '#7C3AED', borderRadius: '9999px 0 0 9999px' }} /></div>
                             <input type="range" min="0" max="1" step="0.1" name="temperature" value={agent.temperature} onChange={handleChange} style={{ position: 'absolute', top: -6, left: 0, width: '100%', height: 32, WebkitAppearance: 'none', appearance: 'none', background: 'transparent', cursor: 'pointer' }} />
