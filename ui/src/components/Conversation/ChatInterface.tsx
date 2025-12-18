@@ -1766,7 +1766,7 @@ clone.prepend(header);
   />
 
   <h3 className="empty-title-modern">
-    Lancer votre première Agent !
+    Lancer votre premier Agent !
   </h3>
 
   <p className="empty-subtitle-modern">
