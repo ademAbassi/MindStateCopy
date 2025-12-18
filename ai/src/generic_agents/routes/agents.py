@@ -2,7 +2,6 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional
 
@@ -51,7 +50,7 @@ def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=404, detail="Agent not found")
 
     # Update only provided fields
-    for field, value in payload.dict(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(agent, field, value)
 
     db.commit()
@@ -89,7 +88,7 @@ def select_agent(payload: SelectAgent, db: Session = Depends(get_db)):
     user.last_connection = datetime.utcnow()
     db.commit()
 
-    return {"ok": True, "selection": payload.dict()}
+    return {"ok": True, "selection": payload.model_dump()}
 
 
 @router.get("/")

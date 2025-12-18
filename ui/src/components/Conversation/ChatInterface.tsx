@@ -211,6 +211,20 @@ const formatFileSize = (bytes?: number): string => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+// Helper function to normalize excessive newlines in text
+const normalizeNewlines = (text: string): string => {
+    return text
+        // Ensure headers have proper blank line before them (required for markdown rendering)
+        .replace(/([^\n])\n(#{1,6}\s)/g, '$1\n\n$2')
+        // Replace 3+ consecutive newlines with 2 (preserve paragraph breaks for markdown)
+        .replace(/\n{3,}/g, '\n\n')
+        // Fix numbered lists where number is ALONE on a line (e.g., "1.\n  Title" -> "1. Title")
+        // Only match if number+dot is followed by newline (not by content on same line)
+        // And NOT if the next line starts with # (markdown header) or - or * (sub-bullets)
+        .replace(/^(\d+[\.\)]\s*)\n\s*(?![#\-\*•])/gm, '$1')
+        .trim();
+};
+
 // Helper function to get file type label
 const getFileTypeLabel = (contentType: string, filename: string): string => {
     const ext = filename.split('.').pop()?.toUpperCase() || '';
@@ -1336,7 +1350,7 @@ clone.prepend(header);
                                     },
                                 }}
                             >
-                                {textWithoutChart}
+                                {normalizeNewlines(textWithoutChart)}
                             </ReactMarkdown>
                         )}
                         <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
@@ -1363,7 +1377,7 @@ clone.prepend(header);
                         },
                     }}
                 >
-                    {msg.text}
+                    {normalizeNewlines(msg.text)}
                 </ReactMarkdown>
             );
         })()

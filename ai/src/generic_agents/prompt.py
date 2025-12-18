@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/prompt.py
+# ai/src/generic_agents/prompt.py
 
 class BasePrompts:
     """Legal assistant prompt templates"""
