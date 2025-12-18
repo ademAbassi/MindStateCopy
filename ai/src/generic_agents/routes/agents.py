@@ -108,36 +108,46 @@ def list_agents(db: Session = Depends(get_db)):
         for agent in records
     ]
 
+from sqlalchemy import select, func
+
 @router.get("/user/{user_id}")
 def list_agents_by_user(
     user_id: str,
     workspace_id: str | None = None,
     db: Session = Depends(get_db)
 ):
-    stmt = (
-        select(Agent)
-        .where(Agent.user_id == user_id)
-    )
+    # Base query
+    base_stmt = select(Agent).where(Agent.user_id == user_id)
 
     if workspace_id:
-        stmt = stmt.where(Agent.workspace_id == workspace_id)
+        base_stmt = base_stmt.where(Agent.workspace_id == workspace_id)
 
-    stmt = stmt.order_by(Agent.created_at.desc())
+    # 🔹 Count query
+    count_stmt = select(func.count()).select_from(
+        base_stmt.subquery()
+    )
+    total_count = db.scalar(count_stmt)
 
+    # 🔹 Data query
+    stmt = base_stmt.order_by(Agent.created_at.desc())
     records = db.scalars(stmt).all()
 
-    return [
-        {
-            "id": agent.id,
-            "name": agent.name,
-            "description": agent.description,
-            "basePrompt": agent.base_prompt,
-            "temperature": agent.temperature,
-            "clientId": agent.client_id,
-            "workspaceId": agent.workspace_id,
-        }
-        for agent in records
-    ]
+    return {
+        "agents": [
+            {
+                "id": agent.id,
+                "name": agent.name,
+                "description": agent.description,
+                "basePrompt": agent.base_prompt,
+                "temperature": agent.temperature,
+                "clientId": agent.client_id,
+                "workspaceId": agent.workspace_id,
+            }
+            for agent in records
+        ],
+        "count": total_count
+    }
+
 
 
 
