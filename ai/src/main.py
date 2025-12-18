@@ -2,26 +2,25 @@
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
-from ai.src.data.db import SessionLocal
+from .data.db import SessionLocal
 
-from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
+from .clients.openai_middleware import OpenAIMonitorMiddleware
 
-from ai.src.generic_agents.routes import agents, conversations, llms, profile, users, workspaces, clients
+from .generic_agents.routes import agents, conversations, llms, profile, users, workspaces, clients
+from .translator.api.routes import router as translator
 
-from ai.src.routes import documents, notifications, translator, chat_embed, embed, usage
-from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
+from .routes import documents, notifications, chat_embed, embed, usage
+from .routes.introspection import KeycloakIntrospectionMiddleware
 
-from ai.src.agents.finance_agent.api.routes.file_route import router as finance_router
-from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions, matches
-from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
-from ai.src.agents.legal_agent.api.routes import legal_agent
-from ai.src.agents.govflow.api.router import router as govflow_router
-from ai.src.agents.smart_docs.api.routes.documents import router as documents_router
-from ai.src.agents.qa_automation.api.routes.qa_routes import router as qa_router
-from ai.src.agents.insight_agent.api.routes.insight_agent import router as insight_router
+from .agents.finance_agent.api.routes.file_route import router as finance_router
+from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
+from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes
+from .agents.legal_agent.api.routes import legal_agent
+from .agents.govflow.api.router import router as govflow_router
+from .agents.smart_docs.api.routes.documents import router as documents_router
+from .agents.qa_automation.api.routes.qa_routes import router as qa_router
 
-
-from ai.src.agents.smart_docs.utils.logger import log
+from .agents.smart_docs.utils.logger import log
 
 from dotenv import load_dotenv
 
@@ -46,7 +45,7 @@ app.add_middleware(
 )
 print("⚙️ Adding CORS middleware")
 print("⚙️ Adding Keycloak introspection middleware")
-#app.add_middleware(KeycloakIntrospectionMiddleware)
+app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
@@ -57,11 +56,13 @@ api_router.include_router(embed.router)
 api_router.include_router(llms.router)
 api_router.include_router(notifications.router)
 api_router.include_router(profile.router)
-api_router.include_router(translator.router)
 api_router.include_router(usage.router)
 api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(clients.router)
+
+# -----------          translator           -----------
+api_router.include_router(translator)
 
 
 # -----------   specialized agents routes   -----------
@@ -97,10 +98,6 @@ log.info("Legal Agent API initialized")
 # qa automation agent
 api_router.include_router(qa_router)
 log.info("QA automation Agent API initialized")
-
-# insight agent
-api_router.include_router(insight_router)
-log.info("Insight Agent API initialized")
 
 
 app.include_router(api_router)
