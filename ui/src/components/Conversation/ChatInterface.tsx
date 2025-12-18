@@ -888,7 +888,7 @@ const [interimText, setInterimText] = useState("");
 const [audioLevel, setAudioLevel] = useState(0);
 const [speechSupported, setSpeechSupported] = useState(true);
 const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
-
+const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
 // Add these refs
 const recognitionRef = useRef<SpeechRecognition | null>(null);
 const audioContextRef = useRef<AudioContext | null>(null);
@@ -1247,7 +1247,7 @@ useEffect(() => {
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
         setShowLLMDropdown(false);
-
+        setHasUserSelectedLLM(true);
         try {
             await setDefaultLLM({
                 scope: "global",
@@ -1680,16 +1680,17 @@ clone.prepend(header);
                         <div className="header-right">
                             {/* LLM Selector */}
                             <div className="header-llm-selector" ref={llmDropdownRef}>
-                                <button 
-                                    className="llm-selector-btn"
-                                    onClick={() => setShowLLMDropdown(!showLLMDropdown)}
-                                >
-                                    <StarsIcon />
-                                    {selectedLLM && (
-                                        <span className="llm-selected-name">{getSelectedLLMName()}</span>
-                                    )}
-                                    <ChevronDownIcon />
-                                </button>
+                                <button
+    className="llm-selector-btn"
+    onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+>
+    <StarsIcon />
+    {/* Le texte n'apparaît QUE si l'utilisateur a déjà sélectionné un modèle */}
+    {hasUserSelectedLLM && selectedLLM && getSelectedLLMName() && (
+        <span className="llm-selected-name">{getSelectedLLMName()}</span>
+    )}
+    <ChevronDownIcon />
+</button>
                                 {showLLMDropdown && (
                                     <div className="llm-dropdown">
                                         {llms.length > 0 ? (
@@ -1763,10 +1764,16 @@ clone.prepend(header);
     alt="Aucun message" 
     className="empty-image-modern" 
   />
-  <h3 className="empty-title">
-    Lancez votre première Agent !
+
+  <h3 className="empty-title-modern">
+    Lancer votre première Agent !
   </h3>
+
+  <p className="empty-subtitle-modern">
+    Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
+  </p>
 </div>
+
 
                             ) : (
                                 <>
@@ -2052,15 +2059,36 @@ clone.prepend(header);
                                                     <WebSearchIcon active={webSearchEnabled} />
                                                     <span>Recherche Web</span>
                                                 </div>
-                                                <div 
-                                                    className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
-                                                    onClick={() => {
-                                                        setCodeIntegratorEnabled(!codeIntegratorEnabled);
-                                                    }}
-                                                >
-                                                    <CodeIntegratorIcon active={codeIntegratorEnabled} />
-                                                    <span>Code Interpreter</span>
-                                                </div>
+                                                <div
+  className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
+  onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+>
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+    <path
+      d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
+      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
+      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M11.6663 3.33301L8.33301 16.6663"
+      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+  <span>Code Interpreter</span>
+</div>
+
                                             </div>
                                         )}
                                     </div>

@@ -1648,3 +1648,18 @@
     width: 18px;
     height: 18px;
 }
+
+.empty-title-modern {
+  font-size: 22px;
+  font-weight: 600;
+  color: #0f172a; /* dark navy */
+  margin-bottom: 8px;
+}
+
+.empty-subtitle-modern {
+  font-size: 15px;
+  font-weight: 400;
+  color: #64748b; /* soft gray */
+  max-width: 420px;
+  line-height: 1.6;
+}
