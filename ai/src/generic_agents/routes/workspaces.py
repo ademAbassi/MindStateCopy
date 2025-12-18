@@ -7,7 +7,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ai.src.data.db import get_db
-from ai.src.data.models import Client, Workspace, WorkspaceFile
+from ai.src.data.models import Client, Workspace, WorkspaceFile, Agent
 from typing import Optional
 from ai.src.agents.recruiter.services.workspace_file_service import WorkspaceFileService
 import io
@@ -54,13 +54,14 @@ class WorkspaceOut(BaseModel):
         orm_mode = True
 
 
-def serialize_workspace(ws: Workspace, file_count: int = 0) -> dict:
+def serialize_workspace(ws: Workspace, file_count: int = 0, agent_count: int = 0) -> dict:
     return {
         "id": ws.id,
         "name": ws.name,
         "description": ws.description,
         "user_id": ws.user_id,
         "documents": file_count,
+        "agents": agent_count,
     }
 
 
@@ -91,17 +92,31 @@ def list_workspaces(user_id: str | None = None, db: Session = Depends(get_db)):
 
     ws_ids = [ws.id for ws in records]
 
-    counts_query = (
+    # file counts per workspace
+    files_counts_query = (
         select(WorkspaceFile.workspace_id, func.count(WorkspaceFile.id))
         .where(WorkspaceFile.workspace_id.in_(ws_ids))
         .group_by(WorkspaceFile.workspace_id)
     )
-    counts_result = db.execute(counts_query).all()
-    counts_map: dict[str, int] = {wid: cnt for (wid, cnt) in counts_result}
+    files_counts_result = db.execute(files_counts_query).all()
+    files_map: dict[str, int] = {wid: cnt for (wid, cnt) in files_counts_result}
+
+    # agent counts per workspace
+    agents_counts_query = (
+        select(Agent.workspace_id, func.count(Agent.id))
+        .where(Agent.workspace_id.in_(ws_ids))
+        .group_by(Agent.workspace_id)
+    )
+    agents_counts_result = db.execute(agents_counts_query).all()
+    agents_map: dict[str, int] = {wid: cnt for (wid, cnt) in agents_counts_result}
 
     return {
         "workspaces": [
-            serialize_workspace(ws, counts_map.get(ws.id, 0))
+            serialize_workspace(
+                ws,
+                file_count=files_map.get(ws.id, 0),
+                agent_count=agents_map.get(ws.id, 0),
+            )
             for ws in records
         ]
     }
