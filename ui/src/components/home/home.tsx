@@ -412,7 +412,7 @@ const Dashboard: React.FC<DashboardProps> = ({
           </AutomationIcon>
           <CardTitle>Lancez votre première automatisation !</CardTitle>
           <CardDescription>
-            Chaque conversation crée un Agent M pour une mission spécifique dans votre espace de travail actuel.
+            Chaque conversation crée un Agent  pour une mission spécifique dans votre espace de travail actuel.
           </CardDescription>
           <PurpleButton onClick={navigateToConversations}>
             Démarrer une conversation
