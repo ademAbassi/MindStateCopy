@@ -14,6 +14,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { financeAgentService } from "../../../api/finance";
+import Chart from 'chart.js/auto';
 
 interface Message {
     role: "user" | "assistant";
@@ -116,16 +117,140 @@ export default function FinanceAgentInterface() {
         }
     };
 
-    const downloadPDF = async (pdfUrl?: string | null) => {
+    const downloadPDF = async (pdfUrl?: string | null, kpis?: Record<string, any>) => {
         if (!pdfUrl) return;
 
         try {
+            const response = await fetch(pdfUrl);
+            const originalBlob = await response.blob();
+            const arrayBuffer = await originalBlob.arrayBuffer();
+
+            const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+            const pdfDoc = await PDFDocument.load(arrayBuffer);
+
+            // Ajouter le logo MSAI à la première page
+            try {
+                const logoResponse = await fetch('/MSAI.png');
+                if (logoResponse.ok) {
+                    const logoBytes = await logoResponse.arrayBuffer();
+                    const logoImage = await pdfDoc.embedPng(logoBytes);
+
+                    const pages = pdfDoc.getPages();
+                    const firstPage = pages[0];
+                    const { width, height } = firstPage.getSize();
+
+                    firstPage.drawImage(logoImage, {
+                        x: width - 70,
+                        y: height - 40,
+                        width: 50,
+                        height: 25,
+                    });
+
+                    const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+                    firstPage.drawText('Finance Intelligence Pro', {
+                        x: width - 200,
+                        y: height - 70,
+                        size: 10,
+                        font: helveticaFont,
+                        color: rgb(0.07, 0.56, 0.41),
+                    });
+
+                    firstPage.drawLine({
+                        start: { x: 40, y: height - 80 },
+                        end: { x: width - 40, y: height - 80 },
+                        thickness: 1,
+                        color: rgb(0.9, 0.9, 0.9),
+                    });
+                }
+            } catch (logoError) {
+                console.warn('Logo non trouvé, PDF généré sans logo');
+            }
+
+            // === Forcer l'ajout de graphes ===
+            if (kpis) {
+                const numericKPIs = Object.entries(kpis).filter(([_, v]) => typeof v === "number");
+                if (numericKPIs.length > 0) {
+                    const labels = numericKPIs.map(([k]) => k.replace(/_/g, " ").toUpperCase());
+                    const data = numericKPIs.map(([_, v]) => v as number);
+
+                    // Créer un canvas visible temporairement pour forcer le rendu
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 600;
+                    canvas.height = 400;
+                    canvas.style.display = 'none'; // Caché
+                    document.body.appendChild(canvas); // Ajouter au DOM pour forcer le rendu
+
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        const chart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels,
+                                datasets: [{
+                                    label: 'Métriques Financières',
+                                    data,
+                                    backgroundColor: 'rgba(16, 185, 129, 0.6)', // Vert émeraude transparent
+                                    borderColor: 'rgb(16, 185, 129)',
+                                    borderWidth: 1
+                                }]
+                            },
+                            options: {
+                                responsive: false,
+                                scales: {
+                                    y: {
+                                        beginAtZero: true
+                                    }
+                                }
+                            }
+                        });
+
+                        // Forcer mise à jour
+                        chart.update();
+
+                        // Attendre un peu pour le rendu complet
+                        await new Promise(resolve => setTimeout(resolve, 500));
+
+                        const imageData = canvas.toDataURL('image/png');
+                        const imageBytes = await fetch(imageData).then(res => res.arrayBuffer());
+                        const pngImage = await pdfDoc.embedPng(imageBytes);
+
+                        // Ajouter une page pour le graphe
+                        const graphPage = pdfDoc.addPage([612, 792]);
+                        const { width, height } = graphPage.getSize();
+
+                        graphPage.drawText('Graphiques Financiers', {
+                            x: 50,
+                            y: height - 50,
+                            size: 24,
+                            font: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
+                            color: rgb(0.07, 0.56, 0.41),
+                        });
+
+                        graphPage.drawImage(pngImage, {
+                            x: 50,
+                            y: height - 500,
+                            width: 500,
+                            height: 333,
+                        });
+
+                        // Nettoyer
+                        chart.destroy();
+                        document.body.removeChild(canvas);
+                    }
+                }
+            }
+
+            // Sauvegarder et télécharger
+            const modifiedPdfBytes = await pdfDoc.save();
+            const modifiedBlob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+            const modifiedUrl = URL.createObjectURL(modifiedBlob);
+
             const date = new Date();
             const formattedDate = date.toISOString().split('T')[0];
             const customFileName = `Rapport_Finance_Intelligence_${formattedDate}.pdf`;
 
             const link = document.createElement('a');
-            link.href = pdfUrl;
+            link.href = modifiedUrl;
             link.download = customFileName;
             link.target = '_blank';
             link.style.display = 'none';
@@ -133,9 +258,16 @@ export default function FinanceAgentInterface() {
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+
+            setTimeout(() => URL.revokeObjectURL(modifiedUrl), 1000);
+
         } catch (error) {
             console.error("Erreur de téléchargement:", error);
-            window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+            // Fallback
+            const link = document.createElement('a');
+            link.href = pdfUrl;
+            link.download = `Rapport_Finance_${new Date().toISOString().split('T')[0]}.pdf`;
+            link.click();
         }
     };
 
@@ -407,7 +539,7 @@ export default function FinanceAgentInterface() {
 
                                             {pdfLink && (
                                                 <div className="mt-4 pt-4 border-t border-white/30 text-center">
-                                                    <button onClick={() => downloadPDF(pdfLink)}
+                                                    <button onClick={() => downloadPDF(pdfLink, msg.kpis)}
                                                         className="inline-flex items-center gap-2 px-4 md:px-5 py-2.5 bg-white text-emerald-600 rounded-xl font-medium hover:bg-gray-100 transition">
                                                         <Download size={18} /> Télécharger le rapport PDF
                                                     </button>
