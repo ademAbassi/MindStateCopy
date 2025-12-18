@@ -2059,7 +2059,7 @@ clone.prepend(header);
                                                     }}
                                                 >
                                                     <CodeIntegratorIcon active={codeIntegratorEnabled} />
-                                                    <span>Code integrator</span>
+                                                    <span>Code Interpreter</span>
                                                 </div>
                                             </div>
                                         )}
