@@ -1,11 +1,13 @@
 from datetime import datetime, timezone
 import json
 import re
+from typing import Optional
 import unicodedata
 import pandas as pd
 
 from ai.src.data.db import get_db
 from ai.src.agents.govflow.db.models import (
+    CompanyIU,
     Document,
     DocumentAnalysis,
     FiscalVente,
@@ -63,7 +65,7 @@ def to_py_number(x):
 def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     """
     Sauvegarde un DataFrame de ventes normalisées dans la table fiscal_ventes.
-    Colonnes attendues : mois, facture, date, client, nif, ht, tva, ttc, year_month
+    Colonnes attendues : mois, facture, date, client, iu, ht, tva, ttc, year_month
     """
     if df is None or df.empty:
         return
@@ -85,7 +87,7 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
                 facture=str(row.get("facture") or ""),
                 date=date_val,
                 client=str(row.get("client") or ""),
-                nif=str(row.get("nif") or ""),
+                iu=str(row.get("iu") or ""),
                 ht=row.get("ht") or 0,
                 tva=row.get("tva") or 0,
                 ttc=row.get("ttc") or 0,
@@ -96,19 +98,22 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalVente, records)
         db.commit()
-def save_minio_file_link(document_id: int, file_type: str, minio_url: str):
+
+def save_minio_file_link(document_id: int, file_type: str, minio_url: str, iu: Optional[str] = None):
     with next(get_db()) as db:
         link = MinioFileLink(
             document_id=document_id,
             file_type=file_type,
             minio_url=minio_url,
+            iu=iu,
             created_at=datetime.now(timezone.utc)
         )
         db.add(link)
         db.commit()
         db.refresh(link)
         print(f"[DB] Lien MinIO sauvegardé pour document {document_id}, type {file_type}")
-        return link
+        return link   
+
 def save_achats_normalises(document_id: int, df: pd.DataFrame):
     if df is None or df.empty:
         return
@@ -131,7 +136,7 @@ def save_achats_normalises(document_id: int, df: pd.DataFrame):
                 facture=str(row.get("facture") or ""),
                 date=date_val,
                 fournisseur=str(row.get("fournisseur") or ""),
-                nif_fournisseur=str(row.get("nif_fournisseur") or ""),
+                iu=str(row.get("iu") or ""),
                 ht=to_py_number(row.get("ht")),
                 tva=to_py_number(row.get("tva")),
                 ttc=to_py_number(row.get("ttc")),
@@ -335,4 +340,25 @@ def get_all_documents():
         docs = db.query(Document).all()
         return docs
     
+
+    
+def get_iu_for_document(document_id: int, file_type: str) -> Optional[str]:
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == file_type
+        ).first()
+        return link.iu if link else None
+
+def get_iu_for_minio_object(object_name: str) -> Optional[str]:
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.minio_url.like(f"%/{object_name}")
+        ).first()
+        return link.iu if link else None
+
+def load_company_iu_mapping():
+    with next(get_db()) as db:
+        records = db.query(CompanyIU).all()
+        return {rec.company_name: rec.iu for rec in records}
     

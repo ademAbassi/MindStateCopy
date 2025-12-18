@@ -9,6 +9,7 @@ from ai.src.agents.govflow.prompts import Prompt
 from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.clients.object.minio_storage import list_objects, download_file
 import tempfile
+from ai.src.agents.govflow.db.db_utils import get_iu_for_minio_object, load_company_iu_mapping
 
 class _MinioServiceLocal:
                 def list_objects(self, prefix: str, suffix: str = None):
@@ -30,6 +31,9 @@ class CrossTableService:
         self.extractor = ExtractionService()
         self.llm = llm_service
         self.minio_service = _MinioServiceLocal()
+        self.company_iu_map = load_company_iu_mapping() 
+
+
     
     
     def llm_detect_and_normalize(self, table_text: str):
@@ -44,17 +48,19 @@ class CrossTableService:
 
     @staticmethod
     def normalize_company_stem(file_path: str) -> str:
-        """
-        Nettoie le nom société à partir du fichier.
-        Ex:
-          "Délice_Danone_VENTES (9).pdf" -> "Délice_Danone"
-          "ABC_ACHATS (2).xlsx"          -> "ABC"
-        """
-        stem = Path(file_path).stem  # ex: "Délice_Danone_VENTES (9)"
-        stem = re.sub(r"\s*\(\d+\)$", "", stem)  # enlève " (9)" en fin
-        stem = stem.replace("_VENTES", "").replace("_ventes", "")
-        stem = stem.replace("_ACHATS", "").replace("_achats", "")
-        return stem.strip()
+        stem = Path(file_path).stem
+        stem = re.sub(r"\s*\(\d+\)$", "", stem) 
+
+        # Supprimer tout ce qui vient après ACHATS / VENTES
+        stem = re.split(r"_ACHATS|_VENTES", stem, flags=re.IGNORECASE)[0]
+
+        # Supprimer suffixes normalisés
+        stem = re.sub(r"__normalized.*$", "", stem, flags=re.IGNORECASE)
+
+        # Nettoyage final
+        stem = stem.strip("_ ").strip()
+        return stem
+
 
          
     def clean_line(self, line: str):
@@ -119,6 +125,8 @@ class CrossTableService:
     def parse_ventes(self, text: str) -> pd.DataFrame:
         lines = text.split("\n")
         ventes = []
+       
+
 
         for line in lines:
             line = self.clean_line(line)
@@ -137,7 +145,7 @@ class CrossTableService:
             ttc = parts[-1]
             tva = parts[-2]
             ht = parts[-3]
-            nif = parts[-4]
+            iu = parts[-4]
 
             client = self.clean_name(" ".join(parts[3:-4]))
 
@@ -146,12 +154,12 @@ class CrossTableService:
                 "facture": facture,
                 "date": date,
                 "client": client,
-                "nif": nif,
+                "iu": iu,
                 "ht": ht,
                 "tva": tva,
                 "ttc": ttc
             })
-
+        
         df = pd.DataFrame(ventes)
         if df.empty:
             return df
@@ -160,7 +168,9 @@ class CrossTableService:
         df["date"] = df["date"].apply(self.normalize_date_value)
         
         df["year_month"] = df["date"].dt.to_period("M").astype(str)
-
+        
+        df["iu"] = df["iu"]
+        
         df["ht"] = pd.to_numeric(df["ht"], errors="coerce").fillna(0.0)
         df["tva"] = pd.to_numeric(df["tva"], errors="coerce").fillna(0.0)
         df["ttc"] = pd.to_numeric(df["ttc"], errors="coerce").fillna(0.0)
@@ -176,7 +186,7 @@ class CrossTableService:
         if not text:
             return pd.DataFrame(columns=[
                 "mois", "facture", "date", "fournisseur",
-                "nif_fournisseur", "ht", "tva", "ttc", "mode"
+                "iu", "ht", "tva", "ttc", "mode"
             ])
 
         lines = text.split("\n")
@@ -205,7 +215,7 @@ class CrossTableService:
             ttc = parts[-2]
             tva = parts[-3]
             ht = parts[-4]
-            nif_f = parts[-5]
+            iu_f = parts[-5]
 
             fournisseur = self.clean_name(" ".join(parts[3:-5]))
 
@@ -214,7 +224,7 @@ class CrossTableService:
                 "facture": facture,
                 "date": date,
                 "fournisseur": fournisseur,
-                "nif_fournisseur": nif_f,
+                "iu": iu_f,
                 "ht": ht,
                 "tva": tva,
                 "ttc": ttc,
@@ -235,22 +245,30 @@ class CrossTableService:
         df["ttc"] = pd.to_numeric(df["ttc"], errors="coerce").fillna(0.0)
 
         df["fournisseur"] = df["fournisseur"].apply(self.clean_name)
+        df["iu"] = df["iu"].astype(str)
         print("parse_achats", df)
         return df
     
-    
-     # ----------------------------
-    # Groupage HT mensuel
-    # ----------------------------
+
     def group_ht_by_month_ventes(self, df_ventes: pd.DataFrame) -> pd.DataFrame:
-        g = (df_ventes
-            .groupby(["client", "year_month"], as_index=False)
+        df_ventes["client_iu"] = df_ventes["client_iu"].astype(str).str.strip()
+        df_ventes["year_month"] = pd.to_datetime(df_ventes["date"]).dt.to_period("M").astype(str)
+        df_ventes["client"] = df_ventes["client"].astype(str).str.strip()
+
+        g = (
+            df_ventes
+            .groupby(["client_iu", "year_month"], as_index=False)
             .agg(
+                client=("client", lambda x: x.dropna().iloc[0] if not x.dropna().empty else ""),
                 ht_vente_mois=("ht", "sum"),
-                tva_collectee=("tva", "sum"),   #  TVA Collectée
-                factures_ventes=("facture", lambda x: ", ".join(x.astype(str)))
-            ))
+                tva_collectee=("tva", "sum"),
+                factures_ventes=("facture", lambda x: ", ".join(sorted(x.astype(str))))
+            )
+        )
+       
+        
         return g
+
 
 
     def group_ht_by_month_achats(self, df_achats: pd.DataFrame) -> pd.DataFrame:
@@ -351,9 +369,11 @@ class CrossTableService:
 
        
 
-     # Construction tableau global mensuel
-    # ----------------------------
-    def build_cross_table_global(self, ventes_path: str, achats_dir: str) -> pd.DataFrame:
+    
+    
+   
+    
+    def build_cross_table_global(self, ventes_path: str, achats_dir: str, seller_iu: str = None) -> pd.DataFrame:
         # --- Charger VENTES
         ext = Path(ventes_path).suffix.lower()
         if ext == ".pdf":
@@ -381,18 +401,24 @@ class CrossTableService:
                 df_ventes["client"] = df_ventes["client"].apply(self.clean_name)
             else:
                 df_ventes["client"] = ""
-
+            
+            df_ventes["client_iu"] = df_ventes["iu"]
+            
         # fournisseur_ventes = os.path.basename(ventes_path) \
         #     .replace("_VENTES", "").replace(".xlsx", "").replace(".pdf", "")
-        fournisseur_ventes = self.normalize_company_stem(ventes_path)
+        fournisseur_ventes_name = self.normalize_company_stem(ventes_path)
+        fournisseur_iu = self.company_iu_map.get(fournisseur_ventes_name, fournisseur_ventes_name) if seller_iu is None else seller_iu
 
-
+       
         # --- Grouper VENTES par mois
         ventes_mois = self.group_ht_by_month_ventes(df_ventes)
 
         # --- Résultat final mensuel
         global_cross = ventes_mois.copy()
-        global_cross["fournisseur"] = fournisseur_ventes
+       
+        global_cross["client_iu"] = ventes_mois["client_iu"]
+       
+        global_cross["fournisseur_iu"] = fournisseur_iu
         global_cross["ht_achat_mois"] = np.nan
         global_cross["factures_achats"] = None
         global_cross["statut"] = "ACHAT NON DÉCLARÉ"
@@ -403,14 +429,18 @@ class CrossTableService:
 
 
         achats_dir = Path(achats_dir)
-        achats_pdfs = list(achats_dir.glob("*.pdf"))
-
+        achats_pdfs = list(achats_dir.glob("*.xlsx"))
+       
         for pdf in achats_pdfs:
-            df_achats = self.load_achats_pdf(str(pdf), save_excel=True)
+            
+            # df_achats = self.load_achats_pdf(str(pdf), save_excel=True)
+            df_achats = pd.read_excel(str(pdf))
+            
 
             # client_achats = os.path.basename(str(pdf)) \
             #     .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
-            client_achats = self.normalize_company_stem(str(pdf))
+            client_achats_name = self.normalize_company_stem(str(pdf))
+            client_iu = self.company_iu_map.get(client_achats_name, client_achats_name)
 
             # Nettoyage fournisseur + coercition numeric
             if "fournisseur" in df_achats.columns:
@@ -427,9 +457,18 @@ class CrossTableService:
                 df_achats["tva"] = pd.to_numeric(df_achats["tva"], errors="coerce").fillna(0.0)
             else:
                 df_achats["tva"] = 0.0
+                
+            
+            
+            df_achats["iu"] = df_achats["iu"].astype(str).str.replace(r'\s+', '', regex=True)
+            fournisseur_iu = str(fournisseur_iu).replace(' ', '')
+            
+
+
 
             # Filtrer achats faits au fournisseur des ventes
-            achats_filtre = df_achats[df_achats["fournisseur"] == fournisseur_ventes].copy()
+            achats_filtre = df_achats[df_achats["iu"] == fournisseur_iu].copy()
+            
             if achats_filtre.empty:
                 continue
 
@@ -447,9 +486,13 @@ class CrossTableService:
             for _, a in achats_mois.iterrows():
                 mois_key = a["year_month"]
                 ht_a = float(a["ht_achat_mois"])
+                
+                print("global_cross[client_iu]:", global_cross["client_iu"])
+                print("client_iu:", client_iu)
+                
 
                 mask = (
-                    (global_cross["client"] == client_achats) &
+                    (global_cross["client_iu"] == client_iu) &
                     (global_cross["year_month"] == mois_key)
                 )
 
@@ -465,12 +508,12 @@ class CrossTableService:
                 else:
                     # achat déclaré sans vente ce mois-là
                     global_cross = pd.concat([global_cross, pd.DataFrame([{
-                        "client": client_achats,
+                        "client_iu": client_iu,
                         "year_month": mois_key,
                         "ht_vente_mois": 0.0,
                         "tva_collectee": 0.0,
                         "factures_ventes": None,
-                        "fournisseur": fournisseur_ventes,
+                        "fournisseur_iu": fournisseur_iu,
                         "ht_achat_mois": ht_a,
                         "factures_achats": a["factures_achats"],
                         "statut": "VENTE NON DÉCLARÉE"
@@ -495,20 +538,17 @@ class CrossTableService:
         output_file = f"cross_GLOBAL_MENSUEL_{ventes_name}.xlsx"
         global_cross.to_excel(output_file, index=False)
 
-        print(f"\n✅ Fichier global mensuel généré : {output_file}\n")
+        print(f"\n Fichier global mensuel généré : {output_file}\n")
         return global_cross
-
-        # ----------------------------
-        # IS Calculé + Achats même entreprise
-        # ----------------------------
-
-
-
+    
+    
+    
     def build_is_calcule_with_achats_file(
         self,
         df_global: pd.DataFrame,
         ventes_object_name: str,   
-        tva_rate: float = 0.19
+        tva_rate: float = 0.19,
+        seller_iu: str = None
     ) -> pd.DataFrame:
             
             
@@ -575,24 +615,38 @@ class CrossTableService:
             # 4) DÉTECTION ACHATS (MinIO)
             # ======================================================
             ventes_stem = Path(ventes_object_name).stem
-            company = ventes_stem.replace("_VENTES", "").replace("_ventes", "")
+            company_name = ventes_stem.replace("_VENTES", "").replace("_ventes", "")
+            company_iu = self.company_iu_map.get(company_name, company_name) if seller_iu is None else seller_iu
+            
             
 
         
 
-            achats_candidates = list_objects(prefix=f"Fiscal & Accounting/achats/{company}_ACHATS")
+            achats_candidates = list_objects(prefix=f"Fiscal & Accounting/achats/")
 
             normalized = [
                 obj for obj in achats_candidates
                 if "__normalized_" in obj
             ]
 
-            if normalized:
-                achats_object = normalized[0]
-                print(f"[INFO] ACHATS normalisé utilisé : {achats_object}")
+            achats_object = None
+            for obj in normalized:
+                iu = get_iu_for_minio_object(obj)
+                if iu == company_iu:
+                    achats_object = obj
+                    break
+
+            if not achats_object:
+                for obj in achats_candidates:
+                    if company_name in obj:
+                        achats_object = obj
+                        break
+
+            if not achats_object:
+                print(f"[INFO] No ACHATS file found for company {company_name} / IU {company_iu}")
+                df_achats = pd.DataFrame(columns=["year_month", "ht", "tva"])
             else:
-                achats_object = f"{company}_ACHATS.xlsx"
-                print(f"[INFO] ACHATS brut utilisé : {achats_object}")
+                print(f"[INFO] ACHATS utilisé : {achats_object}")
 
             # ======================================================
             # 5) Chargement ACHATS depuis MinIO

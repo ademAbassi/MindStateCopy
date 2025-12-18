@@ -576,7 +576,7 @@ class Prompt:
     "facture",
     "date",
     "fournisseur",
-    "nif_fournisseur",
+    "iu",
     "ht",
     "tva",
     "ttc",
@@ -590,7 +590,7 @@ class Prompt:
     - "facture"         : invoice number (string).
     - "date"            : invoice date as ISO string **"YYYY-MM-DD"** if you can parse it, otherwise "".
     - "fournisseur"     : supplier name (string, cleaned; no extra spaces).
-    - "nif_fournisseur" : supplier tax ID (string).
+    - "iu"              : supplier tax ID (string).
     - "ht"              : net amount before tax (JSON number, e.g. 1234.56).
     - "tva"             : VAT amount (JSON number).
     - "ttc"             : total amount including tax (JSON number).
@@ -606,7 +606,7 @@ class Prompt:
       "facture",
       "date",
       "client",
-      "nif",
+      "iu",
       "ht",
       "tva",
       "ttc",
@@ -616,7 +616,7 @@ class Prompt:
     **Column semantics:**
     
     - "client" : customer name (string, cleaned).
-    - "nif"    : customer tax ID (string).
+    - "iu"    : customer tax ID (string).
     - All other fields follow the **same rules** as in the "achats" schema:
       - normalized date,
       - derived "date_str", "year", "month", "year_month",
@@ -680,6 +680,7 @@ class Prompt:
       "date",
       "facture_vente",
       "client",
+      "client_iu",
       "ht_vente",
       "facture_achat",
       "fournisseur",
@@ -692,6 +693,7 @@ class Prompt:
     - "date"         : date as "YYYY-MM-DD" if you can parse it, otherwise "".
     - "facture_vente": sales invoice number (string, may be empty).
     - "client"       : customer name (string).
+    - "client_iu"    : customer tax ID (string).
     - "ht_vente"     : net sales amount as JSON number (0.0 if missing).
     - "facture_achat": purchase invoice number (string, may be empty).
     - "fournisseur"  : supplier name (string).
@@ -708,7 +710,8 @@ class Prompt:
     
     - **One input data row → at most one output JSON row.**
       - Do not create more rows than there are data rows (excluding the header).
-      - Do **not** fabricate fake invoice numbers, NIFs, dates, or amounts.
+      - Do **not** fabricate fake invoice numbers, UIs, dates, or amounts.
+      - Do **not** fabricate fake invoice numbers, UIs, dates, or amounts.
     ## OUTPUT FORMAT (STRICT)
     
     You MUST output **only** a single valid JSON object with this structure:
@@ -773,7 +776,7 @@ class Prompt:
                 Examples: "What type of document is this?", "Is it administrative or fiscal?", "Classify this file"
 
             2) **key_information**: Extract specific information from the document
-                Examples: "Give me the key information", "Extract NIF", "What are the VAT amounts?", "Extract dates and amounts"
+                Examples: "Give me the key information", "Extract UI", "What are the VAT amounts?", "Extract dates and amounts"
 
             3) **summary**: Provide a concise explanation or synthesis
                 Examples: "Summarize the document", "Explain this table", "Annual Corporate Tax summary"

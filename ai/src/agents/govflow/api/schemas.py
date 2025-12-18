@@ -85,7 +85,7 @@ class FiscalAchatResponse(BaseModel):
     facture: Optional[str]
     date: Optional[date]
     fournisseur: Optional[str]
-    nif_fournisseur: Optional[str]
+    iu: Optional[str]
     ht: Optional[float]
     tva: Optional[float]
     ttc: Optional[float]
@@ -96,3 +96,5 @@ class FiscalAchatResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+

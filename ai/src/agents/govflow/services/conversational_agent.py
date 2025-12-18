@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from ai.src.agents.govflow.db.db_utils import save_analysis, save_cross_mensuel, save_is_annuel, save_is_mensuel
+from ai.src.agents.govflow.db.db_utils import get_iu_for_document, load_company_iu_mapping, save_analysis, save_cross_mensuel, save_is_annuel, save_is_mensuel
 from ai.src.clients.object.minio_storage import list_objects
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
@@ -28,6 +28,7 @@ class ConversationalGovFlowAgent:
         self.source_file_path = source_file_path  
         self.initial_classification: Dict[str, Any] = initial_classification or {}
         self.document_id = document_id
+        self.company_iu_map = load_company_iu_mapping() 
 
         # service fichiers MinIO (tax control, sync achats, etc.)
         self.file_service = GovflowFileService()
@@ -112,15 +113,21 @@ class ConversationalGovFlowAgent:
 
 
 
-    # ----------------- Mode conversationnel -----------------
+    
     def run(self, user_query: str):
         messages = self.chat_history.messages.copy()
         messages.append(HumanMessage(content=user_query))
 
         # Identify the task
         task_prompt = Prompt.classify_query(user_query, self.chat_history)
+        
         task_resp = self.llm.call_llm_json(task_prompt)
-        print("task_resp", task_resp)
+        
+        
+        
+        
+
+                
         
 
         # Sécurité si task_resp n'est pas un dict
@@ -234,6 +241,14 @@ class ConversationalGovFlowAgent:
                 else:
                     # 2) Cas OK : on a des achats, on lance le contrôle fiscal normal
                     payload["achats_dir"] = prep["local_dir"]
+                    ventes_path = payload.get("ventes_path") or getattr(self, "source_file_path", None)
+                    company_iu = task_resp.get("company_iu")
+                    if not company_iu or company_iu == "null":
+                        company_name = self.cross_service.normalize_company_stem(ventes_path)
+                        company_iu = self.company_iu_map.get(company_name)
+                        
+                    seller_iu = get_iu_for_document(self.document_id, "ventes")
+                    payload["seller_iu"] = company_iu
                     tax_raw = self.task_tax_control(payload)
 
                     if tax_raw.get("status") == "success":
@@ -311,7 +326,7 @@ class ConversationalGovFlowAgent:
             "count": len(downloaded),
             "local_dir": achats_local_dir
         }
-    
+        
     def task_tax_control(self, payload: Dict[str, Any]):
                 """
                 Exécute le contrôle fiscal en comparant :
@@ -326,6 +341,10 @@ class ConversationalGovFlowAgent:
 
                 # 2) Dossier ACHATS local (à synchroniser avec MinIO: Fiscal & Accounting/achats)
                 achats_dir = payload.get("achats_dir") or "ai/src/agents/govflow/data/achats"
+                
+
+                seller_iu = payload.get("seller_iu")
+                print("seller_iu dans task_tax_control:", seller_iu)
 
                 if not ventes_path:
                     return {
@@ -344,17 +363,21 @@ class ConversationalGovFlowAgent:
                         "status": "error",
                         "message": f"Le dossier ACHATS n'existe pas : {achats_dir}"
                     }
+                
+                
 
                 # 3) Construire le tableau croisé global
                 df_global = self.cross_service.build_cross_table_global(
                     ventes_path=ventes_path,
-                    achats_dir=achats_dir
+                    achats_dir=achats_dir,
+                    seller_iu=seller_iu
                 )
 
                 # 4) IS mensuel
                 df_is_mensuel = self.cross_service.build_is_calcule_with_achats_file(
                     df_global=df_global,
                     ventes_object_name=ventes_path,
+                    seller_iu=seller_iu
                     # achats_dir=achats_dir
                 )
 
@@ -492,6 +515,7 @@ class ConversationalGovFlowAgent:
                         print(f"[INFO] Fichier local supprimé : {temp_file}")
 
                 return return_dict
+    
 
     def _extract_payload(self, text: str) -> Dict[str, Any]:
         """

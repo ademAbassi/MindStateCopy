@@ -13,7 +13,7 @@ from ai.src.agents.govflow.services.cross_table_service import CrossTableService
 from ai.src.agents.govflow.services.extraction_service import ExtractionService
 from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.agents.govflow.services.file_service import GovflowFileService
-from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis ,save_minio_file_link
+from ai.src.agents.govflow.db.db_utils import load_company_iu_mapping, save_raw_document, save_analysis ,save_minio_file_link
 from ai.src.agents.govflow.db.db_utils import save_ventes_normalisees,save_achats_normalises,save_is_mensuel,save_is_annuel,save_cross_mensuel
  
 from ai.src.data.db import engine
@@ -28,22 +28,23 @@ from ai.src.clients.object.minio_storage import list_objects
 
 class GovFlowAgentService:
 
-        
-    def __init__(self, session_id: str):
+    def __init__(self, session_id: Optional[str] = None):
+    # def __init__(self, session_id: str):
         self.extractor = ExtractionService()
         self.llm = llm_service
         self.tax_service = CrossTableService()
         self.file_service = GovflowFileService()
         self.session_id = session_id 
         self.raw_text = None  
-        self.current_document_id = None  
+        self.current_document_id = None 
+        self.company_iu_map = load_company_iu_mapping() 
         
 
 
     
     def get_presigned_url(self, object_name: str) -> str:
             bucket_name = "mindstate"  # Nom du bucket dans MinIO
-            return get_presigned_url(bucket_name, object_name, expires_in=3600)  # Lien valide pendant 1 heure
+            return get_presigned_url(bucket_name, object_name, expires_in=3600)  
     
         
     def _fiscal_subfolder(self, file_type: str) -> str:
@@ -143,82 +144,7 @@ class GovFlowAgentService:
                 })
 
         return results
-    # def upload_achats_batch(self, file_paths: list[str]):
-        
-    #     results = []
-    #     achats_folder = "Fiscal & Accounting/achats"
-
-    #     for file_path in file_paths:
-    #         try:
-    #             extracted = self.extractor.extract_text(file_path)
-    #             raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else str(extracted)
-
-    #             document_id = save_raw_document(file_path, raw_text)
-
-    #             # classification
-    #             cls_prompt = Prompt.classify_document(raw_text)
-    #             classification = self.llm.call_llm_json(cls_prompt)
-    #             dept = self._normalize_department(classification.get("relevant_department"))
-
-    #             # normalisation fiscale
-    #             file_type, df_norm = self.tax_service.llm_detect_and_normalize(raw_text)
-
-    #             if file_type != "achats" or df_norm is None or df_norm.empty:
-    #                 results.append({
-    #                     "file": os.path.basename(file_path),
-    #                     "status": "skipped",
-    #                     "reason": f"type detecté = {file_type}",
-    #                     "document_id": document_id
-    #                 })
-    #                 continue
-
-    #             # save DB achats_normalises
-    #             self._save_fiscal_table_to_db(document_id, "achats", df_norm)
-
-    #             # export normalized local
-    #             base, _ = os.path.splitext(file_path)
-    #             normalized_path = f"{base}__normalized_achats.xlsx"
-    #             df_norm.to_excel(normalized_path, index=False)
-
-    #             # éviter duplicate MinIO
-    #             object_name_orig = os.path.basename(file_path)
-    #             object_name_norm = os.path.basename(normalized_path)
-
-    #             minio_orig_key = f"{achats_folder}/{object_name_orig}"
-    #             minio_norm_key = f"{achats_folder}/{object_name_norm}"
-
-    #             up_orig_url = None
-    #             up_norm_url = None
-
-    #             if not self.file_service.exists_in_storage(minio_orig_key):
-    #                 up_orig = self.file_service.upload_to_storage(file_path, department=achats_folder)
-    #                 up_orig_url = up_orig["file_url"]
-    #             else:
-    #                 up_orig_url = self.file_service.upload_to_storage(file_path, department=achats_folder)["file_url"]
-
-    #             if not self.file_service.exists_in_storage(minio_norm_key):
-    #                 up_norm = self.file_service.upload_to_storage(normalized_path, department=achats_folder)
-    #                 up_norm_url = up_norm["file_url"]
-    #             else:
-    #                 up_norm_url = self.file_service.upload_to_storage(normalized_path, department=achats_folder)["file_url"]
-
-    #             results.append({
-    #                 "file": os.path.basename(file_path),
-    #                 "status": "uploaded",
-    #                 "document_id": document_id,
-    #                 "file_type": "achats",
-    #                 "file_url_original": up_orig_url,
-    #                 "file_url_normalized": up_norm_url
-    #             })
-
-    #         except Exception as e:
-    #             results.append({
-    #                 "file": os.path.basename(file_path),
-    #                 "status": "error",
-    #                 "error": str(e)
-    #             })
-
-    #     return results
+   
     
     def _sync_achats_from_minio(self) -> Tuple[bool, List[str]]:
         """
@@ -314,8 +240,6 @@ class GovFlowAgentService:
 
         return mapping.get(d, "Other")
     
-    
-    # Upload multiple achats files pipeline
     def upload_achats_files(self, file_paths: List[str]) -> Dict[str, Any]:
         """
         Upload plusieurs fichiers ACHATS:
@@ -341,6 +265,11 @@ class GovFlowAgentService:
                 cls_prompt = Prompt.classify_document(str(raw_text))
                 classification = self.llm.call_llm_json(cls_prompt)
                 dept = self._normalize_department(classification.get("relevant_department"))
+
+                company_iu = classification.get("company_iu")
+                if not company_iu or company_iu == "null":
+                    company_name = self.tax_service.normalize_company_stem(file_path)
+                    company_iu = self.company_iu_map.get(company_name)
 
                 normalized_info = None
 
@@ -391,8 +320,13 @@ class GovFlowAgentService:
                     normalized_info["normalized_file_path"],
                     department=achats_target_folder
                 )
-                save_minio_file_link(document_id, "achats", up_orig["file_url"])
-                save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"])
+                # save_minio_file_link(document_id, "achats", up_orig["file_url"], iu=company_iu)
+                if not company_iu:
+                    raise ValueError(f"IU introuvable pour la société : {company_name}")
+
+                save_minio_file_link( document_id, "achats", up_orig["file_url"], iu=company_iu)
+
+                save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"], iu=company_iu)
                 # Suppression du fichier normalisé local après upload
                 if os.path.exists(normalized_info["normalized_file_path"]):
                     os.remove(normalized_info["normalized_file_path"])
@@ -430,7 +364,8 @@ class GovFlowAgentService:
             "uploaded_count": len([r for r in results if r["status"] == "uploaded"]),
             "results": results
         }
-
+        
+    
 
     
     
@@ -503,6 +438,11 @@ class GovFlowAgentService:
 
             print("[Classification First]", classification)
             print("[Department]", dept)
+
+            company_iu = classification.get("company_iu")
+            if not company_iu or company_iu == "null":
+                company_name = self.tax_service.normalize_company_stem(file_path)
+                company_iu = self.company_iu_map.get(company_name)
 
             normalized_info = None
 

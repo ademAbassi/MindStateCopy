@@ -34,7 +34,7 @@ class FiscalVente(Base):
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     client = Column(String, nullable=True)
-    nif = Column(String, nullable=True)
+    iu = Column(String, nullable=True)
 
     ht = Column(Numeric(18, 3), nullable=True)
     tva = Column(Numeric(18, 3), nullable=True)
@@ -53,7 +53,7 @@ class FiscalAchat(Base):
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     fournisseur = Column(String, nullable=True)
-    nif_fournisseur = Column(String, nullable=True)
+    iu = Column(String, nullable=True)
     ht = Column(Numeric(18, 3), nullable=True)
     tva = Column(Numeric(18, 3), nullable=True)
     ttc = Column(Numeric(18, 3), nullable=True)
@@ -146,6 +146,7 @@ class MinioFileLink(Base):
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
     file_type = Column(String, nullable=False)  # Par exemple, "ventes", "achats", "mensuel", "annuel", etc.
     minio_url = Column(String, nullable=False)  # URL du fichier dans MinIO
+    iu = Column(String, nullable=True)  # Added IU column
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     # Relation avec le document
@@ -153,3 +154,10 @@ class MinioFileLink(Base):
 
     def __repr__(self):
         return f"<MinioFileLink(document_id={self.document_id}, file_type={self.file_type}, minio_url={self.minio_url})>"
+class CompanyIU(Base):
+    __tablename__ = "company_iu"
+
+    id = Column(Integer, primary_key=True)
+    company_name = Column(String, nullable=False)
+    iu = Column(String, nullable=False, unique=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

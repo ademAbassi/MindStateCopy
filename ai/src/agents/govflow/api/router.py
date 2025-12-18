@@ -3,6 +3,8 @@ import json
 import logging
 from math import log
 import os
+from io import BytesIO
+import pandas as pd
 from pydantic import BeforeValidator
 import uuid
 from pydantic.json_schema import SkipJsonSchema
@@ -10,7 +12,7 @@ from typing import Annotated, List
 from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse
 from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
-from ai.src.agents.govflow.db.models import  FiscalAchat, MinioFileLink
+from ai.src.agents.govflow.db.models import  CompanyIU, FiscalAchat, MinioFileLink
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
 from ai.src.data.db import get_db
 from sqlalchemy import text 
@@ -37,11 +39,53 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def initialize_session():
     
     session_id = str(uuid.uuid4())
+    # agent = GovFlowAgentService()
     agent = GovFlowAgentService(session_id=session_id)
     SESSIONS[session_id] = agent
     return {"session_id": session_id}
 
+@router.post("/upload-company-iu/")
+async def upload_company_iu(file: UploadFile = File(...)):
+    try:
+        #  Lire le fichier Excel
+        content = await file.read()
+        df = pd.read_excel(BytesIO(content))
 
+        # Vérification des colonnes
+        required_cols = {"company_name", "iu"}
+        if not required_cols.issubset(df.columns):
+            raise HTTPException(
+                status_code=400,
+                detail="XLSX must contain columns: company_name, iu"
+            )
+
+        #  Construire les records
+        records = []
+        for _, row in df.iterrows():
+            company = str(row["company_name"]).strip()
+            iu = str(row["iu"]).strip()
+
+            if company and iu:
+                records.append({
+                    "company_name": company,
+                    "iu": iu
+                })
+
+        if not records:
+            raise HTTPException(status_code=400, detail="No valid data found")
+
+        #  Insertion DB (safe)
+        with next(get_db()) as db:
+            db.bulk_insert_mappings(CompanyIU, records)
+            db.commit()
+
+        return {
+            "status": "success",
+            "uploaded": len(records)
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 @router.post("/task/{session_id}", response_model=TaskResponse)
 async def analyze_with_task(
     session_id: str,
@@ -242,8 +286,8 @@ def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
     
 
 
-@router.post("/upload-achats/{session_id}", response_class=JSONResponse)
-async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
+@router.post("/upload-achats/", response_class=JSONResponse)
+async def upload_multiple_achats(files: List[UploadFile] = File(...)):
     
     try:
         saved_paths = []
@@ -262,7 +306,7 @@ async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File
             saved_paths.append(file_path)
 
         # Passer le session_id capturé à l'initialisation de GovFlowAgentService
-        agent = GovFlowAgentService(session_id=session_id)
+        agent = GovFlowAgentService()
 
         result = agent.upload_achats_files(saved_paths)
         return JSONResponse(content=result)
@@ -277,6 +321,41 @@ async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File
             if os.path.exists(p):
                 os.remove(p)
                 print(f"[INFO] Fichier input supprimé : {p}")
+# @router.post("/upload-achats/{session_id}", response_class=JSONResponse)
+# async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
+    
+#     try:
+#         saved_paths = []
+#         for f in files:
+#             ext = f.filename.split(".")[-1].lower()
+#             if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+#                 raise HTTPException(
+#                     status_code=400,
+#                     detail=f"Format non supporté pour {f.filename}"
+#                 )
+
+            
+#             file_path = os.path.join(UPLOAD_DIR, f.filename)
+#             with open(file_path, "wb") as out:
+#                 out.write(await f.read())
+#             saved_paths.append(file_path)
+
+#         # Passer le session_id capturé à l'initialisation de GovFlowAgentService
+#         agent = GovFlowAgentService(session_id=session_id)
+
+#         result = agent.upload_achats_files(saved_paths)
+#         return JSONResponse(content=result)
+
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
+#     finally:
+#         # Suppression des fichiers input locaux après traitement
+#         for p in saved_paths:
+#             if os.path.exists(p):
+#                 os.remove(p)
+#                 print(f"[INFO] Fichier input supprimé : {p}")
 
 
 
