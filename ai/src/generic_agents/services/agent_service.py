@@ -2,7 +2,7 @@
 from sqlalchemy.orm import Session
 
 from ai.src.data.models import Agent
-from ai.src.generic_agents.routes.prompt import BasePrompts
+from ai.src.generic_agents.prompt import BasePrompts
 
 
 def ensure_agent(
