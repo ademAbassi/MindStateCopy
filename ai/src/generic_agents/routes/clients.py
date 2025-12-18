@@ -1,7 +1,7 @@
 # ai/src/generic_agents/routes/clients.py
 import re
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, validator
 from sqlalchemy.orm import Session
 from uuid import uuid4
 from ai.src.data.db import get_db
@@ -22,8 +22,8 @@ class ClientCreate(BaseModel):
     prompt: str = Field(..., description="HEX color")
     selected_workspace_id: str | None = None
 
-    @field_validator("prompt")
-    def validate_color(self, v):
+    @validator("prompt")
+    def validate_color(cls, v):
         if not re.match(HEX_COLOR_REGEX, v):
             raise ValueError("prompt must be HEX (#RRGGBB)")
         return v
@@ -34,8 +34,8 @@ class ClientUpdate(BaseModel):
     prompt: str | None = None
     selected_workspace_id: str | None = None
 
-    @field_validator("prompt")
-    def validate_color(self, v):
+    @validator("prompt")
+    def validate_color(cls, v):
         if v and not re.match(HEX_COLOR_REGEX, v):
             raise ValueError("prompt must be HEX (#RRGGBB)")
         return v

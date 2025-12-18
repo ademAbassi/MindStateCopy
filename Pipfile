@@ -39,10 +39,8 @@ python-keycloak = "*"
 alembic = "*"
 selenium = "*"
 webdriver-manager = "*"
-utils = "*"
 beautifulsoup4 = "*"
-plotly = "*"
-fpdf2 = "*"
+mistralai = "*"
 
 [dev-packages]
 pytest = "*"

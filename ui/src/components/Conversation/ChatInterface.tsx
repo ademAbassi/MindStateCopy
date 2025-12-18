@@ -5,11 +5,15 @@ import React, {
     KeyboardEvent,
     ChangeEvent,
 } from "react";
+import { createPortal } from "react-dom";
+import toast from "react-hot-toast";
+import { IconX } from "@tabler/icons-react";
 import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy} from "react-icons/fa";
 import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
-import {getConversationMessages} from "../../api/conversations";
+import { getConversationMessages, deleteConversation } from "../../api/conversations";
 import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
 import {uploadWorkspaceFile, downloadWorkspaceFile} from "../../api/workspaces";
+import {createAgent} from "../../api/agents";
 import {useKeycloakUser} from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -31,6 +35,315 @@ import {
     Legend,
     ResponsiveContainer,
 } from "recharts";
+
+//agent config modal
+// ──────────────────────────────
+// Agent Creation Modal (copié depuis WorkspaceDetail.tsx)
+// ──────────────────────────────
+interface AgentConfig {
+    name: string;
+    description: string;
+    basePrompt: string;
+    temperature: number;
+    clientId: string;
+    workspaceId: string;
+}
+
+interface AgentModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    workspaceId: string;
+    workspaceName: string;
+    userId: string;
+    onAgentCreated: (agent: any) => void;
+}
+
+const AgentModal: React.FC<AgentModalProps> = ({
+    isOpen,
+    onClose,
+    workspaceId,
+    workspaceName,
+    userId,
+    onAgentCreated,
+}) => {
+    const [agent, setAgent] = useState<AgentConfig>({
+        name: "",
+        description: "",
+        basePrompt: "",
+        temperature: 0.7,
+        clientId: "mindstate",
+        workspaceId,
+    });
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        setAgent(prev => ({ ...prev, workspaceId }));
+    }, [workspaceId, isOpen]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setAgent(prev => ({
+            ...prev,
+            [name]: name === "temperature" ? parseFloat(value) : value,
+        }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+        try {
+            const res = await createAgent({ ...agent, userId });
+            toast.success("Agent créé !");
+            onAgentCreated(res);
+            onClose();
+        } catch (err: any) {
+            toast.error(err?.message || "Erreur lors de la création");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    if (!isOpen) return null;
+
+    return createPortal(
+        <div
+            style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 9999,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 16,
+                background: "rgba(0,0,0,0.4)",
+            }}
+            onClick={onClose}
+        >
+            <div
+                style={{
+                    width: 420,
+                    maxHeight: "95vh",
+                    overflowY: "auto",
+                    padding: "20px 24px",
+                    background: "#fff",
+                    boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
+                    borderRadius: 16,
+                    border: "1px solid #D9D9D9",
+                }}
+                onClick={e => e.stopPropagation()}
+            >
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 24,
+                    }}
+                >
+                    <span style={{ color: "#262626", fontSize: 24, fontWeight: 600 }}>
+                        Créer un agent
+                    </span>
+                    <button
+                        style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }}
+                        onClick={onClose}
+                    >
+                        <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
+                    </button>
+                </div>
+                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Nom de l'agent <span style={{ color: "#F87171" }}>*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="name"
+                            placeholder="Entrer le nom de l'agent"
+                            value={agent.name}
+                            onChange={handleChange}
+                            required
+                            style={{
+                                width: "100%",
+                                height: 44,
+                                padding: "0 12px",
+                                background: "#fff",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#262626",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Description
+                        </label>
+                        <textarea
+                            name="description"
+                            placeholder="Entrer la description"
+                            value={agent.description}
+                            onChange={handleChange}
+                            rows={2}
+                            style={{
+                                width: "100%",
+                                padding: 12,
+                                background: "#fff",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#262626",
+                                resize: "none",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Invite du système de base <span style={{ color: "#F87171" }}>*</span>
+                        </label>
+                        <textarea
+                            name="basePrompt"
+                            placeholder="Entrer l'invite"
+                            value={agent.basePrompt}
+                            onChange={handleChange}
+                            required
+                            rows={4}
+                            style={{
+                                width: "100%",
+                                padding: 12,
+                                background: "#fff",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#262626",
+                                resize: "none",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Espace de travail
+                        </label>
+                        <div
+                            style={{
+                                width: "100%",
+                                height: 44,
+                                padding: "0 12px",
+                                background: "#FAFAFA",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#A3A3A3",
+                                display: "flex",
+                                alignItems: "center",
+                                boxSizing: "border-box",
+                            }}
+                        >
+                            {workspaceName || "Espace actuel"}
+                        </div>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <span style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                                Créativité
+                            </span>
+                            <span style={{ color: "#262626", fontSize: 14, fontWeight: 500 }}>
+                                {agent.temperature.toFixed(1)}
+                            </span>
+                        </div>
+                        <div style={{ position: "relative", height: 20 }}>
+                            <div
+                                style={{
+                                    position: "absolute",
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    height: 20,
+                                    background: "#f5f5f5",
+                                    borderRadius: 9999,
+                                    overflow: "hidden",
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        height: "100%",
+                                        width: `${agent.temperature * 100}%`,
+                                        background: "#7C3AED",
+                                        borderRadius: "9999px 0 0 9999px",
+                                    }}
+                                />
+                            </div>
+                            <input
+                                type="range"
+                                min="0"
+                                max="1"
+                                step="0.1"
+                                name="temperature"
+                                value={agent.temperature}
+                                onChange={handleChange}
+                                style={{
+                                    position: "absolute",
+                                    top: -6,
+                                    left: 0,
+                                    width: "100%",
+                                    height: 32,
+                                    WebkitAppearance: "none",
+                                    appearance: "none",
+                                    background: "transparent",
+                                    cursor: "pointer",
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            style={{
+                                flex: 1,
+                                padding: "12px 8px",
+                                background: "#FAFAFA",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                color: "#52525B",
+                                fontSize: 16,
+                                fontWeight: 500,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting || !agent.name.trim() || !agent.basePrompt.trim()}
+                            style={{
+                                flex: 1,
+                                padding: "12px 16px",
+                                background: "#7C3AED",
+                                borderRadius: 12,
+                                border: "none",
+                                color: "#fff",
+                                fontSize: 16,
+                                fontWeight: 500,
+                                cursor: "pointer",
+                                opacity: isSubmitting ? 0.5 : 1,
+                            }}
+                        >
+                            {isSubmitting ? "En cours..." : "Créer"}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>,
+        document.body
+    );
+};
+
+//end of agent config modal
+
+
 
 // File attachment interface for messages
 interface FileAttachment {
@@ -115,7 +428,10 @@ interface ChatInterfaceProps {
     initialPrompt?: string,
     conversationId?: string | null,
     onConversationCreated?: (id: string) => void,
-    workspaceId?: string | null
+    workspaceId?: string | null,
+    workspaceName?: string;                    // fallback (ancien)
+    workspaceNameFromParent?: string;          // ← NEW: vrai nom passé par le parent
+    onConversationDeleted?: () => void;        // ← NEW: pour rafraîchir la liste parent
 }
 
 /*charting libs */
@@ -404,72 +720,6 @@ const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = 
     );
 };
 
-// Custom Select Component
-interface SelectOption {
-    value: string;
-    label: string;
-    disabled?: boolean;
-}
-
-interface CustomSelectProps {
-    value: string;
-    onChange: (value: string) => void;
-    options: SelectOption[];
-    className?: string;
-    placeholder?: string;
-}
-
-const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, className, placeholder }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const selectRef = useRef<HTMLDivElement>(null);
-
-    const selectedOption = options.find(opt => opt.value === value);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const handleSelect = (optionValue: string, disabled?: boolean) => {
-        if (disabled) return;
-        onChange(optionValue);
-        setIsOpen(false);
-    };
-
-    return (
-        <div ref={selectRef} className={`modern-select-wrapper ${className || ''} ${isOpen ? 'open' : ''}`}>
-            <div
-                className="modern-select-display"
-                onClick={() => setIsOpen(!isOpen)}
-            >
-                <span className={selectedOption?.value ? 'modern-select-text' : 'modern-select-placeholder'}>
-                    {selectedOption?.label || placeholder || 'Select...'}
-                </span>
-            </div>
-
-            {isOpen && (
-                <div className="modern-select-dropdown">
-                    {options.map((option) => (
-                        <div
-                            key={option.value}
-                            className={`modern-select-option ${option.value === value ? 'selected' : ''} ${option.disabled ? 'disabled' : ''}`}
-                            onClick={() => handleSelect(option.value, option.disabled)}
-                        >
-                            {option.label}
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-};
-
 // File Attachment Card Component
 interface FileAttachmentCardProps {
     file: FileAttachment;
@@ -530,13 +780,100 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspace
     );
 };
 
+// Stars Icon Component for LLM selector
+const StarsIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M17 3L18.5 6.5L22 8L18.5 9.5L17 13L15.5 9.5L12 8L15.5 6.5L17 3Z" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 10L11.5 14.5L16 16L11.5 17.5L10 22L8.5 17.5L4 16L8.5 14.5L10 10Z" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Chevron Down Icon
+const ChevronDownIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M6 9L12 15L18 9" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Three Dots Vertical Icon
+const ThreeDotsIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <circle cx="12" cy="5" r="1.5" fill="#BFBFBF"/>
+        <circle cx="12" cy="12" r="1.5" fill="#BFBFBF"/>
+        <circle cx="12" cy="19" r="1.5" fill="#BFBFBF"/>
+    </svg>
+);
+
+// Plus Icon Component
+const PlusIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Create Agent Icon
+const CreateAgentIcon: React.FC = () => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 4V16M4 10H16" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Add Files Icon
+const AddFilesIcon: React.FC = () => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M11.67 2.5H5.83C5.39 2.5 4.97 2.67 4.66 2.98C4.35 3.29 4.17 3.72 4.17 4.17V15.83C4.17 16.28 4.35 16.71 4.66 17.02C4.97 17.33 5.39 17.5 5.83 17.5H14.17C14.61 17.5 15.03 17.33 15.34 17.02C15.65 16.71 15.83 16.28 15.83 15.83V6.67L11.67 2.5Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M11.67 2.5V6.67H15.83" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 10V14.17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M7.92 12.08H12.08" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Web Search Icon
+const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+    </svg>
+);
+
+// Code Integrator Icon
+const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+    </svg>
+);
+
+// Microphone Icon for input
+const MicrophoneIcon: React.FC = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2C10.9 2 10 2.9 10 4V12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12V4C14 2.9 13.1 2 12 2Z" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M17 10V12C17 14.76 14.76 17 12 17C9.24 17 7 14.76 7 12V10" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 17V21" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Send Icon
+const SendIcon: React.FC = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
 export default function ChatInterface({
                                           agentId: initialAgentId,
                                           onSendFromDashboard,
                                           initialPrompt,
                                           conversationId,
                                           onConversationCreated,
-                                          workspaceId
+                                          workspaceId,
+                                          workspaceName = "pas d'espace selectionné", // valeur par défaut
+                                          workspaceNameFromParent,                   // ← nouveau prop
+                                          onConversationDeleted,                    // ← nouveau callback
                                       }: ChatInterfaceProps) {
 
     const {userId, isAuthenticated} = useKeycloakUser();
@@ -550,6 +887,7 @@ const [speechText, setSpeechText] = useState("");
 const [interimText, setInterimText] = useState("");
 const [audioLevel, setAudioLevel] = useState(0);
 const [speechSupported, setSpeechSupported] = useState(true);
+const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
 
 // Add these refs
 const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -558,7 +896,7 @@ const analyserRef = useRef<AnalyserNode | null>(null);
 const mediaStreamRef = useRef<MediaStream | null>(null);
 const animationFrameRef = useRef<number | null>(null);
     const [llms, setLlms] = useState<LLM[]>([]);
-    const [selectedLLM, setSelectedLLM] = useState<string | null>(null);
+    const [selectedLLM, setSelectedLLM] = useState<string | null>("gpt-4o-mini");
 
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
@@ -569,6 +907,8 @@ const animationFrameRef = useRef<number | null>(null);
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
+    // Nom d’espace affiché : priorité au nom réel passé par le parent
+    const displayedWorkspaceName = workspaceNameFromParent || workspaceName;
 
     // NEW: local workspace id that can be auto-created from backend
     const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
@@ -579,6 +919,15 @@ const animationFrameRef = useRef<number | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
 
+    // Plus menu and options states
+    const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
+    const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(false);
+
+    // Header dropdown states
+    const [showLLMDropdown, setShowLLMDropdown] = useState(false);
+    const [showHeaderMenu, setShowHeaderMenu] = useState(false);
+
     // Check speech recognition support
 useEffect(() => {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -586,7 +935,26 @@ useEffect(() => {
         setSpeechSupported(false);
     }
 }, []);
+const handleDeleteConversation = async () => {
+        if (!activeConversationId || !userId) return;
 
+        try {
+            await deleteConversation(activeConversationId, userId);
+
+            // Reset local
+            setActiveConversationId(null);
+            setMessages([]);
+            setSelectedAgent(null);
+
+            // Informer le parent pour qu’il rafraîchisse sa liste
+            onConversationDeleted?.();
+
+            setShowHeaderMenu(false);
+        } catch (err: any) {
+            console.error("Erreur suppression conversation:", err);
+            setError(err?.message || "Impossible de supprimer la conversation.");
+        }
+    };
 // Cleanup on unmount
 useEffect(() => {
     return () => {
@@ -748,11 +1116,13 @@ const cancelSpeechRecording = () => {
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
-    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const plusMenuRef = useRef<HTMLDivElement>(null);
+    const llmDropdownRef = useRef<HTMLDivElement>(null);
+    const headerMenuRef = useRef<HTMLDivElement>(null);
 
     /** Normalize agent API formats */
     const normalizeAgents = (data: any): Agent[] => {
@@ -761,6 +1131,24 @@ const cancelSpeechRecording = () => {
         if (Array.isArray(data?.data)) return data.data;
         return [];
     };
+
+    // Close dropdowns when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
+                setShowPlusMenu(false);
+            }
+            if (llmDropdownRef.current && !llmDropdownRef.current.contains(event.target as Node)) {
+                setShowLLMDropdown(false);
+            }
+            if (headerMenuRef.current && !headerMenuRef.current.contains(event.target as Node)) {
+                setShowHeaderMenu(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
    
 
     /* ----------------------- Load conversation messages ----------------------- */
@@ -847,8 +1235,9 @@ useEffect(() => {
     const load = async () => {
         try {
             const def: DefaultLLMResponse = await getDefaultLLM();
-            setSelectedLLM(def.id);
+            setSelectedLLM(def.id || "gpt-4o-mini");
         } catch {
+            setSelectedLLM("gpt-4o-mini");
         }
     };
 
@@ -857,6 +1246,7 @@ useEffect(() => {
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
+        setShowLLMDropdown(false);
 
         try {
             await setDefaultLLM({
@@ -868,7 +1258,6 @@ useEffect(() => {
         }
     };
 
-    /* ------------------------ Download PDF ------------------------ */
     /* ------------------------ Download PDF ------------------------ */
 const handleDownloadPDF = async () => {
     const original = document.querySelector(".chat-pdf-target");
@@ -1042,6 +1431,7 @@ clone.prepend(header);
     }
 };
 
+  
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
@@ -1061,6 +1451,7 @@ clone.prepend(header);
     if (!selectedFile && !isUploading) {
         fileInputRef.current?.click();
     }
+    setShowPlusMenu(false);
 };
 
 
@@ -1258,26 +1649,107 @@ clone.prepend(header);
         target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px';
     };
 
-    // Check if upload button should be disabled
-    const isUploadDisabled = !!selectedFile || isUploading;
+    // Get selected LLM name for display
+    const getSelectedLLMName = () => {
+        if (!selectedLLM) return null;
+        const llm = llms.find(l => l.id === selectedLLM);
+        return llm?.name || selectedLLM;
+    };
+
+    // Get conversation subject (first user message or default)
+    const getConversationSubject = () => {
+        const firstUserMessage = messages.find(m => m.from === "user");
+        if (firstUserMessage) {
+            const text = firstUserMessage.text;
+            return text.length > 30 ? text.substring(0, 30) + "..." : text;
+        }
+        return "Sujet de la conversation";
+    };
 
     /* ----------------------------------- UI ----------------------------------- */
     return (
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
-                    {/* Header */}
-                    <div className="chat-header-modern">
-                        <div className="header-actions">
-                            {activeConversationId && (
-                                <button className="download-btn" onClick={handleDownloadPDF} title="Télécharger la conversation">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                        <polyline points="7 10 12 15 17 10"></polyline>
-                                        <line x1="12" y1="15" x2="12" y2="3"></line>
-                                    </svg>
+                    {/* New Header Design */}
+                    <div className="chat-header-new">
+                        <div className="header-left">
+                            <span className="header-workspace-name">{displayedWorkspaceName} :</span>
+                            <span className="header-conversation-subject">{getConversationSubject()}</span>
+                        </div>
+                        <div className="header-right">
+                            {/* LLM Selector */}
+                            <div className="header-llm-selector" ref={llmDropdownRef}>
+                                <button 
+                                    className="llm-selector-btn"
+                                    onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+                                >
+                                    <StarsIcon />
+                                    {selectedLLM && (
+                                        <span className="llm-selected-name">{getSelectedLLMName()}</span>
+                                    )}
+                                    <ChevronDownIcon />
                                 </button>
-                            )}
+                                {showLLMDropdown && (
+                                    <div className="llm-dropdown">
+                                        {llms.length > 0 ? (
+                                            llms.map((llm) => (
+                                                <div
+                                                    key={llm.id}
+                                                    className={`llm-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                    onClick={() => handleLLMChange(llm.id)}
+                                                >
+                                                    {llm.name || llm.id}
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="llm-dropdown-item disabled">
+                                                Aucun modèle disponible
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Three dots menu */}
+                            <div className="header-menu" ref={headerMenuRef}>
+                                <button 
+                                    className="header-menu-btn"
+                                    onClick={() => setShowHeaderMenu(!showHeaderMenu)}
+                                >
+                                    <ThreeDotsIcon />
+                                </button>
+                                {showHeaderMenu && (
+                                    <div className="header-menu-dropdown">
+                                        <div 
+                                            className="header-menu-item"
+                                            onClick={() => {
+                                                handleDownloadPDF();
+                                                setShowHeaderMenu(false);
+                                            }}
+                                        >
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                <polyline points="7 10 12 15 17 10"></polyline>
+                                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                                            </svg>
+                                            <span>Télécharger</span>
+                                        </div>
+                                        <div 
+                                            className="header-menu-item delete"
+                                            onClick={handleDeleteConversation}
+                                        >
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                                            </svg>
+                                            <span>Supprimer</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
 
@@ -1286,14 +1758,16 @@ clone.prepend(header);
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <img src={NoMessages} alt="Aucun message" className="empty-image-modern" />
-                                    <h3 className="empty-title">
-                                        Lancez votre première conversation !
-                                    </h3>
-                                    <p className="empty-text">
-                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
-                                    </p>
-                                </div>
+  <img 
+    src={NoMessages} 
+    alt="Aucun message" 
+    className="empty-image-modern" 
+  />
+  <h3 className="empty-title">
+    Lancez votre première Agent !
+  </h3>
+</div>
+
                             ) : (
                                 <>
                                     {messages.map((msg, idx) => (
@@ -1407,8 +1881,8 @@ clone.prepend(header);
                         </div>
                     </div>
 
-                    {/* Input Section */}
-                    <div className="input-section-modern">
+                    {/* New Input Section */}
+                    <div className="input-section-new">
                         {error && (
                             <div className="error-banner-modern">
                                 <span className="error-icon-modern">⚠️</span>
@@ -1418,13 +1892,13 @@ clone.prepend(header);
 
                         {/* Speech Recording Overlay */}
 {isRecording && (
-    <div className="absolute bottom-full left-0 right-0 mb-3 z-50 animate-slideUp">
-        <div className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-purple-900 rounded-2xl p-6 shadow-2xl border border-white/10 backdrop-blur-xl">
+    <div className="speech-recording-overlay">
+        <div className="speech-recording-container">
             {/* Header */}
-            <div className="flex items-center justify-center mb-5">
-                <div className="flex items-center gap-2.5 px-4 py-2 bg-red-500/15 rounded-full border border-red-500/30">
-                    <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse shadow-lg shadow-red-500/50"></span>
-                    <span className="text-red-200 text-sm font-medium tracking-wide">Enregistrement en cours...</span>
+            <div className="speech-recording-header">
+                <div className="speech-recording-indicator">
+                    <span className="recording-dot"></span>
+                    <span className="recording-text">Enregistrement en cours...</span>
                 </div>
             </div>
             
@@ -1432,21 +1906,21 @@ clone.prepend(header);
             <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
             
             {/* Text Preview */}
-            <div className="bg-black/30 rounded-xl p-5 min-h-[80px] max-h-[150px] overflow-y-auto mb-5 border border-white/5">
+            <div className="speech-text-preview">
                 {speechText || interimText ? (
                     <>
-                        <span className="text-white">{speechText}</span>
-                        <span className="text-white/50 italic">{interimText}</span>
+                        <span className="speech-final-text">{speechText}</span>
+                        <span className="speech-interim-text">{interimText}</span>
                     </>
                 ) : (
-                    <span className="text-white/40 italic flex items-center justify-center h-full">Parlez maintenant...</span>
+                    <span className="speech-placeholder">Parlez maintenant...</span>
                 )}
             </div>
             
             {/* Action Buttons */}
-            <div className="flex gap-3 justify-center">
+            <div className="speech-actions">
                 <button 
-                    className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white/10 text-white border border-white/20 font-semibold text-sm hover:bg-white/15 hover:-translate-y-0.5 transition-all duration-200"
+                    className="speech-cancel-btn"
                     onClick={cancelSpeechRecording}
                     type="button"
                 >
@@ -1454,7 +1928,7 @@ clone.prepend(header);
                     <span>Annuler</span>
                 </button>
                 <button 
-                    className="flex items-center gap-2 px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm shadow-lg shadow-emerald-500/30 hover:from-emerald-400 hover:to-emerald-500 hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                    className="speech-confirm-btn"
                     onClick={confirmSpeechText}
                     type="button"
                     disabled={!speechText && !interimText}
@@ -1466,17 +1940,18 @@ clone.prepend(header);
         </div>
     </div>
 )}
+
                         {/* Input Box */}
-                        <div className="input-box-modern">
-                            {/* File Preview - Updated with uploading state */}
+                        <div className="input-box-new">
+                            {/* File Preview */}
                             {(selectedFile || isUploading) && (
-                                <div className="file-preview-modern">
+                                <div className="file-preview-new">
                                     <div className="file-preview-content">
                                         <span className="file-preview-icon">
                                             {selectedFile ? getFileIcon(selectedFile.type, selectedFile.name) : '📎'}
                                         </span>
                                         <div className="file-preview-info">
-                                            <span className="file-name-modern">
+                                            <span className="file-name-new">
                                                 {selectedFile?.name || 'Fichier'}
                                             </span>
                                             {isUploading && (
@@ -1486,7 +1961,7 @@ clone.prepend(header);
                                     </div>
                                     <button
                                         onClick={removeFile}
-                                        className="file-remove-modern"
+                                        className="file-remove-new"
                                         type="button"
                                         disabled={isUploading}
                                     >
@@ -1495,82 +1970,8 @@ clone.prepend(header);
                                 </div>
                             )}
 
-                            <div className="input-wrapper-modern">
-                                {/* Controls avant le textarea */}
-                                <div className="input-controls-inline">
-    {/* Attach file - Now disabled when file is selected */}
-    <button
-        className={`input-control-icon-btn ${isUploadDisabled ? 'disabled' : ''}`}
-        type="button"
-        onClick={handleFileUploadClick}
-        title={isUploadDisabled ? "Un fichier est déjà sélectionné" : "Joindre un fichier"}
-        disabled={isUploadDisabled}
-    >
-        <FaPaperclip />
-    </button>
-
-    {/* Agent select */}
-<CustomSelect
-    value={selectedAgent || ""}
-    onChange={(value) => setSelectedAgent(value || null)}
-    options={[
-        { value: "", label: "Sélectionner un agent" },
-        ...agents.map((agent) => ({
-            value: String(agent.id),
-            label: agent.name ?? `Agent ${agent.id}`
-        }))
-    ]}
-    className="agent-select"
-    placeholder="Sélectionner un agent"
-/>
-
-{/* LLM select */}
-<CustomSelect
-    value={selectedLLM || ""}
-    onChange={(value) => handleLLMChange(value)}
-    options={llms.length > 0
-        ? llms.map((llm) => ({
-            value: llm.id,
-            label: llm.name ?? llm.id
-        }))
-        : [{ value: "", label: "Aucun modèle disponible", disabled: true }]
-    }
-    className="llm-select"
-    placeholder="Sélectionner un modèle"
-/>
-
-
-    {/* Microphone icon beside other controls */}
-    {speechSupported && (
-        <button
-            title={
-                isRecording
-                    ? "Arrêter l'enregistrement"
-                    : "Reconnaissance vocale"
-            }
-            className={`input-control-icon-btn microphone-btn ${
-                isRecording ? "recording" : ""
-            }`}
-            type="button"
-            onClick={isRecording ? stopRecording : startRecording}
-            disabled={isSending}
-        >
-            {isRecording ? <FaStop /> : <FaMicrophone />}
-        </button>
-    )}
-
-    {/* Web search toggle aligned to the right */}
-    <label className="web-search-toggle">
-        <input
-            type="checkbox"
-            checked={webSearchEnabled}
-            onChange={(e) => setWebSearchEnabled(e.target.checked)}
-            className="web-search-checkbox"
-        />
-        <span className="web-search-label">Recherche Web</span>
-    </label>
-</div>
-
+                            {/* Textarea */}
+                            <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
                                 {showAgentDropdown && filteredAgents.length > 0 && (
                                     <div className="agent-dropdown-modern">
@@ -1597,55 +1998,114 @@ clone.prepend(header);
                                     </div>
                                 )}
 
-                                <div className="input-with-send">
-                                    <textarea
-                                        ref={inputRef}
-                                        placeholder="Tapez votre message et appuyez sur Entrée pour envoyer..."
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyDown={handleInputKeyDown}
-                                        onInput={handleTextareaInput}
-                                        className="message-input-modern"
-                                        disabled={isSending || isRecording}
-                                        rows={1}
-                                    />
-
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSend()}
-                                        disabled={!input.trim() || isSending}
-                                        className="send-button-modern"
-                                    >
-                                        {isSending ? (
-                                            <div className="spinner-modern"></div>
-                                        ) : (
-                                            <svg
-                                                className="send-icon-modern"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                            >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                                                />
-                                            </svg>
-                                        )}
-                                    </button>
-                                </div>
-
-                                <input
-                                    type="file"
-                                    ref={fileInputRef}
-                                    onChange={handleFileChange}
-                                    style={{ display: "none" }}
-                                    accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+                                <textarea
+                                    ref={inputRef}
+                                    placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                    value={input}
+                                    onChange={handleInputChange}
+                                    onKeyDown={handleInputKeyDown}
+                                    onInput={handleTextareaInput}
+                                    className="message-input-new"
+                                    disabled={isSending || isRecording}
+                                    rows={1}
                                 />
-
                             </div>
 
+                            {/* Bottom Controls */}
+                            <div className="input-bottom-controls">
+                                <div className="input-left-controls">
+                                    {/* Plus Button with Menu */}
+                                    <div className="plus-menu-wrapper" ref={plusMenuRef}>
+                                        <button
+                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+                                            onClick={() => setShowPlusMenu(!showPlusMenu)}
+                                            type="button"
+                                        >
+                                            <PlusIcon />
+                                        </button>
+
+                                        {showPlusMenu && (
+                                            <div className="plus-menu-dropdown">
+                                                <div
+    className="plus-menu-item"
+    onClick={() => {
+        setIsAgentModalOpen(true);
+        setShowPlusMenu(false);
+    }}
+>
+    <CreateAgentIcon />
+    <span>Créer un agent</span>
+</div>
+                                                <div 
+                                                    className="plus-menu-item"
+                                                    onClick={handleFileUploadClick}
+                                                >
+                                                    <AddFilesIcon />
+                                                    <span>Ajouter fichiers/images</span>
+                                                </div>
+                                                <div 
+                                                    className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        setWebSearchEnabled(!webSearchEnabled);
+                                                    }}
+                                                >
+                                                    <WebSearchIcon active={webSearchEnabled} />
+                                                    <span>Recherche Web</span>
+                                                </div>
+                                                <div 
+                                                    className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        setCodeIntegratorEnabled(!codeIntegratorEnabled);
+                                                    }}
+                                                >
+                                                    <CodeIntegratorIcon active={codeIntegratorEnabled} />
+                                                    <span>Code Interpreter</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Microphone Button */}
+                                    {speechSupported && (
+                                        <button
+                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                            onClick={isRecording ? stopRecording : startRecording}
+                                            disabled={isSending}
+                                            type="button"
+                                            title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+                                        >
+                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Send Button */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSend()}
+                                    disabled={!input.trim() || isSending}
+                                    className="send-btn-new"
+                                >
+                                    {isSending ? (
+                                        <div className="spinner-new"></div>
+                                    ) : (
+                                        <SendIcon />
+                                    )}
+                                </button>
+                            </div>
+
+                            {/* Hint Text */}
+                            <div className="input-hint-new">
+                                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+                            </div>
+
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                                style={{ display: "none" }}
+                                accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+                            />
                         </div>
                     </div>
                 </div>
@@ -1661,6 +2121,19 @@ clone.prepend(header);
                     width: "800px",
                 }}
             ></div>
+            {/* Modal de création d'agent */}
+<AgentModal
+    isOpen={isAgentModalOpen}
+    onClose={() => setIsAgentModalOpen(false)}
+    workspaceId={effectiveWorkspaceId || ""}
+    workspaceName={displayedWorkspaceName}
+    userId={userId || ""}
+    onAgentCreated={(newAgent) => {
+        // Optionnel : sélectionner automatiquement le nouvel agent créé
+        setSelectedAgent(String(newAgent.id));
+        toast.success("Agent créé avec succès !");
+    }}
+/>
         </div>
     );
 }

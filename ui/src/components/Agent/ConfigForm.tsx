@@ -182,7 +182,7 @@ export default function ConfigForm({
 
                     <div className="form-field">
                         <div className="temperature-header">
-                            <label className="form-label">Température</label>
+                            <label className="form-label">Créativité</label>
                             <span className="temperature-value">{agent.temperature.toFixed(2)}</span>
                         </div>
                         <input

@@ -567,7 +567,7 @@ const TranslatorInterface: React.FC = () => {
                   <div className="placeholder-text">
                     Ajouter du texte à traduire ou{" "}
                     <span className="upload-link" onClick={openModal} role="button" tabIndex={0}>
-                      Télécharger un fichier
+                      charger un fichier
                     </span>
                   </div>
 
