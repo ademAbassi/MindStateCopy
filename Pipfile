@@ -40,6 +40,7 @@ alembic = "*"
 selenium = "*"
 webdriver-manager = "*"
 beautifulsoup4 = "*"
+mistralai = "*"
 
 [dev-packages]
 pytest = "*"
