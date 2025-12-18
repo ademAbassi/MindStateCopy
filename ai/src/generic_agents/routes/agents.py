@@ -2,7 +2,6 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional
 
@@ -51,7 +50,7 @@ def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=404, detail="Agent not found")
 
     # Update only provided fields
-    for field, value in payload.dict(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(agent, field, value)
 
     db.commit()
@@ -89,7 +88,7 @@ def select_agent(payload: SelectAgent, db: Session = Depends(get_db)):
     user.last_connection = datetime.utcnow()
     db.commit()
 
-    return {"ok": True, "selection": payload.dict()}
+    return {"ok": True, "selection": payload.model_dump()}
 
 
 @router.get("/")
@@ -108,36 +107,46 @@ def list_agents(db: Session = Depends(get_db)):
         for agent in records
     ]
 
+from sqlalchemy import select, func
+
 @router.get("/user/{user_id}")
 def list_agents_by_user(
     user_id: str,
     workspace_id: str | None = None,
     db: Session = Depends(get_db)
 ):
-    stmt = (
-        select(Agent)
-        .where(Agent.user_id == user_id)
-    )
+    # Base query
+    base_stmt = select(Agent).where(Agent.user_id == user_id)
 
     if workspace_id:
-        stmt = stmt.where(Agent.workspace_id == workspace_id)
+        base_stmt = base_stmt.where(Agent.workspace_id == workspace_id)
 
-    stmt = stmt.order_by(Agent.created_at.desc())
+    # 🔹 Count query
+    count_stmt = select(func.count()).select_from(
+        base_stmt.subquery()
+    )
+    total_count = db.scalar(count_stmt)
 
+    # 🔹 Data query
+    stmt = base_stmt.order_by(Agent.created_at.desc())
     records = db.scalars(stmt).all()
 
-    return [
-        {
-            "id": agent.id,
-            "name": agent.name,
-            "description": agent.description,
-            "basePrompt": agent.base_prompt,
-            "temperature": agent.temperature,
-            "clientId": agent.client_id,
-            "workspaceId": agent.workspace_id,
-        }
-        for agent in records
-    ]
+    return {
+        "agents": [
+            {
+                "id": agent.id,
+                "name": agent.name,
+                "description": agent.description,
+                "basePrompt": agent.base_prompt,
+                "temperature": agent.temperature,
+                "clientId": agent.client_id,
+                "workspaceId": agent.workspace_id,
+            }
+            for agent in records
+        ],
+        "count": total_count
+    }
+
 
 
 

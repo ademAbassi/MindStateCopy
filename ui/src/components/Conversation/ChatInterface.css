@@ -218,7 +218,7 @@
 
 .message-text-modern {
     font-size: 0.95rem;
-    line-height: 1.6;
+    line-height: 1.5;
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;
@@ -376,12 +376,12 @@
 .message-assistant-modern .message-text-modern h3,
 .message-assistant-modern .message-text-modern h4 {
     font-weight: 600;
-    margin: 0.75rem 0 0.5rem;
+    margin: 0.5rem 0 0.25rem;
     color: #111827;
 }
 
 .message-assistant-modern .message-text-modern p {
-    margin: 0.5rem 0;
+    margin: 0.25rem 0;
 }
 
 .message-assistant-modern .message-text-modern code {
@@ -415,8 +415,8 @@
 
 .message-assistant-modern .message-text-modern ul,
 .message-assistant-modern .message-text-modern ol {
-    margin: 0.5rem 0;
-    padding-left: 2rem;
+    margin: 0.25rem 0;
+    padding-left: 1.5rem;
     display: block;
 }
 
@@ -431,15 +431,20 @@
 }
 
 .message-assistant-modern .message-text-modern li {
-    margin: 0.3rem 0;
+    margin: 0.15rem 0;
     display: list-item;
-    line-height: 1.6;
-    padding-left: 0.5rem;
+    line-height: 1.5;
+    padding-left: 0.25rem;
+    white-space: normal;
 }
 
 .message-assistant-modern .message-text-modern li p {
     margin: 0;
     display: inline;
+}
+
+.message-assistant-modern .message-text-modern li::marker {
+    font-weight: 600;
 }
 
 .message-assistant-modern .message-text-modern ul ul {

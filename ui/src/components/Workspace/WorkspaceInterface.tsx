@@ -387,7 +387,7 @@ const handleCloseDeleteModal = () => {
                                                 fontWeight: '500',
                                             }}
                                         >
-                                            {ws.agents_count ?? 0}
+                                            {ws.agents?? 0}
                                         </span>
                                     </div>
                                 </div>
