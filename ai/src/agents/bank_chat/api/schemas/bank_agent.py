@@ -13,3 +13,4 @@ class HistoryResponse(BaseModel):
     """Response containing conversation history"""
     session_id: str
     messages: List[Message]
+

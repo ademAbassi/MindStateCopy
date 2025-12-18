@@ -1,7 +1,7 @@
 // src/components/Workspaces/DeleteWorkspaceModal.tsx
 import React from "react";
 import { createPortal } from "react-dom";
-import { IconAlertTriangleFilled } from "@tabler/icons-react";
+import { IconAlertTriangleFilled ,IconAlertCircleFilled} from "@tabler/icons-react";
 
 interface DeleteWorkspaceModalProps {
     isOpen: boolean;
@@ -49,7 +49,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                         className="relative overflow-hidden flex items-center justify-center"
                         style={{ width: 40, height: 40 }}
                     >
-                        <IconAlertTriangleFilled
+                        <IconAlertCircleFilled
                             style={{ 
                                 width: 32, 
                                 height: 32, 
