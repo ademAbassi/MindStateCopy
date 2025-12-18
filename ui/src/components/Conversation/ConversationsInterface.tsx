@@ -341,21 +341,24 @@ const ConversationsInterface: React.FC = () => {
                 {/* Chat Interface */}
                 <main className="chat-area">
                     <ChatInterface
-                        key={chatKey}
-                        agentId={selectedAgentId || agentId || null}
-                        conversationId={selectedConversationId}
-                        initialPrompt={prompt || ""}
-                        workspaceId={selectedWorkspaceId}
-                        onConversationCreated={newId => {
-                            // Set the new selected conversation
-                            setSelectedConversationId(newId);
-
-                            // Reload conversations for the currently selected workspace
-                            if (selectedWorkspaceId) {
-                                fetchConversations(selectedWorkspaceId);
-                            }
-                        }}
-                    />
+    key={chatKey}
+    agentId={selectedAgentId || agentId || null}
+    conversationId={selectedConversationId}
+    initialPrompt={prompt || ""}
+    workspaceId={selectedWorkspaceId}
+    workspaceNameFromParent={workspaces.find(ws => ws.id === selectedWorkspaceId)?.name}
+    onConversationCreated={newId => {
+        setSelectedConversationId(newId);
+        if (selectedWorkspaceId) {
+            fetchConversations(selectedWorkspaceId);
+        }
+    }}
+    onConversationDeleted={() => {
+        if (selectedWorkspaceId) {
+            fetchConversations(selectedWorkspaceId);
+        }
+    }}
+/>
                 </main>
             </div>
 
