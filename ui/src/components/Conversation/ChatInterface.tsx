@@ -9,6 +9,7 @@ import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy} from "react
 import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
 import {getConversationMessages} from "../../api/conversations";
 import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
+import {uploadWorkspaceFile, downloadWorkspaceFile} from "../../api/workspaces";
 import {useKeycloakUser} from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -31,9 +32,18 @@ import {
     ResponsiveContainer,
 } from "recharts";
 
+// File attachment interface for messages
+interface FileAttachment {
+    id: string;
+    filename: string;
+    content_type: string;
+    size?: number;
+}
+
 interface Message {
     from: "user" | "assistant";
     text: string;
+    file?: FileAttachment;
 }
 
 interface Agent {
@@ -163,6 +173,56 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
     }
 
     return null;
+};
+
+// Helper function to get file icon based on content type
+const getFileIcon = (contentType: string, filename: string): string => {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    
+    if (contentType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) {
+        return '🖼️';
+    }
+    if (contentType === 'application/pdf' || ext === 'pdf') {
+        return '📄';
+    }
+    if (contentType.includes('word') || ['doc', 'docx'].includes(ext)) {
+        return '📝';
+    }
+    if (contentType.includes('excel') || contentType.includes('spreadsheet') || ['xls', 'xlsx', 'csv'].includes(ext)) {
+        return '📊';
+    }
+    if (contentType.includes('powerpoint') || contentType.includes('presentation') || ['ppt', 'pptx'].includes(ext)) {
+        return '📽️';
+    }
+    if (contentType.startsWith('text/') || ['txt', 'md', 'json', 'xml'].includes(ext)) {
+        return '📃';
+    }
+    if (contentType.includes('zip') || contentType.includes('archive') || ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+        return '🗜️';
+    }
+    return '📎';
+};
+
+// Helper function to format file size
+const formatFileSize = (bytes?: number): string => {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+// Helper function to get file type label
+const getFileTypeLabel = (contentType: string, filename: string): string => {
+    const ext = filename.split('.').pop()?.toUpperCase() || '';
+    
+    if (contentType.startsWith('image/')) return 'Image';
+    if (contentType === 'application/pdf') return 'PDF';
+    if (contentType.includes('word')) return 'Word';
+    if (contentType.includes('excel') || contentType.includes('spreadsheet')) return 'Excel';
+    if (contentType.includes('powerpoint') || contentType.includes('presentation')) return 'PowerPoint';
+    if (contentType.startsWith('text/')) return 'Texte';
+    if (ext) return ext;
+    return 'Fichier';
 };
 
 // Code Block with Copy Button Component
@@ -396,6 +456,66 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, c
     );
 };
 
+// File Attachment Card Component
+interface FileAttachmentCardProps {
+    file: FileAttachment;
+    workspaceId: string | null;
+    isUserMessage?: boolean;
+}
+
+const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspaceId, isUserMessage }) => {
+    const [downloading, setDownloading] = useState(false);
+
+    const handleDownload = async () => {
+        if (!workspaceId || downloading) return;
+        
+        setDownloading(true);
+        try {
+            await downloadWorkspaceFile(workspaceId, file.id, file.filename);
+        } catch (err: any) {
+            console.error('Download error:', err);
+            alert(err.message || 'Erreur lors du téléchargement du fichier.');
+        } finally {
+            setDownloading(false);
+        }
+    };
+
+    const icon = getFileIcon(file.content_type, file.filename);
+    const typeLabel = getFileTypeLabel(file.content_type, file.filename);
+    const sizeLabel = formatFileSize(file.size);
+
+    return (
+        <button
+            type="button"
+            onClick={handleDownload}
+            disabled={downloading || !workspaceId}
+            className={`file-attachment-card ${isUserMessage ? 'file-attachment-user' : 'file-attachment-assistant'}`}
+            title={`Télécharger ${file.filename}`}
+        >
+            <div className="file-attachment-icon">
+                {downloading ? (
+                    <div className="file-download-spinner"></div>
+                ) : (
+                    <span>{icon}</span>
+                )}
+            </div>
+            <div className="file-attachment-info">
+                <span className="file-attachment-name">{file.filename}</span>
+                <span className="file-attachment-meta">
+                    {typeLabel}{sizeLabel ? ` • ${sizeLabel}` : ''}
+                </span>
+            </div>
+            <div className="file-attachment-download-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+            </div>
+        </button>
+    );
+};
+
 export default function ChatInterface({
                                           agentId: initialAgentId,
                                           onSendFromDashboard,
@@ -440,6 +560,11 @@ const animationFrameRef = useRef<number | null>(null);
     const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
         workspaceId || null
     );
+
+    // File upload states - Updated for workspace upload
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
+
     // Check speech recognition support
 useEffect(() => {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -609,7 +734,6 @@ const cancelSpeechRecording = () => {
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -638,7 +762,14 @@ const cancelSpeechRecording = () => {
 
                 const mapped = (data.messages || []).flatMap((m: any) => {
                     const out: Message[] = [];
-                    if (m.user_entry) out.push({from: "user", text: m.user_entry});
+                    if (m.user_entry) {
+                        const userMsg: Message = { from: "user", text: m.user_entry };
+                        // Check if there's file info in the message
+                        if (m.file) {
+                            userMsg.file = m.file;
+                        }
+                        out.push(userMsg);
+                    }
                     if (m.assistant_entry)
                         out.push({from: "assistant", text: m.assistant_entry});
                     return out;
@@ -913,23 +1044,27 @@ clone.prepend(header);
 
     /* ------------------------ File Upload ------------------------ */
     const handleFileUploadClick = () => {
+    if (!selectedFile && !isUploading) {
         fileInputRef.current?.click();
-    };
+    }
+};
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
 
-        const file = files[0];
-        setSelectedFile(file);
-        console.log("Fichier sélectionné:", file.name);
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-        e.target.value = "";
-    };
+    const file = files[0];
+    setSelectedFile(file);
+    setError(null);
+    console.log("Fichier sélectionné:", file.name);
+    e.target.value = "";
+};
 
     const removeFile = () => {
-        setSelectedFile(null);
-    };
+    setSelectedFile(null);
+};
+
 
     /* ------------------------ @Mention Functionality ------------------------ */
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -977,81 +1112,117 @@ clone.prepend(header);
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
-        const textToSend = promptOverride ?? input;
-        if (!textToSend.trim()) return;
+    const textToSend = promptOverride ?? input;
+    if (!textToSend.trim()) return;
 
-        if (!userId) {
-            setError("Utilisateur non authentifié.");
-            return;
-        }
-        if (!selectedLLM) {
-            setError("Modèle LLM non chargé.");
-            return;
-        }
+    if (!userId) {
+        setError("Utilisateur non authentifié.");
+        return;
+    }
+    if (!selectedLLM) {
+        setError("Modèle LLM non chargé.");
+        return;
+    }
 
-        // NEW: choose agent id to send
-        // - if user selected one → use it
-        // - otherwise send "0" so backend auto-creates an agent
-        const agentIdToUse = selectedAgent ?? "0";
+    // NEW: choose agent id to send
+    const agentIdToUse = selectedAgent ?? "0";
 
-        // NEW: workspace can be null/empty → backend auto-creates workspace
-        const workspaceIdToUse = effectiveWorkspaceId ?? null;
+    // NEW: workspace can be null/empty → backend auto-creates workspace
+    const workspaceIdToUse = effectiveWorkspaceId ?? null;
 
-        setMessages((prev) => [...prev, {from: "user", text: textToSend}]);
-        setInput("");
-        setSelectedFile(null);
-        setIsSending(true);
-        setIsAssistantTyping(true);
-        setError(null);
-
-        // Reset textarea height after sending
-        if (inputRef.current) {
-            inputRef.current.style.height = 'auto';
-        }
-
+    // If there is a selected file and a workspace id, upload it first
+    let uploadedFileInfoToSend: FileAttachment | null = null;
+    if (selectedFile && effectiveWorkspaceId) {
+        setIsUploading(true);
         try {
-            const res = await sendMessage(
-                agentIdToUse,
-                userId,
-                textToSend,
-                selectedLLM,
-                activeConversationId,
-                workspaceIdToUse,
-                selectedFile,
-                webSearchEnabled
-            );
-
-            // NEW: if backend auto-created these, update local state
-            if (!effectiveWorkspaceId && res.workspace_id) {
-                setEffectiveWorkspaceId(String(res.workspace_id));
-            }
-            if (!selectedAgent && res.agent_id) {
-                setSelectedAgent(String(res.agent_id));
-            }
-
-            if (!activeConversationId && res.conversation_id) {
-                setActiveConversationId(res.conversation_id);
-                onConversationCreated?.(res.conversation_id);
-            }
-
-            const aiResponse =
-                res.reply || res.message || "L'agent n'a pas fourni de réponse.";
-
-            setMessages((prev) => [
-                ...prev,
-                {from: "assistant", text: aiResponse},
-            ]);
-
-            if (onSendFromDashboard && promptOverride) {
-                onSendFromDashboard(agentIdToUse, textToSend);
-            }
+            const uploadedFile = await uploadWorkspaceFile(effectiveWorkspaceId, selectedFile);
+            uploadedFileInfoToSend = {
+                id: uploadedFile.id,
+                filename: uploadedFile.filename,
+                content_type: uploadedFile.content_type,
+                size: selectedFile.size,
+            };
         } catch (err: any) {
-            setError(err?.message || "Erreur lors de l'envoi du message.");
+            console.error("Upload error:", err);
+            setError(err?.message || "Erreur lors du téléversement du fichier.");
+            setIsUploading(false);
+            return; // Stop sending if upload fails
         } finally {
-            setIsSending(false);
-            setIsAssistantTyping(false);
+            setIsUploading(false);
         }
-    };
+    }
+
+    // Create message with file attachment if present
+    const userMessage: Message = { from: "user", text: textToSend };
+    if (uploadedFileInfoToSend) {
+        userMessage.file = uploadedFileInfoToSend;
+    }
+
+    // Optimistically add the user's message
+    setMessages((prev) => [...prev, userMessage]);
+    setInput("");
+
+    // Store file data for the API call before clearing UI state
+    const fileToSend = selectedFile; // raw File or null
+
+    // Clear only the file selection UI state (we no longer have uploadedFileInfo state)
+    setSelectedFile(null);
+    // NOTE: do NOT call setUploadedFileInfo(null) — that state has been removed.
+
+    setIsSending(true);
+    setIsAssistantTyping(true);
+    setError(null);
+
+    // Reset textarea height after sending
+    if (inputRef.current) {
+        inputRef.current.style.height = 'auto';
+    }
+
+    try {
+        const res = await sendMessage(
+            agentIdToUse,
+            userId,
+            textToSend,
+            selectedLLM,
+            activeConversationId,
+            workspaceIdToUse,
+            fileToSend,
+            webSearchEnabled,
+            uploadedFileInfoToSend // Pass the workspace file info for backend storage (or null)
+        );
+
+        // NEW: if backend auto-created these, update local state
+        if (!effectiveWorkspaceId && res.workspace_id) {
+            setEffectiveWorkspaceId(String(res.workspace_id));
+        }
+        if (!selectedAgent && res.agent_id) {
+            setSelectedAgent(String(res.agent_id));
+        }
+
+        if (!activeConversationId && res.conversation_id) {
+            setActiveConversationId(res.conversation_id);
+            onConversationCreated?.(res.conversation_id);
+        }
+
+        const aiResponse =
+            res.reply || res.message || "L'agent n'a pas fourni de réponse.";
+
+        setMessages((prev) => [
+            ...prev,
+            { from: "assistant", text: aiResponse },
+        ]);
+
+        if (onSendFromDashboard && promptOverride) {
+            onSendFromDashboard(agentIdToUse, textToSend);
+        }
+    } catch (err: any) {
+        setError(err?.message || "Erreur lors de l'envoi du message.");
+    } finally {
+        setIsSending(false);
+        setIsAssistantTyping(false);
+    }
+};
+
 
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Enter (without Shift)
@@ -1072,6 +1243,9 @@ clone.prepend(header);
         const maxHeight = Math.min(window.innerHeight * 0.4, 300); // 40vh or 300px max
         target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px';
     };
+
+    // Check if upload button should be disabled
+    const isUploadDisabled = !!selectedFile || isUploading;
 
     /* ----------------------------------- UI ----------------------------------- */
     return (
@@ -1122,6 +1296,17 @@ clone.prepend(header);
                                                     : "message-assistant-modern"
                                                     }`}
                                             >
+                                                {/* File attachment display */}
+                                                {msg.file && (
+                                                    <div className="message-file-attachment">
+                                                        <FileAttachmentCard
+                                                            file={msg.file}
+                                                            workspaceId={effectiveWorkspaceId}
+                                                            isUserMessage={msg.from === "user"}
+                                                        />
+                                                    </div>
+                                                )}
+                                                
                                                 <div className="message-text-modern">
     {msg.from === "assistant" ? (
         (() => {
@@ -1269,15 +1454,27 @@ clone.prepend(header);
 )}
                         {/* Input Box */}
                         <div className="input-box-modern">
-                            {selectedFile && (
+                            {/* File Preview - Updated with uploading state */}
+                            {(selectedFile || isUploading) && (
                                 <div className="file-preview-modern">
-                                    <span className="file-name-modern">
-                                        📎 {selectedFile.name}
-                                    </span>
+                                    <div className="file-preview-content">
+                                        <span className="file-preview-icon">
+                                            {selectedFile ? getFileIcon(selectedFile.type, selectedFile.name) : '📎'}
+                                        </span>
+                                        <div className="file-preview-info">
+                                            <span className="file-name-modern">
+                                                {selectedFile?.name || 'Fichier'}
+                                            </span>
+                                            {isUploading && (
+                                                <span className="file-upload-status">Téléversement...</span>
+                                            )}
+                                        </div>
+                                    </div>
                                     <button
                                         onClick={removeFile}
                                         className="file-remove-modern"
                                         type="button"
+                                        disabled={isUploading}
                                     >
                                         <FaTimes/>
                                     </button>
@@ -1287,12 +1484,13 @@ clone.prepend(header);
                             <div className="input-wrapper-modern">
                                 {/* Controls avant le textarea */}
                                 <div className="input-controls-inline">
-    {/* Attach file */}
+    {/* Attach file - Now disabled when file is selected */}
     <button
-        className="input-control-icon-btn"
+        className={`input-control-icon-btn ${isUploadDisabled ? 'disabled' : ''}`}
         type="button"
         onClick={handleFileUploadClick}
-        title="Joindre un fichier"
+        title={isUploadDisabled ? "Un fichier est déjà sélectionné" : "Joindre un fichier"}
+        disabled={isUploadDisabled}
     >
         <FaPaperclip />
     </button>

@@ -57,7 +57,7 @@ const SmartDocsChat: React.FC = () => {
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
                 </svg>
-                <span class="font-medium">${file.name}</span>
+                <span class="font-medium truncate">${file.name}</span>
             </div>`
         };
 
@@ -150,8 +150,8 @@ const SmartDocsChat: React.FC = () => {
                                     <FiTrash2 size={15} className="text-red-500" />
                                 </button>
                                 <div className="flex items-start gap-3 pr-10">
-                                    {conv.sessionId ? <FiCheckCircle className="text-green-500 mt-1" size={18} /> : <FiFileText className="text-gray-400 mt-1" size={18} />}
-                                    <div>
+                                    {conv.sessionId ? <FiCheckCircle className="text-green-500 mt-1 flex-shrink-0" size={18} /> : <FiFileText className="text-gray-400 mt-1 flex-shrink-0" size={18} />}
+                                    <div className="min-w-0 flex-1">
                                         <p className="font-medium text-gray-900 truncate">{conv.title}</p>
                                         <p className="text-xs text-gray-500 mt-1">{conv.date}</p>
                                     </div>
@@ -165,7 +165,7 @@ const SmartDocsChat: React.FC = () => {
                 {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
                 {/* CARD CHAT */}
-                <div className="flex-1 max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+                <div className="flex-1 bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
                     {error && (
                         <div className="mx-6 mt-6 bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-2xl flex items-center justify-between shadow-sm">
                             <div className="flex items-center gap-3"><span className="font-medium">{error}</span></div>
@@ -173,12 +173,12 @@ const SmartDocsChat: React.FC = () => {
                         </div>
                     )}
 
-                    <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-8">
-                        <div className="max-w-3xl mx-auto space-y-6">
+                    <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 md:p-8">
+                        <div className="max-w-3xl mx-auto space-y-6 w-full">
                             {messages.map((msg, i) => (
                                 <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                                    <div className={`max-w-2xl px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-indigo-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
-                                        <div className="text-sm leading-relaxed whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: msg.content.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>') }} />
+                                    <div className={`max-w-full md:max-w-2xl px-4 md:px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-indigo-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
+                                        <div className="text-sm leading-relaxed whitespace-pre-wrap break-words" dangerouslySetInnerHTML={{ __html: msg.content.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>') }} />
                                     </div>
                                 </div>
                             ))}
@@ -201,10 +201,10 @@ const SmartDocsChat: React.FC = () => {
 
                     {/* INPUT */}
                     <div className="border-t border-gray-200 p-6 bg-gray-50/50">
-                        <div className="max-w-3xl mx-auto">
+                        <div className="max-w-3xl mx-auto w-full">
                             <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={handleFileUpload} />
-                            <div className="bg-white border-2 border-gray-300 rounded-3xl shadow-lg focus-within:border-indigo-500 focus-within:shadow-indigo-200 transition-all flex items-center">
-                                <button onClick={() => fileInputRef.current?.click()} disabled={uploading || isLoading} className="mx-4 p-3 text-gray-600 hover:bg-gray-100 rounded-xl transition">
+                            <div className="bg-white border-2 border-gray-300 rounded-3xl shadow-lg focus-within:border-indigo-500 focus-within:shadow-indigo-200 transition-all flex items-center min-w-0">
+                                <button onClick={() => fileInputRef.current?.click()} disabled={uploading || isLoading} className="mx-4 p-3 text-gray-600 hover:bg-gray-100 rounded-xl transition flex-shrink-0">
                                     {uploading ? <FiLoader className="animate-spin" size={22} /> : <FiPaperclip size={24} />}
                                 </button>
 
@@ -213,13 +213,13 @@ const SmartDocsChat: React.FC = () => {
                                     onChange={(e) => setInput(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), handleSend())}
                                     placeholder={isChatActive ? "Posez votre question..." : "Envoyez un PDF pour commencer..."}
-                                    className="flex-1 py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500"
+                                    className="flex-1 py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 min-w-0"
                                     rows={1}
                                     style={{ minHeight: "60px", maxHeight: "160px" }}
                                 />
 
                                 <button onClick={handleSend} disabled={!input.trim() || isLoading || uploading || !isChatActive}
-                                    className={`mx-4 p-3 rounded-xl transition-all ${input.trim() && isChatActive && !isLoading && !uploading ? "bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
+                                    className={`mx-4 p-3 rounded-xl transition-all flex-shrink-0 ${input.trim() && isChatActive && !isLoading && !uploading ? "bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
                                     <FiSend size={22} />
                                 </button>
                             </div>

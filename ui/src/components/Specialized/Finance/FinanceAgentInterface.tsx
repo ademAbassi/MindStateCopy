@@ -7,7 +7,6 @@ import {
     X,
     Send,
     Trash2,
-    FileIcon,
     Clock,
     TrendingUp,
     Paperclip
@@ -117,30 +116,28 @@ export default function FinanceAgentInterface() {
         }
     };
 
-    // Paste this inside the component (before the `return(...)`)
-const downloadPDF = async (pdfUrl?: string | null) => {
-  if (!pdfUrl) return;
+    const downloadPDF = async (pdfUrl?: string | null) => {
+        if (!pdfUrl) return;
 
-  try {
-    const date = new Date();
-    const formattedDate = date.toISOString().split('T')[0];
-    const customFileName = `Rapport_Finance_Intelligence_${formattedDate}.pdf`;
+        try {
+            const date = new Date();
+            const formattedDate = date.toISOString().split('T')[0];
+            const customFileName = `Rapport_Finance_Intelligence_${formattedDate}.pdf`;
 
-    const link = document.createElement('a');
-    link.href = pdfUrl;
-    link.download = customFileName;
-    link.target = '_blank';
-    link.style.display = 'none';
+            const link = document.createElement('a');
+            link.href = pdfUrl;
+            link.download = customFileName;
+            link.target = '_blank';
+            link.style.display = 'none';
 
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  } catch (error) {
-    console.error("Erreur de téléchargement:", error);
-    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
-  }
-};
-
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (error) {
+            console.error("Erreur de téléchargement:", error);
+            window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+        }
+    };
 
     const handleFileUpload = async (userMessage?: string) => {
         if (!file || uploading) return;
@@ -169,7 +166,7 @@ const downloadPDF = async (pdfUrl?: string | null) => {
 
             const newSession: SessionInfo = {
                 id: session_id,
-                title: ` ${file.name.split('.')[0]}`,
+                title: `${file.name.split('.')[0]}`,
                 preview: userMessage?.trim() || "Fichier uploadé",
                 lastActivity: new Date().toISOString(),
                 messageCount: 2
@@ -338,7 +335,7 @@ const downloadPDF = async (pdfUrl?: string | null) => {
             `}</style>
 
             <div className="h-screen bg-gray-100 p-6 flex gap-8">
-                {/* CARD HISTORIQUE */}
+                {/* CARD HISTORIQUE - MODIFIÉ */}
                 <div className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
                     <div className="p-5 border-b border-gray-200">
                         <button onClick={createNewConversation} className="w-full py-3 bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white font-medium rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md">
@@ -354,10 +351,10 @@ const downloadPDF = async (pdfUrl?: string | null) => {
                                     <Trash2 size={15} className="text-gray-500" />
                                 </button>
                                 <div className="flex items-start gap-3 pr-10">
-                                    <TrendingUp className="text-emerald-600 mt-1" size={18} />
-                                    <div>
+                                    <TrendingUp className="text-emerald-600 mt-1 flex-shrink-0" size={18} />
+                                    <div className="min-w-0 flex-1">
                                         <p className="font-medium text-gray-900 truncate">{s.title}</p>
-                                        <p className="text-xs text-gray-500 mt-1">{s.preview}</p>
+                                        <p className="text-xs text-gray-500 mt-1 truncate">{s.preview}</p>
                                         <p className="text-xs text-gray-400 mt-1 flex items-center gap-1"><Clock size={11} /> {formatDateShort(s.lastActivity)}</p>
                                     </div>
                                 </div>
@@ -369,17 +366,17 @@ const downloadPDF = async (pdfUrl?: string | null) => {
 
                 {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-                {/* CARD CHAT */}
-                <div className="flex-1 max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-8">
-                        <div className="max-w-3xl mx-auto space-y-6">
+                {/* CARD CHAT - MODIFIÉ */}
+                <div className="flex-1 bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+                    <div className="flex-1 overflow-y-auto p-6 md:p-8">
+                        <div className="max-w-3xl mx-auto space-y-6 w-full">
                             {messages.map((msg, i) => {
                                 const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
                                 return (
                                     <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                                        <div className={`max-w-2xl px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
+                                        <div className={`max-w-full md:max-w-2xl px-4 md:px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
                                             {msg.content && (
-                                                <div className="text-sm leading-relaxed whitespace-pre-wrap">
+                                                <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
                                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                                         {msg.content.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
                                                     </ReactMarkdown>
@@ -388,8 +385,8 @@ const downloadPDF = async (pdfUrl?: string | null) => {
 
                                             {msg.file && (
                                                 <div className="mt-3 flex items-center gap-2 text-white">
-                                                    <FileSpreadsheet size={16} />
-                                                    <span className="font-medium">{msg.file.name}</span>
+                                                    <FileSpreadsheet size={16} className="flex-shrink-0" />
+                                                    <span className="font-medium truncate">{msg.file.name}</span>
                                                 </div>
                                             )}
 
@@ -398,7 +395,7 @@ const downloadPDF = async (pdfUrl?: string | null) => {
                                                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                                                         {Object.entries(msg.kpis).map(([k, v]) => (
                                                             <div key={k} className="bg-white/10 rounded-xl p-3 text-center">
-                                                                <p className="text-xs opacity-80">{k.replace(/_/g, " ")}</p>
+                                                                <p className="text-xs opacity-80 truncate">{k.replace(/_/g, " ")}</p>
                                                                 <p className="text-lg font-bold text-white">
                                                                     {typeof v === "number" ? (k.includes("percent") ? `${v.toFixed(1)}%` : v.toLocaleString()) : v}
                                                                 </p>
@@ -411,7 +408,7 @@ const downloadPDF = async (pdfUrl?: string | null) => {
                                             {pdfLink && (
                                                 <div className="mt-4 pt-4 border-t border-white/30 text-center">
                                                     <button onClick={() => downloadPDF(pdfLink)}
-                                                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-emerald-600 rounded-xl font-medium hover:bg-gray-100 transition">
+                                                        className="inline-flex items-center gap-2 px-4 md:px-5 py-2.5 bg-white text-emerald-600 rounded-xl font-medium hover:bg-gray-100 transition">
                                                         <Download size={18} /> Télécharger le rapport PDF
                                                     </button>
                                                 </div>
@@ -439,29 +436,29 @@ const downloadPDF = async (pdfUrl?: string | null) => {
                         </div>
                     </div>
 
-                    {/* INPUT CORRIGÉ — BOUTON ENVOYER + ENTRÉE MARCHENT */}
+                    {/* INPUT - MODIFIÉ */}
                     <div className="border-t border-gray-200 p-6 bg-gray-50/50">
-                        <div className="max-w-3xl mx-auto">
+                        <div className="max-w-3xl mx-auto w-full">
                             <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} accept=".xlsx,.xls,.csv" />
 
                             {file && (
                                 <div className="mb-4 p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
-                                    <div className="flex items-center gap-3">
-                                        <FileSpreadsheet className="text-emerald-600" size={20} />
-                                        <div>
-                                            <p className="font-medium text-gray-900">{file.name}</p>
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <FileSpreadsheet className="text-emerald-600 flex-shrink-0" size={20} />
+                                        <div className="min-w-0">
+                                            <p className="font-medium text-gray-900 truncate">{file.name}</p>
                                             <p className="text-xs text-gray-500">{(file.size / 1024 / 1024).toFixed(1)} Mo</p>
                                         </div>
                                     </div>
-                                    <button onClick={resetFileInput} className="p-2 hover:bg-red-50 rounded-lg transition">
+                                    <button onClick={resetFileInput} className="p-2 hover:bg-red-50 rounded-lg transition flex-shrink-0">
                                         <X className="w-5 h-5 text-red-500" />
                                     </button>
                                 </div>
                             )}
 
-                            <div className="bg-white border-2 border-gray-300 rounded-3xl shadow-lg focus-within:border-emerald-500 focus-within:shadow-emerald-200 transition-all flex items-center">
+                            <div className="bg-white border-2 border-gray-300 rounded-3xl shadow-lg focus-within:border-emerald-500 focus-within:shadow-emerald-200 transition-all flex items-center min-w-0">
                                 <button onClick={() => fileInputRef.current?.click()} disabled={uploading}
-                                    className="mx-4 p-3 text-gray-600 hover:bg-gray-100 rounded-xl transition">
+                                    className="mx-4 p-3 text-gray-600 hover:bg-gray-100 rounded-xl transition flex-shrink-0">
                                     {uploading ? <Loader2 className="animate-spin" size={22} /> : <Paperclip size={22} />}
                                 </button>
 
@@ -476,13 +473,13 @@ const downloadPDF = async (pdfUrl?: string | null) => {
                                         }
                                     }}
                                     placeholder={sessionId ? "Posez votre question sur vos finances..." : "Commencez par importer un fichier Excel ou CSV"}
-                                    className="flex-1 py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500"
+                                    className="flex-1 py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 min-w-0"
                                     rows={1}
                                     style={{ minHeight: "60px", maxHeight: "160px" }}
                                 />
 
                                 <button onClick={sendMessage} disabled={uploading || thinking || (!input.trim() && !file)}
-                                    className={`mx-4 p-3 rounded-xl transition-all ${input.trim() || file ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white hover:from-emerald-700 hover:to-cyan-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
+                                    className={`mx-4 p-3 rounded-xl transition-all flex-shrink-0 ${input.trim() || file ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white hover:from-emerald-700 hover:to-cyan-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
                                     <Send size={22} />
                                 </button>
                             </div>
