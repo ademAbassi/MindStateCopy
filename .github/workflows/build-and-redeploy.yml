@@ -61,7 +61,7 @@ jobs:
       - name: Build and push AI image
         uses: docker/build-push-action@v6
         with:
-          context: ./ai                  # folder that contains the Dockerfile
+          context: .                  # folder that contains the Dockerfile
           file: ./ai/Dockerfile          # exact path to Dockerfile ← this was your error!
           push: true
           tags: ghcr.io/mindstateai/ai:latest
