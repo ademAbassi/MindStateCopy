@@ -1,129 +1,180 @@
 # ai/src/agents/insight_agent/agent.py
-
 import os
 import logging
-from fastapi import HTTPException
-from langchain.tools import tool
-from langchain.agents import create_agent
-from langchain_openai import ChatOpenAI
-from langchain_tavily import TavilySearch
-from langchain_core.messages import AIMessage, ToolMessage
 from dotenv import load_dotenv
+from typing import List, Dict
+
+from langchain_openai import ChatOpenAI
+from langchain.agents import create_agent
+from langchain.tools import tool
+from langchain_tavily import TavilySearch
+from langchain_core.messages import AIMessage
 
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 log = logging.getLogger("insight_agent")
 
-
-# ---------------- OpenAI LLM client ----------------
-def get_openai_client():
-    api_key = os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT")
-    if not api_key:
-        raise RuntimeError("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT not set")
-
+# =====================================================
+# LLM
+# =====================================================
+def get_llm():
     return ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.2,
-        openai_api_key=api_key,
+        openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
     )
 
-
-# ---------------- Web Search Tool ----------------
+# =====================================================
+# TAVILY TOOL (COLLECTE)
+# =====================================================
 @tool
-def web_search_tool(query: str) -> str:
+def web_search_tool(query: str) -> Dict:
     """
-    Recherche web basée sur Tavily.
+    Recherche web et retourne des sources structurées.
     """
-    tavily_api_key = os.getenv("TAVILY_API_KEY")
-    if not tavily_api_key:
-        raise RuntimeError("TAVILY_API_KEY not set")
+    tavily = TavilySearch(
+        topic="general",
+        search_depth="advanced",
+        time_range="month",
+        include_answer=False,
+        include_raw_content=True,
+        include_images=False,
+    )
 
-    tavily = TavilySearch(max_results=30, topic="general")
     results = tavily.run(query)
-
-    if isinstance(results, str):
-        return results
+    sources = []
 
     if isinstance(results, list):
-        parts = []
         for r in results:
-            if isinstance(r, dict):
-                parts.append(r.get("snippet", ""))
-            else:
-                parts.append(str(r))
-        return "\n".join(parts)
+            if not isinstance(r, dict):
+                continue
+            sources.append({
+                "title": r.get("title", ""),
+                "url": r.get("url", ""),
+                "content": (r.get("content") or "")[:2000],
+            })
 
-    return str(results)
-
-
-# ---------------- Summarize Tool ----------------
-@tool
-def summarize_and_answer_tool(user_input: str, retrieved_info: str) -> str:
-    """
-    Synthétise la collecte et répond.
-    """
-    client = get_openai_client()
-    prompt = (
-        "Tu es un assistant de recherche intelligent.\n\n"
-        f"Question utilisateur : {user_input}\n"
-        f"Informations collectées :\n{retrieved_info}\n\n"
-        "Synthétise et réponds clairement."
-    )
-    result = client.invoke(prompt)
-    return result.content  # Retourne toujours du texte
+    return {"query": query, "sources": sources}
 
 
-# ---------------- Liste des outils ----------------
-tools = [
-    web_search_tool,
-    summarize_and_answer_tool
-]
+# =====================================================
+# PROMPTS
+# =====================================================
+COLLECT_PROMPT = """
+Tu es un agent de recherche autonome.
 
+Objectif :
+- Collecter des informations web pertinentes.
 
-# ---------------- Create Agent ----------------
-def create_insight_agent():
-    """
-    Crée un agent autonome capable de faire des recherches web et de synthétiser les réponses.
-    """
-    client = get_openai_client()
+Règles :
+- Tu DOIS utiliser l’outil de recherche web.
+- Tu peux effectuer plusieurs recherches.
+- Tu ne dois PAS répondre à l’utilisateur.
+- Tu dois uniquement collecter et organiser les sources.
+"""
+
+FILTER_PROMPT = """
+Tu es un analyste.
+
+Question utilisateur :
+{question}
+
+Sources web :
+{sources}
+
+Tâche :
+- Garde uniquement les informations pertinentes pour répondre à la question.
+- Ignore le bruit, les répétitions et le hors-sujet.
+
+Sortie :
+- Liste de faits pertinents uniquement.
+"""
+
+SUMMARY_PROMPT = """
+Tu es un expert en synthèse.
+
+Faits :
+{facts}
+
+Tâche :
+- Résume de manière concise.
+- Conserve chiffres, dates, acteurs, tendances.
+"""
+
+FINAL_PROMPT = """
+Tu es un expert en analyse de marché.
+
+Question :
+{question}
+
+Résumé factuel :
+{summary}
+
+Tâche :
+- Répond clairement et précisément.
+- Structure la réponse.
+- N’ajoute aucune information externe.
+"""
+
+# =====================================================
+# AGENT DE COLLECTE
+# =====================================================
+def run_collection_agent(question: str) -> List[Dict]:
+    llm = get_llm()
+
     agent = create_agent(
-        model=client,
-        tools=tools,
-        system_prompt=(
-            "Tu es un assistant autonome de recherche. "
-            "Tu peux utiliser le web, synthétiser et produire une réponse claire."
-        )
+        model=llm,
+        tools=[web_search_tool],
+        system_prompt=COLLECT_PROMPT,
     )
-    return agent
+
+    result = agent.invoke({
+        "messages": [{"role": "user", "content": question}]
+    })
+
+    sources = []
+    if isinstance(result, dict) and "messages" in result:
+        for msg in result["messages"]:
+            if isinstance(msg, AIMessage) and isinstance(msg.content, dict):
+                if "sources" in msg.content:
+                    sources.extend(msg.content["sources"])
+
+    return sources
 
 
-# ---------------- Run Agent ----------------
+# =====================================================
+# PIPELINE COMPLET
+# =====================================================
 def run_insight_agent(question: str) -> str:
-    """
-    Exécute l'agent pour une question donnée et retourne une réponse texte propre.
-    """
-    agent = create_insight_agent()
+    llm = get_llm()
 
-    try:
-        # invoke retourne soit une string, soit un objet LangChain
-        result = agent.invoke({"input": question})
+    # 1️⃣ COLLECTE
+    sources = run_collection_agent(question)
 
-        # Si c'est déjà une string
-        if isinstance(result, str):
-            return result
+    if not sources:
+        return "Aucune information pertinente trouvée sur le web."
 
-        # Sinon, on essaie d'extraire le contenu de AIMessage ou ToolMessage
-        if hasattr(result, "messages"):
-            texts = []
-            for msg in result.messages:
-                if isinstance(msg, (AIMessage, ToolMessage)) and getattr(msg, "content", None):
-                    texts.append(msg.content)
-            return "\n".join(texts)
+    # 2️⃣ FILTRAGE
+    filtered = llm.invoke(
+        FILTER_PROMPT.format(
+            question=question,
+            sources=sources
+        )
+    ).content
 
-        # fallback final
-        return str(result)
+    # 3️⃣ RÉSUMÉ
+    summary = llm.invoke(
+        SUMMARY_PROMPT.format(
+            facts=filtered
+        )
+    ).content
 
-    except Exception as e:
-        log.error(f"Insight agent failed: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    # 4️⃣ SYNTHÈSE FINALE
+    final_answer = llm.invoke(
+        FINAL_PROMPT.format(
+            question=question,
+            summary=summary
+        )
+    ).content
 
+    return final_answer
