@@ -47,9 +47,9 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
 
         URL: {url}
 
-        Generate complete, executable Python code using Selenium that works in Docker containers.
+        Generate complete, executable Python code using Selenium that works in BOTH Docker (Linux) and Local (Windows/Mac) environments.
 
-        CRITICAL INITIALIZATION (MUST USE THIS EXACT PATTERN):
+        CRITICAL INITIALIZATION (COPY THIS EXACTLY - DO NOT MODIFY):
         ```python
         from selenium import webdriver
         from selenium.webdriver.chrome.service import Service
@@ -58,7 +58,9 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
         from selenium.webdriver.support.ui import WebDriverWait
         from selenium.webdriver.support import expected_conditions as EC
         from webdriver_manager.chrome import ChromeDriverManager
-        import os
+        from webdriver_manager.core.os_manager import ChromeType
+        import platform
+        import time
 
         def test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}():
             \"\"\"
@@ -66,78 +68,137 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
             Description: {test_case.get('description', 'N/A')}
             \"\"\"
 
-            # Chrome options for Docker/container environments
-            chrome_options = Options()
-            chrome_options.add_argument('--headless=new')
-            chrome_options.add_argument('--no-sandbox')
-            chrome_options.add_argument('--disable-dev-shm-usage')
-            chrome_options.add_argument('--disable-gpu')
-            chrome_options.add_argument('--window-size=1920,1080')
-
-            # Check if running in Docker (use system ChromeDriver)
-            is_docker = os.path.exists('/.dockerenv')
-            chromedriver_path = os.getenv('CHROMEDRIVER_PATH', '/usr/bin/chromedriver')
-            chrome_bin = os.getenv('CHROME_BIN', '/usr/bin/chromium')
-
-            if is_docker and os.path.exists(chromedriver_path):
-                service = Service(chromedriver_path)
-                if os.path.exists(chrome_bin):
-                    chrome_options.binary_location = chrome_bin
-            else:
-                service = Service(ChromeDriverManager().install())
-
             driver = None
+
             try:
+                # Setup Chrome Options
+                chrome_options = Options()
+                chrome_options.add_argument('--no-sandbox')
+                chrome_options.add_argument('--disable-dev-shm-usage')
+                chrome_options.add_argument('--disable-gpu')
+                chrome_options.add_argument('--headless=new')
+                chrome_options.add_argument('--disable-blink-features=AutomationControlled')
+                chrome_options.add_argument('--window-size=1920,1080')
+
+                # Detect Environment
+                system = platform.system()
+                is_linux = system == 'Linux'
+
+                print(f"Detected {{system}} environment")
+
+                # Initialize Service with webdriver-manager
+                if is_linux:
+                    print("Setting up ChromeDriver for Linux/Docker...")
+                    chrome_options.add_argument('--remote-debugging-port=9222')
+                    chrome_options.add_argument('--disable-setuid-sandbox')
+                    chrome_options.binary_location = '/usr/bin/chromium'
+
+                    service = Service(
+                        ChromeDriverManager(chrome_type=ChromeType.CHROMIUM).install()
+                    )
+                    print(f"ChromeDriver installed successfully")
+                else:
+                    print("Setting up ChromeDriver for Local environment...")
+                    service = Service(ChromeDriverManager().install())
+                    print(f"ChromeDriver installed successfully")
+
+                # Initialize WebDriver
+                print("Initializing Chrome WebDriver...")
                 driver = webdriver.Chrome(service=service, options=chrome_options)
                 driver.implicitly_wait(10)
-
-                print(f"Starting test: {test_case.get('title', 'N/A')}")
+                print("✅ WebDriver initialized successfully")
 
                 # Navigate to URL
+                print(f"Starting test: {test_case.get('title', 'N/A')}")
                 driver.get("{url}")
                 print(f"✅ Navigated to: {url}")
 
-                # YOUR TEST STEPS HERE
-                # For each test step, add print statements with ✅ or ❌
-                # Example:
-                # print("Step 1: Clicking submit button...")
-                # element = driver.find_element(By.ID, "submit")
-                # element.click()
-                # print("✅ Step 1 completed")
+                # Wait for page to load
+                time.sleep(2)
 
-                # For validations:
-                # if condition_met:
-                #     print("✅ Validation passed: description")
-                # else:
-                #     print("❌ Validation failed: description")
-                #     return {{"status": "FAILED", "message": "Specific failure reason"}}
+                # ==========================================
+                # YOUR TEST STEPS HERE
+                # ==========================================
+                # Use WebDriverWait for all element interactions
+                # Example:
+                # wait = WebDriverWait(driver, 10)
+                # element = wait.until(EC.presence_of_element_located((By.ID, "submit-btn")))
+                # element.click()
+                # print("✅ Step completed")
+
+                # TODO: Add test steps based on the test case
+
+                # ==========================================
+                # END TEST STEPS
+                # ==========================================
 
                 print("✅ All test steps completed successfully")
                 return {{"status": "PASSED", "message": "Test completed successfully"}}
 
             except Exception as e:
-                print(f"❌ Test FAILED with exception: {{str(e)}}")
+                print(f"❌ Test FAILED: {{str(e)}}")
+                import traceback
+                traceback.print_exc()
                 return {{"status": "FAILED", "message": str(e)}}
 
             finally:
                 if driver:
                     driver.quit()
                     print("Browser closed")
+
+        if __name__ == "__main__":
+            result = test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}()
+            print(f"\\nTest Result: {{result}}")
         ```
 
         CRITICAL Requirements:
-        1. Use ROBUST selectors (prefer id, name, then css_selector, avoid xpath when possible)
-        2. Add explicit waits (WebDriverWait) for elements
-        3. Include try/except blocks with meaningful error messages
-        4. Add print statements with ✅ for success and ❌ for failures
-        5. For each validation, print ✅ if passed or ❌ if failed, then return FAILED status
-        6. Clean up (quit driver) in finally block
-        7. Function must be named: test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}
-        8. Return dict with status and message
-        9. MUST work in Docker containers (headless mode)
-        10. MUST check for Docker environment and use appropriate ChromeDriver
+        1. COPY THE INITIALIZATION CODE EXACTLY AS SHOWN ABOVE - especially the webdriver-manager imports.
+        2. Keep the platform detection logic intact.
+        3. Use webdriver_manager.chrome.ChromeDriverManager for automatic driver version matching.
+        4. Use WebDriverWait for all element interactions.
+        5. Keep the try/except/finally structure.
+        6. Only modify the "YOUR TEST STEPS HERE" section based on the HTML context and test steps.
+        7. Add explicit waits (time.sleep or WebDriverWait) after navigation and before interactions.
+        8. Always include print statements for debugging.
+        9. Import traceback in the except block for detailed error messages.
 
-        Return ONLY the Python code, no explanations."""
+        Based on the HTML context and test steps, generate the appropriate Selenium commands to:
+        - Locate elements using the most reliable selectors (prefer ID > data-testid > CSS > XPath)
+        - Perform actions (click, send_keys, select, etc.)
+        - Add assertions to verify expected results
+        - Use WebDriverWait to ensure elements are ready before interacting
+        - Add print statements after each major step for debugging
+
+        Example of good test step implementation:
+        ```python
+        # Step 1: Enter username
+        wait = WebDriverWait(driver, 10)
+        username_field = wait.until(
+            EC.presence_of_element_located((By.ID, "username"))
+        )
+        username_field.clear()
+        username_field.send_keys("testuser")
+        print("✅ Step 1: Entered username")
+
+        # Step 2: Click login button
+        login_button = wait.until(
+            EC.element_to_be_clickable((By.CSS_SELECTOR, "button[type='submit']"))
+        )
+        login_button.click()
+        print("✅ Step 2: Clicked login button")
+
+        # Wait for page transition
+        time.sleep(1)
+
+        # Step 3: Verify login successful
+        success_message = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "success-message"))
+        )
+        assert "Welcome" in success_message.text, "Login success message not found"
+        print("✅ Step 3: Login verified successful")
+        ```
+
+        Return ONLY the complete Python code with the test steps filled in, no explanations."""
 
         # Call LLM
         response = llm.invoke(prompt)
@@ -165,6 +226,7 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
             "details": str(type(e).__name__)
         }
 
+
 def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str, url: str) -> str:
     """Handler for the Selenium code generator tool"""
     log.info(f"Start: Generating Selenium code for test case {test_case.get('test_id')}")
@@ -178,22 +240,24 @@ def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str
     if result.get("error"):
         return f"ERROR: {result['error']}\nDetails: {result.get('details', 'N/A')}"
 
-    output_lines = [f"✅ Generated Selenium code for test case: {result['test_id']}",
-                    f"📝 Test: {result['test_title']}\n",
-                    "--- GENERATED CODE ---", result['code'],
-                    "\n--- END CODE ---",
-                    f"\nLanguage: {result['language']}",
-                    f"Framework: {result['framework']}",
-                    "\n--- RAW JSON (for downstream tools) ---",
-                    json.dumps(result, indent=2)
-                    ]
+    output_lines = [
+        f"✅ Generated Selenium code for test case: {result['test_id']}",
+        f"📝 Test: {result['test_title']}\n",
+        "--- GENERATED CODE ---",
+        result['code'],
+        "\n--- END CODE ---",
+        f"\nLanguage: {result['language']}",
+        f"Framework: {result['framework']}",
+        "\n--- RAW JSON (for downstream tools) ---",
+        json.dumps(result, indent=2)
+    ]
 
     return "\n".join(output_lines)
 
 
 selenium_code_generator_tool = StructuredTool(
     name="generate_selenium_code",
-    description="Convert a test case into executable Selenium Python code with proper selectors, waits, and error handling.",
+    description="Convert a test case into executable Selenium Python code with proper selectors, waits, and error handling. Uses webdriver-manager for automatic ChromeDriver version matching in both Docker and local environments.",
     func=selenium_code_generator_handler,
     args_schema=SeleniumCodeGeneratorInput,
 )

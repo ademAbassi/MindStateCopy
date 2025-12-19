@@ -38,9 +38,10 @@ openpyxl = "*"
 python-keycloak = "*"
 alembic = "*"
 selenium = "*"
-webdriver-manager = "*"
 beautifulsoup4 = "*"
 mistralai = "*"
+pytest = "*"
+webdriver-manager = "*"
 
 [dev-packages]
 pytest = "*"
