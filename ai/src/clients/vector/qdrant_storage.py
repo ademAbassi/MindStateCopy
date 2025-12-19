@@ -83,15 +83,16 @@ def search_vector(vector: List[float], limit: int = 5) -> List[Dict[str, Any]]:
     """
     ensure_collection()
 
-    results = client.search(
+    results = client.query_points(
         collection_name=QDRANT_COLLECTION,
-        query_vector=vector,
+        query=vector,                 # query vector
         limit=limit,
         with_payload=True,
+        with_vectors=False,
     )
 
     output: List[Dict[str, Any]] = []
-    for r in results:
+    for r in results.points:
         output.append(
             {
                 "id": r.id,
@@ -99,7 +100,6 @@ def search_vector(vector: List[float], limit: int = 5) -> List[Dict[str, Any]]:
                 "payload": r.payload,
             }
         )
-
     return output
 
 
@@ -150,11 +150,12 @@ def query_similar(client_id: str, embedding: list, limit: int = 4):
     ensure_collection()
 
     try:
-        res = client.search(
+        res = client.query_points(
             collection_name=QDRANT_COLLECTION,
-            query_vector=embedding,
+            query=embedding,
             limit=limit,
             with_payload=True,
+            with_vectors=False,
             query_filter=rest.Filter(
                 must=[
                     rest.FieldCondition(
@@ -164,7 +165,7 @@ def query_similar(client_id: str, embedding: list, limit: int = 4):
                 ]
             ),
         )
-        return res
+        return res.points
     except Exception as e:
         logging.error("Qdrant search error: %s", e)
         return []

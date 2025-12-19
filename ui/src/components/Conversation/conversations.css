@@ -426,138 +426,411 @@
 
 /* Conversations Sidebar + Layout */
 .page-header {
-    padding: 2rem 2rem 1rem;
-    border-bottom: 1px solid #e5e7eb;
+  padding: 2rem 2rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .conversations-container {
-    display: flex;
-    height: 100vh;
-    background: #ffffff;
+  display: flex;
+  height: 100vh;
+  background: #ffffff;
 }
 
+/* Left column: history */
 .conversations-sidebar {
-    width: 280px;
-    border-right: 1px solid #e5e7eb;
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    background: #fafafa;
+  width: 280px; /* responsive base width */
+  min-width: 240px;
+  max-width: 320px;
+  border-right: 1px solid #e5e7eb;
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: #f5f5f5;
+  overflow-y: auto;
+  overflow-x: hidden;
+  height: 100%;
+  transition: all 0.3s ease;
+  position: relative;
 }
 
+.conversations-sidebar.collapsed {
+  width: 60px;
+  min-width: 60px;
+  padding: 1.5rem 0.5rem;
+  overflow: hidden;
+}
+
+.collapsed-sidebar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 0;
+  color: #6b7280;
+  margin-bottom: 2rem;
+}
+
+/* Header "Historique" + search icon */
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.history-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.history-search-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.history-search-btn:hover {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+/* Neutral "Nouvelle conversation" button (no gradient) */
 .new-conversation-btn {
-    padding: 0.75rem 1rem;
-    background: var(--gradient-primary);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.2s ease;
+  padding: 0.7rem 1rem;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .new-conversation-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px var(--shadow-primary);
+  background: #f3f4f6;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-.conversation-list {
-    flex: 1;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.conversation-item {
-    padding: 0.75rem 1rem;
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.conversation-item:hover {
-    background: var(--bg-hover);
-    transform: translateY(-1px);
-}
-
-.conversation-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: #1f2937;
-}
-
-.conversation-date {
-    font-size: 0.8rem;
-    color: #6b7280;
-}
-
-.chat-area {
-    flex: 1;
-    background: #ffffff;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-.conversation-delete-icon {
-  opacity: 0.7;
-  cursor: pointer;
-  transition: 0.2s ease;
-  color: #e63946;
-}
-
-.conversation-delete-icon:hover {
-  color: #e63946;
-  opacity: 1;
-}
-
+/* Workspaces wrapper */
 .workspace-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 0.5rem;
 }
 
+/* Lighter workspace sections to keep focus on conversations */
 .workspace-item {
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-    overflow: hidden;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
 }
 
 .workspace-header {
-    padding: 8px 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
+  padding: 6px 4px;
+  display: flex;
+  align-items: flex-start;
+  cursor: pointer;
 }
 
 .workspace-header-left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* new container for vertical stacking */
+.workspace-text {
+  display: flex;
+  flex-direction: column;
 }
 
 .workspace-name {
-    font-weight: 600;
-    font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #111827;
 }
 
 .workspace-description {
-    font-size: 0.75rem;
-    color: #6b7280;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 2px;
 }
 
 .workspace-open .workspace-header {
-    background: #eef2ff;
+  background: transparent;
+}
+
+
+/* Conversation list inside a workspace */
+.conversation-list {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Conversation row styled like the screenshot */
+.conversation-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.conversation-item:hover {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+
+.conversation-item-active {
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* Left part of a row: date + title + snippet */
+/* Left part of a row: date + title + snippet */
+.conversation-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;               /* stack vertically */
+  flex-direction: column;
+  gap: 8px;                    /* ⬅️ space between date, title, description */
+}
+
+.conversation-date {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  /* remove margin so gap controls spacing */
+  margin: 0;
+}
+
+.conversation-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conversation-snippet {
+  font-size: 0.8rem;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+/* Right part: 3-dots button (used for delete) */
+.conversation-menu-btn {
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.conversation-menu-btn:hover {
+  background: #f3f4f6;
+  color: #4b5563;
 }
 
 .no-conversations {
-    padding: 8px 12px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* Chat area stays as it is */
+.chat-area {
+  flex: 1;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sidebar Collapse Toggle Button */
+.conversations-collapse-toggle {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #7C3AED;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.conversations-collapse-toggle:hover {
+  background: #f9fafb;
+  border-color: #7C3AED;
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 4px 8px rgba(124, 58, 237, 0.15);
+}
+
+.conversations-collapse-toggle svg {
+  transition: transform 0.3s ease;
+}
+
+.conversations-sidebar.collapsed .conversations-collapse-toggle {
+  left: 50%;
+}
+
+/* Responsive Breakpoints */
+
+/* Large screens (1400px+) */
+@media (min-width: 1400px) {
+  .conversations-sidebar {
+    width: 300px;
+    max-width: 340px;
+  }
+}
+
+/* Desktop (1024px - 1400px) */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .conversations-sidebar {
+    width: 260px;
+    min-width: 240px;
+    max-width: 280px;
+  }
+}
+
+/* Tablet (768px - 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .conversations-sidebar {
+    width: 240px;
+    min-width: 220px;
+    max-width: 260px;
+    padding: 1.25rem 1rem;
+  }
+
+  .workspace-name {
+    font-size: 0.85rem;
+  }
+
+  .workspace-description {
+    font-size: 0.7rem;
+  }
+
+  .conversation-title {
+    font-size: 0.85rem;
+  }
+
+  .conversation-snippet {
+    font-size: 0.75rem;
+  }
+
+  .new-conversation-btn {
+    font-size: 0.9rem;
+    padding: 0.6rem 0.9rem;
+  }
+}
+
+/* Mobile (up to 767px) */
+@media (max-width: 767px) {
+  .conversations-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    z-index: 100;
+    width: 280px;
+    max-width: 80vw;
+    transform: translateX(0);
+  }
+
+  .conversations-sidebar.collapsed {
+    transform: translateX(-100%);
+    width: 0;
+    min-width: 0;
+  }
+
+  .conversations-collapse-toggle {
+    bottom: auto;
+    top: 1rem;
+    right: -40px;
+    left: auto;
+    transform: none;
+  }
+
+  .conversations-sidebar.collapsed .conversations-collapse-toggle {
+    right: -40px;
+    transform: none;
+  }
+
+  .chat-area {
+    margin-left: 0;
+  }
+}
+
+/* Small mobile (up to 480px) */
+@media (max-width: 480px) {
+  .conversations-sidebar {
+    width: 260px;
+    max-width: 85vw;
+    padding: 1rem 0.75rem;
+  }
+
+  .history-title {
+    font-size: 1rem;
+  }
+
+  .workspace-name {
     font-size: 0.8rem;
-    color: #6b7280;
+  }
+
+  .conversation-item {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .conversation-date {
+    font-size: 0.7rem;
+  }
+
+  .conversation-title {
+    font-size: 0.8rem;
+  }
+
+  .new-conversation-btn {
+    font-size: 0.85rem;
+    padding: 0.6rem 0.85rem;
+  }
 }

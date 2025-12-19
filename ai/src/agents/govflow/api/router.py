@@ -1,164 +1,351 @@
+import ast
 import json
+import logging
+from math import log
 import os
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from pydantic import BeforeValidator
+import uuid
+from pydantic.json_schema import SkipJsonSchema
+from typing import Annotated, List
+from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse
+from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
-from ai.src.agents.govflow.db.models import DocumentAnalysis
+from ai.src.agents.govflow.db.models import  FiscalAchat, MinioFileLink
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
-from ai.src.agents.govflow.db.db_utils import get_document, get_analysis, get_all_documents, save_analysis, save_analysis_task
+from ai.src.data.db import get_db
+from sqlalchemy import text 
+from sqlalchemy.orm import Session
+from ai.src.clients.object.minio_storage import get_presigned_url
+from ai.src.clients.object.minio_storage import delete_file,  MINIO_BUCKET
+from sqlalchemy import delete
+from urllib.parse import urlparse, unquote
 
-router = APIRouter(prefix="/govflow", tags=["GovFlow"])
+
+router = APIRouter(prefix="/ai/govflow", tags=["GovFlow"])
+log = logging.getLogger(__name__) 
+SESSIONS: dict[str, GovFlowAgentService] = {}
+
+def empty_str_to_none(v):
+    return None if v == "" else v
+
+
 
 UPLOAD_DIR = "uploads/govflow"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# Initialisation de l'agent GovFlow
-agent = GovFlowAgentService()
-
-# --- UPLOAD + ANALYSE --- #
-# @router.post("/analyze")
-# async def analyze_uploaded_document(file: UploadFile = File(...)):
-#     ext = file.filename.split(".")[-1].lower()
-
-#     if ext not in ["pdf", "txt", "docx"]:
-#         raise HTTPException(status_code=400, detail="Format non supporté")
-
-#     # Sauvegarder temporairement le fichier dans un répertoire local
-#     file_path = os.path.join(UPLOAD_DIR, file.filename)
-#     with open(file_path, "wb") as f:
-#         f.write(await file.read())
-        
-#      # Exécuter l'analyse
-#     try:
-#         result = agent.analyze_document(file_path)
-#         if result is None:
-#             raise HTTPException(status_code=500, detail="Document analysis failed.")
-        
-        
-#          # Sauvegarder l'analyse dans la base de données
-#         document_id = result["document_id"]
-#         analysis_data = result["analysis"]
-#         save_analysis(document_id, analysis_data)
-
-#         return JSONResponse(content={"message": "Document analyzed successfully", "analysis": analysis_data}, status_code=200)
-#     except Exception as e:
-#         raise HTTPException(status_code=500, detail=str(e))
+@router.post("/initialize")
+def initialize_session():
+    
+    session_id = str(uuid.uuid4())
+    agent = GovFlowAgentService(session_id=session_id)
+    SESSIONS[session_id] = agent
+    return {"session_id": session_id}
 
 
-# ============================================================
-#  2) Analyse basée sur une tâche spécifique (résumé, type…)
-# ============================================================
-@router.post("/task")
+@router.post("/task/{session_id}", response_model=TaskResponse)
 async def analyze_with_task(
+    session_id: str,
     user_query: str = Form(...),
-    file: UploadFile = File(...)
-):
-    """Analyse un document avec une tâche précise demandée par l'utilisateur."""
+    file: Annotated[
+        UploadFile | SkipJsonSchema[None],
+        File(description="Document optionnel à analyser"),
+        BeforeValidator(empty_str_to_none)] = None ):
+    
+    if session_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Session invalide ou expirée. Créez-en une avec /initialize")
+
+    agent = SESSIONS[session_id] 
     try:
-        # temp_path = os.path.join(tempfile.gettempdir(), f"{uuid4()}_{file.filename}")
-        
-        ext = file.filename.split(".")[-1].lower()
-
-        if ext not in ["pdf", "txt", "docx"]:
-            raise HTTPException(status_code=400, detail="Format non supporté")
-
-        # Sauvegarder temporairement le fichier dans un répertoire local
-        file_path = os.path.join(UPLOAD_DIR, file.filename)
-        with open(file_path, "wb") as f:
-            f.write(await file.read())
+        file_path = None
+        message_content = user_query  
+        if file:
             
-       
-        result = agent.analyze_document_task(file_path, user_query)
+            ext = file.filename.split(".")[-1].lower()
+            if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
+                raise HTTPException(status_code=400, detail="Format non supporté")
+
+            file_path = os.path.join(UPLOAD_DIR, file.filename)
+            with open(file_path, "wb") as f:
+                f.write(await file.read())
+        
+        
+        # === Exécution de la tâche avec l'agent persistant ===
+        result = agent.analyze_document_task(file_path, user_query) if file_path else agent.run_conversation_only(user_query) 
+        print("result",result )
 
         if not result:
-            raise HTTPException(status_code=500, detail="Analysis task failed.")
+            raise HTTPException(status_code=500, detail="Échec de l'analyse")
 
-        # Sauvegarde en base
-        analysis_obj = save_analysis_task(
-            result["document_id"],
-            result["analysis_data"]
+        analysis_data = result.get("analysis_data") or result  # compatibilité avec les deux formats
+        
+        # === Extraction de la réponse naturelle ===
+        if isinstance(analysis_data, dict):
+            ai_response = analysis_data.get("result") or str(analysis_data)
+            task = analysis_data.get("task", "other")
+            raw = analysis_data.get("raw")
+        else:
+            ai_response = str(analysis_data)
+            task = "other"
+            raw = None
+        
+        # === Réponse finale ===
+        if task == "tax_control_task":
+            
+
+            return TaskResponse(
+                
+                result=ai_response,
+                files={
+                    "global_file": raw.get("global_file"),
+                    "is_mensuel": raw.get("is_mensuel"),
+                    "is_annuel": raw.get("is_annuel"),
+                }
+            )
+                
+            # return result  # Return full result including URLs for tax_control_task
+        else:
+                return TaskResponse( result=ai_response )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Erreur dans /task/{session_id} : {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur interne : {str(e)}")
+
+ROLE_MAP = {
+    "human": "user",
+    "ai": "assistant",
+    "system": "system",
+}
+
+
+@router.get("/history/{session_id}", response_model=GovFlowHistoryResponse, response_model_exclude_none=True)
+def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
+   
+    try:
+        sql = text(
+            "SELECT message FROM govflow_history "
+            "WHERE session_id = :sid ORDER BY id DESC "
         )
+        rows = db.execute(sql, {"sid": session_id}).fetchall()
 
-        return {
-            "message": "Task analysis completed",
-            "document_id": result["document_id"],
-            "result": result["analysis_data"],
-            "analysis_id": analysis_obj.id
-        }
+        if not rows:
+            raise HTTPException(
+                status_code=404,
+                detail="No history found for this session."
+            )
 
+        messages: List[GovFlowMessage] = []
+
+        for (raw_msg,) in rows:
+            # 1) le champ "message" est stocké comme JSON string par LangChain
+            if isinstance(raw_msg, str):
+                try:
+                    msg = json.loads(raw_msg)
+                except Exception:
+                    log.warning(f"[GovFlow history] invalid JSON: {raw_msg[:200]}")
+                    continue
+            else:
+                msg = raw_msg
+
+            msg_type = msg.get("type", "human")
+            data = msg.get("data", {}) or {}
+            content = data.get("content", "")
+
+            # 2) normaliser le content (list / dict → string)
+            if isinstance(content, list):
+                parts = []
+                for c in content:
+                    if isinstance(c, str):
+                        parts.append(c)
+                    elif isinstance(c, dict):
+                        parts.append(c.get("text") or c.get("content") or "")
+                content = " ".join(parts)
+            elif isinstance(content, dict):
+                content = content.get("text") or content.get("content") or str(content)
+
+            role = ROLE_MAP.get(msg_type, "user")
+
+            task = None
+            raw_payload = None
+
+            if role == "assistant" and isinstance(content, str):
+                maybe_dict = None
+                try:
+                    # ast.literal_eval supporte les quotes simples, newlines, etc.
+                    maybe_dict = ast.literal_eval(content)
+                except Exception:
+                    # si ça échoue, on laisse content tel quel
+                    maybe_dict = None
+
+                if isinstance(maybe_dict, dict) and "task" in maybe_dict:
+                    task = maybe_dict.get("task")
+                    raw_payload = maybe_dict.get("raw")
+                    # pour le front : on affiche seulement le texte lisible
+                    content = maybe_dict.get("result") or content
+
+            messages.append(
+                GovFlowMessage(
+                    role=role,
+                    content=str(content),
+                    task=task,
+                    raw=raw_payload,
+                )
+            )
+        messages = list(reversed(messages))
+
+        return GovFlowHistoryResponse(session_id=session_id, messages=messages)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"GovFlow history error: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch GovFlow history: {str(e)}",
+        )
+@router.delete("/history/{session_id}")
+def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
+    
+    try:
+        sql = text("""
+            DELETE FROM govflow_history
+            WHERE session_id = :sid
+        """)
+
+        result = db.execute(sql, {"sid": session_id})
+        db.commit()
+
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="No history found for this session.")
+
+        # On peut aussi nettoyer la session en RAM
+        if session_id in SESSIONS:
+            del SESSIONS[session_id]
+
+        return {"session_id": session_id, "deleted": True}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error deleting govflow history: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete session history")
+    
+
+
+@router.post("/upload-achats/{session_id}", response_class=JSONResponse)
+async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
+    
+    try:
+        saved_paths = []
+        for f in files:
+            ext = f.filename.split(".")[-1].lower()
+            if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Format non supporté pour {f.filename}"
+                )
+
+            
+            file_path = os.path.join(UPLOAD_DIR, f.filename)
+            with open(file_path, "wb") as out:
+                out.write(await f.read())
+            saved_paths.append(file_path)
+
+        # Passer le session_id capturé à l'initialisation de GovFlowAgentService
+        agent = GovFlowAgentService(session_id=session_id)
+
+        result = agent.upload_achats_files(saved_paths)
+        return JSONResponse(content=result)
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# # --- GET ALL DOCUMENTS --- #
-# @router.get("/documents")
-# def fetch_all_documents():
-#     docs = get_all_documents()
-#     return docs
 
 
-# # --- GET DOCUMENT --- #
-# @router.get("/document/{id}")
-# def fetch_document(id: int):
-#     doc = get_document(id)
-#     if not doc:
-#         raise HTTPException(404, "Document introuvable")
-#     return doc
 
-
-# @router.get("/analysis/{document_id}")
-# def fetch_analysis(document_id: int):
-#     analysis = get_analysis(document_id)
-#     if not analysis:
-#         raise HTTPException(404, "Analyse introuvable")
-#     return analysis
-
-
-# @router.get("/resumes/{document_id}")
-# def get_resume(document_id: int):
-
-#     from ai.src.agents.govflow.db.db_utils import get_analysis
-
-#     analysis = get_analysis(document_id)          
-
-#     if not analysis:
-#         raise HTTPException(status_code=404, detail="Aucun document analysé avec cet ID")
-
-#     if not analysis.resume:
-#         raise HTTPException(status_code=404, detail="Résumé vide ou non généré")
-
-#     return {
-#         "document_id": document_id,
-#         "resume": analysis.resume.strip()         
-#     }
+@router.get("/fiscal/achats", response_model=List[FiscalAchatResponse])
+async def get_all_fiscal_achats(db: Session = Depends(get_db)):
     
-# @router.get("/informations-cles/{document_id}")
-# def get_informations_cles(document_id: int):
-#     analysis = get_analysis(document_id)
-#     if not analysis:
-#         raise HTTPException(status_code=404, detail="Aucun document analysé avec cet ID")
-#     if not analysis.informations_cles:
-#         raise HTTPException(status_code=404, detail="Aucune information clé trouvée")
+    try:
+        # Jointure entre FiscalAchat et MinioFileLink sur document_id, filtré par file_type="achats"
+        achats = db.query(FiscalAchat, MinioFileLink.minio_url.label("minio_url")) \
+                   .join(MinioFileLink, FiscalAchat.document_id == MinioFileLink.document_id) \
+                   .filter(MinioFileLink.file_type == "achats") \
+                   .all()
+        
+        if not achats:
+            raise HTTPException(status_code=404, detail="Aucun achat fiscal trouvé.")
+        
+        # Mapper les résultats (tuples) vers le modèle de réponse
+        return [FiscalAchatResponse(**achat.__dict__, minio_url=url) for achat, url in achats]
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des achats fiscaux: {str(e)}")
 
-#     try:
-#         infos = json.loads(analysis.informations_cles)
-#     except json.JSONDecodeError:
-#         raise HTTPException(status_code=500, detail="Erreur de parsing JSON des informations clés")
 
-#     return {
-#         "document_id": document_id,
-#         "informations_cles": infos
-#     }
 
-# @router.get("/services-concernes/{document_id}")
-# def get_service_concerne(document_id: int):
-#     analysis = get_analysis(document_id)
-#     if not analysis:
-#         raise HTTPException(status_code=404, detail="Aucun document analysé avec cet ID")
-#     if not analysis.service_concerne:
-#         raise HTTPException(status_code=404, detail="Aucun service concerné défini")
+@router.delete("/fiscal/achats/{document_id}")
+def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
+    try:
+        # Delete from fiscal_achats table
+        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
+        db.execute(stmt)
+        
+        # Get MinIO links
+        links = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+        ).all()
+        
+        
+        for link in links:
+            # Parse minio_url to extract object_name
+            parsed = urlparse(link.minio_url)
+            # Extract path after /bucket/
+            object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
+            delete_file(object_name)
+        
+        # Delete MinIO links from DB
+        stmt_links = delete(MinioFileLink).where(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+        )
+        db.execute(stmt_links)
+        
+        db.commit()
+        return {"deleted": True, "document_id": document_id}
+    
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error deleting fiscal achat {document_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
-#     return {
-#         "document_id": document_id,
-#         "service_concerne": analysis.service_concerne.strip()
-#     }
+
+@router.get("/download-achats/{document_id}")
+async def download_achats(document_id: int, db: Session = Depends(get_db)):
+    try:
+        # Query MinioFileLink for the given document_id and file_type="achats"
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == "achats"
+        ).first()
+        
+        if not link:
+            raise HTTPException(status_code=404, detail=f"Aucun fichier achats trouvé pour le document_id {document_id}.")
+        
+        # Generate presigned URL for download (assuming minio_url is the object key)
+        presigned_url = get_presigned_url(link.minio_url)
+        
+        # Return the presigned URL in JSON
+        return presigned_url
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération du fichier: {str(e)}")
+
+
+  

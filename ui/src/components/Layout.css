@@ -1,0 +1,28 @@
+/* ================================================
+   LAYOUT - SIDEBAR RESPONSIVE STYLES
+   ================================================ */
+
+.layout-content-wrapper {
+  margin-left: 108px; /* Default collapsed state (80px + 16px left + 12px gap) */
+  transition: margin-left 0.3s ease;
+}
+
+/* When sidebar is expanded */
+.sidebar:not(.collapsed) ~ * .layout-content-wrapper,
+body:has(.sidebar:not(.collapsed)) .layout-content-wrapper {
+  margin-left: 292px; /* Expanded state (264px + 16px left + 12px gap) */
+}
+
+/* Mobile - No sidebar margin (sidebar hidden by default) */
+@media (max-width: 768px) {
+  .layout-content-wrapper {
+    margin-left: 0 !important;
+  }
+}
+
+/* Smooth transitions for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .layout-content-wrapper {
+    transition-duration: 0.01ms !important;
+  }
+}

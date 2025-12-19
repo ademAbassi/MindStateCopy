@@ -2,12 +2,13 @@ import os
 
 from minio import Minio, S3Error
 from minio.credentials import StaticProvider
+from typing import List, Optional
 
 # --- Configuration from environment ---
-MINIO_URL = os.getenv("MINIO_URL", "localhost:9000")
-MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY", "minioadmin")
-MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY", "minioadmin")
-MINIO_BUCKET = os.getenv("MINIO_BUCKET", "mindstate")
+MINIO_URL = os.getenv("MINIO_URL")
+MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY")
+MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
+MINIO_BUCKET = os.getenv("MINIO_BUCKET")
 MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
 
 # --- Initialize MinIO client ---
@@ -74,3 +75,34 @@ def get_presigned_url(object_name: str, expires=3600, bucket_name: str = MINIO_B
         expires=timedelta(seconds=expires)   # <-- convert int to timedelta
     )
 
+def object_exists(object_name: str, bucket_name: str = MINIO_BUCKET) -> bool:
+    """
+    Vérifie si un objet existe dans MinIO.
+    Retourne True/False.
+    """
+    try:
+        minio_client.stat_object(bucket_name, object_name)
+        return True
+    except S3Error as e:
+        if e.code in ("NoSuchKey", "NotFound", "NoSuchObject"):
+            return False
+        raise
+
+def list_objects(prefix: str, bucket_name: str = MINIO_BUCKET) -> List[str]:
+    """
+    Liste tous les objets sous un prefix donné.
+    Ex: prefix="Fiscal & Accounting/achats/"
+    """
+    ensure_bucket_exists(bucket_name)
+    objects: List[str] = []
+    try:
+        for obj in minio_client.list_objects(
+            bucket_name=bucket_name,
+            prefix=prefix,
+            recursive=True
+        ):
+            objects.append(obj.object_name)
+    except S3Error:
+        raise
+
+    return objects

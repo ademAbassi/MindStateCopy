@@ -5,15 +5,21 @@ import React, {
     KeyboardEvent,
     ChangeEvent,
 } from "react";
-import {FaUserPlus, FaPaperclip, FaTimes} from "react-icons/fa";
+import { createPortal } from "react-dom";
+import toast from "react-hot-toast";
+import { IconX } from "@tabler/icons-react";
+import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy} from "react-icons/fa";
 import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
-import {getConversationMessages} from "../../api/conversations";
+import { getConversationMessages, deleteConversation } from "../../api/conversations";
 import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
+import {uploadWorkspaceFile, downloadWorkspaceFile} from "../../api/workspaces";
+import {createAgent} from "../../api/agents";
 import {useKeycloakUser} from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import NoMessages from "../../../lastfav.png";
 import {
     LineChart,
     Line,
@@ -30,9 +36,327 @@ import {
     ResponsiveContainer,
 } from "recharts";
 
+//agent config modal
+// ──────────────────────────────
+// Agent Creation Modal (copié depuis WorkspaceDetail.tsx)
+// ──────────────────────────────
+interface AgentConfig {
+    name: string;
+    description: string;
+    basePrompt: string;
+    temperature: number;
+    clientId: string;
+    workspaceId: string;
+}
+
+interface AgentModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    workspaceId: string;
+    workspaceName: string;
+    userId: string;
+    onAgentCreated: (agent: any) => void;
+}
+
+const AgentModal: React.FC<AgentModalProps> = ({
+    isOpen,
+    onClose,
+    workspaceId,
+    workspaceName,
+    userId,
+    onAgentCreated,
+}) => {
+    const [agent, setAgent] = useState<AgentConfig>({
+        name: "",
+        description: "",
+        basePrompt: "",
+        temperature: 0.7,
+        clientId: "mindstate",
+        workspaceId,
+    });
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        setAgent(prev => ({ ...prev, workspaceId }));
+    }, [workspaceId, isOpen]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setAgent(prev => ({
+            ...prev,
+            [name]: name === "temperature" ? parseFloat(value) : value,
+        }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+        try {
+            const res = await createAgent({ ...agent, userId });
+            toast.success("Agent créé !");
+            onAgentCreated(res);
+            onClose();
+        } catch (err: any) {
+            toast.error(err?.message || "Erreur lors de la création");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    if (!isOpen) return null;
+
+    return createPortal(
+        <div
+            style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 9999,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 16,
+                background: "rgba(0,0,0,0.4)",
+            }}
+            onClick={onClose}
+        >
+            <div
+                style={{
+                    width: 420,
+                    maxHeight: "95vh",
+                    overflowY: "auto",
+                    padding: "20px 24px",
+                    background: "#fff",
+                    boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
+                    borderRadius: 16,
+                    border: "1px solid #D9D9D9",
+                }}
+                onClick={e => e.stopPropagation()}
+            >
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 24,
+                    }}
+                >
+                    <span style={{ color: "#262626", fontSize: 24, fontWeight: 600 }}>
+                        Créer un agent
+                    </span>
+                    <button
+                        style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }}
+                        onClick={onClose}
+                    >
+                        <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
+                    </button>
+                </div>
+                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Nom de l'agent <span style={{ color: "#F87171" }}>*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="name"
+                            placeholder="Entrer le nom de l'agent"
+                            value={agent.name}
+                            onChange={handleChange}
+                            required
+                            style={{
+                                width: "100%",
+                                height: 44,
+                                padding: "0 12px",
+                                background: "#fff",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#262626",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Description
+                        </label>
+                        <textarea
+                            name="description"
+                            placeholder="Entrer la description"
+                            value={agent.description}
+                            onChange={handleChange}
+                            rows={2}
+                            style={{
+                                width: "100%",
+                                padding: 12,
+                                background: "#fff",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#262626",
+                                resize: "none",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Invite du système de base <span style={{ color: "#F87171" }}>*</span>
+                        </label>
+                        <textarea
+                            name="basePrompt"
+                            placeholder="Entrer l'invite"
+                            value={agent.basePrompt}
+                            onChange={handleChange}
+                            required
+                            rows={4}
+                            style={{
+                                width: "100%",
+                                padding: 12,
+                                background: "#fff",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#262626",
+                                resize: "none",
+                                boxSizing: "border-box",
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            Espace de travail
+                        </label>
+                        <div
+                            style={{
+                                width: "100%",
+                                height: 44,
+                                padding: "0 12px",
+                                background: "#FAFAFA",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                fontSize: 14,
+                                color: "#A3A3A3",
+                                display: "flex",
+                                alignItems: "center",
+                                boxSizing: "border-box",
+                            }}
+                        >
+                            {workspaceName || "Espace actuel"}
+                        </div>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <span style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                                Créativité
+                            </span>
+                            <span style={{ color: "#262626", fontSize: 14, fontWeight: 500 }}>
+                                {agent.temperature.toFixed(1)}
+                            </span>
+                        </div>
+                        <div style={{ position: "relative", height: 20 }}>
+                            <div
+                                style={{
+                                    position: "absolute",
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    height: 20,
+                                    background: "#f5f5f5",
+                                    borderRadius: 9999,
+                                    overflow: "hidden",
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        height: "100%",
+                                        width: `${agent.temperature * 100}%`,
+                                        background: "#7C3AED",
+                                        borderRadius: "9999px 0 0 9999px",
+                                    }}
+                                />
+                            </div>
+                            <input
+                                type="range"
+                                min="0"
+                                max="1"
+                                step="0.1"
+                                name="temperature"
+                                value={agent.temperature}
+                                onChange={handleChange}
+                                style={{
+                                    position: "absolute",
+                                    top: -6,
+                                    left: 0,
+                                    width: "100%",
+                                    height: 32,
+                                    WebkitAppearance: "none",
+                                    appearance: "none",
+                                    background: "transparent",
+                                    cursor: "pointer",
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            style={{
+                                flex: 1,
+                                padding: "12px 8px",
+                                background: "#FAFAFA",
+                                borderRadius: 12,
+                                border: "1px solid #D9D9D9",
+                                color: "#52525B",
+                                fontSize: 16,
+                                fontWeight: 500,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting || !agent.name.trim() || !agent.basePrompt.trim()}
+                            style={{
+                                flex: 1,
+                                padding: "12px 16px",
+                                background: "#7C3AED",
+                                borderRadius: 12,
+                                border: "none",
+                                color: "#fff",
+                                fontSize: 16,
+                                fontWeight: 500,
+                                cursor: "pointer",
+                                opacity: isSubmitting ? 0.5 : 1,
+                            }}
+                        >
+                            {isSubmitting ? "En cours..." : "Créer"}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>,
+        document.body
+    );
+};
+
+//end of agent config modal
+
+
+
+// File attachment interface for messages
+interface FileAttachment {
+    id: string;
+    filename: string;
+    content_type: string;
+    size?: number;
+}
+
 interface Message {
     from: "user" | "assistant";
     text: string;
+    file?: FileAttachment;
 }
 
 interface Agent {
@@ -53,15 +377,61 @@ interface DefaultLLMResponse {
     id: string;
 }
 
+// Speech Recognition Types
+interface SpeechRecognitionEvent extends Event {
+    results: SpeechRecognitionResultList;
+    resultIndex: number;
+}
+
+interface SpeechRecognitionResultList {
+    length: number;
+    item(index: number): SpeechRecognitionResult;
+    [index: number]: SpeechRecognitionResult;
+}
+
+interface SpeechRecognitionResult {
+    isFinal: boolean;
+    length: number;
+    item(index: number): SpeechRecognitionAlternative;
+    [index: number]: SpeechRecognitionAlternative;
+}
+
+interface SpeechRecognitionAlternative {
+    transcript: string;
+    confidence: number;
+}
+
+interface SpeechRecognition extends EventTarget {
+    continuous: boolean;
+    interimResults: boolean;
+    lang: string;
+    start(): void;
+    stop(): void;
+    abort(): void;
+    onresult: ((event: SpeechRecognitionEvent) => void) | null;
+    onerror: ((event: Event) => void) | null;
+    onend: (() => void) | null;
+    onstart: (() => void) | null;
+}
+
+declare global {
+    interface Window {
+        SpeechRecognition: new () => SpeechRecognition;
+        webkitSpeechRecognition: new () => SpeechRecognition;
+    }
+}
+
 interface ChatInterfaceProps {
     agentId?: number | string | null,
     userId?: string,
-    onAddAgentClick?: () => void,
     onSendFromDashboard?: (agentId: string | number, prompt: string) => void,
     initialPrompt?: string,
     conversationId?: string | null,
     onConversationCreated?: (id: string) => void,
-    workspaceId?: string | null
+    workspaceId?: string | null,
+    workspaceName?: string;                    // fallback (ancien)
+    workspaceNameFromParent?: string;          // ← NEW: vrai nom passé par le parent
+    onConversationDeleted?: () => void;        // ← NEW: pour rafraîchir la liste parent
 }
 
 /*charting libs */
@@ -119,6 +489,105 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
     }
 
     return null;
+};
+
+// Helper function to get file icon based on content type
+const getFileIcon = (contentType: string, filename: string): string => {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    
+    if (contentType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) {
+        return '🖼️';
+    }
+    if (contentType === 'application/pdf' || ext === 'pdf') {
+        return '📄';
+    }
+    if (contentType.includes('word') || ['doc', 'docx'].includes(ext)) {
+        return '📝';
+    }
+    if (contentType.includes('excel') || contentType.includes('spreadsheet') || ['xls', 'xlsx', 'csv'].includes(ext)) {
+        return '📊';
+    }
+    if (contentType.includes('powerpoint') || contentType.includes('presentation') || ['ppt', 'pptx'].includes(ext)) {
+        return '📽️';
+    }
+    if (contentType.startsWith('text/') || ['txt', 'md', 'json', 'xml'].includes(ext)) {
+        return '📃';
+    }
+    if (contentType.includes('zip') || contentType.includes('archive') || ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+        return '🗜️';
+    }
+    return '📎';
+};
+
+// Helper function to format file size
+const formatFileSize = (bytes?: number): string => {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+// Helper function to normalize excessive newlines in text
+const normalizeNewlines = (text: string): string => {
+    return text
+        // Ensure headers have proper blank line before them (required for markdown rendering)
+        .replace(/([^\n])\n(#{1,6}\s)/g, '$1\n\n$2')
+        // Replace 3+ consecutive newlines with 2 (preserve paragraph breaks for markdown)
+        .replace(/\n{3,}/g, '\n\n')
+        // Fix numbered lists where number is ALONE on a line (e.g., "1.\n  Title" -> "1. Title")
+        // Only match if number+dot is followed by newline (not by content on same line)
+        // And NOT if the next line starts with # (markdown header) or - or * (sub-bullets)
+        .replace(/^(\d+[\.\)]\s*)\n\s*(?![#\-\*•])/gm, '$1')
+        .trim();
+};
+
+// Helper function to get file type label
+const getFileTypeLabel = (contentType: string, filename: string): string => {
+    const ext = filename.split('.').pop()?.toUpperCase() || '';
+    
+    if (contentType.startsWith('image/')) return 'Image';
+    if (contentType === 'application/pdf') return 'PDF';
+    if (contentType.includes('word')) return 'Word';
+    if (contentType.includes('excel') || contentType.includes('spreadsheet')) return 'Excel';
+    if (contentType.includes('powerpoint') || contentType.includes('presentation')) return 'PowerPoint';
+    if (contentType.startsWith('text/')) return 'Texte';
+    if (ext) return ext;
+    return 'Fichier';
+};
+
+// Code Block with Copy Button Component
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({ children, className }) => {
+    const [copied, setCopied] = useState(false);
+
+    const handleCopy = () => {
+        const code = String(children).replace(/\n$/, '');
+        navigator.clipboard.writeText(code).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        });
+    };
+
+    // Check if it's a code block (pre) or inline code
+    const isCodeBlock = className?.includes('language-');
+
+    if (!isCodeBlock) {
+        return <code className={className}>{children}</code>;
+    }
+
+    return (
+        <div className="code-block-wrapper">
+            <button
+                className="copy-code-btn"
+                onClick={handleCopy}
+                title={copied ? "Copié !" : "Copier le code"}
+            >
+                {copied ? <FaCheck /> : <FaCopy />}
+            </button>
+            <pre>
+                <code className={className}>{children}</code>
+            </pre>
+        </div>
+    );
 };
 
 // Chart Renderer Component
@@ -225,14 +694,186 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     );
 };
 
+const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
+    const bars = 5;
+
+    return (
+        <div className="flex items-center justify-center gap-1.5 h-16 px-5">
+            {Array.from({ length: bars }).map((_, i) => {
+                const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
+                const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
+                const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
+
+                return (
+                    <div
+                        key={i}
+                        className="voice-bar"
+                        style={{
+                            height: `${height}px`,
+                            animationDelay: `${i * 0.1}s`,
+                            opacity: isRecording ? 1 : 0.3,
+                        }}
+                    />
+                );
+            })}
+        </div>
+    );
+};
+
+// File Attachment Card Component
+interface FileAttachmentCardProps {
+    file: FileAttachment;
+    workspaceId: string | null;
+    isUserMessage?: boolean;
+}
+
+const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspaceId, isUserMessage }) => {
+    const [downloading, setDownloading] = useState(false);
+
+    const handleDownload = async () => {
+        if (!workspaceId || downloading) return;
+        
+        setDownloading(true);
+        try {
+            await downloadWorkspaceFile(workspaceId, file.id, file.filename);
+        } catch (err: any) {
+            console.error('Download error:', err);
+            alert(err.message || 'Erreur lors du téléchargement du fichier.');
+        } finally {
+            setDownloading(false);
+        }
+    };
+
+    const icon = getFileIcon(file.content_type, file.filename);
+    const typeLabel = getFileTypeLabel(file.content_type, file.filename);
+    const sizeLabel = formatFileSize(file.size);
+
+    return (
+        <button
+            type="button"
+            onClick={handleDownload}
+            disabled={downloading || !workspaceId}
+            className={`file-attachment-card ${isUserMessage ? 'file-attachment-user' : 'file-attachment-assistant'}`}
+            title={`Télécharger ${file.filename}`}
+        >
+            <div className="file-attachment-icon">
+                {downloading ? (
+                    <div className="file-download-spinner"></div>
+                ) : (
+                    <span>{icon}</span>
+                )}
+            </div>
+            <div className="file-attachment-info">
+                <span className="file-attachment-name">{file.filename}</span>
+                <span className="file-attachment-meta">
+                    {typeLabel}{sizeLabel ? ` • ${sizeLabel}` : ''}
+                </span>
+            </div>
+            <div className="file-attachment-download-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+            </div>
+        </button>
+    );
+};
+
+// Stars Icon Component for LLM selector
+const StarsIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M17 3L18.5 6.5L22 8L18.5 9.5L17 13L15.5 9.5L12 8L15.5 6.5L17 3Z" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 10L11.5 14.5L16 16L11.5 17.5L10 22L8.5 17.5L4 16L8.5 14.5L10 10Z" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Chevron Down Icon
+const ChevronDownIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M6 9L12 15L18 9" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Three Dots Vertical Icon
+const ThreeDotsIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <circle cx="12" cy="5" r="1.5" fill="#BFBFBF"/>
+        <circle cx="12" cy="12" r="1.5" fill="#BFBFBF"/>
+        <circle cx="12" cy="19" r="1.5" fill="#BFBFBF"/>
+    </svg>
+);
+
+// Plus Icon Component
+const PlusIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Create Agent Icon
+const CreateAgentIcon: React.FC = () => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 4V16M4 10H16" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Add Files Icon
+const AddFilesIcon: React.FC = () => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M11.67 2.5H5.83C5.39 2.5 4.97 2.67 4.66 2.98C4.35 3.29 4.17 3.72 4.17 4.17V15.83C4.17 16.28 4.35 16.71 4.66 17.02C4.97 17.33 5.39 17.5 5.83 17.5H14.17C14.61 17.5 15.03 17.33 15.34 17.02C15.65 16.71 15.83 16.28 15.83 15.83V6.67L11.67 2.5Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M11.67 2.5V6.67H15.83" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 10V14.17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M7.92 12.08H12.08" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Web Search Icon
+const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+    </svg>
+);
+
+// Code Integrator Icon
+const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+    </svg>
+);
+
+// Microphone Icon for input
+const MicrophoneIcon: React.FC = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2C10.9 2 10 2.9 10 4V12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12V4C14 2.9 13.1 2 12 2Z" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M17 10V12C17 14.76 14.76 17 12 17C9.24 17 7 14.76 7 12V10" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 17V21" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+// Send Icon
+const SendIcon: React.FC = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
 export default function ChatInterface({
                                           agentId: initialAgentId,
-                                          onAddAgentClick,
                                           onSendFromDashboard,
                                           initialPrompt,
                                           conversationId,
                                           onConversationCreated,
-                                          workspaceId
+                                          workspaceId,
+                                          workspaceName = "pas d'espace selectionné", // valeur par défaut
+                                          workspaceNameFromParent,                   // ← nouveau prop
+                                          onConversationDeleted,                    // ← nouveau callback
                                       }: ChatInterfaceProps) {
 
     const {userId, isAuthenticated} = useKeycloakUser();
@@ -241,9 +882,21 @@ export default function ChatInterface({
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
         initialAgentId ? String(initialAgentId) : null
     );
-
+    const [isRecording, setIsRecording] = useState(false);
+const [speechText, setSpeechText] = useState("");
+const [interimText, setInterimText] = useState("");
+const [audioLevel, setAudioLevel] = useState(0);
+const [speechSupported, setSpeechSupported] = useState(true);
+const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
+const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
+// Add these refs
+const recognitionRef = useRef<SpeechRecognition | null>(null);
+const audioContextRef = useRef<AudioContext | null>(null);
+const analyserRef = useRef<AnalyserNode | null>(null);
+const mediaStreamRef = useRef<MediaStream | null>(null);
+const animationFrameRef = useRef<number | null>(null);
     const [llms, setLlms] = useState<LLM[]>([]);
-    const [selectedLLM, setSelectedLLM] = useState<string | null>(null);
+    const [selectedLLM, setSelectedLLM] = useState<string | null>("gpt-4o-mini");
 
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
@@ -254,12 +907,206 @@ export default function ChatInterface({
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
+    // Nom d’espace affiché : priorité au nom réel passé par le parent
+    const displayedWorkspaceName = workspaceNameFromParent || workspaceName;
 
     // NEW: local workspace id that can be auto-created from backend
     const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
         workspaceId || null
     );
 
+    // File upload states - Updated for workspace upload
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
+
+    // Plus menu and options states
+    const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
+    const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(false);
+
+    // Header dropdown states
+    const [showLLMDropdown, setShowLLMDropdown] = useState(false);
+    const [showHeaderMenu, setShowHeaderMenu] = useState(false);
+
+    // Check speech recognition support
+useEffect(() => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+        setSpeechSupported(false);
+    }
+}, []);
+const handleDeleteConversation = async () => {
+        if (!activeConversationId || !userId) return;
+
+        try {
+            await deleteConversation(activeConversationId, userId);
+
+            // Reset local
+            setActiveConversationId(null);
+            setMessages([]);
+            setSelectedAgent(null);
+
+            // Informer le parent pour qu’il rafraîchisse sa liste
+            onConversationDeleted?.();
+
+            setShowHeaderMenu(false);
+        } catch (err: any) {
+            console.error("Erreur suppression conversation:", err);
+            setError(err?.message || "Impossible de supprimer la conversation.");
+        }
+    };
+// Cleanup on unmount
+useEffect(() => {
+    return () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.abort();
+        }
+        if (mediaStreamRef.current) {
+            mediaStreamRef.current.getTracks().forEach(track => track.stop());
+        }
+        if (audioContextRef.current) {
+            audioContextRef.current.close();
+        }
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
+    };
+}, []);
+
+// Audio level analyzer for visualizer
+const startAudioAnalyzer = async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = stream;
+        
+        audioContextRef.current = new AudioContext();
+        analyserRef.current = audioContextRef.current.createAnalyser();
+        const source = audioContextRef.current.createMediaStreamSource(stream);
+        source.connect(analyserRef.current);
+        
+        analyserRef.current.fftSize = 256;
+        const bufferLength = analyserRef.current.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        
+        const updateLevel = () => {
+            if (!analyserRef.current || !isRecording) return;
+            
+            analyserRef.current.getByteFrequencyData(dataArray);
+            const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+            setAudioLevel(average / 255);
+            
+            animationFrameRef.current = requestAnimationFrame(updateLevel);
+        };
+        
+        updateLevel();
+    } catch (err) {
+        console.error("Error accessing microphone for visualization:", err);
+    }
+};
+
+const stopAudioAnalyzer = () => {
+    if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+    }
+    if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+    }
+    setAudioLevel(0);
+};
+
+const startRecording = () => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+        setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
+        return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'fr-FR';
+
+    recognition.onstart = () => {
+        setIsRecording(true);
+        setSpeechText("");
+        setInterimText("");
+        startAudioAnalyzer();
+    };
+
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+        let finalTranscript = "";
+        let interimTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+                finalTranscript += transcript;
+            } else {
+                interimTranscript += transcript;
+            }
+        }
+
+        if (finalTranscript) {
+            setSpeechText(prev => prev + finalTranscript);
+        }
+        setInterimText(interimTranscript);
+    };
+
+    recognition.onerror = (event: any) => {
+        console.error("Speech recognition error:", event.error);
+        if (event.error === 'not-allowed') {
+            setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
+        } else if (event.error !== 'aborted') {
+            setError("Erreur de reconnaissance vocale. Veuillez réessayer.");
+        }
+        stopRecording();
+    };
+
+    recognition.onend = () => {
+        if (isRecording && recognitionRef.current) {
+            try {
+                recognition.start();
+            } catch (e) {}
+        }
+    };
+
+    recognitionRef.current = recognition;
+    
+    try {
+        recognition.start();
+    } catch (err) {
+        setError("Impossible de démarrer la reconnaissance vocale.");
+    }
+};
+
+const stopRecording = () => {
+    setIsRecording(false);
+    if (recognitionRef.current) {
+        recognitionRef.current.abort();
+        recognitionRef.current = null;
+    }
+    stopAudioAnalyzer();
+};
+
+const confirmSpeechText = () => {
+    const finalText = (speechText + interimText).trim();
+    if (finalText) {
+        setInput(prev => prev + (prev ? " " : "") + finalText);
+    }
+    stopRecording();
+    setSpeechText("");
+    setInterimText("");
+    inputRef.current?.focus();
+};
+
+const cancelSpeechRecording = () => {
+    stopRecording();
+    setSpeechText("");
+    setInterimText("");
+};
     // keep in sync with prop if parent passes something later
     useEffect(() => {
         setEffectiveWorkspaceId(workspaceId || null);
@@ -269,12 +1116,13 @@ export default function ChatInterface({
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(true);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const plusMenuRef = useRef<HTMLDivElement>(null);
+    const llmDropdownRef = useRef<HTMLDivElement>(null);
+    const headerMenuRef = useRef<HTMLDivElement>(null);
 
     /** Normalize agent API formats */
     const normalizeAgents = (data: any): Agent[] => {
@@ -283,6 +1131,24 @@ export default function ChatInterface({
         if (Array.isArray(data?.data)) return data.data;
         return [];
     };
+
+    // Close dropdowns when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
+                setShowPlusMenu(false);
+            }
+            if (llmDropdownRef.current && !llmDropdownRef.current.contains(event.target as Node)) {
+                setShowLLMDropdown(false);
+            }
+            if (headerMenuRef.current && !headerMenuRef.current.contains(event.target as Node)) {
+                setShowHeaderMenu(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
    
 
     /* ----------------------- Load conversation messages ----------------------- */
@@ -298,7 +1164,14 @@ export default function ChatInterface({
 
                 const mapped = (data.messages || []).flatMap((m: any) => {
                     const out: Message[] = [];
-                    if (m.user_entry) out.push({from: "user", text: m.user_entry});
+                    if (m.user_entry) {
+                        const userMsg: Message = { from: "user", text: m.user_entry };
+                        // Check if there's file info in the message
+                        if (m.file) {
+                            userMsg.file = m.file;
+                        }
+                        out.push(userMsg);
+                    }
                     if (m.assistant_entry)
                         out.push({from: "assistant", text: m.assistant_entry});
                     return out;
@@ -358,21 +1231,23 @@ export default function ChatInterface({
     }, []);
 
     /* ---------------------- Load default LLM ---------------------- */
-    useEffect(() => {
-        const load = async () => {
-            try {
-                const def: DefaultLLMResponse = await getDefaultLLM();
-                setSelectedLLM(def.id);
-            } catch {
-            }
-        };
+useEffect(() => {
+    const load = async () => {
+        try {
+            const def: DefaultLLMResponse = await getDefaultLLM();
+            setSelectedLLM(def.id || "gpt-4o-mini");
+        } catch {
+            setSelectedLLM("gpt-4o-mini");
+        }
+    };
 
-        load();
-    }, []);
+    load();
+}, []);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
-
+        setShowLLMDropdown(false);
+        setHasUserSelectedLLM(true);
         try {
             await setDefaultLLM({
                 scope: "global",
@@ -384,128 +1259,179 @@ export default function ChatInterface({
     };
 
     /* ------------------------ Download PDF ------------------------ */
-    const handleDownloadPDF = async () => {
-        const original = document.querySelector(".chat-pdf-target");
-        if (!original) return;
+const handleDownloadPDF = async () => {
+    const original = document.querySelector(".chat-pdf-target");
+    if (!original) return;
 
-        const cloneContainer = document.getElementById("pdf-clone");
-        if (!cloneContainer) return;
+    const cloneContainer = document.getElementById("pdf-clone");
+    if (!cloneContainer) return;
 
-        cloneContainer.innerHTML = "";
-        const clone = original.cloneNode(true) as HTMLElement;
+    cloneContainer.innerHTML = "";
+    const clone = original.cloneNode(true) as HTMLElement;
 
-        // Remove animations and reset styles for PDF
-        clone.querySelectorAll("*").forEach((el) => {
-            const element = el as HTMLElement;
-            element.style.animation = "none";
-            element.style.transform = "none";
-            element.style.transition = "none";
-        });
+    // Remove animations and reset styles for PDF
+    clone.querySelectorAll("*").forEach((el) => {
+        const element = el as HTMLElement;
+        element.style.animation = "none";
+        element.style.transform = "none";
+        element.style.transition = "none";
+    });
 
-        // Style the container
-        (clone as HTMLElement).style.maxHeight = "none";
-        (clone as HTMLElement).style.overflow = "visible";
-        (clone as HTMLElement).style.padding = "10px";
-        (clone as HTMLElement).style.background = "white";
+    // Style the container
+    (clone as HTMLElement).style.maxHeight = "none";
+    (clone as HTMLElement).style.overflow = "visible";
+    (clone as HTMLElement).style.padding = "10px";
+    (clone as HTMLElement).style.background = "white";
 
-        // Fix message bubbles for PDF
-        clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
-            const el = bubble as HTMLElement;
-            el.style.maxWidth = "100%";
-            el.style.width = "auto";
-            el.style.display = "block";
-            el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-            el.style.overflow = "visible";
-            el.style.wordWrap = "break-word";
-            el.style.whiteSpace = "normal";
-        });
+    // Fix message bubbles for PDF
+    clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
+        const el = bubble as HTMLElement;
+        el.style.maxWidth = "100%";
+        el.style.width = "auto";
+        el.style.display = "block";
+        el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+        el.style.overflow = "visible";
+        el.style.wordWrap = "break-word";
+        el.style.whiteSpace = "normal";
+    });
 
-        // Fix message rows - allow natural flow
-        clone.querySelectorAll(".message-row-modern").forEach((row) => {
-            const el = row as HTMLElement;
-            el.style.marginBottom = "12px";
-            el.style.pageBreakInside = "auto";
-            el.style.display = "block";
-        });
+    // Fix message rows - allow natural flow
+    clone.querySelectorAll(".message-row-modern").forEach((row) => {
+        const el = row as HTMLElement;
+        el.style.marginBottom = "12px";
+        el.style.pageBreakInside = "auto";
+        el.style.display = "block";
+    });
 
-        // Fix text content
-        clone.querySelectorAll(".message-text-modern").forEach((text) => {
-            const el = text as HTMLElement;
-            el.style.whiteSpace = "pre-wrap";
-            el.style.wordWrap = "break-word";
-        });
+    // Fix text content
+    clone.querySelectorAll(".message-text-modern").forEach((text) => {
+        const el = text as HTMLElement;
+        el.style.whiteSpace = "pre-wrap";
+        el.style.wordWrap = "break-word";
+    });
 
-        // Fix code blocks
-        clone.querySelectorAll("pre").forEach((pre) => {
-            const el = pre as HTMLElement;
-            el.style.whiteSpace = "pre-wrap";
-            el.style.wordWrap = "break-word";
-            el.style.overflow = "visible";
-            el.style.maxWidth = "100%";
-            el.style.fontSize = "10px";
-            el.style.padding = "8px";
-            el.style.pageBreakInside = "auto";
-        });
+    // Fix code blocks
+    clone.querySelectorAll("pre").forEach((pre) => {
+        const el = pre as HTMLElement;
+        el.style.whiteSpace = "pre-wrap";
+        el.style.wordWrap = "break-word";
+        el.style.overflow = "visible";
+        el.style.maxWidth = "100%";
+        el.style.fontSize = "10px";
+        el.style.padding = "8px";
+        el.style.pageBreakInside = "auto";
+    });
 
-        clone.querySelectorAll("code").forEach((code) => {
-            const el = code as HTMLElement;
-            el.style.whiteSpace = "pre-wrap";
-            el.style.wordWrap = "break-word";
-            el.style.fontSize = "10px";
-        });
+    clone.querySelectorAll("code").forEach((code) => {
+        const el = code as HTMLElement;
+        el.style.whiteSpace = "pre-wrap";
+        el.style.wordWrap = "break-word";
+        el.style.fontSize = "10px";
+    });
 
-        // Fix tables
-        clone.querySelectorAll("table").forEach((table) => {
-            const el = table as HTMLElement;
-            el.style.width = "100%";
-            el.style.fontSize = "9px";
-            el.style.pageBreakInside = "auto";
-        });
+    // Fix tables
+    clone.querySelectorAll("table").forEach((table) => {
+        const el = table as HTMLElement;
+        el.style.width = "100%";
+        el.style.fontSize = "9px";
+        el.style.pageBreakInside = "auto";
+    });
 
-        clone.querySelectorAll("th, td").forEach((cell) => {
-            const el = cell as HTMLElement;
-            el.style.padding = "6px 8px";
-            el.style.fontSize = "9px";
-        });
+    clone.querySelectorAll("th, td").forEach((cell) => {
+        const el = cell as HTMLElement;
+        el.style.padding = "6px 8px";
+        el.style.fontSize = "9px";
+    });
+     // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
+// --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
+const header = document.createElement("div");
+header.setAttribute("aria-hidden", "true");
 
-        cloneContainer.appendChild(clone);
+header.style.display = "flex";
+header.style.alignItems = "center";
+header.style.justifyContent = "center";
+header.style.gap = "16px"; // espace clair entre logo et texte
+header.style.marginBottom = "18px";
+header.style.paddingBottom = "10px";
+header.style.borderBottom = "1px solid #e5e7eb";
+header.style.pageBreakInside = "avoid";
+header.style.breakInside = "avoid";
+header.style.width = "100%";
 
-        const opt = {
-            margin: 10,
-            filename: `conversation-${activeConversationId || "chat"}.pdf`,
-            image: {
-                type: "jpeg" as "jpeg" | "png" | "webp" | undefined,
-                quality: 0.95,
-            },
-            html2canvas: {
-                scale: 1.5,
-                useCORS: true,
-                logging: false,
-                letterRendering: true,
-                allowTaint: false,
-                backgroundColor: "#ffffff",
-                windowWidth: 800,
-            },
-            jsPDF: {
-                unit: "mm",
-                format: "a4",
-                orientation: "portrait" as "portrait" | "landscape" | undefined,
-            },
-            pagebreak: {
-                mode: "css",
-                avoid: [".message-row-modern"],
-            },
-        };
+// LOGO (PLUS GRAND)
+const img = document.createElement("img");
+img.src = "/MSAI.svg";
+img.alt = "MindState AI";
 
-        try {
-            await html2pdf().set(opt).from(clone).save();
-        } catch (error) {
-            console.error("Error generating PDF:", error);
-            setError("Erreur lors de la génération du PDF");
-        } finally {
-            cloneContainer.innerHTML = "";
-        }
+// ✅ logo plus grand mais stable
+img.style.height = "80px";   // ← augmente ici si tu veux encore plus
+img.style.width = "auto";
+img.style.objectFit = "contain";
+img.style.flexShrink = "0"; // empêche le texte de pousser le logo
+(img as any).crossOrigin = "anonymous";
+
+// TEXTE COPYRIGHT
+const text = document.createElement("div");
+text.textContent =
+  "© Ce document a été généré par MindState AI - The Agentic AI Platform";
+
+text.style.fontSize = "12px";
+text.style.lineHeight = "1.4";
+text.style.color = "#6b7280";
+text.style.maxWidth = "480px";
+text.style.marginBottom = "6px"; // 🔥 ajuste visuellement la ligne
+text.style.whiteSpace = "normal";
+text.style.wordBreak = "break-word";
+
+// assemble
+header.appendChild(img);
+header.appendChild(text);
+
+// 👉 header en haut du PDF
+clone.prepend(header);
+
+    // Append clone to hidden container
+    cloneContainer.appendChild(clone);
+
+
+    const opt = {
+        margin: 10,
+        filename: `conversation-${activeConversationId || "chat"}.pdf`,
+        image: {
+            type: "jpeg" as "jpeg" | "png" | "webp" | undefined,
+            quality: 0.95,
+        },
+        html2canvas: {
+            scale: 1.5,
+            useCORS: true,
+            logging: false,
+            letterRendering: true,
+            allowTaint: false,
+            backgroundColor: "#ffffff",
+            windowWidth: 800,
+        },
+        jsPDF: {
+            unit: "mm",
+            format: "a4",
+            orientation: "portrait" as "portrait" | "landscape" | undefined,
+        },
+        pagebreak: {
+            mode: "css",
+            avoid: [".message-row-modern"],
+        },
     };
+
+    try {
+        await html2pdf().set(opt).from(clone).save();
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        setError("Erreur lors de la génération du PDF");
+    } finally {
+        cloneContainer.innerHTML = "";
+    }
+};
+
+  
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
@@ -522,23 +1448,28 @@ export default function ChatInterface({
 
     /* ------------------------ File Upload ------------------------ */
     const handleFileUploadClick = () => {
+    if (!selectedFile && !isUploading) {
         fileInputRef.current?.click();
-    };
+    }
+    setShowPlusMenu(false);
+};
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
 
-        const file = files[0];
-        setSelectedFile(file);
-        console.log("Fichier sélectionné:", file.name);
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-        e.target.value = "";
-    };
+    const file = files[0];
+    setSelectedFile(file);
+    setError(null);
+    console.log("Fichier sélectionné:", file.name);
+    e.target.value = "";
+};
 
     const removeFile = () => {
-        setSelectedFile(null);
-    };
+    setSelectedFile(null);
+};
+
 
     /* ------------------------ @Mention Functionality ------------------------ */
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -546,12 +1477,6 @@ export default function ChatInterface({
         const cursorPos = e.target.selectionStart || 0;
 
         setInput(value);
-
-        // Auto-resize textarea
-        if (inputRef.current) {
-            inputRef.current.style.height = "auto";
-            inputRef.current.style.height = inputRef.current.scrollHeight + "px";
-        }
 
         // Detect @ symbol
         const textBeforeCursor = value.slice(0, cursorPos);
@@ -592,81 +1517,122 @@ export default function ChatInterface({
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
-        const textToSend = promptOverride ?? input;
-        if (!textToSend.trim()) return;
+    const textToSend = promptOverride ?? input;
+    if (!textToSend.trim()) return;
 
-        if (!userId) {
-            setError("Utilisateur non authentifié.");
-            return;
-        }
-        if (!selectedLLM) {
-            setError("Modèle LLM non chargé.");
-            return;
-        }
+    if (!userId) {
+        setError("Utilisateur non authentifié.");
+        return;
+    }
+    if (!selectedLLM) {
+        setError("Modèle LLM non chargé.");
+        return;
+    }
 
-        // NEW: choose agent id to send
-        // - if user selected one → use it
-        // - otherwise send "0" so backend auto-creates an agent
-        const agentIdToUse = selectedAgent ?? "0";
+    // NEW: choose agent id to send
+    const agentIdToUse = selectedAgent ?? "0";
 
-        // NEW: workspace can be null/empty → backend auto-creates workspace
-        const workspaceIdToUse = effectiveWorkspaceId ?? null;
+    // NEW: workspace can be null/empty → backend auto-creates workspace
+    const workspaceIdToUse = effectiveWorkspaceId ?? null;
 
-        setMessages((prev) => [...prev, {from: "user", text: textToSend}]);
-        setInput("");
-        setSelectedFile(null);
-        setIsSending(true);
-        setIsAssistantTyping(true);
-        setError(null);
-
+    // If there is a selected file and a workspace id, upload it first
+    let uploadedFileInfoToSend: FileAttachment | null = null;
+    if (selectedFile && effectiveWorkspaceId) {
+        setIsUploading(true);
         try {
-            const res = await sendMessage(
-                agentIdToUse,
-                userId,
-                textToSend,
-                selectedLLM,
-                activeConversationId,
-                workspaceIdToUse,
-                selectedFile,
-                webSearchEnabled
-            );
-
-            // NEW: if backend auto-created these, update local state
-            if (!effectiveWorkspaceId && res.workspace_id) {
-                setEffectiveWorkspaceId(String(res.workspace_id));
-            }
-            if (!selectedAgent && res.agent_id) {
-                setSelectedAgent(String(res.agent_id));
-            }
-
-            if (!activeConversationId && res.conversation_id) {
-                setActiveConversationId(res.conversation_id);
-                onConversationCreated?.(res.conversation_id);
-            }
-
-            const aiResponse =
-                res.reply || res.message || "L'agent n'a pas fourni de réponse.";
-
-            setMessages((prev) => [
-                ...prev,
-                {from: "assistant", text: aiResponse},
-            ]);
-
-            if (onSendFromDashboard && promptOverride) {
-                onSendFromDashboard(agentIdToUse, textToSend);
-            }
+            const uploadedFile = await uploadWorkspaceFile(effectiveWorkspaceId, selectedFile);
+            uploadedFileInfoToSend = {
+                id: uploadedFile.id,
+                filename: uploadedFile.filename,
+                content_type: uploadedFile.content_type,
+                size: selectedFile.size,
+            };
         } catch (err: any) {
-            setError(err?.message || "Erreur lors de l'envoi du message.");
+            console.error("Upload error:", err);
+            setError(err?.message || "Erreur lors du téléversement du fichier.");
+            setIsUploading(false);
+            return; // Stop sending if upload fails
         } finally {
-            setIsSending(false);
-            setIsAssistantTyping(false);
+            setIsUploading(false);
         }
-    };
+    }
+
+    // Create message with file attachment if present
+    const userMessage: Message = { from: "user", text: textToSend };
+    if (uploadedFileInfoToSend) {
+        userMessage.file = uploadedFileInfoToSend;
+    }
+
+    // Optimistically add the user's message
+    setMessages((prev) => [...prev, userMessage]);
+    setInput("");
+
+    // Store file data for the API call before clearing UI state
+    const fileToSend = selectedFile; // raw File or null
+
+    // Clear only the file selection UI state (we no longer have uploadedFileInfo state)
+    setSelectedFile(null);
+    // NOTE: do NOT call setUploadedFileInfo(null) — that state has been removed.
+
+    setIsSending(true);
+    setIsAssistantTyping(true);
+    setError(null);
+
+    // Reset textarea height after sending
+    if (inputRef.current) {
+        inputRef.current.style.height = 'auto';
+    }
+
+    try {
+        const res = await sendMessage(
+            agentIdToUse,
+            userId,
+            textToSend,
+            selectedLLM,
+            activeConversationId,
+            workspaceIdToUse,
+            fileToSend,
+            webSearchEnabled,
+            uploadedFileInfoToSend // Pass the workspace file info for backend storage (or null)
+        );
+
+        // NEW: if backend auto-created these, update local state
+        if (!effectiveWorkspaceId && res.workspace_id) {
+            setEffectiveWorkspaceId(String(res.workspace_id));
+        }
+        if (!selectedAgent && res.agent_id) {
+            setSelectedAgent(String(res.agent_id));
+        }
+
+        if (!activeConversationId && res.conversation_id) {
+            setActiveConversationId(res.conversation_id);
+            onConversationCreated?.(res.conversation_id);
+        }
+
+        const aiResponse =
+            res.reply || res.message || "L'agent n'a pas fourni de réponse.";
+
+        setMessages((prev) => [
+            ...prev,
+            { from: "assistant", text: aiResponse },
+        ]);
+
+        if (onSendFromDashboard && promptOverride) {
+            onSendFromDashboard(agentIdToUse, textToSend);
+        }
+    } catch (err: any) {
+        setError(err?.message || "Erreur lors de l'envoi du message.");
+    } finally {
+        setIsSending(false);
+        setIsAssistantTyping(false);
+    }
+};
+
 
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-        // Allow Shift+Enter for new line
+        // Submit on Enter (without Shift)
         if (e.key === "Enter" && !e.shiftKey && !isSending && !showAgentDropdown) {
-            e.preventDefault(); // Prevent new line
+            e.preventDefault();
             handleSend();
         }
 
@@ -675,35 +1641,140 @@ export default function ChatInterface({
         }
     };
 
+    // Auto-resize textarea
+    const handleTextareaInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+        const target = e.target as HTMLTextAreaElement;
+        target.style.height = 'auto';
+        const maxHeight = Math.min(window.innerHeight * 0.4, 300); // 40vh or 300px max
+        target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px';
+    };
+
+    // Get selected LLM name for display
+    const getSelectedLLMName = () => {
+        if (!selectedLLM) return null;
+        const llm = llms.find(l => l.id === selectedLLM);
+        return llm?.name || selectedLLM;
+    };
+
+    // Get conversation subject (first user message or default)
+    const getConversationSubject = () => {
+        const firstUserMessage = messages.find(m => m.from === "user");
+        if (firstUserMessage) {
+            const text = firstUserMessage.text;
+            return text.length > 30 ? text.substring(0, 30) + "..." : text;
+        }
+        return "Sujet de la conversation";
+    };
+
     /* ----------------------------------- UI ----------------------------------- */
     return (
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
-                    {/* Header with Download Button */}
-                    {activeConversationId && (
-                        <div className="chat-header-modern">
-                            <button className="download-btn" onClick={handleDownloadPDF}>
-                                <span className="download-icon">📄</span>
-                                Télécharger PDF
-                            </button>
+                    {/* New Header Design */}
+                    <div className="chat-header-new">
+                        <div className="header-left">
+                            <span className="header-workspace-name">{displayedWorkspaceName} :</span>
+                            <span className="header-conversation-subject">{getConversationSubject()}</span>
                         </div>
-                    )}
+                        <div className="header-right">
+                            {/* LLM Selector */}
+                            <div className="header-llm-selector" ref={llmDropdownRef}>
+                                <button
+    className="llm-selector-btn"
+    onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+>
+    <StarsIcon />
+    {/* Le texte n'apparaît QUE si l'utilisateur a déjà sélectionné un modèle */}
+    {hasUserSelectedLLM && selectedLLM && getSelectedLLMName() && (
+        <span className="llm-selected-name">{getSelectedLLMName()}</span>
+    )}
+    <ChevronDownIcon />
+</button>
+                                {showLLMDropdown && (
+                                    <div className="llm-dropdown">
+                                        {llms.length > 0 ? (
+                                            llms.map((llm) => (
+                                                <div
+                                                    key={llm.id}
+                                                    className={`llm-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                    onClick={() => handleLLMChange(llm.id)}
+                                                >
+                                                    {llm.name || llm.id}
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="llm-dropdown-item disabled">
+                                                Aucun modèle disponible
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Three dots menu */}
+                            <div className="header-menu" ref={headerMenuRef}>
+                                <button 
+                                    className="header-menu-btn"
+                                    onClick={() => setShowHeaderMenu(!showHeaderMenu)}
+                                >
+                                    <ThreeDotsIcon />
+                                </button>
+                                {showHeaderMenu && (
+                                    <div className="header-menu-dropdown">
+                                        <div 
+                                            className="header-menu-item"
+                                            onClick={() => {
+                                                handleDownloadPDF();
+                                                setShowHeaderMenu(false);
+                                            }}
+                                        >
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                <polyline points="7 10 12 15 17 10"></polyline>
+                                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                                            </svg>
+                                            <span>Télécharger</span>
+                                        </div>
+                                        <div 
+                                            className="header-menu-item delete"
+                                            onClick={handleDeleteConversation}
+                                        >
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                                            </svg>
+                                            <span>Supprimer</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <div className="empty-icon">💬</div>
-                                    <h3 className="empty-title">
-                                        Commencez une conversation
-                                    </h3>
-                                    <p className="empty-text">
-                                        Tapez votre message, un agent et un espace de travail
-                                        seront créés automatiquement si nécessaire.
-                                    </p>
-                                </div>
+  <img 
+    src={NoMessages} 
+    alt="Aucun message" 
+    className="empty-image-modern" 
+  />
+
+  <h3 className="empty-title-modern">
+    Lancez votre premier Agent !
+  </h3>
+
+  <p className="empty-subtitle-modern">
+    Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
+  </p>
+</div>
+
+
                             ) : (
                                 <>
                                     {messages.map((msg, idx) => (
@@ -720,6 +1791,17 @@ export default function ChatInterface({
                                                     : "message-assistant-modern"
                                                     }`}
                                             >
+                                                {/* File attachment display */}
+                                                {msg.file && (
+                                                    <div className="message-file-attachment">
+                                                        <FileAttachmentCard
+                                                            file={msg.file}
+                                                            workspaceId={effectiveWorkspaceId}
+                                                            isUserMessage={msg.from === "user"}
+                                                        />
+                                                    </div>
+                                                )}
+                                                
                                                 <div className="message-text-modern">
     {msg.from === "assistant" ? (
         (() => {
@@ -739,9 +1821,17 @@ export default function ChatInterface({
                                             <table {...props} />
                                         </div>
                                     ),
+                                    code: ({node, className, children, ...props}: any) => {
+                                        const match = /language-(\w+)/.exec(className || '');
+                                        return match ? (
+                                            <CodeBlock className={className}>{children}</CodeBlock>
+                                        ) : (
+                                            <code className={className} {...props}>{children}</code>
+                                        );
+                                    },
                                 }}
                             >
-                                {textWithoutChart}
+                                {normalizeNewlines(textWithoutChart)}
                             </ReactMarkdown>
                         )}
                         <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
@@ -758,9 +1848,17 @@ export default function ChatInterface({
                                 <table {...props} />
                             </div>
                         ),
+                        code: ({node, className, children, ...props}: any) => {
+                            const match = /language-(\w+)/.exec(className || '');
+                            return match ? (
+                                <CodeBlock className={className}>{children}</CodeBlock>
+                            ) : (
+                                <code className={className} {...props}>{children}</code>
+                            );
+                        },
                     }}
                 >
-                    {msg.text}
+                    {normalizeNewlines(msg.text)}
                 </ReactMarkdown>
             );
         })()
@@ -790,8 +1888,8 @@ export default function ChatInterface({
                         </div>
                     </div>
 
-                    {/* Input Section */}
-                    <div className="input-section-modern">
+                    {/* New Input Section */}
+                    <div className="input-section-new">
                         {error && (
                             <div className="error-banner-modern">
                                 <span className="error-icon-modern">⚠️</span>
@@ -799,109 +1897,88 @@ export default function ChatInterface({
                             </div>
                         )}
 
-                        {/* Selectors Row */}
-                        <div className="selectors-row-modern">
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">Agent</label>
-                                <select
-                                    value={selectedAgent || ""}
-                                    onChange={(e) =>
-                                        setSelectedAgent(
-                                            e.target.value || null
-                                        )
-                                    }
-                                    className="selector-modern"
-                                >
-                                    <option value="">
-                                        (Auto-création si aucun agent)
-                                    </option>
-                                    {agents.length > 0 &&
-                                        agents.map((agent) => (
-                                            <option
-                                                key={String(agent.id)}
-                                                value={String(agent.id)}
-                                            >
-                                                {agent.name ?? `Agent ${agent.id}`}
-                                            </option>
-                                        ))}
-                                </select>
-                            </div>
-
-                            <div className="selector-group-modern">
-                                <label className="selector-label-modern">
-                                    Modèle
-                                </label>
-                                <select
-                                    value={selectedLLM || ""}
-                                    onChange={(e) =>
-                                        handleLLMChange(e.target.value)
-                                    }
-                                    className="selector-modern"
-                                >
-                                    {llms.length > 0 ? (
-                                        llms.map((llm) => (
-                                            <option key={llm.id} value={llm.id}>
-                                                {llm.name ?? llm.id}
-                                            </option>
-                                        ))
-                                    ) : (
-                                        <option disabled>
-                                            Aucun modèle disponible
-                                        </option>
-                                    )}
-                                </select>
-                            </div>
-
-                           <div className="selector-group-modern">
-  <label className="selector-label-modern">Web Search</label>
-  <button
-    onClick={() => setWebSearchEnabled(!webSearchEnabled)}
-    className={`web-search-toggle-btn ${webSearchEnabled ? 'active' : ''}`}
-    title={webSearchEnabled 
-      ? 'Web search enabled - AI can access real-time information' 
-      : 'Web search disabled - AI uses only training data'
-    }
-    type="button"
-  >
-    <span className="web-search-toggle-text">
-      {webSearchEnabled ? 'Enabled' : 'Disabled'}
-    </span>
-  </button>
-</div>
-                        </div>
+                        {/* Speech Recording Overlay */}
+{isRecording && (
+    <div className="speech-recording-overlay">
+        <div className="speech-recording-container">
+            {/* Header */}
+            <div className="speech-recording-header">
+                <div className="speech-recording-indicator">
+                    <span className="recording-dot"></span>
+                    <span className="recording-text">Enregistrement en cours...</span>
+                </div>
+            </div>
+            
+            {/* Visualizer */}
+            <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+            
+            {/* Text Preview */}
+            <div className="speech-text-preview">
+                {speechText || interimText ? (
+                    <>
+                        <span className="speech-final-text">{speechText}</span>
+                        <span className="speech-interim-text">{interimText}</span>
+                    </>
+                ) : (
+                    <span className="speech-placeholder">Parlez maintenant...</span>
+                )}
+            </div>
+            
+            {/* Action Buttons */}
+            <div className="speech-actions">
+                <button 
+                    className="speech-cancel-btn"
+                    onClick={cancelSpeechRecording}
+                    type="button"
+                >
+                    <FaTimes />
+                    <span>Annuler</span>
+                </button>
+                <button 
+                    className="speech-confirm-btn"
+                    onClick={confirmSpeechText}
+                    type="button"
+                    disabled={!speechText && !interimText}
+                >
+                    <FaCheck />
+                    <span>Confirmer</span>
+                </button>
+            </div>
+        </div>
+    </div>
+)}
 
                         {/* Input Box */}
-                        <div className="input-box-modern">
-                            {selectedFile && (
-                                <div className="file-preview-modern">
-                                    <span className="file-name-modern">
-                                        📎 {selectedFile.name}
-                                    </span>
+                        <div className="input-box-new">
+                            {/* File Preview */}
+                            {(selectedFile || isUploading) && (
+                                <div className="file-preview-new">
+                                    <div className="file-preview-content">
+                                        <span className="file-preview-icon">
+                                            {selectedFile ? getFileIcon(selectedFile.type, selectedFile.name) : '📎'}
+                                        </span>
+                                        <div className="file-preview-info">
+                                            <span className="file-name-new">
+                                                {selectedFile?.name || 'Fichier'}
+                                            </span>
+                                            {isUploading && (
+                                                <span className="file-upload-status">Téléversement...</span>
+                                            )}
+                                        </div>
+                                    </div>
                                     <button
                                         onClick={removeFile}
-                                        className="file-remove-modern"
+                                        className="file-remove-new"
                                         type="button"
+                                        disabled={isUploading}
                                     >
                                         <FaTimes/>
                                     </button>
                                 </div>
                             )}
 
-                            <div className="input-wrapper-modern">
-                                <textarea
-                                    ref={inputRef}
-                                    placeholder={
-                                        "Tapez votre message... (un agent sera créé si nécessaire)"
-                                    }
-                                    value={input}
-                                    onChange={handleInputChange}
-                                    onKeyDown={handleInputKeyDown}
-                                    className="message-input-modern"
-                                    // CHANGED: don't disable when no agents
-                                    disabled={isSending}
-                                    rows={1}
-                                />
-
+                            {/* Textarea */}
+                            <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
                                 {showAgentDropdown && filteredAgents.length > 0 && (
                                     <div className="agent-dropdown-modern">
@@ -928,78 +2005,135 @@ export default function ChatInterface({
                                     </div>
                                 )}
 
-                                <div className="input-actions-modern">
-                                    <input
-                                        type="file"
-                                        ref={fileInputRef}
-                                        onChange={handleFileChange}
-                                        style={{display: "none"}}
-                                        accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
-                                    />
+                                <textarea
+                                    ref={inputRef}
+                                    placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                    value={input}
+                                    onChange={handleInputChange}
+                                    onKeyDown={handleInputKeyDown}
+                                    onInput={handleTextareaInput}
+                                    className="message-input-new"
+                                    disabled={isSending || isRecording}
+                                    rows={1}
+                                />
+                            </div>
 
-                                    <button
-                                        title="Joindre un fichier"
-                                        className="icon-button-modern"
-                                        type="button"
-                                        onClick={handleFileUploadClick}
-                                        disabled={isSending}
-                                    >
-                                        <FaPaperclip/>
-                                    </button>
+                            {/* Bottom Controls */}
+                            <div className="input-bottom-controls">
+                                <div className="input-left-controls">
+                                    {/* Plus Button with Menu */}
+                                    <div className="plus-menu-wrapper" ref={plusMenuRef}>
+                                        <button
+                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+                                            onClick={() => setShowPlusMenu(!showPlusMenu)}
+                                            type="button"
+                                        >
+                                            <PlusIcon />
+                                        </button>
 
-                                    <button
-                                        title="Ajouter un agent"
-                                        className="icon-button-modern"
-                                        type="button"
-                                        onClick={onAddAgentClick}
-                                        disabled={isSending}
-                                    >
-                                        <FaUserPlus/>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSend()}
-                                        // CHANGED: remove !selectedAgent from disabling
-                                        disabled={
-                                            !input.trim() || isSending
-                                        }
-                                        className="send-button-modern"
-                                    >
-                                        {isSending ? (
-                                            <>
-                                                <div className="spinner-modern"></div>
-                                                <span>Envoi...</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <svg
-                                                    className="send-icon-modern"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    stroke="currentColor"
+                                        {showPlusMenu && (
+                                            <div className="plus-menu-dropdown">
+                                                <div
+    className="plus-menu-item"
+    onClick={() => {
+        setIsAgentModalOpen(true);
+        setShowPlusMenu(false);
+    }}
+>
+    <CreateAgentIcon />
+    <span>Créer un agent</span>
+</div>
+                                                <div 
+                                                    className="plus-menu-item"
+                                                    onClick={handleFileUploadClick}
                                                 >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                                                    />
-                                                </svg>
-                                                <span>Envoyer</span>
-                                            </>
+                                                    <AddFilesIcon />
+                                                    <span>Ajouter fichiers/images</span>
+                                                </div>
+                                                <div 
+                                                    className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        setWebSearchEnabled(!webSearchEnabled);
+                                                    }}
+                                                >
+                                                    <WebSearchIcon active={webSearchEnabled} />
+                                                    <span>Recherche Web</span>
+                                                </div>
+                                                <div
+  className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
+  onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+>
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+    <path
+      d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
+      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
+      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M11.6663 3.33301L8.33301 16.6663"
+      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+  <span>Code Interpreter</span>
+</div>
+
+                                            </div>
                                         )}
-                                    </button>
+                                    </div>
+
+                                    {/* Microphone Button */}
+                                    {speechSupported && (
+                                        <button
+                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                            onClick={isRecording ? stopRecording : startRecording}
+                                            disabled={isSending}
+                                            type="button"
+                                            title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+                                        >
+                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                        </button>
+                                    )}
                                 </div>
+
+                                {/* Send Button */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSend()}
+                                    disabled={!input.trim() || isSending}
+                                    className="send-btn-new"
+                                >
+                                    {isSending ? (
+                                        <div className="spinner-new"></div>
+                                    ) : (
+                                        <SendIcon />
+                                    )}
+                                </button>
                             </div>
 
-                            <div className="input-hint-modern">
-                                <span className="hint-text-modern">
-                                    Appuyez sur <kbd>Entrée</kbd> pour
-                                    envoyer, <kbd>Shift + Entrée</kbd> pour
-                                    une nouvelle ligne
-                                </span>
+                            {/* Hint Text */}
+                            <div className="input-hint-new">
+                                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
                             </div>
+
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                                style={{ display: "none" }}
+                                accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+                            />
                         </div>
                     </div>
                 </div>
@@ -1015,6 +2149,19 @@ export default function ChatInterface({
                     width: "800px",
                 }}
             ></div>
+            {/* Modal de création d'agent */}
+<AgentModal
+    isOpen={isAgentModalOpen}
+    onClose={() => setIsAgentModalOpen(false)}
+    workspaceId={effectiveWorkspaceId || ""}
+    workspaceName={displayedWorkspaceName}
+    userId={userId || ""}
+    onAgentCreated={(newAgent) => {
+        // Optionnel : sélectionner automatiquement le nouvel agent créé
+        setSelectedAgent(String(newAgent.id));
+        toast.success("Agent créé avec succès !");
+    }}
+/>
         </div>
     );
 }

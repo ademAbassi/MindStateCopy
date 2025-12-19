@@ -1,7 +1,7 @@
+# ai/src/agents/finance_agent/services/pdf_service.py
 import json
 from datetime import datetime
 from io import BytesIO
-from pathlib import Path
 from typing import Union, Dict, Any
 
 from reportlab.lib.pagesizes import letter
@@ -10,8 +10,8 @@ from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-from ai.src.agents.finance_agent.config.settings import settings
-from ai.src.agents.finance_agent.utils.logger import log
+from ..config.settings import settings
+from ..utils.logger import log
 
 from ai.src.clients.object.minio_storage import upload_file as minio_upload_file
 from ai.src.clients.object.minio_storage import get_presigned_url , MINIO_BUCKET

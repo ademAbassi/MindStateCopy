@@ -11,6 +11,7 @@ interface AllCVsProps {
 }
 
 const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
+  const [matchingCvId, setMatchingCvId] = useState<number | null>(null);
   const [cvs, setCvs] = useState<CVSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -77,11 +78,14 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   console.log("CALLING MATCH API FOR:", cvId);
 
   try {
+    setMatchingCvId(cvId);            // ⬅️ start loading pour ce CV
     const results = await findOpportunities(cvId);
     console.log("MATCH RESULT:", results);
     onMatch(results);
   } catch (error) {
     console.error("MATCH ERROR:", error);
+  } finally {
+    setMatchingCvId(null);            // ⬅️ stop loading
   }
 };
 
@@ -245,10 +249,17 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
         </div>
       ) : (
           <div className="cvs-grid">
-              {filteredCVs.map((cv) => (
-                  <CVCard key={cv.id} cv={cv} onView={handleViewCV} onMatch={handleMatch} onDelete={loadCVs} />
-              ))}
-          </div>
+  {filteredCVs.map((cv) => (
+    <CVCard
+      key={cv.id}
+      cv={cv}
+      onView={handleViewCV}
+      onMatch={handleMatch}
+      onDelete={loadCVs}
+      isMatching={matchingCvId === cv.id}   // ⬅️ AJOUT
+    />
+  ))}
+</div>
       )}
 
       {showModal && selectedCV && (

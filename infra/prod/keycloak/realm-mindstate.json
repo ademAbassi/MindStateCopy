@@ -42,7 +42,15 @@
           "temporary": false
         }
       ]
-    }
+    },
+    {
+  "username": "service-account-mindstate-ai",
+  "enabled": true,
+  "serviceAccountClientId": "mindstate-ai",
+  "clientRoles": {
+    "realm-management": ["realm-admin"]
+  }
+}
   ],
 
   "clientScopes": [
@@ -69,6 +77,22 @@
         }
       ]
     },
+    {
+  "name": "include-realm-management-roles",
+  "protocol": "openid-connect",
+  "protocolMapper": "oidc-usermodel-client-role-mapper",
+  "config": {
+    "usermodel.clientRoleMapping.clientId": "realm-management",
+    "claim.name": "resource_access.realm-management.roles",
+    "jsonType.label": "String",
+    "multivalued": "true",
+    "id.token.claim": "true",
+    "access.token.claim": "true",
+    "userinfo.token.claim": "true",
+    "introspection.token.claim": "true"
+  }
+}
+  ,
     {
       "name": "mindstate-ui-audience",
       "description": "Audience mapping for frontend UI",

@@ -40,7 +40,8 @@ export async function sendMessage(
     conversationId?: string | null,
     workspaceId?: string | null,
     file?: File | null,
-    enableWebSearch?: boolean
+    enableWebSearch?: boolean,
+    fileInfo?: { id: string; filename: string; content_type: string } | null  // NEW parameter
 ) {
     const form = new FormData();
 
@@ -53,6 +54,12 @@ export async function sendMessage(
 
     if (file) {
         form.append("file", file);
+    }
+    
+    // NEW: Send file info if available (for workspace files)
+    if (fileInfo) {
+        form.append("file_id", fileInfo.id);
+        form.append("file_content_type", fileInfo.content_type);
     }
 
     try {

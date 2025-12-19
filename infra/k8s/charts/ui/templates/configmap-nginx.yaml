@@ -10,9 +10,12 @@ data:
 
       root /usr/share/nginx/html;
       include /etc/nginx/mime.types;
+      
 
       # SPA fallback
-      try_files $uri $uri/ /index.html;
+      location / {
+        try_files $uri $uri/ /index.html;
+      }
 
       # === FIX MIXED CONTENT INLINE (exécuté immédiatement, zéro round-trip) ===
       sub_filter_once on;
@@ -21,6 +24,8 @@ data:
 
       # === PROXY VERS BACKEND ===
       location /ai/ {
+        client_max_body_size 200m;
+        client_body_buffer_size 16m;
         proxy_pass http://ai.mindstate-ai.svc.cluster.local:8000;   # pas de trailing / → on garde le /ai/ (c’est ce que ton backend attend)
 
         proxy_set_header Host $host;
@@ -29,6 +34,11 @@ data:
         proxy_set_header X-Forwarded-Proto https;   # forcé
         proxy_set_header X-Forwarded-Port 443;
         proxy_set_header Authorization $http_authorization;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        
+        proxy_read_timeout 3600;
+        proxy_send_timeout 3600;
 
         # === FIX LES REDIRECTS 307/301 QUI VIENDRAIENT EN HTTP ===
         proxy_redirect http:// https://;

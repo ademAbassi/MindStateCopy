@@ -2,36 +2,33 @@
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
-from ai.src.data.db import SessionLocal
+from .data.db import SessionLocal
 
-from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
-from ai.src.routes import (
-    agents,
-    conversations,
-    documents,
-    llms,
-    notifications,
-    profile,
-    translator,
-    users,
-    workspaces, chat, embed, usage,clients
-)
-from ai.src.routes.introspection import KeycloakIntrospectionMiddleware
+from .clients.openai_middleware import OpenAIMonitorMiddleware
 
-from ai.src.agents.finance_agent.api.router import finance_router
-from ai.src.agents.recruiter.api.routes import health, cvs, job_descriptions, matches
-from ai.src.agents.bank_chat.api.routes import agent_routes, rag_admin_routes
-from ai.src.agents.legal_agent.api.routes import legal_agent
-from ai.src.agents.govflow.api.router import router as govflow_router
-from ai.src.agents.doc_insight.api.routes.documents import router as documents_router
-from ai.src.agents.qa_automation.qa_api import router as qa_router
+from .generic_agents.routes import agents, conversations, llms, profile, users, workspaces, clients
+from .translator.api.routes import router as translator
 
+from .routes import documents, notifications, chat_embed, embed, usage
+from .routes.introspection import KeycloakIntrospectionMiddleware
 
-from ai.src.agents.doc_insight.utils.logger import log
+from .agents.finance_agent.api.routes.file_route import router as finance_router
+from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
+from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes
+from .agents.legal_agent.api.routes import legal_agent
+from .agents.govflow.api.router import router as govflow_router
+from .agents.smart_docs.api.routes.documents import router as documents_router
+from .agents.qa_automation.api.routes.qa_routes import router as qa_router
+
+from .agents.smart_docs.utils.logger import log
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+import logging
+logging.basicConfig(level=logging.INFO)
+
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
@@ -52,18 +49,20 @@ app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
-api_router.include_router(chat.router)
+api_router.include_router(chat_embed.router)
 api_router.include_router(conversations.router)
 api_router.include_router(documents.router)
 api_router.include_router(embed.router)
 api_router.include_router(llms.router)
 api_router.include_router(notifications.router)
 api_router.include_router(profile.router)
-api_router.include_router(translator.router)
 api_router.include_router(usage.router)
 api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(clients.router)
+
+# -----------          translator           -----------
+api_router.include_router(translator)
 
 
 # -----------   specialized agents routes   -----------
