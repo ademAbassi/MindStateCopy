@@ -120,24 +120,38 @@ Tâche :
 # AGENT DE COLLECTE
 # =====================================================
 def run_collection_agent(question: str) -> List[Dict]:
-    llm = get_llm()
-
-    agent = create_agent(
-        model=llm,
-        tools=[web_search_tool],
-        system_prompt=COLLECT_PROMPT,
+    tavily = TavilySearch(
+        topic="general",
+        search_depth="advanced",
+        time_range="year",
+        include_answer=False,
+        include_raw_content=True,
+        include_images=False,
     )
+    result = tavily.run(question)
 
-    result = agent.invoke({
-        "messages": [{"role": "user", "content": question}]
-    })
+    sources: List[Dict] = []
 
-    sources = []
-    if isinstance(result, dict) and "messages" in result:
-        for msg in result["messages"]:
-            if isinstance(msg, AIMessage) and isinstance(msg.content, dict):
-                if "sources" in msg.content:
-                    sources.extend(msg.content["sources"])
+    # 🧠 Cas 1 : dict avec clé "results"
+    if isinstance(result, dict) and "results" in result:
+        raw_results = result["results"]
+
+    # 🧠 Cas 2 : liste directe
+    elif isinstance(result, list):
+        raw_results = result
+
+    else:
+        raw_results = []
+
+    for r in raw_results:
+        if not isinstance(r, dict):
+            continue
+
+        sources.append({
+            "title": r.get("title", ""),
+            "url": r.get("url", ""),
+            "content": (r.get("content") or "")[:2000],
+        })
 
     return sources
 
