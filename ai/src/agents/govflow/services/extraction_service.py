@@ -26,37 +26,21 @@ class ExtractionService:
         if file_path.endswith(".txt"):
             return self.txt.extract(file_path)
 
-        
         # =========================
-        #  TABULAR DOCUMENTS (LLM)
+        #  TABULAR DOCUMENTS (Excel/CSV)
         # =========================
+        # OPTIMISATION: Ne plus faire de normalisation LLM ici!
+        # La normalisation sera faite dans upload_achats_files avec header-only optimization
         if ext in [".xlsx", ".xls"]:
             df_raw = pd.read_excel(file_path)
-
-            # Convert full table to CSV text (pandas format)
+            # Retourner seulement le texte CSV, PAS de normalisation LLM
             table_text = df_raw.to_csv(index=False)
-
-            # LLM reads + classifies + normalizes
-            prompt = Prompt.normalize_tax_table_full(table_text)
-            resp = self.llm.call_llm_json(prompt)
-
-            return {
-                "file_type": (resp or {}).get("file_type", "other"),
-                "rows": (resp or {}).get("rows", []),
-            }
+            return table_text
 
         if ext == ".csv":
             df_raw = pd.read_csv(file_path)
-
             table_text = df_raw.to_csv(index=False)
-
-            prompt = Prompt.normalize_tax_table_full(table_text)
-            resp = self.llm.call_llm_json(prompt)
-
-            return {
-                "file_type": (resp or {}).get("file_type", "other"),
-                "rows": (resp or {}).get("rows", []),
-            }
+            return table_text
 
         raise ValueError("Unsupported file format", file_path)
 

@@ -93,10 +93,26 @@ async def analyze_with_task(
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Document optionnel à analyser"),
-        BeforeValidator(empty_str_to_none)] = None ):
+        BeforeValidator(empty_str_to_none)] = None,
+    db: Session = Depends(get_db)):
     
+    # CRITICAL FIX: Restaurer la session depuis la DB si elle n'existe pas en mémoire
     if session_id not in SESSIONS:
-        raise HTTPException(status_code=404, detail="Session invalide ou expirée. Créez-en une avec /initialize")
+        # Vérifier si la session existe dans l'historique DB
+        sql = text("SELECT COUNT(*) FROM govflow_history WHERE session_id = :sid")
+        result = db.execute(sql, {"sid": session_id}).scalar()
+        
+        if result and result > 0:
+            # Session existe en DB, la recréer en mémoire
+            log.info(f"[SESSION RESTORE] Restoring session {session_id} from database")
+            agent = GovFlowAgentService(session_id=session_id)
+            SESSIONS[session_id] = agent
+        else:
+            # Aucune session trouvée ni en mémoire ni en DB
+            raise HTTPException(
+                status_code=401, 
+                detail="Token inactif. Veuillez initialiser une nouvelle session avec /initialize"
+            )
 
     agent = SESSIONS[session_id] 
     try:
@@ -108,6 +124,8 @@ async def analyze_with_task(
             if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
                 raise HTTPException(status_code=400, detail="Format non supporté")
 
+            # S'assurer que le dossier existe (peut avoir été nettoyé après un contrôle fiscal)
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
             file_path = os.path.join(UPLOAD_DIR, file.filename)
             with open(file_path, "wb") as f:
                 f.write(await file.read())
@@ -135,19 +153,21 @@ async def analyze_with_task(
         
         # === Réponse finale ===
         if task == "tax_control_task":
-            
-            
-            
-
-            return TaskResponse(
-                
-                result=ai_response,
-                files={
-                    "global_file": raw.get("global_file"),
-                    "is_mensuel": raw.get("is_mensuel"),
-                    "is_annuel": raw.get("is_annuel"),
-                }
-            )
+            # CRITICAL FIX: Vérifier si raw contient des fichiers avant de les retourner
+            # Si erreur (NO_COMPANY_MATCH, EMPTY_COMPANY_TABLE, etc.), raw ne contient pas de fichiers
+            if raw and isinstance(raw, dict) and raw.get("global_file"):
+                # Tax control réussi → retourner avec fichiers
+                return TaskResponse(
+                    result=ai_response,
+                    files={
+                        "global_file": raw.get("global_file"),
+                        "is_mensuel": raw.get("is_mensuel"),
+                        "is_annuel": raw.get("is_annuel"),
+                    }
+                )
+            else:
+                # Tax control échoué (table vide, pas de match, etc.) → réponse simple
+                return TaskResponse(result=ai_response)
                 
             # return result  # Return full result including URLs for tax_control_task
         else:
@@ -160,9 +180,15 @@ async def analyze_with_task(
         raise HTTPException(status_code=500, detail=f"Erreur interne : {str(e)}")
     finally:
         # Suppression du fichier input local après traitement (réussite ou échec)
-        if file_path and os.path.exists(file_path):
-            os.remove(file_path)
-            print(f"[INFO] Fichier input supprimé : {file_path}")
+        # Note: Le fichier peut déjà avoir été supprimé par le cleanup automatique
+        if file_path:
+            try:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    print(f"[INFO] Fichier input supprimé : {file_path}")
+            except (FileNotFoundError, OSError) as e:
+                # Le dossier/fichier a déjà été supprimé par le cleanup automatique
+                print(f"[INFO] Fichier déjà supprimé par le cleanup automatique : {file_path}")
 
 ROLE_MAP = {
     "human": "user",
@@ -300,6 +326,8 @@ async def upload_multiple_achats(files: List[UploadFile] = File(...)):
                 )
 
             
+            # S'assurer que le dossier existe (peut avoir été nettoyé après un contrôle fiscal)
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
             file_path = os.path.join(UPLOAD_DIR, f.filename)
             with open(file_path, "wb") as out:
                 out.write(await f.read())

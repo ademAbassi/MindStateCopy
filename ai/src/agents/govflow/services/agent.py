@@ -72,13 +72,24 @@ class GovFlowAgentService:
 
                 document_id = save_raw_document(file_path, raw_text)
 
-                # classification
-                cls_prompt = Prompt.classify_document(raw_text)
+                # OPTIMISATION: Classification avec échantillonnage pour Excel/CSV
+                from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
+                sampled_content = get_sampled_content_for_classification(file_path, raw_text, max_rows=5)
+                
+                cls_prompt = Prompt.classify_document(sampled_content)
                 classification = self.llm.call_llm_json(cls_prompt)
                 dept = self._normalize_department(classification.get("relevant_department"))
 
-                # normalisation fiscale
-                file_type, df_norm = self.tax_service.llm_detect_and_normalize(raw_text)
+                # OPTIMISATION: Normalisation header-only pour Excel
+                file_type, df_norm = None, None
+                if file_path.lower().endswith(('.xlsx', '.xls')):
+                    print(f"[OPTIMIZATION] Using header-only normalization for Excel file")
+                    from ai.src.agents.govflow.services.header_normalization import normalize_header_only
+                    file_type, df_norm = normalize_header_only(file_path, raw_text)
+                else:
+                    # Fallback pour PDF: utiliser la méthode classique
+                    print(f"[FALLBACK] Using full normalization for non-Excel file")
+                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(raw_text)
 
                 if file_type != "achats" or df_norm is None or df_norm.empty:
                     results.append({
@@ -248,35 +259,60 @@ class GovFlowAgentService:
         - save DB achats_normalises
         - upload original + normalized vers MinIO Fiscal & Accounting/achats
         """
+        import time
         results = []
         achats_target_folder = "Fiscal & Accounting/achats"
 
         for file_path in file_paths:
+            file_start = time.time()
+            print(f"\n[PERF] ===== Processing {os.path.basename(file_path)} =====")
+            
             try:
                 print(f"\n[GovFlowAgent] Upload achats file: {file_path}")
 
+                step_start = time.time()
                 extracted = self.extractor.extract_text(file_path)
                 raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
+                print(f"[PERF] ✓ Extract text: {time.time() - step_start:.2f}s")
 
                 # 1) save_raw_document
+                step_start = time.time()
                 document_id = save_raw_document(file_path, str(raw_text))
+                print(f"[PERF] ✓ Save raw document: {time.time() - step_start:.2f}s")
 
-                # 2) Classification
-                cls_prompt = Prompt.classify_document(str(raw_text))
+                # 2) OPTIMISATION: Classification avec échantillonnage
+                step_start = time.time()
+                from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
+                sampled_content = get_sampled_content_for_classification(file_path, str(raw_text), max_rows=5)
+                
+                cls_prompt = Prompt.classify_document(sampled_content)
                 classification = self.llm.call_llm_json(cls_prompt)
                 dept = self._normalize_department(classification.get("relevant_department"))
+                print(f"[PERF] ✓ Classification LLM: {time.time() - step_start:.2f}s")
 
+                step_start = time.time()
                 company_iu = classification.get("company_iu")
                 if not company_iu or company_iu == "null":
                     company_name = self.tax_service.normalize_company_stem(file_path)
                     company_iu = self.company_iu_map.get(company_name)
+                print(f"[PERF] ✓ Get company IU: {time.time() - step_start:.2f}s")
 
                 normalized_info = None
 
                 # 3) Normalisation fiscale uniquement si Fiscal & Accounting
                 if dept == "Fiscal & Accounting":
-                    table_text = extracted if isinstance(extracted, str) else str(raw_text)
-                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+                    step_start = time.time()
+                    # OPTIMISATION: Header-only pour Excel
+                    file_type, df_norm = None, None
+                    if file_path.lower().endswith(('.xlsx', '.xls')):
+                        print(f"[OPTIMIZATION] Using header-only normalization for Excel file")
+                        from ai.src.agents.govflow.services.header_normalization import normalize_header_only
+                        file_type, df_norm = normalize_header_only(file_path, str(raw_text))
+                    else:
+                        # Fallback pour PDF
+                        table_text = extracted if isinstance(extracted, str) else str(raw_text)
+                        file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+                    print(f"[PERF] ✓ Normalization: {time.time() - step_start:.2f}s")
 
                     if file_type != "none" and df_norm is not None and not df_norm.empty:
                         if file_type != "achats":
@@ -286,14 +322,19 @@ class GovFlowAgentService:
                                 "status": "skipped",
                                 "reason": f"Type fiscal détecté = {file_type}, pas achats."
                             })
+                            print(f"[PERF] File skipped (wrong type)")
                             continue
 
                         # 3bis) sauvegarde dans achats_normalises
+                        step_start = time.time()
                         self._save_fiscal_table_to_db(document_id, "achats", df_norm)
+                        print(f"[PERF] ✓ Save to DB: {time.time() - step_start:.2f}s")
 
+                        step_start = time.time()
                         base, _ = os.path.splitext(file_path)
                         normalized_path = f"{base}__normalized_achats.xlsx"
                         df_norm.to_excel(normalized_path, index=False)
+                        print(f"[PERF] ✓ Create normalized Excel: {time.time() - step_start:.2f}s")
 
                         normalized_info = {
                             "file_type": "achats",
@@ -309,17 +350,23 @@ class GovFlowAgentService:
                         "status": "error",
                         "reason": "Fichier non reconnu comme achats fiscal."
                     })
+                    print(f"[PERF] File not recognized as achats fiscal")
                     continue
 
                 # 4) Upload original + normalisé vers MinIO
+                step_start = time.time()
                 up_orig = self.file_service.upload_to_storage(
                     file_path, department=achats_target_folder
                 )
+                print(f"[PERF] ✓ Upload original to MinIO: {time.time() - step_start:.2f}s")
 
+                step_start = time.time()
                 up_norm = self.file_service.upload_to_storage(
                     normalized_info["normalized_file_path"],
                     department=achats_target_folder
                 )
+                print(f"[PERF] ✓ Upload normalized to MinIO: {time.time() - step_start:.2f}s")
+                
                 # save_minio_file_link(document_id, "achats", up_orig["file_url"], iu=company_iu)
                 if not company_iu:
                     raise ValueError(f"IU introuvable pour la société : {company_name}")
@@ -333,6 +380,7 @@ class GovFlowAgentService:
                     print(f"[INFO] Fichier normalisé supprimé : {normalized_info['normalized_file_path']}")
 
                 # 5) Préparation du payload pour document_analysis
+                step_start = time.time()
                 analysis_payload = {
                     "type_document": classification.get("type_document"),
                     "auteur": classification.get("author"),
@@ -342,6 +390,7 @@ class GovFlowAgentService:
 
                 # 6) Sauvegarde dans document_analysis
                 save_analysis(document_id, analysis_payload)
+                print(f"[PERF] ✓ Save analysis: {time.time() - step_start:.2f}s")
 
                 results.append({
                     "file": os.path.basename(file_path),
@@ -351,8 +400,11 @@ class GovFlowAgentService:
                     # "normalized_url": up_norm["file_url"],
                     "row_count": normalized_info["row_count"]
                 })
+                
+                print(f"[PERF] ===== TOTAL for {os.path.basename(file_path)}: {time.time() - file_start:.2f}s =====\n")
 
             except Exception as e:
+                print(f"[PERF] ERROR after {time.time() - file_start:.2f}s: {e}")
                 results.append({
                     "file": os.path.basename(file_path),
                     "status": "error",
@@ -365,7 +417,122 @@ class GovFlowAgentService:
             "results": results
         }
         
-    
+    # # Upload multiple achats files pipeline
+    # def upload_achats_files(self, file_paths: List[str]) -> Dict[str, Any]:
+    #     """
+    #     Upload plusieurs fichiers ACHATS:
+    #     - extract
+    #     - classify + normalize (LLM)
+    #     - save DB achats_normalises
+    #     - upload original + normalized vers MinIO Fiscal & Accounting/achats
+    #     """
+    #     results = []
+    #     achats_target_folder = "Fiscal & Accounting/achats"
+
+    #     for file_path in file_paths:
+    #         try:
+    #             print(f"\n[GovFlowAgent] Upload achats file: {file_path}")
+
+    #             extracted = self.extractor.extract_text(file_path)
+    #             raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
+
+    #             # 1) save_raw_document
+    #             document_id = save_raw_document(file_path, str(raw_text))
+
+    #             # 2) Classification
+    #             cls_prompt = Prompt.classify_document(str(raw_text))
+    #             classification = self.llm.call_llm_json(cls_prompt)
+    #             dept = self._normalize_department(classification.get("relevant_department"))
+
+    #             normalized_info = None
+
+    #             # 3) Normalisation fiscale uniquement si Fiscal & Accounting
+    #             if dept == "Fiscal & Accounting":
+    #                 table_text = extracted if isinstance(extracted, str) else str(raw_text)
+    #                 file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+
+    #                 if file_type != "none" and df_norm is not None and not df_norm.empty:
+    #                     if file_type != "achats":
+    #                         results.append({
+    #                             "file": os.path.basename(file_path),
+    #                             "document_id": document_id,
+    #                             "status": "skipped",
+    #                             "reason": f"Type fiscal détecté = {file_type}, pas achats."
+    #                         })
+    #                         continue
+
+    #                     # 3bis) sauvegarde dans achats_normalises
+    #                     self._save_fiscal_table_to_db(document_id, "achats", df_norm)
+
+    #                     base, _ = os.path.splitext(file_path)
+    #                     normalized_path = f"{base}__normalized_achats.xlsx"
+    #                     df_norm.to_excel(normalized_path, index=False)
+
+    #                     normalized_info = {
+    #                         "file_type": "achats",
+    #                         "normalized_file_path": normalized_path,
+    #                         "normalized_columns": list(df_norm.columns),
+    #                         "row_count": int(len(df_norm)),
+    #                     }
+
+    #             if not normalized_info:
+    #                 results.append({
+    #                     "file": os.path.basename(file_path),
+    #                     "document_id": document_id,
+    #                     "status": "error",
+    #                     "reason": "Fichier non reconnu comme achats fiscal."
+    #                 })
+    #                 continue
+
+    #             # 4) Upload original + normalisé vers MinIO
+    #             up_orig = self.file_service.upload_to_storage(
+    #                 file_path, department=achats_target_folder
+    #             )
+
+    #             up_norm = self.file_service.upload_to_storage(
+    #                 normalized_info["normalized_file_path"],
+    #                 department=achats_target_folder
+    #             )
+    #             save_minio_file_link(document_id, "achats", up_orig["file_url"])
+    #             save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"])
+    #             # Suppression du fichier normalisé local après upload
+    #             if os.path.exists(normalized_info["normalized_file_path"]):
+    #                 os.remove(normalized_info["normalized_file_path"])
+    #                 print(f"[INFO] Fichier normalisé supprimé : {normalized_info['normalized_file_path']}")
+
+    #             # 5) Préparation du payload pour document_analysis
+    #             analysis_payload = {
+    #                 "type_document": classification.get("type_document"),
+    #                 "auteur": classification.get("author"),
+    #                 "service_concerne": dept,
+    #                 "resume": None,
+    #             }
+
+    #             # 6) Sauvegarde dans document_analysis
+    #             save_analysis(document_id, analysis_payload)
+
+    #             results.append({
+    #                 "file": os.path.basename(file_path),
+    #                 "document_id": document_id,
+    #                 "status": "uploaded",
+    #                 # "original_url": up_orig["file_url"],
+    #                 # "normalized_url": up_norm["file_url"],
+    #                 "row_count": normalized_info["row_count"]
+    #             })
+
+    #         except Exception as e:
+    #             results.append({
+    #                 "file": os.path.basename(file_path),
+    #                 "status": "error",
+    #                 "reason": str(e)
+    #             })
+
+    #     return {
+    #         "status": "completed",
+    #         "uploaded_count": len([r for r in results if r["status"] == "uploaded"]),
+    #         "results": results
+    #     }
+
 
     
     
@@ -430,27 +597,40 @@ class GovFlowAgentService:
             # 2) Save raw document
             document_id = save_raw_document(file_path, str(raw_text))
 
-            # 3) Classification d’abord
-            cls_prompt = Prompt.classify_document(str(raw_text))
+            # 3) OPTIMISATION: Classification avec échantillonnage
+            from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
+            sampled_content = get_sampled_content_for_classification(file_path, str(raw_text), max_rows=5)
+            
+            cls_prompt = Prompt.classify_document(sampled_content)
             classification = self.llm.call_llm_json(cls_prompt)
             dept_raw = classification.get("relevant_department")
             dept = self._normalize_department(dept_raw)
 
             print("[Classification First]", classification)
             print("[Department]", dept)
-
+            
+            # Extract company IU from classification
             company_iu = classification.get("company_iu")
             if not company_iu or company_iu == "null":
                 company_name = self.tax_service.normalize_company_stem(file_path)
                 company_iu = self.company_iu_map.get(company_name)
+            print(f"[Company IU] {company_iu}")
 
             normalized_info = None
 
             # 4) Normalisation fiscale éventuelle
             if dept == "Fiscal & Accounting":
                 try:
-                    table_text = extracted if isinstance(extracted, str) else str(raw_text)
-                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+                    # OPTIMISATION: Header-only pour Excel
+                    file_type, df_norm = None, None
+                    if file_path.lower().endswith(('.xlsx', '.xls')):
+                        print(f"[OPTIMIZATION] Using header-only normalization for Excel file")
+                        from ai.src.agents.govflow.services.header_normalization import normalize_header_only
+                        file_type, df_norm = normalize_header_only(file_path, str(raw_text))
+                    else:
+                        # Fallback pour PDF
+                        table_text = extracted if isinstance(extracted, str) else str(raw_text)
+                        file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
 
                     if file_type != "none" and df_norm is not None and not df_norm.empty:
                         # SAVE DB via tes fonctions
@@ -511,6 +691,10 @@ class GovFlowAgentService:
                 file_path,
                 department=dept_folder
             )
+            
+            # CRITIQUE: Sauvegarder le lien MinIO en base pour récupération ultérieure
+            file_type_for_link = normalized_info.get("file_type") if normalized_info else "document"
+            save_minio_file_link(document_id, file_type_for_link, upload_orig["file_url"], iu=company_iu)
 
             upload_norm_url = None
             if normalized_info and normalized_info.get("normalized_file_path"):
@@ -519,6 +703,9 @@ class GovFlowAgentService:
                     department=dept_folder
                 )
                 upload_norm_url = upload_norm["file_url"]
+                
+                # Sauvegarder le lien du fichier normalisé
+                save_minio_file_link(document_id, f"{file_type_for_link}_normalized", upload_norm_url, iu=company_iu)
                 
                 # Suppression du fichier normalisé local après upload
                 if os.path.exists(normalized_info["normalized_file_path"]):
@@ -563,9 +750,15 @@ class GovFlowAgentService:
         
         finally:
             # Suppression du fichier input local après traitement
-            if file_path and os.path.exists(file_path):
-                os.remove(file_path)
-                print(f"[INFO] Fichier input supprimé : {file_path}")
+            # Note: Le fichier peut déjà avoir été supprimé par le cleanup automatique
+            if file_path:
+                try:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
+                        print(f"[INFO] Fichier input supprimé : {file_path}")
+                except (FileNotFoundError, OSError) as e:
+                    # Le dossier/fichier a déjà été supprimé par le cleanup automatique
+                    print(f"[INFO] Fichier déjà supprimé par le cleanup automatique : {file_path}")
         
         
     

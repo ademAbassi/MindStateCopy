@@ -114,6 +114,26 @@ def save_minio_file_link(document_id: int, file_type: str, minio_url: str, iu: O
         print(f"[DB] Lien MinIO sauvegardé pour document {document_id}, type {file_type}")
         return link   
 
+def update_minio_file_link_iu(document_id: int, file_type: str, iu: str) -> bool:
+    """
+    Met à jour l'IU d'un lien MinIO existant.
+    Utilisé pour mettre à jour l'IU des fichiers VENTES après confirmation de la société.
+    """
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == file_type
+        ).first()
+        
+        if link:
+            link.iu = iu
+            db.commit()
+            print(f"[DB] IU mis à jour pour document {document_id}, type {file_type}: {iu}")
+            return True
+        else:
+            print(f"[DB] Aucun lien trouvé pour document {document_id}, type {file_type}")
+            return False
+
 def save_achats_normalises(document_id: int, df: pd.DataFrame):
     if df is None or df.empty:
         return
@@ -357,8 +377,174 @@ def get_iu_for_minio_object(object_name: str) -> Optional[str]:
         ).first()
         return link.iu if link else None
 
+def get_achats_minio_url_by_iu(iu: str) -> Optional[str]:
+    """
+    Récupère l'URL MinIO d'un fichier ACHATS en fonction de l'IU.
+    Cherche d'abord 'achats_normalized', puis 'achats' si non trouvé.
+    """
+    with next(get_db()) as db:
+        # Chercher d'abord le fichier ACHATS normalisé
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "achats_normalized"
+        ).first()
+        
+        if link:
+            return link.minio_url
+        
+        # Sinon chercher achats non-normalisé
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "achats"
+        ).first()
+        
+        return link.minio_url if link else None
+
+def get_minio_url_for_document(document_id: int) -> Optional[str]:
+    """Récupère l'URL MinIO pour un document donné."""
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id
+        ).first()
+        return link.minio_url if link else None
+
+def get_ventes_minio_url_for_document(document_id: int) -> Optional[str]:
+    """
+    Récupère l'URL MinIO du fichier VENTES normalisé pour un document donné.
+    Cherche d'abord le type 'ventes', puis 'ventes_normalized' si non trouvé.
+    """
+    with next(get_db()) as db:
+        # Chercher d'abord le fichier VENTES
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == "ventes"
+        ).first()
+        
+        if link:
+            return link.minio_url
+        
+        # Sinon chercher ventes_normalized
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == "ventes_normalized"
+        ).first()
+        
+        return link.minio_url if link else None
+
+def get_document_id_for_ventes_by_iu(iu: str) -> Optional[int]:
+    """
+    Récupère le document_id d'un fichier VENTES en fonction de l'IU.
+    Cherche dans les liens MinIO pour les types 'ventes' ou 'ventes_normalized'.
+    """
+    with next(get_db()) as db:
+        # Chercher d'abord dans les fichiers VENTES
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "ventes"
+        ).first()
+        
+        if link:
+            return link.document_id
+        
+        # Sinon chercher dans ventes_normalized
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "ventes_normalized"
+        ).first()
+        
+        return link.document_id if link else None
+
 def load_company_iu_mapping():
     with next(get_db()) as db:
         records = db.query(CompanyIU).all()
         return {rec.company_name: rec.iu for rec in records}
+
+def is_company_iu_table_empty() -> bool:
+    """
+    Check if the company_iu table has any entries.
+    Returns True if the table is empty, False otherwise.
+    """
+    with next(get_db()) as db:
+        count = db.query(CompanyIU).count()
+        return count == 0
     
+
+
+from difflib import SequenceMatcher
+
+def find_closest_company_matches(partial_name: str, limit: int = 3) -> list:
+    """
+    Trouve les sociétés les plus proches dans la base company_iu
+    en utilisant la similarité de chaînes.
+    """
+    with next(get_db()) as db:
+        all_companies = db.query(CompanyIU).all()
+        
+        if not all_companies:
+            return []
+        
+        # Normaliser le nom partiel
+        partial_normalized = _normalize_company_name(partial_name)
+        
+        # Calculer les scores de similarité
+        matches = []
+        for company in all_companies:
+            company_normalized = _normalize_company_name(company.company_name)
+            ratio = SequenceMatcher(None, partial_normalized, company_normalized).ratio()
+            matches.append({
+                "company_name": company.company_name,
+                "iu": company.iu,
+                "similarity": ratio
+            })
+        
+        # Trier par similarité décroissante
+        matches.sort(key=lambda x: x["similarity"], reverse=True)
+        
+        return matches[:limit]
+
+def _normalize_company_name(name: str) -> str:
+    """
+    Normalise un nom de société pour la comparaison.
+    """
+    import unicodedata
+    import re
+    
+    # Convertir en minuscules
+    name = name.lower()
+    
+    # Supprimer les accents
+    name = ''.join(
+        c for c in unicodedata.normalize('NFD', name)
+        if unicodedata.category(c) != 'Mn'
+    )
+    
+    # Supprimer les caractères spéciaux et espaces multiples
+    name = re.sub(r'[^a-z0-9\s]', '', name)
+    name = re.sub(r'\s+', ' ', name).strip()
+    
+    return name
+
+def save_temporary_company_iu(company_name: str, iu: str):
+    """
+    Sauvegarde temporairement un IU fourni par l'utilisateur.
+    Peut être utilisé pour des cas ponctuels sans polluer la table principale.
+    """
+    with next(get_db()) as db:
+        # Vérifier si existe déjà
+        existing = db.query(CompanyIU).filter(
+            CompanyIU.iu == iu
+        ).first()
+        
+        if existing:
+            return existing
+        
+        # Créer nouvelle entrée
+        new_company = CompanyIU(
+            company_name=company_name,
+            iu=iu,
+            created_at=datetime.now(timezone.utc)
+        )
+        db.add(new_company)
+        db.commit()
+        db.refresh(new_company)
+        return new_company
