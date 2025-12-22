@@ -871,7 +871,7 @@ export default function ChatInterface({
                                           conversationId,
                                           onConversationCreated,
                                           workspaceId,
-                                          workspaceName = "pas d'espace selectionné", // valeur par défaut
+                                          workspaceName = "Pas d'espace selectionné", // valeur par défaut
                                           workspaceNameFromParent,                   // ← nouveau prop
                                           onConversationDeleted,                    // ← nouveau callback
                                       }: ChatInterfaceProps) {
