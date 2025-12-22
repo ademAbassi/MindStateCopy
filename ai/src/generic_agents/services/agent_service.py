@@ -20,7 +20,7 @@ def ensure_agent(
         agent = Agent(
             name=f"Agent - {message[:30]}",
             description="Auto-created from first user message",
-            base_prompt=BasePrompts.system_prompt() + message,
+            base_prompt=BasePrompts.system_prompt(),
             temperature=0.7,
             client_id="mindstate",
             workspace_id=workspace_id,
