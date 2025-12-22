@@ -108,8 +108,8 @@ def fetch_html_rendered(url: str) -> str:
         driver = webdriver.Chrome(service=service, options=chrome_options)
         
         # Set timeouts
-        driver.set_page_load_timeout(30)
-        driver.implicitly_wait(10)
+        driver.set_page_load_timeout(60)
+        driver.implicitly_wait(30)
         
         # Navigate to URL
         log.info(f"Navigating to {url}...")
@@ -117,7 +117,7 @@ def fetch_html_rendered(url: str) -> str:
         
         # Wait for page to be ready (DOMContentLoaded)
         try:
-            WebDriverWait(driver, 10).until(
+            WebDriverWait(driver, 30).until(
                 lambda d: d.execute_script('return document.readyState') == 'complete'
             )
             log.info("Page loaded completely")

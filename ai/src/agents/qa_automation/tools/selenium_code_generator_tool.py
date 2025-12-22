@@ -73,13 +73,13 @@ def test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}():
         
         service = Service('/usr/bin/chromedriver')
         driver = webdriver.Chrome(service=service, options=chrome_options)
-        driver.implicitly_wait(10)
+        driver.implicitly_wait(30)
         
         print(f"Starting test: {test_case.get('title', 'N/A')}")
         driver.get("{url}")
         time.sleep(2)  # Page load stability
         
-        wait = WebDriverWait(driver, 10)
+        wait = WebDriverWait(driver, 30)
         
         # Implement test steps here based on test case
         # Use reliable selectors: ID > name > CSS selector > XPath
