@@ -1,51 +1,158 @@
-#ai/src/agents/qa_automation/tools/web_scraper_tool.py
+# ai/src/agents/qa_automation/tools/web_scraper_tool.py
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
-import requests
 from bs4 import BeautifulSoup
+import re
 
+from selenium import webdriver
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
+
+from ai.src.agents.qa_automation.config import Config
 from ai.src.agents.qa_automation.utils.logger import log
-
-
-class FetchHTMLInput(BaseModel):
-    url: str = Field(..., description="The URL to fetch static HTML from.")
 
 
 class FetchRenderedHTMLInput(BaseModel):
     url: str = Field(..., description="The URL to fetch fully rendered HTML from.")
 
 
-
-def fetch_html_rendered(url: str):
+def clean_dom_for_llm(html: str) -> str:
     """
-    Fetch HTML using requests and BeautifulSoup (Lightweight Alternative).
+    Clean HTML DOM to keep only test-relevant elements.
     
-    NOTE: This does NOT execute JavaScript. It mimics a browser request headers 
-    to get the best possible static content.
+    Removes:
+    - Scripts, styles, noscript tags
+    - Ad containers and tracking pixels
+    - Hidden elements (display: none)
+    - Unnecessary attributes
+    
+    Keeps:
+    - Forms, inputs, buttons, links
+    - Labels and ARIA attributes
+    - Test-relevant attributes (id, name, class, type, etc.)
     """
-    log.info(f"Fetching HTML from {url} (using requests+bs4)...")
     try:
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
-        }
-        response = requests.get(url, headers=headers, timeout=15)
-        response.raise_for_status()
+        soup = BeautifulSoup(html, 'html.parser')
         
-        soup = BeautifulSoup(response.text, "html.parser")
+        # Remove script and style tags
+        for tag in soup.find_all(['script', 'style', 'noscript']):
+            tag.decompose()
         
-        # We return the prettified HTML or just the string. 
-        # Using str(soup) is closer to page_source but cleaned up.
-        html = str(soup)
+        # Remove ads, tracking, analytics (common class patterns)
+        ad_patterns = re.compile(r'ad|advertisement|tracking|analytics|banner|sponsor', re.IGNORECASE)
+        for tag in soup.find_all(class_=ad_patterns):
+            tag.decompose()
         
-        log.info(f"Successfully fetched {len(html)} bytes. Returning HTML to agent.")
-        return html
+        for tag in soup.find_all(id=ad_patterns):
+            tag.decompose()
+        
+        # Remove hidden elements
+        for tag in soup.find_all(style=re.compile(r'display:\s*none|visibility:\s*hidden')):
+            tag.decompose()
+        
+        # Remove SVG (usually icons, not interactive)
+        for tag in soup.find_all('svg'):
+            tag.decompose()
+        
+        # Keep only test-relevant attributes
+        keep_attrs = [
+            'id', 'name', 'class', 'type', 'placeholder', 'value', 
+            'href', 'action', 'method', 'role', 'aria-label', 
+            'aria-labelledby', 'aria-describedby', 'data-testid',
+            'for', 'required', 'disabled', 'readonly', 'checked',
+            'selected', 'maxlength', 'pattern', 'title'
+        ]
+        
+        for tag in soup.find_all(True):
+            # Keep only allowed attributes
+            tag.attrs = {k: v for k, v in tag.attrs.items() if k in keep_attrs}
+        
+        # Get clean HTML
+        clean_html = soup.prettify()
+        
+        log.info(f"DOM cleaned: {len(html)} bytes → {len(clean_html)} bytes ({100 - int(len(clean_html)/len(html)*100)}% reduction)")
+        
+        return clean_html
+        
     except Exception as e:
-        return f"ERROR: {str(e)}"
+        log.error(f"Error cleaning DOM: {e}")
+        # Return original HTML if cleaning fails
+        return html
 
 
+def fetch_html_rendered(url: str) -> str:
+    """
+    Fetch fully rendered HTML using Selenium (executes JavaScript).
+    
+    Steps:
+    1. Launch headless Chrome
+    2. Navigate to URL and wait for page load
+    3. Get fully rendered page source (after JS execution)
+    4. Clean DOM to keep only test-relevant elements
+    5. Return clean HTML
+    
+    Args:
+        url: URL to fetch
+        
+    Returns:
+        Clean HTML with only test-relevant elements
+    """
+    driver = None
+    try:
+        log.info(f"Fetching rendered HTML from {url} using Selenium...")
+        
+        # Create headless Chrome driver
+        chrome_options = Config.get_chrome_options()
+        service = Config.get_chrome_service()
+        driver = webdriver.Chrome(service=service, options=chrome_options)
+        
+        # Set timeouts
+        driver.set_page_load_timeout(30)
+        driver.implicitly_wait(10)
+        
+        # Navigate to URL
+        log.info(f"Navigating to {url}...")
+        driver.get(url)
+        
+        # Wait for page to be ready (DOMContentLoaded)
+        try:
+            WebDriverWait(driver, 10).until(
+                lambda d: d.execute_script('return document.readyState') == 'complete'
+            )
+            log.info("Page loaded completely")
+        except TimeoutException:
+            log.warning("Page load timeout, proceeding with current state")
+        
+        # Additional wait for dynamic content (AJAX, React, Vue, etc.)
+        import time
+        time.sleep(2)
+        
+        # Get fully rendered HTML
+        raw_html = driver.page_source
+        log.info(f"Retrieved {len(raw_html)} bytes of rendered HTML")
+        
+        # Clean DOM for LLM
+        clean_html = clean_dom_for_llm(raw_html)
+        
+        log.info(f"Successfully fetched and cleaned HTML from {url}")
+        return clean_html
+        
+    except Exception as e:
+        error_msg = f"ERROR fetching HTML with Selenium: {str(e)}"
+        log.error(error_msg)
+        return error_msg
+        
+    finally:
+        if driver:
+            driver.quit()
+            log.info("Browser closed")
+
+
+# Tool definition
 fetch_rendered_html_tool = StructuredTool(
     name="fetch_rendered_html",
-    description="Fetch HTML pretending to be a browser (static)",
+    description="Fetch fully rendered HTML from a URL using Selenium. Executes JavaScript and waits for page load. Returns clean HTML with only test-relevant elements (forms, inputs, buttons, links). Use this to analyze interactive web pages.",
     func=fetch_html_rendered,
     args_schema=FetchRenderedHTMLInput
 )
