@@ -16,15 +16,6 @@ class FetchRenderedHTMLInput(BaseModel):
 
 
 
-def fetch_html_static(url: str):
-    """Fetch raw static HTML (no JS execution)."""
-    try:
-        response = requests.get(url, timeout=10)
-        return response.text
-    except Exception as e:
-        return f"ERROR: {str(e)}"
-
-
 def fetch_html_rendered(url: str):
     """
     Fetch HTML using requests and BeautifulSoup (Lightweight Alternative).
@@ -51,13 +42,6 @@ def fetch_html_rendered(url: str):
     except Exception as e:
         return f"ERROR: {str(e)}"
 
-
-fetch_html_tool = StructuredTool(
-    name="fetch_html",
-    description="Fetch static HTML from a URL",
-    func=fetch_html_static,
-    args_schema=FetchHTMLInput
-)
 
 fetch_rendered_html_tool = StructuredTool(
     name="fetch_rendered_html",
