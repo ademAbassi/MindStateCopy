@@ -3,16 +3,13 @@ FROM python:3.14.0
 WORKDIR /app
 RUN mkdir -p /app/ai
 
-# RECOMMENDED: Balance between size and reliability
+# Install system dependencies including Chromium and ChromeDriver
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    # Your existing dependencies
     gcc \
     libpq-dev \
     build-essential \
-    # Core Selenium (MUST HAVE)
     chromium \
     chromium-driver \
-    # Prevent crashes (HIGHLY RECOMMENDED)
     libnss3 \
     libgbm1 \
     libatk-bridge2.0-0 \
