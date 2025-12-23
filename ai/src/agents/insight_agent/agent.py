@@ -1,5 +1,3 @@
-# ai/src/agents/insight_agent/agent.py
-
 import os
 import logging
 from dotenv import load_dotenv
@@ -8,6 +6,7 @@ from langchain_openai import ChatOpenAI
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 from langchain.agents import create_agent
+from langchain_core.prompts import ChatPromptTemplate
 
 # =====================================================
 # ENV
@@ -19,24 +18,25 @@ load_dotenv(
 log = logging.getLogger("insight_agent")
 
 # =====================================================
-# LLM (TEXTE UNIQUEMENT)
+# LLM (STRICT / DETERMINISTIC)
 # =====================================================
 def get_llm():
     return ChatOpenAI(
         model="gpt-4o-mini",
-        temperature=0.2,
-        streaming=False,  # important
+        temperature=0.0,
+        streaming=False,
         openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
     )
 
 # =====================================================
-# TOOL 1 : WEB SEARCH
+# SINGLE TOOL (WEB SEARCH + SUMMARY)
 # =====================================================
 @tool
-def web_search_tool(query: str) -> str:
+def web_search_and_summarize(question: str) -> str:
     """
-        Effectue une recherche web via Tavily et retourne le contenu brut des sources.
+    Search the web using Tavily and summarize ONLY the information found.
     """
+
     tavily = TavilySearch(
         topic="general",
         search_depth="advanced",
@@ -46,7 +46,7 @@ def web_search_tool(query: str) -> str:
         include_images=False,
     )
 
-    results = tavily.run(query)
+    results = tavily.run(question)
 
     raw_results = []
     if isinstance(results, dict) and "results" in results:
@@ -54,92 +54,93 @@ def web_search_tool(query: str) -> str:
     elif isinstance(results, list):
         raw_results = results
 
-    texts = []
-    for r in raw_results:
-        if not isinstance(r, dict):
-            continue
-
-        texts.append(
-            f"TITRE: {r.get('title','')}\n"
-            f"URL: {r.get('url','')}\n"
-            f"CONTENU: {(r.get('content') or '')[:1500]}"
+    if not raw_results:
+        return (
+            "No relevant web results were found for this question. "
+            "Therefore, no factual answer can be provided."
         )
 
-    return "\n\n".join(texts)
+    sources = []
+    for r in raw_results:
+        content = (r.get("content") or "").strip()
+        if content:
+            sources.append(
+                f"""
+TITLE: {r.get('title', '')}
+URL: {r.get('url', '')}
+CONTENT:
+{content[:1500]}
+"""
+            )
 
-# =====================================================
-# TOOL 2 : FILTRAGE
-# =====================================================
-@tool
-def filter_sources_tool(text: str) -> str:
-    """
-        Filtre les sources pour ne conserver que les faits pertinents.
-    """
     llm = get_llm()
 
+    # =================================================
+    # 🔒 BUSINESS PROMPT (WEB-ONLY FACTUAL ANSWERING)
+    # =================================================
     prompt = f"""
-Tu es un analyste.
+    You are a very expert evidence-extraction web research agent.
 
-Texte brut :
-{text}
+TASK TYPE:
+Factual extraction with evidence requirement.
 
-Tâche :
-- Supprimer le hors-sujet
-- Supprimer le marketing
-- Extraire UNIQUEMENT les faits pertinents
-"""
+ABSOLUTE RULES:
+- Use ONLY the web sources provided below
+- Use NO prior knowledge
+- Do NOT infer or generalize
+- A company may be listed ONLY IF:
+  - It is explicitly described as a competitor of the target company
+  - OR the source explicitly compares it against the target company
+
+EVIDENCE REQUIREMENT:
+- EACH listed competitor MUST include:
+  - The company name
+  - A direct quote from the source proving competition
+
+DECISION LOGIC:
+- If NO explicit competitor statements exist, output EXACTLY:
+  "The provided web sources do not explicitly list competitors for this company."
+
+OUTPUT FORMAT:
+- Bullet points only
+- Format:
+  - Company Name — "exact quote"
+
+LANGUAGE:
+ENGLISH ONLY
+
+USER QUESTION:
+{question}
+
+WEB SOURCES:
+{''.join(sources)}
+
+TASK:
+Extract ONLY explicit competitor statements with proof.
+
+    """
 
     return llm.invoke(prompt).content
 
+
 # =====================================================
-# TOOL 3 : ANALYSE FINALE
+# AGENT SYSTEM PROMPT (ALIGNED WITH TOOL PROMPT)
 # =====================================================
-@tool
-def final_analysis_tool(text: str) -> str:
-    """
-       Produit une analyse de marché structurée à partir des faits vérifiés.
-    """
-    llm = get_llm()
+agent_prompt = """
+You are a STRICT web research agent.
 
-    prompt = f"""
-Tu es un expert en analyse de marché.
+ABSOLUTE RULES:
+- You MUST use the web_search_and_summarize tool to answer every user question
+- You are NOT allowed to answer from your own knowledge
+- The tool output is AUTHORITATIVE and FINAL
 
-Faits vérifiés :
-{text}
 
-Tâche :
-- Répondre clairement à la question utilisateur
-- Structurer la réponse
-- Inclure chiffres, acteurs, tendances
-- Ne rien inventer
+TASK:
+Call the web_search_and_summarize tool with the user question and return exactly what it produces.
+
+
 """
 
-    return llm.invoke(prompt).content
-
-# =====================================================
-# AGENT PROMPT
-# =====================================================
-AGENT_SYSTEM_PROMPT = """
-Tu es un agent autonome d’analyse de marché.
-
-⚠️ RÈGLE ABSOLUE :
-- Le SUJET de l’analyse est EXACTEMENT la question de l’utilisateur.
-- Tu n’as PAS le droit de changer de pays, de secteur ou d’industrie.
-- Si les sources ne correspondent pas à la question → tu dois le dire explicitement.
-
-WORKFLOW OBLIGATOIRE :
-1. Utiliser web_search_tool AVEC la question utilisateur exacte
-2. Utiliser filter_sources_tool UNIQUEMENT sur les résultats obtenus
-3. Utiliser final_analysis_tool pour répondre à la question utilisateur
-
-INTERDICTIONS :
-- Ne jamais répondre sur un autre marché
-- Ne jamais répondre sur un autre pays
-- Ne jamais inventer
-- Ne jamais généraliser
-
-La réponse finale doit traiter UNIQUEMENT la question posée.
-"""
 
 # =====================================================
 # AGENT FACTORY (create_agent)
@@ -147,35 +148,46 @@ La réponse finale doit traiter UNIQUEMENT la question posée.
 def get_insight_agent():
     llm = get_llm()
 
-    tools = [
-        web_search_tool,
-        filter_sources_tool,
-        final_analysis_tool,
-    ]
+    tools = [web_search_and_summarize]
 
-    return create_agent(
+    agent = create_agent(
         model=llm,
         tools=tools,
-        system_prompt=AGENT_SYSTEM_PROMPT,
+        system_prompt=agent_prompt,
     )
 
+    # 🔒 CRITICAL: disable post-processing reasoning
+    agent.return_intermediate_steps = False
+
+    return agent
+
+
 # =====================================================
-# ENTRY POINT (FIX CRITIQUE)
+# ENTRY POINT
 # =====================================================
+from langchain.messages import HumanMessage
+
 def run_insight_agent(question: str) -> str:
-    agent_executor = get_insight_agent()
+    agent = get_insight_agent()
 
-    result = agent_executor.invoke({
-        "input": question
-    })
+    result = agent.invoke(
+        {"messages": [HumanMessage(question)]}
+    )
 
-    if "output_text" in result:
-        return result["output_text"]
+    # ✅ ABSOLUTE PRIORITY: tool output
+    if isinstance(result, dict):
+        for key in ["output_text", "final"]:
+            if key in result:
+                return result[key]
 
-    if "final" in result:
-        return result["final"]
+        if "messages" in result:
+            for m in reversed(result["messages"]):
+                if m.type == "tool":
+                    return m.content
 
-    if "messages" in result and result["messages"]:
-        return result["messages"][-1].content
+            return result["messages"][-1].content
+
+    if hasattr(result, "content"):
+        return result.content
 
     raise ValueError(f"Unexpected agent result format: {result}")
