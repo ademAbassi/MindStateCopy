@@ -1,5 +1,9 @@
 import os
+import json
 import logging
+from datetime import date
+from typing import List
+
 from dotenv import load_dotenv
 
 from langchain_openai import ChatOpenAI
@@ -7,6 +11,9 @@ from langchain.tools import tool
 from langchain_tavily import TavilySearch
 from langchain.agents import create_agent
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import PydanticOutputParser
+
+from pydantic import BaseModel, Field
 
 # =====================================================
 # ENV
@@ -18,7 +25,7 @@ load_dotenv(
 log = logging.getLogger("insight_agent")
 
 # =====================================================
-# LLM (STRICT / DETERMINISTIC)
+# LLM
 # =====================================================
 def get_llm():
     return ChatOpenAI(
@@ -29,12 +36,13 @@ def get_llm():
     )
 
 # =====================================================
-# SINGLE TOOL (WEB SEARCH + SUMMARY)
+# TOOL 1 — WEB SEARCH + SUMMARY (NO PROMPT)
 # =====================================================
 @tool
-def web_search_and_summarize(question: str) -> str:
+def web_search_and_summarize(query: str) -> str:
     """
-    Search the web using Tavily and summarize ONLY the information found.
+    Performs a web search using Tavily and returns
+    a concise factual summary containing numeric values.
     """
 
     tavily = TavilySearch(
@@ -46,7 +54,7 @@ def web_search_and_summarize(question: str) -> str:
         include_images=False,
     )
 
-    results = tavily.run(question)
+    results = tavily.run(query)
 
     raw_results = []
     if isinstance(results, dict) and "results" in results:
@@ -55,112 +63,151 @@ def web_search_and_summarize(question: str) -> str:
         raw_results = results
 
     if not raw_results:
-        return (
-            "No relevant web results were found for this question. "
-            "Therefore, no factual answer can be provided."
-        )
+        return "No relevant web results were found."
 
-    sources = []
+    paragraphs = []
     for r in raw_results:
         content = (r.get("content") or "").strip()
         if content:
-            sources.append(
-                f"""
-TITLE: {r.get('title', '')}
-URL: {r.get('url', '')}
-CONTENT:
-{content[:1500]}
-"""
-            )
+            paragraphs.append(content[:1200])
+
+    combined_text = "\n\n".join(paragraphs)
 
     llm = get_llm()
 
-    # =================================================
-    # 🔒 BUSINESS PROMPT (WEB-ONLY FACTUAL ANSWERING)
-    # =================================================
-    prompt = f"""
-    You are a very expert evidence-extraction web research agent.
+    summary_prompt = f"""
+Summarize the following web content into ONE factual paragraph.
 
-TASK TYPE:
-Factual extraction with evidence requirement.
+STRICT RULES:
+- Use ONLY the provided content
+- INCLUDE numeric values (dates, percentages, prices, counts)
+- Do NOT speculate
+- Do NOT add conclusions
 
-ABSOLUTE RULES:
-- Use ONLY the web sources provided below
-- Use NO prior knowledge
-- Do NOT infer or generalize
-- A company may be listed ONLY IF:
-  - It is explicitly described as a competitor of the target company
-  - OR the source explicitly compares it against the target company
-
-EVIDENCE REQUIREMENT:
-- EACH listed competitor MUST include:
-  - The company name
-  - A direct quote from the source proving competition
-
-DECISION LOGIC:
-- If NO explicit competitor statements exist, output EXACTLY:
-  "The provided web sources do not explicitly list competitors for this company."
-
-OUTPUT FORMAT:
-- Bullet points only
-- Format:
-  - Company Name — "exact quote"
-
-LANGUAGE:
-ENGLISH ONLY
-
-USER QUESTION:
-{question}
-
-WEB SOURCES:
-{''.join(sources)}
-
-TASK:
-Extract ONLY explicit competitor statements with proof.
-
-    """
-
-    return llm.invoke(prompt).content
-
-
-# =====================================================
-# AGENT SYSTEM PROMPT (ALIGNED WITH TOOL PROMPT)
-# =====================================================
-agent_prompt = """
-You are a STRICT web research agent.
-
-ABSOLUTE RULES:
-- You MUST use the web_search_and_summarize tool to answer every user question
-- You are NOT allowed to answer from your own knowledge
-- The tool output is AUTHORITATIVE and FINAL
-
-
-TASK:
-Call the web_search_and_summarize tool with the user question and return exactly what it produces.
-
-
+CONTENT:
+{combined_text}
 """
 
+    return llm.invoke(summary_prompt).content
+
 
 # =====================================================
-# AGENT FACTORY (create_agent)
+# STRUCTURED DATA MODEL FOR PLOTTING
+# =====================================================
+class NumericPoint(BaseModel):
+    label: str = Field(description="Entity or category name")
+    value: float = Field(description="Numeric value")
+
+class ChartData(BaseModel):
+    title: str
+    unit: str
+    values: List[NumericPoint]
+
+# =====================================================
+# TOOL 2 — PLOT GRAPHICS (VEGA-LITE)
+# =====================================================
+@tool
+def plot_graphics(text: str) -> str:
+    """
+    Extracts numeric values from text and produces
+    a Vega-Lite chart specification.
+    """
+
+    parser = PydanticOutputParser(pydantic_object=ChartData)
+    llm = get_llm()
+
+    extraction_prompt = f"""
+Extract numeric values from the text below and structure them.
+
+TEXT:
+{text}
+
+{parser.get_format_instructions()}
+"""
+
+    structured = parser.parse(llm.invoke(extraction_prompt).content)
+
+    vega_lite_spec = {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": structured.title,
+        "data": {
+            "values": [
+                {"label": p.label, "value": p.value}
+                for p in structured.values
+            ]
+        },
+        "mark": "bar",
+        "encoding": {
+            "x": {"field": "label", "type": "nominal", "title": ""},
+            "y": {"field": "value", "type": "quantitative", "title": structured.unit},
+        }
+    }
+
+    return json.dumps(vega_lite_spec, indent=2)
+
+
+# =====================================================
+# SINGLE AGENT PROMPT (ONLY PROMPT IN SYSTEM)
+# =====================================================
+AGENT_PROMPT = f"""
+You are a web research agent operating in a STRICT evidence-only mode.
+For context, today’s date is {date.today()}.
+
+<Task>
+Your sole responsibility is to answer the user’s question by calling the
+`web_search_and_summarize` tool.
+
+If numeric values are present, you MAY call `plot_graphics`.
+
+You MUST NOT answer the question yourself.
+You MUST return tool output verbatim.
+</Task>
+
+<Available Tools>
+You have access to TWO tools:
+1. web_search_and_summarize
+2. plot_graphics
+</Available Tools>
+
+<Decision Rules>
+- Always call web_search_and_summarize first
+- Call plot_graphics ONLY if numeric values exist
+- Never modify tool outputs
+</Decision Rules>
+
+<Hard Limits>
+- Maximum tool calls: 2
+- No retries
+</Hard Limits>
+
+<Output Rules>
+- Output MUST be EXACT tool output
+- No commentary
+</Output Rules>
+
+<Failure Conditions>
+- No memory usage
+- No reasoning
+- No enrichment
+</Failure Conditions>
+
+When the tool returns a response, return it and STOP.
+"""
+
+# =====================================================
+# AGENT FACTORY
 # =====================================================
 def get_insight_agent():
     llm = get_llm()
 
-    tools = [web_search_and_summarize]
-
     agent = create_agent(
         model=llm,
-        tools=tools,
-        system_prompt=agent_prompt,
+        tools=[web_search_and_summarize, plot_graphics],
+        system_prompt=AGENT_PROMPT,
     )
 
-    # 🔒 CRITICAL: disable post-processing reasoning
     agent.return_intermediate_steps = False
-
     return agent
-
 
 # =====================================================
 # ENTRY POINT
@@ -170,11 +217,8 @@ from langchain.messages import HumanMessage
 def run_insight_agent(question: str) -> str:
     agent = get_insight_agent()
 
-    result = agent.invoke(
-        {"messages": [HumanMessage(question)]}
-    )
+    result = agent.invoke({"messages": [HumanMessage(question)]})
 
-    # ✅ ABSOLUTE PRIORITY: tool output
     if isinstance(result, dict):
         for key in ["output_text", "final"]:
             if key in result:
@@ -184,7 +228,6 @@ def run_insight_agent(question: str) -> str:
             for m in reversed(result["messages"]):
                 if m.type == "tool":
                     return m.content
-
             return result["messages"][-1].content
 
     if hasattr(result, "content"):
