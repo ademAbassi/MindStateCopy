@@ -295,6 +295,18 @@ class GovFlowAgentService:
                 if not company_iu or company_iu == "null":
                     company_name = self.tax_service.normalize_company_stem(file_path)
                     company_iu = self.company_iu_map.get(company_name)
+                    
+                    # FUZZY MATCHING FALLBACK: If no exact match, find similar companies
+                    if not company_iu:
+                        from ai.src.agents.govflow.db.db_utils import find_closest_company_matches
+                        matches = find_closest_company_matches(company_name, limit=3)
+                        
+                        if matches and matches[0]["similarity"] >= 0.70:
+                            # Auto-use best match if similarity ≥ 70%
+                            company_iu = matches[0]["iu"]
+                            matched_company = matches[0]["company_name"]
+                            print(f"[FUZZY MATCH] Using {matched_company} (IU: {company_iu}) "
+                                  f"for '{company_name}' (similarity: {matches[0]['similarity']:.0%})")
                 print(f"[PERF] ✓ Get company IU: {time.time() - step_start:.2f}s")
 
                 normalized_info = None
@@ -369,7 +381,24 @@ class GovFlowAgentService:
                 
                 # save_minio_file_link(document_id, "achats", up_orig["file_url"], iu=company_iu)
                 if not company_iu:
-                    raise ValueError(f"IU introuvable pour la société : {company_name}")
+                    # Provide helpful suggestions if no match found
+                    from ai.src.agents.govflow.db.db_utils import find_closest_company_matches
+                    matches = find_closest_company_matches(company_name, limit=3)
+                    
+                    if matches:
+                        suggestions = " | ".join([
+                            f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
+                            for m in matches
+                        ])
+                        error_msg = (
+                            f"Company IU not found for '{company_name}'. "
+                            f"Did you mean: {suggestions}? "
+                            f"→ Rename file to exact company name or add '{company_name}' to company_iu table."
+                        )
+                    else:
+                        error_msg = f"Company IU not found for '{company_name}'. Add this company to the company_iu table."
+                    
+                    raise ValueError(error_msg)
 
                 save_minio_file_link( document_id, "achats", up_orig["file_url"], iu=company_iu)
 

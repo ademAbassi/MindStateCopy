@@ -169,7 +169,7 @@ def save_achats_normalises(document_id: int, df: pd.DataFrame):
         db.bulk_insert_mappings(FiscalAchat, records)
         db.commit()
 
-def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
+def save_is_mensuel(document_id: int, df_is: pd.DataFrame, iu: str = None, company_name: str = None):
     """
     Colonnes attendues (exactement celles du final_df) :
     'year_month',
@@ -192,6 +192,8 @@ def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
         records.append(
             dict(
                 document_id=document_id,
+                iu=iu,
+                company_name=company_name,
                 year_month=str(row.get("year_month") or ""),
                 ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
                 ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
@@ -220,7 +222,7 @@ def _norm(c: str) -> str:
     return c
 
 
-def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
+def save_is_annuel(document_id: int, df_yearly: pd.DataFrame, iu: str = None, company_name: str = None):
     if df_yearly is None or df_yearly.empty:
         return
 
@@ -229,6 +231,8 @@ def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
         records.append(
             dict(
                 document_id=document_id,
+                iu=iu,
+                company_name=company_name,
                 annee=int(row.get("Année") or 0),
 
                 ht_vente_declaree=to_py_number(row.get("HT Vente Déclarée")),
@@ -548,3 +552,15 @@ def save_temporary_company_iu(company_name: str, iu: str):
         db.commit()
         db.refresh(new_company)
         return new_company
+
+def get_company_name_by_iu(iu: str) -> Optional[str]:
+    """
+    Récupère le nom de la société depuis la table company_iu à partir de l'IU.
+    Retourne None si l'IU n'est pas trouvé.
+    """
+    if not iu:
+        return None
+        
+    with next(get_db()) as db:
+        company = db.query(CompanyIU).filter(CompanyIU.iu == iu).first()
+        return company.company_name if company else None

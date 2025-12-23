@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from ai.src.agents.govflow.db.db_utils import find_closest_company_matches, get_iu_for_document, is_company_iu_table_empty, load_company_iu_mapping, save_analysis, save_cross_mensuel, save_is_annuel, save_is_mensuel, save_temporary_company_iu, get_minio_url_for_document, get_ventes_minio_url_for_document, get_document_id_for_ventes_by_iu
+from ai.src.agents.govflow.db.db_utils import find_closest_company_matches, get_iu_for_document, is_company_iu_table_empty, load_company_iu_mapping, save_analysis, save_cross_mensuel, save_is_annuel, save_is_mensuel, save_temporary_company_iu, get_minio_url_for_document, get_ventes_minio_url_for_document, get_document_id_for_ventes_by_iu, get_company_name_by_iu
 from ai.src.clients.object.minio_storage import list_objects, download_file
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
@@ -1149,6 +1149,30 @@ class ConversationalGovFlowAgent:
                 is_mensuel_file = f"IS_Calcule_Mensuel_Final_{slug}_{ts}.xlsx"
                 is_annuel_file = f"IS_Annuel_{slug}_{ts}.xlsx"
 
+                # ✨ AJOUT DES COLONNES IU ET COMPANY_NAME DANS LES FICHIERS EXCEL
+                # Récupérer company_name depuis l'IU
+                company_name_from_iu = get_company_name_by_iu(seller_iu) if seller_iu else company_name
+                
+                # IS Mensuel : Insérer iu et company_name après year_month
+                if 'year_month' in df_is_mensuel.columns:
+                    year_month_idx = df_is_mensuel.columns.get_loc('year_month') + 1
+                    df_is_mensuel.insert(year_month_idx, 'iu', seller_iu)
+                    df_is_mensuel.insert(year_month_idx + 1, 'company_name', company_name_from_iu)
+                else:
+                    # Fallback: ajouter au début
+                    df_is_mensuel.insert(0, 'iu', seller_iu)
+                    df_is_mensuel.insert(1, 'company_name', company_name_from_iu)
+                
+                # IS Annuel : Insérer iu et company_name après Année
+                if 'Année' in df_is_yearly.columns:
+                    annee_idx = df_is_yearly.columns.get_loc('Année') + 1
+                    df_is_yearly.insert(annee_idx, 'iu', seller_iu)
+                    df_is_yearly.insert(annee_idx + 1, 'company_name', company_name_from_iu)
+                else:
+                    # Fallback: ajouter au début
+                    df_is_yearly.insert(0, 'iu', seller_iu)
+                    df_is_yearly.insert(1, 'company_name', company_name_from_iu)
+
                 # On entoure pour éviter les PermissionError si jamais Excel garde un fichier ouvert
                 try:
                     df_is_mensuel.to_excel(is_mensuel_file, index=False)
@@ -1242,7 +1266,9 @@ class ConversationalGovFlowAgent:
                     # is mensuel
                     if os.path.exists(is_mensuel_file):
                         df_mensuel = pd.read_excel(is_mensuel_file)
-                        save_is_mensuel(self.document_id, df_mensuel)
+                        # Récupérer company_name depuis l'IU
+                        company_name_from_iu = get_company_name_by_iu(seller_iu) if seller_iu else company_name
+                        save_is_mensuel(self.document_id, df_mensuel, iu=seller_iu, company_name=company_name_from_iu)
                         up_mensuel = self.file_service.upload_to_storage(
                             is_mensuel_file, department=is_mensuel_folder
                         )
@@ -1252,7 +1278,9 @@ class ConversationalGovFlowAgent:
                     # is annuel
                     if os.path.exists(is_annuel_file):
                         df_annuel = pd.read_excel(is_annuel_file)
-                        save_is_annuel(self.document_id, df_annuel)
+                        # Récupérer company_name depuis l'IU
+                        company_name_from_iu = get_company_name_by_iu(seller_iu) if seller_iu else company_name
+                        save_is_annuel(self.document_id, df_annuel, iu=seller_iu, company_name=company_name_from_iu)
                         up_annuel = self.file_service.upload_to_storage(
                             is_annuel_file, department=is_annuel_folder
                         )

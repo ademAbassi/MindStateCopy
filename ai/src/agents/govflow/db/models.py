@@ -69,6 +69,9 @@ class FiscalISMensuel(Base):
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
     
+    # Company identification
+    iu = Column(String, index=True, nullable=True)
+    company_name = Column(String, nullable=True)
 
     year_month = Column(String, index=True, nullable=False)
 
@@ -93,6 +96,9 @@ class FiscalISAnnuel(Base):
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
     
+    # Company identification
+    iu = Column(String, index=True, nullable=True)
+    company_name = Column(String, nullable=True)
 
     annee = Column(Integer, index=True, nullable=False)
 
