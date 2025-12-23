@@ -19,6 +19,7 @@ export interface AdminCreateUserPayload {
   email: string;
   phone?: string;
   password: string;
+  role: string;
 }
 
 // ===============================
@@ -60,7 +61,7 @@ export async function getUser(userId: string | undefined) {
 export async function listUsers() {
   try {
     console.log("🌐 Calling /users");
-    const response = await apiClient.get("/users");
+    const response = await apiClient.get("/users/admin/users");
     return response.data.users as User[];
   } catch (error: any) {
     const message =

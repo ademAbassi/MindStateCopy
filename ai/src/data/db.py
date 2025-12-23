@@ -8,7 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from ai.src.data.models import Base
-
+from ai.src.agents.recruiter.db.models import JobDescription, CV, Match
 load_dotenv()
 
 # Database URL (PostgreSQL by default)

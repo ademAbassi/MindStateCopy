@@ -5,25 +5,43 @@ import type {User} from "../../types";
 import {FaUserEdit, FaUserPlus} from "react-icons/fa";
 import "./Admin.css";
 import {Trash2} from "lucide-react";
+import keycloak from "../../auth/keycloak";
+import { KeycloakTokenParsed } from "keycloak-js";
 
 const AdminDashboard: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [error, setError] = useState<string | null>(null);
-
+     const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
+     console.log("User Profile:", userProfile);
     // Add user form state
     const [showForm, setShowForm] = useState(false);
     const [creating, setCreating] = useState(false);
-    type CreateUserForm = Partial<User> & { password?: string };
+      const roles: string[] = userProfile?.realm_access?.roles || [];
+  const isAdmin = roles.includes("admin");
+  const isSuperAdmin = roles.includes("super_admin");
+  const canSeeAdmin = isAdmin || isSuperAdmin;
+  
+      const getRole = () => {
+    if (isSuperAdmin) return "Super Admin";
+    if (isAdmin) return "Admin";
+    return "Job title";
+  };
+    type CreateUserForm = Partial<User> & { password?: string, role?: string };
     const [form, setForm] = useState<CreateUserForm>({
         first_name: "",
         last_name: "",
         email: "",
         phone: "",
         password: "",
+        role: "user",
     });
-
+      useEffect(() => {
+    if (keycloak.tokenParsed) {
+      setUserProfile(keycloak.tokenParsed);
+    }
+  }, []);
     useEffect(() => {
         fetchUsers();
     }, []);
@@ -100,8 +118,8 @@ const AdminDashboard: React.FC = () => {
         setError(null);
 
         try {
-            if (!form.first_name || !form.last_name || !form.email || !form.phone || !form.password) {
-                setError("Tous les champs sont obligatoires, y compris le mot de passe.");
+            if (!form.first_name || !form.last_name || !form.email || !form.phone || !form.password || !form.role) {
+                setError("Tous les champs sont obligatoires, y compris le mot de passe et le rôle.");
                 setCreating(false);
                 return;
             }
@@ -112,6 +130,7 @@ const AdminDashboard: React.FC = () => {
                 email: form.email,
                 phone: form.phone,
                 password: form.password,
+                role: form.role,
             });
 
             setForm({
@@ -120,6 +139,7 @@ const AdminDashboard: React.FC = () => {
                 email: "",
                 phone: "",
                 password: "",
+                role: "user",
             });
 
             setShowForm(false);
@@ -339,6 +359,17 @@ const AdminDashboard: React.FC = () => {
                                         onChange={(e) => setForm({...form, password: e.target.value})}
                                     />
                                 </div>
+                                <div>
+                  <label>Rôle *</label>
+                  <select
+                    value={form.role || "user"}
+                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                    {isSuperAdmin && <option value="super_admin">Super Admin</option>}
+                  </select>
+                </div>
 
                                 {error && <p style={{color: "red"}}>❌ {error}</p>}
 

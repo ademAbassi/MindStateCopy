@@ -58,14 +58,19 @@ class UserModel(Base, TimestampMixin):
     selected_agent = Column(String)
     status = Column(String, default="offline")
     last_connection = Column(DateTime, default=datetime.utcnow)
-    client_id = Column(String, index=True, nullable=True)
+    client_id = Column(
+        String,
+        ForeignKey("clients.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True
+    )
 
 
 class Client(Base, TimestampMixin):
     __tablename__ = "clients"
 
-    id = Column(String, primary_key=True)
-    name = Column(String, nullable=False)
+    id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    name = Column(String, unique=True, nullable=False)
     prompt = Column(Text)
     selected_workspace_id = Column(String)
 
