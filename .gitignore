@@ -255,7 +255,7 @@ ai/src/ayetagent.py
 ai/src/agents/qa_automation/mock_ui/
 ai/src/agents/qa_automation/tests/
 
-
+ai/src/agents/govflow/tests
 ai/uploads/
 uploads/
 ai/Pipfile
