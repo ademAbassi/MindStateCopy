@@ -54,7 +54,7 @@ jobs:
             VITE_KEYCLOAK_URL=https://auth.mindstate.tech
             VITE_KEYCLOAK_REALM=mindstate
             VITE_KEYCLOAK_CLIENT_ID=mindstate-ui
-            VITE_AI_URL=/ai
+            VITE_AI_URL=https://ai.mindstate.tech/ai
 
 
       # AI image
