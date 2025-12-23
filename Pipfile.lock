@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "66142dd76559ed2c8865d4e3613d7507c4ecb4da058dc821b3829130e9c8e029"
+            "sha256": "371f6b17232ca58ab38e1d8c3dfd9872a12a64300615c56493fb459252888cf8"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -3151,6 +3151,15 @@
             "index": "pypi",
             "markers": "python_version >= '3.7'",
             "version": "==0.9.0"
+        },
+        "tavily-python": {
+            "hashes": [
+                "sha256:437ba064639dfdce1acdbc37cbb73246abe500ab735e988a4b8698a8d5fb7df7",
+                "sha256:a2725b9cba71e404e73d19ff277df916283c10100137c336e07f8e1bd7789fcf"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.8'",
+            "version": "==0.7.17"
         },
         "tenacity": {
             "hashes": [
