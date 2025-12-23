@@ -17,8 +17,22 @@ const PDFIcon = () => (<svg width="40" height="40" viewBox="0 0 40 40" fill="non
 const ImageFileIcon = () => (<svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="4" y="0" width="32" height="40" rx="2" fill="#7C3AED"/><path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#DDD6FE" fillOpacity="0.3"/><circle cx="15" cy="18" r="3" fill="white" fillOpacity="0.8"/><path d="M10 32L16 24L20 28L26 20L30 32H10Z" fill="white" fillOpacity="0.8"/></svg>);
 const DocIcon = () => (<svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="4" y="0" width="32" height="40" rx="2" fill="#2563EB"/><path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#BFDBFE" fillOpacity="0.3"/><rect x="10" y="18" width="20" height="2" rx="1" fill="white" fillOpacity="0.8"/><rect x="10" y="24" width="16" height="2" rx="1" fill="white" fillOpacity="0.8"/><rect x="10" y="30" width="12" height="2" rx="1" fill="white" fillOpacity="0.8"/></svg>);
 const FileIcon = () => (<svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="4" y="0" width="32" height="40" rx="2" fill="#6B7280"/><path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#D1D5DB" fillOpacity="0.3"/><rect x="10" y="18" width="20" height="2" rx="1" fill="white" fillOpacity="0.8"/><rect x="10" y="24" width="16" height="2" rx="1" fill="white" fillOpacity="0.8"/></svg>);
-const EmptyDocIcon = () => (<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><rect x="10" y="5" width="36" height="46" rx="4" fill="#C4B5FD"/></svg>);
-const DownloadIcon = () => (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>);
+
+const EmptyDocIcon = () => (
+    <svg 
+        xmlns="http://www.w3.org/2000/svg" 
+        width="50" 
+        height="48" 
+        viewBox="0 0 50 48" 
+        fill="none"
+        style={{ width: '56px', height: '56px' }} // Garder la même taille que l'ancienne
+    >
+        <path 
+            d="M25 0C25.663 0.000141594 26.2988 0.263627 26.7675 0.7325L31.0375 5H42.5C44.413 4.99989 46.2538 5.73081 47.6456 7.04321C49.0375 8.35561 49.8753 10.1503 49.9875 12.06L50 12.5V30C50 31.9891 49.2098 33.8968 47.8033 35.3033C46.3968 36.7098 44.4891 37.5 42.5 37.5H40V40C40 41.9891 39.2098 43.8968 37.8033 45.3033C36.3968 46.7098 34.4891 47.5 32.5 47.5H7.5C5.51088 47.5 3.60322 46.7098 2.1967 45.3033C0.790177 43.8968 0 41.9891 0 40V17.5C0 15.5109 0.790177 13.6032 2.1967 12.1967C3.60322 10.7902 5.51088 10 7.5 10H10V7.5C10 5.51088 10.7902 3.60322 12.1967 2.1967C13.6032 0.790177 15.5109 0 17.5 0H25ZM10 15H7.5C6.83696 15 6.20107 15.2634 5.73223 15.7322C5.26339 16.2011 5 16.837 5 17.5V40C5 40.663 5.26339 41.2989 5.73223 41.7678C6.20107 42.2366 6.83696 42.5 7.5 42.5H32.5C33.163 42.5 33.7989 42.2366 34.2678 41.7678C34.7366 41.2989 35 40.663 35 40V37.5H17.5C15.5109 37.5 13.6032 36.7098 12.1967 35.3033C10.7902 33.8968 10 31.9891 10 30V15Z" 
+            fill="#CDACFF"
+        />
+    </svg>
+);const DownloadIcon = () => (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>);
 
 const getFileIcon = (contentType: string | undefined, filename: string) => {
     const type = contentType?.toLowerCase() || '';
