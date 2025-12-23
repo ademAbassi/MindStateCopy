@@ -38,9 +38,12 @@ openpyxl = "*"
 python-keycloak = "*"
 alembic = "*"
 selenium = "*"
-webdriver-manager = "*"
 beautifulsoup4 = "*"
 mistralai = "*"
+pytest = "*"
+webdriver-manager = "*"
+tabulate = "*"
+tavily-python = "*"
 
 [dev-packages]
 pytest = "*"

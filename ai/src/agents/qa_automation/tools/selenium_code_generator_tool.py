@@ -1,4 +1,3 @@
-# ai/src/agents/qa_automation/tools/selenium_code_generator_tool.py
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from typing import Dict, Any
@@ -30,114 +29,84 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
         Dictionary with generated code and metadata
     """
     try:
-
         # Create prompt for code generation
-        prompt = f"""You are a Selenium automation expert. Convert the following test case into executable Python/Selenium code.
+        prompt = f"""Convert this test case into executable Python/Selenium code for Docker environment with Chromium.
 
-        Test Case:
-        - ID: {test_case.get('test_id', 'N/A')}
-        - Title: {test_case.get('title', 'N/A')}
-        - Description: {test_case.get('description', 'N/A')}
-        - Steps:
-        {chr(10).join(f"  {i + 1}. {step}" for i, step in enumerate(test_case.get('steps', [])))}
-        - Expected Result: {test_case.get('expected_result', 'N/A')}
+Test Case:
+- ID: {test_case.get('test_id', 'N/A')}
+- Title: {test_case.get('title', 'N/A')}
+- Description: {test_case.get('description', 'N/A')}
+- Steps:
+{chr(10).join(f"  {i + 1}. {step}" for i, step in enumerate(test_case.get('steps', [])))}
+- Expected Result: {test_case.get('expected_result', 'N/A')}
 
-        HTML Context (first 6000 chars):
-        {html_context[:6000]}
+HTML Context (first 6000 chars):
+{html_context[:]}
 
-        URL: {url}
+URL: {url}
 
-        Generate complete, executable Python code using Selenium that works in Docker containers.
+Docker Environment Requirements:
+- Chrome binary: '/usr/bin/chromium'
+- ChromeDriver: '/usr/bin/chromedriver'
+- Headless mode with options: --no-sandbox, --disable-dev-shm-usage, --disable-gpu
 
-        CRITICAL INITIALIZATION (MUST USE THIS EXACT PATTERN):
-        ```python
-        from selenium import webdriver
-        from selenium.webdriver.chrome.service import Service
-        from selenium.webdriver.chrome.options import Options
-        from selenium.webdriver.common.by import By
-        from selenium.webdriver.support.ui import WebDriverWait
-        from selenium.webdriver.support import expected_conditions as EC
-        from webdriver_manager.chrome import ChromeDriverManager
-        import os
+Generate a complete Python function following this pattern:
 
-        def test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}():
-            \"\"\"
-            Test: {test_case.get('title', 'N/A')}
-            Description: {test_case.get('description', 'N/A')}
-            \"\"\"
+```python
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+import time
 
-            # Chrome options for Docker/container environments
-            chrome_options = Options()
-            chrome_options.add_argument('--headless=new')
-            chrome_options.add_argument('--no-sandbox')
-            chrome_options.add_argument('--disable-dev-shm-usage')
-            chrome_options.add_argument('--disable-gpu')
-            chrome_options.add_argument('--window-size=1920,1080')
+def test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}():
+    driver = None
+    try:
+        # Setup Chrome for Docker
+        chrome_options = Options()
+        chrome_options.add_argument('--headless=new')
+        chrome_options.add_argument('--no-sandbox')
+        chrome_options.add_argument('--disable-dev-shm-usage')
+        chrome_options.binary_location = '/usr/bin/chromium'
+        
+        service = Service('/usr/bin/chromedriver')
+        driver = webdriver.Chrome(service=service, options=chrome_options)
+        driver.implicitly_wait(30)
+        
+        print(f"Starting test: {test_case.get('title', 'N/A')}")
+        driver.get("{url}")
+        time.sleep(2)  # Page load stability
+        
+        wait = WebDriverWait(driver, 30)
+        
+        # Implement test steps here based on test case
+        # Use reliable selectors: ID > name > CSS selector > XPath
+        # Add print statements after each step
+        # Include assertions for expected results
+        
+        print("✅ Test completed successfully")
+        return {{"status": "PASSED", "message": "Test passed"}}
+        
+    except Exception as e:
+        print(f"❌ Test failed: {{str(e)}}")
+        import traceback
+        traceback.print_exc()
+        return {{"status": "FAILED", "message": str(e)}}
+    finally:
+        if driver:
+            driver.quit()
+```
 
-            # Check if running in Docker (use system ChromeDriver)
-            is_docker = os.path.exists('/.dockerenv')
-            chromedriver_path = os.getenv('CHROMEDRIVER_PATH', '/usr/bin/chromedriver')
-            chrome_bin = os.getenv('CHROME_BIN', '/usr/bin/chromium')
+Requirements:
+1. Use WebDriverWait for dynamic elements
+2. Prefer selectors in order: ID > name > CSS selector > XPath
+3. Add print statements after each major step
+4. Include assertions to verify expected results
+5. Handle errors gracefully with try/except/finally
 
-            if is_docker and os.path.exists(chromedriver_path):
-                service = Service(chromedriver_path)
-                if os.path.exists(chrome_bin):
-                    chrome_options.binary_location = chrome_bin
-            else:
-                service = Service(ChromeDriverManager().install())
-
-            driver = None
-            try:
-                driver = webdriver.Chrome(service=service, options=chrome_options)
-                driver.implicitly_wait(10)
-
-                print(f"Starting test: {test_case.get('title', 'N/A')}")
-
-                # Navigate to URL
-                driver.get("{url}")
-                print(f"✅ Navigated to: {url}")
-
-                # YOUR TEST STEPS HERE
-                # For each test step, add print statements with ✅ or ❌
-                # Example:
-                # print("Step 1: Clicking submit button...")
-                # element = driver.find_element(By.ID, "submit")
-                # element.click()
-                # print("✅ Step 1 completed")
-
-                # For validations:
-                # if condition_met:
-                #     print("✅ Validation passed: description")
-                # else:
-                #     print("❌ Validation failed: description")
-                #     return {{"status": "FAILED", "message": "Specific failure reason"}}
-
-                print("✅ All test steps completed successfully")
-                return {{"status": "PASSED", "message": "Test completed successfully"}}
-
-            except Exception as e:
-                print(f"❌ Test FAILED with exception: {{str(e)}}")
-                return {{"status": "FAILED", "message": str(e)}}
-
-            finally:
-                if driver:
-                    driver.quit()
-                    print("Browser closed")
-        ```
-
-        CRITICAL Requirements:
-        1. Use ROBUST selectors (prefer id, name, then css_selector, avoid xpath when possible)
-        2. Add explicit waits (WebDriverWait) for elements
-        3. Include try/except blocks with meaningful error messages
-        4. Add print statements with ✅ for success and ❌ for failures
-        5. For each validation, print ✅ if passed or ❌ if failed, then return FAILED status
-        6. Clean up (quit driver) in finally block
-        7. Function must be named: test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}
-        8. Return dict with status and message
-        9. MUST work in Docker containers (headless mode)
-        10. MUST check for Docker environment and use appropriate ChromeDriver
-
-        Return ONLY the Python code, no explanations."""
+Return ONLY the complete Python code, no explanations."""
 
         # Call LLM
         response = llm.invoke(prompt)
@@ -165,6 +134,7 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
             "details": str(type(e).__name__)
         }
 
+
 def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str, url: str) -> str:
     """Handler for the Selenium code generator tool"""
     log.info(f"Start: Generating Selenium code for test case {test_case.get('test_id')}")
@@ -176,24 +146,26 @@ def selenium_code_generator_handler(test_case: Dict[str, Any], html_context: str
     log.info("Complete: Selenium code generation successful")
 
     if result.get("error"):
-        return f"ERROR: {result['error']}\nDetails: {result.get('details', 'N/A')}"
+        return f"ERROR: {result['error']}\\nDetails: {result.get('details', 'N/A')}"
 
-    output_lines = [f"✅ Generated Selenium code for test case: {result['test_id']}",
-                    f"📝 Test: {result['test_title']}\n",
-                    "--- GENERATED CODE ---", result['code'],
-                    "\n--- END CODE ---",
-                    f"\nLanguage: {result['language']}",
-                    f"Framework: {result['framework']}",
-                    "\n--- RAW JSON (for downstream tools) ---",
-                    json.dumps(result, indent=2)
-                    ]
+    output_lines = [
+        f"✅ Generated Selenium code for test case: {result['test_id']}",
+        f"📝 Test: {result['test_title']}\\n",
+        "--- GENERATED CODE ---",
+        result['code'],
+        "\\n--- END CODE ---",
+        f"\\nLanguage: {result['language']}",
+        f"Framework: {result['framework']}",
+        "\\n--- RAW JSON (for downstream tools) ---",
+        json.dumps(result, indent=2)
+    ]
 
-    return "\n".join(output_lines)
+    return "\\n".join(output_lines)
 
 
 selenium_code_generator_tool = StructuredTool(
     name="generate_selenium_code",
-    description="Convert a test case into executable Selenium Python code with proper selectors, waits, and error handling.",
+    description="Convert a test case into executable Selenium Python code optimized for Docker environment with Chromium browser and system ChromeDriver.",
     func=selenium_code_generator_handler,
     args_schema=SeleniumCodeGeneratorInput,
 )
