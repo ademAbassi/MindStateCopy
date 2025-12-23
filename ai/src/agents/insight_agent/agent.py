@@ -1,125 +1,42 @@
 # ai/src/agents/insight_agent/agent.py
+
 import os
 import logging
 from dotenv import load_dotenv
-from typing import List, Dict
 
 from langchain_openai import ChatOpenAI
-from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
-from langchain_core.messages import AIMessage
+from langchain.agents import create_agent
 
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
+# =====================================================
+# ENV
+# =====================================================
+load_dotenv(
+    dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env")
+)
 
 log = logging.getLogger("insight_agent")
 
 # =====================================================
-# LLM
+# LLM (TEXTE UNIQUEMENT)
 # =====================================================
 def get_llm():
     return ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.2,
+        streaming=False,  # important
         openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
     )
 
 # =====================================================
-# TAVILY TOOL (COLLECTE)
+# TOOL 1 : WEB SEARCH
 # =====================================================
 @tool
-def web_search_tool(query: str) -> Dict:
+def web_search_tool(query: str) -> str:
     """
-    Recherche web et retourne des sources structurées.
+        Effectue une recherche web via Tavily et retourne le contenu brut des sources.
     """
-    tavily = TavilySearch(
-        topic="general",
-        search_depth="advanced",
-        time_range="month",
-        include_answer=False,
-        include_raw_content=True,
-        include_images=False,
-    )
-
-    results = tavily.run(query)
-    sources = []
-
-    if isinstance(results, list):
-        for r in results:
-            if not isinstance(r, dict):
-                continue
-            sources.append({
-                "title": r.get("title", ""),
-                "url": r.get("url", ""),
-                "content": (r.get("content") or "")[:2000],
-            })
-
-    return {"query": query, "sources": sources}
-
-
-# =====================================================
-# PROMPTS
-# =====================================================
-COLLECT_PROMPT = """
-Tu es un agent de recherche autonome.
-
-Objectif :
-- Collecter des informations web pertinentes.
-
-Règles :
-- Tu DOIS utiliser l’outil de recherche web.
-- Tu peux effectuer plusieurs recherches.
-- Tu ne dois PAS répondre à l’utilisateur.
-- Tu dois uniquement collecter et organiser les sources.
-"""
-
-FILTER_PROMPT = """
-Tu es un analyste.
-
-Question utilisateur :
-{question}
-
-Sources web :
-{sources}
-
-Tâche :
-- Garde uniquement les informations pertinentes pour répondre à la question.
-- Ignore le bruit, les répétitions et le hors-sujet.
-
-Sortie :
-- Liste de faits pertinents uniquement.
-"""
-
-SUMMARY_PROMPT = """
-Tu es un expert en synthèse.
-
-Faits :
-{facts}
-
-Tâche :
-- Résume de manière concise.
-- Conserve chiffres, dates, acteurs, tendances.
-"""
-
-FINAL_PROMPT = """
-Tu es un expert en analyse de marché.
-
-Question :
-{question}
-
-Résumé factuel :
-{summary}
-
-Tâche :
-- Répond clairement et précisément.
-- Structure la réponse.
-- N’ajoute aucune information externe.
-"""
-
-# =====================================================
-# AGENT DE COLLECTE
-# =====================================================
-def run_collection_agent(question: str) -> List[Dict]:
     tavily = TavilySearch(
         topic="general",
         search_depth="advanced",
@@ -128,67 +45,137 @@ def run_collection_agent(question: str) -> List[Dict]:
         include_raw_content=True,
         include_images=False,
     )
-    result = tavily.run(question)
 
-    sources: List[Dict] = []
+    results = tavily.run(query)
 
-    # 🧠 Cas 1 : dict avec clé "results"
-    if isinstance(result, dict) and "results" in result:
-        raw_results = result["results"]
+    raw_results = []
+    if isinstance(results, dict) and "results" in results:
+        raw_results = results["results"]
+    elif isinstance(results, list):
+        raw_results = results
 
-    # 🧠 Cas 2 : liste directe
-    elif isinstance(result, list):
-        raw_results = result
-
-    else:
-        raw_results = []
-
+    texts = []
     for r in raw_results:
         if not isinstance(r, dict):
             continue
 
-        sources.append({
-            "title": r.get("title", ""),
-            "url": r.get("url", ""),
-            "content": (r.get("content") or "")[:2000],
-        })
+        texts.append(
+            f"TITRE: {r.get('title','')}\n"
+            f"URL: {r.get('url','')}\n"
+            f"CONTENU: {(r.get('content') or '')[:1500]}"
+        )
 
-    return sources
-
+    return "\n\n".join(texts)
 
 # =====================================================
-# PIPELINE COMPLET
+# TOOL 2 : FILTRAGE
 # =====================================================
-def run_insight_agent(question: str) -> str:
+@tool
+def filter_sources_tool(text: str) -> str:
+    """
+        Filtre les sources pour ne conserver que les faits pertinents.
+    """
     llm = get_llm()
 
-    # 1️⃣ COLLECTE
-    sources = run_collection_agent(question)
+    prompt = f"""
+Tu es un analyste.
 
-    if not sources:
-        return "Aucune information pertinente trouvée sur le web."
+Texte brut :
+{text}
 
-    # 2️⃣ FILTRAGE
-    filtered = llm.invoke(
-        FILTER_PROMPT.format(
-            question=question,
-            sources=sources
-        )
-    ).content
+Tâche :
+- Supprimer le hors-sujet
+- Supprimer le marketing
+- Extraire UNIQUEMENT les faits pertinents
+"""
 
-    # 3️⃣ RÉSUMÉ
-    summary = llm.invoke(
-        SUMMARY_PROMPT.format(
-            facts=filtered
-        )
-    ).content
+    return llm.invoke(prompt).content
 
-    # 4️⃣ SYNTHÈSE FINALE
-    final_answer = llm.invoke(
-        FINAL_PROMPT.format(
-            question=question,
-            summary=summary
-        )
-    ).content
+# =====================================================
+# TOOL 3 : ANALYSE FINALE
+# =====================================================
+@tool
+def final_analysis_tool(text: str) -> str:
+    """
+       Produit une analyse de marché structurée à partir des faits vérifiés.
+    """
+    llm = get_llm()
 
-    return final_answer
+    prompt = f"""
+Tu es un expert en analyse de marché.
+
+Faits vérifiés :
+{text}
+
+Tâche :
+- Répondre clairement à la question utilisateur
+- Structurer la réponse
+- Inclure chiffres, acteurs, tendances
+- Ne rien inventer
+"""
+
+    return llm.invoke(prompt).content
+
+# =====================================================
+# AGENT PROMPT
+# =====================================================
+AGENT_SYSTEM_PROMPT = """
+Tu es un agent autonome d’analyse de marché.
+
+⚠️ RÈGLE ABSOLUE :
+- Le SUJET de l’analyse est EXACTEMENT la question de l’utilisateur.
+- Tu n’as PAS le droit de changer de pays, de secteur ou d’industrie.
+- Si les sources ne correspondent pas à la question → tu dois le dire explicitement.
+
+WORKFLOW OBLIGATOIRE :
+1. Utiliser web_search_tool AVEC la question utilisateur exacte
+2. Utiliser filter_sources_tool UNIQUEMENT sur les résultats obtenus
+3. Utiliser final_analysis_tool pour répondre à la question utilisateur
+
+INTERDICTIONS :
+- Ne jamais répondre sur un autre marché
+- Ne jamais répondre sur un autre pays
+- Ne jamais inventer
+- Ne jamais généraliser
+
+La réponse finale doit traiter UNIQUEMENT la question posée.
+"""
+
+# =====================================================
+# AGENT FACTORY (create_agent)
+# =====================================================
+def get_insight_agent():
+    llm = get_llm()
+
+    tools = [
+        web_search_tool,
+        filter_sources_tool,
+        final_analysis_tool,
+    ]
+
+    return create_agent(
+        model=llm,
+        tools=tools,
+        system_prompt=AGENT_SYSTEM_PROMPT,
+    )
+
+# =====================================================
+# ENTRY POINT (FIX CRITIQUE)
+# =====================================================
+def run_insight_agent(question: str) -> str:
+    agent_executor = get_insight_agent()
+
+    result = agent_executor.invoke({
+        "input": question
+    })
+
+    if "output_text" in result:
+        return result["output_text"]
+
+    if "final" in result:
+        return result["final"]
+
+    if "messages" in result and result["messages"]:
+        return result["messages"][-1].content
+
+    raise ValueError(f"Unexpected agent result format: {result}")
