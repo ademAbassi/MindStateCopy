@@ -3,6 +3,8 @@ import json
 import logging
 from math import log
 import os
+from io import BytesIO
+import pandas as pd
 from pydantic import BeforeValidator
 import uuid
 from pydantic.json_schema import SkipJsonSchema
@@ -10,7 +12,7 @@ from typing import Annotated, List
 from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse
 from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
-from ai.src.agents.govflow.db.models import  FiscalAchat, MinioFileLink
+from ai.src.agents.govflow.db.models import  CompanyIU, FiscalAchat, MinioFileLink
 from ai.src.agents.govflow.services.agent import GovFlowAgentService
 from ai.src.data.db import get_db
 from sqlalchemy import text 
@@ -37,11 +39,53 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def initialize_session():
     
     session_id = str(uuid.uuid4())
+    # agent = GovFlowAgentService()
     agent = GovFlowAgentService(session_id=session_id)
     SESSIONS[session_id] = agent
     return {"session_id": session_id}
 
+@router.post("/upload-company-iu/")
+async def upload_company_iu(file: UploadFile = File(...)):
+    try:
+        #  Lire le fichier Excel
+        content = await file.read()
+        df = pd.read_excel(BytesIO(content))
 
+        # Vérification des colonnes
+        required_cols = {"company_name", "iu"}
+        if not required_cols.issubset(df.columns):
+            raise HTTPException(
+                status_code=400,
+                detail="XLSX must contain columns: company_name, iu"
+            )
+
+        #  Construire les records
+        records = []
+        for _, row in df.iterrows():
+            company = str(row["company_name"]).strip()
+            iu = str(row["iu"]).strip()
+
+            if company and iu:
+                records.append({
+                    "company_name": company,
+                    "iu": iu
+                })
+
+        if not records:
+            raise HTTPException(status_code=400, detail="No valid data found")
+
+        #  Insertion DB (safe)
+        with next(get_db()) as db:
+            db.bulk_insert_mappings(CompanyIU, records)
+            db.commit()
+
+        return {
+            "status": "success",
+            "uploaded": len(records)
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 @router.post("/task/{session_id}", response_model=TaskResponse)
 async def analyze_with_task(
     session_id: str,
@@ -49,10 +93,26 @@ async def analyze_with_task(
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Document optionnel à analyser"),
-        BeforeValidator(empty_str_to_none)] = None ):
+        BeforeValidator(empty_str_to_none)] = None,
+    db: Session = Depends(get_db)):
     
+    # CRITICAL FIX: Restaurer la session depuis la DB si elle n'existe pas en mémoire
     if session_id not in SESSIONS:
-        raise HTTPException(status_code=404, detail="Session invalide ou expirée. Créez-en une avec /initialize")
+        # Vérifier si la session existe dans l'historique DB
+        sql = text("SELECT COUNT(*) FROM govflow_history WHERE session_id = :sid")
+        result = db.execute(sql, {"sid": session_id}).scalar()
+        
+        if result and result > 0:
+            # Session existe en DB, la recréer en mémoire
+            log.info(f"[SESSION RESTORE] Restoring session {session_id} from database")
+            agent = GovFlowAgentService(session_id=session_id)
+            SESSIONS[session_id] = agent
+        else:
+            # Aucune session trouvée ni en mémoire ni en DB
+            raise HTTPException(
+                status_code=401, 
+                detail="Token inactif. Veuillez initialiser une nouvelle session avec /initialize"
+            )
 
     agent = SESSIONS[session_id] 
     try:
@@ -64,6 +124,8 @@ async def analyze_with_task(
             if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
                 raise HTTPException(status_code=400, detail="Format non supporté")
 
+            # S'assurer que le dossier existe (peut avoir été nettoyé après un contrôle fiscal)
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
             file_path = os.path.join(UPLOAD_DIR, file.filename)
             with open(file_path, "wb") as f:
                 f.write(await file.read())
@@ -83,6 +145,7 @@ async def analyze_with_task(
             ai_response = analysis_data.get("result") or str(analysis_data)
             task = analysis_data.get("task", "other")
             raw = analysis_data.get("raw")
+            
         else:
             ai_response = str(analysis_data)
             task = "other"
@@ -90,17 +153,21 @@ async def analyze_with_task(
         
         # === Réponse finale ===
         if task == "tax_control_task":
-            
-
-            return TaskResponse(
-                
-                result=ai_response,
-                files={
-                    "global_file": raw.get("global_file"),
-                    "is_mensuel": raw.get("is_mensuel"),
-                    "is_annuel": raw.get("is_annuel"),
-                }
-            )
+            # CRITICAL FIX: Vérifier si raw contient des fichiers avant de les retourner
+            # Si erreur (NO_COMPANY_MATCH, EMPTY_COMPANY_TABLE, etc.), raw ne contient pas de fichiers
+            if raw and isinstance(raw, dict) and raw.get("global_file"):
+                # Tax control réussi → retourner avec fichiers
+                return TaskResponse(
+                    result=ai_response,
+                    files={
+                        "global_file": raw.get("global_file"),
+                        "is_mensuel": raw.get("is_mensuel"),
+                        "is_annuel": raw.get("is_annuel"),
+                    }
+                )
+            else:
+                # Tax control échoué (table vide, pas de match, etc.) → réponse simple
+                return TaskResponse(result=ai_response)
                 
             # return result  # Return full result including URLs for tax_control_task
         else:
@@ -111,12 +178,93 @@ async def analyze_with_task(
     except Exception as e:
         log.error(f"Erreur dans /task/{session_id} : {e}")
         raise HTTPException(status_code=500, detail=f"Erreur interne : {str(e)}")
+    finally:
+        # Suppression du fichier input local après traitement (réussite ou échec)
+        # Note: Le fichier peut déjà avoir été supprimé par le cleanup automatique
+        if file_path:
+            try:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    print(f"[INFO] Fichier input supprimé : {file_path}")
+            except (FileNotFoundError, OSError) as e:
+                # Le dossier/fichier a déjà été supprimé par le cleanup automatique
+                print(f"[INFO] Fichier déjà supprimé par le cleanup automatique : {file_path}")
 
 ROLE_MAP = {
     "human": "user",
     "ai": "assistant",
     "system": "system",
 }
+@router.get("/sessions")
+def get_all_sessions(db: Session = Depends(get_db)):
+    try:
+        #  récupérer toutes les sessions
+        sql = text("""
+            SELECT 
+                session_id,
+                COUNT(*) AS message_count,
+                MAX(id) AS last_id
+            FROM govflow_history
+            GROUP BY session_id
+            ORDER BY last_id DESC
+        """)
+        rows = db.execute(sql).fetchall()
+
+        sessions = []
+
+        for row in rows:
+            #  récupérer le PREMIER message USER (human)
+            first_user_sql = text("""
+                SELECT message
+                FROM govflow_history
+                WHERE session_id = :sid
+                  AND message::jsonb ->> 'type' = 'human'
+                ORDER BY id ASC
+                LIMIT 1
+            """)
+            msg_row = db.execute(first_user_sql, {"sid": row.session_id}).fetchone()
+
+            preview = "..."
+
+            if msg_row and msg_row.message:
+                try:
+                    msg = json.loads(msg_row.message)
+                    content = msg.get("data", {}).get("content", "")
+
+                    # normalisation
+                    if isinstance(content, list):
+                        parts = []
+                        for c in content:
+                            if isinstance(c, str):
+                                parts.append(c)
+                            elif isinstance(c, dict):
+                                parts.append(c.get("text") or c.get("content") or "")
+                        content = " ".join(parts)
+
+                    if isinstance(content, dict):
+                        content = content.get("text") or content.get("content") or ""
+
+                    if isinstance(content, str):
+                        preview = " ".join(content.split()[:4])
+
+                except Exception as e:
+                    log.warning(f"Preview parse error: {e}")
+
+            sessions.append({
+                "session_id": row.session_id,
+                "message_count": row.message_count,
+                "first_user_preview": preview or "..."
+            })
+
+        return sessions
+
+    except Exception as e:
+        log.error(f"Error fetching sessions: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch sessions: {str(e)}"
+        )
+
 
 
 @router.get("/history/{session_id}", response_model=GovFlowHistoryResponse, response_model_exclude_none=True)
@@ -234,8 +382,8 @@ def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
     
 
 
-@router.post("/upload-achats/{session_id}", response_class=JSONResponse)
-async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
+@router.post("/upload-achats/", response_class=JSONResponse)
+async def upload_multiple_achats(files: List[UploadFile] = File(...)):
     
     try:
         saved_paths = []
@@ -248,13 +396,15 @@ async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File
                 )
 
             
+            # S'assurer que le dossier existe (peut avoir été nettoyé après un contrôle fiscal)
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
             file_path = os.path.join(UPLOAD_DIR, f.filename)
             with open(file_path, "wb") as out:
                 out.write(await f.read())
             saved_paths.append(file_path)
 
         # Passer le session_id capturé à l'initialisation de GovFlowAgentService
-        agent = GovFlowAgentService(session_id=session_id)
+        agent = GovFlowAgentService()
 
         result = agent.upload_achats_files(saved_paths)
         return JSONResponse(content=result)
@@ -263,6 +413,47 @@ async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        # Suppression des fichiers input locaux après traitement
+        for p in saved_paths:
+            if os.path.exists(p):
+                os.remove(p)
+                print(f"[INFO] Fichier input supprimé : {p}")
+# @router.post("/upload-achats/{session_id}", response_class=JSONResponse)
+# async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
+    
+#     try:
+#         saved_paths = []
+#         for f in files:
+#             ext = f.filename.split(".")[-1].lower()
+#             if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+#                 raise HTTPException(
+#                     status_code=400,
+#                     detail=f"Format non supporté pour {f.filename}"
+#                 )
+
+            
+#             file_path = os.path.join(UPLOAD_DIR, f.filename)
+#             with open(file_path, "wb") as out:
+#                 out.write(await f.read())
+#             saved_paths.append(file_path)
+
+#         # Passer le session_id capturé à l'initialisation de GovFlowAgentService
+#         agent = GovFlowAgentService(session_id=session_id)
+
+#         result = agent.upload_achats_files(saved_paths)
+#         return JSONResponse(content=result)
+
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
+#     finally:
+#         # Suppression des fichiers input locaux après traitement
+#         for p in saved_paths:
+#             if os.path.exists(p):
+#                 os.remove(p)
+#                 print(f"[INFO] Fichier input supprimé : {p}")
 
 
 

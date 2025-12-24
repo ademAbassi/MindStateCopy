@@ -1,29 +1,50 @@
 import React, {useEffect, useState} from "react";
 import "../styles.css";
-import {deleteUser, getUser, listUsers, provisionUser, updateUserStatus} from "../../api/users";
+import {deleteUser, getUser, listUsers, provisionUser, updateUser, updateUserStatus} from "../../api/users";
 import type {User} from "../../types";
 import {FaUserEdit, FaUserPlus} from "react-icons/fa";
 import "./Admin.css";
-import {Trash2} from "lucide-react";
+import {Eye, Trash2} from "lucide-react";
+import keycloak from "../../auth/keycloak";
+import { KeycloakTokenParsed } from "keycloak-js";
 
 const AdminDashboard: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [error, setError] = useState<string | null>(null);
-
+     const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
     // Add user form state
     const [showForm, setShowForm] = useState(false);
     const [creating, setCreating] = useState(false);
-    type CreateUserForm = Partial<User> & { password?: string };
+      const roles: string[] = userProfile?.realm_access?.roles || [];
+  const isAdmin = roles.includes("admin");
+  const isSuperAdmin = roles.includes("super_admin");
+  const canSeeAdmin = isAdmin || isSuperAdmin;
+  
+      const getRole = () => {
+    if (isSuperAdmin) return "Super Admin";
+    if (isAdmin) return "Admin";
+    return "Job title";
+  };
+    type CreateUserForm = Partial<User> & { password?: string, role?: string };
     const [form, setForm] = useState<CreateUserForm>({
         first_name: "",
         last_name: "",
         email: "",
         phone: "",
         password: "",
+        role: "user",
     });
-
+    // Edit user form state
+    const [showEditForm, setShowEditForm] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [selectedEditUserId, setSelectedEditUserId] = useState<string | null>(null);
+      useEffect(() => {
+    if (keycloak.tokenParsed) {
+      setUserProfile(keycloak.tokenParsed);
+    }
+  }, []);
     useEffect(() => {
         fetchUsers();
     }, []);
@@ -58,6 +79,27 @@ const AdminDashboard: React.FC = () => {
             setSelectedUser(detail);
         } catch (err: any) {
             alert("Impossible de charger les détails de l'utilisateur");
+        }
+    };
+
+    const handleEditUser = async (userId: string | undefined) => {
+        if (!userId) return;
+        try {
+            const detail = await getUser(userId);
+            console.log("User detail for edit:", detail);
+            let role = detail.role ?? "user";
+            setForm({
+                first_name: detail.first_name || "",
+                last_name: detail.last_name || "",
+                email: detail.email || "",
+                phone: detail.phone || "",
+                password: "",
+                role,
+            });
+            setSelectedEditUserId(userId);
+            setShowEditForm(true);
+        } catch (err: any) {
+            alert("Erreur lors du chargement des détails de l'utilisateur");
         }
     };
 
@@ -100,8 +142,8 @@ const AdminDashboard: React.FC = () => {
         setError(null);
 
         try {
-            if (!form.first_name || !form.last_name || !form.email || !form.phone || !form.password) {
-                setError("Tous les champs sont obligatoires, y compris le mot de passe.");
+            if (!form.first_name || !form.last_name || !form.email || !form.phone || !form.password || !form.role) {
+                setError("Tous les champs sont obligatoires, y compris le mot de passe et le rôle.");
                 setCreating(false);
                 return;
             }
@@ -112,6 +154,7 @@ const AdminDashboard: React.FC = () => {
                 email: form.email,
                 phone: form.phone,
                 password: form.password,
+                role: form.role,
             });
 
             setForm({
@@ -120,6 +163,7 @@ const AdminDashboard: React.FC = () => {
                 email: "",
                 phone: "",
                 password: "",
+                role: "user",
             });
 
             setShowForm(false);
@@ -131,6 +175,36 @@ const AdminDashboard: React.FC = () => {
         }
     };
 
+    const handleUpdateUser = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setEditing(true);
+        setError(null);
+
+        try {
+            if (!selectedEditUserId) return;
+
+            const payload = {
+                first_name: form.first_name,
+                last_name: form.last_name,
+                email: form.email,
+                phone: form.phone,
+                role: form.role,
+            };
+
+            if (form.password) {
+                payload.password = form.password;
+            }
+
+            await updateUser(selectedEditUserId, payload);
+
+            setShowEditForm(false);
+            await fetchUsers();
+        } catch (err: any) {
+            setError(err.message || "Échec de la mise à jour de l'utilisateur.");
+        } finally {
+            setEditing(false);
+        }
+    };
 
     return (
         <div>
@@ -240,11 +314,19 @@ const AdminDashboard: React.FC = () => {
                   </span>
 
                                         <button
+                                            onClick={() => handleEditUser(user.id)}
+                                            title="Modifier l'utilisateur"
+                                            className="p-2 rounded-md hover:bg-gray-100 transition"
+                                        >
+                                            <FaUserEdit className="text-[color:var(--primary-purple)]"/>
+                                        </button>
+
+                                        <button
                                             onClick={() => handleViewUser(user.id)}
                                             title="Voir détails"
                                             className="p-2 rounded-md hover:bg-gray-100 transition"
                                         >
-                                            <FaUserEdit className="text-[color:var(--primary-purple)]"/>
+                                            <Eye className="text-[color:var(--primary-purple)]" size={18}/>
                                         </button>
 
                                         <button
@@ -339,6 +421,17 @@ const AdminDashboard: React.FC = () => {
                                         onChange={(e) => setForm({...form, password: e.target.value})}
                                     />
                                 </div>
+                                <div>
+                  <label>Rôle *</label>
+                  <select
+                    value={form.role || "user"}
+                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                    {isSuperAdmin && <option value="super_admin">Super Admin</option>}
+                  </select>
+                </div>
 
                                 {error && <p style={{color: "red"}}>❌ {error}</p>}
 
@@ -357,6 +450,103 @@ const AdminDashboard: React.FC = () => {
                                         disabled={creating}
                                     >
                                         {creating ? "Création..." : "Créer l’utilisateur"}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* === Edit User Modal === */}
+                {showEditForm && (
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                        <div className="bg-white rounded-2xl p-8 w-full max-w-lg shadow-lg relative">
+                            <h3 className="text-xl font-bold mb-4 text-[color:var(--primary-purple)]">
+                                Modifier l'utilisateur
+                            </h3>
+
+                            <form className="create-workspace-form" onSubmit={handleUpdateUser}>
+                                <div>
+                                    <label>Prénom *</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Ex: Sarah"
+                                        value={form.first_name || ""}
+                                        onChange={(e) =>
+                                            setForm({...form, first_name: e.target.value})
+                                        }
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Nom *</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Ex: Ahmed"
+                                        value={form.last_name || ""}
+                                        onChange={(e) =>
+                                            setForm({...form, last_name: e.target.value})
+                                        }
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Email *</label>
+                                    <input
+                                        type="email"
+                                        placeholder="Ex: sarah@example.com"
+                                        value={form.email || ""}
+                                        onChange={(e) => setForm({...form, email: e.target.value})}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Téléphone *</label>
+                                    <input
+                                        type="tel"
+                                        placeholder="Ex: +216 55 123 456"
+                                        value={form.phone || ""}
+                                        onChange={(e) => setForm({...form, phone: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                                    <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label>
+                                    <input
+                                        type="password"
+                                        placeholder="Nouveau mot de passe"
+                                        value={form.password || ""}
+                                        onChange={(e) => setForm({...form, password: e.target.value})}
+                                    />
+                                </div>
+                                <div>
+                  <label>Rôle *</label>
+                  <select
+                    value={form.role || "user"}
+                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                    {isSuperAdmin && <option value="super_admin">Super Admin</option>}
+                  </select>
+                </div>
+
+                                {error && <p style={{color: "red"}}>❌ {error}</p>}
+
+                                <div className="create-workspace-actions flex justify-end gap-3 mt-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowEditForm(false)}
+                                        className="px-5 py-2 rounded-xl bg-gray-200 hover:bg-gray-300"
+                                    >
+                                        Annuler
+                                    </button>
+
+                                    <button
+                                        className="create-workspace-submit bg-[color:var(--primary-purple)] text-white px-5 py-2 rounded-xl font-semibold hover:scale-105 transition"
+                                        type="submit"
+                                        disabled={editing}
+                                    >
+                                        {editing ? "Mise à jour..." : "Mettre à jour l’utilisateur"}
                                     </button>
                                 </div>
                             </form>
