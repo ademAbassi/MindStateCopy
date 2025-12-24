@@ -54,10 +54,10 @@ class UserModel(Base, TimestampMixin):
     last_name = Column(String)
     email = Column(String, unique=True, index=True)
     phone = Column(String)
-    prompt = Column(Text)
-    selected_agent = Column(String)
     status = Column(String, default="offline")
     last_connection = Column(DateTime, default=datetime.utcnow)
+    role = Column(String, default="user")           # e.g. "user", "admin", ...
+    profile_image = Column(String, nullable=True)   # store filename or URL
     client_id = Column(
         String,
         ForeignKey("clients.id", ondelete="SET NULL"),

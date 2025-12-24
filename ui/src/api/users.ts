@@ -22,6 +22,14 @@ export interface AdminCreateUserPayload {
   role: string;
 }
 
+export interface AdminUpdateUserPayload {
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+  phone?: string;
+  password?: string;
+  role?: string;
+}
 // ===============================
 // CREATE USER (ADMIN PROVISION)
 // ===============================
@@ -37,6 +45,7 @@ export async function provisionUser(payload: AdminCreateUserPayload) {
     throw new Error(message);
   }
 }
+
 
 // ===============================
 // GET A SINGLE USER
@@ -68,6 +77,19 @@ export async function listUsers() {
       error.response?.data?.detail ||
       error.message ||
       "Failed to fetch users";
+    throw new Error(message);
+  }
+}
+
+export async function updateUser(userId: string, payload: AdminUpdateUserPayload) {
+  try {
+    const response = await apiClient.put(`/users/${userId}`, payload);
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to update user";
     throw new Error(message);
   }
 }
