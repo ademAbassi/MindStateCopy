@@ -32,6 +32,8 @@ export interface User {
     selected_agent?: string;
     status?: string;
     last_connection?: string;
+    role?: string;
+    password?: string;
 }
 
 export interface Client {

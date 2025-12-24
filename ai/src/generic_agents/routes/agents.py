@@ -10,7 +10,7 @@ from ai.src.data.models import Agent, UserModel, Conversation
 
 from ai.src.generic_agents.services import chat_service
 from ai.src.generic_agents.services import agent_service
-from ai.src.generic_agents.services import workspace_service
+from ai.src.platform_core.services import workspace_service
 from ai.src.generic_agents.services import conversation_service
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
