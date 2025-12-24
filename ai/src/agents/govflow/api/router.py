@@ -9,7 +9,7 @@ from pydantic import BeforeValidator
 import uuid
 from pydantic.json_schema import SkipJsonSchema
 from typing import Annotated, List
-from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse
+from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse, CompanyIUCreate, CompanyIUUpdate, CompanyIUResponse
 from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from ai.src.agents.govflow.db.models import  CompanyIU, FiscalAchat, MinioFileLink
@@ -539,4 +539,214 @@ async def download_achats(document_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération du fichier: {str(e)}")
 
 
+
+
   
+# ---------------------- COMPANY IU CRUD ENDPOINTS ----------------------
+
+@router.post("/company-iu/", response_model=CompanyIUResponse, status_code=201)
+async def create_company_iu(company: CompanyIUCreate, db: Session = Depends(get_db)):
+    """
+    Create a new company IU entry.
+    
+    Args:
+        company: CompanyIUCreate schema with company_name and iu
+        db: Database session
+        
+    Returns:
+        CompanyIUResponse: Created company with id and created_at
+    """
+    try:
+        # Check if IU already exists (since it's unique)
+        existing = db.query(CompanyIU).filter(CompanyIU.iu == company.iu).first()
+        if existing:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Une entreprise avec l'IU '{company.iu}' existe déjà."
+            )
+        
+        # Create new company
+        new_company = CompanyIU(
+            company_name=company.company_name.strip(),
+            iu=company.iu.strip()
+        )
+        
+        db.add(new_company)
+        db.commit()
+        db.refresh(new_company)
+        
+        return new_company
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error creating company IU: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erreur lors de la création de l'entreprise: {str(e)}"
+        )
+
+
+@router.patch("/company-iu/{company_id}", response_model=CompanyIUResponse)
+async def update_company_iu(
+    company_id: int, 
+    company_update: CompanyIUUpdate, 
+    db: Session = Depends(get_db)
+):
+    """
+    Update an existing company IU entry.
+    
+    Args:
+        company_id: ID of the company to update
+        company_update: CompanyIUUpdate schema with optional fields
+        db: Database session
+        
+    Returns:
+        CompanyIUResponse: Updated company
+    """
+    try:
+        # Find the company
+        company = db.query(CompanyIU).filter(CompanyIU.id == company_id).first()
+        if not company:
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Entreprise avec l'ID {company_id} introuvable."
+            )
+        
+        # Check if trying to update IU to an existing one
+        if company_update.iu:
+            existing = db.query(CompanyIU).filter(
+                CompanyIU.iu == company_update.iu.strip(),
+                CompanyIU.id != company_id
+            ).first()
+            if existing:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Une autre entreprise avec l'IU '{company_update.iu}' existe déjà."
+                )
+        
+        # Update fields if provided
+        if company_update.company_name is not None:
+            company.company_name = company_update.company_name.strip()
+        if company_update.iu is not None:
+            company.iu = company_update.iu.strip()
+        
+        db.commit()
+        db.refresh(company)
+        
+        return company
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error updating company IU {company_id}: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erreur lors de la mise à jour de l'entreprise: {str(e)}"
+        )
+
+
+@router.delete("/company-iu/{company_id}")
+async def delete_company_iu(company_id: int, db: Session = Depends(get_db)):
+    """
+    Delete a company IU entry.
+    
+    Args:
+        company_id: ID of the company to delete
+        db: Database session
+        
+    Returns:
+        dict: Confirmation of deletion
+    """
+    try:
+        # Find the company
+        company = db.query(CompanyIU).filter(CompanyIU.id == company_id).first()
+        if not company:
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Entreprise avec l'ID {company_id} introuvable."
+            )
+        
+        # Store company info for response
+        deleted_company = {
+            "id": company.id,
+            "company_name": company.company_name,
+            "iu": company.iu
+        }
+        
+        # Delete the company
+        db.delete(company)
+        db.commit()
+        
+        return {
+            "deleted": True,
+            "company": deleted_company,
+            "message": f"Entreprise '{deleted_company['company_name']}' supprimée avec succès."
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error deleting company IU {company_id}: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erreur lors de la suppression de l'entreprise: {str(e)}"
+        )
+
+
+@router.get("/company-iu/", response_model=List[CompanyIUResponse])
+async def get_all_company_iu(db: Session = Depends(get_db)):
+    """
+    Get all company IU entries.
+    
+    Args:
+        db: Database session
+        
+    Returns:
+        List[CompanyIUResponse]: List of all companies
+    """
+    try:
+        companies = db.query(CompanyIU).order_by(CompanyIU.id.asc()).all()
+        return companies
+    
+    except Exception as e:
+        log.error(f"Error fetching company IU list: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erreur lors de la récupération des entreprises: {str(e)}"
+        )
+
+
+@router.get("/company-iu/{company_id}", response_model=CompanyIUResponse)
+async def get_company_iu(company_id: int, db: Session = Depends(get_db)):
+    """
+    Get a specific company IU entry by ID.
+    
+    Args:
+        company_id: ID of the company to retrieve
+        db: Database session
+        
+    Returns:
+        CompanyIUResponse: Company details
+    """
+    try:
+        company = db.query(CompanyIU).filter(CompanyIU.id == company_id).first()
+        if not company:
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Entreprise avec l'ID {company_id} introuvable."
+            )
+        
+        return company
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Error fetching company IU {company_id}: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erreur lors de la récupération de l'entreprise: {str(e)}"
+        )

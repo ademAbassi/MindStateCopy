@@ -288,7 +288,7 @@ const handleCloseDeleteModal = () => {
                         <div
   key={ws.id}
   className="
-    inline-flex justify-end items-start cursor-pointer
+    flex flex-col justify-start items-start cursor-pointer
     outline outline-1 outline-[#F0F0F0] outline-offset-[-1px]
     hover:outline-[#7A1ECB]
     transition-all duration-200
@@ -297,172 +297,110 @@ const handleCloseDeleteModal = () => {
     padding: 16,
     background: 'white',
     borderRadius: 12,
-    gap: 16,
+    gap: 12,
+    minHeight: 140,
+    width: '100%',
+    maxWidth: '300px',
   }}
   onClick={() => handleOpenWorkspace(ws.id)}
 >
+  {/* Header avec icône, nom et menu */}
+  <div className="self-stretch flex justify-between items-start">
+    <div className="flex items-center gap-3">
+      {/* Icône avec le style demandé */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: 20,
+          background: '#F5EDFF',
+        }}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <g clipPath="url(#clip0_942_13405)">
+            <path d="M9 3H12L14 5H19C19.5304 5 20.0391 5.21071 20.4142 5.58579C20.7893 5.96086 21 6.46957 21 7V14C21 14.5304 20.7893 15.0391 20.4142 15.4142C20.0391 15.7893 19.5304 16 19 16H9C8.46957 16 7.96086 15.7893 7.58579 15.4142C7.21071 15.0391 7 14.5304 7 14V5C7 4.46957 7.21071 3.96086 7.58579 3.58579C7.96086 3.21071 8.46957 3 9 3Z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M17 16V18C17 18.5304 16.7893 19.0391 16.4142 19.4142C16.0391 19.7893 15.5304 20 15 20H5C4.46957 20 3.96086 19.7893 3.58579 19.4142C3.21071 19.0391 3 18.5304 3 18V9C3 8.46957 3.21071 7.96086 3.58579 7.58579C3.96086 7.21071 4.46957 7 5 7H7" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </g>
+          <defs>
+            <clipPath id="clip0_942_13405">
+              <rect width="24" height="24" fill="white"/>
+            </clipPath>
+          </defs>
+        </svg>
+      </div>
+      
+      {/* Nom du workspace */}
+      <span 
+        style={{
+          color: '#525252',
+          fontSize: 16,
+          fontFamily: 'Inter',
+          fontWeight: '500',
+        }}
+      >
+        {ws.name}
+      </span>
+    </div>
 
-                            {/* Content */}
-                            <div 
-                                className="inline-flex flex-col justify-start items-start"
-                                style={{ gap: 12 }}
-                            >
-                                {/* Title */}
-                                <div className="self-stretch inline-flex justify-start items-center" style={{ gap: 8 }}>
-                                    <span 
-                                        style={{
-                                            color: '#525252',
-                                            fontSize: 18,
-                                            fontFamily: 'Inter',
-                                            fontWeight: '500',
-                                        }}
-                                    >
-                                        {ws.name}
-                                    </span>
-                                </div>
+    {/* Menu Button */}
+    <div className="relative">
+      <button
+        className="w-6 h-6 flex items-center justify-center text-stone-300 
+                   hover:text-zinc-600 transition-colors"
+        onClick={(e) => toggleMenu(ws.id, e)}
+      >
+        <IconDotsVertical className="w-5 h-5" stroke={2} />
+      </button>
 
-                                {/* Documents & Agents */}
-                                <div className="inline-flex justify-start items-start" style={{ gap: 8 }}>
-                                    {/* Documents */}
-                                    <div 
-                                        className="flex justify-start items-center"
-                                        style={{
-                                            maxWidth: 160,
-                                            minWidth: 144,
-                                            paddingTop: 8,
-                                            paddingBottom: 8,
-                                            gap: 6,
-                                        }}
-                                    >
-                                        <IconFiles className="w-6 h-6 text-zinc-600" stroke={1.5} />
-                                        <span 
-                                            style={{
-                                                color: '#525252',
-                                                fontSize: 16,
-                                                fontFamily: 'Inter',
-                                                fontWeight: '500',
-                                            }}
-                                        >
-                                            Documents
-                                        </span>
-                                        <span 
-                                            style={{
-                                                color: '#D4D4D4',
-                                                fontSize: 16,
-                                                fontFamily: 'Inter',
-                                                fontWeight: '500',
-                                            }}
-                                        >
-                                            {ws.documents ?? 0}
-                                        </span>
-                                    </div>
-
-                                    {/* Agents */}
-                                    <div 
-                                        className="flex justify-start items-center"
-                                        style={{
-                                            maxWidth: 128,
-                                            minWidth: 112,
-                                            paddingTop: 8,
-                                            paddingBottom: 8,
-                                            gap: 6,
-                                        }}
-                                    >
-                                        <IconBrain className="w-6 h-6 text-zinc-600" stroke={1.5} />
-                                        <span 
-                                            style={{
-                                                color: '#525252',
-                                                fontSize: 16,
-                                                fontFamily: 'Inter',
-                                                fontWeight: '500',
-                                            }}
-                                        >
-                                            Agents
-                                        </span>
-                                        <span 
-                                            style={{
-                                                color: '#D4D4D4',
-                                                fontSize: 16,
-                                                fontFamily: 'Inter',
-                                                fontWeight: '500',
-                                            }}
-                                        >
-                                            {ws.agents?? 0}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Date */}
-                                <div 
-                                    className="self-stretch"
-                                    style={{
-                                        color: '#A3A3A3',
-                                        fontSize: 14,
-                                        fontFamily: 'Inter',
-                                        fontWeight: '500',
-                                    }}
-                                >
-                                    {formatDateTime(new Date(ws.updated_at || ws.created_at || new Date()))}
-                                </div>
-                            </div>
-
-                            {/* Menu Button */}
-                            <div className="relative">
-                                <button
-                                    className="w-6 h-6 flex items-center justify-center text-stone-300 
-                                               hover:text-zinc-600 transition-colors"
-                                    onClick={(e) => toggleMenu(ws.id, e)}
-                                >
-                                    <IconDotsVertical className="w-5 h-5" stroke={2} />
-                                </button>
-
-                                {/* Dropdown Menu */}
-                                {openMenuId === ws.id && (
-                                    <div 
-                                        className="absolute right-0 top-8 z-50 bg-white py-1"
-                                        style={{
-                                            borderRadius: 12,
-                                            boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
-                                            outline: '1px #F0F0F0 solid',
-                                            minWidth: 140,
-                                        }}
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <button
-                                            className="w-full flex items-center hover:bg-zinc-50 transition-colors"
-                                            style={{
-                                                padding: '8px 16px',
-                                                gap: 8,
-                                                color: '#525252',
-                                                fontSize: 14,
-                                                fontFamily: 'Inter',
-                                            }}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                openEditModal(ws);
-                                            }}
-                                        >
-                                            <IconPencil className="w-4 h-4" stroke={1.5} />
-                                            Modifier
-                                        </button>
-                                        <button
-    className="w-full flex items-center hover:bg-red-50 transition-colors"
-    style={{
-        padding: '8px 16px',
-        gap: 8,
-        color: '#EF4444',
-        fontSize: 14,
-        fontFamily: 'Inter',
-    }}
-    onClick={(e) => openDeleteModal(ws, e)}
->
-    <IconTrash className="w-4 h-4" stroke={1.5} />
-    Supprimer
-</button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+      {/* Dropdown Menu */}
+      {openMenuId === ws.id && (
+        <div 
+          className="absolute right-0 top-8 z-50 bg-white py-1"
+          style={{
+            borderRadius: 12,
+            boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
+            outline: '1px #F0F0F0 solid',
+            minWidth: 140,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            className="w-full flex items-center hover:bg-zinc-50 transition-colors"
+            style={{
+              padding: '8px 16px',
+              gap: 8,
+              color: '#525252',
+              fontSize: 14,
+              fontFamily: 'Inter',
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditModal(ws);
+            }}
+          >
+            <IconPencil className="w-4 h-4" stroke={1.5} />
+            Modifier
+          </button>
+          <button
+            className="w-full flex items-center hover:bg-red-50 transition-colors"
+            style={{
+              padding: '8px 16px',
+              gap: 8,
+              color: '#EF4444',
+              fontSize: 14,
+              fontFamily: 'Inter',
+            }}
+            onClick={(e) => openDeleteModal(ws, e)}
+          >
+            <IconTrash className="w-4 h-4" stroke={1.5} />
+            Supprimer
+          </button>
+        </div>
+      )}
+    </div>
+  </div>
+</div>
                     ))}
                 </div>
             )}

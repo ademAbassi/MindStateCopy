@@ -27,19 +27,28 @@ import keycloak from "./auth/keycloak";
 import Home from "./components/home/home";
 
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
-const PageTransition: React.FC<{ children: React.ReactNode }> = ({children}) => {
-    return (
-        <motion.div
-            className="page-transition-wrapper"
-            initial={{opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)"}}
-            animate={{opacity: 1, y: 0, scale: 1, filter: "blur(0px)"}}
-            exit={{opacity: 0, y: -10, scale: 0.985, filter: "blur(8px)"}}
-            transition={{duration: 0.18, ease: "easeOut"}} // ⬅️ plus rapide qu'avant
-        >
-            {children}
-        </motion.div>
-    );
+const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  return (
+    <motion.div
+      className="page-transition-wrapper"
+      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      // make the exiting node non-selectable & non-interactive
+      exit={{
+        opacity: 0,
+        y: -10,
+        scale: 0.985,
+        filter: "blur(8px)",
+        pointerEvents: "none",
+        userSelect: "none",
+      }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+    >
+      {children}
+    </motion.div>
+  );
 };
+
 
 const ProtectedRoute: React.FC<{
   children: React.ReactNode;
@@ -71,7 +80,14 @@ const AnimatedRoutes: React.FC = () => {
     return (
         <div className="min-h-screen bg-gray-100">
             <Layout>
-                <AnimatePresence mode="wait">
+                <AnimatePresence
+  mode="wait"
+  onExitComplete={() => {
+    // ensure no stray selection remains after transitions
+    const sel = window.getSelection?.();
+    sel?.removeAllRanges();
+  }}
+>
                     <Routes location={location} key={location.pathname}>
                         <Route
                             path="/"
