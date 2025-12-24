@@ -1283,32 +1283,40 @@ const handleDownloadPDF = async () => {
     (clone as HTMLElement).style.padding = "10px";
     (clone as HTMLElement).style.background = "white";
 
-    // Fix message bubbles for PDF
-    clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
-        const el = bubble as HTMLElement;
-        el.style.maxWidth = "100%";
-        el.style.width = "auto";
-        el.style.display = "block";
-        el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-        el.style.overflow = "visible";
-        el.style.wordWrap = "break-word";
-        el.style.whiteSpace = "normal";
-    });
+    // Fix bubbles generally
+clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
+    const el = bubble as HTMLElement;
+    el.style.maxWidth = "100%";
+    el.style.width = "auto";
+    el.style.display = "block";
+    el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+    el.style.overflow = "visible";
+    el.style.wordWrap = "break-word";
+    el.style.whiteSpace = "normal";
+    el.style.height = "auto";
+    el.style.maxHeight = "none";
+    el.style.pageBreakInside = "avoid";
+});
 
-    // Fix message rows - allow natural flow
-    clone.querySelectorAll(".message-row-modern").forEach((row) => {
-        const el = row as HTMLElement;
-        el.style.marginBottom = "12px";
-        el.style.pageBreakInside = "auto";
-        el.style.display = "block";
-    });
+// Specific fix for user messages (solid color to bypass gradient issues)
+clone.querySelectorAll('.message-user-modern').forEach((el) => {
+    const bubbleEl = el as HTMLElement;
+    bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
+});
 
-    // Fix text content
-    clone.querySelectorAll(".message-text-modern").forEach((text) => {
-        const el = text as HTMLElement;
-        el.style.whiteSpace = "pre-wrap";
-        el.style.wordWrap = "break-word";
-    });
+// Fix text content (enforce wrapping and visibility)
+clone.querySelectorAll(".message-text-modern").forEach((text) => {
+    const el = text as HTMLElement;
+    el.style.whiteSpace = "normal";
+    el.style.wordWrap = "break-word";
+    el.style.overflow = "visible";
+    el.style.overflowWrap = "anywhere";
+    el.style.wordBreak = "break-word";
+    el.style.hyphens = "auto";
+    el.style.pageBreakInside = "avoid";
+    el.style.height = "auto";
+    el.style.maxHeight = "none";
+});
 
     // Fix code blocks
     clone.querySelectorAll("pre").forEach((pre) => {
@@ -1395,31 +1403,31 @@ clone.prepend(header);
 
 
     const opt = {
-        margin: 10,
-        filename: `conversation-${activeConversationId || "chat"}.pdf`,
-        image: {
-            type: "jpeg" as "jpeg" | "png" | "webp" | undefined,
-            quality: 0.95,
-        },
-        html2canvas: {
-            scale: 1.5,
-            useCORS: true,
-            logging: false,
-            letterRendering: true,
-            allowTaint: false,
-            backgroundColor: "#ffffff",
-            windowWidth: 800,
-        },
-        jsPDF: {
-            unit: "mm",
-            format: "a4",
-            orientation: "portrait" as "portrait" | "landscape" | undefined,
-        },
-        pagebreak: {
-            mode: "css",
-            avoid: [".message-row-modern"],
-        },
-    };
+    margin: 10,
+    filename: `conversation-${activeConversationId || "chat"}.pdf`,
+    image: {
+        type: "jpeg",
+        quality: 0.98, // Increased for better quality
+    },
+    html2canvas: {
+        scale: 2, // Increased for sharper rendering and better dynamic content handling
+        useCORS: true,
+        logging: false,
+        letterRendering: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        windowWidth: 800,
+    },
+    jsPDF: {
+        unit: "mm",
+        format: "a4",
+        orientation: "portrait",
+    },
+    pagebreak: {
+        mode: "css",
+        avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
+    },
+};
 
     try {
         await html2pdf().set(opt).from(clone).save();

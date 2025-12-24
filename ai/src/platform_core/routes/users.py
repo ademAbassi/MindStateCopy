@@ -41,23 +41,49 @@ class UserOut(BaseModel):
     class Config:
         orm_mode = True
 
-
+class AdminUpdateUser(BaseModel):
+    first_name: str | None = None
+    last_name: str | None = None
+    email: EmailStr | None = None
+    phone: str | None = None
+    password: str | None = None
+    role: str | None = None
 # ==============================
 # HELPERS
 # ==============================
-def serialize_user(record: UserModel) -> dict:
-    return {
+def serialize_user(record: UserModel, roles: list[str] | None = None) -> dict:
+    data = {
         "id": record.id,
         "first_name": record.first_name,
         "last_name": record.last_name,
         "email": record.email,
         "phone": record.phone,
-        "prompt": record.prompt,
-        "selected_agent": record.selected_agent,
         "status": record.status,
         "last_connection": record.last_connection,
+        "password": getattr(record, "password", None),
     }
+    role = getattr(record, "role", None)
+    if not role:
+        if roles is not None:
+            if "super_admin" in roles:
+                role = "super_admin"
+            elif "admin" in roles:
+                role = "admin"
+            else:
+                role = "user"
+        else:
+            role = "user"
 
+    data["role"] = role
+    return data
+
+def get_current_realm_roles(kc_user_id: str, token: str) -> list[dict]:
+    headers = {"Authorization": f"Bearer {token}"}
+    url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{kc_user_id}/role-mappings/realm"
+    resp = requests.get(url, headers=headers)
+    print("🔍 KC Get Roles:", resp.status_code, resp.text[:200])
+    resp.raise_for_status()
+    return resp.json()
 
 # ==============================
 # KEYCLOAK ADMIN API
@@ -216,6 +242,7 @@ def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session
         status="active",
         last_connection=datetime.utcnow(),
         client_id=admin_client_id,
+        role=payload.role,
     )
     db.add(db_user)
     db.commit()
@@ -272,16 +299,50 @@ def list_users(request: Request, db: Session = Depends(get_db)):
     return {"users": [serialize_user(r) for r in users]}
 
 @router.put("/{user_id}/status")
-def update_status(user_id: str, status: str, db: Session = Depends(get_db)):
+def update_status(
+    user_id: str,
+    status: str,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    roles = request.state.user.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    if status not in ["active", "inactive"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+
     record = db.get(UserModel, user_id)
     if not record:
         raise HTTPException(status_code=404, detail="User not found")
 
+    # 🔑 Update Keycloak
+    token = get_keycloak_admin_token()
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+
+    resp = requests.put(
+        f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
+        headers=headers,
+        json={"enabled": status == "active"},
+    )
+    print("🔍 KC Update Enabled:", resp.status_code, resp.text[:200])
+    resp.raise_for_status()
+
+    # 🗄 Update DB
     record.status = status
     record.last_connection = datetime.utcnow()
     db.commit()
 
-    return {"ok": True, "user_id": user_id, "status": status}
+    return {
+        "message": "User status updated",
+        "status": status,
+        "keycloak_enabled": status == "active",
+    }
+
+
 
 def delete_keycloak_user(kc_user_id: str):
     token = get_keycloak_admin_token()
@@ -392,3 +453,123 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
         db.refresh(user)
 
     return {"message": "ok", "user_id": user.id, "client_id": client.id}
+
+
+@router.get("/{user_id}/roles")
+def get_user_roles(user_id: str, request: Request, db: Session = Depends(get_db)):
+    roles = request.state.user.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden: admin required")
+    token = get_keycloak_admin_token()
+    current_roles = get_current_realm_roles(user_id, token)
+    return {"roles": [r["name"] for r in current_roles]}
+
+@router.put("/{user_id}")
+def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Session = Depends(get_db)):
+    roles = request.state.user.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden: admin required")
+
+    record = db.get(UserModel, user_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    token = get_keycloak_admin_token()
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+    updated = False
+    kc_update = {}
+
+    if payload.first_name is not None:
+        kc_update["firstName"] = payload.first_name
+        record.first_name = payload.first_name
+        updated = True
+
+    if payload.last_name is not None:
+        kc_update["lastName"] = payload.last_name
+        record.last_name = payload.last_name
+        updated = True
+
+    
+    if payload.email is not None:
+        if payload.email != record.email:
+            existing = db.execute(select(UserModel).where(UserModel.email == payload.email)).scalar_one_or_none()
+            if existing:
+                raise HTTPException(status_code=400, detail="Email already exists")
+        kc_update["email"] = payload.email
+        kc_update["username"] = payload.email
+        record.email = payload.email
+        updated = True
+
+    if payload.phone is not None:
+        record.phone = payload.phone
+        updated = True
+
+    # Update Keycloak user if needed
+    if kc_update:
+        url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}"
+        resp = requests.put(url, headers=headers, json=kc_update)
+        print("🔍 KC Update User:", resp.status_code, resp.text[:200])
+        resp.raise_for_status()
+
+    # Password reset if provided
+    if payload.password:
+        url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}/reset-password"
+        cred = {"type": "password", "value": payload.password, "temporary": False}
+        resp = requests.put(url, headers=headers, json=cred)
+        print("🔍 KC Reset Password:", resp.status_code, resp.text[:200])
+        resp.raise_for_status()
+
+    # Role update if provided
+        # Role update if provided
+    if payload.role:
+        if payload.role not in ["user", "admin", "super_admin"]:
+            raise HTTPException(status_code=400, detail="Invalid role")
+
+        desired_names = {
+            "user": ["user"],
+            "admin": ["user", "admin"],
+            "super_admin": ["user", "admin", "super_admin"]
+        }[payload.role]
+
+        current_roles = get_current_realm_roles(user_id, token)
+        current_names = [r["name"] for r in current_roles]
+
+        to_add_names = [n for n in desired_names if n not in current_names]
+        to_remove_names = [n for n in current_names if n not in desired_names]
+
+        to_add = []
+        for name in to_add_names:
+            url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/roles/{name}"
+            resp = requests.get(url, headers=headers)
+            resp.raise_for_status()
+            to_add.append(resp.json())
+
+        to_remove = []
+        for name in to_remove_names:
+            url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/roles/{name}"
+            resp = requests.get(url, headers=headers)
+            resp.raise_for_status()
+            to_remove.append(resp.json())
+
+        mappings_url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}/role-mappings/realm"
+
+        if to_remove:
+            resp = requests.delete(mappings_url, headers=headers, json=to_remove)
+            print("🔍 KC Remove Roles:", resp.status_code, resp.text[:200])
+            resp.raise_for_status()
+
+        if to_add:
+            resp = requests.post(mappings_url, headers=headers, json=to_add)
+            print("🔍 KC Add Roles:", resp.status_code, resp.text[:200])
+            resp.raise_for_status()
+
+        # <-- Persist the role locally (only after Keycloak succeeded)
+        record.role = payload.role
+        updated = True
+
+
+    if updated:
+        db.commit()
+
+    return {"message": "User updated"}
