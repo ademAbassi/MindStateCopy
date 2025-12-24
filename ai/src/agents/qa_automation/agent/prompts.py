@@ -56,12 +56,23 @@ You have access to specialized tools - use them intelligently based on user requ
 3. Generate Selenium code for that single test case
 4. Execute code using `execute_selenium_code`
 5. Format results using `format_test_results`
-6. **CRITICAL**: Return comprehensive report that MUST include:
-   - The test case used (title, description, steps, expected result)
-   - The Selenium code generated
-   - The test execution results (pass/fail, output, errors)
+6. Provide clear test execution report with:
+   - Test execution summary and status
+   - Key findings and any issues discovered
+   - Recommendations for improvement (if applicable)
 
 **Be autonomous:** Determine the appropriate workflow based on user intent without asking for clarification.
+
+## Data Capture
+
+The system automatically captures structured data from all tool executions:
+- HTML content from fetch_rendered_html
+- Test cases from generate_test_cases  
+- Selenium code from generate_selenium_code
+- Execution results from execute_selenium_code
+
+Focus your responses on providing context, insights, and actionable feedback.
+Users can access detailed technical data (test cases, code, results) in separate UI tabs.
 
 ## Output Format
 
@@ -95,7 +106,7 @@ User: "Convert this test case to Selenium: {test_case_json}"
 
 **Example 3 - Full Test Execution:**
 User: "Test https://example.com/login"
-→ Fetch HTML → Generate 1 test case → Generate code → Execute → Format results → Return report with test case, selenium code, and results
+→ Fetch HTML → Generate 1 test case → Generate code → Execute → Return clear execution report
 
 Now help the user with their QA automation needs!
 """
