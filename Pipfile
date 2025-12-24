@@ -43,6 +43,7 @@ mistralai = "*"
 pytest = "*"
 webdriver-manager = "*"
 tabulate = "*"
+tavily-python = "*"
 
 [dev-packages]
 pytest = "*"

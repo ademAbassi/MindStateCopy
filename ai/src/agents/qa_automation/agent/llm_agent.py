@@ -18,7 +18,6 @@ def create_qa_agent():
         test_case_generator_tool,
         selenium_code_generator_tool,
         execute_selenium_code_tool,
-        results_formatter_tool,
     ]
 
     agent = create_agent(

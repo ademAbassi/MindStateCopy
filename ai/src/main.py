@@ -9,6 +9,7 @@ from .data.db import SessionLocal
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 
 from .generic_agents.routes import agents, conversations, llms
+from .platform_core.routes import clients, profile, users, workspaces
 from .translator.api.routes import router as translator
 
 from .routes import documents, notifications, chat_embed, embed, usage
