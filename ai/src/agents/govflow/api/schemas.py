@@ -98,3 +98,25 @@ class FiscalAchatResponse(BaseModel):
         from_attributes = True
 
 
+# ---------------------- COMPANY IU SCHEMAS ----------------------
+class CompanyIUCreate(BaseModel):
+    """Schema for creating a new company IU entry"""
+    company_name: str
+    iu: str
+
+class CompanyIUUpdate(BaseModel):
+    """Schema for updating an existing company IU entry"""
+    company_name: Optional[str] = None
+    iu: Optional[str] = None
+
+class CompanyIUResponse(BaseModel):
+    """Schema for company IU response"""
+    id: int
+    company_name: str
+    iu: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
