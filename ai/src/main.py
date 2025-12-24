@@ -2,6 +2,8 @@
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
+from .platform_core.routes import clients, profile, users, workspaces
+
 from .data.db import SessionLocal
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
