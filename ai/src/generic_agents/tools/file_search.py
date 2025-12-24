@@ -1,9 +1,10 @@
 # ai/src/generic_agents/tools/file_search.py
 import os
-from typing import Optional
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from openai import OpenAI
+
+from ..utils.logger import log
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_GENERIC_AGENT"))
 
@@ -20,6 +21,8 @@ class FileSearchInput(BaseModel):
 
 def file_search_func(query: str, vector_store_id: str) -> str:
     """ Search through uploaded files using OpenAI file search """
+    log.info(f"[FILE_SEARCH] Starting search - Query: '{query}', Vector Store: {vector_store_id}")
+    
     try:
         response = client.responses.create(
             model="gpt-4.1",
@@ -31,9 +34,12 @@ def file_search_func(query: str, vector_store_id: str) -> str:
             input=query
         )
         
-        return response.output_text
+        output = response.output_text
+        log.info(f"[FILE_SEARCH] Search successful - Query: '{query}', Output length: {len(output)} chars")
+        return output
         
     except Exception as e:
+        log.info(f"[FILE_SEARCH] Search failed for query '{query}' in vector store {vector_store_id}: {str(e)}")
         return f"File search failed: {str(e)}"
 
 
