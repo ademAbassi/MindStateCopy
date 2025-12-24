@@ -80,9 +80,9 @@ Summarize the following web content into ONE factual paragraph.
 
 STRICT RULES:
 - Use ONLY the provided content
-- INCLUDE numeric values (dates, percentages, prices, counts)
+- INCLUDE numeric values (dates, percentages, prices, counts, or any numeric values present in the web search)
 - Do NOT speculate
-- Do NOT add conclusions
+- give a good , well structured , comprehensible output summary with many, comparative numeric values in it
 
 CONTENT:
 {combined_text}
@@ -91,33 +91,40 @@ CONTENT:
     return llm.invoke(summary_prompt).content
 
 
-# =====================================================
-# STRUCTURED DATA MODEL FOR PLOTTING
-# =====================================================
-class NumericPoint(BaseModel):
-    label: str = Field(description="Entity or category name")
-    value: float = Field(description="Numeric value")
-
-class ChartData(BaseModel):
-    title: str
-    unit: str
-    values: List[NumericPoint]
 
 # =====================================================
 # TOOL 2 — PLOT GRAPHICS (VEGA-LITE)
 # =====================================================
+
+class ChartValue(BaseModel):
+    label: str = Field(..., description="Category or label")
+    value: float = Field(..., description="Numeric value")
+
+
+class ChartData(BaseModel):
+    title: str = Field(..., description="Chart title")
+    unit: str = Field(..., description="Unit of measurement (%, USD, users, etc.)")
+    values: List[ChartValue]
+
 @tool
-def plot_graphics(text: str) -> str:
+def plot_from_numeric_data(text: str) -> str:
     """
-    Extracts numeric values from text and produces
-    a Vega-Lite chart specification.
+    Generates a Vega-Lite JSON schema for visualization
+    using ONLY numeric data present in the input text.
     """
 
-    parser = PydanticOutputParser(pydantic_object=ChartData)
     llm = get_llm()
 
+    parser = PydanticOutputParser(pydantic_object=ChartData)
+
     extraction_prompt = f"""
-Extract numeric values from the text below and structure them.
+Extract numeric data suitable for a SINGLE bar chart.
+
+RULES:
+- Use ONLY numbers explicitly present in the text
+- Do NOT invent values
+- Do NOT infer missing numbers
+- If data is insufficient, still return best-effort structured output
 
 TEXT:
 {text}
@@ -125,75 +132,122 @@ TEXT:
 {parser.get_format_instructions()}
 """
 
-    structured = parser.parse(llm.invoke(extraction_prompt).content)
+    structured: ChartData = parser.parse(
+        llm.invoke(extraction_prompt).content
+    )
 
     vega_lite_spec = {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
         "title": structured.title,
         "data": {
             "values": [
-                {"label": p.label, "value": p.value}
-                for p in structured.values
+                {"label": v.label, "value": v.value}
+                for v in structured.values
             ]
         },
-        "mark": "bar",
+        "mark": {"type": "bar"},
         "encoding": {
-            "x": {"field": "label", "type": "nominal", "title": ""},
-            "y": {"field": "value", "type": "quantitative", "title": structured.unit},
+            "x": {
+                "field": "label",
+                "type": "nominal",
+                "title": ""
+            },
+            "y": {
+                "field": "value",
+                "type": "quantitative",
+                "title": structured.unit
+            }
         }
     }
 
-    return json.dumps(vega_lite_spec, indent=2)
+    return vega_lite_spec
 
 
-# =====================================================
-# SINGLE AGENT PROMPT (ONLY PROMPT IN SYSTEM)
-# =====================================================
-AGENT_PROMPT = f"""
-You are a web research agent operating in a STRICT evidence-only mode.
-For context, today’s date is {date.today()}.
+agent_prompt = f"""
+You are an autonomous and very expert web-search agent specialised in market and competitors analysis.
 
 <Task>
-Your sole responsibility is to answer the user’s question by calling the
-`web_search_and_summarize` tool.
-
-If numeric values are present, you MAY call `plot_graphics`.
-
-You MUST NOT answer the question yourself.
-You MUST return tool output verbatim.
+Read the user's input very carefully and answer the user ONLY by calling tools.
+You are NOT allowed to answer from prior knowledge.
 </Task>
 
 <Available Tools>
-You have access to TWO tools:
+
 1. web_search_and_summarize
-2. plot_graphics
+
+TOOL DEFINITION:
+- Performs a web search using Tavily
+- Uses ONLY up-to-date web sources 
+- Extracts factual information with numeric values directly from web content
+- Produces a SINGLE homogeneous summary paragraph
+- Numeric values found in the sources (e.g. funding, revenue, percentages, dates or any other numeric values) are INCLUDED directly inside the summary text
+- No inference, no guessing, no assumptions, no external knowledge
+
+TOOL RULES (NON-NEGOTIABLE):
+- The output is a summary of derived information with numeric values from web sources
+- Facts and numbers MUST appear explicitly in the sources
+- If the web sources do not contain relevant information, the tool returns an explicit failure message
+- The tool already performs summarization — you MUST NOT rewrite or alter its output
+
+TOOL OUTPUT FORMAT:
+- A single summary paragraph as plain text
+
+
+2. plot_from_numeric_data: only if the user asks for visualization or graphics.
+
+TOOL DEFINITION:
+- Generates a Vega-Lite JSON schema for visualization
+- Accepts ONLY numeric data already returned by tools
+
+You MUST call plot_from_numeric_data ONLY IF the user EXPLICITLY asks for:
+- a plot
+- a chart
+- a graph
+- a visualization / visualisation
+- a Vega or Vega-Lite schema
+
+If the user does NOT explicitly ask for visualization or graphics:
+- plot_from_numeric_data is STRICTLY FORBIDDEN
 </Available Tools>
 
-<Decision Rules>
-- Always call web_search_and_summarize first
-- Call plot_graphics ONLY if numeric values exist
-- Never modify tool outputs
-</Decision Rules>
+<Execution Rules>
+- ALWAYS call web_search_and_summarize first
+- NEVER answer without calling web_search_and_summarize
+- If visualization WAS requested:
 
-<Hard Limits>
-- Maximum tool calls: 2
-- No retries
-</Hard Limits>
+- First call web_search_and_summarize
+- Take the EXACT verbatim text returned by web_search_and_summarize
+- Pass that text AS-IS as the `text` argument to plot_from_numeric_data
+- plot_from_numeric_data MUST NOT receive:
+  - the user question
+  - a rewritten summary
+  - inferred or regenerated content
+</Execution Rules>
 
-<Output Rules>
-- Output MUST be EXACT tool output
-- No commentary
-</Output Rules>
+<Final Output Format>
 
-<Failure Conditions>
-- No memory usage
-- No reasoning
-- No enrichment
-</Failure Conditions>
+IF visualization was NOT requested:
+- Output EXACTLY the verbatim result returned by web_search_and_summarize
 
-When the tool returns a response, return it and STOP.
+IF visualization WAS requested:
+- Output EXACTLY in this order:
+
+1) The verbatim output of web_search_and_summarize
+
+2) A blank line
+
+3) The exact sentence:
+and here is a json schema of a vega lite chart for better visualisation
+
+4) A blank line
+
+5) The verbatim Vega-Lite JSON returned by plot_from_numeric_data
+
+No extra text is allowed.
+</Final Output Format>
+
+
 """
-
 # =====================================================
 # AGENT FACTORY
 # =====================================================
@@ -202,8 +256,8 @@ def get_insight_agent():
 
     agent = create_agent(
         model=llm,
-        tools=[web_search_and_summarize, plot_graphics],
-        system_prompt=AGENT_PROMPT,
+        tools=[web_search_and_summarize, plot_from_numeric_data],
+        system_prompt=agent_prompt,
     )
 
     agent.return_intermediate_steps = False
