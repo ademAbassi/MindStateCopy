@@ -9,8 +9,8 @@ from langchain_core.messages import BaseMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 from ai.src.data.db import engine
-from ai.src.generic_agents.prompt import BasePrompts
-from ai.src.generic_agents.tools import web_search, code_interpreter
+from ...generic_agents.prompt import BasePrompts
+from ...generic_agents.tools import web_search, code_interpreter, file_search
 
 load_dotenv()
 
@@ -23,6 +23,8 @@ def create_generic_agent(
     base_prompt: Optional[str] = None,
     enable_web_search: bool = False,
     enable_code_interpreter: bool = False,
+    enable_file_search: bool = False,
+    vector_store_id: Optional[str] = None,
 ):
     """ Create a generic LangChain agent with configurable tools """
     # Initialize LLM
@@ -38,6 +40,8 @@ def create_generic_agent(
         tools.append(web_search)
     if enable_code_interpreter:
         tools.append(code_interpreter)
+    if enable_file_search and vector_store_id:
+        tools.append(file_search.bind(vector_store_id=vector_store_id))
     
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
@@ -55,6 +59,12 @@ def create_generic_agent(
         system_prompt += (
             "\n\nYou have access to code interpreter. Use it to perform calculations, "
             "data analysis, file processing, or execute Python code for computational tasks."
+        )
+    if enable_file_search:
+        system_prompt += (
+            "\n\nYou have access to file search. Use it to search through uploaded files "
+            "and documents in this conversation. Use it when the user asks about content "
+            "from files they've shared."
         )
     
     # Create agent

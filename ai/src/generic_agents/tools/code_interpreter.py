@@ -1,9 +1,10 @@
 # ai/src/generic_agents/tools/code_interpreter.py
+import os
 from langchain_core.tools import StructuredTool
 from openai import OpenAI
 
 
-client = OpenAI()
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_GENERIC_AGENT"))
 
 # Create once and reuse (per user/session ideally)
 container = client.containers.create(
