@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 
-from ai.src.data.models import Conversation
+from ai.src.generic_agents.db.models import Conversation
 
 
 def save_message(

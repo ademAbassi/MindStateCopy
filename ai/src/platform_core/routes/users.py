@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.data.models import UserCreate, UserModel , Client
+from ai.src.platform_core.db.models import UserCreate, UserModel , Client
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
