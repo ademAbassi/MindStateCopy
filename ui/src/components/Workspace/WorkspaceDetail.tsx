@@ -330,6 +330,118 @@ const DocumentsIcon = () => (
   </svg>
 );
 
+const ToolsMenuPopover: React.FC<{ fileInputRef: React.RefObject<HTMLInputElement> }> = ({ fileInputRef }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<"upload" | "web" | "code">("code");
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
+
+  useEffect(() => {
+    if (isOpen && buttonRef.current) {
+      setButtonRect(buttonRef.current.getBoundingClientRect());
+    }
+  }, [isOpen]);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+    setIsOpen(false);
+  };
+
+  const handleItemClick = (item: "upload" | "web" | "code") => {
+    setSelectedItem(item);
+    if (item === "upload") handleUploadClick();
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="relative">
+      <div
+        ref={buttonRef}
+        onClick={() => setIsOpen(!isOpen)}
+        className="p-2 bg-[#FAFAFA] rounded-full cursor-pointer hover:bg-neutral-100 transition-colors"
+      >
+        <PlusIconChat />
+      </div>
+
+      {isOpen &&
+        createPortal(
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+            <div
+              className="fixed z-50"
+              style={{
+                bottom: buttonRect ? window.innerHeight - buttonRect.top + 12 : undefined,
+                left: buttonRect ? buttonRect.left + buttonRect.width / 2 : undefined,
+                transform: "translateX(-50%)",
+              }}
+            >
+              <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
+                <div className="self-stretch flex flex-col justify-start items-start gap-1">
+                  <div
+                    onClick={() => handleItemClick("upload")}
+                    className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${selectedItem === "upload" ? "bg-purple-100" : "hover:bg-neutral-50"}`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="17" viewBox="0 0 16 17" fill="none">
+                      <path
+                        d="M10.22 4.28553L4.8033 9.7022C4.47178 10.0337 4.28553 10.4834 4.28553 10.9522C4.28553 11.421 4.47178 11.8707 4.8033 12.2022C5.13482 12.5337 5.58446 12.72 6.0533 12.72C6.52214 12.72 6.97178 12.5337 7.3033 12.2022L12.72 6.78553C13.383 6.12249 13.7555 5.22322 13.7555 4.28553C13.7555 3.34785 13.383 2.44858 12.72 1.78553C12.0569 1.12249 11.1576 0.75 10.22 0.75C9.28229 0.75 8.38301 1.12249 7.71997 1.78553L2.3033 7.2022C1.30874 8.19676 0.75 9.54568 0.75 10.9522C0.75 12.3587 1.30874 13.7076 2.3033 14.7022C3.29786 15.6968 4.64678 16.2555 6.0533 16.2555C7.45982 16.2555 8.80874 15.6968 9.8033 14.7022L15.22 9.28553"
+                        stroke={selectedItem === "upload" ? "#7A1ECB" : "#595959"}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span className={`text-sm font-medium leading-4 ${selectedItem === "upload" ? "text-purple-700" : "text-zinc-600"}`}>Ajouter fichiers/images</span>
+                  </div>
+
+                  <div
+                    onClick={() => handleItemClick("web")}
+                    className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${selectedItem === "web" ? "bg-purple-100" : "hover:bg-neutral-50"}`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <g clipPath="url(#clip0_974_38860)">
+                        <path d="M2.5 10C2.5 10.9849 2.69399 11.9602 3.0709 12.8701C3.44781 13.7801 4.00026 14.6069 4.6967 15.3033C5.39314 15.9997 6.21993 16.5522 7.12987 16.9291C8.03982 17.306 9.01509 17.5 10 17.5C10.9849 17.5 11.9602 17.306 12.8701 16.9291C13.7801 16.5522 14.6069 15.9997 15.3033 15.3033C15.9997 14.6069 16.5522 13.7801 16.9291 12.8701C17.306 11.9602 17.5 10.9849 17.5 10C17.5 8.01088 16.7098 6.10322 15.3033 4.6967C13.8968 3.29018 11.9891 2.5 10 2.5C8.01088 2.5 6.10322 3.29018 4.6967 4.6967C3.29018 6.10322 2.5 8.01088 2.5 10Z" stroke={selectedItem === "web" ? "#7A1ECB" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M3 7.5H17" stroke={selectedItem === "web" ? "#7A1ECB" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M3 12.5H17" stroke={selectedItem === "web" ? "#7A1ECB" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M9.58176 2.5C8.17787 4.74968 7.43359 7.34822 7.43359 10C7.43359 12.6518 8.17787 15.2503 9.58176 17.5" stroke={selectedItem === "web" ? "#7A1ECB" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M10.418 2.5C11.8219 4.74968 12.5661 7.34822 12.5661 10C12.5661 12.6518 11.8219 15.2503 10.418 17.5" stroke={selectedItem === "web" ? "#7A1ECB" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </g>
+                      <defs>
+                        <clipPath id="clip0_974_38860">
+                          <rect width="20" height="20" fill="white"/>
+                        </clipPath>
+                      </defs>
+                    </svg>
+                    <span className={`text-sm font-medium leading-4 ${selectedItem === "web" ? "text-purple-700" : "text-zinc-600"}`}>Recherche Web</span>
+                  </div>
+
+                  <div
+                    onClick={() => handleItemClick("code")}
+                    className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${selectedItem === "code" ? "bg-purple-100" : "hover:bg-neutral-50"}`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <g clipPath="url(#clip0_974_38869)">
+                        <path d="M5.83333 6.66675L2.5 10.0001L5.83333 13.3334" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M14.168 6.66675L17.5013 10.0001L14.168 13.3334" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M11.6654 3.33325L8.33203 16.6666" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </g>
+                      <defs>
+                        <clipPath id="clip0_974_38869">
+                          <rect width="20" height="20" fill="white"/>
+                        </clipPath>
+                      </defs>
+                    </svg>
+                    <span className={`text-sm font-medium leading-4 ${selectedItem === "code" ? "text-purple-700" : "text-zinc-600"}`}>Code integrator</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
+    </div>
+  );
+};
+
 const getFileIcon = (contentType: string | undefined, filename: string) => {
   const type = contentType?.toLowerCase() || '';
   const ext = filename.split('.').pop()?.toLowerCase() || '';
@@ -446,32 +558,8 @@ const AgentModal: React.FC<AgentModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-        background: "rgba(0,0,0,0.4)",
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: 480,
-          maxHeight: "90vh",
-          overflowY: "auto",
-          padding: "20px 24px",
-          background: "#fff",
-          boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
-          borderRadius: 16,
-          border: "1px solid #D9D9D9",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
+      <div style={{ width: 480, maxHeight: "90vh", overflowY: "auto", padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
           <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>
             {editingAgent ? "Modifier l'agent" : "Créer un agent"}
@@ -698,30 +786,8 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
   if (!isOpen || !workspace) return null;
 
   return createPortal(
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-        background: "rgba(0,0,0,0.4)",
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: 480,
-          padding: "20px 24px",
-          background: "#fff",
-          boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
-          borderRadius: 16,
-          border: "1px solid #D9D9D9",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
+      <div style={{ width: 480, padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
           <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>Modifier l'espace</span>
           <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
@@ -824,30 +890,10 @@ interface DeleteModalProps {
 
 const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClose, onConfirm }) => {
   if (!isOpen) return null;
+
   return createPortal(
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-        background: "rgba(0,0,0,0.4)",
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: 400,
-          padding: 24,
-          background: "#fff",
-          borderRadius: 16,
-          boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
+      <div style={{ width: 400, padding: 24, background: "#fff", borderRadius: 16, boxShadow: "0px 0px 20px rgba(0,0,0,0.1)" }} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ color: "#262626", fontSize: 18, fontWeight: 600, margin: "0 0 12px 0" }}>{title}</h3>
         <p style={{ color: "#52525B", fontSize: 14, margin: "0 0 24px 0" }}>{message}</p>
         <div style={{ display: "flex", gap: 12 }}>
@@ -890,11 +936,36 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
   );
 };
 
+const AgentMentionPopover: React.FC<{ agents: Agent[]; onSelect: (agentName: string) => void }> = ({ agents, onSelect }) => {
+  if (agents.length === 0) return null;
+
+  return createPortal(
+    <div className="fixed z-50 bottom-32 left-1/2 -translate-x-1/2">
+      <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
+        <div className="self-stretch flex flex-col justify-start items-start gap-1">
+          <div className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2">
+            <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">Agents créés</div>
+          </div>
+          {agents.map((agent) => (
+            <div
+              key={agent.id}
+              onClick={() => onSelect(agent.name)}
+              className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2 cursor-pointer hover:bg-neutral-50 transition-colors"
+            >
+              <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-4">{agent.name}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
 const WorkspaceDetail: React.FC = () => {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const { userId, isAuthenticated } = useKeycloakUser();
-
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -915,6 +986,9 @@ const WorkspaceDetail: React.FC = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: "workspace" | "agent"; id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "agents" | "documents">("history");
+  const [message, setMessage] = useState("");
+  const [showMentionPopover, setShowMentionPopover] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const handler = () => {
@@ -1059,39 +1133,48 @@ const WorkspaceDetail: React.FC = () => {
 
   const handleWorkspaceUpdated = (u: Workspace) => setWorkspace(u);
 
+  const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setMessage(value);
+
+    const cursorPos = e.target.selectionStart || 0;
+    const textBeforeCursor = value.substring(0, cursorPos);
+    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
+
+    if (lastAtIndex !== -1 && cursorPos > lastAtIndex && !/\s/.test(textBeforeCursor.substring(lastAtIndex + 1, cursorPos))) {
+      setShowMentionPopover(true);
+    } else {
+      setShowMentionPopover(false);
+    }
+  };
+
+  const handleMentionSelect = (agentName: string) => {
+    const cursorPos = textareaRef.current?.selectionStart || 0;
+    const textBeforeCursor = message.substring(0, cursorPos);
+    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
+
+    if (lastAtIndex !== -1) {
+      const newMessage = message.substring(0, lastAtIndex) + `@${agentName} ` + message.substring(cursorPos);
+      setMessage(newMessage);
+      setShowMentionPopover(false);
+
+      // Replacer le curseur après la mention
+      setTimeout(() => {
+        if (textareaRef.current) {
+          const newCursorPos = lastAtIndex + agentName.length + 2;
+          textareaRef.current.focus();
+          textareaRef.current.setSelectionRange(newCursorPos, newCursorPos);
+        }
+      }, 0);
+    }
+  };
+
   return (
     <div style={{ width: "100%", minHeight: "100vh", padding: 24, background: "#fff", fontFamily: "'Inter', sans-serif" }}>
-      <div
-        style={{
-          maxWidth: 1617,
-          margin: "0 auto",
-          background: "#fff",
-          borderRadius: 16,
-          border: "1px solid #f4f4f5",
-          padding: 24,
-          display: "flex",
-          flexDirection: "column",
-          gap: 32,
-        }}
-      >
-        {/* HEADER */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            alignSelf: "stretch",
-            padding: 24,
-            border: "0.5px solid #D9D9D9",
-            background: "#FFF",
-            borderRadius: 16,
-          }}
-        >
+      <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", alignSelf: "stretch", padding: 24, border: "0.5px solid #D9D9D9", background: "#FFF", borderRadius: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div
-              style={{ color: "#A3A3A3", fontSize: 16, fontWeight: 500, cursor: "pointer" }}
-              onClick={() => navigate("/workspaces")}
-            >
+            <div style={{ color: "#A3A3A3", fontSize: 16, fontWeight: 500, cursor: "pointer" }} onClick={() => navigate("/workspaces")}>
               Espaces de travail
             </div>
             <BreadcrumbIcon />
@@ -1099,7 +1182,6 @@ const WorkspaceDetail: React.FC = () => {
               {loadingWs ? "Chargement..." : workspace?.name || "Projet"}
             </div>
           </div>
-
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <button
               onClick={() => {
@@ -1125,7 +1207,6 @@ const WorkspaceDetail: React.FC = () => {
               <AddAgentIcon />
               Ajouter un agent
             </button>
-
             <button
               onClick={handleTriggerUpload}
               disabled={uploading}
@@ -1149,12 +1230,10 @@ const WorkspaceDetail: React.FC = () => {
               <AddDocumentIcon />
               {uploading ? "Téléversement..." : "Ajouter un document"}
             </button>
-
             <ThreeDotsIcon />
           </div>
         </div>
 
-        {/* CONTENU PRINCIPAL */}
         <div className="max-w-4xl mx-auto w-full flex flex-col gap-8">
           <div className="flex flex-col gap-4">
             <div style={{ color: "#262626", fontSize: 32, fontWeight: 600 }}>
@@ -1165,62 +1244,63 @@ const WorkspaceDetail: React.FC = () => {
             </div>
           </div>
 
-          {/* Zone de chat */}
-         <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7" }}>
-  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-    {/* Champ de saisie – le placeholder disparaît au tap */}
-    <textarea
-      placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
-      style={{
-        width: "100%",
-        minHeight: "48px",              // même hauteur visuelle que le texte original
-        padding: "0",
-        border: "none",
-        background: "transparent",
-        fontSize: "16px",
-        color: "#262626",
-        resize: "none",                 // empêche le redimensionnement manuel
-        outline: "none",
-        fontFamily: "Inter",
-        overflow: "hidden",             // ENLÈVE DÉFINITIVEMENT LE SCROLL
-        lineHeight: "1.5",
-      }}
-      rows={1}
-      onInput={(e) => {
-        const target = e.target as HTMLTextAreaElement;
-        target.style.height = "auto";
-        target.style.height = `${target.scrollHeight}px`;
-      }}
-    />
+          <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7", position: "relative" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <textarea
+                ref={textareaRef}
+                value={message}
+                onChange={handleMessageChange}
+                placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
+                style={{
+                  width: "100%",
+                  minHeight: "48px",
+                  padding: "0",
+                  border: "none",
+                  background: "transparent",
+                  fontSize: "16px",
+                  color: "#262626",
+                  resize: "none",
+                  outline: "none",
+                  fontFamily: "Inter",
+                  overflow: "hidden",
+                  lineHeight: "1.5",
+                }}
+                rows={1}
+                onInput={(e) => {
+                  const target = e.target as HTMLTextAreaElement;
+                  target.style.height = "auto";
+                  target.style.height = `${target.scrollHeight}px`;
+                }}
+              />
 
-    {/* Barre du bas – exactement comme avant */}
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, display: "flex", alignItems: "center", gap: 8 }}>
-          <ModelIcon />
-          <span style={{ color: "#262626", fontSize: 14 }}>GPT-5.1</span>
-          <ChevronDownIcon />
-        </div>
-        <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32 }}>
-          <PlusIconChat />
-        </div>
-        <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, border: "0.5px solid #D9D9D9" }}>
-          <AudioIconChat />
-        </div>
-      </div>
-      <div style={{ padding: 8, background: "#7C3AED", borderRadius: "50%", opacity: 0.5 }}>
-        <SendButtonIcon />
-      </div>
-    </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, display: "flex", alignItems: "center", gap: 8 }}>
+                    <ModelIcon />
+                    <span style={{ color: "#262626", fontSize: 14 }}>GPT-5.1</span>
+                    <ChevronDownIcon />
+                  </div>
 
-    {/* Texte d'aide – inchangé */}
-    <div style={{ color: "#A3A3A3", fontSize: 14 }}>
-      Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-    </div>
-  </div>
-</div>
+                  <ToolsMenuPopover fileInputRef={fileInputRef} />
 
-          {/* ONGLETS ET CONTENU */}
+                  <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, border: "0.5px solid #D9D9D9" }}>
+                    <AudioIconChat />
+                  </div>
+                </div>
+
+                <div style={{ padding: 8, background: "#7C3AED", borderRadius: "50%", opacity: message.trim() ? 1 : 0.5 }}>
+                  <SendButtonIcon />
+                </div>
+              </div>
+
+              <div style={{ color: "#A3A3A3", fontSize: 14 }}>
+                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+              </div>
+            </div>
+
+            {showMentionPopover && <AgentMentionPopover agents={agents} onSelect={handleMentionSelect} />}
+          </div>
+
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
             <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #E4E4E7" }}>
               <div
@@ -1298,7 +1378,6 @@ const WorkspaceDetail: React.FC = () => {
                     Ajouter un agent
                   </button>
                 </div>
-
                 {loadingAgents ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
@@ -1461,9 +1540,7 @@ const WorkspaceDetail: React.FC = () => {
                     {uploading ? "Téléversement..." : "Ajouter un document"}
                   </button>
                 </div>
-
                 <input type="file" ref={fileInputRef} style={{ display: "none" }} onChange={handleFileChange} />
-
                 {loadingFiles ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
@@ -1591,47 +1668,47 @@ const WorkspaceDetail: React.FC = () => {
         </div>
 
         {error && <div style={{ color: "#DC2626", padding: 16 }}>{error}</div>}
+
+        <AgentModal
+          isOpen={isAgentModalOpen}
+          onClose={() => {
+            setIsAgentModalOpen(false);
+            setEditingAgent(null);
+          }}
+          workspaceId={workspaceId || ""}
+          workspaceName={workspace?.name || ""}
+          userId={userId || ""}
+          onAgentCreated={handleAgentCreated}
+          onAgentUpdated={handleAgentUpdated}
+          editingAgent={editingAgent}
+        />
+
+        <WorkspaceEditModal
+          isOpen={isWorkspaceModalOpen}
+          onClose={() => setIsWorkspaceModalOpen(false)}
+          workspace={workspace}
+          userId={userId || ""}
+          onWorkspaceUpdated={handleWorkspaceUpdated}
+        />
+
+        <DeleteModal
+          isOpen={deleteModalOpen}
+          title={deleteTarget?.type === "workspace" ? "Supprimer l'espace" : "Supprimer l'agent"}
+          message={`Voulez-vous vraiment supprimer "${deleteTarget?.name}" ?`}
+          onClose={() => {
+            setDeleteModalOpen(false);
+            setDeleteTarget(null);
+          }}
+          onConfirm={confirmDelete}
+        />
+
+        <style>{`
+          @keyframes skeleton {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+          }
+        `}</style>
       </div>
-
-      <AgentModal
-        isOpen={isAgentModalOpen}
-        onClose={() => {
-          setIsAgentModalOpen(false);
-          setEditingAgent(null);
-        }}
-        workspaceId={workspaceId || ""}
-        workspaceName={workspace?.name || ""}
-        userId={userId || ""}
-        onAgentCreated={handleAgentCreated}
-        onAgentUpdated={handleAgentUpdated}
-        editingAgent={editingAgent}
-      />
-
-      <WorkspaceEditModal
-        isOpen={isWorkspaceModalOpen}
-        onClose={() => setIsWorkspaceModalOpen(false)}
-        workspace={workspace}
-        userId={userId || ""}
-        onWorkspaceUpdated={handleWorkspaceUpdated}
-      />
-
-      <DeleteModal
-        isOpen={deleteModalOpen}
-        title={deleteTarget?.type === "workspace" ? "Supprimer l'espace" : "Supprimer l'agent"}
-        message={`Voulez-vous vraiment supprimer "${deleteTarget?.name}" ?`}
-        onClose={() => {
-          setDeleteModalOpen(false);
-          setDeleteTarget(null);
-        }}
-        onConfirm={confirmDelete}
-      />
-
-      <style>{`
-        @keyframes skeleton {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-      `}</style>
     </div>
   );
 };
