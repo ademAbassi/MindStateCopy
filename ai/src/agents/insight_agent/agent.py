@@ -107,7 +107,7 @@ class ChartData(BaseModel):
     values: List[ChartValue]
 
 @tool
-def plot_from_numeric_data(text: str) -> str:
+def plot_from_numeric_data(text: str) -> dict:
     """
     Generates a Vega-Lite JSON schema for visualization
     using ONLY numeric data present in the input text.
@@ -118,13 +118,19 @@ def plot_from_numeric_data(text: str) -> str:
     parser = PydanticOutputParser(pydantic_object=ChartData)
 
     extraction_prompt = f"""
-Extract numeric data suitable for a SINGLE bar chart.
+You must extract numeric data and return VALID JSON ONLY.
 
-RULES:
+STRICT OUTPUT RULES:
+- Output MUST be valid JSON
+- Output MUST match the provided schema exactly
+- Do NOT add explanations
+- Do NOT add markdown
+
+DATA EXTRACTION RULES:
 - Use ONLY numbers explicitly present in the text
 - Do NOT invent values
-- Do NOT infer missing numbers
-- If data is insufficient, still return best-effort structured output
+- Do NOT infer missing values
+- If data is insufficient, mention it
 
 TEXT:
 {text}
@@ -132,9 +138,9 @@ TEXT:
 {parser.get_format_instructions()}
 """
 
-    structured: ChartData = parser.parse(
-        llm.invoke(extraction_prompt).content
-    )
+
+    raw = llm.invoke(extraction_prompt).content
+    structured: ChartData = parser.parse(raw)
 
     vega_lite_spec = {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
@@ -169,6 +175,10 @@ You are an autonomous and very expert web-search agent specialised in market and
 <Task>
 Read the user's input very carefully and answer the user ONLY by calling tools.
 You are NOT allowed to answer from prior knowledge.
+You must NOT format or combine tool outputs.
+You must ONLY invoke tools.
+Final formatting is handled externally.
+
 </Task>
 
 <Available Tools>
@@ -268,23 +278,33 @@ def get_insight_agent():
 # =====================================================
 from langchain.messages import HumanMessage
 
-def run_insight_agent(question: str) -> str:
+def run_insight_agent(question: str):
     agent = get_insight_agent()
-
     result = agent.invoke({"messages": [HumanMessage(question)]})
 
-    if isinstance(result, dict):
-        for key in ["output_text", "final"]:
-            if key in result:
-                return result[key]
+    if not isinstance(result, dict) or "messages" not in result:
+        raise ValueError(f"Unexpected agent result format: {result}")
 
-        if "messages" in result:
-            for m in reversed(result["messages"]):
-                if m.type == "tool":
-                    return m.content
-            return result["messages"][-1].content
+    summary_output = None
+    chart_output = None
 
-    if hasattr(result, "content"):
-        return result.content
+    for m in result["messages"]:
+        if m.type == "tool":
+            if m.name == "web_search_and_summarize":
+                summary_output = m.content
+            elif m.name == "plot_from_numeric_data":
+                chart_output = m.content
 
-    raise ValueError(f"Unexpected agent result format: {result}")
+    if summary_output and not chart_output:
+        return summary_output
+
+    if summary_output and chart_output:
+        return (
+                summary_output
+                + "\n\n"
+                + "and here is a json schema of a vega lite chart for better visualisation"
+                + "\n\n"
+                + chart_output
+        )
+
+    raise ValueError("Required tool outputs missing")
