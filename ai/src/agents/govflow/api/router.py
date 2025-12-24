@@ -90,6 +90,7 @@ async def upload_company_iu(file: UploadFile = File(...)):
 async def analyze_with_task(
     session_id: str,
     user_query: str = Form(...),
+    user_id: str = Form(None),  
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Document optionnel à analyser"),
@@ -105,7 +106,7 @@ async def analyze_with_task(
         if result and result > 0:
             # Session existe en DB, la recréer en mémoire
             log.info(f"[SESSION RESTORE] Restoring session {session_id} from database")
-            agent = GovFlowAgentService(session_id=session_id)
+            agent = GovFlowAgentService(session_id=session_id, user_id=user_id)  #  Pass user_id
             SESSIONS[session_id] = agent
         else:
             # Aucune session trouvée ni en mémoire ni en DB
@@ -114,7 +115,12 @@ async def analyze_with_task(
                 detail="Token inactif. Veuillez initialiser une nouvelle session avec /initialize"
             )
 
-    agent = SESSIONS[session_id] 
+    agent = SESSIONS[session_id]
+    
+    #  Update user_id if provided and agent exists
+    if user_id:
+        agent.user_id = user_id
+        log.info(f"[USER_ID] Updated user_id={user_id} for session {session_id}") 
     try:
         file_path = None
         message_content = user_query  
@@ -131,7 +137,7 @@ async def analyze_with_task(
                 f.write(await file.read())
         
         
-        # === Exécution de la tâche avec l'agent persistant ===
+        #  Exécution de la tâche avec l'agent persistant 
         result = agent.analyze_document_task(file_path, user_query) if file_path else agent.run_conversation_only(user_query) 
         print("result",result )
 
@@ -140,7 +146,7 @@ async def analyze_with_task(
 
         analysis_data = result.get("analysis_data") or result  # compatibilité avec les deux formats
         
-        # === Extraction de la réponse naturelle ===
+        #  Extraction de la réponse naturelle 
         if isinstance(analysis_data, dict):
             ai_response = analysis_data.get("result") or str(analysis_data)
             task = analysis_data.get("task", "other")
@@ -151,7 +157,7 @@ async def analyze_with_task(
             task = "other"
             raw = None
         
-        # === Réponse finale ===
+        #  Réponse finale 
         if task == "tax_control_task":
             # CRITICAL FIX: Vérifier si raw contient des fichiers avant de les retourner
             # Si erreur (NO_COMPANY_MATCH, EMPTY_COMPANY_TABLE, etc.), raw ne contient pas de fichiers
@@ -352,6 +358,105 @@ def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
             status_code=500,
             detail=f"Failed to fetch GovFlow history: {str(e)}",
         )
+
+
+@router.get("/history/{session_id}/debug")
+def get_govflow_history_debug(session_id: str, db: Session = Depends(get_db)):
+    
+    try:
+        sql = text("""
+            SELECT 
+                id,
+                session_id,
+                user_id,
+                created_at,
+                message
+            FROM govflow_history 
+            WHERE session_id = :sid 
+            ORDER BY created_at ASC
+        """)
+        rows = db.execute(sql, {"sid": session_id}).fetchall()
+        
+        if not rows:
+            raise HTTPException(
+                status_code=404,
+                detail="No history found for this session."
+            )
+        
+        messages = []
+        
+        for row in rows:
+            # Parse the message JSON
+            raw_msg = row.message
+            if isinstance(raw_msg, str):
+                try:
+                    msg = json.loads(raw_msg)
+                except Exception:
+                    log.warning(f"[Debug] Invalid JSON: {raw_msg[:100]}")
+                    continue
+            else:
+                msg = raw_msg
+            
+            msg_type = msg.get("type", "human")
+            data = msg.get("data", {}) or {}
+            content = data.get("content", "")
+            
+            # Normalize content 
+            if isinstance(content, list):
+                parts = []
+                for c in content:
+                    if isinstance(c, str):
+                        parts.append(c)
+                    elif isinstance(c, dict):
+                        parts.append(c.get("text") or c.get("content") or "")
+                content = " ".join(parts)
+            elif isinstance(content, dict):
+                content = content.get("text") or content.get("content") or str(content)
+            
+            role = ROLE_MAP.get(msg_type, "user")
+            
+            task = None
+            raw_payload = None
+            
+            # Parse AI responses for task info
+            if role == "assistant" and isinstance(content, str):
+                maybe_dict = None
+                try:
+                    maybe_dict = ast.literal_eval(content)
+                except Exception:
+                    maybe_dict = None
+                
+                if isinstance(maybe_dict, dict) and "task" in maybe_dict:
+                    task = maybe_dict.get("task")
+                    raw_payload = maybe_dict.get("raw")
+                    content = maybe_dict.get("result") or content
+            
+            #  Add user_id and created_at to each message
+            messages.append({
+                "id": row.id,
+                "role": role,
+                "content": str(content),
+                "task": task,
+                "raw": raw_payload,
+                "user_id": row.user_id,  # Added
+                "created_at": row.created_at.isoformat() if row.created_at else None  # ✨ Added
+            })
+        
+        return {
+            "session_id": session_id,
+            "messages": messages
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Debug history error: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch debug history: {str(e)}"
+        )
+
+
+
 @router.delete("/history/{session_id}")
 def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
     
