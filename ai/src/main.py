@@ -49,7 +49,7 @@ app.add_middleware(
 )
 print("⚙️ Adding CORS middleware")
 print("⚙️ Adding Keycloak introspection middleware")
-#app.add_middleware(KeycloakIntrospectionMiddleware)
+app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
