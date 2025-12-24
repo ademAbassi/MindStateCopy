@@ -1,20 +1,19 @@
 import os
-import json
+import re
 import logging
 from datetime import date
-from typing import List
+from typing import List, Dict, Any
 
 from dotenv import load_dotenv
+from pydantic import BaseModel
 
-from langchain_openai import ChatOpenAI
-from langchain.tools import tool
-from langchain_tavily import TavilySearch
 from langchain.agents import create_agent
+from langchain.tools import tool
+from langchain_core.messages import HumanMessage
+from langchain_tavily import TavilySearch
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import PydanticOutputParser
-
-from pydantic import BaseModel, Field
-
+from langchain.agents.structured_output import ProviderStrategy
 # =====================================================
 # ENV
 # =====================================================
@@ -22,215 +21,268 @@ load_dotenv(
     dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env")
 )
 
-log = logging.getLogger("insight_agent")
+log = logging.getLogger(__name__)
 
 # =====================================================
 # LLM
 # =====================================================
 def get_llm():
     return ChatOpenAI(
-        model="gpt-4o-mini",
-        temperature=0.0,
-        streaming=False,
-        openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+        model="gpt-5",
+        temperature=0,
     )
 
 # =====================================================
-# TOOL 1 — WEB SEARCH + SUMMARY (NO PROMPT)
+# MODELS
 # =====================================================
+class NumericFact(BaseModel):
+    label: str
+    value: float
+    unit: str
+    source: str
+
+
+class WebSummaryOutput(BaseModel):
+    summary: str
+    numeric_facts: List[NumericFact]
+
 @tool
-def web_search_and_summarize(query: str) -> str:
+def web_search_and_summarize(question: str) -> WebSummaryOutput:
     """
-    Performs a web search using Tavily and returns
-    a concise factual summary containing numeric values.
+    Performs a web search using Tavily and returns a single factual
+    summary paragraph constructed deterministically from the results.
+
+    No LLM. No prompt. No inference. No hallucination.
     """
 
     tavily = TavilySearch(
         topic="general",
         search_depth="advanced",
         time_range="year",
-        include_answer=False,
         include_raw_content=True,
         include_images=False,
     )
 
-    results = tavily.run(query)
+    results = tavily.run(question)
 
-    raw_results = []
-    if isinstance(results, dict) and "results" in results:
-        raw_results = results["results"]
-    elif isinstance(results, list):
-        raw_results = results
+    extracted_sentences: List[str] = []
 
-    if not raw_results:
-        return "No relevant web results were found."
-
-    paragraphs = []
-    for r in raw_results:
+    for r in results.get("results", []):
         content = (r.get("content") or "").strip()
-        if content:
-            paragraphs.append(content[:1200])
+        if not content:
+            continue
 
-    combined_text = "\n\n".join(paragraphs)
+        # Split content into sentences
+        sentences = re.split(r"(?<=[.!?])\s+", content)
 
-    llm = get_llm()
+        for s in sentences:
+            # Keep sentences that contain numeric information or key entities
+            if re.search(r"\d", s):
+                extracted_sentences.append(s.strip())
 
-    summary_prompt = f"""
-Summarize the following web content into ONE factual paragraph.
+    if not extracted_sentences:
+        return WebSummaryOutput(
+            summary="The provided web sources do not contain relevant factual information with numeric values for this question."
+        )
 
-STRICT RULES:
-- Use ONLY the provided content
-- INCLUDE numeric values (dates, percentages, prices, counts)
-- Do NOT speculate
-- Do NOT add conclusions
+    # Deduplicate sentences while preserving order
+    seen = set()
+    unique_sentences = []
+    for s in extracted_sentences:
+        if s not in seen:
+            seen.add(s)
+            unique_sentences.append(s)
 
-CONTENT:
-{combined_text}
-"""
+    # Join into a single homogeneous paragraph
+    summary = " ".join(unique_sentences)
 
-    return llm.invoke(summary_prompt).content
+    # Safety trim (avoid overly long output)
+    summary = summary[:1200]
 
-
-# =====================================================
-# STRUCTURED DATA MODEL FOR PLOTTING
-# =====================================================
-class NumericPoint(BaseModel):
-    label: str = Field(description="Entity or category name")
-    value: float = Field(description="Numeric value")
-
-class ChartData(BaseModel):
-    title: str
-    unit: str
-    values: List[NumericPoint]
+    return WebSummaryOutput(summary=summary)
 
 # =====================================================
-# TOOL 2 — PLOT GRAPHICS (VEGA-LITE)
+# TOOL 2 — VEGA-LITE (STRICTLY OPTIONAL)
 # =====================================================
+
+
 @tool
-def plot_graphics(text: str) -> str:
+def plot_from_numeric_data(numeric_facts: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
-    Extracts numeric values from text and produces
-    a Vega-Lite chart specification.
+    Generates a Vega-Lite JSON schema from numeric facts.
+    Output MUST be Vega-Lite JSON ONLY.
     """
 
-    parser = PydanticOutputParser(pydantic_object=ChartData)
     llm = get_llm()
-
-    extraction_prompt = f"""
-Extract numeric values from the text below and structure them.
-
-TEXT:
-{text}
-
-{parser.get_format_instructions()}
-"""
-
-    structured = parser.parse(llm.invoke(extraction_prompt).content)
-
-    vega_lite_spec = {
-        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": structured.title,
-        "data": {
-            "values": [
-                {"label": p.label, "value": p.value}
-                for p in structured.values
-            ]
+    vega_lite_schema = {
+        "type": "object",
+        "description": "Vega-Lite v6 schema",
+        "properties": {
+            "$schema": {
+                "type": "string",
+                "enum": ["https://vega.github.io/schema/vega-lite/v6.json"],
+            },
+            "data": {
+                "type": "object",
+                "properties": {
+                    "values": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": True,
+                        },
+                    }
+                },
+                "required": ["values"],
+            },
+            "mark": {"oneOf": [{"type": "string"}, {"type": "object"}]},
+            "encoding": {
+                "type": "object",
+                "additionalProperties": True,
+            },
         },
-        "mark": "bar",
-        "encoding": {
-            "x": {"field": "label", "type": "nominal", "title": ""},
-            "y": {"field": "value", "type": "quantitative", "title": structured.unit},
-        }
+        "required": ["$schema", "data", "mark", "encoding"],
     }
 
-    return json.dumps(vega_lite_spec, indent=2)
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                """
+You generate Vega-Lite v6 JSON schemas.
 
+Rules:
+- Output ONLY JSON
+- NO explanations
+- NO markdown
+- Use the provided numeric data only
+""",
+            ),
+            ("human", "Numeric facts:\n{data}"),
+        ]
+    )
+
+    chain = (
+        prompt
+        | llm.with_response_format(
+            ProviderStrategy(vega_lite_schema)
+        )
+    )
+
+    result = chain.invoke({"data": numeric_facts})
+
+    return result["structured_response"]
 
 # =====================================================
-# SINGLE AGENT PROMPT (ONLY PROMPT IN SYSTEM)
+# AGENT PROMPT (CRITICAL PART)
 # =====================================================
-AGENT_PROMPT = f"""
-You are a web research agent operating in a STRICT evidence-only mode.
-For context, today’s date is {date.today()}.
+agent_prompt = f"""
+You are an autonomous and very expert web-search agent specialised in market and competitors analysis.
 
 <Task>
-Your sole responsibility is to answer the user’s question by calling the
-`web_search_and_summarize` tool.
-
-If numeric values are present, you MAY call `plot_graphics`.
-
-You MUST NOT answer the question yourself.
-You MUST return tool output verbatim.
+Read the user's input very carefully and answer the user ONLY by calling tools.
+You are NOT allowed to answer from prior knowledge.
 </Task>
 
 <Available Tools>
-You have access to TWO tools:
+
 1. web_search_and_summarize
-2. plot_graphics
+
+TOOL DEFINITION:
+- Performs a web search using Tavily
+- Uses ONLY up-to-date web sources 
+- Extracts factual information with numeric values directly from web content
+- Produces a SINGLE homogeneous summary paragraph
+- Numeric values found in the sources (e.g. funding, revenue, percentages, dates or any other numeric values) are INCLUDED directly inside the summary text
+- No inference, no guessing, no assumptions, no external knowledge
+
+TOOL RULES (NON-NEGOTIABLE):
+- The output is a summary of derived information with numeric values from web sources
+- Facts and numbers MUST appear explicitly in the sources
+- If the web sources do not contain relevant information, the tool returns an explicit failure message
+- The tool already performs summarization — you MUST NOT rewrite or alter its output
+
+TOOL OUTPUT FORMAT:
+- A single summary paragraph as plain text
+
+
+2. plot_from_numeric_data: only if the user asks for visualization or graphics.
+
+TOOL DEFINITION:
+- Generates a Vega-Lite JSON schema for visualization
+- Accepts ONLY numeric data already returned by tools
+
+You MUST call plot_from_numeric_data ONLY IF the user EXPLICITLY asks for:
+- a plot
+- a chart
+- a graph
+- a visualization / visualisation
+- a Vega or Vega-Lite schema
+
+If the user does NOT explicitly ask for visualization or graphics:
+- plot_from_numeric_data is STRICTLY FORBIDDEN
 </Available Tools>
 
-<Decision Rules>
-- Always call web_search_and_summarize first
-- Call plot_graphics ONLY if numeric values exist
-- Never modify tool outputs
-</Decision Rules>
+<Execution Rules>
+- ALWAYS call web_search_and_summarize first
+- NEVER answer without calling web_search_and_summarize
+- If visualization is requested, call plot_from_numeric_data second
+</Execution Rules>
 
-<Hard Limits>
-- Maximum tool calls: 2
-- No retries
-</Hard Limits>
+<Final Output Format>
 
-<Output Rules>
-- Output MUST be EXACT tool output
-- No commentary
-</Output Rules>
+IF visualization was NOT requested:
+- Output EXACTLY the verbatim result returned by web_search_and_summarize
 
-<Failure Conditions>
-- No memory usage
-- No reasoning
-- No enrichment
-</Failure Conditions>
+IF visualization WAS requested:
+- Output EXACTLY in this order:
 
-When the tool returns a response, return it and STOP.
+1) The verbatim output of web_search_and_summarize
+
+2) A blank line
+
+3) The exact sentence:
+and here is a json schema of a vega lite chart for better visualisation
+
+4) A blank line
+
+5) The verbatim Vega-Lite JSON returned by plot_from_numeric_data
+
+No extra text is allowed.
+</Final Output Format>
+
+
 """
 
 # =====================================================
 # AGENT FACTORY
 # =====================================================
 def get_insight_agent():
-    llm = get_llm()
-
     agent = create_agent(
-        model=llm,
-        tools=[web_search_and_summarize, plot_graphics],
-        system_prompt=AGENT_PROMPT,
-    )
+        model=get_llm(),
+        tools=[web_search_and_summarize, plot_from_numeric_data],
+        system_prompt=agent_prompt,
 
+    )
     agent.return_intermediate_steps = False
     return agent
 
 # =====================================================
 # ENTRY POINT
 # =====================================================
-from langchain.messages import HumanMessage
-
-def run_insight_agent(question: str) -> str:
+def run_insight_agent(question: str):
     agent = get_insight_agent()
 
-    result = agent.invoke({"messages": [HumanMessage(question)]})
+    result = agent.invoke(
+        {"messages": [HumanMessage(question)]}
+    )
 
     if isinstance(result, dict):
-        for key in ["output_text", "final"]:
+        for key in ("output_text", "final"):
             if key in result:
                 return result[key]
 
         if "messages" in result:
-            for m in reversed(result["messages"]):
-                if m.type == "tool":
-                    return m.content
             return result["messages"][-1].content
 
-    if hasattr(result, "content"):
-        return result.content
-
-    raise ValueError(f"Unexpected agent result format: {result}")
+    return result
