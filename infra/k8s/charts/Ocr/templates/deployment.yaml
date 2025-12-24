@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qari-ocr
+  namespace: mindstate-preprod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qari-ocr
+  template:
+    metadata:
+      labels:
+        app: qari-ocr
+    spec:
+      containers:
+        - name: qari-ocr
+          image: ghcr.io/mindstateai/qari-ocr:latest
+          imagePullPolicy: Always
+
+          ports:
+            - containerPort: 8000
+
+          env:
+            - name: MODEL_ID
+              value: "NAMAA-Space/Qari-OCR-0.2.2.1-VL-2B-Instruct"
+            - name: TORCH_NUM_THREADS
+              value: "2"
+            - name: HF_HOME
+              value: /models
+            - name: TRANSFORMERS_CACHE
+              value: /models
+
+          resources:
+            requests:
+              cpu: "2"
+              memory: "6Gi"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+
+          volumeMounts:
+            - name: model-cache
+              mountPath: /models
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 120
+            periodSeconds: 20
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 240
+            periodSeconds: 40
+
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: qari-ocr-model-cache
