@@ -20,6 +20,13 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
     """
     Convert a test case into executable Selenium Python code.
 
+    Args:
+        test_case: Test case object with title, steps, expected_result
+        html_context: HTML content for finding appropriate selectors
+        url: URL of the page
+
+    Returns:
+        Dictionary with generated code and metadata
     """
     try:
         # Create prompt for code generation
