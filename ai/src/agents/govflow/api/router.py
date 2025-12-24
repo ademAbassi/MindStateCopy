@@ -195,6 +195,76 @@ ROLE_MAP = {
     "ai": "assistant",
     "system": "system",
 }
+@router.get("/sessions")
+def get_all_sessions(db: Session = Depends(get_db)):
+    try:
+        #  récupérer toutes les sessions
+        sql = text("""
+            SELECT 
+                session_id,
+                COUNT(*) AS message_count,
+                MAX(id) AS last_id
+            FROM govflow_history
+            GROUP BY session_id
+            ORDER BY last_id DESC
+        """)
+        rows = db.execute(sql).fetchall()
+
+        sessions = []
+
+        for row in rows:
+            #  récupérer le PREMIER message USER (human)
+            first_user_sql = text("""
+                SELECT message
+                FROM govflow_history
+                WHERE session_id = :sid
+                  AND message::jsonb ->> 'type' = 'human'
+                ORDER BY id ASC
+                LIMIT 1
+            """)
+            msg_row = db.execute(first_user_sql, {"sid": row.session_id}).fetchone()
+
+            preview = "..."
+
+            if msg_row and msg_row.message:
+                try:
+                    msg = json.loads(msg_row.message)
+                    content = msg.get("data", {}).get("content", "")
+
+                    # normalisation
+                    if isinstance(content, list):
+                        parts = []
+                        for c in content:
+                            if isinstance(c, str):
+                                parts.append(c)
+                            elif isinstance(c, dict):
+                                parts.append(c.get("text") or c.get("content") or "")
+                        content = " ".join(parts)
+
+                    if isinstance(content, dict):
+                        content = content.get("text") or content.get("content") or ""
+
+                    if isinstance(content, str):
+                        preview = " ".join(content.split()[:4])
+
+                except Exception as e:
+                    log.warning(f"Preview parse error: {e}")
+
+            sessions.append({
+                "session_id": row.session_id,
+                "message_count": row.message_count,
+                "first_user_preview": preview or "..."
+            })
+
+        return sessions
+
+    except Exception as e:
+        log.error(f"Error fetching sessions: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch sessions: {str(e)}"
+        )
+
 
 
 @router.get("/history/{session_id}", response_model=GovFlowHistoryResponse, response_model_exclude_none=True)
