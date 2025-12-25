@@ -2,19 +2,21 @@
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
-from io import BytesIO
 import asyncio
 import logging
 import json
 import pandas as pd
 import altair as alt
+from fastapi.responses import StreamingResponse
+from io import BytesIO
+
 
 from ai.src.data.db import get_db
 from ai.src.agents.insight_agent.db.models import InsightChat
 from ai.src.agents.insight_agent.api.schemas.schemas import (
     InitializeResponse,
     TalkRequest,
-    TalkResponse,
+    TalkResponse, ChartSpec,
 )
 from ai.src.agents.insight_agent.agent import run_insight_agent
 
@@ -73,48 +75,50 @@ async def talk(request: TalkRequest, db: Session = Depends(get_db)):
 
     return TalkResponse(answer=answer)
 
-from fastapi.responses import StreamingResponse
-from io import BytesIO
-import pandas as pd
-import altair as alt
-
 
 @router.get("/chart")
 def get_chart(session_id: str):
+    # Retrieve the data (which is a Python dict, not a JSON string)
+    chart_data_dict = CHART_CACHE.get(session_id)
 
-    if session_id not in CHART_CACHE:
-        raise HTTPException(status_code=404, detail="Chart not available")
+    if not chart_data_dict:
+        raise HTTPException(status_code=404, detail="Chart data not found")
 
-    payload = CHART_CACHE[session_id]
+    # FIX: Use model_validate() because chart_data_dict is a dictionary
+    spec = ChartSpec.model_validate(chart_data_dict)
 
-    df = pd.DataFrame({
-        "x": payload["x"],
-        "y": payload["y"],
-    })
+    # Convert list of DataPoint objects to list of dicts for DataFrame
+    data_dicts = [dp.model_dump() for dp in spec.data_points]
+    df = pd.DataFrame(data_dicts)
 
-    chart = (
-        alt.Chart(df)
-        .mark_bar()
-        .encode(
-            x=alt.X("x:N", title=payload["x_axis_name"]),
-            y=alt.Y("y:Q", title=payload["y_axis_name"]),
-            tooltip=["x:N", "y:Q"],
-        )
-        .properties(
-            title=payload["title"],
-            width=600,
-            height=400,
-        )
+    # Create the chart using the schema
+    chart = alt.Chart(df).encode(
+        x=alt.X("label:N", title=spec.x_axis_label, sort=None),
+        y=alt.Y("value:Q", title=spec.y_axis_label),
+        tooltip=["label", "value"]
+    ).properties(
+        title=spec.title,
+        width=500,
+        height=300
     )
 
+    # Apply specific styles based on chart_type
+    if spec.chart_type == "bar":
+        chart = chart.mark_bar(color="#4c78a8")
+    elif spec.chart_type == "line":
+        chart = chart.mark_line(point=True, color="#e45756")
+    elif spec.chart_type == "scatter":
+        chart = chart.mark_circle(size=60)
+    elif spec.chart_type == "pie":
+        chart = alt.Chart(df).mark_arc().encode(
+            theta=alt.Theta("value", stack=True),
+            color=alt.Color("label"),
+            tooltip=["label", "value"]
+        ).properties(title=spec.title)
+
+    # Save to buffer
     buffer = BytesIO()
     chart.save(buffer, format="png")
     buffer.seek(0)
 
-    return StreamingResponse(
-        buffer,
-        media_type="image/png",
-        headers={
-            "Content-Disposition": "inline; filename=chart.png"
-        },
-    )
+    return StreamingResponse(buffer, media_type="image/png")

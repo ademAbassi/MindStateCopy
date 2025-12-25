@@ -1,23 +1,18 @@
+# ai/src/agents/insight_agent/agent.py
+
 import os
 import json
-import altair as alt
-import pandas as pd
-import uuid
-from pathlib import Path
 import logging
-from typing import List
-
-
 from dotenv import load_dotenv
 
 from langchain_openai import ChatOpenAI
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 from langchain.agents import create_agent
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import PydanticOutputParser
+from langchain.messages import HumanMessage
 
-from pydantic import BaseModel, Field
+# --- Import Shared Schema ---
+from ai.src.agents.insight_agent.api.schemas.schemas import ChartSpec
 
 # =====================================================
 # ENV
@@ -27,6 +22,7 @@ load_dotenv(
 )
 
 log = logging.getLogger("insight_agent")
+
 
 # =====================================================
 # LLM
@@ -39,8 +35,9 @@ def get_llm():
         openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
     )
 
+
 # =====================================================
-# TOOL 1 — WEB SEARCH + SUMMARY (NO PROMPT)
+# TOOL 1 — WEB SEARCH + SUMMARY
 # =====================================================
 @tool
 def web_search_and_summarize(query: str) -> str:
@@ -98,11 +95,12 @@ def web_search_and_summarize(query: str) -> str:
       - number of employees
       - pricing
       - founding year
+      or any other ones
 
     OUTPUT FORMAT:
     - ONE well-structured paragraph
     - Neutral, analytical tone
-    
+
 
     CONTENT:
     {combined_text}
@@ -111,61 +109,46 @@ def web_search_and_summarize(query: str) -> str:
     return llm.invoke(summary_prompt).content
 
 
-
 # =====================================================
-# TOOL 2 — PLOT GRAPHICS (ALTAIR → PNG)
+# TOOL 2 — PLOT GRAPHICS (UPDATED)
 # =====================================================
-
 @tool
 def plot_from_numeric_data(text: str) -> str:
     """
-    Extracts numeric chart data from the summary text
-    and returns structured JSON ONLY.
+    Analyzes summary text, extracts numeric comparisons, and returns
+    a structured chart specification for Altair.
     """
-
     llm = get_llm()
 
+    # We use .with_structured_output with the imported ChartSpec
+    structured_llm = llm.with_structured_output(ChartSpec)
+
     extraction_prompt = f"""
-Extract chart data from the text and return VALID JSON ONLY.
+    Identify the most important numeric comparison in the text below. 
+    Extract the data into a list of data points.
 
-STRICT OUTPUT RULES:
-- Output MUST be valid JSON
-- No markdown
-- No explanations
+    INSTRUCTIONS:
+    - Map the category, company name, or time period to 'label'.
+    - Map the numeric magnitude to 'value'.
 
-EXPECTED FORMAT:
-{{
-  "title": "string",
-  "x_axis_name": "string",
-  "y_axis_name": "string",
-  "x": [string, string, ...],
-  "y": [number, number, ...]
-}}
+    Select the best visualization:
+    - Use 'line' for trends over time.
+    - Use 'bar' for comparing different categories or companies.
+    - Use 'scatter' for showing the relationship between two numbers.
 
-DATA RULES:
-- Use ONLY values explicitly present in the text
-- Labels in "x" MUST appear verbatim in the text
-- Values in "y" MUST appear verbatim in the text
-- x and y MUST have the same length
-- Do NOT infer or calculate
-- If no numeric data exists, return empty arrays
+    TEXT:
+    {text}
+    """
 
-TEXT:
-{text}
-"""
+    result = structured_llm.invoke(extraction_prompt)
 
-    raw = llm.invoke(extraction_prompt).content
-
-    # validation stricte
-    data = json.loads(raw)
-
-    if not data.get("x") or not data.get("y"):
-        return json.dumps(None)
-
-    return json.dumps(data)
+    # Return JSON string representation of the Pydantic model
+    return result.model_dump_json()
 
 
-
+# =====================================================
+# AGENT PROMPT
+# =====================================================
 agent_prompt = f"""
 You are an autonomous and very expert web-search agent specialised in market and competitors analysis.
 
@@ -204,9 +187,8 @@ TOOL OUTPUT FORMAT:
 
 TOOL DEFINITION:
 - Extracts numeric values from the summary text
-- Builds an Altair chart using a pandas DataFrame
-- Saves the chart as a PNG file
-- Returns a downloadable link
+- Builds a structured data object for Altair
+- Returns a JSON specification
 
 You MUST call plot_from_numeric_data ONLY IF the user EXPLICITLY asks for:
 - a plot
@@ -253,9 +235,9 @@ AND here is a downloadable chart generated with Altair
 5) The verbatim chart data returned by plot_from_numeric_data
 No extra text is allowed.
 </Final Output Format>
-
-
 """
+
+
 # =====================================================
 # AGENT FACTORY
 # =====================================================
@@ -271,11 +253,10 @@ def get_insight_agent():
     agent.return_intermediate_steps = False
     return agent
 
+
 # =====================================================
 # ENTRY POINT
 # =====================================================
-from langchain.messages import HumanMessage
-
 def run_insight_agent(question: str):
     agent = get_insight_agent()
     result = agent.invoke({"messages": [HumanMessage(question)]})
@@ -291,9 +272,14 @@ def run_insight_agent(question: str):
                 chart_data = json.loads(m.content)
 
     if not summary_output:
-        raise ValueError("Missing summary output")
+        # Fallback if only one tool ran or something failed silently
+        # usually LangGraph/LangChain handles this, but good safety net
+        if isinstance(result.get("output"), str):
+            summary_output = result["output"]
+        else:
+            raise ValueError("Missing summary output")
 
     return {
         "summary": summary_output,
-        "chart_data": chart_data,  # None si pas demandé
+        "chart_data": chart_data,
     }
