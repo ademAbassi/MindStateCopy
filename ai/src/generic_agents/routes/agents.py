@@ -6,11 +6,12 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel, Conversation
+from ai.src.generic_agents.db.models import Conversation
+from ai.src.platform_core.db.models import Agent, UserModel
 
 from ai.src.generic_agents.services import chat_service
 from ai.src.generic_agents.services import agent_service
-from ai.src.generic_agents.services import workspace_service
+from ai.src.platform_core.services import workspace_service
 from ai.src.generic_agents.services import conversation_service
 
 router = APIRouter(prefix="/agents", tags=["Agents"])

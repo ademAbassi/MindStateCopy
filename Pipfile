@@ -19,7 +19,6 @@ httpx = "*"
 pydantic-settings = "*"
 sqlalchemy = "*"
 requests = "*"
-openai = "*"
 prometheus-client = "*"
 minio = "7.2.20" # do not change
 pypdfium2 = "*"
@@ -43,6 +42,8 @@ mistralai = "*"
 pytest = "*"
 webdriver-manager = "*"
 tabulate = "*"
+tavily-python = "*"
+openai = "*"
 
 [dev-packages]
 pytest = "*"

@@ -1,0 +1,93 @@
+# ai/src/generic_agents/services/agent.py
+import os
+from typing import List, Optional
+from dotenv import load_dotenv
+
+from langchain.agents import create_agent
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import BaseMessage
+from langchain_community.chat_message_histories import SQLChatMessageHistory
+
+from ai.src.data.db import engine
+from ...generic_agents.prompt import BasePrompts
+from ...generic_agents.tools import web_search, code_interpreter, file_search
+
+load_dotenv()
+
+OPENAI_API_KEY_GENERIC_AGENT = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
+
+
+def create_generic_agent(
+    model: str,
+    temperature: float = 0.7,
+    base_prompt: Optional[str] = None,
+    enable_web_search: bool = False,
+    enable_code_interpreter: bool = False,
+    enable_file_search: bool = False,
+    vector_store_id: Optional[str] = None,
+):
+    """ Create a generic LangChain agent with configurable tools """
+    # Initialize LLM
+    llm = ChatOpenAI(
+        model=model,
+        api_key=OPENAI_API_KEY_GENERIC_AGENT,
+        temperature=temperature,
+    )
+    
+    # Build tools list based on configuration
+    tools = []
+    if enable_web_search:
+        tools.append(web_search)
+    if enable_code_interpreter:
+        tools.append(code_interpreter)
+    if enable_file_search and vector_store_id:
+        tools.append(file_search.bind(vector_store_id=vector_store_id))
+    
+    # Build system prompt
+    system_prompt = BasePrompts.system_prompt()
+    if base_prompt:
+        system_prompt += f"\n\n{base_prompt}"
+    
+    # Add tool-specific instructions
+    if enable_web_search:
+        system_prompt += (
+            "\n\nYou have access to web search. Use it to answer questions about "
+            "current events, recent developments, real-time information, or any "
+            "topic requiring up-to-date data."
+        )
+    if enable_code_interpreter:
+        system_prompt += (
+            "\n\nYou have access to code interpreter. Use it to perform calculations, "
+            "data analysis, file processing, or execute Python code for computational tasks."
+        )
+    if enable_file_search:
+        system_prompt += (
+            "\n\nYou have access to file search. Use it to search through uploaded files "
+            "and documents in this conversation. Use it when the user asks about content "
+            "from files they've shared."
+        )
+    
+    # Create agent
+    agent = create_agent(
+        model=llm,
+        tools=tools,
+        system_prompt=system_prompt,
+    )
+    
+    return agent
+
+
+def run_agent(agent, messages: List[BaseMessage]):
+    """ Run the agent with the full conversation history """
+    result = agent.invoke({"messages": messages})
+    return result
+
+
+# TODO: create new table
+def get_chat_history(session_id: str, table_name: str = "generic_agent_history") -> SQLChatMessageHistory:
+    """ Get or create chat history for a session from database """
+    return SQLChatMessageHistory(
+        session_id=session_id,
+        connection=engine,
+        table_name=table_name
+    )

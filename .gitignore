@@ -234,7 +234,7 @@ migrations/*.egg-info
 migrations/__pycache__/
 ai/src/agents/recruiter/db/migrations/__pycache__/
 # /data/
-data/
+/data/
 ai/migrations/__pycache__/
 data/test_transactions_libya_2025.xlsx
 .idea/
@@ -255,7 +255,7 @@ ai/src/ayetagent.py
 ai/src/agents/qa_automation/mock_ui/
 ai/src/agents/qa_automation/tests/
 
-
+ai/src/agents/govflow/tests
 ai/uploads/
 uploads/
 ai/Pipfile

@@ -11,7 +11,7 @@ from ..agent.openai_client import llm
 class TestCaseGeneratorInput(BaseModel):
     html_content: str = Field(..., description="HTML content of the page to analyze")
     url: str = Field(..., description="URL of the page being analyzed")
-    max_test_cases: int = Field(default=1, description="Maximum number of test cases to generate (default: 1)")
+    max_test_cases: int = Field(default=5, description="Maximum number of test cases to generate")
 
 
 class GeneratedTestCase(BaseModel):
@@ -25,24 +25,24 @@ class GeneratedTestCase(BaseModel):
     tags: List[str]
 
 
-def generate_test_cases(html_content: str, url: str, max_test_cases: int = 1) -> Dict[str, Any]:
+def generate_test_cases(html_content: str, url: str, max_test_cases: int = 5) -> Dict[str, Any]:
     """ Analyze HTML content and generate semantic test cases using LLM """
     content = None
     try:
 
         # Create prompt for test case generation
-        # FORCE 1 test case regardless of input to satisfy user requirement
-        actual_max_test_cases = 1
-        prompt = f"""Analyze the HTML content and generate {actual_max_test_cases} comprehensive test case for {url}.
+        prompt = f"""Analyze the HTML content and generate {max_test_cases} comprehensive test cases for {url}.
 
 HTML Content (first 8000 chars):
 {html_content[:]}
 
-Generate a single test case covering:
-- A primary happy path scenario (valid inputs, successful flow) OR
-- A critical negative test case (invalid inputs, error handling)
+Generate test cases covering:
+- Happy path scenarios (valid inputs, successful flows)
+- Negative test cases (invalid inputs, error handling)
+- UI validation (element visibility, text content)
+- Navigation and user flows
 
-For the test case, identify specific HTML element attributes (id, name, class, type) to use as selectors.
+For each test case, identify specific HTML element attributes (id, name, class, type) to use as selectors.
 
 Return ONLY valid JSON with this exact structure:
 {{
@@ -111,7 +111,7 @@ Return only the JSON object, no additional text."""
         }
 
 
-def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 1) -> str:
+def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 5) -> str:
     """ Handler for the test case generator tool """
     log.info(f"Start: Analyzing HTML and generating test cases for {url}")
 
