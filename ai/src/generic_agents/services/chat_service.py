@@ -5,7 +5,7 @@ import openai
 from fastapi import UploadFile, HTTPException
 from openai import OpenAI
 
-from ai.src.data.models import Agent
+from ai.src.platform_core.db.models import Agent
 from ai.src.generic_agents.prompt import BasePrompts
 
 

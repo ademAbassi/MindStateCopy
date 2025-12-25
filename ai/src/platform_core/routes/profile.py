@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.data.models import UserModel, UserProfileModel
+from ai.src.platform_core.db.models import UserModel, UserProfileModel
 
 router = APIRouter(prefix="/profile", tags=["Profile"])
 
