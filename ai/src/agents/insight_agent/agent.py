@@ -73,24 +73,40 @@ def web_search_and_summarize(query: str) -> str:
     for r in raw_results:
         content = (r.get("content") or "").strip()
         if content:
-            paragraphs.append(content[:1200])
+            paragraphs.append(content)
 
     combined_text = "\n\n".join(paragraphs)
 
     llm = get_llm()
 
     summary_prompt = f"""
-Summarize the following web content into ONE factual paragraph.
+    Summarize the following web content into ONE factual paragraph.
 
-STRICT RULES:
-- Use ONLY the provided content
-- INCLUDE numeric values (dates, percentages, prices, counts, or any numeric values present in the web search)
-- Do NOT speculate
-- give a good , well structured , comprehensible output summary with many, comparative numeric values in it
+    STRICT NON-NEGOTIABLE RULES:
+    - Use ONLY information explicitly stated in the provided web content
+    - Include ONLY VERIFIED, HISTORICAL or CURRENT numeric values
+    - DO NOT include forecasts, projections, or future estimates
+    - Every numeric value MUST correspond to a real-world measurable fact
+    - Prefer numbers that allow COMPARISON across companies
 
-CONTENT:
-{combined_text}
-"""
+    CONTENT REQUIREMENTS:
+    - Mention multiple competitors if present
+    - Include numeric values such as:
+      - funding amounts
+      - valuation
+      - revenue
+      - number of employees
+      - pricing
+      - founding year
+
+    OUTPUT FORMAT:
+    - ONE well-structured paragraph
+    - Neutral, analytical tone
+    
+
+    CONTENT:
+    {combined_text}
+    """
 
     return llm.invoke(summary_prompt).content
 

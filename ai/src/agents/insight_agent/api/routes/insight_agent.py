@@ -61,13 +61,14 @@ async def talk(request: TalkRequest, db: Session = Depends(get_db)):
     if result["chart_data"]:
         CHART_CACHE[request.session_id] = result["chart_data"]
 
-    answer = result["summary"]
+    answer = result["summary"].strip()
 
     # ajout du lien cliquable
     if result["chart_data"]:
         answer += (
-            "\n\nand here is a downloadable chart generated with Altair\n\n"
-            f"http://127.0.0.1:8000/ai/insight/chart?session_id={request.session_id}"
+            "\n\n"
+            "==================== CHART VISUALIZATION ====================\n\n"
+            f"http://127.0.0.1:8000/ai/insight/chart?session_id={request.session_id}\n"
         )
 
     return TalkResponse(answer=answer)
