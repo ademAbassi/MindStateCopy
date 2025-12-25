@@ -10,6 +10,10 @@ from ..tools.web_scraper_tool import fetch_rendered_html_tool
 from ..tools.execute_selenium_code_tool import execute_selenium_code_tool
 from ..tools.results_formatter_tool import results_formatter_tool
 
+from ..services.tool_interceptor import ToolInterceptor
+from ..services.tool_callback_handler import ToolInterceptionCallbackHandler
+
+
 
 def create_qa_agent():
 
@@ -30,4 +34,13 @@ def create_qa_agent():
 
 
 def run_agent(agent, messages):
-    return agent.invoke({"messages": messages})
+    interceptor = ToolInterceptor()  # Fresh instance
+    callback = ToolInterceptionCallbackHandler(interceptor)
+
+    result = agent.invoke({"messages": messages}, config={"callbacks": [callback]})
+
+    return {
+        "messages": result["messages"],
+        "captured_data": interceptor.get_captured_data(),
+        "summary": interceptor.get_summary()
+    }
