@@ -1,59 +1,15 @@
 # ai/src/generic_agents/routes/clients.py
-import re
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, validator
 from sqlalchemy.orm import Session
 from uuid import uuid4
+
 from ai.src.data.db import get_db
+from ai.src.platform_core.api.schema.clients import ClientOut, ClientCreate, ClientUpdate
 from ai.src.platform_core.db.models import Client
+
 
 router = APIRouter(prefix="/clients", tags=["Clients"])
 
-HEX_COLOR_REGEX = r"^#(?:[0-9a-fA-F]{3}){1,2}$"
-
-
-# ============================
-# Pydantic Schemas
-# ============================
-
-class ClientCreate(BaseModel):
-    id: str | None = None
-    name: str = Field(..., min_length=2)
-    prompt: str = Field(..., description="HEX color")
-    selected_workspace_id: str | None = None
-
-    @validator("prompt")
-    def validate_color(cls, v):
-        if not re.match(HEX_COLOR_REGEX, v):
-            raise ValueError("prompt must be HEX (#RRGGBB)")
-        return v
-
-
-class ClientUpdate(BaseModel):
-    name: str | None = None
-    prompt: str | None = None
-    selected_workspace_id: str | None = None
-
-    @validator("prompt")
-    def validate_color(cls, v):
-        if v and not re.match(HEX_COLOR_REGEX, v):
-            raise ValueError("prompt must be HEX (#RRGGBB)")
-        return v
-
-
-class ClientOut(BaseModel):
-    id: str
-    name: str
-    prompt: str
-    selected_workspace_id: str | None
-
-    class Config:
-        orm_mode = True
-
-
-# ============================
-# CRUD
-# ============================
 
 @router.post("/", response_model=ClientOut)
 def create_client(req: ClientCreate, db: Session = Depends(get_db)):

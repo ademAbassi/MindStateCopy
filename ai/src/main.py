@@ -8,7 +8,8 @@ from .clients.openai_middleware import OpenAIMonitorMiddleware
 
 from .generic_agents.api import agents, conversations
 from .generic_agents.api.routes import llms
-from .platform_core.routes import clients, profile, users, workspaces
+from ai.src.platform_core.api.routes import profile
+from .platform_core.api.routes import clients, users, workspaces
 from .translator.api.routes import router as translator
 
 from .routes import documents, notifications, chat_embed, embed, usage

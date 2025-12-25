@@ -1,24 +1,13 @@
 # ai/src/generic_agents/routes/profile.py
-"""User profile routes."""
-
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
+from ai.src.platform_core.api.schema.profile import Profile
 from ai.src.platform_core.db.models import UserModel, UserProfileModel
 
+
 router = APIRouter(prefix="/profile", tags=["Profile"])
-
-
-class Profile(BaseModel):
-    user_id: str
-    display_name: str | None = None
-    locale: str | None = "en"
-    notifications_enabled: bool = True
-    default_workspace_id: str | None = None
-    default_agent_id: str | None = None
-    default_model: str | None = None
 
 
 @router.get("/{user_id}")

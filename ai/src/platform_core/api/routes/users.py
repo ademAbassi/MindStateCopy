@@ -3,54 +3,17 @@ from datetime import datetime
 import os
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import UserCreate, UserModel , Client
+from ai.src.platform_core.api.schema.users import AdminCreateUser, AdminUpdateUser
+from ai.src.platform_core.db.models import UserModel , Client
+
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-# ==============================
-# MODELS
-# ==============================
-class UserIn(UserCreate):
-    email: EmailStr
-
-class AdminCreateUser(BaseModel):
-    first_name: str
-    last_name: str
-    email: EmailStr
-    phone: str | None = None
-    password: str
-    role: str
-
-class UserOut(BaseModel):
-    id: str
-    first_name: str | None = None
-    last_name: str | None = None
-    email: EmailStr | None = None
-    phone: str | None = None
-    prompt: str | None = None
-    selected_agent: str | None = None
-    status: str | None = None
-    last_connection: datetime | None = None
-
-    class Config:
-        orm_mode = True
-
-class AdminUpdateUser(BaseModel):
-    first_name: str | None = None
-    last_name: str | None = None
-    email: EmailStr | None = None
-    phone: str | None = None
-    password: str | None = None
-    role: str | None = None
-# ==============================
-# HELPERS
-# ==============================
 def serialize_user(record: UserModel, roles: list[str] | None = None) -> dict:
     data = {
         "id": record.id,
