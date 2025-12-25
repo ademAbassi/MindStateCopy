@@ -2,13 +2,12 @@
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
-from .platform_core.routes import clients, profile, users, workspaces
-
 from .data.db import SessionLocal
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 
-from .generic_agents.routes import agents, conversations, llms
+from .generic_agents.api import agents, conversations
+from .generic_agents.api.routes import llms
 from .platform_core.routes import clients, profile, users, workspaces
 from .translator.api.routes import router as translator
 

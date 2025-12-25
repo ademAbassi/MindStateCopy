@@ -83,11 +83,10 @@ def run_agent(agent, messages: List[BaseMessage]):
     return result
 
 
-# TODO: create new table
-def get_chat_history(session_id: str, table_name: str = "generic_agent_history") -> SQLChatMessageHistory:
-    """ Get or create chat history for a session from database """
+def get_chat_history(session_id: str) -> SQLChatMessageHistory:
+    """ Get  chat history for a session from database """
     return SQLChatMessageHistory(
         session_id=session_id,
         connection=engine,
-        table_name=table_name
+        table_name="generic_agent_history"
     )
