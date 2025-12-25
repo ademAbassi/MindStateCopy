@@ -20,13 +20,6 @@ def generate_selenium_code(test_case: Dict[str, Any], html_context: str, url: st
     """
     Convert a test case into executable Selenium Python code.
 
-    Args:
-        test_case: Test case object with title, steps, expected_result
-        html_context: HTML content for finding appropriate selectors
-        url: URL of the page
-
-    Returns:
-        Dictionary with generated code and metadata
     """
     try:
         # Create prompt for code generation
@@ -70,25 +63,25 @@ def test_{test_case.get('test_id', 'tc').lower().replace('-', '_')}():
         chrome_options.add_argument('--no-sandbox')
         chrome_options.add_argument('--disable-dev-shm-usage')
         chrome_options.binary_location = '/usr/bin/chromium'
-        
+
         service = Service('/usr/bin/chromedriver')
         driver = webdriver.Chrome(service=service, options=chrome_options)
         driver.implicitly_wait(30)
-        
+
         print(f"Starting test: {test_case.get('title', 'N/A')}")
         driver.get("{url}")
         time.sleep(2)  # Page load stability
-        
+
         wait = WebDriverWait(driver, 30)
-        
+
         # Implement test steps here based on test case
         # Use reliable selectors: ID > name > CSS selector > XPath
         # Add print statements after each step
         # Include assertions for expected results
-        
+
         print("✅ Test completed successfully")
         return {{"status": "PASSED", "message": "Test passed"}}
-        
+
     except Exception as e:
         print(f"❌ Test failed: {{str(e)}}")
         import traceback
