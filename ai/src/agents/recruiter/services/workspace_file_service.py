@@ -1,8 +1,9 @@
-from typing import Optional, List
+from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, UploadFile
 
-from ai.src.data.models import Workspace, WorkspaceFile
+from ai.src.platform_core.db.models import Workspace
+from ai.src.generic_agents.db.models import WorkspaceFile
 from ai.src.agents.recruiter.services.file_handler import file_handler
 from ai.src.agents.recruiter.utils.logger import log
 from ai.src.clients.object.minio_storage import delete_file as minio_delete_file

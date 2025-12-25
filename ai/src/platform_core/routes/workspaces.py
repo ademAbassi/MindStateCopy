@@ -7,7 +7,9 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ai.src.data.db import get_db
-from ai.src.data.models import Client, Workspace, WorkspaceFile, Agent
+from ai.src.platform_core.db.models import Workspace, Agent
+from ai.src.generic_agents.db.models import WorkspaceFile
+
 from typing import Optional
 from ai.src.agents.recruiter.services.workspace_file_service import WorkspaceFileService
 import io

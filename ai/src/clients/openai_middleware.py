@@ -1,6 +1,6 @@
 from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy.orm import Session
-from ai.src.data.models import OpenAIUsage
+from ai.src.platform_core.db.models import OpenAIUsage
 from ai.src.utils.cost import calculate_cost
 from datetime import datetime
 

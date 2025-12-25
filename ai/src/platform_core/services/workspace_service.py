@@ -3,7 +3,7 @@ from datetime import datetime
 from uuid import uuid4
 from sqlalchemy.orm import Session
 
-from ai.src.data.models import Workspace
+from ai.src.platform_core.db.models import Workspace
 
 
 def ensure_workspace(

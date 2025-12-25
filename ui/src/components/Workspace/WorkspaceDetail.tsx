@@ -1,9 +1,10 @@
 // src/components/Workspaces/WorkspaceDetail.tsx
-import React, { useEffect, useState, useRef, ChangeEvent } from "react";
+import React, { useEffect, useState, useRef, ChangeEvent, use } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Workspace, AgentConfig } from "../../types";
+import { KeycloakTokenParsed } from "keycloak-js";
 import {
   listWorkspaces,
   listWorkspaceFiles,
@@ -17,6 +18,13 @@ import {
 import { getAgentsByUser, createAgent, updateAgent, deleteAgent } from "../../api/agents";
 import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
+import { listConversations, deleteConversation } from "../../api/conversations";
+interface Conversation {
+  id: string;
+  title: string;
+  last: string;
+  updated_at?: string;
+}
 
 interface Agent {
   id: string;
@@ -335,7 +343,7 @@ const ToolsMenuPopover: React.FC<{ fileInputRef: React.RefObject<HTMLInputElemen
   const [selectedItem, setSelectedItem] = useState<"upload" | "web" | "code">("code");
   const buttonRef = useRef<HTMLDivElement>(null);
   const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
-
+  
   useEffect(() => {
     if (isOpen && buttonRef.current) {
       setButtonRect(buttonRef.current.getBoundingClientRect());
@@ -963,9 +971,13 @@ const AgentMentionPopover: React.FC<{ agents: Agent[]; onSelect: (agentName: str
 };
 
 const WorkspaceDetail: React.FC = () => {
+  const [openConvMenuId, setOpenConvMenuId] = useState<string | null>(null);
+const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
+const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
-  const { userId, isAuthenticated } = useKeycloakUser();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -987,8 +999,63 @@ const WorkspaceDetail: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<{ type: "workspace" | "agent"; id: string; name: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "agents" | "documents">("history");
   const [message, setMessage] = useState("");
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+const [loadingConversations, setLoadingConversations] = useState<boolean>(true);
+const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
   const [showMentionPopover, setShowMentionPopover] = useState(false);
+  const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+  const handler = (e: MouseEvent) => {
+    if (!openConvMenuId) return;
+    const el = convMenuRefs.current[openConvMenuId];
+    if (el && !el.contains(e.target as Node)) {
+      setOpenConvMenuId(null);
+    }
+  };
+  document.addEventListener("mousedown", handler);
+  return () => document.removeEventListener("mousedown", handler);
+}, [openConvMenuId]);
+
+ // fetch conversations for workspace
+useEffect(() => {
+  console.log("WorkspaceId on render:", workspaceId,userId);
+  if (!workspaceId || !userId) return;
+  const limit = 20;
+  setLoadingConversations(true);
+  listConversations(userId,limit,workspaceId)
+    .then((res: any) => {
+      // adapt depending on your API return shape
+      const list = res.conversations ?? res.items ?? res ?? [];
+      setConversations(list);
+    })
+    .catch((err: any) => {
+      console.error("Failed to load conversations", err);
+    })
+    .finally(() => setLoadingConversations(false));
+}, [workspaceId,userId]);
+
+// delete a conversation
+const handleDeleteConversation = async (id: string) => {
+  if (!id || !userId) return;
+  setDeletingConvId(id);
+  try {
+    await deleteConversation(id,userId);
+    setConversations((prev) => prev.filter((c) => c.id !== id));
+    toast.success("Conversation supprimée !");
+  } catch (err: any) {
+    console.error(err);
+    toast.error(err?.message || "Erreur lors de la suppression");
+  } finally {
+    setDeletingConvId(null);
+  }
+};
+
+// open a conversation (navigate — adapt path/state if needed)
+const handleOpenConversationCard = (conv: Conversation) => {
+  navigate("/convers", { state: { conversationId: conv.id, workspaceId } });
+};
 
   useEffect(() => {
     const handler = () => {
@@ -1168,7 +1235,12 @@ const WorkspaceDetail: React.FC = () => {
       }, 0);
     }
   };
-
+  const getFirstName = () => {
+    if (!userProfile) return "A";
+    if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
+    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+    return "A";
+  };
   return (
     <div style={{ width: "100%", minHeight: "100vh", padding: 24, background: "#fff", fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
@@ -1348,10 +1420,180 @@ const WorkspaceDetail: React.FC = () => {
             </div>
 
             {activeTab === "history" && (
-              <div style={{ padding: "64px 0", textAlign: "center", color: "#A3A3A3" }}>
-                Vos conversations apparaîtront ici. Lancez vos automatisations ci-dessus pour commencer.
-              </div>
-            )}
+  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
+      <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
+        Historique <span style={{ color: "#D6D3D1" }}>({conversations.length})</span>
+      </div>
+    </div>
+
+    {loadingConversations ? (
+      <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
+        <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
+      </div>
+    ) : conversations.length === 0 ? (
+      <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
+        Vos conversations apparaîtront ici. Lancez vos automatisations ci-dessus pour commencer.
+      </div>
+    ) : (
+      <div className="flex flex-col gap-4">
+        {conversations.map((conv) => {
+  const time = conv.updated_at
+    ? new Date(conv.updated_at).toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+
+  const isHovered = hoveredConvId === conv.id;
+  const isMenuOpen = openConvMenuId === conv.id;
+  const isDeleting = deletingConvId === conv.id;
+
+  return (
+    <div
+      key={conv.id}
+      onClick={() => handleOpenConversationCard(conv)}
+      onMouseEnter={() => setHoveredConvId(conv.id)}
+      onMouseLeave={() => setHoveredConvId(null)}
+      style={{
+        position: "relative",
+        padding: 16,
+        background: "#fff",
+        borderRadius: 12,
+        border: "1px solid #f4f4f5",
+        cursor: "pointer",
+        display: "flex",
+        gap: 12,
+        alignItems: "flex-start",
+        transition: "all 160ms ease",
+        transform: isHovered ? "translateY(-2px)" : "none",
+        boxShadow: isHovered ? "0 6px 20px rgba(0,0,0,0.06)" : "none",
+      }}
+    >
+      {/* Avatar */}
+      <div className="user-avatar">
+        <span
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "100%",
+            height: "100%",
+            fontSize: 16,
+            fontWeight: "bold",
+          }}
+        >
+          {getFirstName()}
+        </span>
+      </div>
+
+      {/* Content */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ color: "#262626", fontWeight: 600 }}>
+          {conv.title || "Sans titre"}
+        </div>
+
+        <div
+          style={{
+            color: "#6b6b6b",
+            overflow: "hidden",
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+          }}
+        >
+          {conv.last_message || "Aucun message"}
+        </div>
+
+        <div style={{ fontSize: 12, color: "#9ca3af", marginTop: 4 }}>
+          {time}
+        </div>
+      </div>
+
+      {/* ===== THREE DOTS (TOP RIGHT) ===== */}
+      <div
+        ref={(el) => (convMenuRefs.current[conv.id] = el)}
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: "absolute",
+          top: 10,
+          right: 10,
+        }}
+      >
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpenConvMenuId(isMenuOpen ? null : conv.id);
+          }}
+          style={{
+            width: 32,
+            height: 32,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: isMenuOpen ? "#F4F4F5" : "transparent",
+            border: "none",
+            borderRadius: 8,
+            cursor: "pointer",
+            fontSize: 18,
+            color: "#525252",
+          }}
+        >
+          ⋮
+        </button>
+
+        {/* ===== TOOLTIP MENU ===== */}
+        {isMenuOpen && (
+          <div
+            style={{
+              position: "absolute",
+              right: 0,
+              top: 36,
+              background: "#fff",
+              borderRadius: 12,
+              border: "1px solid #E5E5E5",
+              boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
+              minWidth: 180,
+              zIndex: 1000,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              onClick={() => {
+                if (!isDeleting) handleDeleteConversation(conv.id);
+                setOpenConvMenuId(null);
+              }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: "12px 14px",
+                cursor: isDeleting ? "not-allowed" : "pointer",
+                color: "#DC2626",
+                fontSize: 14,
+                fontWeight: 500,
+                opacity: isDeleting ? 0.6 : 1,
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "#FEF2F2")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            >
+              <IconTrash size={16} />
+              {isDeleting ? "Suppression..." : "Supprimer"}
+            </div>
+          </div>
+        )}
+      </div>
+      {/* ===== END MENU ===== */}
+    </div>
+  );
+})}
+
+
+      </div>
+    )}
+  </div>
+)}
+
 
             {activeTab === "agents" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
