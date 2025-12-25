@@ -2,15 +2,13 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, String, ForeignKey
+from sqlalchemy import Column, DateTime, String, ForeignKey, Integer, Text
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
 from sqlalchemy.orm import relationship
 
 from  ai.src.data.base import Base
 
 class TimestampMixin:
-    """Reusable timestamp columns."""
-
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -24,7 +22,24 @@ class Conversation(Base, TimestampMixin):
     workspace_id = Column(String, index=True)
     agent_id = Column(String)
     title = Column(String)
+    
+    # Vector store for file search functionality
+    vector_store_id = Column(String, nullable=True)
+    
+    # Track OpenAI file IDs for this conversation
+    openai_file_ids = Column(ARRAY(String), nullable=True, default=list)
+    
+    # TODO: Will be removed after full migration to SQLChatMessageHistory
+    # Messages now stored in 'generic_agent_history' table via LangChain
     messages = Column(ARRAY(JSONB), nullable=False, default=list)
+
+
+class GenericAgentHistory(Base, TimestampMixin):
+    __tablename__ = "generic_agent_history"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Text, index=True)  # TODO: Links to Conversation.id
+    message = Column(Text)  # Serialized message JSON
 
 
 class WorkspaceFile(Base, TimestampMixin):
