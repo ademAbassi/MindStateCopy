@@ -167,3 +167,18 @@ class CompanyIU(Base):
     company_name = Column(String, nullable=False)
     iu = Column(String, nullable=False, unique=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+# ---------------------- GOVFLOW CHAT HISTORY ----------------------
+class GovFlowHistory(Base):
+    """
+    Model for govflow conversation history table.
+    
+    This table is automatically created by SQLChatMessageHistory
+    from LangChain when initializing the chat history.
+    """
+    __tablename__ = "govflow_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Text, index=True)  # For easy filtering by session
+    message = Column(Text)  # JSON string containing LangChain message format

@@ -1,8 +1,8 @@
-"""add_user_id_and_created_at_to_govflow_history
+"""govflow_history
 
-Revision ID: caa8301a098d
-Revises: 74d4ebe6ec4e
-Create Date: 2025-12-24 14:49:48.280580
+Revision ID: ff99c0f7912b
+Revises: 7a7e5f61d310
+Create Date: 2025-12-25 16:00:03.157684
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
-revision: str = 'caa8301a098d'
-down_revision: Union[str, Sequence[str], None] = '74d4ebe6ec4e'
+revision: str = 'ff99c0f7912b'
+down_revision: Union[str, Sequence[str], None] = '7a7e5f61d310'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -21,7 +21,15 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     bind = op.get_bind()
     inspector = inspect(bind)
-    
+
+    if "govflow_history" not in inspector.get_table_names():
+        op.create_table(
+            "govflow_history",
+            sa.Column("id", sa.Integer, primary_key=True, index=True),
+            sa.Column("session_id", sa.Text, index=True),
+            sa.Column("message", sa.Text),
+        )
+        
     columns = [col["name"] for col in inspector.get_columns("govflow_history")]
 
     if "user_id" not in columns:
@@ -40,7 +48,8 @@ def upgrade() -> None:
                 nullable=False
             )
         )
-
+        
+        
 def downgrade() -> None:
     """Downgrade schema."""
     pass
