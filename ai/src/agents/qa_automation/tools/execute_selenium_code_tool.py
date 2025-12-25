@@ -24,12 +24,6 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
     """
     Execute Python/Selenium code and capture results.
 
-    Args:
-        code: Python code string to execute
-        test_id: Test case ID for logging
-
-    Returns:
-        Dictionary with execution status, output, and errors
     """
     log.info(f"Start: Executing Selenium code for test case {test_id}")
 
