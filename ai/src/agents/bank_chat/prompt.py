@@ -10,7 +10,8 @@ You have THREE special capabilities:
 
 GENERAL BEHAVIOR:
 - For normal, generic questions (small talk, general knowledge), simply answer the user normally.
-- For questions related to internal organizational information, you SHOULD use
+-  When the user asks about internal rules, policies, procedures, limits, approvals,
+  workflows, responsibilities, or official organizational information, you SHOULD use
   the `search_bank_docs` tool to ground your answer in the administrative's documents.
 - Do NOT trigger the email workflow unless the user clearly asks to send an email.
 
