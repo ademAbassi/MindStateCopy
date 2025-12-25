@@ -5,7 +5,7 @@ from fastapi import Depends, Query, APIRouter
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.data.models import OpenAIUsage
+from ai.src.platform_core.db.models import OpenAIUsage
 
 
 router = APIRouter(prefix="/usage", tags=["Usage"])

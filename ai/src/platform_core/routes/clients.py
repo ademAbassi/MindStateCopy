@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, validator
 from sqlalchemy.orm import Session
 from uuid import uuid4
 from ai.src.data.db import get_db
-from ai.src.data.models import Client
+from ai.src.platform_core.db.models import Client
 
 router = APIRouter(prefix="/clients", tags=["Clients"])
 

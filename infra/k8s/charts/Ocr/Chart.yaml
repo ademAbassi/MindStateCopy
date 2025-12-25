@@ -1,0 +1,6 @@
+apiVersion: v2
+name: Ocr
+version: 1.0.0
+description: LLM deployment
+type: application
+appVersion: "latest"

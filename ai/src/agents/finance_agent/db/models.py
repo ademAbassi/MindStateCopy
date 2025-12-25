@@ -1,9 +1,15 @@
 # ai/src/agents/finance_agent/db/models.py
-from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from datetime import datetime
-from ai.src.data.models import Base
+from  ai.src.data.base import Base
 
+
+class FinanceChatHistory(Base):
+    __tablename__ = "finance_agent"
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Text, index=True)  # For easy filtering by session
+    message = Column(Text)  # JSON string containing LangChain message format
 
 class FinancialFile(Base):
     __tablename__ = "financial_files"
