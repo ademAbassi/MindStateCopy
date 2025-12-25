@@ -64,6 +64,7 @@ class ChartSpec(BaseModel):
     chart_type: Literal["bar", "line", "scatter", "pie"] = Field(
         description="The best chart type for this data"
     )
+    theme: str  # e.g. "Funding", "Revenue", "Market Share"
     x_axis_label: str = Field(description="The name of the X axis")
     y_axis_label: str = Field(description="The name of the Y axis")
     data_points: List[DataPoint] = Field(

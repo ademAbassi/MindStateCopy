@@ -124,19 +124,33 @@ def plot_from_numeric_data(text: str) -> str:
     structured_llm = llm.with_structured_output(ChartSpec)
 
     extraction_prompt = f"""
-    Identify the most important numeric comparison in the text below. 
-    Extract the data into a list of data points.
+    You are extracting data to build EXACTLY ONE chart.
 
-    INSTRUCTIONS:
-    - Map the category, company name, or time period to 'label'.
-    - Map the numeric magnitude to 'value'.
+    STEP 1 — THEME SELECTION (MANDATORY):
+    - Identify ALL numeric themes present in the text (e.g. funding, revenue, employees, market share).
+    - Select ONE and ONLY ONE dominant theme that allows the clearest comparison.
+    - IGNORE all other themes completely.
 
-    Select the best visualization:
-    - Use 'line' for trends over time.
-    - Use 'bar' for comparing different categories or companies.
-    - Use 'scatter' for showing the relationship between two numbers.
+    STEP 2 — DATA EXTRACTION:
+    - Extract ONLY numeric values that belong to the selected theme.
+    - Each value MUST appear explicitly and verbatim in the text.
+    - DO NOT compute, infer, estimate, convert, or normalize values.
+    - DO NOT mix different units or metrics.
 
-    TEXT:
+    STEP 3 — CHART CONSTRUCTION:
+    - Use:
+      - bar → comparing companies/categories
+      - line → evolution over time
+      - pie → distribution / market share
+    - Use ONE metric only.
+    - One theme → one chart.
+
+    STRICT RULES (NON-NEGOTIABLE):
+    - If a numeric value is not explicitly present in the text → DO NOT use it.
+    - If multiple themes are equally important → choose ONE and discard the rest.
+    - The chart MUST represent a single coherent idea.
+
+    TEXT (SOURCE OF TRUTH):
     {text}
     """
 

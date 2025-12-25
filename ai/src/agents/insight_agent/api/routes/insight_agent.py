@@ -84,14 +84,50 @@ def get_chart(session_id: str):
     if not chart_data_dict:
         raise HTTPException(status_code=404, detail="Chart data not found")
 
-    # FIX: Use model_validate() because chart_data_dict is a dictionary
+    # Reconstruct ChartSpec from cached dict
     spec = ChartSpec.model_validate(chart_data_dict)
 
-    # Convert list of DataPoint objects to list of dicts for DataFrame
+    # =====================================================
+    # 🔒 VALIDATION — UNE SEULE THÉMATIQUE PAR GRAPHE
+    # =====================================================
+    if not spec.theme or not spec.theme.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Chart theme is missing"
+        )
+
+    # (préparé pour extension future)
+    themes = {spec.theme}
+
+    if len(themes) != 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Chart must represent exactly one thematic dimension"
+        )
+
+    # Validation minimale des points
+    if len(spec.data_points) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Chart must contain at least two data points"
+        )
+
+    labels = [dp.label for dp in spec.data_points]
+    if len(set(labels)) != len(labels):
+        raise HTTPException(
+            status_code=400,
+            detail="Duplicate labels detected in chart data"
+        )
+
+    # =====================================================
+    # DATAFRAME
+    # =====================================================
     data_dicts = [dp.model_dump() for dp in spec.data_points]
     df = pd.DataFrame(data_dicts)
 
-    # Create the chart using the schema
+    # =====================================================
+    # BASE CHART
+    # =====================================================
     chart = alt.Chart(df).encode(
         x=alt.X("label:N", title=spec.x_axis_label, sort=None),
         y=alt.Y("value:Q", title=spec.y_axis_label),
@@ -102,13 +138,18 @@ def get_chart(session_id: str):
         height=300
     )
 
-    # Apply specific styles based on chart_type
+    # =====================================================
+    # MARKS PAR TYPE
+    # =====================================================
     if spec.chart_type == "bar":
         chart = chart.mark_bar(color="#4c78a8")
+
     elif spec.chart_type == "line":
         chart = chart.mark_line(point=True, color="#e45756")
+
     elif spec.chart_type == "scatter":
         chart = chart.mark_circle(size=60)
+
     elif spec.chart_type == "pie":
         chart = alt.Chart(df).mark_arc().encode(
             theta=alt.Theta("value", stack=True),
@@ -116,7 +157,15 @@ def get_chart(session_id: str):
             tooltip=["label", "value"]
         ).properties(title=spec.title)
 
-    # Save to buffer
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported chart type: {spec.chart_type}"
+        )
+
+    # =====================================================
+    # RENDER PNG
+    # =====================================================
     buffer = BytesIO()
     chart.save(buffer, format="png")
     buffer.seek(0)
