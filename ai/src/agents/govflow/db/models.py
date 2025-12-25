@@ -1,7 +1,7 @@
 from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, Date, Numeric
 
 
-from ai.src.data.models import Base
+from  ai.src.data.base import Base
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import relationship

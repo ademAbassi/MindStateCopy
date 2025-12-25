@@ -1,5 +1,4 @@
 # ai/src/data/db.py
-
 from __future__ import annotations
 import os
 
@@ -7,8 +6,9 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from ai.src.data.models import Base
-from ai.src.agents.recruiter.db.models import JobDescription, CV, Match
+from  ai.src.data.base import Base
+import ai.src.data.models
+
 load_dotenv()
 
 # Database URL (PostgreSQL by default)
@@ -23,5 +23,8 @@ def get_db():
     db = SessionLocal()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
