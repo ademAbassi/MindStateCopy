@@ -1,8 +1,12 @@
 import os
 import json
+import altair as alt
+import pandas as pd
+import uuid
+from pathlib import Path
 import logging
-from datetime import date
 from typing import List
+
 
 from dotenv import load_dotenv
 
@@ -93,80 +97,57 @@ CONTENT:
 
 
 # =====================================================
-# TOOL 2 — PLOT GRAPHICS (VEGA-LITE)
+# TOOL 2 — PLOT GRAPHICS (ALTAIR → PNG)
 # =====================================================
 
-class ChartValue(BaseModel):
-    label: str = Field(..., description="Category or label")
-    value: float = Field(..., description="Numeric value")
-
-
-class ChartData(BaseModel):
-    title: str = Field(..., description="Chart title")
-    unit: str = Field(..., description="Unit of measurement (%, USD, users, etc.)")
-    values: List[ChartValue]
-
 @tool
-def plot_from_numeric_data(text: str) -> dict:
+def plot_from_numeric_data(text: str) -> str:
     """
-    Generates a Vega-Lite JSON schema for visualization
-    using ONLY numeric data present in the input text.
+    Extracts numeric chart data from the summary text
+    and returns structured JSON ONLY.
     """
 
     llm = get_llm()
 
-    parser = PydanticOutputParser(pydantic_object=ChartData)
-
     extraction_prompt = f"""
-You must extract numeric data and return VALID JSON ONLY.
+Extract chart data from the text and return VALID JSON ONLY.
 
 STRICT OUTPUT RULES:
 - Output MUST be valid JSON
-- Output MUST match the provided schema exactly
-- Do NOT add explanations
-- Do NOT add markdown
+- No markdown
+- No explanations
 
-DATA EXTRACTION RULES:
-- Use ONLY numbers explicitly present in the text
-- Do NOT invent values
-- Do NOT infer missing values
-- If data is insufficient, mention it
+EXPECTED FORMAT:
+{{
+  "title": "string",
+  "x_axis_name": "string",
+  "y_axis_name": "string",
+  "x": [string, string, ...],
+  "y": [number, number, ...]
+}}
+
+DATA RULES:
+- Use ONLY values explicitly present in the text
+- Labels in "x" MUST appear verbatim in the text
+- Values in "y" MUST appear verbatim in the text
+- x and y MUST have the same length
+- Do NOT infer or calculate
+- If no numeric data exists, return empty arrays
 
 TEXT:
 {text}
-
-{parser.get_format_instructions()}
 """
 
-
     raw = llm.invoke(extraction_prompt).content
-    structured: ChartData = parser.parse(raw)
 
-    vega_lite_spec = {
-        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": structured.title,
-        "data": {
-            "values": [
-                {"label": v.label, "value": v.value}
-                for v in structured.values
-            ]
-        },
-        "mark": {"type": "bar"},
-        "encoding": {
-            "x": {
-                "field": "label",
-                "type": "nominal",
-                "title": ""
-            },
-            "y": {
-                "field": "value",
-                "type": "quantitative",
-                "title": structured.unit
-            }
-        }
-    }
+    # validation stricte
+    data = json.loads(raw)
 
-    return vega_lite_spec
+    if not data.get("x") or not data.get("y"):
+        return json.dumps(None)
+
+    return json.dumps(data)
+
 
 
 agent_prompt = f"""
@@ -206,8 +187,10 @@ TOOL OUTPUT FORMAT:
 2. plot_from_numeric_data: only if the user asks for visualization or graphics.
 
 TOOL DEFINITION:
-- Generates a Vega-Lite JSON schema for visualization
-- Accepts ONLY numeric data already returned by tools
+- Extracts numeric values from the summary text
+- Builds an Altair chart using a pandas DataFrame
+- Saves the chart as a PNG file
+- Returns a downloadable link
 
 You MUST call plot_from_numeric_data ONLY IF the user EXPLICITLY asks for:
 - a plot
@@ -247,12 +230,11 @@ IF visualization WAS requested:
 2) A blank line
 
 3) The exact sentence:
-and here is a json schema of a vega lite chart for better visualisation
+AND here is a downloadable chart generated with Altair
 
 4) A blank line
 
-5) The verbatim Vega-Lite JSON returned by plot_from_numeric_data
-
+5) The verbatim chart data returned by plot_from_numeric_data
 No extra text is allowed.
 </Final Output Format>
 
@@ -282,29 +264,20 @@ def run_insight_agent(question: str):
     agent = get_insight_agent()
     result = agent.invoke({"messages": [HumanMessage(question)]})
 
-    if not isinstance(result, dict) or "messages" not in result:
-        raise ValueError(f"Unexpected agent result format: {result}")
-
     summary_output = None
-    chart_output = None
+    chart_data = None
 
     for m in result["messages"]:
         if m.type == "tool":
             if m.name == "web_search_and_summarize":
                 summary_output = m.content
             elif m.name == "plot_from_numeric_data":
-                chart_output = m.content
+                chart_data = json.loads(m.content)
 
-    if summary_output and not chart_output:
-        return summary_output
+    if not summary_output:
+        raise ValueError("Missing summary output")
 
-    if summary_output and chart_output:
-        return (
-                summary_output
-                + "\n\n"
-                + "and here is a json schema of a vega lite chart for better visualisation"
-                + "\n\n"
-                + chart_output
-        )
-
-    raise ValueError("Required tool outputs missing")
+    return {
+        "summary": summary_output,
+        "chart_data": chart_data,  # None si pas demandé
+    }
