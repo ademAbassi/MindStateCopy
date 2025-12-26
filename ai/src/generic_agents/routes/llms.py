@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.data.models import DefaultModelSetting
+from ai.src.platform_core.db.models import DefaultModelSetting
 
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 

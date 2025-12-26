@@ -1,10 +1,10 @@
 from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, Date, Numeric
 
 
-from ai.src.data.models import Base
+from  ai.src.data.base import Base
 from datetime import datetime, timezone
 
-
+from sqlalchemy.orm import relationship
 
 class Document(Base):
     __tablename__ = "documents"
@@ -20,8 +20,6 @@ class DocumentAnalysis(Base):
     document_id = Column(Integer, ForeignKey("documents.id"))
     type_document = Column(String)
     auteur = Column(String)
-    date = Column(String)
-    informations_cles = Column(Text)
     resume = Column(Text)
     service_concerne = Column(String)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -32,10 +30,11 @@ class FiscalVente(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     client = Column(String, nullable=True)
-    nif = Column(String, nullable=True)
+    iu = Column(String, nullable=True)
 
     ht = Column(Numeric(18, 3), nullable=True)
     tva = Column(Numeric(18, 3), nullable=True)
@@ -54,7 +53,7 @@ class FiscalAchat(Base):
     facture = Column(String, nullable=True)
     date = Column(Date, nullable=True)
     fournisseur = Column(String, nullable=True)
-    nif_fournisseur = Column(String, nullable=True)
+    iu = Column(String, nullable=True)
     ht = Column(Numeric(18, 3), nullable=True)
     tva = Column(Numeric(18, 3), nullable=True)
     ttc = Column(Numeric(18, 3), nullable=True)
@@ -69,6 +68,10 @@ class FiscalISMensuel(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    
+    # Company identification
+    iu = Column(String, index=True, nullable=True)
+    company_name = Column(String, nullable=True)
 
     year_month = Column(String, index=True, nullable=False)
 
@@ -92,6 +95,10 @@ class FiscalISAnnuel(Base):
 
     id = Column(Integer, primary_key=True)
     document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    
+    # Company identification
+    iu = Column(String, index=True, nullable=True)
+    company_name = Column(String, nullable=True)
 
     annee = Column(Integer, index=True, nullable=False)
 
@@ -138,3 +145,40 @@ class FiscalCrossMensuel(Base):
     statut = Column(String, nullable=True)  # MATCH / NON MATCH / VENTE NON DÉCLARÉE etc.
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+class MinioFileLink(Base):
+    __tablename__ = "minio_file_links"
+
+    id = Column(Integer, primary_key=True)
+    document_id = Column(Integer, ForeignKey("documents.id"), index=True, nullable=False)
+    file_type = Column(String, nullable=False)  # Par exemple, "ventes", "achats", "mensuel", "annuel", etc.
+    minio_url = Column(String, nullable=False)  # URL du fichier dans MinIO
+    iu = Column(String, nullable=True)  # Added IU column
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    # Relation avec le document
+    document = relationship("Document", backref="minio_file_links")
+
+    def __repr__(self):
+        return f"<MinioFileLink(document_id={self.document_id}, file_type={self.file_type}, minio_url={self.minio_url})>"
+class CompanyIU(Base):
+    __tablename__ = "company_iu"
+
+    id = Column(Integer, primary_key=True)
+    company_name = Column(String, nullable=False)
+    iu = Column(String, nullable=False, unique=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+# ---------------------- GOVFLOW CHAT HISTORY ----------------------
+class GovFlowHistory(Base):
+    """
+    Model for govflow conversation history table.
+    
+    This table is automatically created by SQLChatMessageHistory
+    from LangChain when initializing the chat history.
+    """
+    __tablename__ = "govflow_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Text, index=True)  # For easy filtering by session
+    message = Column(Text)  # JSON string containing LangChain message format

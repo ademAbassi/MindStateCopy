@@ -9,21 +9,48 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
+  const [profileImage, setProfileImage] = useState<string | null>(null);
 
   useEffect(() => {
     if (keycloak.tokenParsed) {
       setUserProfile(keycloak.tokenParsed);
     }
-    // Récupérer la langue sauvegardée depuis localStorage
+    
     const savedLanguage = localStorage.getItem("selectedLanguage");
     if (savedLanguage) {
       setSelectedLanguage(savedLanguage);
     }
+    
+    const savedImage = localStorage.getItem('profileImage');
+    if (savedImage) {
+      setProfileImage(savedImage);
+    }
   }, []);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const savedImage = localStorage.getItem('profileImage');
+      setProfileImage(savedImage);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    
+    const interval = setInterval(() => {
+      const savedImage = localStorage.getItem('profileImage');
+      if (savedImage !== profileImage) {
+        setProfileImage(savedImage);
+      }
+    }, 1000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [profileImage]);
 
   const roles: string[] = userProfile?.realm_access?.roles || [];
   const isAdmin = roles.includes("admin");
@@ -72,16 +99,7 @@ const Sidebar: React.FC = () => {
   const handleLanguageSelect = (language: string) => {
     setSelectedLanguage(language);
     setShowLanguageDropdown(false);
-    
-    // Sauvegarder la langue dans localStorage
     localStorage.setItem("selectedLanguage", language);
-    
-    // Ici vous pouvez ajouter la logique pour changer la langue dans votre application
-    // Par exemple, changer le contexte de langue ou appeler une API
-    
-    console.log(`Langue sélectionnée: ${language}`);
-    
-    // Vous pouvez aussi fermer les dropdowns
     setShowProfileDropdown(false);
   };
 
@@ -94,7 +112,6 @@ const Sidebar: React.FC = () => {
     setShowProfileDropdown(false);
   };
 
-  // Fermer les dropdowns quand on clique ailleurs
   useEffect(() => {
     const handleClickOutside = () => {
       setShowProfileDropdown(false);
@@ -109,15 +126,13 @@ const Sidebar: React.FC = () => {
     }
   }, [showProfileDropdown, showLanguageDropdown]);
 
-  // Définir les langues disponibles
   const languages = [
     { code: "en", name: "English", displayName: "English" },
-    { code: "es", name: "Espagnol", displayName: "Espagnol" },
+    { code: "es", name: "Espagnol", displayName: "Español" },
     { code: "de", name: "Deutsch", displayName: "Deutsch" },
     { code: "fr", name: "Français", displayName: "Français" },
   ];
 
-  // Fonction pour traduire les textes selon la langue sélectionnée
   const getTranslatedText = () => {
     const translations: Record<string, Record<string, string>> = {
       en: {
@@ -132,19 +147,21 @@ const Sidebar: React.FC = () => {
         superAdmin: "SuperAdmin",
         createAgent: "Create an agent",
         languageHeader: "Language",
+        dashboard: "Dashboard",
       },
       es: {
         profile: "Perfil",
         language: "Español",
         logout: "Cerrar sesión",
         conversations: "Conversaciones",
-        workspaces: "Espacios de trabajo",
+        workspaces: "Espacios de travail",
         agents: "Agentes",
         translator: "Traductor IA",
         admin: "Admin",
         superAdmin: "SuperAdmin",
         createAgent: "Crear un agente",
         languageHeader: "Idioma",
+        dashboard: "Tablero",
       },
       de: {
         profile: "Profil",
@@ -158,6 +175,7 @@ const Sidebar: React.FC = () => {
         superAdmin: "SuperAdmin",
         createAgent: "Agent erstellen",
         languageHeader: "Sprache",
+        dashboard: "Dashboard",
       },
       fr: {
         profile: "Profil",
@@ -171,6 +189,7 @@ const Sidebar: React.FC = () => {
         superAdmin: "SuperAdmin",
         createAgent: "Créer un agent",
         languageHeader: "Langue",
+        dashboard: "Tableau de bord",
       },
     };
 
@@ -184,8 +203,18 @@ const Sidebar: React.FC = () => {
     <>
       {/* Container du logo */}
       <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
-        <img src="/MSAI.png" alt="MindState AI" />
-        <img src="/inetum.png" alt="inetum" />
+        <img 
+          src="/MSAI.png" 
+          alt="MindState AI" 
+          onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
+          style={{ cursor: "pointer" }}
+        />
+        <img 
+          src="/inetum.png" 
+          alt="inetum" 
+          onClick={() => window.open("https://inetum.com", "_blank")}
+          style={{ cursor: "pointer" }}
+        />
       </div>
 
       {/* Sidebar */}
@@ -198,7 +227,15 @@ const Sidebar: React.FC = () => {
               onClick={handleProfileClick}
             >
               <div className="user-avatar">
-                <span className="avatar-text">{getFirstName()}</span>
+                {profileImage ? (
+                  <img 
+                    src={profileImage} 
+                    alt="Profile" 
+                    className="avatar-image-sidebar"
+                  />
+                ) : (
+                  <span className="avatar-text">{getFirstName()}</span>
+                )}
               </div>
               <div className="user-info">
                 <div className="user-name">{getFullName()}</div>
@@ -206,24 +243,16 @@ const Sidebar: React.FC = () => {
               </div>
             </div>
 
-            {/* Dropdown Profil et Paramètres - CONTAINER FIXE */}
+            {/* Dropdown Profil et Paramètres */}
             {showProfileDropdown && !isCollapsed && (
               <div className="profile-dropdown">
                 <div className="profile-dropdown-container">
                   <div className="dropdown-content">
-                    {/* Item 1: Profil */}
                     <div 
                       className="dropdown-item"
                       onClick={handleNavigateToProfile}
                     >
-                      <svg 
-                        xmlns="http://www.w3.org/2000/svg" 
-                        width="24" 
-                        height="24" 
-                        viewBox="0 0 24 24" 
-                        fill="none"
-                        className="profile-icon"
-                      >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="profile-icon">
                         <g clipPath="url(#clip0_334_260)">
                           <path d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 10.8181 20.7672 9.64778 20.3149 8.55585C19.8626 7.46392 19.1997 6.47177 18.364 5.63604C17.5282 4.80031 16.5361 4.13738 15.4442 3.68508C14.3522 3.23279 13.1819 3 12 3C10.8181 3 9.64778 3.23279 8.55585 3.68508C7.46392 4.13738 6.47177 4.80031 5.63604 5.63604C4.80031 6.47177 4.13738 7.46392 3.68508 8.55585C3.23279 9.64778 3 10.8181 3 12Z" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                           <path d="M9 10C9 10.7956 9.31607 11.5587 9.87868 12.1213C10.4413 12.6839 11.2044 13 12 13C12.7956 13 13.5587 12.6839 14.1213 12.1213C14.6839 11.5587 15 10.7956 15 10C15 9.20435 14.6839 8.44129 14.1213 7.87868C13.5587 7.31607 12.7956 7 12 7C11.2044 7 10.4413 7.31607 9.87868 7.87868C9.31607 8.44129 9 9.20435 9 10Z" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -238,11 +267,7 @@ const Sidebar: React.FC = () => {
                       <span>{translatedText.profile}</span>
                     </div>
 
-                    {/* Item 2: Langue avec sous-menu */}
-                    <div 
-                      className="dropdown-item with-submenu"
-                      onClick={handleLanguageClick}
-                    >
+                    <div className="dropdown-item with-submenu" onClick={handleLanguageClick}>
                       <div className="item-content">
                         <div className="item-text">
                           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -268,11 +293,7 @@ const Sidebar: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Item 3: Déconnexion */}
-                    <div 
-                      className="dropdown-item logout-item"
-                      onClick={handleLogout}
-                    >
+                    <div className="dropdown-item logout-item" onClick={handleLogout}>
                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
                         <g clipPath="url(#clip0_332_1144)">
                           <path d="M10 8V6C10 5.46957 10.2107 4.96086 10.5858 4.58579C10.9609 4.21071 11.4696 4 12 4H19C19.5304 4 20.0391 4.21071 20.4142 4.58579C20.7893 4.96086 21 5.46957 21 6V18C21 18.5304 20.7893 19.0391 20.4142 19.4142C20.0391 19.7893 19.5304 20 19 20H12C11.4696 20 10.9609 19.7893 10.5858 19.4142C10.2107 19.0391 10 18.5304 10 18V16" stroke="#FF6A52" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -290,7 +311,6 @@ const Sidebar: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Dropdown Langue (sous-menu) - À DROITE du premier container */}
                 {showLanguageDropdown && (
                   <div className="language-dropdown">
                     <div className="dropdown-header">{translatedText.languageHeader}</div>
@@ -326,14 +346,52 @@ const Sidebar: React.FC = () => {
 
           {/* Navigation */}
           <nav className="sidebar-nav">
-            {/* Conversations */}
-            <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                <g clipPath="url(#clip0_82_1742)">
-                  <path d="M3 20L4.3 16.1C1.976 12.663 2.874 8.22797 6.4 5.72597C9.926 3.22497 14.99 3.42997 18.245 6.20597C21.5 8.98297 21.94 13.472 19.274 16.707C16.608 19.942 11.659 20.922 7.7 19L3 20Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            {/* Tableau de bord – container carré avec bordure et fond blanc QUAND DÉPLIÉ */}
+            <Link 
+              to="/home" 
+              className={`sidebar-link ${isActive("/home") ? "active" : ""}`}
+              style={
+                !isCollapsed
+                  ? {
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                      padding: "16px 12px",           // plus de padding pour un vrai container
+                      background: "#FFFFFF",
+                      border: "1px solid #F0F0F0",
+                      borderRadius: "12px",
+                      color: "#7A1ECB",
+                      fontWeight: "500",
+                      boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.05)", // petite ombre légère pour le côté "carte"
+                    }
+                  : undefined
+              }
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <g clipPath="url(#clip0_766_1557)">
+                  <path d="M5 12H3L12 3L21 12H19" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M5 12V19C5 19.5304 5.21071 20.0391 5.58579 20.4142C5.96086 20.7893 6.46957 21 7 21H17C17.5304 21 18.0391 20.7893 18.4142 20.4142C18.7893 20.0391 19 19.5304 19 19V12" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M9 21V15C9 14.4696 9.21071 13.9609 9.58579 13.5858C9.96086 13.2107 10.4696 13 11 13H13C13.5304 13 14.0391 13.2107 14.4142 13.5858C14.7893 13.9609 15 14.4696 15 15V21" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </g>
                 <defs>
-                  <clipPath id="clip0_82_1742">
+                  <clipPath id="clip0_766_1557">
+                    <rect width="24" height="24" fill="white"/>
+                  </clipPath>
+                </defs>
+              </svg>
+              <span>{translatedText.dashboard}</span>
+            </Link>
+
+            {/* Les autres liens restent inchangés */}
+            <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <g clipPath="url(#clip0_766_1110)">
+                  <path d="M7 10H17" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M9 14H14" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M12.4003 3C13.4453 3.00065 14.4671 3.30788 15.3391 3.88362C16.2112 4.45936 16.8952 5.27831 17.3063 6.239C18.0023 6.31747 18.676 6.53225 19.289 6.87109C19.902 7.20993 20.4423 7.6662 20.879 8.21383C21.3156 8.76146 21.6402 9.38974 21.834 10.0628C22.0279 10.7358 22.0873 11.4405 22.0088 12.1365C21.9303 12.8325 21.7155 13.5062 21.3767 14.1192C21.0379 14.7322 20.5816 15.2725 20.034 15.7092C19.4863 16.1458 18.8581 16.4704 18.185 16.6642C17.5119 16.8581 16.8073 16.9175 16.1113 16.839C15.6048 17.735 14.791 18.4173 13.8203 18.7598C12.8497 19.1022 11.788 19.0817 10.8313 18.702L7.0003 21V17.866C6.60894 17.7755 6.24307 17.5978 5.92998 17.3462C5.61688 17.0946 5.36464 16.7755 5.19208 16.4128C5.01951 16.0501 4.93108 15.653 4.93337 15.2514C4.93566 14.8497 5.02861 14.4537 5.2053 14.093C4.25055 13.5438 3.51374 12.6829 3.1185 11.6548C2.72326 10.6267 2.69363 9.49389 3.03458 8.44653C3.37554 7.39917 4.06632 6.50093 4.99105 5.90252C5.91578 5.30411 7.01818 5.04194 8.1133 5.16C8.60915 4.48976 9.25531 3.94519 9.99986 3.57005C10.7444 3.19491 11.5666 2.99967 12.4003 3Z" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </g>
+                <defs>
+                  <clipPath id="clip0_766_1110">
                     <rect width="24" height="24" fill="white"/>
                   </clipPath>
                 </defs>
@@ -341,7 +399,6 @@ const Sidebar: React.FC = () => {
               <span>{translatedText.conversations}</span>
             </Link>
 
-            {/* Espaces de travail */}
             <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`}>
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                 <g clipPath="url(#clip0_82_1737)">
@@ -356,7 +413,6 @@ const Sidebar: React.FC = () => {
               <span>{translatedText.workspaces}</span>
             </Link>
 
-            {/* Agents */}
             <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`}>
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                 <g clipPath="url(#clip0_82_1747)">
@@ -376,7 +432,6 @@ const Sidebar: React.FC = () => {
               <span>{translatedText.agents}</span>
             </Link>
 
-            {/* Traducteur IA */}
             <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`}>
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                 <g clipPath="url(#clip0_82_1757)">
@@ -395,7 +450,6 @@ const Sidebar: React.FC = () => {
               <span>{translatedText.translator}</span>
             </Link>
 
-            {/* Admin (si autorisé) */}
             {canSeeAdmin && (
               <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
@@ -405,7 +459,6 @@ const Sidebar: React.FC = () => {
               </Link>
             )}
 
-            {/* SuperAdmin (si autorisé) */}
             {isSuperAdmin && (
               <Link to="/superadmin" className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
@@ -415,7 +468,7 @@ const Sidebar: React.FC = () => {
               </Link>
             )}
 
-            {/* BOUTON DE RETOUR */}
+            {/* Bouton de collapse */}
             <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
               <svg 
                 xmlns="http://www.w3.org/2000/svg" 
@@ -423,7 +476,7 @@ const Sidebar: React.FC = () => {
                 height="24" 
                 viewBox="0 0 24 24" 
                 fill="none"
-                style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }}
+                style={{ transform: isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
               >
                 <g clipPath="url(#clip0_290_2847)">
                   <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

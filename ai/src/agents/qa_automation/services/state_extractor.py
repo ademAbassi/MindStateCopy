@@ -26,11 +26,26 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
     try:
         # Method 1: Look for "RAW JSON" section that tools output
         if "--- RAW JSON (for downstream tools) ---" in response:
-            log.debug("Found RAW JSON marker in response")
+            log.info("🔍 Found RAW JSON marker in response - attempting extraction")
             # Extract JSON after this marker
             parts = response.split("--- RAW JSON (for downstream tools) ---")
             if len(parts) > 1:
                 json_str = parts[1].strip()
+                log.debug(f"Extracted content after marker, length: {len(json_str)} chars")
+                
+                # Remove markdown code block if present (agent might wrap it)
+                if json_str.startswith("```json"):
+                    json_str = json_str[7:]  # Remove ```json
+                    if "```" in json_str:
+                        json_str = json_str[:json_str.find("```")]
+                    json_str = json_str.strip()
+                    log.debug("Removed code block wrapper from RAW JSON")
+                elif json_str.startswith("```"):
+                    json_str = json_str[3:]  # Remove ```
+                    if "```" in json_str:
+                        json_str = json_str[:json_str.find("```")]
+                    json_str = json_str.strip()
+                    log.debug("Removed generic code block wrapper from RAW JSON")
 
                 # Remove any trailing --- markers but preserve the JSON structure
                 # Look for the closing brace of the JSON object
@@ -48,35 +63,47 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
 
                 if json_end > 0:
                     json_str = json_str[:json_end]
+                    log.debug(f"Found matching braces, extracted JSON of {json_end} chars")
+                else:
+                    log.warning("⚠️ Could not find matching closing brace for JSON object")
 
                 # Parse JSON
                 try:
                     data = json.loads(json_str)
+                    log.debug(f"Successfully parsed JSON. Top-level keys: {list(data.keys())}")
 
                     # Check if it has test_cases field
                     if "test_cases" in data and isinstance(data["test_cases"], list):
                         log.info(f"✅ Extracted {len(data['test_cases'])} test cases from RAW JSON")
                         return data["test_cases"]
                     else:
-                        log.debug(f"RAW JSON found but no test_cases field. Keys: {data.keys()}")
+                        log.warning(f"⚠️ RAW JSON found but no test_cases field. Available keys: {list(data.keys())}")
                 except json.JSONDecodeError as e:
-                    log.warning(f"Failed to parse RAW JSON: {e}. Trying fallback methods.")
+                    log.warning(f"⚠️ Failed to parse RAW JSON: {e}. JSON preview: {json_str[:200]}...")
+                    log.debug("Trying fallback methods...")
+        else:
+            log.debug("No RAW JSON marker found in response, trying other methods")
 
         # Method 2: Look for JSON code blocks with test_cases
+        log.debug("Attempting Method 2: JSON code blocks")
         json_blocks = re.findall(r'```json\s*(\{.*?\})\s*```', response, re.DOTALL)
-        for block in json_blocks:
+        log.debug(f"Found {len(json_blocks)} JSON code blocks")
+        for idx, block in enumerate(json_blocks):
             try:
                 data = json.loads(block)
                 if "test_cases" in data and isinstance(data["test_cases"], list):
-                    log.info(f"✅ Extracted {len(data['test_cases'])} test cases from JSON block")
+                    log.info(f"✅ Extracted {len(data['test_cases'])} test cases from JSON block #{idx+1}")
                     return data["test_cases"]
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as e:
+                log.debug(f"JSON block #{idx+1} parse failed: {e}")
                 continue
 
         # Method 3: Parse markdown-formatted test cases (fallback)
+        log.debug("Attempting Method 3: Markdown format parsing")
         # Pattern: [TC001] Title (Priority: high) or just [TC001] Title** (Priority: high)
         test_case_pattern = r'\[([TC]\w+)\]\s+(.+?)(?:\*\*)?\s+\(Priority:\s+(\w+)\)'
         matches = re.findall(test_case_pattern, response, re.IGNORECASE)
+        log.debug(f"Found {len(matches)} test case patterns in markdown")
 
         if matches:
             log.debug(f"Found {len(matches)} test cases in markdown format")
@@ -218,21 +245,158 @@ def extract_selenium_code(response: str) -> Optional[str]:
         return None
 
 
+def extract_test_results(response: str) -> Optional[List[Dict[str, Any]]]:
+    """
+    Extract test execution results from agent response.
+    
+    Args:
+        response: The agent's text response
+        
+    Returns:
+        List of test result dictionaries if found, None otherwise
+    """
+    try:
+        test_results = []
+        
+        # Method 1: Look for execution completion markers
+        # Pattern: ✅ Test Execution Completed: TC001 or ❌ Test Execution Failed: TC001
+        success_pattern = r'✅\s+Test Execution Completed:\s+(\w+)'
+        failed_pattern = r'❌\s+Test Execution Failed:\s+(\w+)'
+        
+        success_matches = re.findall(success_pattern, response)
+        failed_matches = re.findall(failed_pattern, response)
+        
+        # Process successful tests
+        for test_id in success_matches:
+            log.debug(f"Found successful test execution: {test_id}")
+            
+            # Extract the test result section
+            section_start = response.find(f"Test Execution Completed: {test_id}")
+            if section_start == -1:
+                continue
+                
+            # Find the next test or end of response
+            section_end = len(response)
+            next_test = re.search(r'[✅❌]\s+Test Execution (Completed|Failed):', response[section_start + 10:])
+            if next_test:
+                section_end = section_start + 10 + next_test.start()
+            
+            section = response[section_start:section_end]
+            
+            # Extract status
+            status_match = re.search(r'Status:\s+(\w+)', section)
+            status = status_match.group(1) if status_match else "PASSED"
+            
+            # Extract output
+            output = None
+            output_match = re.search(r'--- OUTPUT ---\s*(.*?)\s*--- END OUTPUT ---', section, re.DOTALL)
+            if output_match:
+                output = output_match.group(1).strip()
+            
+            # Extract errors/warnings
+            errors = None
+            error_match = re.search(r'⚠️\s+Warnings/Errors:\s*(.*?)(?:\n\n|$)', section, re.DOTALL)
+            if error_match:
+                errors = error_match.group(1).strip()
+            
+            # Extract return value
+            result_value = None
+            result_match = re.search(r'Return Value:\s+(.+?)(?:\n|$)', section)
+            if result_match:
+                result_value = result_match.group(1).strip()
+            
+            test_results.append({
+                "test_id": test_id,
+                "status": status,
+                "success": True,
+                "output": output,
+                "errors": errors,
+                "result": result_value,
+                "exception": None,
+                "traceback": None
+            })
+        
+        # Process failed tests
+        for test_id in failed_matches:
+            log.debug(f"Found failed test execution: {test_id}")
+            
+            # Extract the test result section
+            section_start = response.find(f"Test Execution Failed: {test_id}")
+            if section_start == -1:
+                continue
+                
+            # Find the next test or end of response
+            section_end = len(response)
+            next_test = re.search(r'[✅❌]\s+Test Execution (Completed|Failed):', response[section_start + 10:])
+            if next_test:
+                section_end = section_start + 10 + next_test.start()
+            
+            section = response[section_start:section_end]
+            
+            # Extract status
+            status_match = re.search(r'Status:\s+(\w+)', section)
+            status = status_match.group(1) if status_match else "FAILED"
+            
+            # Extract output
+            output = None
+            output_match = re.search(r'--- OUTPUT ---\s*(.*?)\s*--- END OUTPUT ---', section, re.DOTALL)
+            if output_match:
+                output = output_match.group(1).strip()
+            
+            # Extract exception
+            exception = None
+            exception_match = re.search(r'Exception:\s+(.+?)(?:\n|$)', section)
+            if exception_match:
+                exception = exception_match.group(1).strip()
+            
+            # Extract traceback
+            traceback_text = None
+            traceback_match = re.search(r'Traceback:\s*(.*?)(?:\n\n|$)', section, re.DOTALL)
+            if traceback_match:
+                traceback_text = traceback_match.group(1).strip()
+            
+            test_results.append({
+                "test_id": test_id,
+                "status": status,
+                "success": False,
+                "output": output,
+                "errors": None,
+                "result": None,
+                "exception": exception,
+                "traceback": traceback_text
+            })
+        
+        if test_results:
+            log.info(f"✅ Extracted {len(test_results)} test results")
+            for tr in test_results:
+                log.debug(f"  - {tr['test_id']}: {tr['status']} (success={tr['success']})")
+            return test_results
+        
+        log.debug("No test results found in response")
+        return None
+        
+    except Exception as e:
+        log.error(f"Error extracting test results: {e}", exc_info=True)
+        return None
+
+
 def update_session_state(
         session_data: Dict[str, Any],
         response: Optional[str] = None,
         test_cases: Optional[List[Dict[str, Any]]] = None,
-        selenium_code: Optional[str] = None
+        selenium_code: Optional[str] = None,
+        test_results: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
     """
     Update session state with extracted data from agent response or direct values.
-
+    
     Args:
         session_data: Current session data dictionary
         response: Agent's text response (optional if directly updating)
         test_cases: Direct test cases to update (optional)
         selenium_code: Direct Selenium code to update (optional)
-
+        test_results: Direct test results to update (optional)
+        
     Returns:
         Updated session data dictionary
     """
@@ -243,20 +407,30 @@ def update_session_state(
         if extracted_test_cases is not None:
             session_data["test_cases"] = extracted_test_cases
             log.info(f"Updated session with {len(extracted_test_cases)} test cases from response")
-
+        
         # Extract Selenium code from response
         extracted_selenium_code = extract_selenium_code(response)
         if extracted_selenium_code is not None:
             session_data["selenium_code"] = extracted_selenium_code
             log.info("Updated session with Selenium code from response")
-
+        
+        # Extract test results from response
+        extracted_test_results = extract_test_results(response)
+        if extracted_test_results is not None:
+            session_data["test_results"] = extracted_test_results
+            log.info(f"Updated session with {len(extracted_test_results)} test results from response")
+    
     # Direct updates override extracted values
     if test_cases is not None:
         session_data["test_cases"] = test_cases
         log.info(f"Updated session with {len(test_cases)} test cases (direct)")
-
+    
     if selenium_code is not None:
         session_data["selenium_code"] = selenium_code
         log.info("Updated session with Selenium code (direct)")
-
+    
+    if test_results is not None:
+        session_data["test_results"] = test_results
+        log.info(f"Updated session with {len(test_results)} test results (direct)")
+    
     return session_data

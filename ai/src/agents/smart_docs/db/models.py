@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Text
 from sqlalchemy.orm import relationship
-from ai.src.data.models import Base
+from  ai.src.data.base import Base
 import sqlalchemy as sa
 
 class DocumentParsed(Base):

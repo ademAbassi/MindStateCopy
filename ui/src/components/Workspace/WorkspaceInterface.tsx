@@ -11,8 +11,18 @@ import {
 } from "../../api/workspaces";
 import { Workspace } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Pencil, Trash2, FileText, Users, Plus, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import {
+    IconPlus,
+    IconFiles,
+    IconBrain,
+    IconDotsVertical,
+    IconPencil,
+    IconTrash,
+    IconX,
+    IconFolderOpen,
+} from "@tabler/icons-react";
+import DeleteWorkspaceModal from "./Deleteworkspacemodal";
 
 const WorkspacesInterface: React.FC = () => {
     const { userId, isAuthenticated } = useKeycloakUser();
@@ -26,14 +36,16 @@ const WorkspacesInterface: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [editing, setEditing] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [selectedWorkspaces, setSelectedWorkspaces] = useState<Set<string>>(new Set());
-
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null);
     const openEditModal = (ws: Workspace) => {
         setForm({ name: ws.name, description: ws.description || "" });
         setEditingId(ws.id);
         setEditing(true);
         setError(null);
         setShowModal(true);
+        setOpenMenuId(null);
     };
 
     useEffect(() => {
@@ -68,22 +80,39 @@ const WorkspacesInterface: React.FC = () => {
         };
     }, [showModal]);
 
-    const handleDeleteWorkspace = async (id: string) => {
-        if (!window.confirm("Voulez-vous vraiment supprimer cet espace ?"))
-            return;
-
-        try {
-            await deleteWorkspace(id);
-            setWorkspaces((prev) => prev.filter((w) => w.id !== id));
-            setSelectedWorkspaces((prev) => {
-                const newSet = new Set(prev);
-                newSet.delete(id);
-                return newSet;
-            });
-        } catch (err: any) {
-            alert(err.message);
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = () => setOpenMenuId(null);
+        if (openMenuId) {
+            document.addEventListener("click", handleClickOutside);
+            return () => document.removeEventListener("click", handleClickOutside);
         }
-    };
+    }, [openMenuId]);
+
+    const openDeleteModal = (ws: Workspace, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setWorkspaceToDelete(ws);
+    setDeleteModalOpen(true);
+    setOpenMenuId(null);
+};
+
+const handleConfirmDelete = async () => {
+    if (!workspaceToDelete) return;
+
+    try {
+        await deleteWorkspace(workspaceToDelete.id);
+        setWorkspaces((prev) => prev.filter((w) => w.id !== workspaceToDelete.id));
+    } catch (err: any) {
+        alert(err.message);
+    }
+    setDeleteModalOpen(false);
+    setWorkspaceToDelete(null);
+};
+
+const handleCloseDeleteModal = () => {
+    setDeleteModalOpen(false);
+    setWorkspaceToDelete(null);
+};
 
     const handleUpdateWorkspace = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -171,204 +200,549 @@ const WorkspacesInterface: React.FC = () => {
         setForm({ name: "", description: "" });
     };
 
-    const toggleWorkspaceSelection = (id: string, e: React.MouseEvent) => {
+    const toggleMenu = (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        setSelectedWorkspaces((prev) => {
-            const newSet = new Set(prev);
-            if (newSet.has(id)) {
-                newSet.delete(id);
-            } else {
-                newSet.add(id);
-            }
-            return newSet;
-        });
+        setOpenMenuId(openMenuId === id ? null : id);
     };
 
-    const formatDate = (date: Date) => {
-        const day = date.getDate().toString().padStart(2, '0');
-        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const formatDateTime = (date: Date) => {
         const year = date.getFullYear();
-        return `${day}-${month}-${year}`;
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        const hours = date.getHours().toString().padStart(2, '0');
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
     };
 
     return (
-        <div className="min-h-full bg-white p-6">
-            {/* En-tête */}
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-2xl font-semibold text-gray-900">
-                    Espaces de travail
-                </h1>
-                
-                {/* Bouton créer un espace */}
-                <button
-                    className="flex items-center justify-center gap-2
-                               px-4 py-2.5 bg-purple-600 text-white rounded-lg
-                               hover:bg-purple-700 transition-colors duration-200
-                               text-sm font-medium"
-                    onClick={handleOpenCreateModal}
-                >
-                    <Plus className="w-4 h-4" />
-                    <span>Créer un nouvel espace</span>
-                </button>
+        <div 
+            className="w-full min-h-screen inline-flex flex-col justify-start items-center overflow-hidden"
+            style={{
+                padding: 24,
+                background: 'white',
+                borderRadius: 16,
+                outline: '1px #F0F0F0 solid',
+                outlineOffset: '-1px',
+                gap: 32,
+            }}
+        >
+            {/* Header */}
+            <div 
+                className="self-stretch flex flex-col justify-start items-start"
+                style={{ padding: 12, gap: 12 }}
+            >
+                <div className="self-stretch inline-flex justify-between items-center">
+                    <div 
+                        style={{
+                            color: 'black',
+                            fontSize: 32,
+                            fontFamily: 'Inter',
+                            fontWeight: '600',
+                            letterSpacing: '-0.04em',
+                        }}
+                    >
+                        Espaces de travail
+                    </div>
+                    <button
+                        className="flex justify-center items-center overflow-hidden"
+                        style={{
+                            paddingLeft: 16,
+                            paddingRight: 16,
+                            paddingTop: 12,
+                            paddingBottom: 12,
+                            background: '#7A1ECB',
+                            borderRadius: 16,
+                            gap: 10,
+                        }}
+                        onClick={handleOpenCreateModal}
+                    >
+                        <IconPlus className="w-5 h-5 text-white" stroke={2} />
+                        <span 
+                            style={{
+                                color: 'white',
+                                fontSize: 16,
+                                fontFamily: 'Inter',
+                                fontWeight: '600',
+                            }}
+                        >
+                            Créer un nouvel espace
+                        </span>
+                    </button>
+                </div>
             </div>
 
-            {/* Grid des workspaces avec dimensions exactes */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl">
-                {workspaces.map((ws) => (
-                    <div
-                        key={ws.id}
-                        className="bg-white rounded-lg border border-gray-200 
-                                   hover:border-purple-300 hover:shadow-sm
-                                   transition-all duration-200 cursor-pointer relative
-                                   /* Dimensions exactes : 318×105 */
-                                   w-[318px] h-[105px]"
+            {/* Loading */}
+            {loading && (
+                <div className="flex justify-center py-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#7A1ECB]"></div>
+                </div>
+            )}
+
+            {/* Workspaces Grid */}
+            {!loading && workspaces.length > 0 && (
+                <div 
+                    className="self-stretch flex flex-wrap"
+                    style={{ paddingLeft: 12, paddingRight: 12, gap: 12 }}
+                >
+                    {workspaces.map((ws) => (
+                        <div
+  key={ws.id}
+  className="
+    flex flex-col justify-start items-start cursor-pointer
+    outline outline-1 outline-[#F0F0F0] outline-offset-[-1px]
+    hover:outline-[#7A1ECB]
+    transition-all duration-200
+  "
+  style={{
+    padding: 16,
+    background: 'white',
+    borderRadius: 12,
+    gap: 12,
+    minHeight: 140,
+    width: '100%',
+    maxWidth: '300px',
+  }}
+  onClick={() => handleOpenWorkspace(ws.id)}
+>
+  {/* Header avec icône, nom et menu */}
+  <div className="self-stretch flex justify-between items-start">
+    <div className="flex items-center gap-3">
+      {/* Icône avec le style demandé */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: 20,
+          background: '#F5EDFF',
+        }}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <g clipPath="url(#clip0_942_13405)">
+            <path d="M9 3H12L14 5H19C19.5304 5 20.0391 5.21071 20.4142 5.58579C20.7893 5.96086 21 6.46957 21 7V14C21 14.5304 20.7893 15.0391 20.4142 15.4142C20.0391 15.7893 19.5304 16 19 16H9C8.46957 16 7.96086 15.7893 7.58579 15.4142C7.21071 15.0391 7 14.5304 7 14V5C7 4.46957 7.21071 3.96086 7.58579 3.58579C7.96086 3.21071 8.46957 3 9 3Z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M17 16V18C17 18.5304 16.7893 19.0391 16.4142 19.4142C16.0391 19.7893 15.5304 20 15 20H5C4.46957 20 3.96086 19.7893 3.58579 19.4142C3.21071 19.0391 3 18.5304 3 18V9C3 8.46957 3.21071 7.96086 3.58579 7.58579C3.96086 7.21071 4.46957 7 5 7H7" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </g>
+          <defs>
+            <clipPath id="clip0_942_13405">
+              <rect width="24" height="24" fill="white"/>
+            </clipPath>
+          </defs>
+        </svg>
+      </div>
+      
+      {/* Nom du workspace */}
+      <span 
+        style={{
+          color: '#525252',
+          fontSize: 16,
+          fontFamily: 'Inter',
+          fontWeight: '500',
+        }}
+      >
+        {ws.name}
+      </span>
+    </div>
+
+    {/* Menu Button */}
+    <div className="relative">
+      <button
+        className="w-6 h-6 flex items-center justify-center text-stone-300 
+                   hover:text-zinc-600 transition-colors"
+        onClick={(e) => toggleMenu(ws.id, e)}
+      >
+        <IconDotsVertical className="w-5 h-5" stroke={2} />
+      </button>
+
+      {/* Dropdown Menu */}
+      {openMenuId === ws.id && (
+        <div 
+          className="absolute right-0 top-8 z-50 bg-white py-1"
+          style={{
+            borderRadius: 12,
+            boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
+            outline: '1px #F0F0F0 solid',
+            minWidth: 140,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            className="w-full flex items-center hover:bg-zinc-50 transition-colors"
+            style={{
+              padding: '8px 16px',
+              gap: 8,
+              color: '#525252',
+              fontSize: 14,
+              fontFamily: 'Inter',
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditModal(ws);
+            }}
+          >
+            <IconPencil className="w-4 h-4" stroke={1.5} />
+            Modifier
+          </button>
+          <button
+            className="w-full flex items-center hover:bg-red-50 transition-colors"
+            style={{
+              padding: '8px 16px',
+              gap: 8,
+              color: '#EF4444',
+              fontSize: 14,
+              fontFamily: 'Inter',
+            }}
+            onClick={(e) => openDeleteModal(ws, e)}
+          >
+            <IconTrash className="w-4 h-4" stroke={1.5} />
+            Supprimer
+          </button>
+        </div>
+      )}
+    </div>
+  </div>
+</div>
+                    ))}
+                </div>
+            )}
+
+            {/* Empty State */}
+            {!loading && workspaces.length === 0 && !error && (
+                <div 
+                    className="self-stretch flex flex-col justify-start items-center"
+                    style={{
+                        marginLeft: 12,
+                        marginRight: 12,
+                        paddingLeft: 12,
+                        paddingRight: 12,
+                        paddingTop: 24,
+                        paddingBottom: 24,
+                        background: '#FCFCFC',
+                        borderRadius: 12,
+                        outline: '1px #F0F0F0 solid',
+                        gap: 24,
+                    }}
+                >
+                    <div 
+                        className="flex flex-col justify-start items-center"
+                        style={{
+                            paddingTop: 12,
+                            paddingBottom: 12,
+                            gap: 8,
+                        }}
                     >
-                        <div className="h-full p-6">
-                            <div className="flex items-start h-full">
-                                {/* Checkbox - padding left 12px */}
-                                <div 
-                                    className="flex-shrink-0 mr-3"
-                                    onClick={(e) => toggleWorkspaceSelection(ws.id, e)}
-                                >
-                                    <div className={`
-                                        w-4 h-4 rounded border flex items-center justify-center
-                                        transition-all duration-150 mt-0.5
-                                        ${selectedWorkspaces.has(ws.id) 
-                                            ? 'bg-purple-600 border-purple-600' 
-                                            : 'border-gray-300 hover:border-purple-400'}
-                                    `}>
-                                        {selectedWorkspaces.has(ws.id) && (
-                                            <Check className="w-3 h-3 text-white" />
-                                        )}
-                                    </div>
-                                </div>
+                        {/* Icon */}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="50" height="48" viewBox="0 0 50 48" fill="none">
+  <path d="M25 0C25.663 0.000141594 26.2988 0.263627 26.7675 0.7325L31.0375 5H42.5C44.413 4.99989 46.2538 5.73081 47.6456 7.04321C49.0375 8.35561 49.8753 10.1503 49.9875 12.06L50 12.5V30C50 31.9891 49.2098 33.8968 47.8033 35.3033C46.3968 36.7098 44.4891 37.5 42.5 37.5H40V40C40 41.9891 39.2098 43.8968 37.8033 45.3033C36.3968 46.7098 34.4891 47.5 32.5 47.5H7.5C5.51088 47.5 3.60322 46.7098 2.1967 45.3033C0.790177 43.8968 0 41.9891 0 40V17.5C0 15.5109 0.790177 13.6032 2.1967 12.1967C3.60322 10.7902 5.51088 10 7.5 10H10V7.5C10 5.51088 10.7902 3.60322 12.1967 2.1967C13.6032 0.790177 15.5109 0 17.5 0H25ZM10 15H7.5C6.83696 15 6.20107 15.2634 5.73223 15.7322C5.26339 16.2011 5 16.837 5 17.5V40C5 40.663 5.26339 41.2989 5.73223 41.7678C6.20107 42.2366 6.83696 42.5 7.5 42.5H32.5C33.163 42.5 33.7989 42.2366 34.2678 41.7678C34.7366 41.2989 35 40.663 35 40V37.5H17.5C15.5109 37.5 13.6032 36.7098 12.1967 35.3033C10.7902 33.8968 10 31.9891 10 30V15Z" fill="#CDACFF"/>
+</svg>
 
-                                {/* Contenu principal */}
-                                <div 
-                                    className="flex-1 min-w-0 h-full flex flex-col"
-                                    onClick={() => handleOpenWorkspace(ws.id)}
-                                >
-                                    {/* Première ligne : Titre • Documents */}
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <span className="text-sm font-medium text-gray-900 truncate">
-                                            {ws.name}
-                                        </span>
-                                        <span className="text-gray-300 flex-shrink-0">•</span>
-                                        <span className="text-xs text-gray-600 flex items-center gap-1 flex-shrink-0">
-                                            <FileText className="w-3.5 h-3.5" />
-                                            Documents
-                                        </span>
-                                        
-                                        {/* Actions - position absolute top right */}
-                                        <div className="ml-auto flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button
-                                                className="p-1 text-gray-400 hover:text-blue-600 
-                                                           hover:bg-blue-50 rounded"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    openEditModal(ws);
-                                                }}
-                                                title="Modifier"
-                                            >
-                                                <Pencil className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button
-                                                className="p-1 text-gray-400 hover:text-red-600 
-                                                           hover:bg-red-50 rounded"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleDeleteWorkspace(ws.id);
-                                                }}
-                                                title="Supprimer"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
-                                        </div>
-                                    </div>
+                        {/* Title */}
+                        <div 
+                            style={{
+                                color: '#595959',
+                                fontSize: 18,
+                                fontFamily: 'Inter',
+                                fontWeight: '500',
+                            }}
+                        >
+                            Il n'y a pas un espace de travail à afficher !
+                        </div>
 
-                                    {/* Deuxième ligne : Agents */}
-                                    <div className="flex items-center gap-1 text-xs text-gray-600 mb-2">
-                                        <Users className="w-3.5 h-3.5 text-gray-400" />
-                                        <span>Agents: {ws.agents || 0}</span>
-                                    </div>
-
-                                    {/* Date en bas */}
-                                    <div className="mt-auto text-xs text-gray-400">
-                                        {formatDate(new Date())} 14:04
-                                    </div>
-                                </div>
-                            </div>
+                        {/* Description with clickable link */}
+                        <div style={{ textAlign: 'center' }}>
+                            <span 
+                                style={{
+                                    color: '#8C8C8C',
+                                    fontSize: 16,
+                                    fontFamily: 'Inter',
+                                    fontWeight: '500',
+                                }}
+                            >
+                                Commencez et{' '}
+                            </span>
+                            <span 
+                                className="cursor-pointer hover:opacity-80 transition-opacity"
+                                style={{
+                                    color: '#7A1ECB',
+                                    fontSize: 16,
+                                    fontFamily: 'Inter',
+                                    fontWeight: '500',
+                                    textDecoration: 'underline',
+                                }}
+                                onClick={handleOpenCreateModal}
+                            >
+                                créez votre premier espace
+                            </span>
+                            <span 
+                                style={{
+                                    color: '#8C8C8C',
+                                    fontSize: 16,
+                                    fontFamily: 'Inter',
+                                    fontWeight: '500',
+                                }}
+                            >
+                                {' '}pour organiser votre travail et vos agents
+                            </span>
                         </div>
                     </div>
-                ))}
-            </div>
+                </div>
+            )}
+
+            {/* Error State */}
+            {error && !showModal && (
+                <div 
+                    className="self-stretch"
+                    style={{
+                        marginLeft: 12,
+                        marginRight: 12,
+                        padding: 16,
+                        background: '#FEF2F2',
+                        borderRadius: 12,
+                        outline: '1px #FECACA solid',
+                        color: '#DC2626',
+                        fontSize: 14,
+                        fontFamily: 'Inter',
+                    }}
+                >
+                    ❌ {error}
+                </div>
+            )}
 
             {/* Modal */}
             {showModal && createPortal(
                 <div 
-                    className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center p-4"
+                    className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+                    style={{ background: 'rgba(0, 0, 0, 0.40)' }}
                     onClick={handleCloseModal}
                 >
                     <div 
-                        className="bg-white rounded-lg shadow-xl w-full max-w-sm p-6 relative"
+                        className="inline-flex flex-col justify-start items-start"
+                        style={{
+                            width: 480,
+                            paddingLeft: 24,
+                            paddingRight: 24,
+                            paddingTop: 20,
+                            paddingBottom: 20,
+                            background: 'white',
+                            boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
+                            borderRadius: 16,
+                            outline: '0.70px #D9D9D9 solid',
+                            outlineOffset: '-0.70px',
+                            gap: 32,
+                        }}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                            {editing ? "Modifier l'espace" : "Créer un nouvel espace"}
-                        </h2>
+                        {/* Modal Header */}
+                        <div 
+                            className="self-stretch inline-flex justify-start items-center flex-wrap content-center"
+                            style={{ gap: 16 }}
+                        >
+                            <div 
+                                className="flex-1"
+                                style={{
+                                    color: '#262626',
+                                    fontSize: 24,
+                                    fontFamily: 'Inter',
+                                    fontWeight: '600',
+                                    letterSpacing: '-0.04em',
+                                }}
+                            >
+                                {editing ? "Modifier l'espace" : "Créer un nouvel espace"}
+                            </div>
+                            <button
+                                className="relative overflow-hidden hover:opacity-70 transition-opacity"
+                                style={{ width: 24, height: 24 }}
+                                onClick={handleCloseModal}
+                            >
+                                <IconX 
+                                    className="w-6 h-6"
+                                    style={{ color: '#BFBFBF' }}
+                                    stroke={1.5}
+                                />
+                            </button>
+                        </div>
 
                         <form 
-                            className="space-y-4"
+                            className="self-stretch flex flex-col justify-start items-start"
+                            style={{ gap: 16 }}
                             onSubmit={editing ? handleUpdateWorkspace : handleCreateWorkspace}
                         >
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Nom de l'espace *
-                                </label>
-                                <input
-                                    type="text"
-                                    placeholder="Titre de l'espace de travail"
-                                    value={form.name}
-                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm
-                                               focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                                               outline-none"
-                                    required
-                                />
+                            {/* Name Input */}
+                            <div 
+                                className="self-stretch flex flex-col justify-start items-start"
+                                style={{ gap: 12 }}
+                            >
+                                <div className="self-stretch">
+                                    <span 
+                                        style={{
+                                            color: '#595959',
+                                            fontSize: 14,
+                                            fontFamily: 'Inter',
+                                            fontWeight: '500',
+                                            lineHeight: '18.2px',
+                                        }}
+                                    >
+                                        Nom de l'espace de travail{' '}
+                                    </span>
+                                    <span 
+                                        style={{
+                                            color: '#D93C2E',
+                                            fontSize: 14,
+                                            fontFamily: 'Inter',
+                                            fontWeight: '500',
+                                            lineHeight: '18.2px',
+                                        }}
+                                    >
+                                        *
+                                    </span>
+                                </div>
+                                <div 
+                                    className="self-stretch inline-flex justify-start items-center"
+                                    style={{
+                                        height: 44,
+                                        paddingLeft: 8,
+                                        paddingRight: 8,
+                                        paddingTop: 12,
+                                        paddingBottom: 12,
+                                        background: 'white',
+                                        borderRadius: 12,
+                                        outline: '0.70px #D9D9D9 solid',
+                                        gap: 8,
+                                    }}
+                                >
+                                    <input
+                                        type="text"
+                                        placeholder="Ex: Projet Marketing"
+                                        value={form.name}
+                                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                        className="w-full border-none outline-none bg-transparent"
+                                        style={{
+                                            color: '#262626',
+                                            fontSize: 14,
+                                            fontFamily: 'Inter',
+                                            fontWeight: '500',
+                                            lineHeight: '16.8px',
+                                        }}
+                                        required
+                                    />
+                                </div>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                            {/* Description Input */}
+                            <div 
+                                className="self-stretch flex flex-col justify-start items-start"
+                                style={{ gap: 12 }}
+                            >
+                                <div 
+                                    className="self-stretch"
+                                    style={{
+                                        color: '#595959',
+                                        fontSize: 14,
+                                        fontFamily: 'Inter',
+                                        fontWeight: '500',
+                                        lineHeight: '18.2px',
+                                    }}
+                                >
                                     Description
-                                </label>
-                                <textarea
-                                    placeholder="Description (optionnelle)"
-                                    value={form.description}
-                                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm
-                                               focus:ring-2 focus:ring-purple-500 focus:border-purple-500
-                                               outline-none min-h-[80px] resize-none"
-                                />
+                                </div>
+                                <div 
+                                    className="self-stretch inline-flex justify-start items-start"
+                                    style={{
+                                        height: 120,
+                                        paddingLeft: 8,
+                                        paddingRight: 8,
+                                        paddingTop: 12,
+                                        paddingBottom: 12,
+                                        background: 'white',
+                                        borderRadius: 12,
+                                        outline: '0.70px #D9D9D9 solid',
+                                        gap: 8,
+                                    }}
+                                >
+                                    <textarea
+                                        placeholder="Décrire brièvement l'objectif..."
+                                        value={form.description}
+                                        onChange={(e) => setForm({ ...form, description: e.target.value })}
+                                        className="w-full h-full border-none outline-none bg-transparent resize-none"
+                                        style={{
+                                            color: '#262626',
+                                            fontSize: 14,
+                                            fontFamily: 'Inter',
+                                            fontWeight: '500',
+                                            lineHeight: '16.8px',
+                                        }}
+                                    />
+                                </div>
                             </div>
 
-                            {error && <p className="text-red-500 text-sm">{error}</p>}
+                            {error && (
+                                <p 
+                                    style={{
+                                        color: '#D93C2E',
+                                        fontSize: 14,
+                                        fontFamily: 'Inter',
+                                    }}
+                                >
+                                    {error}
+                                </p>
+                            )}
 
-                            <div className="flex justify-end gap-3 pt-4">
+                            {/* Actions */}
+                            <div 
+                                className="self-stretch inline-flex justify-end items-center"
+                                style={{ gap: 12 }}
+                            >
                                 <button
                                     type="button"
-                                    className="px-4 py-2.5 text-gray-700 hover:text-gray-900 text-sm"
+                                    className="flex-1 flex justify-center items-center hover:bg-zinc-100 transition-colors"
+                                    style={{
+                                        paddingLeft: 8,
+                                        paddingRight: 8,
+                                        paddingTop: 12,
+                                        paddingBottom: 12,
+                                        background: '#FCFCFC',
+                                        borderRadius: 12,
+                                        outline: '0.70px #D9D9D9 solid',
+                                        outlineOffset: '-0.70px',
+                                        gap: 8,
+                                    }}
                                     onClick={handleCloseModal}
                                 >
-                                    Annuler
+                                    <span 
+                                        style={{
+                                            color: '#595959',
+                                            fontSize: 16,
+                                            fontFamily: 'Inter',
+                                            fontWeight: '500',
+                                            lineHeight: '19.2px',
+                                        }}
+                                    >
+                                        Annuler
+                                    </span>
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2.5 bg-purple-600 text-white rounded-lg text-sm
-                                               hover:bg-purple-700 font-medium
-                                               disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-1 flex justify-center items-center hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                                    style={{
+                                        paddingLeft: 16,
+                                        paddingRight: 16,
+                                        paddingTop: 12,
+                                        paddingBottom: 12,
+                                        background: '#7A1ECB',
+                                        borderRadius: 12,
+                                        gap: 8,
+                                    }}
                                     disabled={creating || !form.name.trim()}
                                 >
-                                    {editing ? "Modifier" : creating ? "Création..." : "Créer"}
+                                    <span 
+                                        style={{
+                                            color: 'white',
+                                            fontSize: 16,
+                                            fontFamily: 'Inter',
+                                            fontWeight: '500',
+                                        }}
+                                    >
+                                        {editing ? "Modifier l'espace" : creating ? "Création..." : "Créer l'espace"}
+                                    </span>
                                 </button>
                             </div>
                         </form>
@@ -376,100 +750,13 @@ const WorkspacesInterface: React.FC = () => {
                 </div>,
                 document.body
             )}
-
-            {/* Loading */}
-            {loading && (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
-                </div>
-            )}
-
-            {/* Empty State */}
-            {!loading && workspaces.length === 0 && !error && (
-                <div className="text-center py-16">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-                        <FileText className="w-8 h-8 text-gray-400" />
-                    </div>
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">Aucun espace de travail</h3>
-                    <p className="text-gray-500 text-sm mb-6">Commencez par créer votre premier espace</p>
-                    <button
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-lg
-                                   hover:bg-purple-700 transition-colors text-sm font-medium"
-                        onClick={handleOpenCreateModal}
-                    >
-                        <Plus className="w-4 h-4" />
-                        Créer un espace
-                    </button>
-                </div>
-            )}
-
-            {/* Error */}
-            {error && !showModal && (
-                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 max-w-3xl mx-auto mt-4">
-                    ❌ {error}
-                </div>
-            )}
-
-            {/* Styles pour dimensions exactes */}
-            <style>{`
-                /* Dimensions exactes du workspace */
-                .w-\[318px\] {
-                    width: 318px;
-                }
-                .h-\[105px\] {
-                    height: 105px;
-                }
-                
-                /* Padding intérieur : 24px tout autour */
-                .p-6 {
-                    padding: 24px;
-                }
-                
-                /* Border : 1px */
-                .border {
-                    border-width: 1px;
-                }
-                
-                /* Checkbox à 12px du bord gauche */
-                .mr-3 {
-                    margin-right: 12px;
-                }
-                
-                /* Grid gap : 24px */
-                .gap-6 {
-                    gap: 24px;
-                }
-                
-                /* Texte avec taille spécifique */
-                .text-sm {
-                    font-size: 14px;
-                    line-height: 1.4;
-                }
-                .text-xs {
-                    font-size: 12px;
-                    line-height: 1.3;
-                }
-                
-                /* Icônes taille spécifique */
-                .w-3\\.5 {
-                    width: 14px;
-                }
-                .h-3\\.5 {
-                    height: 14px;
-                }
-                .w-4 {
-                    width: 16px;
-                }
-                .h-4 {
-                    height: 16px;
-                }
-                .w-3 {
-                    width: 12px;
-                }
-                .h-3 {
-                    height: 12px;
-                }
-            `}</style>
+            {/* Delete Confirmation Modal */}
+<DeleteWorkspaceModal
+    isOpen={deleteModalOpen}
+    workspaceName={workspaceToDelete?.name || ""}
+    onClose={handleCloseDeleteModal}
+    onConfirm={handleConfirmDelete}
+/>
         </div>
     );
 };

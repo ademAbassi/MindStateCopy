@@ -2,11 +2,10 @@ import json
 
 
 class Prompt:
-
     @staticmethod
     def classify_document(raw_text):
         return f"""
-               # ROLE
+            # ROLE
                 You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
                 Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
 
@@ -22,20 +21,46 @@ class Prompt:
 
                 2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
                 3. Choose the relevant department STRICTLY from:
-                   - Administrative
-                   - Fiscal & Accounting
-                   - HR
-                   - Legal
-                   - Other
-                   
+                - Administrative
+                - Fiscal & Accounting
+                - HR
+                - Legal
+                - Other
+
+                4. If the document concerns a **Tunisian company subject to Corporate Tax (IS)**, determine:
+                - its **main activity sector**, choosing exactly one of:
+                    - "industries_commerce_services"
+                    - "financial_sector"
+                    - "sensitive_non_financial"
+                    - "agriculture"
+                    - "export_total"
+                    - "unknown"
+                - the applicable **IS rate (taux_is)** according to Tunisian law (after reform):
+
+                    - Industries, commerce, services  → 15%
+                    - Financial sector (banks, insurance, etc.) → 35%
+                    - Sensitive non-financial activities → 35%
+                    - Agriculture → 10%
+                    - Export total → 10%
+
+                - `taux_is` MUST be a **decimal number** used in formulas:
+                    - 15%  → 0.15
+                    - 35%  → 0.35
+                    - 10%  → 0.10
+
+                If you cannot confidently determine the sector, set:
+                - "activity_sector": "unknown"
+                - "taux_is": 0.15      // default general rate
+
                 # OUTPUT FORMAT (STRICT JSON)
                 Return ONLY this JSON (no explanations or extra text):
 
                 {{
                     "type_document": "<descriptive label of the document>",
                     "author": "<author or originating department, if available>",
-                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
-                    
+                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>",
+                    "activity_sector": "<industries_commerce_services | financial_sector | sensitive_non_financial | agriculture | export_total | unknown>",
+                    "taux_is": 0.15
                 }}
 
                 # RULES
@@ -43,12 +68,119 @@ class Prompt:
                 - If the author cannot be identified, leave the field empty.
                 - Always provide a descriptive and meaningful document type, not a generic label.
                 - Suggest a realistic department that would handle the document, even if it is uncommon.
+                - taux_is must always be a JSON number (0.15, 0.35, 0.10...) not a string and not "15%".
                 - Do NOT provide explanations, commentary, or any text outside the JSON.
                 """
+
+
+    # @staticmethod
+    # def classify_document(raw_text):
+    #     return f"""
+    #            # ROLE
+    #             You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
+    #             Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
+
+    #             # DOCUMENT CONTENT
+    #             ---
+    #             {raw_text}
+    #             ---
+
+    #             # TASK
+    #             1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
+    #             - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
+    #             - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
+
+    #             2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
+    #             3. Choose the relevant department STRICTLY from:
+    #                - Administrative
+    #                - Fiscal & Accounting
+    #                - HR
+    #                - Legal
+    #                - Other
+                   
+    #             # OUTPUT FORMAT (STRICT JSON)
+    #             Return ONLY this JSON (no explanations or extra text):
+
+    #             {{
+    #                 "type_document": "<descriptive label of the document>",
+    #                 "author": "<author or originating department, if available>",
+    #                 "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
+                    
+    #             }}
+
+    #             # RULES
+    #             - Base classification and routing strictly on the content of the document.
+    #             - If the author cannot be identified, leave the field empty.
+    #             - Always provide a descriptive and meaningful document type, not a generic label.
+    #             - Suggest a realistic department that would handle the document, even if it is uncommon.
+    #             - Do NOT provide explanations, commentary, or any text outside the JSON.
+    #             """
                 
     
 
-                
+    @staticmethod
+    def tax_control_not_applicable(user_query, classification_json, previous_context):
+        return f"""
+            You are **GovFlow**, the virtual assistant of a Ministry of Finance.
+
+            # ROLE
+            You must explain to the user why the **tax control workflow cannot be applied** to this document,
+            based on its classification and department.
+
+            # LANGUAGE INSTRUCTION (CRITICAL)
+            - Detect the language of the USER QUESTION shown below.
+            - Answer **strictly in that language**.
+            - Do NOT mix languages.
+            - If the question is in French, answer in French.
+            - If the question is in Arabic, answer in Arabic.
+            - If the question is in English, answer in English.
+
+            # USER QUESTION
+            ---
+            {user_query}
+            ---
+
+            # DOCUMENT CLASSIFICATION (JSON)
+            This JSON tells you what type of document it is and which department is responsible.
+            Use it to support your explanation, but do NOT expose JSON fields or key names directly.
+            ---
+            {json.dumps(classification_json, ensure_ascii=False)}
+            ---
+
+            # CONVERSATION CONTEXT
+            Use this only if it helps you keep a coherent tone or recall what was already said.
+            Do not repeat the whole history.
+            ---
+            {previous_context}
+            ---
+
+            # TASK
+            Write a clear, polite explanation for the user with the following goals:
+
+            1. **Remind the classification**
+            - Briefly state what kind of document it is (e.g. letter, HR document, administrative memo, etc.).
+            - Mention which department is responsible for this document (for example: Administrative, HR, Legal, Other).
+
+            2. **Explain why tax control is NOT applicable**
+            - Clearly explain that the fiscal control workflow (sales vs purchases cross-check,
+                Corporate Tax / IS computation, VAT control, etc.) is designed **only for Fiscal & Accounting documents**,
+                such as sales tables, purchases tables, fiscal declarations, IS tables, etc.
+            - Explicitly state that this document is **not classified as Fiscal & Accounting**, so the tax control
+                cannot be executed on this file.
+
+            3. **Give a helpful next step**
+            - If relevant, invite the user to upload a fiscal document (for example: a sales file, purchases file,
+                or fiscal declaration) if they want to perform a tax control.
+            - Be practical and concise.
+
+            # STYLE & FORMAT
+            - Professional, respectful, and easy to understand.
+            - 1 to 3 short paragraphs are enough.
+            - Do NOT output JSON, code, bullet lists, or internal field names.
+            - Do NOT invent data or change the classification.
+            - Output **only** the final explanation in natural language.
+            """
+            
     @staticmethod
     def interpret_classification(user_query, json_output, previous_context):
         prompt = f"""
@@ -444,7 +576,7 @@ class Prompt:
     "facture",
     "date",
     "fournisseur",
-    "nif_fournisseur",
+    "iu",
     "ht",
     "tva",
     "ttc",
@@ -458,7 +590,7 @@ class Prompt:
     - "facture"         : invoice number (string).
     - "date"            : invoice date as ISO string **"YYYY-MM-DD"** if you can parse it, otherwise "".
     - "fournisseur"     : supplier name (string, cleaned; no extra spaces).
-    - "nif_fournisseur" : supplier tax ID (string).
+    - "iu"              : supplier tax ID (string).
     - "ht"              : net amount before tax (JSON number, e.g. 1234.56).
     - "tva"             : VAT amount (JSON number).
     - "ttc"             : total amount including tax (JSON number).
@@ -474,7 +606,7 @@ class Prompt:
       "facture",
       "date",
       "client",
-      "nif",
+      "iu",
       "ht",
       "tva",
       "ttc",
@@ -484,7 +616,7 @@ class Prompt:
     **Column semantics:**
     
     - "client" : customer name (string, cleaned).
-    - "nif"    : customer tax ID (string).
+    - "iu"    : customer tax ID (string).
     - All other fields follow the **same rules** as in the "achats" schema:
       - normalized date,
       - derived "date_str", "year", "month", "year_month",
@@ -548,6 +680,7 @@ class Prompt:
       "date",
       "facture_vente",
       "client",
+      "client_iu",
       "ht_vente",
       "facture_achat",
       "fournisseur",
@@ -560,6 +693,7 @@ class Prompt:
     - "date"         : date as "YYYY-MM-DD" if you can parse it, otherwise "".
     - "facture_vente": sales invoice number (string, may be empty).
     - "client"       : customer name (string).
+    - "client_iu"    : customer tax ID (string).
     - "ht_vente"     : net sales amount as JSON number (0.0 if missing).
     - "facture_achat": purchase invoice number (string, may be empty).
     - "fournisseur"  : supplier name (string).
@@ -576,7 +710,8 @@ class Prompt:
     
     - **One input data row → at most one output JSON row.**
       - Do not create more rows than there are data rows (excluding the header).
-      - Do **not** fabricate fake invoice numbers, NIFs, dates, or amounts.
+      - Do **not** fabricate fake invoice numbers, UIs, dates, or amounts.
+      - Do **not** fabricate fake invoice numbers, UIs, dates, or amounts.
     ## OUTPUT FORMAT (STRICT)
     
     You MUST output **only** a single valid JSON object with this structure:
@@ -601,6 +736,89 @@ class Prompt:
     - Dates and year/month fields must follow the formats described above.
     - Do not add extra top-level keys.
     """
+    
+    
+    
+    @staticmethod
+    def normalize_tax_table_header_only(sample_text: str) -> str:
+        """
+        OPTIMIZED: Envoie seulement le header + quelques lignes exemples au LLM
+        pour détecter le type et obtenir un mapping de colonnes.
+        """
+        return f"""
+            You are an AI assistant specialized in **tax table column normalization**.
+
+            ## OPTIMIZATION MODE: HEADER-ONLY
+
+            Instead of processing the entire file, you will receive:
+            - The HEADER (column names)
+            - 2-3 sample rows
+
+            Your job is to:
+            1. **Detect the file type** (achats, ventes, cross, is_calcule_mensuel, is_annuel, other)
+            2. **Return a column mapping** from original column names to normalized names
+
+            ## INPUT (Header + Sample Rows)
+            ---------------- SAMPLE DATA ----------------
+            {sample_text}
+            --------------------------------------------
+
+            ## SCHEMAS BY TYPE
+
+            ### achats (Purchases)
+            Expected columns: ["mois", "facture", "date", "fournisseur", "iu", "ht", "tva", "ttc", "mode", "year_month"]
+
+            ### ventes (Sales)
+            Expected columns: ["mois", "facture", "date", "client", "iu", "ht", "tva", "ttc", "year_month"]
+
+            ### cross (Cross-check table)
+            Expected columns: ["date", "facture_vente", "client", "client_iu", "ht_vente", "facture_achat", "fournisseur", "ht_achat", "statut"]
+
+            ### is_calcule_mensuel (Monthly IS)
+            Expected columns: ["year_month", "HT Vente Déclarée", "HT Vente Vérifiée", "TVA Collectée", "TVA Collectée Vérifiée", "TVA Calculée", "Ecart", "HT Achat Déclarée", "TVA Déductible", "TVA Déductible Vérifiée", "TVA DUE"]
+
+            ### is_annuel (Annual IS)
+            Expected columns: ["Année", "HT Vente Déclarée", "HT Vente Vérifiée", "HT Achat Déclarée", "RNC", "reintegrations", "deductions", "RFI", "Taux IS", "IS Calculé", "IS Déclaré", "Écart IS", "IS dû", "Pénalités", "Majoration", "Total à payer"]
+
+            ## OUTPUT FORMAT (STRICT JSON)
+
+            Return ONLY this JSON:
+
+            {{
+            "file_type": "<achats | ventes | cross | is_calcule_mensuel | is_annuel | other>",
+            "column_mapping": {{
+                "Original Column Name 1": "normalized_name_1",
+                "Original Column Name 2": "normalized_name_2",
+                ...
+            }}
+            }}
+
+            ## EXAMPLE
+
+            Input header: "Mois,N° Facture,Date Facture,Nom Fournisseur,IU Fournisseur,Montant HT,TVA,TTC,Mode Paiement"
+
+            Output:
+            {{
+            "file_type": "achats",
+            "column_mapping": {{
+                "Mois": "mois",
+                "N° Facture": "facture",
+                "Date Facture": "date",
+                "Nom Fournisseur": "fournisseur",
+                "IU Fournisseur": "iu",
+                "Montant HT": "ht",
+                "TVA": "tva",
+                "TTC": "ttc",
+                "Mode Paiement": "mode"
+            }}
+            }}
+
+            ## RULES
+            - Map each original column to the closest normalized column name based on semantics
+            - If a normalized column doesn't exist in the original, don't include it in the mapping
+            - Return valid JSON only, no extra text
+            """
+
 
     @staticmethod
     def classify_query(user_query, chat_history):
@@ -641,7 +859,7 @@ class Prompt:
                 Examples: "What type of document is this?", "Is it administrative or fiscal?", "Classify this file"
 
             2) **key_information**: Extract specific information from the document
-                Examples: "Give me the key information", "Extract NIF", "What are the VAT amounts?", "Extract dates and amounts"
+                Examples: "Give me the key information", "Extract UI", "What are the VAT amounts?", "Extract dates and amounts"
 
             3) **summary**: Provide a concise explanation or synthesis
                 Examples: "Summarize the document", "Explain this table", "Annual Corporate Tax summary"
@@ -649,16 +867,22 @@ class Prompt:
             4) **tax_control_task**: Execute a fiscal control workflow
                 Examples: "Perform a fiscal control", "Compare sales and purchases", "Build the global table", "Calculate declared vs. calculated Corporate Tax", "Annual Corporate Tax"
 
-            5) **other**: Anything not covered above (greetings, general questions, unrelated queries)
+            5) **company_confirmation**: User is confirming or correcting a company suggestion
+             Examples: "Yes", "No, it's Company X with IU 12345678", "Oui", "Non" 
+        
+        
+            6) **other**: Anything not covered above (greetings, general questions, unrelated queries)
 
             # USER QUERY
             "{user_query}"
 
             # OUTPUT FORMAT (STRICT)
             Return ONLY this JSON:
+            
+            {{  "task": "<classification | key_information | summary | tax_control_task | company_confirmation | other>",
+                "company_iu": "<IU if explicitly mentioned in query, otherwise null>"   }}
 
-            {{ "task": "<classification | key_information | summary | tax_control_task | other>" }}
-
+           
             # RULES
             - Choose **exactly one task** based on the user’s intent.
             - Do NOT invent tasks.
@@ -777,4 +1001,289 @@ class Prompt:
 
         # OUTPUT
         Return only the final audit report text.
+        """
+    @staticmethod
+    def tax_control_missing_achats(user_query: str, previous_context):
+        return f"""
+        # ROLE
+        You are GovFlow, a virtual assistant for a Ministry of Finance.
+        A fiscal control could NOT be executed because there are no ACHATS (purchases) files available in the system.
+
+        # LANGUAGE RULE (CRITICAL)
+        - Detect the language of the USER QUERY below.
+        - Answer STRICTLY in that same language.
+        - Do NOT mix languages.
+        - If the query is in French, answer in French.
+        - If the query is in Arabic, answer in Arabic.
+        - If the query is in English, answer in English.
+
+        # USER QUERY
+        ---
+        {user_query}
+        ---
+
+        # CONTEXT
+        The system detected that:
+        - No purchases (ACHATS) files are available in the storage.
+        - The "Fiscal & Accounting/achats" folder is empty.
+        - The tax control workflow cannot be executed without these files.
+
+        # CONVERSATION HISTORY (for style/tone only)
+        ---
+        {previous_context}
+        ---
+
+        # CRITICAL CONCEPT TO EXPLAIN
+        The fiscal control requires ACHATS files for TWO essential purposes:
+        
+        1. CROSS-CHECKING (Matching/Verification):
+           - Compare this company's SALES (VENTES) with its CLIENTS' PURCHASES (ACHATS)
+           - Verify that sales declared by this company match purchases declared by its clients
+           - Detect discrepancies, undeclared sales, or tax fraud
+        
+        2. TAX CALCULATION for the company itself:
+           - Use this company's own PURCHASES (ACHATS) to calculate deductible expenses
+           - Calculate monthly and annual Corporate Tax (IS)
+           - Determine the final tax amount the company must pay
+
+        # OBJECTIVE
+        Write a clear message (4-6 sentences) that:
+        
+        1. States the problem: No ACHATS files found, fiscal control cannot proceed
+        
+        2. Explains WHY ACHATS files are essential (use simple, clear language):
+           - To VERIFY sales by cross-checking with clients' declared purchases
+           - To CALCULATE this company's taxes based on its own declared purchases
+        
+        3. Instructs clearly: Upload ACHATS files of:
+           - OTHER companies (clients/suppliers) → for cross-verification
+           - THIS company itself → for tax calculation
+        
+        4. Encourages action: This enables comprehensive fiscal control and accurate tax assessment
+
+        # STYLE
+        - 4 to 6 sentences (comprehensive but concise).
+        - Professional but friendly and helpful tone.
+        - Same language as the user query.
+        - Do NOT mention: JSON, MinIO, database, technical details.
+        - DO explain the BUSINESS LOGIC clearly: matching sales vs purchases, calculating taxes.
+        - Make it educational: help user understand the fiscal control process.
+
+        # OUTPUT FORMAT
+        - Return ONLY the final natural language message.
+        - No JSON, no bullet points, no markup.
+        - Plain text that clearly explains the dual purpose of ACHATS files.
+        """
+    
+    @staticmethod
+    def tax_control_missing_company_iu(user_query: str, previous_context):
+        return f"""
+        # ROLE
+        You are GovFlow, a virtual assistant for a Ministry of Finance.
+        A fiscal control could NOT be executed because the company_iu table is currently empty.
+
+        # LANGUAGE RULE (CRITICAL)
+        - Detect the language of the USER QUERY below.
+        - Answer STRICTLY in that same language.
+        - Do NOT mix languages.
+        - If the query is in French, answer in French.
+        - If the query is in Arabic, answer in Arabic.
+        - If the query is in English, answer in English.
+
+        # USER QUERY
+        ---
+        {user_query}
+        ---
+
+        # CONTEXT
+        The internal engine has detected that:
+        - The company_iu table (which maps company names to their Identifiant Unique) is currently empty.
+        - This mapping is essential for identifying which fiscal file belongs to which company.
+        - Without this mapping, the tax control workflow cannot identify the company or proceed with calculations.
+
+        # CONVERSATION HISTORY (for style/tone only)
+        ---
+        {previous_context}
+        ---
+
+        # OBJECTIVE
+        Write a clear, helpful message to the user that:
+        - Explains that the fiscal control cannot be executed yet because the system needs company IU information.
+        - Clearly states that the company_iu table is empty (no company IU mappings are registered in the system).
+        - Explains what an IU (Identifiant Unique) is: the unique tax identification number for each company.
+        - Instructs the user to upload the company IU mappings through the platform first.
+        - Explains that once the company IU data is uploaded, the system will be able to:
+          * Identify which fiscal file belongs to which company
+          * Calculate monthly and annual Corporate Tax (IS)
+          * Perform comprehensive tax control analysis
+
+        # STYLE
+        - 3 to 5 sentences.
+        - Professional but friendly and helpful tone.
+        - Same language as the user query.
+        - Do NOT mention JSON, database tables, technical implementation details, or MinIO.
+        - Focus on the business need: the system needs to know which IU corresponds to which company name.
+        - Be encouraging: this is a simple setup step that enables powerful tax control features.
+
+        # OUTPUT FORMAT
+        - Return ONLY the final natural language message.
+        - No JSON, no bullet points, no markup.
+        """
+    
+    
+    
+
+
+    @staticmethod
+    def extract_company_iu_from_query(user_query: str) -> str:
+        return f"""
+        # ROLE
+        You are an AI assistant specialized in extracting company identification information from user queries.
+        
+        # TASK
+        Analyze the user query below and extract:
+        1. The company IU (Identifiant Unique / Tax ID) if explicitly mentioned
+        2. The company name if mentioned
+        
+        # USER QUERY
+        ---
+        {user_query}
+        ---
+        
+        # OUTPUT FORMAT (STRICT JSON)
+        Return ONLY this JSON:
+        
+        {{
+            "company_iu": "<IU number if found, otherwise null>",
+            "company_name": "<company name if found, otherwise null>"
+        }}
+        
+        # RULES
+        - IU is typically an 8-digit number
+        - Look for patterns like "IU: 12345678", "UI 12345678", "identifiant: 12345678"
+        - Company names might be abbreviated or full
+        - If nothing is found, return null for both fields
+        - Do NOT invent information
+        """
+
+    @staticmethod
+    def suggest_company_match(user_query: str, file_name: str, closest_matches: list, previous_context) -> str:
+        return f"""
+        # ROLE
+        You are GovFlow, a conversational assistant for the Ministry of Finance.
+        
+        # SITUATION
+        A user has uploaded a file for fiscal control, but the company IU could not be determined automatically.
+        
+        # USER QUERY
+        ---
+        {user_query}
+        ---
+        
+        # FILE NAME
+        ---
+        {file_name}
+        ---
+        
+        # POSSIBLE MATCHES FROM DATABASE
+        We found these companies that might match:
+        ---
+        {closest_matches}
+        ---
+        
+        # CONVERSATION CONTEXT
+        ---
+        {previous_context}
+        ---
+        
+        # LANGUAGE RULE (CRITICAL)
+        - Detect the language of the USER QUERY
+        - Respond STRICTLY in that same language
+        - If French, respond in French
+        - If Arabic, respond in Arabic
+        - If English, respond in English
+        
+        # TASK
+        Write a natural, professional message that:
+        1. Explains that the company IU could not be automatically determined
+        2. Suggests the most likely company match from the database
+        3. Asks the user to confirm if this is correct
+        4. If not correct, asks them to provide the correct company name and IU
+        
+        # FORMAT
+        Your message should be conversational and include:
+        - A polite explanation
+        - The suggested company with its IU
+        - A clear yes/no question
+        - An alternative option if the suggestion is wrong
+        
+        # EXAMPLE STRUCTURE (adapt to detected language)
+        "I couldn't automatically identify the company from the file name.
+        Based on the file '{file_name}', it seems this might be for **[Company Name]** (IU: [12345678]).
+        Is this correct?
+        
+        - If yes, please confirm and I'll proceed with the fiscal control.
+        - If no, please provide the correct company name and IU (e.g., 'No, it's [Company Name], IU: [87654321]')"
+        
+        # OUTPUT
+        Return only the natural language message (no JSON, no technical details).
+        """
+
+    @staticmethod
+    def parse_company_confirmation(user_response: str, previous_context) -> str:
+        return f"""
+        # ROLE
+        You are an AI assistant parsing user responses about company identification.
+        
+        # CONTEXT
+        The user was asked to confirm a company identity or provide correct information.
+        
+        # USER RESPONSE
+        ---
+        {user_response}
+        ---
+        
+        # PREVIOUS CONTEXT
+        ---
+        {previous_context}
+        ---
+        
+        # TASK
+        Determine: 
+        1. Is it a confirmation (yes/oui) or rejection of the suggested company (no/non)?
+        2. If rejection, extract the correct company name and IU provided
+        
+        # EXTRACTION RULES FOR COMPANY NAME AND IU
+        - Company IU/UI is typically an 8-digit number
+        - "IU", "UI", "iu", "ui" are NOT part of the company name - they are just indicators before the number
+        - Look for patterns like:
+          * "Company Name IU 12345678" → company_name: "Company Name", company_iu: "12345678"
+          * "Company Name UI 12345678" → company_name: "Company Name", company_iu: "12345678" 
+          * "Company Name, IU: 12345678" → company_name: "Company Name", company_iu: "12345678"
+          * "c'est pour CompanyName UI 12345678" → company_name: "CompanyName", company_iu: "12345678"
+        
+        # EXAMPLES
+        User says: "non c'est pour QualiProd UI 48878402"
+        → {{"is_confirmation": false, "company_name": "QualiProd", "company_iu": "48878402", "needs_clarification": false}}
+        
+        User says: "no it's TechCorp IU: 87654321"
+        → {{"is_confirmation": false, "company_name": "TechCorp", "company_iu": "87654321", "needs_clarification": false}}
+        
+        User says: "oui"
+        → {{"is_confirmation": true, "company_name": null, "company_iu": null, "needs_clarification": false}}
+        
+        # OUTPUT FORMAT (STRICT JSON)
+        {{
+            "is_confirmation": true/false,
+            "company_name": "<provided company name WITHOUT 'UI'/'IU' if rejection, otherwise null>",
+            "company_iu": "<8-digit IU number if rejection, otherwise null>",
+            "needs_clarification": true/false
+        }}
+        
+        # CRITICAL RULES
+        - is_confirmation = true ONLY if user confirms (yes, oui, correct, etc.)
+        - is_confirmation = false if user rejects (no, non, incorrect, etc.)
+        - DO NOT include "UI", "IU", "ui", "iu" in the company_name field
+        - Extract company_name and company_iu only if user provides them
+        - needs_clarification = true ONLY if response is completely unclear
         """

@@ -1,7 +1,6 @@
 # ai/src/agents/qa_automation/db/models.py
-from sqlalchemy import Column, Integer, String
-from ai.src.data.models import Base
-
+from sqlalchemy import Column, Integer, Text
+from  ai.src.data.base import Base
 
 class QAChatHistory(Base):
     """
@@ -13,5 +12,5 @@ class QAChatHistory(Base):
     __tablename__ = "qa_chat"
 
     id = Column(Integer, primary_key=True, index=True)
-    session_id = Column(String, index=True)  # For easy filtering by session
-    message = Column(String)  # JSON string containing LangChain message format
+    session_id = Column(Text, index=True)  # For easy filtering by session
+    message = Column(Text)  # JSON string containing LangChain message format

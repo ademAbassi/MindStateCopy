@@ -1,11 +1,13 @@
 from datetime import datetime, timezone
 import json
 import re
+from typing import Optional
 import unicodedata
 import pandas as pd
 
 from ai.src.data.db import get_db
 from ai.src.agents.govflow.db.models import (
+    CompanyIU,
     Document,
     DocumentAnalysis,
     FiscalVente,
@@ -13,6 +15,7 @@ from ai.src.agents.govflow.db.models import (
     FiscalISMensuel,
     FiscalISAnnuel,
     FiscalCrossMensuel,
+    MinioFileLink
 )
 from sqlalchemy import desc
 
@@ -62,7 +65,7 @@ def to_py_number(x):
 def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     """
     Sauvegarde un DataFrame de ventes normalisées dans la table fiscal_ventes.
-    Colonnes attendues : mois, facture, date, client, nif, ht, tva, ttc, year_month
+    Colonnes attendues : mois, facture, date, client, iu, ht, tva, ttc, year_month
     """
     if df is None or df.empty:
         return
@@ -84,7 +87,7 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
                 facture=str(row.get("facture") or ""),
                 date=date_val,
                 client=str(row.get("client") or ""),
-                nif=str(row.get("nif") or ""),
+                iu=str(row.get("iu") or ""),
                 ht=row.get("ht") or 0,
                 tva=row.get("tva") or 0,
                 ttc=row.get("ttc") or 0,
@@ -95,6 +98,41 @@ def save_ventes_normalisees(document_id: int, df: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalVente, records)
         db.commit()
+
+def save_minio_file_link(document_id: int, file_type: str, minio_url: str, iu: Optional[str] = None):
+    with next(get_db()) as db:
+        link = MinioFileLink(
+            document_id=document_id,
+            file_type=file_type,
+            minio_url=minio_url,
+            iu=iu,
+            created_at=datetime.now(timezone.utc)
+        )
+        db.add(link)
+        db.commit()
+        db.refresh(link)
+        print(f"[DB] Lien MinIO sauvegardé pour document {document_id}, type {file_type}")
+        return link   
+
+def update_minio_file_link_iu(document_id: int, file_type: str, iu: str) -> bool:
+    """
+    Met à jour l'IU d'un lien MinIO existant.
+    Utilisé pour mettre à jour l'IU des fichiers VENTES après confirmation de la société.
+    """
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == file_type
+        ).first()
+        
+        if link:
+            link.iu = iu
+            db.commit()
+            print(f"[DB] IU mis à jour pour document {document_id}, type {file_type}: {iu}")
+            return True
+        else:
+            print(f"[DB] Aucun lien trouvé pour document {document_id}, type {file_type}")
+            return False
 
 def save_achats_normalises(document_id: int, df: pd.DataFrame):
     if df is None or df.empty:
@@ -118,7 +156,7 @@ def save_achats_normalises(document_id: int, df: pd.DataFrame):
                 facture=str(row.get("facture") or ""),
                 date=date_val,
                 fournisseur=str(row.get("fournisseur") or ""),
-                nif_fournisseur=str(row.get("nif_fournisseur") or ""),
+                iu=str(row.get("iu") or ""),
                 ht=to_py_number(row.get("ht")),
                 tva=to_py_number(row.get("tva")),
                 ttc=to_py_number(row.get("ttc")),
@@ -131,7 +169,7 @@ def save_achats_normalises(document_id: int, df: pd.DataFrame):
         db.bulk_insert_mappings(FiscalAchat, records)
         db.commit()
 
-def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
+def save_is_mensuel(document_id: int, df_is: pd.DataFrame, iu: str = None, company_name: str = None):
     """
     Colonnes attendues (exactement celles du final_df) :
     'year_month',
@@ -154,6 +192,8 @@ def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
         records.append(
             dict(
                 document_id=document_id,
+                iu=iu,
+                company_name=company_name,
                 year_month=str(row.get("year_month") or ""),
                 ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
                 ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
@@ -171,21 +211,18 @@ def save_is_mensuel(document_id: int, df_is: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISMensuel, records)
         db.commit()
+        
+        
 def _norm(c: str) -> str:
-    # strip + lower + enlever accents + espaces multiples
+    
     c = str(c).strip()
     c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
     c = c.lower()
     c = " ".join(c.split())
     return c
 
-def _norm_col(c: str) -> str:
-    c = str(c).strip()
-    c = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
-    c = " ".join(c.split()).lower()
-    return c
 
-def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
+def save_is_annuel(document_id: int, df_yearly: pd.DataFrame, iu: str = None, company_name: str = None):
     if df_yearly is None or df_yearly.empty:
         return
 
@@ -194,6 +231,8 @@ def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
         records.append(
             dict(
                 document_id=document_id,
+                iu=iu,
+                company_name=company_name,
                 annee=int(row.get("Année") or 0),
 
                 ht_vente_declaree=to_py_number(row.get("HT Vente Déclarée")),
@@ -220,57 +259,7 @@ def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
     with next(get_db()) as db:
         db.bulk_insert_mappings(FiscalISAnnuel, records)
         db.commit()
-
-# def save_is_annuel(document_id: int, df_yearly: pd.DataFrame):
-#     """
-#     Colonnes attendues :
-#     'Année',
-#     'HT Vente Déclarée',
-#     'HT Vente Vérifiée',
-#     'HT Achat Déclarée',
-#     'RNC',
-#     'reintegrations',
-#     'deductions',
-#     'RFI',
-#     'Taux IS',
-#     'IS Calculé',
-#     'IS Déclaré',
-#     'Écart IS',
-#     'IS dû',
-#     'Pénalités',
-#     'Majoration',
-#     'Total à payer'
-#     """
-#     if df_yearly is None or df_yearly.empty:
-#         return
-
-#     records = []
-#     for _, row in df_yearly.iterrows():
-#         records.append(
-#             dict(
-#                 document_id=document_id,
-#                 annee=int(row.get("Année") or 0),
-#                 ht_vente_declaree=row.get("HT Vente Déclarée") or 0,
-#                 ht_vente_verifiee=row.get("HT Vente Vérifiée") or 0,
-#                 ht_achat_declaree=row.get("HT Achat Déclarée") or 0,
-#                 rnc=row.get("RNC") or 0,
-#                 reintegrations=row.get("reintegrations") or 0,
-#                 deductions=row.get("deductions") or 0,
-#                 rfi=row.get("RFI") or 0,
-#                 taux_is=row.get("Taux IS") or 0,
-#                 is_calcule=row.get("IS Calculé") or 0,
-#                 is_declare=row.get("IS Déclaré") or 0,
-#                 ecart_is=row.get("Écart IS") or 0,
-#                 is_du=row.get("IS dû") or 0,
-#                 penalites=row.get("Pénalités") or 0,
-#                 majoration=row.get("Majoration") or 0,
-#                 total_a_payer=row.get("Total à payer") or 0,
-#             )
-#         )
-
-#     with next(get_db()) as db:
-#         db.bulk_insert_mappings(FiscalISAnnuel, records)
-#         db.commit()
+        
 def save_cross_mensuel(document_id: int, df_global: pd.DataFrame):
     """
     Colonnes attendues (build_cross_table_global) :
@@ -327,11 +316,6 @@ def save_analysis(document_id: int, analysis_data: dict):
         if existing:
             existing.type_document = analysis_data.get("type_document")
             existing.auteur = analysis_data.get("auteur")
-            existing.date = analysis_data.get("date")
-            existing.informations_cles = json.dumps(
-                analysis_data.get("informations_cles") or {},
-                ensure_ascii=False
-            )
             existing.resume = analysis_data.get("resume")
             existing.service_concerne = analysis_data.get("service_concerne")
             analysis = existing
@@ -340,11 +324,6 @@ def save_analysis(document_id: int, analysis_data: dict):
                 document_id=document_id,
                 type_document=analysis_data.get("type_document"),
                 auteur=analysis_data.get("auteur"),
-                date=analysis_data.get("date"),
-                informations_cles=json.dumps(
-                    analysis_data.get("informations_cles") or {},
-                    ensure_ascii=False
-                ),
                 resume=analysis_data.get("resume"),
                 service_concerne=analysis_data.get("service_concerne"),
             )
@@ -360,57 +339,8 @@ def save_analysis(document_id: int, analysis_data: dict):
         return analysis
 
 
-# def save_analysis(document_id: int, analysis_data: dict):
-#     """Save structured analysis."""
-#     with next(get_db()) as db:   
-       
-#         analysis = DocumentAnalysis(
-#             document_id=document_id,
-#             type_document=analysis_data.get("type_document"),
-#             auteur=analysis_data.get("auteur"),
-#             date=analysis_data.get("date"),
-#             informations_cles=json.dumps(analysis_data.get("informations_cles")),
-#             resume=analysis_data.get("resume"),
-#             service_concerne=analysis_data.get("service_concerne"),
-#         )
 
-#         db.add(analysis)
 
-#         doc = db.get(Document, document_id)
-#         if doc:
-#             doc.status = "analyzed"
-
-#         db.commit()
-#         db.refresh(analysis) 
-
-#         print(f"Analyse sauvegardée pour le document {document_id}")
-#         return analysis  
-        
-def save_analysis_task(document_id: int, analysis_data: dict):
-    with next(get_db()) as db:
-        task = analysis_data.get("task", "")
-        informations_cles = None
-        if task == "key_information":
-            # For 'key_information' task, save the entire 'result' as 'informations_cles'
-            informations_cles = json.dumps(analysis_data.get("result", {})) 
-            print(f"[DEBUG] Author: {informations_cles}")
-        analysis = DocumentAnalysis(
-            document_id=document_id,
-            type_document=analysis_data.get("result", {}).get("type_document"),
-            auteur=analysis_data.get("result", {}).get("author"),
-            date=analysis_data.get("result", {}).get("date"),
-            informations_cles=informations_cles,
-            # resume=analysis_data.get("resume"),
-            resume=analysis_data.get("result", {}).get("global_summary", ""),
-            service_concerne=analysis_data.get("result", {}).get("relevant_department"),
-        )
-        db.add(analysis)
-        doc = db.get(Document, document_id)
-        if doc:
-            doc.status = "analyzed"
-        db.commit()
-        db.refresh(analysis)
-        return analysis
         
         
 def get_document(document_id: int):
@@ -434,4 +364,203 @@ def get_all_documents():
         docs = db.query(Document).all()
         return docs
     
+
     
+def get_iu_for_document(document_id: int, file_type: str) -> Optional[str]:
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == file_type
+        ).first()
+        return link.iu if link else None
+
+def get_iu_for_minio_object(object_name: str) -> Optional[str]:
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.minio_url.like(f"%/{object_name}")
+        ).first()
+        return link.iu if link else None
+
+def get_achats_minio_url_by_iu(iu: str) -> Optional[str]:
+    """
+    Récupère l'URL MinIO d'un fichier ACHATS en fonction de l'IU.
+    Cherche d'abord 'achats_normalized', puis 'achats' si non trouvé.
+    """
+    with next(get_db()) as db:
+        # Chercher d'abord le fichier ACHATS normalisé
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "achats_normalized"
+        ).first()
+        
+        if link:
+            return link.minio_url
+        
+        # Sinon chercher achats non-normalisé
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "achats"
+        ).first()
+        
+        return link.minio_url if link else None
+
+def get_minio_url_for_document(document_id: int) -> Optional[str]:
+    """Récupère l'URL MinIO pour un document donné."""
+    with next(get_db()) as db:
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id
+        ).first()
+        return link.minio_url if link else None
+
+def get_ventes_minio_url_for_document(document_id: int) -> Optional[str]:
+    """
+    Récupère l'URL MinIO du fichier VENTES normalisé pour un document donné.
+    Cherche d'abord le type 'ventes', puis 'ventes_normalized' si non trouvé.
+    """
+    with next(get_db()) as db:
+        # Chercher d'abord le fichier VENTES
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == "ventes"
+        ).first()
+        
+        if link:
+            return link.minio_url
+        
+        # Sinon chercher ventes_normalized
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type == "ventes_normalized"
+        ).first()
+        
+        return link.minio_url if link else None
+
+def get_document_id_for_ventes_by_iu(iu: str) -> Optional[int]:
+    """
+    Récupère le document_id d'un fichier VENTES en fonction de l'IU.
+    Cherche dans les liens MinIO pour les types 'ventes' ou 'ventes_normalized'.
+    """
+    with next(get_db()) as db:
+        # Chercher d'abord dans les fichiers VENTES
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "ventes"
+        ).first()
+        
+        if link:
+            return link.document_id
+        
+        # Sinon chercher dans ventes_normalized
+        link = db.query(MinioFileLink).filter(
+            MinioFileLink.iu == iu,
+            MinioFileLink.file_type == "ventes_normalized"
+        ).first()
+        
+        return link.document_id if link else None
+
+def load_company_iu_mapping():
+    with next(get_db()) as db:
+        records = db.query(CompanyIU).all()
+        return {rec.company_name: rec.iu for rec in records}
+
+def is_company_iu_table_empty() -> bool:
+    """
+    Check if the company_iu table has any entries.
+    Returns True if the table is empty, False otherwise.
+    """
+    with next(get_db()) as db:
+        count = db.query(CompanyIU).count()
+        return count == 0
+    
+
+
+from difflib import SequenceMatcher
+
+def find_closest_company_matches(partial_name: str, limit: int = 3) -> list:
+    """
+    Trouve les sociétés les plus proches dans la base company_iu
+    en utilisant la similarité de chaînes.
+    """
+    with next(get_db()) as db:
+        all_companies = db.query(CompanyIU).all()
+        
+        if not all_companies:
+            return []
+        
+        # Normaliser le nom partiel
+        partial_normalized = _normalize_company_name(partial_name)
+        
+        # Calculer les scores de similarité
+        matches = []
+        for company in all_companies:
+            company_normalized = _normalize_company_name(company.company_name)
+            ratio = SequenceMatcher(None, partial_normalized, company_normalized).ratio()
+            matches.append({
+                "company_name": company.company_name,
+                "iu": company.iu,
+                "similarity": ratio
+            })
+        
+        # Trier par similarité décroissante
+        matches.sort(key=lambda x: x["similarity"], reverse=True)
+        
+        return matches[:limit]
+
+def _normalize_company_name(name: str) -> str:
+    """
+    Normalise un nom de société pour la comparaison.
+    """
+    import unicodedata
+    import re
+    
+    # Convertir en minuscules
+    name = name.lower()
+    
+    # Supprimer les accents
+    name = ''.join(
+        c for c in unicodedata.normalize('NFD', name)
+        if unicodedata.category(c) != 'Mn'
+    )
+    
+    # Supprimer les caractères spéciaux et espaces multiples
+    name = re.sub(r'[^a-z0-9\s]', '', name)
+    name = re.sub(r'\s+', ' ', name).strip()
+    
+    return name
+
+def save_temporary_company_iu(company_name: str, iu: str):
+    """
+    Sauvegarde temporairement un IU fourni par l'utilisateur.
+    Peut être utilisé pour des cas ponctuels sans polluer la table principale.
+    """
+    with next(get_db()) as db:
+        # Vérifier si existe déjà
+        existing = db.query(CompanyIU).filter(
+            CompanyIU.iu == iu
+        ).first()
+        
+        if existing:
+            return existing
+        
+        # Créer nouvelle entrée
+        new_company = CompanyIU(
+            company_name=company_name,
+            iu=iu,
+            created_at=datetime.now(timezone.utc)
+        )
+        db.add(new_company)
+        db.commit()
+        db.refresh(new_company)
+        return new_company
+
+def get_company_name_by_iu(iu: str) -> Optional[str]:
+    """
+    Récupère le nom de la société depuis la table company_iu à partir de l'IU.
+    Retourne None si l'IU n'est pas trouvé.
+    """
+    if not iu:
+        return None
+        
+    with next(get_db()) as db:
+        company = db.query(CompanyIU).filter(CompanyIU.iu == iu).first()
+        return company.company_name if company else None

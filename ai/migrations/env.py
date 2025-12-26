@@ -1,26 +1,24 @@
+# ai/migrations/env.py
 from __future__ import annotations
 from logging.config import fileConfig
+import sys
+import os
 
 from alembic import context
 from sqlalchemy import create_engine, pool
-
-import sys
-import os
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../")))
-
 from dotenv import load_dotenv
 
-# Load env vars if available
+# Ensure project root is on path
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../")))
+
 load_dotenv()
 
 # Alembic config
 config = context.config
 fileConfig(config.config_file_name)
 
-from ai.src.data.models import Base
-from ai.src.agents.govflow.db.models import Base
-
-
+from ai.src.data.base import Base
+import ai.src.data.models
 
 target_metadata = Base.metadata
 

@@ -1,8 +1,8 @@
 # ai/src/generic_agents/services/agent_service.py
 from sqlalchemy.orm import Session
 
-from ai.src.data.models import Agent
-from ai.src.generic_agents.routes.prompt import BasePrompts
+from ai.src.platform_core.db.models import Agent
+from ai.src.generic_agents.prompt import BasePrompts
 
 
 def ensure_agent(
@@ -20,7 +20,7 @@ def ensure_agent(
         agent = Agent(
             name=f"Agent - {message[:30]}",
             description="Auto-created from first user message",
-            base_prompt=BasePrompts.system_prompt() + message,
+            base_prompt=BasePrompts.system_prompt(),
             temperature=0.7,
             client_id="mindstate",
             workspace_id=workspace_id,

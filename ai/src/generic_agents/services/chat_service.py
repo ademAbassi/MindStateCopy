@@ -5,8 +5,8 @@ import openai
 from fastapi import UploadFile, HTTPException
 from openai import OpenAI
 
-from ai.src.data.models import Agent
-from ai.src.generic_agents.routes.prompt import BasePrompts
+from ai.src.platform_core.db.models import Agent
+from ai.src.generic_agents.prompt import BasePrompts
 
 
 def build_system_prompt(agent: Agent, enable_web_search: bool) -> str:

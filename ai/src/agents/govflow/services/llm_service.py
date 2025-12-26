@@ -7,6 +7,7 @@ from ai.src.agents.govflow.config.settings import settings
 import os
 from dotenv import load_dotenv
 from ai.src.agents.govflow.utils.logger import log
+import time
 # from typing import Any, Dict, Optional
 
 print("settings",settings.model_name)
@@ -43,44 +44,61 @@ class LLMService:
         # On retourne exactement le content comme ton agent initial
         return response.json()["choices"][0]["message"]["content"]
     
-    def call_llm(self, prompt: str, temperature: float = 0.0) -> str:
-        """ Call OpenAI API with the given prompt using direct HTTP request """
-        try:
-            log.info(f"Calling LLM with model: {self.model_name}")
+    def call_llm(self, prompt: str, temperature: float = 0.0, max_retries: int = 3) -> str:
+        """ Call OpenAI API with the given prompt using direct HTTP request with retry logic """
+        
+        for attempt in range(max_retries):
+            try:
+                log.info(f"Calling LLM with model: {self.model_name} (attempt {attempt + 1}/{max_retries})")
 
-            # Prepare API call payload
-            payload = {
-                "model": self.model_name,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": temperature,
-            }
+                # Prepare API call payload
+                payload = {
+                    "model": self.model_name,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": temperature,
+                }
 
-            headers = {
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}"
-            }
+                headers = {
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self.api_key}"
+                }
 
-            # Make API call via requests (instead of SDK)
-            response = requests.post(self.endpoint, headers=headers, json=payload)
-            response.raise_for_status()
-            response_data = response.json()
+                # Make API call via requests (instead of SDK)
+                response = requests.post(self.endpoint, headers=headers, json=payload)
+                response.raise_for_status()
+                response_data = response.json()
 
-            # Extract response text
-            content = response_data["choices"][0]["message"]["content"]
+                # Extract response text
+                content = response_data["choices"][0]["message"]["content"]
 
-            # Log usage and cost
-            usage = response_data["usage"]
-            input_tokens = usage["prompt_tokens"]
-            output_tokens = usage["completion_tokens"]
-            log.info(
-                f"LLM call successful - Input tokens: {input_tokens}, "
-            )
+                # Log usage and cost
+                usage = response_data["usage"]
+                input_tokens = usage["prompt_tokens"]
+                output_tokens = usage["completion_tokens"]
+                log.info(
+                    f"LLM call successful - Input tokens: {input_tokens}, Output tokens: {output_tokens}"
+                )
 
-            return content
+                return content
 
-        except Exception as e:
-            log.error(f"LLM API call failed: {e}")
-            raise Exception(f"LLM API call failed: {e}")
+            except requests.exceptions.HTTPError as e:
+                # Check if it's a 429 rate limit error
+                if e.response.status_code == 429:
+                    if attempt < max_retries - 1:  # Don't wait on last attempt
+                        wait_time = 2 ** attempt  # Exponential backoff: 1s, 2s, 4s
+                        log.warning(f"Rate limit hit (429). Retrying in {wait_time} seconds... (attempt {attempt + 1}/{max_retries})")
+                        time.sleep(wait_time)
+                        continue
+                    else:
+                        log.error(f"Rate limit exceeded after {max_retries} attempts")
+                        raise Exception(f"LLM API rate limit exceeded after {max_retries} attempts. Please wait a few moments and try again.")
+                else:
+                    log.error(f"LLM API HTTP error: {e}")
+                    raise Exception(f"LLM API call failed: {e}")
+                    
+            except Exception as e:
+                log.error(f"LLM API call failed: {e}")
+                raise Exception(f"LLM API call failed: {e}")
         
         
     def call_llm_json(self, prompt: str, temperature: float = 0.0) -> Dict[Any, Any]:

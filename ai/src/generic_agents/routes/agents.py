@@ -2,16 +2,16 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional
 
 from ai.src.data.db import get_db
-from ai.src.data.models import Agent, UserModel, Conversation
+from ai.src.generic_agents.db.models import Conversation
+from ai.src.platform_core.db.models import Agent, UserModel
 
 from ai.src.generic_agents.services import chat_service
 from ai.src.generic_agents.services import agent_service
-from ai.src.generic_agents.services import workspace_service
+from ai.src.platform_core.services import workspace_service
 from ai.src.generic_agents.services import conversation_service
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
@@ -51,7 +51,7 @@ def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=404, detail="Agent not found")
 
     # Update only provided fields
-    for field, value in payload.dict(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(agent, field, value)
 
     db.commit()
@@ -89,7 +89,7 @@ def select_agent(payload: SelectAgent, db: Session = Depends(get_db)):
     user.last_connection = datetime.utcnow()
     db.commit()
 
-    return {"ok": True, "selection": payload.dict()}
+    return {"ok": True, "selection": payload.model_dump()}
 
 
 @router.get("/")
@@ -108,36 +108,46 @@ def list_agents(db: Session = Depends(get_db)):
         for agent in records
     ]
 
+from sqlalchemy import select, func
+
 @router.get("/user/{user_id}")
 def list_agents_by_user(
     user_id: str,
     workspace_id: str | None = None,
     db: Session = Depends(get_db)
 ):
-    stmt = (
-        select(Agent)
-        .where(Agent.user_id == user_id)
-    )
+    # Base query
+    base_stmt = select(Agent).where(Agent.user_id == user_id)
 
     if workspace_id:
-        stmt = stmt.where(Agent.workspace_id == workspace_id)
+        base_stmt = base_stmt.where(Agent.workspace_id == workspace_id)
 
-    stmt = stmt.order_by(Agent.created_at.desc())
+    # 🔹 Count query
+    count_stmt = select(func.count()).select_from(
+        base_stmt.subquery()
+    )
+    total_count = db.scalar(count_stmt)
 
+    # 🔹 Data query
+    stmt = base_stmt.order_by(Agent.created_at.desc())
     records = db.scalars(stmt).all()
 
-    return [
-        {
-            "id": agent.id,
-            "name": agent.name,
-            "description": agent.description,
-            "basePrompt": agent.base_prompt,
-            "temperature": agent.temperature,
-            "clientId": agent.client_id,
-            "workspaceId": agent.workspace_id,
-        }
-        for agent in records
-    ]
+    return {
+        "agents": [
+            {
+                "id": agent.id,
+                "name": agent.name,
+                "description": agent.description,
+                "basePrompt": agent.base_prompt,
+                "temperature": agent.temperature,
+                "clientId": agent.client_id,
+                "workspaceId": agent.workspace_id,
+            }
+            for agent in records
+        ],
+        "count": total_count
+    }
+
 
 
 
@@ -182,6 +192,8 @@ async def chat(
     conversation_id: Optional[str] = Form(None),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
+    file_id: Optional[str] = Form(None),           # NEW: workspace file ID
+    file_content_type: Optional[str] = Form(None), # NEW: file content type
     enable_web_search: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
 ):
@@ -194,6 +206,8 @@ async def chat(
     # Normalize empty strings to None
     workspace_id = workspace_id if workspace_id else None
     conversation_id = conversation_id if conversation_id else None
+    file_id = file_id if file_id else None           # NEW
+    file_content_type = file_content_type if file_content_type else None  # NEW
 
     print(
         f"[CHAT] Agent: {agent_id}, Model: {model}, "
@@ -242,13 +256,22 @@ async def chat(
     # 7) Get AI response
     ai_reply = await chat_service.get_ai_response(
         model=model,
-        messages=messages,  # Now includes full conversation history!
+        messages=messages,
         temperature=float(agent.temperature or 0.7),
         enable_web_search=enable_web_search,
         file_data=file_data
     )
 
-    # 8) Save conversation
+    # NEW: Build file_info for storage (using workspace file info from frontend)
+    file_info = None
+    if file and file_id:
+        file_info = {
+            "id": file_id,
+            "filename": file.filename,
+            "content_type": file_content_type or file.content_type,
+        }
+
+    # 8) Save conversation with file info
     conversation = conversation_service.save_message(
         db=db,
         conversation_id=conversation_id,
@@ -257,7 +280,7 @@ async def chat(
         workspace_id=workspace.id,
         message=message,
         ai_reply=ai_reply,
-        file_name=file.filename if file else None
+        file_info=file_info  # CHANGED: from file_name to file_info
     )
 
     # Refresh to get latest state
