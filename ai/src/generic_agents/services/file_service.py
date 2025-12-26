@@ -3,59 +3,137 @@ import os
 from typing import List, Optional
 from openai import OpenAI
 from dotenv import load_dotenv
+from sqlalchemy.orm import Session
+
+from ai.src.platform_core.db.models import Workspace
+
+from ..db.models import Conversation
+from ..utils.logger import log
 
 load_dotenv()
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_GENERIC_AGENT"))
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_WORKSPACES_FILES"))
 
 
 def upload_file_to_openai(file_path: str) -> str:
     """ Upload a file to OpenAI for use with assistants/vector stores """
+    log.info(f"[FILE_SERVICE] Uploading file to OpenAI: {file_path}")
     with open(file_path, "rb") as file:
         uploaded_file = client.files.create(
             file=file,
             purpose="assistants"
         )
+    log.info(f"[FILE_SERVICE] File uploaded - OpenAI ID: {uploaded_file.id}")
     return uploaded_file.id
 
 
-def create_vector_store(name: str, file_ids: List[str]) -> str:
-    """ Create a vector store and attach files to it """
+def upload_file_bytes_to_openai(file_bytes: bytes, filename: str) -> str:
+    """ Upload file bytes to OpenAI """
+    log.info(f"[FILE_SERVICE] Uploading file bytes to OpenAI: {filename}")
+    uploaded_file = client.files.create(
+        file=(filename, file_bytes),
+        purpose="assistants"
+    )
+    log.info(f"[FILE_SERVICE] File uploaded - OpenAI ID: {uploaded_file.id}")
+    return uploaded_file.id
+
+
+def get_workspace_vector_store(workspace_id: str, db: Session) -> Optional[str]:
+    """ Get workspace vector store ID from database """
+    workspace = db.get(Workspace, workspace_id)
+    return workspace.vector_store_id if workspace else None
+
+
+def create_workspace_vector_store(workspace_id: str, file_ids: List[str]) -> str:
+    """ Create a workspace-wide vector store """
+    log.info(f"[FILE_SERVICE] Creating workspace vector store - Workspace: {workspace_id}, Files: {len(file_ids)}")
     vector_store = client.vector_stores.create(
-        name=name,
+        name=f"workspace_{workspace_id}",
         file_ids=file_ids
     )
+    log.info(f"[FILE_SERVICE] Workspace vector store created - ID: {vector_store.id}")
     return vector_store.id
 
 
-def add_files_to_vector_store(vector_store_id: str, file_ids: List[str]) -> None:
-    """ Add files to an existing vector store """
-    client.vector_stores.file_batches.create(
-        vector_store_id=vector_store_id,
+def add_file_to_workspace_vector_store(workspace_id: str, openai_file_id: str, db: Session):
+    """ Add a file to workspace vector store (create if doesn't exist) """
+
+    workspace = db.get(Workspace, workspace_id)
+    if not workspace:
+        log.info(f"[FILE_SERVICE] Workspace not found: {workspace_id}")
+        return
+    
+    # Get or create workspace vector store
+    if workspace.vector_store_id:
+        # Add to existing vector store
+        log.info(f"[FILE_SERVICE] Adding file to existing workspace vector store: {workspace.vector_store_id}")
+        client.vector_stores.file_batches.create(
+            vector_store_id=workspace.vector_store_id,
+            file_ids=[openai_file_id]
+        )
+    else:
+        # Create new vector store
+        vector_store_id = create_workspace_vector_store(workspace_id, [openai_file_id])
+        workspace.vector_store_id = vector_store_id
+        db.commit()
+        log.info(f"[FILE_SERVICE] Created new workspace vector store: {vector_store_id}")
+
+
+def get_conversation_vector_store(conversation_id: str, db: Session) -> Optional[str]:
+    """ Get conversation vector store ID from database """
+    conversation = db.get(Conversation, conversation_id)
+    return conversation.vector_store_id if conversation else None
+
+
+def create_conversation_vector_store(conversation_id: str, file_ids: List[str]) -> str:
+    """ Create a conversation-specific vector store """
+    log.info(f"[FILE_SERVICE] Creating conversation vector store - Conversation: {conversation_id}, Files: {len(file_ids)}")
+    vector_store = client.vector_stores.create(
+        name=f"conversation_{conversation_id}",
         file_ids=file_ids
     )
+    log.info(f"[FILE_SERVICE] Conversation vector store created - ID: {vector_store.id}")
+    return vector_store.id
+
+
+def add_file_to_conversation_vector_store(conversation_id: str, openai_file_id: str, db: Session):
+    """ Add a file to conversation vector store (create if doesn't exist) """
+
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        log.info(f"[FILE_SERVICE] Conversation not found: {conversation_id}")
+        return
+    
+    # Track file ID in conversation
+    if conversation.openai_file_ids is None:
+        conversation.openai_file_ids = []
+    if openai_file_id not in conversation.openai_file_ids:
+        conversation.openai_file_ids.append(openai_file_id)
+    
+    # Get or create conversation vector store
+    if conversation.vector_store_id:
+        # Add to existing vector store
+        log.info(f"[FILE_SERVICE] Adding file to existing conversation vector store: {conversation.vector_store_id}")
+        client.vector_stores.file_batches.create(
+            vector_store_id=conversation.vector_store_id,
+            file_ids=[openai_file_id]
+        )
+    else:
+        # Create new vector store
+        vector_store_id = create_conversation_vector_store(conversation_id, [openai_file_id])
+        conversation.vector_store_id = vector_store_id
+        log.info(f"[FILE_SERVICE] Created new conversation vector store: {vector_store_id}")
+    
+    db.commit()
 
 
 def delete_vector_store(vector_store_id: str) -> None:
     """ Delete a vector store (cleanup) """
+    log.info(f"[FILE_SERVICE] Deleting vector store: {vector_store_id}")
     client.vector_stores.delete(vector_store_id)
 
 
 def delete_file(file_id: str) -> None:
     """ Delete a file from OpenAI (cleanup) """
+    log.info(f"[FILE_SERVICE] Deleting OpenAI file: {file_id}")
     client.files.delete(file_id)
-
-
-def get_or_create_vector_store(conversation_id: str, file_ids: List[str], existing_vector_store_id: Optional[str] = None) -> str:
-    """ Get existing vector store or create new one for conversation """
-    if existing_vector_store_id:
-        # Add new files to existing vector store
-        if file_ids:
-            add_files_to_vector_store(existing_vector_store_id, file_ids)
-        return existing_vector_store_id
-    else:
-        # Create new vector store with files
-        return create_vector_store(
-            name=f"conversation_{conversation_id}",
-            file_ids=file_ids
-        )

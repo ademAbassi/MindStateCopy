@@ -1,0 +1,1 @@
+# ai/src/platform_core/api/schema/__init__.py

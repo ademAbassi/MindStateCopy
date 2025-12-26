@@ -84,6 +84,7 @@ class Workspace(Base, TimestampMixin):
     name = Column(String, nullable=False)
     description = Column(Text)
     user_id = Column(String, index=True)
+    vector_store_id = Column(String, nullable=True)  # OpenAI vector store for all workspace files
     files = relationship(
         "WorkspaceFile",
         back_populates="workspace",

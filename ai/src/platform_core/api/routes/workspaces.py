@@ -1,60 +1,16 @@
-# ai/src/generic_agents/routes/workspaces.py
+# ai/src/platform_core/routes/workspaces.py
 from uuid import uuid4
-
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-from datetime import datetime
+
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import Workspace, Agent
+from ai.src.platform_core.api.schema.workspaces import WorkspaceOut, WorkspaceIn
+from ai.src.platform_core.db.models import Workspace, Agent, UserModel
 from ai.src.generic_agents.db.models import WorkspaceFile
 
-from typing import Optional
-from ai.src.agents.recruiter.services.workspace_file_service import WorkspaceFileService
-import io
-from fastapi.responses import StreamingResponse
-from ai.src.platform_core.db.models import UserModel
+
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
-
-
-class WorkspaceFileBase(BaseModel):
-    id: str
-    workspace_id: str
-    filename: str
-    content_type: Optional[str] = None
-    object_path: str
-    uploaded_by: Optional[str] = None
-    created_at: datetime
-
-    class Config:
-        orm_mode = True
-
-
-class WorkspaceFileListResponse(BaseModel):
-    files: list[WorkspaceFileBase]
-    count: int  # total number of files
-
-    class Config:
-        orm_mode = True
-
-
-class WorkspaceIn(BaseModel):
-    name: str
-    description: str | None = None
-    user_id: str
-    default: Optional[bool] = False
-
-
-class WorkspaceOut(BaseModel):
-    id: str
-    name: str
-    description: str | None = None
-    user_id: str | None = None
-    documents: int | None = None  # NEW
-
-    class Config:
-        orm_mode = True
 
 
 def serialize_workspace(ws: Workspace, file_count: int = 0, agent_count: int = 0) -> dict:
@@ -87,6 +43,8 @@ def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
         user = db.query(UserModel).filter(UserModel.id == ws.user_id).first()
         if user:
             user.default_workspace_id = workspace_id
+            db.add(user)
+            
         # if user doesn't exist → silently ignore (or raise if you prefer)
 
     # 3️⃣ Commit once
@@ -173,7 +131,6 @@ def delete_workspace(workspace_id: str, db: Session = Depends(get_db)):
     return {"message": "Workspace deleted successfully", "id": workspace_id}
 
 
-# ---------------- Nouvelle route pour suppression multiple ----------------
 @router.delete("/bulk", response_model=dict)
 def delete_workspaces_bulk(
     workspace_ids: list[str] | None = None,
@@ -203,47 +160,3 @@ def delete_workspaces_bulk(
     db.commit()
 
     return {"message": f"{len(workspaces)} workspaces deleted successfully"}
-# -------------------------------------------------------------------------
-
-
-@router.post("/{workspace_id}/files", response_model=WorkspaceFileBase)
-def upload_workspace_file(workspace_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
-    return WorkspaceFileService.upload_file_to_workspace(
-        db=db,
-        workspace_id=workspace_id,
-        file=file,
-        uploaded_by=None,
-    )
-
-
-@router.get("/{workspace_id}/files", response_model=WorkspaceFileListResponse)
-def list_workspace_files(workspace_id: str, db: Session = Depends(get_db)):
-    files = WorkspaceFileService.list_workspace_files(db, workspace_id)
-    return {
-        "files": files,
-        "count": len(files),
-    }
-
-
-@router.delete("/{workspace_id}/files/{file_id}", status_code=204)
-def delete_workspace_file(workspace_id: str, file_id: str, db: Session = Depends(get_db)):
-    WorkspaceFileService.delete_workspace_file(
-        db=db,
-        workspace_id=workspace_id,
-        file_id=file_id,
-    )
-    return
-
-
-@router.get("/{workspace_id}/files/{file_id}/download")
-def download_workspace_file(workspace_id: str, file_id: str, db: Session = Depends(get_db)):
-    ws_file = WorkspaceFileService.get_workspace_file(db, workspace_id, file_id)
-    content = WorkspaceFileService.load_workspace_file_content(ws_file)
-
-    media_type = ws_file.content_type or "application/octet-stream"
-
-    return StreamingResponse(
-        io.BytesIO(content),
-        media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{ws_file.filename}"'},
-    )

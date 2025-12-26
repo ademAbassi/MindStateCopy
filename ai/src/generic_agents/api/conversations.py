@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/conversations.py
+# ai/src/generic_agents/api/conversations.py
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
