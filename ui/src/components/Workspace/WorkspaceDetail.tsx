@@ -1,10 +1,10 @@
-// src/components/Workspaces/WorkspaceDetail.tsx
 import React, { useEffect, useState, useRef, ChangeEvent, use } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Workspace, AgentConfig } from "../../types";
 import { KeycloakTokenParsed } from "keycloak-js";
+
 import {
   listWorkspaces,
   listWorkspaceFiles,
@@ -19,6 +19,9 @@ import { getAgentsByUser, createAgent, updateAgent, deleteAgent } from "../../ap
 import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
+import { getLLMs, getDefaultLLM, setDefaultLLM, LLM } from "../../api/llms";
+import { sendMessage } from "../../api/agents";
+import ChatInterface from "../Conversation/ChatInterface";  // ajuste le chemin si besoin
 interface Conversation {
   id: string;
   title: string;
@@ -343,6 +346,8 @@ const ToolsMenuPopover: React.FC<{ fileInputRef: React.RefObject<HTMLInputElemen
   const [selectedItem, setSelectedItem] = useState<"upload" | "web" | "code">("code");
   const buttonRef = useRef<HTMLDivElement>(null);
   const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
+
+  
   
   useEffect(() => {
     if (isOpen && buttonRef.current) {
@@ -450,6 +455,132 @@ const ToolsMenuPopover: React.FC<{ fileInputRef: React.RefObject<HTMLInputElemen
   );
 };
 
+// Composant pour le menu de sélection de modèle
+// Composant pour le menu de sélection de modèle – CHARGEMENT DYNAMIQUE DEPUIS LE BACKEND
+const ModelSelectPopover: React.FC<{
+  selectedModelId: string | null;
+  setSelectedModelId: (id: string | null) => void;
+  selectedModelName: string;
+  setSelectedModelName: (name: string) => void;
+}> = ({
+  selectedModelId,
+  setSelectedModelId,
+  selectedModelName,
+  setSelectedModelName,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [llms, setLlms] = useState<LLM[]>([]);
+  const [loading, setLoading] = useState(true);
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const data = await getLLMs();
+        const models = data.llms || [];
+        setLlms(models);
+
+        const def = await getDefaultLLM();
+        const defaultId = def.id;
+        setSelectedModelId(defaultId);
+        const defaultModel = models.find((m) => m.id === defaultId);
+        setSelectedModelName(defaultModel?.name || defaultId || "Modèle inconnu");
+      } catch (err) {
+        console.error("Erreur chargement modèles :", err);
+        toast.error("Impossible de charger les modèles");
+        setSelectedModelName("Erreur");
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [setSelectedModelId, setSelectedModelName]);
+
+  useEffect(() => {
+    if (isOpen && buttonRef.current) {
+      setButtonRect(buttonRef.current.getBoundingClientRect());
+    }
+  }, [isOpen]);
+
+  const handleModelSelect = async (modelId: string, modelName: string) => {
+    setSelectedModelId(modelId);
+    setSelectedModelName(modelName);
+    setIsOpen(false);
+    try {
+      await setDefaultLLM({ id: modelId });
+      toast.success(`Modèle changé pour ${modelName}`);
+    } catch (err) {
+      toast.error("Erreur lors du changement de modèle");
+    }
+  };
+
+  return (
+    <div className="relative">
+      <div
+        ref={buttonRef}
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-2 bg-[#FAFAFA] rounded-2xl cursor-pointer hover:bg-neutral-100 transition-colors"
+        style={{ border: "1px solid #E4E4E7" }}
+      >
+        <ModelIcon />
+        <span className="text-sm font-medium text-[#262626]">
+          {loading ? "Chargement..." : selectedModelName}
+        </span>
+        <ChevronDownIcon />
+      </div>
+
+      {isOpen &&
+        createPortal(
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+            <div
+              className="fixed z-50 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300"
+              style={{
+                width: "260px",
+                padding: "12px",
+                top: buttonRect ? buttonRect.bottom + 8 : undefined,
+                left: buttonRect ? buttonRect.left : undefined,
+              }}
+            >
+              <div className="self-stretch flex flex-col justify-start items-start gap-1">
+                {loading ? (
+                  <div className="w-full p-4 text-center text-neutral-500">Chargement des modèles...</div>
+                ) : llms.length === 0 ? (
+                  <div className="w-full p-4 text-center text-neutral-500">Aucun modèle disponible</div>
+                ) : (
+                  llms.map((model) => (
+                    <div
+                      key={model.id}
+                      onClick={() => handleModelSelect(model.id, model.name || model.id)}
+                      className={`w-full p-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors ${
+                        selectedModelId === model.id ? "bg-purple-50" : "hover:bg-neutral-50"
+                      }`}
+                    >
+                      <div
+                        className={`w-2 h-2 rounded-full ${
+                          selectedModelId === model.id ? "bg-purple-600" : "bg-neutral-300"
+                        }`}
+                      />
+                      <span
+                        className={`text-sm font-medium ${
+                          selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
+                        }`}
+                      >
+                        {model.name || model.id}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
+    </div>
+  );
+};
 const getFileIcon = (contentType: string | undefined, filename: string) => {
   const type = contentType?.toLowerCase() || '';
   const ext = filename.split('.').pop()?.toLowerCase() || '';
@@ -1002,9 +1133,21 @@ const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [conversations, setConversations] = useState<Conversation[]>([]);
 const [loadingConversations, setLoadingConversations] = useState<boolean>(true);
 const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
-  const [showMentionPopover, setShowMentionPopover] = useState(false);
+ 
+  
   const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+const [showMentionPopover, setShowMentionPopover] = useState(false);
+const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+const [isSending, setIsSending] = useState(false);
+const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+const [selectedModelName, setSelectedModelName] = useState<string>("Chargement...");
+const [messages, setMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([]);
+const [isLoadingResponse, setIsLoadingResponse] = useState(false);
+
+
+
+
 
   useEffect(() => {
   const handler = (e: MouseEvent) => {
@@ -1053,8 +1196,15 @@ const handleDeleteConversation = async (id: string) => {
 };
 
 // open a conversation (navigate — adapt path/state if needed)
-const handleOpenConversationCard = (conv: Conversation) => {
-  navigate("/convers", { state: { conversationId: conv.id, workspaceId } });
+const handleOpenConversationCard = async (conv: Conversation) => {
+  // On charge juste cette conversation dans le chat intégré
+  setCurrentConversationId(conv.id);
+  setMessages([]); // on vide les messages actuels (ou tu peux charger l'historique si tu veux plus tard)
+
+  toast.success(`Conversation "${conv.title || "Sans titre"}" chargée dans le chat`);
+
+  // Optionnel : si tu veux charger les anciens messages de cette conversation
+  // tu pourras ajouter un appel API plus tard
 };
 
   useEffect(() => {
@@ -1235,6 +1385,55 @@ const handleOpenConversationCard = (conv: Conversation) => {
       }, 0);
     }
   };
+const handleSendMessage = async () => {
+  if (!message.trim() || isSending || !userId || !workspaceId) return;
+
+  const userMessage = message.trim();
+  setMessage(""); // vide le champ
+  setIsSending(true);
+
+  // Ajoute le message utilisateur immédiatement
+  setMessages(prev => [...prev, { role: "user", content: userMessage }]);
+
+  setIsLoadingResponse(true);
+
+  try {
+    const modelId = selectedModelId || "gpt-4o-mini";
+
+    const res = await sendMessage(
+      null,
+      userId,
+      userMessage,
+      modelId,
+      currentConversationId || null,
+      workspaceId,
+      null,
+      false,
+      null
+    );
+
+    const assistantMessage = res.response || res.message || res.content || "Pas de réponse";
+
+    setMessages(prev => [...prev, { role: "assistant", content: assistantMessage }]);
+
+    if (res.conversation_id && !currentConversationId) {
+      setCurrentConversationId(res.conversation_id);
+    }
+
+    // Rafraîchit l'historique
+    const convList = await listConversations(userId, 20, workspaceId);
+    setConversations(convList.conversations || convList.items || convList || []);
+
+    toast.success("Réponse reçue !");
+  } catch (err: any) {
+    console.error("Erreur :", err);
+    toast.error("Backend non joignable ?");
+    setMessages(prev => prev.slice(0, -1));
+  } finally {
+    setIsSending(false);
+    setIsLoadingResponse(false);
+  }
+};
   const getFirstName = () => {
     if (!userProfile) return "A";
     if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
@@ -1279,98 +1478,70 @@ const handleOpenConversationCard = (conv: Conversation) => {
               <AddAgentIcon />
               Ajouter un agent
             </button>
-            <button
-              onClick={handleTriggerUpload}
-              disabled={uploading}
-              style={{
-                display: "flex",
-                padding: "12px 20px",
-                justifyContent: "center",
-                alignItems: "center",
-                gap: 8,
-                borderRadius: 32,
-                background: "#FAFAFA",
-                border: "1px solid #D9D9D9",
-                color: "#454545",
-                fontSize: 16,
-                fontWeight: 600,
-                cursor: "pointer",
-                opacity: uploading ? 0.6 : 1,
-              }}
-              className="hover:bg-neutral-100 transition-colors"
-            >
-              <AddDocumentIcon />
-              {uploading ? "Téléversement..." : "Ajouter un document"}
-            </button>
-            <ThreeDotsIcon />
+           <button
+  onClick={() => fileInputRef.current?.click()}
+  disabled={uploading}
+  style={{
+    display: "flex",
+    padding: "12px 20px",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 32,
+    background: "#FAFAFA",
+    border: "1px solid #D9D9D9",
+    color: "#454545",
+    fontSize: 16,
+    fontWeight: 600,
+    cursor: "pointer",
+    opacity: uploading ? 0.6 : 1,
+  }}
+  className="hover:bg-neutral-100 transition-colors"
+>
+  <AddDocumentIcon />
+  {uploading ? "Téléversement..." : "Ajouter un document"}
+</button>
+      <input 
+  type="file" 
+  ref={fileInputRef} 
+  style={{ display: "none" }} 
+  onChange={handleFileChange} 
+  key="file-input-main"
+/>
+<ThreeDotsIcon />
+           
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto w-full flex flex-col gap-8">
+        <div className="max-w-4xl mx-auto w-full flex flex-col ga-8">
           <div className="flex flex-col gap-4">
-            <div style={{ color: "#262626", fontSize: 32, fontWeight: 600 }}>
-              {loadingWs ? "Chargement..." : workspace?.name || "Projet Marketing"}
-            </div>
+           
             <div style={{ color: "#737373", fontSize: 16, fontWeight: 500 }}>
               {workspace?.description || "Description de l'utilisation de cet espace et son fonctionnement"}
             </div>
           </div>
-
-          <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7", position: "relative" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <textarea
-                ref={textareaRef}
-                value={message}
-                onChange={handleMessageChange}
-                placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
-                style={{
-                  width: "100%",
-                  minHeight: "48px",
-                  padding: "0",
-                  border: "none",
-                  background: "transparent",
-                  fontSize: "16px",
-                  color: "#262626",
-                  resize: "none",
-                  outline: "none",
-                  fontFamily: "Inter",
-                  overflow: "hidden",
-                  lineHeight: "1.5",
-                }}
-                rows={1}
-                onInput={(e) => {
-                  const target = e.target as HTMLTextAreaElement;
-                  target.style.height = "auto";
-                  target.style.height = `${target.scrollHeight}px`;
-                }}
-              />
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, display: "flex", alignItems: "center", gap: 8 }}>
-                    <ModelIcon />
-                    <span style={{ color: "#262626", fontSize: 14 }}>GPT-5.1</span>
-                    <ChevronDownIcon />
-                  </div>
-
-                  <ToolsMenuPopover fileInputRef={fileInputRef} />
-
-                  <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, border: "0.5px solid #D9D9D9" }}>
-                    <AudioIconChat />
-                  </div>
-                </div>
-
-                <div style={{ padding: 8, background: "#7C3AED", borderRadius: "50%", opacity: message.trim() ? 1 : 0.5 }}>
-                  <SendButtonIcon />
-                </div>
-              </div>
-
-              <div style={{ color: "#A3A3A3", fontSize: 14 }}>
-                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-              </div>
-            </div>
-
-            {showMentionPopover && <AgentMentionPopover agents={agents} onSelect={handleMentionSelect} />}
+          {/* ChatInterface moderne avec le même style de conteneur que avant */}
+          <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7" }}>
+            <ChatInterface
+              workspaceId={workspaceId || ""}
+              workspaceNameFromParent={workspace?.name || ""}
+              onConversationCreated={() => {
+                listConversations(userId || "", 20, workspaceId || "")
+                  .then((res: any) => {
+                    const list = res.conversations || res.items || res || [];
+                    setConversations(list);
+                  })
+                  .catch(console.error);
+              }}
+              onConversationDeleted={() => {
+                listConversations(userId || "", 20, workspaceId || "")
+                  .then((res: any) => {
+                    const list = res.conversations || res.items || res || [];
+                    setConversations(list);
+                  })
+                  .catch(console.error);
+              }}
+            />
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
@@ -1782,25 +1953,45 @@ const handleOpenConversationCard = (conv: Conversation) => {
                     {uploading ? "Téléversement..." : "Ajouter un document"}
                   </button>
                 </div>
-                <input type="file" ref={fileInputRef} style={{ display: "none" }} onChange={handleFileChange} />
                 {loadingFiles ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
                   </div>
                 ) : files.length === 0 ? (
-                  <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    <EmptyDocIcon />
-                    <p style={{ fontSize: 18, color: "#52525B", marginTop: 24 }}>Il n'y a pas de documents à afficher !</p>
-                    <p style={{ color: "#A3A3A3" }}>
-                      Commencez et{" "}
-                      <button
-                        onClick={handleTriggerUpload}
-                        style={{ color: "#7C3AED", background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}
-                      >
-                        ajouter votre premier document
-                      </button>
-                    </p>
-                  </div>
+                  <div
+  style={{
+    padding: 64,
+    background: "#FAFAFA",
+    borderRadius: 16,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+  }}
+>
+  <EmptyDocIcon />
+
+  <p
+    style={{
+      fontSize: 18,
+      color: "#52525B",
+      marginTop: 24,
+    }}
+  >
+    Il n'y a pas de documents à afficher !
+  </p>
+
+  <p
+    style={{
+      color: "#A3A3A3",
+      marginTop: 8,
+    }}
+  >
+    Commencez et{" "}
+  </p>
+</div>
+
                 ) : (
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 8px" }}>
@@ -1943,16 +2134,23 @@ const handleOpenConversationCard = (conv: Conversation) => {
           }}
           onConfirm={confirmDelete}
         />
-
-        <style>{`
-          @keyframes skeleton {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
-          }
-        `}</style>
+<style>{`
+  @keyframes skeleton {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+    @keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+  }
+`}</style>
       </div>
     </div>
   );
 };
 
-export default WorkspaceDetail;
+export default WorkspaceDetail; 

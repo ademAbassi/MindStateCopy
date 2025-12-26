@@ -48,6 +48,25 @@ class UserModel(Base, TimestampMixin):
         nullable=True
     )
 
+      # 🔒 FINAL FK RULES
+    default_workspace_id = Column(
+        String,
+        ForeignKey(
+            "workspaces.id",
+            ondelete="RESTRICT",
+            onupdate="CASCADE",
+        ),
+        index=True,
+        nullable=True,
+    )
+
+    # Relationship (NO cascade here – DB handles integrity)
+    default_workspace = relationship(
+        "Workspace",
+        foreign_keys=[default_workspace_id],
+        lazy="joined",
+    )
+
 
 class Client(Base, TimestampMixin):
     __tablename__ = "clients"
@@ -65,6 +84,7 @@ class Workspace(Base, TimestampMixin):
     name = Column(String, nullable=False)
     description = Column(Text)
     user_id = Column(String, index=True)
+    vector_store_id = Column(String, nullable=True)  # OpenAI vector store for all workspace files
     files = relationship(
         "WorkspaceFile",
         back_populates="workspace",

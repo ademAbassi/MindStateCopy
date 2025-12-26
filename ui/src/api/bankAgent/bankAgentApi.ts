@@ -61,10 +61,8 @@ export const talkToBankAgent = async (
         return json;
 
     } catch (err: any) {
-        console.error("❌ Error talking to bank agent:", err);
-        throw new Error(
-            err?.response?.data?.detail || "Failed to send message to bank agent"
-        );
+         console.error(err);
+        throw err;
     }
 };
 

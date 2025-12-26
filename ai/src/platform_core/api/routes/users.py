@@ -1,56 +1,19 @@
-# ai/src/generic_agents/routes/users.py
+# ai/src/platform_core/api/routes/users.py
 from datetime import datetime
 import os
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import UserCreate, UserModel , Client
+from ai.src.platform_core.api.schema.users import AdminCreateUser, AdminUpdateUser
+from ai.src.platform_core.db.models import UserModel , Client
+from ai.src.platform_core.utils.logger import log
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-# ==============================
-# MODELS
-# ==============================
-class UserIn(UserCreate):
-    email: EmailStr
-
-class AdminCreateUser(BaseModel):
-    first_name: str
-    last_name: str
-    email: EmailStr
-    phone: str | None = None
-    password: str
-    role: str
-
-class UserOut(BaseModel):
-    id: str
-    first_name: str | None = None
-    last_name: str | None = None
-    email: EmailStr | None = None
-    phone: str | None = None
-    prompt: str | None = None
-    selected_agent: str | None = None
-    status: str | None = None
-    last_connection: datetime | None = None
-
-    class Config:
-        orm_mode = True
-
-class AdminUpdateUser(BaseModel):
-    first_name: str | None = None
-    last_name: str | None = None
-    email: EmailStr | None = None
-    phone: str | None = None
-    password: str | None = None
-    role: str | None = None
-# ==============================
-# HELPERS
-# ==============================
 def serialize_user(record: UserModel, roles: list[str] | None = None) -> dict:
     data = {
         "id": record.id,
@@ -61,6 +24,7 @@ def serialize_user(record: UserModel, roles: list[str] | None = None) -> dict:
         "status": record.status,
         "last_connection": record.last_connection,
         "password": getattr(record, "password", None),
+        "default_workspace_id": getattr(record, "default_workspace_id", None),
     }
     role = getattr(record, "role", None)
     if not role:
@@ -89,13 +53,16 @@ def get_current_realm_roles(kc_user_id: str, token: str) -> list[dict]:
 # KEYCLOAK ADMIN API
 # ==============================
 KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_URL")
-KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
-KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
-KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+log.info(f"🔑 Admin token request URL: {KEYCLOAK_BASE_URL}")
 
-print("🔑 Admin token request URL:", KEYCLOAK_BASE_URL)
-print("🔑 Admin client ID:", KC_CLIENT_ID)
-print("🔑 Admin client secret:", KC_CLIENT_SECRET[:6] + "********")
+KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
+
+KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
+log.info(f"🔑 Admin client ID: {KC_CLIENT_ID}")
+
+KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+log.info(f"🔑 Admin client secret: {KC_CLIENT_SECRET[:6]} ********")
+
 
 def get_keycloak_admin_token() -> str:
     print("🔐 Requesting admin token...")

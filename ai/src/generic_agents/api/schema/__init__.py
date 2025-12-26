@@ -1,0 +1,1 @@
+# ai/src/generic_agents/api/schema/__init__

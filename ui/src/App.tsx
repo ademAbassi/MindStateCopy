@@ -18,14 +18,18 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
-import GovFlow from "./components/Specialized/GovFlow/GovFlow";
 import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
 import BankAgentWorkspace from "./components/Specialized/BankChat/Bankagentworkspace";
 import keycloak from "./auth/keycloak";
 import Home from "./components/home/home";
-
+import WorkspaceDefault from "./components/Workspace/WorkspaceDefault";
+import RequireDefaultWorkspace from "./components/Workspace/RequireDefaultWorkspace";
+import GovFlowLayout from "./components/Specialized/GovFlow/GovFlowLayout";
+import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies";
+import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
+import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
@@ -104,6 +108,15 @@ const AnimatedRoutes: React.FC = () => {
                                 <PageTransition>
                                     <ConfigForm onCreated={() => {
                                     }}/>
+                                </PageTransition>
+                            }
+                        />
+                        
+                        <Route
+                            path="/workspacesDefault"
+                            element={
+                                <PageTransition>
+                                    <WorkspaceDefault/>
                                 </PageTransition>
                             }
                         />
@@ -219,13 +232,25 @@ const AnimatedRoutes: React.FC = () => {
                             }
                         />
                         <Route
-                            path="/govflow"
-                            element={
-                                <PageTransition>
-                                    <GovFlow/>
-                                </PageTransition>
-                            }
-                        />
+    path="/govflow"
+    element={
+        <PageTransition>
+            <GovFlowLayout />
+        </PageTransition>
+    }
+>
+    {/* default route: /govflow → companies */}
+    <Route index element={<GovFlowCompanies />} />
+
+    {/* /govflow/companies */}
+    <Route path="companies" element={<GovFlowCompanies />} />
+
+    {/* /govflow/achats */}
+    <Route path="achats" element={<GovFlowAchats />} />
+
+    {/* /govflow/chat */}
+    <Route path="chat" element={<GovFlowChat />} />
+</Route>
                         <Route
                             path="/workspaces/:workspaceId"
                             element={
@@ -292,7 +317,9 @@ const AnimatedRoutes: React.FC = () => {
 function App() {
     return (
         <Router>
+            <RequireDefaultWorkspace>
             <AnimatedRoutes/>
+            </RequireDefaultWorkspace>
         </Router>
     );
 }
