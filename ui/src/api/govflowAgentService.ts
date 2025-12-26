@@ -1,248 +1,208 @@
-// src/api/govflowAgentService.ts
+// src/client/govflowApi.ts
 import { apiClient } from "./client/apiClient";
 
-export interface TaskAnalysisResponse {
+/* ---------- Types (match your FastAPI models) ---------- */
+
+/* Company IU models */
+export interface CompanyIUCreate {
+  company_name: string;
+  iu: string;
+}
+
+export interface CompanyIUUpdate {
+  company_name?: string | null;
+  iu?: string | null;
+}
+
+export interface CompanyIUResponse {
+  id: number;
+  company_name: string;
+  iu: string;
+  created_at: string; // ISO datetime string from backend
+}
+
+/* Fiscal / Achats models */
+export interface FiscalAchatResponse {
+  // id: number (commented out in backend); mapped as document_id
   document_id: number;
-  analysis_id: number;
-  result: {
-    task: string;
-    result: {
-      type_document?: string;
-      author?: string;
-      date?: string;
-      key_information?: string;
-      summary?: string;
-      relevant_department?: string;
-      [key: string]: any;
-    };
-  };
-  message: string;
+  minio_url?: string | null;
+  facture?: string | null;
+  date?: string | null; // use ISO date string
+  fournisseur?: string | null;
+  iu?: string | null;
+  ht?: number | null;
+  tva?: number | null;
+  ttc?: number | null;
+  mode?: string | null;
+  year_month?: string | null;
+  created_at?: string | null; // ISO datetime
 }
 
-export interface GovFlowConversation {
-  id: string;
-  documentId?: number;
-  analysisId?: number;
-  title: string;
-  preview: string;
-  lastActivity: string;
-  messageCount: number;
-  type?: string;
-  status?: "processing" | "validated" | "anomalies" | "archived";
-  analysisData?: {
-    type_document?: string;
-    author?: string;
-    relevant_department?: string;
-    [key: string]: any;
-  };
+/* Sessions / Task / History models */
+export interface TaskResponse {
+  result: string;
+  task?: string | null;
+  raw?: Record<string, any> | null;
 }
 
-const API_BASE = "/govflow";
-const CONVERSATIONS_STORAGE_KEY = "govflow-conversations";
-const SESSION_ID_KEY = "govflow_session_id";
-
-class GovFlowAgentService {
-  private sessionId: string;
-
-  constructor() {
-    // Récupérer ou générer session_id (persiste après expiration token)
-    this.sessionId = this.getOrCreateSessionId();
-  }
-
-  private getOrCreateSessionId(): string {
-    if (typeof window === "undefined") return this.generateUUID();
-
-    let sessionId = localStorage.getItem(SESSION_ID_KEY);
-    if (!sessionId) {
-      sessionId = this.generateUUID();
-      localStorage.setItem(SESSION_ID_KEY, sessionId);
-      console.log("[GovFlow] New session created:", sessionId);
-    } else {
-      console.log("[GovFlow] Session restored:", sessionId);
-    }
-    return sessionId;
-  }
-
-  private generateUUID(): string {
-    return crypto.randomUUID();
-  }
-
-  // Méthode pour reset la session si nécessaire
-  resetSession(): void {
-    this.sessionId = this.generateUUID();
-    localStorage.setItem(SESSION_ID_KEY, this.sessionId);
-    console.log("[GovFlow] Session reset:", this.sessionId);
-  }
-
-  // Méthode principale pour analyser un document
-  async analyzeDocument(file: File, userQuery?: string): Promise<TaskAnalysisResponse> {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    // Utiliser la requête de l'utilisateur ou une requête par défaut
-    const query = userQuery?.trim() || "Analyse complète du document: type, auteur, informations clés et service concerné";
-    formData.append("user_query", query);
-
-    try {
-      // Inclure session_id dans l'URL pour persistence de la conversation
-      const response = await apiClient.post(`${API_BASE}/task/${this.sessionId}`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
-      const result = response.data;
-
-      this.saveDocumentToConversations(
-        result.document_id,
-        file.name,
-        result.analysis_id,
-        result.result?.result
-      );
-
-      return result;
-    } catch (error: any) {
-      throw new Error(
-        error.response?.data?.detail || "Erreur lors de l'analyse du document"
-      );
-    }
-  }
-
-  // Récupérer l'analyse d'un document
-  async getAnalysis(documentId: number): Promise<any> {
-    try {
-      const response = await apiClient.get(`${API_BASE}/analysis/${documentId}`);
-      return response.data;
-    } catch (error: any) {
-      throw new Error("Impossible de récupérer l'analyse");
-    }
-  }
-
-  // Récupérer le résumé
-  async getResume(documentId: number): Promise<{ document_id: number; summary: string }> {
-    try {
-      const analysis = await this.getAnalysis(documentId);
-      return {
-        document_id: documentId,
-        summary: analysis.summary || "Résumé non disponible"
-      };
-    } catch (error) {
-      console.error("Error getting resume:", error);
-      return {
-        document_id: documentId,
-        summary: "Résumé non disponible"
-      };
-    }
-  }
-
-  // Récupérer les informations clés
-  async getInformationsCles(documentId: number): Promise<{ document_id: number; key_information: string }> {
-    try {
-      const analysis = await this.getAnalysis(documentId);
-      return {
-        document_id: documentId,
-        key_information: analysis.key_information || "Informations non disponibles"
-      };
-    } catch (error) {
-      console.error("Error getting key information:", error);
-      return {
-        document_id: documentId,
-        key_information: "Informations non disponibles"
-      };
-    }
-  }
-
-  // Récupérer le service concerné
-  async getServiceConcerne(documentId: number): Promise<{ document_id: number; relevant_department: string }> {
-    try {
-      const analysis = await this.getAnalysis(documentId);
-      return {
-        document_id: documentId,
-        relevant_department: analysis.relevant_department || "Service non spécifié"
-      };
-    } catch (error) {
-      console.error("Error getting service:", error);
-      return {
-        document_id: documentId,
-        relevant_department: "Service non spécifié"
-      };
-    }
-  }
-
-  // Gestion du stockage local
-  getStoredConversations(): GovFlowConversation[] {
-    if (typeof window === "undefined") return [];
-
-    try {
-      const stored = localStorage.getItem(CONVERSATIONS_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  saveConversations(conversations: GovFlowConversation[]): void {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify(conversations));
-    } catch (error) {
-      console.error("Error saving conversations:", error);
-    }
-  }
-
-  private saveDocumentToConversations(
-    documentId: number,
-    filename: string,
-    analysisId?: number,
-    analysisData?: any
-  ): void {
-    const conversations = this.getStoredConversations();
-    const newConversation: GovFlowConversation = {
-      id: `doc-${documentId}`,
-      documentId: documentId,
-      analysisId: analysisId,
-      title: filename,
-      preview: analysisData?.type_document || "Document analysé",
-      lastActivity: new Date().toISOString(),
-      messageCount: 1,
-      type: analysisData?.type_document || this.detectDocumentType(filename),
-      status: "processing",
-      analysisData: analysisData
-    };
-
-    const updatedConversations = [
-      newConversation,
-      ...conversations.filter(c => c.id !== newConversation.id)
-    ].slice(0, 20);
-
-    this.saveConversations(updatedConversations);
-  }
-
-  private detectDocumentType(filename: string): string {
-    const lowerName = filename.toLowerCase();
-
-    if (lowerName.includes("tva") || lowerName.includes("vat")) return "TVA";
-    if (lowerName.includes("cv") || lowerName.includes("resume")) return "CV";
-    if (lowerName.includes("contrat") || lowerName.includes("contract")) return "Contrat";
-    if (lowerName.includes("facture") || lowerName.includes("invoice")) return "Facture";
-    if (lowerName.includes("is") || lowerName.includes("corporate")) return "Impôt Société";
-
-    return "Document";
-  }
-
-  // Interface publique
-  async getSessions(): Promise<GovFlowConversation[]> {
-    return this.getStoredConversations();
-  }
-
-  // Mettre à jour une conversation
-  async updateConversation(conversationId: string, updates: Partial<GovFlowConversation>): Promise<void> {
-    const conversations = this.getStoredConversations();
-    const updatedConversations = conversations.map(conv =>
-      conv.id === conversationId ? { ...conv, ...updates } : conv
-    );
-    this.saveConversations(updatedConversations);
-  }
+export interface GovFlowMessage {
+  role: string; // "user" | "assistant"
+  content: string;
+  task?: string | null;
+  raw?: Record<string, any> | null;
 }
 
-export const govFlowAgentService = new GovFlowAgentService();
+export interface GovFlowHistoryResponse {
+  session_id: string;
+  messages: GovFlowMessage[];
+}
+
+/* Session initialize response */
+export interface InitializeSessionResponse {
+  session_id: string;
+}
+
+/* ---------- Base path for this router ---------- */
+const BASE = "ai/govflow";
+
+/* ---------- Company IU endpoints ---------- */
+
+/** Upload a single file (UploadFile on FastAPI) */
+export const uploadCompanyIU = async (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await apiClient.post(`${BASE}/upload-company-iu/`, form);
+  return res.data;
+};
+
+/** Create a company IU entry */
+export const createCompanyIU = async (payload: CompanyIUCreate) => {
+  const res = await apiClient.post<CompanyIUResponse>(`${BASE}/company-iu/`, payload);
+  return res.data;
+};
+
+/** Get list of all company IU entries */
+export const getAllCompanyIU = async (): Promise<CompanyIUResponse[]> => {
+  const res = await apiClient.get<CompanyIUResponse[]>(`${BASE}/company-iu/`);
+  return res.data;
+};
+
+/** Get single company IU by id 
+export const getCompanyIU = async (companyId: number): Promise<CompanyIUResponse> => {
+  const res = await apiClient.get<CompanyIUResponse>(`${BASE}/company-iu/${companyId}`);
+  return res.data;
+};*/
+
+/** Partial update (PATCH) */
+export const updateCompanyIU = async (
+  companyId: number,
+  payload: CompanyIUUpdate
+): Promise<CompanyIUResponse> => {
+  const res = await apiClient.patch<CompanyIUResponse>(
+    `${BASE}/company-iu/${companyId}`,
+    payload
+  );
+  return res.data;
+};
+
+/** Delete company IU */
+export const deleteCompanyIU = async (companyId: number) => {
+  const res = await apiClient.delete(`${BASE}/company-iu/${companyId}`);
+  return res.data;
+};
+
+/* ---------- Fiscal / Achats endpoints ---------- */
+
+/** Upload multiple achats files (files: List[UploadFile]) */
+export const uploadMultipleAchats = async (files: File[]) => {
+  const form = new FormData();
+  files.forEach((f) => form.append("files", f)); // backend expects "files"
+  // FastAPI returns JSONResponse — inspect res.data for metadata
+  const res = await apiClient.post(`${BASE}/upload-achats/`, form);
+  return res.data;
+};
+
+/** Get all fiscal achats (returns List[FiscalAchatResponse]) */
+export const getAllFiscalAchats = async (): Promise<FiscalAchatResponse[]> => {
+  const res = await apiClient.get<FiscalAchatResponse[]>(`${BASE}/fiscal/achats`);
+  return res.data;
+};
+
+/**
+ * Download an achats document (stream/binary)
+ * Returns a Blob; UI can createObjectURL(blob) or save it using file-saver.
+ */
+export const downloadAchats = async (documentId: number): Promise<Blob> => {
+  const res = await apiClient.get(`${BASE}/download-achats/${documentId}`, {
+    responseType: "blob",
+  });
+  return res.data;
+};
+
+/** Delete a fiscal achat document by document_id */
+export const deleteFiscalAchat = async (documentId: number) => {
+  const res = await apiClient.delete(`${BASE}/fiscal/achats/${documentId}`);
+  return res.data;
+};
+
+/* ---------- Sessions, Tasks & History endpoints ---------- */
+
+/** Initialize a session: returns { session_id: string } */
+export const initializeSession = async (): Promise<InitializeSessionResponse> => {
+  const res = await apiClient.post<InitializeSessionResponse>(`${BASE}/initialize`);
+  return res.data;
+};
+
+/** Get sessions by user id — backend signature: /session/{user_id} */
+export const getSessionsByUserId = async (userId: string): Promise<any[]> => {
+  // The exact session shape wasn't provided; returning any[] — adapt to your backend shape.
+  const res = await apiClient.get<any[]>(`${BASE}/session/${encodeURIComponent(userId)}`);
+  return res.data;
+};
+
+/**
+ * Analyze with task (multipart/form-data):
+ * - session_id in path
+ * - user_query: required form field
+ * - user_id: optional form field
+ * - file: optional file field
+ *
+ * Returns TaskResponse (and FastAPI may exclude None fields)
+ */
+export const analyzeWithTask = async (
+  sessionId: string,
+  userQuery: string,
+  userId?: string | null,
+  file?: File | null
+): Promise<TaskResponse> => {
+  const form = new FormData();
+  form.append("user_query", userQuery);
+  if (userId) form.append("user_id", userId);
+  if (file) form.append("file", file);
+
+  const res = await apiClient.post<TaskResponse>(`${BASE}/task/${encodeURIComponent(sessionId)}`, form);
+  return res.data;
+};
+
+/** Get govflow history for a session_id */
+export const getGovflowHistory = async (sessionId: string): Promise<GovFlowHistoryResponse> => {
+  const res = await apiClient.get<GovFlowHistoryResponse>(`${BASE}/history/${encodeURIComponent(sessionId)}`);
+  return res.data;
+};
+
+/** Delete govflow history for a session_id */
+export const deleteGovflowHistory = async (sessionId: string) => {
+  const res = await apiClient.delete(`${BASE}/history/${encodeURIComponent(sessionId)}`);
+  return res.data;
+};
+
+/* ---------- Helpful small utilities (optional) ---------- */
+
+/**
+ * Convenience: download a blob and create an object URL (useful in UI)
+ * Caller should revoke the URL after use: URL.revokeObjectURL(url)
+ */
+export const downloadAchatsAsUrl = async (documentId: number): Promise<string> => {
+  const blob = await downloadAchats(documentId);
+  return URL.createObjectURL(blob);
+};
