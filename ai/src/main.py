@@ -12,7 +12,7 @@ from ai.src.platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
 from .translator.api.routes import router as translator
 
-from .routes import documents, notifications, chat_embed, embed, usage
+from .routes import documents, notifications, embed, usage
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .agents.finance_agent.api.routes.file_route import router as finance_router
@@ -52,7 +52,6 @@ app.add_middleware(KeycloakIntrospectionMiddleware)
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(agents.router)
-api_router.include_router(chat_embed.router)
 api_router.include_router(conversations.router)
 api_router.include_router(documents.router)
 api_router.include_router(embed.router)
