@@ -5,6 +5,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
+from ai.src.platform_core.api.schema.workspaces import WorkspaceOut, WorkspaceIn
 from ai.src.platform_core.db.models import Workspace, Agent
 from ai.src.generic_agents.db.models import WorkspaceFile
 
@@ -115,7 +116,6 @@ def delete_workspace(workspace_id: str, db: Session = Depends(get_db)):
     return {"message": "Workspace deleted successfully", "id": workspace_id}
 
 
-# ---------------- Nouvelle route pour suppression multiple ----------------
 @router.delete("/bulk", response_model=dict)
 def delete_workspaces_bulk(
     workspace_ids: list[str] | None = None,
