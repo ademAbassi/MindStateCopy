@@ -6,15 +6,15 @@ from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
 from ai.src.generic_agents.api.schema.files import WorkspaceFileBase, WorkspaceFileListResponse
-from ai.src.platform_core.services.workspace_file_service import WorkspaceFileService
-
+from ai.src.platform_core.services.workspace_file_service import (get_workspace_file, load_workspace_file_content,
+                                                                  upload_file_to_workspace, list_files, delete_file)
 
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 
 
 @router.post("/{workspace_id}/files", response_model=WorkspaceFileBase)
 def upload_workspace_file(workspace_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
-    return WorkspaceFileService.upload_file_to_workspace(
+    return upload_file_to_workspace(
         db=db,
         workspace_id=workspace_id,
         file=file,
@@ -24,7 +24,7 @@ def upload_workspace_file(workspace_id: str, file: UploadFile = File(...), db: S
 
 @router.get("/{workspace_id}/files", response_model=WorkspaceFileListResponse)
 def list_workspace_files(workspace_id: str, db: Session = Depends(get_db)):
-    files = WorkspaceFileService.list_workspace_files(db, workspace_id)
+    files = list_files(db, workspace_id)
     return {
         "files": files,
         "count": len(files),
@@ -33,7 +33,7 @@ def list_workspace_files(workspace_id: str, db: Session = Depends(get_db)):
 
 @router.delete("/{workspace_id}/files/{file_id}", status_code=204)
 def delete_workspace_file(workspace_id: str, file_id: str, db: Session = Depends(get_db)):
-    WorkspaceFileService.delete_workspace_file(
+    delete_file(
         db=db,
         workspace_id=workspace_id,
         file_id=file_id,
@@ -43,8 +43,8 @@ def delete_workspace_file(workspace_id: str, file_id: str, db: Session = Depends
 
 @router.get("/{workspace_id}/files/{file_id}/download")
 def download_workspace_file(workspace_id: str, file_id: str, db: Session = Depends(get_db)):
-    ws_file = WorkspaceFileService.get_workspace_file(db, workspace_id, file_id)
-    content = WorkspaceFileService.load_workspace_file_content(ws_file)
+    ws_file = get_workspace_file(db, workspace_id, file_id)
+    content = load_workspace_file_content(ws_file)
 
     media_type = ws_file.content_type or "application/octet-stream"
 
