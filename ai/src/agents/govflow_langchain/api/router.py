@@ -7,8 +7,6 @@ import ast
 import json
 import logging
 import os
-from io import BytesIO
-import pandas as pd
 import uuid
 from typing import Annotated, Optional, List
 from pathlib import Path
@@ -34,8 +32,8 @@ from ai.src.agents.govflow_langchain.api.schemas import (
 # Import database
 from ai.src.data.db import get_db
 
-# Import database models
-from ai.src.agents.govflow_langchain.db.models import CompanyIU, FiscalAchat, MinioFileLink
+# Import database models (shared with govflow to avoid duplicate table definitions)
+from ai.src.agents.govflow.db.models import CompanyIU, FiscalAchat, MinioFileLink
 
 # Import MinIO functions
 from ai.src.clients.object.minio_storage import get_presigned_url, delete_file, MINIO_BUCKET
@@ -105,7 +103,8 @@ async def upload_company_iu(file: UploadFile = File(...), db: Session = Depends(
     Expected columns: company_name, iu
     """
     try:
-       
+        from io import BytesIO
+        import pandas as pd
         
         # Read Excel file
         content = await file.read()
@@ -612,43 +611,115 @@ async def delete_company_iu(company_id: int, db: Session = Depends(get_db)):
 # ---------------------- UPLOAD ACHATS ENDPOINT ----------------------
 
 @router.post("/upload-achats/", response_class=JSONResponse)
-async def upload_multiple_achats(files: List[UploadFile] = File(...)):
+async def upload_multiple_achats(files: List[UploadFile] = File(...), db: Session = Depends(get_db)):
     """
     Upload multiple ACHATS files for fiscal control.
     
-    NOTE: This is a placeholder endpoint. In production, this would:
-    1. Process ACHATS files with ExtractionService
-    2. Store in MinIO
-    3. Save to database
-    4. Return detailed status
+    IMPORTANT: Files are validated for company existence before processing.
+    If company name from filename is not found in company_iu table,
+    the file is REJECTED and NOT stored in MinIO or database.
     
     Args:
         files: List of files to upload
+        db: Database session
     
     Returns:
-        JSON response with upload status
+        JSON response with upload status and validation results
     """
     saved_paths = []
+    results = []
+    
     try:
-        for f in files:
-            ext = f.filename.split(".")[-1].lower()
-            if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Format non supporté pour {f.filename}"
-                )
-            
-            os.makedirs(UPLOAD_DIR, exist_ok=True)
-            file_path = os.path.join(UPLOAD_DIR, f.filename)
-            with open(file_path, "wb") as out:
-                out.write(await f.read())
-            saved_paths.append(file_path)
+        # Import necessary services
+        from ai.src.agents.govflow_langchain.services.extraction_service import ExtractionService
+        from ai.src.agents.govflow.db.db_utils import (
+            load_company_iu_mapping, 
+            find_closest_company_matches,
+            save_raw_document
+        )
+        from ai.src.agents.govflow.services.cross_table_service import CrossTableService
         
-        # Placeholder response - TODO: Implement full ACHATS processing
+        extractor = ExtractionService()
+        tax_service = CrossTableService()
+        company_iu_map = load_company_iu_mapping()
+        
+        for f in files:
+            try:
+                ext = f.filename.split(".")[-1].lower()
+                if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Format non supporté pour {f.filename}"
+                    )
+                
+                # Save file temporarily
+                os.makedirs(UPLOAD_DIR, exist_ok=True)
+                file_path = os.path.join(UPLOAD_DIR, f.filename)
+                with open(file_path, "wb") as out:
+                    out.write(await f.read())
+                saved_paths.append(file_path)
+                
+                # Extract company name from filename
+                company_name = tax_service.normalize_company_stem(file_path)
+                
+                # CRITICAL: Validate company exists in company_iu table
+                company_iu = company_iu_map.get(company_name)
+                
+                if not company_iu:
+                    # Find similar companies for helpful error message
+                    matches = find_closest_company_matches(company_name, limit=3)
+                    
+                    if matches:
+                        suggestions = " | ".join([
+                            f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
+                            for m in matches
+                        ])
+                        error_msg = (
+                            f"Company IU not found for '{company_name}'. "
+                            f"Did you mean: {suggestions}? "
+                            f"→ Rename file to exact company name or add '{company_name}' to company_iu table."
+                        )
+                    else:
+                        error_msg = (
+                            f"Company IU not found for '{company_name}'. "
+                            f"Add this company to the company_iu table."
+                        )
+                    
+                    # Reject the file - do NOT process further
+                    results.append({
+                        "file": f.filename,
+                        "status": "error",
+                        "reason": error_msg
+                    })
+                    log.warning(f"[UPLOAD ACHATS] Rejected {f.filename}: {error_msg}")
+                    continue
+                
+                # If we reach here, company is valid
+                # TODO: Implement full processing (extraction, normalization, MinIO upload, DB save)
+                # For now, just acknowledge validation success
+                results.append({
+                    "file": f.filename,
+                    "status": "validated",
+                    "company_iu": company_iu,
+                    "message": "Company validated. Full processing not yet implemented."
+                })
+                log.info(f"[UPLOAD ACHATS] Validated {f.filename} for company IU: {company_iu}")
+                
+            except HTTPException:
+                raise
+            except Exception as e:
+                results.append({
+                    "file": f.filename,
+                    "status": "error",
+                    "reason": str(e)
+                })
+                log.error(f"[UPLOAD ACHATS] Error processing {f.filename}: {e}")
+        
+        # Return results
         return JSONResponse(content={
-            "status": "success",
-            "message": f"Processed {len(saved_paths)} ACHATS files",
-            "files": saved_paths
+            "status": "completed",
+            "processed_count": len(results),
+            "results": results
         })
     
     except HTTPException:
