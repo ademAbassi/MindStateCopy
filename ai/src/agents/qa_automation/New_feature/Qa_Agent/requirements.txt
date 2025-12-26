@@ -1,0 +1,6 @@
+langchain
+langchain-openai
+mcp
+langchain-mcp-adapters
+python-dotenv
+langchain-groq
