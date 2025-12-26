@@ -47,7 +47,7 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
                     json_str = json_str.strip()
                     log.debug("Removed generic code block wrapper from RAW JSON")
 
-                # Remove any trailing --- markers but preserve the JSON structure
+
                 # Look for the closing brace of the JSON object
                 # Find matching braces to get complete JSON
                 brace_count = 0
@@ -365,6 +365,64 @@ def extract_test_results(response: str) -> Optional[List[Dict[str, Any]]]:
                 "exception": exception,
                 "traceback": traceback_text
             })
+
+        # Method 4: Parse "Execution Results" section with bullet points
+        # Look for "### ... Execution Results"
+        exec_results_match = re.search(r'###\s*\d+\.\s*.*Execution Results', response, re.IGNORECASE)
+        if exec_results_match:
+            log.debug("Found 'Execution Results' section (Method 4)")
+            section_start = exec_results_match.start()
+            # Find end of section (next ### or end of string)
+            next_section = re.search(r'\n###\s*\d+\.', response[section_start + 10:])
+            section_end = (section_start + 10 + next_section.start()) if next_section else len(response)
+            
+            section = response[section_start:section_end]
+            
+            # Extract Status
+            status_match = re.search(r'-\s*\*\*Status\*\*:\s*(?:✅|❌)?\s*(\w+)', section)
+            status = status_match.group(1) if status_match else "UNKNOWN"
+            
+            # Extract Output Log
+            output_log = ""
+            output_match = re.search(r'-\s*\*\*Output Log\*\*:\s*\n((?:\s*>.*\n?)+)', section)
+            if output_match:
+                output_lines = output_match.group(1).strip().split('\n')
+                # Remove '>' prefix and join
+                output_log = '\n'.join([line.strip().lstrip('>').strip() for line in output_lines])
+            
+            # Try to find Test ID from previous section
+            test_id = "UNKNOWN"
+            # Look backwards for "Test Case Details"
+            # We look in the text BEFORE the execution results
+            pre_text = response[:section_start]
+            # Find the last occurrence of Test Case Details
+            details_iter = re.finditer(r'###\s*\d+\.\s*.*Test Case Details', pre_text, re.IGNORECASE)
+            last_details_match = None
+            for m in details_iter:
+                last_details_match = m
+            
+            if last_details_match:
+                details_section = pre_text[last_details_match.start():]
+                # Try to extract ID
+                id_match = re.search(r'-\s*\*\*Test ID\*\*:\s*(\w+)', details_section)
+                if id_match:
+                    test_id = id_match.group(1)
+                else:
+                    # If ID is empty or not found, maybe use Title?
+                    # Or just leave as UNKNOWN or generate one
+                    pass
+
+            result = {
+                "test_id": test_id,
+                "status": status,
+                "success": status.upper() == "PASSED",
+                "output": output_log,
+                "errors": None,
+                "result": None,
+                "exception": None,
+                "traceback": None
+            }
+            test_results.append(result)
         
         if test_results:
             log.info(f"✅ Extracted {len(test_results)} test results")
