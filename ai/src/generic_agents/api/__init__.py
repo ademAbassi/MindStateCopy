@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/__init__.py
+# ai/src/generic_agents/api/__init__.py
 """
 Generic Agents Routes
 

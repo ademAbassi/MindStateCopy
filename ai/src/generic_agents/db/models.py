@@ -2,7 +2,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, String, ForeignKey, Integer, Text
+from sqlalchemy import Column, DateTime, String, ForeignKey, Integer, Text, Boolean
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
 from sqlalchemy.orm import relationship
 
@@ -23,11 +23,14 @@ class Conversation(Base, TimestampMixin):
     agent_id = Column(String)
     title = Column(String)
     
-    # Vector store for file search functionality
+    # Vector store for conversation-specific files
     vector_store_id = Column(String, nullable=True)
     
-    # Track OpenAI file IDs for this conversation
+    # Track OpenAI file IDs uploaded in this conversation
     openai_file_ids = Column(ARRAY(String), nullable=True, default=list)
+    
+    # Toggle: Enable access to all workspace files (default: only conversation files)
+    enable_workspace_files = Column(Boolean, default=False)
     
     # TODO: Will be removed after full migration to SQLChatMessageHistory
     # Messages now stored in 'generic_agent_history' table via LangChain
@@ -56,5 +59,6 @@ class WorkspaceFile(Base, TimestampMixin):
     content_type = Column(String, nullable=True)
     object_path = Column(String, nullable=False, unique=True)
     uploaded_by = Column(String, nullable=True, index=True)
+    openai_file_id = Column(String, nullable=True)  # OpenAI file ID for vector search
 
     workspace = relationship("Workspace", back_populates="files")
