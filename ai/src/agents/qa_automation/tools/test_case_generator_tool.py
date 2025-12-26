@@ -11,7 +11,7 @@ from ..agent.openai_client import llm
 class TestCaseGeneratorInput(BaseModel):
     html_content: str = Field(..., description="HTML content of the page to analyze")
     url: str = Field(..., description="URL of the page being analyzed")
-    max_test_cases: int = Field(default=1, description="Maximum number of test cases to generate (default: 1)")
+    max_test_cases: int = Field(default=3, description="Maximum number of test cases to generate (default: 3)")
 
 
 class GeneratedTestCase(BaseModel):
@@ -25,24 +25,22 @@ class GeneratedTestCase(BaseModel):
     tags: List[str]
 
 
-def generate_test_cases(html_content: str, url: str, max_test_cases: int = 1) -> Dict[str, Any]:
+def generate_test_cases(html_content: str, url: str, max_test_cases: int = 3) -> Dict[str, Any]:
     """ Analyze HTML content and generate semantic test cases using LLM """
     content = None
     try:
-
-        # Create prompt for test case generation
-        # FORCE 1 test case regardless of input to satisfy user requirement
-        actual_max_test_cases = 1
-        prompt = f"""Analyze the HTML content and generate {actual_max_test_cases} comprehensive test case for {url}.
+        # Use the actual max_test_cases parameter
+        prompt = f"""Analyze the HTML content and generate {max_test_cases} comprehensive test cases for {url}.
 
 HTML Content (first 8000 chars):
-{html_content[:]}
+{html_content[:8000]}
 
-Generate a single test case covering:
-- A primary happy path scenario (valid inputs, successful flow) OR
-- A critical negative test case (invalid inputs, error handling)
+Generate {max_test_cases} diverse test cases covering:
+1. Primary happy path scenarios (valid inputs, successful flows)
+2. Critical negative test cases (invalid inputs, error handling)
+3. Edge cases and boundary conditions
 
-For the test case, identify specific HTML element attributes (id, name, class, type) to use as selectors.
+For each test case, identify specific HTML element attributes (id, name, class, type) to use as selectors.
 
 Return ONLY valid JSON with this exact structure:
 {{
@@ -66,10 +64,12 @@ Return ONLY valid JSON with this exact structure:
       "expected_result": "What should happen when test passes",
       "priority": "high|medium|low",
       "tags": ["relevant", "tags"]
-    }}
+    }},
+    // ... more test cases up to {max_test_cases}
   ]
 }}
 
+Ensure test_id follows pattern: TC001, TC002, TC003, etc.
 Return only the JSON object, no additional text."""
 
         # Call LLM
@@ -102,7 +102,7 @@ Return only the JSON object, no additional text."""
     except json.JSONDecodeError as e:
         return {
             "error": f"Failed to parse LLM response as JSON: {str(e)}",
-            "raw_response": content if 'content' in locals() else "No response"
+            "raw_response": content if content else "No response"
         }
     except Exception as e:
         return {
@@ -111,9 +111,9 @@ Return only the JSON object, no additional text."""
         }
 
 
-def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 1) -> str:
+def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 3) -> str:
     """ Handler for the test case generator tool """
-    log.info(f"Start: Analyzing HTML and generating test cases for {url}")
+    log.info(f"Start: Analyzing HTML and generating up to {max_test_cases} test cases for {url}")
 
     result = generate_test_cases(
         html_content=html_content,
@@ -125,34 +125,34 @@ def test_case_generator_handler(html_content: str, url: str, max_test_cases: int
 
     # Format output as readable string
     if result.get("error"):
-        return f"ERROR: {result['error']}\\nDetails: {result.get('details', 'N/A')}"
+        return f"ERROR: {result['error']}\nDetails: {result.get('details', 'N/A')}"
 
     output_lines = [
-        f"✅ Generated {result['total_test_cases']} test cases for {result['url']}\\n",
+        f"✅ Generated {result['total_test_cases']} test cases for {result['url']}\n",
         "📊 Page Analysis:",
         f"  Purpose: {result['page_analysis'].get('main_purpose', 'N/A')}",
         f"  Forms: {result['page_analysis'].get('forms_count', 0)}",
         f"  Inputs: {result['page_analysis'].get('inputs_count', 0)}",
-        f"  Buttons: {result['page_analysis'].get('buttons_count', 0)}\\n",
+        f"  Buttons: {result['page_analysis'].get('buttons_count', 0)}\n",
         "🧪 Test Cases Generated:",
     ]
 
     for tc in result['test_cases']:
-        output_lines.append(f"\\n  [{tc['test_id']}] {tc['title']} (Priority: {tc['priority']})")
+        output_lines.append(f"\n  [{tc['test_id']}] {tc['title']} (Priority: {tc['priority']})")
         output_lines.append(f"  Description: {tc['description']}")
         output_lines.append(f"  Steps: {len(tc['steps'])} steps defined")
         output_lines.append(f"  Tags: {', '.join(tc['tags'])}")
 
     # Also include the raw JSON for downstream tools to parse
-    output_lines.append("\\n--- RAW JSON (for downstream tools) ---")
+    output_lines.append("\n--- RAW JSON (for downstream tools) ---")
     output_lines.append(json.dumps(result, indent=2))
 
-    return "\\n".join(output_lines)
+    return "\n".join(output_lines)
 
 
 test_case_generator_tool = StructuredTool(
     name="generate_test_cases",
-    description="Analyze HTML content and generate comprehensive test cases using AI. Returns both human-readable summary and JSON data for downstream processing.",
+    description="Analyze HTML content and generate comprehensive test cases using AI. Returns both human-readable summary and JSON data for downstream processing. Supports generating multiple test cases (default: 3).",
     func=test_case_generator_handler,
     args_schema=TestCaseGeneratorInput,
 )
