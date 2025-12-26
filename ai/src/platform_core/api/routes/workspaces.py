@@ -43,6 +43,8 @@ def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
         user = db.query(UserModel).filter(UserModel.id == ws.user_id).first()
         if user:
             user.default_workspace_id = workspace_id
+            db.add(user)
+            
         # if user doesn't exist → silently ignore (or raise if you prefer)
 
     # 3️⃣ Commit once
