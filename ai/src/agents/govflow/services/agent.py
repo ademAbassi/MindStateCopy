@@ -28,13 +28,14 @@ from ai.src.clients.object.minio_storage import list_objects
 
 class GovFlowAgentService:
 
-    def __init__(self, session_id: Optional[str] = None):
+    def __init__(self, session_id: Optional[str] = None, user_id: Optional[str] = None):
     # def __init__(self, session_id: str):
         self.extractor = ExtractionService()
         self.llm = llm_service
         self.tax_service = CrossTableService()
         self.file_service = GovflowFileService()
         self.session_id = session_id 
+        self.user_id = user_id  # Store user_id
         self.raw_text = None  
         self.current_document_id = None 
         self.company_iu_map = load_company_iu_mapping() 
@@ -605,7 +606,8 @@ class GovFlowAgentService:
                 session_id=self.session_id,
                 source_file_path=None,  
                 initial_classification=None,
-                document_id=None 
+                document_id=None,
+                user_id=self.user_id  # Pass user_id
             )
 
             return agent.run_conversation_only(user_query)
@@ -696,7 +698,8 @@ class GovFlowAgentService:
                 session_id=self.session_id,
                 source_file_path=file_path,
                 initial_classification=classification, 
-                document_id=document_id  
+                document_id=document_id,
+                user_id=self.user_id  # Pass user_id
             )
             
 

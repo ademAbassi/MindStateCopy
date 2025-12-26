@@ -20,7 +20,6 @@ fileConfig(config.config_file_name)
 from ai.src.data.base import Base
 import ai.src.data.models
 
-
 target_metadata = Base.metadata
 
 # Database URL

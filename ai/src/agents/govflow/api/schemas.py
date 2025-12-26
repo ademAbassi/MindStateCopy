@@ -25,13 +25,19 @@ class DocumentAnalysisResponse(BaseModel):
 class TaskResponse(BaseModel):
     
     result: str
-    files: Optional[Dict[str, str]] = None
+    task: Optional[str] = None
+    raw: Optional[Dict[str, Any]] = None
 
 class GovFlowMessage(BaseModel):
     role: str                 # "user" | "assistant"
     content: str              # texte à afficher
     task: Optional[str] = None
     raw: Optional[Dict[str, Any]] = None   # détails techniques (tax_raw, etc.)
+    
+    class Config:
+        # Exclure les champs None lors de la sérialisation JSON
+        json_encoders = {type(None): lambda v: None}
+        exclude_none = True
 
 class GovFlowHistoryResponse(BaseModel):
     session_id: str
