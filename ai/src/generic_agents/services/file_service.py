@@ -127,6 +127,20 @@ def add_file_to_conversation_vector_store(conversation_id: str, openai_file_id: 
     db.commit()
 
 
+def remove_file_from_vector_store(vector_store_id: str, file_id: str) -> None:
+    """ Remove a file from a vector store """
+    try:
+        log.info(f"[FILE_SERVICE] Removing file {file_id} from vector store {vector_store_id}")
+        client.vector_stores.files.delete(
+            vector_store_id=vector_store_id,
+            file_id=file_id
+        )
+        log.info(f"[FILE_SERVICE] File removed from vector store successfully")
+    except Exception as e:
+        log.info(f"[FILE_SERVICE] Failed to remove file from vector store: {str(e)}")
+        # Don't raise - continue with deletion even if vector store removal fails
+
+
 def delete_vector_store(vector_store_id: str) -> None:
     """ Delete a vector store (cleanup) """
     log.info(f"[FILE_SERVICE] Deleting vector store: {vector_store_id}")

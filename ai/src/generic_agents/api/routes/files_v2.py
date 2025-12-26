@@ -92,21 +92,31 @@ def list_workspace_files_v2(workspace_id: str, db: Session = Depends(get_db)):
 @router.delete("/{workspace_id}/files/v2/{file_id}", status_code=204)
 def delete_workspace_file_v2(workspace_id: str, file_id: str, db: Session = Depends(get_db)):
     """
-    V2: Delete workspace file with OpenAI cleanup.
+    V2: Delete workspace file with proper cleanup.
     
     Removes file from:
-    1. MinIO storage
-    2. OpenAI (if openai_file_id exists)
-    3. Database record
-    
-    Note: Vector store entry remains (OpenAI handles this)
+    1. Workspace vector store (if exists)
+    2. OpenAI files (if openai_file_id exists)
+    3. MinIO storage
+    4. Database record
     """
     try:
-        # Get file record to check openai_file_id
+        # Get file record and workspace to check vector store
         ws_file = get_workspace_file(db, workspace_id, file_id)
         
-        # Delete from OpenAI if exists
+        # Remove from vector store if file was uploaded to OpenAI
         if ws_file.openai_file_id:
+            # Get workspace vector store
+            vector_store_id = file_service.get_workspace_vector_store(workspace_id, db)
+            
+            if vector_store_id:
+                log.info(f"[FILES_V2] Removing file from vector store: {vector_store_id}")
+                file_service.remove_file_from_vector_store(
+                    vector_store_id=vector_store_id,
+                    file_id=ws_file.openai_file_id
+                )
+            
+            # Delete from OpenAI
             log.info(f"[FILES_V2] Deleting OpenAI file: {ws_file.openai_file_id}")
             try:
                 file_service.delete_file(ws_file.openai_file_id)
