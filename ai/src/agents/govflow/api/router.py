@@ -86,10 +86,11 @@ async def upload_company_iu(file: UploadFile = File(...)):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-@router.post("/task/{session_id}", response_model=TaskResponse)
+@router.post("/task/{session_id}", response_model=TaskResponse, response_model_exclude_none=True)
 async def analyze_with_task(
     session_id: str,
     user_query: str = Form(...),
+    user_id: str = Form(None),  
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Document optionnel à analyser"),
@@ -105,7 +106,7 @@ async def analyze_with_task(
         if result and result > 0:
             # Session existe en DB, la recréer en mémoire
             log.info(f"[SESSION RESTORE] Restoring session {session_id} from database")
-            agent = GovFlowAgentService(session_id=session_id)
+            agent = GovFlowAgentService(session_id=session_id, user_id=user_id)  #  Pass user_id
             SESSIONS[session_id] = agent
         else:
             # Aucune session trouvée ni en mémoire ni en DB
@@ -114,7 +115,12 @@ async def analyze_with_task(
                 detail="Token inactif. Veuillez initialiser une nouvelle session avec /initialize"
             )
 
-    agent = SESSIONS[session_id] 
+    agent = SESSIONS[session_id]
+    
+    #  Update user_id if provided and agent exists
+    if user_id:
+        agent.user_id = user_id
+        log.info(f"[USER_ID] Updated user_id={user_id} for session {session_id}") 
     try:
         file_path = None
         message_content = user_query  
@@ -131,7 +137,7 @@ async def analyze_with_task(
                 f.write(await file.read())
         
         
-        # === Exécution de la tâche avec l'agent persistant ===
+        #  Exécution de la tâche avec l'agent persistant 
         result = agent.analyze_document_task(file_path, user_query) if file_path else agent.run_conversation_only(user_query) 
         print("result",result )
 
@@ -140,7 +146,7 @@ async def analyze_with_task(
 
         analysis_data = result.get("analysis_data") or result  # compatibilité avec les deux formats
         
-        # === Extraction de la réponse naturelle ===
+        #  Extraction de la réponse naturelle 
         if isinstance(analysis_data, dict):
             ai_response = analysis_data.get("result") or str(analysis_data)
             task = analysis_data.get("task", "other")
@@ -151,27 +157,16 @@ async def analyze_with_task(
             task = "other"
             raw = None
         
-        # === Réponse finale ===
-        if task == "tax_control_task":
-            # CRITICAL FIX: Vérifier si raw contient des fichiers avant de les retourner
-            # Si erreur (NO_COMPANY_MATCH, EMPTY_COMPANY_TABLE, etc.), raw ne contient pas de fichiers
-            if raw and isinstance(raw, dict) and raw.get("global_file"):
-                # Tax control réussi → retourner avec fichiers
-                return TaskResponse(
-                    result=ai_response,
-                    files={
-                        "global_file": raw.get("global_file"),
-                        "is_mensuel": raw.get("is_mensuel"),
-                        "is_annuel": raw.get("is_annuel"),
-                    }
-                )
-            else:
-                # Tax control échoué (table vide, pas de match, etc.) → réponse simple
-                return TaskResponse(result=ai_response)
-                
-            # return result  # Return full result including URLs for tax_control_task
-        else:
-                return TaskResponse( result=ai_response )
+        # Only include raw field for specific tasks
+        if task not in ["tax_control_task", "company_confirmation"]:
+            raw = None
+        
+        #  Réponse finale - format unifié pour toutes les tâches
+        return TaskResponse(
+            result=ai_response,
+            task=task,
+            raw=raw
+        )
 
     except HTTPException:
         raise
@@ -266,6 +261,92 @@ def get_all_sessions(db: Session = Depends(get_db)):
         )
 
 
+@router.get("/session/{user_id}")
+def get_sessions_by_user_id(user_id: str, db: Session = Depends(get_db)):
+    """
+    Get all sessions for a specific user_id with created_at timestamps.
+    
+    Args:
+        user_id: UUID of the user (path parameter)
+        db: Database session
+        
+    Returns:
+        List of sessions with session_id, message_count, first_user_preview, and created_at
+    """
+    try:
+        # Query sessions filtered by user_id
+        sql = text("""
+            SELECT 
+                session_id,
+                COUNT(*) AS message_count,
+                MAX(id) AS last_id,
+                MIN(created_at) AS created_at
+            FROM govflow_history
+            WHERE user_id = :user_id
+            GROUP BY session_id
+            ORDER BY last_id DESC
+        """)
+        rows = db.execute(sql, {"user_id": user_id}).fetchall()
+
+        if not rows:
+            return []  # Return empty array if no sessions found
+
+        sessions = []
+
+        for row in rows:
+            # Get the FIRST user message (human) for preview
+            first_user_sql = text("""
+                SELECT message
+                FROM govflow_history
+                WHERE session_id = :sid
+                  AND message::jsonb ->> 'type' = 'human'
+                ORDER BY id ASC
+                LIMIT 1
+            """)
+            msg_row = db.execute(first_user_sql, {"sid": row.session_id}).fetchone()
+
+            preview = "..."
+
+            if msg_row and msg_row.message:
+                try:
+                    msg = json.loads(msg_row.message)
+                    content = msg.get("data", {}).get("content", "")
+
+                    # Normalize content
+                    if isinstance(content, list):
+                        parts = []
+                        for c in content:
+                            if isinstance(c, str):
+                                parts.append(c)
+                            elif isinstance(c, dict):
+                                parts.append(c.get("text") or c.get("content") or "")
+                        content = " ".join(parts)
+
+                    if isinstance(content, dict):
+                        content = content.get("text") or content.get("content") or ""
+
+                    if isinstance(content, str):
+                        preview = " ".join(content.split()[:4])
+
+                except Exception as e:
+                    log.warning(f"Preview parse error: {e}")
+
+            sessions.append({
+                "session_id": row.session_id,
+                "message_count": row.message_count,
+                "first_user_preview": preview or "...",
+                "created_at": row.created_at.isoformat() if row.created_at else None
+            })
+
+        return sessions
+
+    except Exception as e:
+        log.error(f"Error fetching sessions for user_id {user_id}: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch sessions: {str(e)}"
+        )
+
 
 @router.get("/history/{session_id}", response_model=GovFlowHistoryResponse, response_model_exclude_none=True)
 def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
@@ -320,17 +401,25 @@ def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
             if role == "assistant" and isinstance(content, str):
                 maybe_dict = None
                 try:
-                    # ast.literal_eval supporte les quotes simples, newlines, etc.
-                    maybe_dict = ast.literal_eval(content)
+                    # Try to parse as JSON first (for escaped JSON strings like "{\"task\": ...}")
+                    maybe_dict = json.loads(content)
                 except Exception:
-                    # si ça échoue, on laisse content tel quel
-                    maybe_dict = None
+                    try:
+                        # Fallback to ast.literal_eval for Python dict strings
+                        maybe_dict = ast.literal_eval(content)
+                    except Exception:
+                        # If both fail, leave content as is
+                        maybe_dict = None
 
                 if isinstance(maybe_dict, dict) and "task" in maybe_dict:
                     task = maybe_dict.get("task")
                     raw_payload = maybe_dict.get("raw")
                     # pour le front : on affiche seulement le texte lisible
                     content = maybe_dict.get("result") or content
+                    
+                    # Only include raw field for specific tasks
+                    if task not in ["tax_control_task", "company_confirmation"]:
+                        raw_payload = None
 
             messages.append(
                 GovFlowMessage(
@@ -352,6 +441,12 @@ def get_govflow_history( session_id: str, db: Session = Depends(get_db)):
             status_code=500,
             detail=f"Failed to fetch GovFlow history: {str(e)}",
         )
+
+
+
+
+
+
 @router.delete("/history/{session_id}")
 def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
     

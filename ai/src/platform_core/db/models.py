@@ -48,6 +48,25 @@ class UserModel(Base, TimestampMixin):
         nullable=True
     )
 
+      # 🔒 FINAL FK RULES
+    default_workspace_id = Column(
+        String,
+        ForeignKey(
+            "workspaces.id",
+            ondelete="RESTRICT",
+            onupdate="CASCADE",
+        ),
+        index=True,
+        nullable=True,
+    )
+
+    # Relationship (NO cascade here – DB handles integrity)
+    default_workspace = relationship(
+        "Workspace",
+        foreign_keys=[default_workspace_id],
+        lazy="joined",
+    )
+
 
 class Client(Base, TimestampMixin):
     __tablename__ = "clients"

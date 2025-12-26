@@ -782,17 +782,31 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspace
 
 // Stars Icon Component for LLM selector
 const StarsIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
-        <path d="M17 3L18.5 6.5L22 8L18.5 9.5L17 13L15.5 9.5L12 8L15.5 6.5L17 3Z" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M10 10L11.5 14.5L16 16L11.5 17.5L10 22L8.5 17.5L4 16L8.5 14.5L10 10Z" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
+    <g clipPath="url(#clip0_1387_6776)">
+      <path d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </g>
+    <defs>
+      <clipPath id="clip0_1387_6776">
+        <rect width="20" height="20" fill="white"/>
+      </clipPath>
+    </defs>
+  </svg>
 );
 
 // Chevron Down Icon
 const ChevronDownIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
-        <path d="M6 9L12 15L18 9" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
+    <g clipPath="url(#clip0_1408_2593)">
+      <path d="M5 7.5L10 12.5L15 7.5" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </g>
+    <defs>
+      <clipPath id="clip0_1408_2593">
+        <rect width="20" height="20" fill="white"/>
+      </clipPath>
+    </defs>
+  </svg>
 );
 
 // Three Dots Vertical Icon
@@ -1687,38 +1701,8 @@ clone.prepend(header);
                         </div>
                         <div className="header-right">
                             {/* LLM Selector */}
-                            <div className="header-llm-selector" ref={llmDropdownRef}>
-                                <button
-    className="llm-selector-btn"
-    onClick={() => setShowLLMDropdown(!showLLMDropdown)}
->
-    <StarsIcon />
-    {/* Le texte n'apparaît QUE si l'utilisateur a déjà sélectionné un modèle */}
-    {hasUserSelectedLLM && selectedLLM && getSelectedLLMName() && (
-        <span className="llm-selected-name">{getSelectedLLMName()}</span>
-    )}
-    <ChevronDownIcon />
-</button>
-                                {showLLMDropdown && (
-                                    <div className="llm-dropdown">
-                                        {llms.length > 0 ? (
-                                            llms.map((llm) => (
-                                                <div
-                                                    key={llm.id}
-                                                    className={`llm-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                                                    onClick={() => handleLLMChange(llm.id)}
-                                                >
-                                                    {llm.name || llm.id}
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <div className="llm-dropdown-item disabled">
-                                                Aucun modèle disponible
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
+                            {/* LLM Selector */}
+
 
                             {/* Three dots menu */}
                             <div className="header-menu" ref={headerMenuRef}>
@@ -2027,108 +2011,173 @@ clone.prepend(header);
                             </div>
 
                             {/* Bottom Controls */}
-                            <div className="input-bottom-controls">
-                                <div className="input-left-controls">
-                                    {/* Plus Button with Menu */}
-                                    <div className="plus-menu-wrapper" ref={plusMenuRef}>
-                                        <button
-                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
-                                            onClick={() => setShowPlusMenu(!showPlusMenu)}
-                                            type="button"
-                                        >
-                                            <PlusIcon />
-                                        </button>
+        <div className="input-bottom-controls">
+  <div className="input-left-controls">
+    {/* Plus Button with Menu */}
+    <div className="plus-menu-wrapper" ref={plusMenuRef}>
+      <button
+        className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+        onClick={() => setShowPlusMenu(!showPlusMenu)}
+        type="button"
+      >
+        <PlusIcon />
+      </button>
 
-                                        {showPlusMenu && (
-                                            <div className="plus-menu-dropdown">
-                                                <div
-    className="plus-menu-item"
-    onClick={() => {
-        setIsAgentModalOpen(true);
-        setShowPlusMenu(false);
-    }}
+      {showPlusMenu && (
+        <div className="plus-menu-dropdown">
+          <div
+            className="plus-menu-item"
+            onClick={() => {
+              setIsAgentModalOpen(true);
+              setShowPlusMenu(false);
+            }}
+          >
+            <CreateAgentIcon />
+            <span>Créer un agent</span>
+          </div>
+          <div 
+            className="plus-menu-item"
+            onClick={handleFileUploadClick}
+          >
+            <AddFilesIcon />
+            <span>Ajouter fichiers/images</span>
+          </div>
+          <div 
+            className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+            onClick={() => {
+              setWebSearchEnabled(!webSearchEnabled);
+            }}
+          >
+            <WebSearchIcon active={webSearchEnabled} />
+            <span>Recherche Web</span>
+          </div>
+          <div
+            className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
+            onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path
+                d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
+                stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
+                stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M11.6663 3.33301L8.33301 16.6663"
+                stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Code Interpreter</span>
+          </div>
+        </div>
+      )}
+    </div>
+
+    {/* JUSTE l'icône étoile et le nom du modèle en texte */}
+    <div className="model-display-area" ref={llmDropdownRef}>
+     <div 
+  className={`model-text-display ${showLLMDropdown ? 'active' : ''}`} 
+  onClick={() => setShowLLMDropdown(!showLLMDropdown)}
 >
-    <CreateAgentIcon />
-    <span>Créer un agent</span>
-</div>
-                                                <div 
-                                                    className="plus-menu-item"
-                                                    onClick={handleFileUploadClick}
-                                                >
-                                                    <AddFilesIcon />
-                                                    <span>Ajouter fichiers/images</span>
-                                                </div>
-                                                <div 
-                                                    className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
-                                                    onClick={() => {
-                                                        setWebSearchEnabled(!webSearchEnabled);
-                                                    }}
-                                                >
-                                                    <WebSearchIcon active={webSearchEnabled} />
-                                                    <span>Recherche Web</span>
-                                                </div>
-                                                <div
-  className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
-  onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
->
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <path
-      d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
-      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
-      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M11.6663 3.33301L8.33301 16.6663"
-      stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width="20" 
+    height="20" 
+    viewBox="0 0 20 20" 
+    fill="none" 
+    className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+  >
+    <g clipPath="url(#clip0_1387_6776)">
+      <path 
+        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z" 
+        stroke={showLLMDropdown ? "#7C3AED" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round"
+      />
+      <path 
+        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z" 
+        stroke={showLLMDropdown ? "#7C3AED" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round"
+      />
+    </g>
+    <defs>
+      <clipPath id="clip0_1387_6776">
+        <rect width="20" height="20" fill="white"/>
+      </clipPath>
+    </defs>
   </svg>
-  <span>Code Interpreter</span>
+  
+  {/* Le nom du modèle s'affiche juste à côté de l'icône */}
+  {selectedLLM && (
+    <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+      {getSelectedLLMName()}
+    </span>
+  )}
 </div>
 
-                                            </div>
-                                        )}
-                                    </div>
+      {showLLMDropdown && (
+        <div className="model-dropdown-list">
+          {llms.length > 0 ? (
+            llms.map((llm) => (
+              <div
+                key={llm.id}
+                className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                onClick={() => handleLLMChange(llm.id)}
+              >
+                {llm.name || llm.id}
+              </div>
+            ))
+          ) : (
+            <div className="model-dropdown-item disabled">
+              Aucun modèle disponible
+            </div>
+          )}
+        </div>
+      )}
+    </div>
 
-                                    {/* Microphone Button */}
-                                    {speechSupported && (
-                                        <button
-                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                            onClick={isRecording ? stopRecording : startRecording}
-                                            disabled={isSending}
-                                            type="button"
-                                            title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-                                        >
-                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                        </button>
-                                    )}
-                                </div>
+    {/* Microphone Button */}
+    {speechSupported && (
+      <button
+        className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+        onClick={isRecording ? stopRecording : startRecording}
+        disabled={isSending}
+        type="button"
+        title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+      >
+        {isRecording ? <FaStop /> : <MicrophoneIcon />}
+      </button>
+    )}
+  </div>
 
-                                {/* Send Button */}
-                                <button
-                                    type="button"
-                                    onClick={() => handleSend()}
-                                    disabled={!input.trim() || isSending}
-                                    className="send-btn-new"
-                                >
-                                    {isSending ? (
-                                        <div className="spinner-new"></div>
-                                    ) : (
-                                        <SendIcon />
-                                    )}
-                                </button>
-                            </div>
+  {/* Send Button */}
+  <button
+    type="button"
+    onClick={() => handleSend()}
+    disabled={!input.trim() || isSending}
+    className="send-btn-new"
+  >
+    {isSending ? (
+      <div className="spinner-new"></div>
+    ) : (
+      <SendIcon />
+    )}
+  </button>
+</div>
 
                             {/* Hint Text */}
                             <div className="input-hint-new">
