@@ -1663,3 +1663,144 @@
   max-width: 420px;
   line-height: 1.6;
 }
+.model-selector-content {
+  display: flex;
+  align-items: center;
+}
+
+.model-icon {
+  margin-right: 6px; /* espace entre l'icône étoile et le texte */
+}
+
+.model-name {
+  margin-right: 0; /* PAS d'espace à droite du texte */
+}
+
+.model-chevron {
+  margin-left: 2px; /* JUSTE 2px pour que ça soit collé mais pas superposé */
+}/* Zone d'affichage du modèle - simple texte */
+.model-display-area {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.model-text-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.model-text-display:hover {
+  background: #F5F5F5;
+}
+
+.model-star-icon {
+  flex-shrink: 0;
+}
+
+.model-name-plain {
+  font-size: 14px;
+  font-weight: 500;
+  color: #262626;
+  white-space: nowrap;
+}
+
+/* Dropdown pour la zone de saisie */
+.model-dropdown-list {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  width: 233px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: 16px;
+  border: 0.7px solid #D9D9D9;
+  background: #FFF;
+  box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.10);
+  z-index: 1000;
+  max-height: 300px;
+  overflow-y: auto;
+  animation: dropdownFadeIn 0.2s ease;
+}
+
+.model-dropdown-item {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  color: #595959;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.model-dropdown-item:hover {
+  background: #F5EDFF;
+  color: #7A1ECB;
+}
+
+.model-dropdown-item.selected {
+  background: #F5EDFF;
+  color: #7A1ECB;
+}
+
+.model-dropdown-item.disabled {
+  color: #BFBFBF;
+  cursor: not-allowed;
+}
+
+/* Ajuster l'espacement */
+.input-left-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* Styles pour l'icône étoile cliquable */
+.model-text-display.active {
+  background: #F5EDFF;
+}
+
+.model-star-icon.active path {
+  stroke: #7C3AED !important;
+}
+
+.model-name-plain.active {
+  color: #7C3AED !important;
+}
+
+/* Animation pour le changement de couleur */
+.model-star-icon {
+  transition: stroke 0.2s ease;
+}
+
+.model-star-icon.active {
+  animation: starPulse 0.5s ease;
+}
+
+@keyframes starPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* Hover effect */
+.model-text-display:hover .model-star-icon:not(.active) path {
+  stroke: #7A1ECB;
+}
+
+.model-text-display:hover .model-name-plain:not(.active) {
+  color: #7A1ECB;
+}
