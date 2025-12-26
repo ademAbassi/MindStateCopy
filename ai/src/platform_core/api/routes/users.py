@@ -24,6 +24,7 @@ def serialize_user(record: UserModel, roles: list[str] | None = None) -> dict:
         "status": record.status,
         "last_connection": record.last_connection,
         "password": getattr(record, "password", None),
+        "default_workspace_id": getattr(record, "default_workspace_id", None),
     }
     role = getattr(record, "role", None)
     if not role:

@@ -25,6 +25,8 @@ import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
 import BankAgentWorkspace from "./components/Specialized/BankChat/Bankagentworkspace";
 import keycloak from "./auth/keycloak";
 import Home from "./components/home/home";
+import WorkspaceDefault from "./components/Workspace/WorkspaceDefault";
+import RequireDefaultWorkspace from "./components/Workspace/RequireDefaultWorkspace";
 
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -104,6 +106,15 @@ const AnimatedRoutes: React.FC = () => {
                                 <PageTransition>
                                     <ConfigForm onCreated={() => {
                                     }}/>
+                                </PageTransition>
+                            }
+                        />
+                        
+                        <Route
+                            path="/workspacesDefault"
+                            element={
+                                <PageTransition>
+                                    <WorkspaceDefault/>
                                 </PageTransition>
                             }
                         />
@@ -292,7 +303,9 @@ const AnimatedRoutes: React.FC = () => {
 function App() {
     return (
         <Router>
+            <RequireDefaultWorkspace>
             <AnimatedRoutes/>
+            </RequireDefaultWorkspace>
         </Router>
     );
 }
