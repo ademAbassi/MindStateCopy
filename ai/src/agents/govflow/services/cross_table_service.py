@@ -586,6 +586,9 @@ class CrossTableService:
         if ext == ".pdf":
             ventes_text = self.extractor.extract_text(ventes_path)
             df_ventes = self.parse_ventes(ventes_text)
+            # CRITICAL FIX: Add client_iu column for PDF path (matching Excel path)
+            if "iu" in df_ventes.columns:
+                df_ventes["client_iu"] = df_ventes["iu"]
         else:
             df_ventes = pd.read_excel(ventes_path)
             df_ventes.columns = df_ventes.columns.astype(str).str.strip().str.lower()
@@ -609,7 +612,8 @@ class CrossTableService:
             else:
                 df_ventes["client"] = ""
             
-            df_ventes["client_iu"] = df_ventes["iu"]
+            if "iu" in df_ventes.columns:
+                df_ventes["client_iu"] = df_ventes["iu"]
             
         # fournisseur_ventes = os.path.basename(ventes_path) \
         #     .replace("_VENTES", "").replace(".xlsx", "").replace(".pdf", "")

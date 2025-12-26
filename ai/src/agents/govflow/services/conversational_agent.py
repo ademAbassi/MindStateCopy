@@ -7,7 +7,7 @@ from pathlib import Path
 from ai.src.agents.govflow.db.db_utils import find_closest_company_matches, get_iu_for_document, is_company_iu_table_empty, load_company_iu_mapping, save_analysis, save_cross_mensuel, save_is_annuel, save_is_mensuel, save_temporary_company_iu, get_minio_url_for_document, get_ventes_minio_url_for_document, get_document_id_for_ventes_by_iu, get_company_name_by_iu
 from ai.src.clients.object.minio_storage import list_objects, download_file
 from langchain_core.messages import HumanMessage, AIMessage
-from langchain_community.chat_message_histories import SQLChatMessageHistory
+from ai.src.agents.govflow.services.custom_chat_history import CustomChatHistory
 from typing import Optional, Dict, Any
 from ai.src.agents.govflow.prompts import Prompt
 from ai.src.agents.govflow.services.cross_table_service import CrossTableService
@@ -20,7 +20,7 @@ import pandas as pd
 class ConversationalGovFlowAgent:
     
     
-    def __init__(self, raw_text, engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None , document_id: Optional[int] = None):
+    def __init__(self, raw_text, engine, session_id: str = "default_session", source_file_path: Optional[str] = None, initial_classification: Optional[Dict[str, Any]] = None , document_id: Optional[int] = None, user_id: Optional[str] = None):
         self.raw_text = raw_text
         self.llm = llm_service
         self.session_id = session_id
@@ -36,11 +36,12 @@ class ConversationalGovFlowAgent:
         # Stockage temporaire pour le flux de confirmation de société
         self.pending_company_suggestion = None
 
-        # mémoire SQL
-        self.chat_history = SQLChatMessageHistory(
+        # mémoire SQL avec user_id et created_at
+        self.chat_history = CustomChatHistory(
             session_id=session_id,
             connection=engine,
             table_name="govflow_history",
+            user_id=user_id
         )
 
     def run_conversation_only(self, user_query: str):
@@ -289,7 +290,7 @@ class ConversationalGovFlowAgent:
             # Identify the task
             task_prompt = Prompt.classify_query(user_query, self.chat_history)
             task_resp = self.llm.call_llm_json(task_prompt)
-            print("aaaaaaaaaaaatask_resp", task_resp)
+            
 
             # Sécurité si task_resp n'est pas un dict
             if not isinstance(task_resp, dict):
@@ -1149,7 +1150,7 @@ class ConversationalGovFlowAgent:
                 is_mensuel_file = f"IS_Calcule_Mensuel_Final_{slug}_{ts}.xlsx"
                 is_annuel_file = f"IS_Annuel_{slug}_{ts}.xlsx"
 
-                # ✨ AJOUT DES COLONNES IU ET COMPANY_NAME DANS LES FICHIERS EXCEL
+                #  AJOUT DES COLONNES IU ET COMPANY_NAME DANS LES FICHIERS EXCEL
                 # Récupérer company_name depuis l'IU
                 company_name_from_iu = get_company_name_by_iu(seller_iu) if seller_iu else company_name
                 
