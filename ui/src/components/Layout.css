@@ -26,3 +26,7 @@ body:has(.sidebar:not(.collapsed)) .layout-content-wrapper {
     transition-duration: 0.01ms !important;
   }
 }
+
+.layout-content-wrapper.no-sidebar {
+  margin-left: 0 !important;
+}

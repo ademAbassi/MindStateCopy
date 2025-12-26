@@ -14,7 +14,7 @@ from typing import Optional
 from ai.src.agents.recruiter.services.workspace_file_service import WorkspaceFileService
 import io
 from fastapi.responses import StreamingResponse
-
+from ai.src.platform_core.db.models import UserModel
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 
 
@@ -43,6 +43,7 @@ class WorkspaceIn(BaseModel):
     name: str
     description: str | None = None
     user_id: str
+    default: Optional[bool] = False
 
 
 class WorkspaceOut(BaseModel):
@@ -70,6 +71,8 @@ def serialize_workspace(ws: Workspace, file_count: int = 0, agent_count: int = 0
 @router.post("", response_model=WorkspaceOut)
 def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
     workspace_id = str(uuid4())
+
+    # 1️⃣ Create workspace
     record = Workspace(
         id=workspace_id,
         name=ws.name,
@@ -77,8 +80,19 @@ def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
         user_id=ws.user_id,
     )
     db.add(record)
+    db.flush()  # 👈 important: get workspace id without committing yet
+
+    # 2️⃣ If default == True → update user's default_workspace_id
+    if ws.default is True:
+        user = db.query(UserModel).filter(UserModel.id == ws.user_id).first()
+        if user:
+            user.default_workspace_id = workspace_id
+        # if user doesn't exist → silently ignore (or raise if you prefer)
+
+    # 3️⃣ Commit once
     db.commit()
     db.refresh(record)
+
     return serialize_workspace(record)
 
 

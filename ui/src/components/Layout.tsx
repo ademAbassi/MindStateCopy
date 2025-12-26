@@ -8,7 +8,7 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const footerRef = useRef<HTMLDivElement>(null);
-
+  const hideSidebar = location.pathname === "/workspacesDefault";
   useEffect(() => {
     const updateHeights = () => {
       footerRef.current &&
@@ -29,11 +29,14 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen w-full flex relative bg-white">
       {/* Sidebar */}
-      <Sidebar />
+      {!hideSidebar && <Sidebar />}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col layout-content-wrapper">
-        {/* Main Content - flex-1 with min-h to fill remaining space */}
+      <div
+        className={`flex-1 flex flex-col layout-content-wrapper ${
+          hideSidebar ? "no-sidebar" : ""
+        }`}
+      >
         <main className="flex-1 bg-white relative z-10">{children}</main>
       </div>
     </div>
