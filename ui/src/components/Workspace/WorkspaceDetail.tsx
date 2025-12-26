@@ -1981,15 +1981,6 @@ const handleSendMessage = async () => {
   >
     Il n'y a pas de documents à afficher !
   </p>
-
-  <p
-    style={{
-      color: "#A3A3A3",
-      marginTop: 8,
-    }}
-  >
-    Commencez et{" "}
-  </p>
 </div>
 
                 ) : (
