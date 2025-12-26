@@ -1,4 +1,3 @@
-// src/components/Workspaces/WorkspaceDetail.tsx
 import React, { useEffect, useState, useRef, ChangeEvent, use } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
@@ -22,6 +21,7 @@ import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM, LLM } from "../../api/llms";
 import { sendMessage } from "../../api/agents";
+import ChatInterface from "../Conversation/ChatInterface";  // ajuste le chemin si besoin
 interface Conversation {
   id: string;
   title: string;
@@ -1478,126 +1478,70 @@ const handleSendMessage = async () => {
               <AddAgentIcon />
               Ajouter un agent
             </button>
-            <button
-              onClick={handleTriggerUpload}
-              disabled={uploading}
-              style={{
-                display: "flex",
-                padding: "12px 20px",
-                justifyContent: "center",
-                alignItems: "center",
-                gap: 8,
-                borderRadius: 32,
-                background: "#FAFAFA",
-                border: "1px solid #D9D9D9",
-                color: "#454545",
-                fontSize: 16,
-                fontWeight: 600,
-                cursor: "pointer",
-                opacity: uploading ? 0.6 : 1,
-              }}
-              className="hover:bg-neutral-100 transition-colors"
-            >
-              <AddDocumentIcon />
-              {uploading ? "Téléversement..." : "Ajouter un document"}
-            </button>
-            <ThreeDotsIcon />
+           <button
+  onClick={() => fileInputRef.current?.click()}
+  disabled={uploading}
+  style={{
+    display: "flex",
+    padding: "12px 20px",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 32,
+    background: "#FAFAFA",
+    border: "1px solid #D9D9D9",
+    color: "#454545",
+    fontSize: 16,
+    fontWeight: 600,
+    cursor: "pointer",
+    opacity: uploading ? 0.6 : 1,
+  }}
+  className="hover:bg-neutral-100 transition-colors"
+>
+  <AddDocumentIcon />
+  {uploading ? "Téléversement..." : "Ajouter un document"}
+</button>
+      <input 
+  type="file" 
+  ref={fileInputRef} 
+  style={{ display: "none" }} 
+  onChange={handleFileChange} 
+  key="file-input-main"
+/>
+<ThreeDotsIcon />
+           
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto w-full flex flex-col gap-8">
+        <div className="max-w-4xl mx-auto w-full flex flex-col ga-8">
           <div className="flex flex-col gap-4">
-            <div style={{ color: "#262626", fontSize: 32, fontWeight: 600 }}>
-              {loadingWs ? "Chargement..." : workspace?.name || "Projet Marketing"}
-            </div>
+           
             <div style={{ color: "#737373", fontSize: 16, fontWeight: 500 }}>
               {workspace?.description || "Description de l'utilisation de cet espace et son fonctionnement"}
             </div>
           </div>
-
-                   <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7", position: "relative" }}>
-                    
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-           <textarea
-  ref={textareaRef}
-  value={message}
-  onChange={handleMessageChange}
-  onKeyDown={(e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  }}
-  placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
-  style={{
-    width: "100%",
-    minHeight: "48px",
-    padding: "0",
-    border: "none",
-    background: "transparent",
-    fontSize: "16px",
-    color: "#262626",
-    resize: "none",
-    outline: "none",
-    fontFamily: "Inter",
-    overflow: "hidden",
-    lineHeight: "1.5",
-  }}
-  rows={1}
-  onInput={(e) => {
-    const target = e.target as HTMLTextAreaElement;
-    target.style.height = "auto";
-    target.style.height = `${target.scrollHeight}px`;
-  }}
-/>
-<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-    <ModelSelectPopover
-  selectedModelId={selectedModelId}
-  setSelectedModelId={setSelectedModelId}
-  selectedModelName={selectedModelName}
-  setSelectedModelName={setSelectedModelName}
-/>
-    <ToolsMenuPopover fileInputRef={fileInputRef} />
-    <div style={{ padding: 8, background: "#FAFAFA", borderRadius: 32, border: "0.5px solid #D9D9D9" }}>
-      <AudioIconChat />
-    </div>
-  </div>
-
-  {/* Bouton send fonctionnel */}
-  <button
-    type="button"
-    onClick={handleSendMessage}
-    disabled={!message.trim() || isSending}
-    style={{
-      padding: 8,
-      background: message.trim() && !isSending ? "#7C3AED" : "#A3A3A3",
-      borderRadius: "50%",
-      border: "none",
-      cursor: message.trim() && !isSending ? "pointer" : "not-allowed",
-      transition: "all 0.2s",
-    }}
-  >
-    {isSending ? (
-      <div style={{
-        width: 20,
-        height: 20,
-        border: "2px solid #fff",
-        borderTop: "2px solid transparent",
-        borderRadius: "50%",
-        animation: "spin 1s linear infinite"
-      }} />
-    ) : (
-      <SendButtonIcon />
-    )}
-  </button>
-</div>
-
-              <div style={{ color: "#A3A3A3", fontSize: 14 }}>
-                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-              </div>
-            </div>
-            {showMentionPopover && <AgentMentionPopover agents={agents} onSelect={handleMentionSelect} />}
+          {/* ChatInterface moderne avec le même style de conteneur que avant */}
+          <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7" }}>
+            <ChatInterface
+              workspaceId={workspaceId || ""}
+              workspaceNameFromParent={workspace?.name || ""}
+              onConversationCreated={() => {
+                listConversations(userId || "", 20, workspaceId || "")
+                  .then((res: any) => {
+                    const list = res.conversations || res.items || res || [];
+                    setConversations(list);
+                  })
+                  .catch(console.error);
+              }}
+              onConversationDeleted={() => {
+                listConversations(userId || "", 20, workspaceId || "")
+                  .then((res: any) => {
+                    const list = res.conversations || res.items || res || [];
+                    setConversations(list);
+                  })
+                  .catch(console.error);
+              }}
+            />
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
@@ -2009,7 +1953,6 @@ const handleSendMessage = async () => {
                     {uploading ? "Téléversement..." : "Ajouter un document"}
                   </button>
                 </div>
-                <input type="file" ref={fileInputRef} style={{ display: "none" }} onChange={handleFileChange} />
                 {loadingFiles ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
@@ -2021,11 +1964,27 @@ const handleSendMessage = async () => {
                     <p style={{ color: "#A3A3A3" }}>
                       Commencez et{" "}
                       <button
-                        onClick={handleTriggerUpload}
-                        style={{ color: "#7C3AED", background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}
-                      >
-                        ajouter votre premier document
-                      </button>
+  onClick={handleTriggerUpload}
+  disabled={uploading}
+  style={{
+    padding: "12px 20px",
+    background: "#FAFAFA",
+    border: "1px solid #D9D9D9",
+    borderRadius: 32,
+    color: "#454545",
+    fontSize: 16,
+    fontWeight: 600,
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    opacity: uploading ? 0.6 : 1,
+  }}
+  className="hover:bg-neutral-100 transition-colors"
+>
+  <AddDocumentIcon />
+  {uploading ? "Téléversement..." : "Ajouter un document"}
+</button>
                     </p>
                   </div>
                 ) : (
@@ -2189,4 +2148,4 @@ const handleSendMessage = async () => {
   );
 };
 
-export default WorkspaceDetail;
+export default WorkspaceDetail; 
