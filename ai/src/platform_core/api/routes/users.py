@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/users.py
+# ai/src/platform_core/api/routes/users.py
 from datetime import datetime
 import os
 import requests
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ai.src.data.db import get_db
 from ai.src.platform_core.api.schema.users import AdminCreateUser, AdminUpdateUser
 from ai.src.platform_core.db.models import UserModel , Client
-
+from ai.src.platform_core.utils.logger import log
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -52,13 +52,16 @@ def get_current_realm_roles(kc_user_id: str, token: str) -> list[dict]:
 # KEYCLOAK ADMIN API
 # ==============================
 KEYCLOAK_BASE_URL = os.getenv("KEYCLOAK_URL")
-KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
-KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
-KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+log.info(f"🔑 Admin token request URL: {KEYCLOAK_BASE_URL}")
 
-print("🔑 Admin token request URL:", KEYCLOAK_BASE_URL)
-print("🔑 Admin client ID:", KC_CLIENT_ID)
-print("🔑 Admin client secret:", KC_CLIENT_SECRET[:6] + "********")
+KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
+
+KC_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
+log.info(f"🔑 Admin client ID: {KC_CLIENT_ID}")
+
+KC_CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+log.info(f"🔑 Admin client secret: {KC_CLIENT_SECRET[:6]} ********")
+
 
 def get_keycloak_admin_token() -> str:
     print("🔐 Requesting admin token...")

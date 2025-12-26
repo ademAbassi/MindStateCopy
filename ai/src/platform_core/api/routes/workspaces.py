@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/workspaces.py
+# ai/src/platform_core/routes/workspaces.py
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func

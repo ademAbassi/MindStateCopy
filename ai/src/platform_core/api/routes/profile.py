@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/profile.py
+# ai/src/platform_core/routes/profile.py
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 

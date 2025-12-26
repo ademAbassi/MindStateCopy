@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/clients.py
+# ai/src/platform_core/routes/clients.py
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from uuid import uuid4
