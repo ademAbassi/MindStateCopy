@@ -7,6 +7,7 @@ export interface WorkspaceIn {
     name: string;
     description?: string;
     user_id: string;
+    default?: boolean; // 👈 optional
 }
 
 
