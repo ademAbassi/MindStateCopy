@@ -9,6 +9,7 @@ from ai.src.generic_agents.api.schema.files import WorkspaceFileBase, WorkspaceF
 from ai.src.platform_core.services.workspace_file_service import (get_workspace_file, load_workspace_file_content,
                                                                   upload_file_to_workspace, list_files, delete_file)
 
+
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 
 
