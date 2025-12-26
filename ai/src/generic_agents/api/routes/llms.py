@@ -1,12 +1,10 @@
-# ai/src/generic_agents/routes/llms.py
-"""LLM settings routes."""
-
+# ai/src/generic_agents/api/routes/llms.py
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
+from ai.src.generic_agents.api.schema.llms import DefaultModelIn
 from ai.src.platform_core.db.models import DefaultModelSetting
 
 router = APIRouter(prefix="/llms", tags=["LLMs"])
@@ -19,12 +17,6 @@ AVAILABLE_MODELS = [
     "gpt-5",
     "gpt-5.1"
 ]
-
-
-class DefaultModelIn(BaseModel):
-    scope: str           # "agent" | "workspace" | "global"
-    scope_id: str
-    model: str
 
 
 @router.get("")

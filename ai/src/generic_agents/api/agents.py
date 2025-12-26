@@ -1,4 +1,4 @@
-# ai/src/generic_agents/routes/agents.py
+# ai/src/generic_agents/api/agents.py
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from pydantic import BaseModel, Field

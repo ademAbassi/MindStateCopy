@@ -20,8 +20,8 @@ INTROSPECT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 
 class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        print("🔥 Middleware EXECUTING for:", request.url.path)
-        debug_request(request)
+        #print("🔥 Middleware EXECUTING for:", request.url.path)
+        #debug_request(request)
         # Allow OPTIONS → required for React
 
         if request.method == "OPTIONS":
@@ -42,9 +42,9 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
         introspect_url = (
             f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
         )
-        print("🔍 Introspection URL:", introspect_url)
-        print("🔍 Using client:", INTROSPECT_ID)
-        print("🔍 Token (first 20 chars):", token[:20])
+        #print("🔍 Introspection URL:", introspect_url)
+        #print("🔍 Using client:", INTROSPECT_ID)
+        #print("🔍 Token (first 20 chars):", token[:20])
 
         try:
             resp = requests.post(
@@ -56,8 +56,8 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
         except Exception as e:
             print(f"Introspection error: {str(e)}")
             return JSONResponse({"detail": f"Introspection error: {str(e)}"}, status_code=401)
-        print("🔍 Introspection status:", resp.status_code)
-        print("🔍 Introspection body:", resp.text)
+        #print("🔍 Introspection status:", resp.status_code)
+        #print("🔍 Introspection body:", resp.text)
 
         if resp.status_code != 200:
             return JSONResponse({"detail": "Introspection failed"}, status_code=401)
