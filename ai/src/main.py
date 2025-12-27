@@ -14,8 +14,8 @@ from .agents.qa_automation.api.routes.qa_routes import router as qa_router
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api import agents, conversations
-from .generic_agents.api.routes import llms, files, files_v2
+from .generic_agents.api import conversations
+from .generic_agents.api.routes import llms, files, files_v2, agents
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces

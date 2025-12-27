@@ -1,47 +1,21 @@
-# ai/src/generic_agents/api/agents.py
+# ai/src/generic_agents/api/routes/agents.py
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
-from pydantic import BaseModel, Field
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from typing import Optional
 
-from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import Conversation
-from ai.src.platform_core.db.models import Agent, UserModel
+from ...api.schema.agents import AgentConfig, AgentOut, AgentUpdate, SelectAgent
+from ...db.models import Conversation
+from ...services import agent_service, chat_service, conversation_service
 
-from ai.src.generic_agents.services import chat_service
-from ai.src.generic_agents.services import agent_service
+from ai.src.data.db import get_db
+from ai.src.platform_core.db.models import Agent, UserModel
 from ai.src.platform_core.services import workspace_service
-from ai.src.generic_agents.services import conversation_service
+
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
-
-class SelectAgent(BaseModel):
-    user_id: str
-    agent_id: str
-    workspace_id: str | None = None
-
-class AgentUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    base_prompt: Optional[str] = None
-    temperature: Optional[float] = None
-    client_id: Optional[str] = None
-    workspace_id: Optional[str] = None
-
-
-class AgentOut(BaseModel):
-    id: int
-    name: str
-    description: Optional[str]
-    base_prompt: str
-    temperature: float
-    client_id: Optional[str]
-    workspace_id: Optional[str]
-
-    class Config:
-        orm_mode = True
 
 @router.put("/{agent_id}", response_model=AgentOut)
 def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_db)):
@@ -57,6 +31,7 @@ def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_
     db.commit()
     db.refresh(agent)
     return agent
+
 
 @router.delete("/{agent_id}")
 def delete_agent(agent_id: int, db: Session = Depends(get_db)):
@@ -108,7 +83,6 @@ def list_agents(db: Session = Depends(get_db)):
         for agent in records
     ]
 
-from sqlalchemy import select, func
 
 @router.get("/user/{user_id}")
 def list_agents_by_user(
@@ -147,21 +121,6 @@ def list_agents_by_user(
         ],
         "count": total_count
     }
-
-
-
-
-class AgentConfig(BaseModel):
-    name: str
-    description: str | None = None
-    base_prompt: str = Field(alias="basePrompt")
-    temperature: float = 0.7
-    client_id: str | None = Field(default=None, alias="clientId")
-    workspace_id: str | None = Field(default=None, alias="workspaceId")
-    user_id: str | None = Field(default=None, alias="userId")
-
-    class Config:
-        allow_population_by_field_name = True
 
 
 @router.post("/", response_model=None)
