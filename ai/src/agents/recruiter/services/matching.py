@@ -1,12 +1,12 @@
 # ai/src/agents/recruiter/services/matching.py
 from typing import Optional
 from sqlalchemy.orm import Session
-from ai.src.agents.recruiter.db.models import JobDescription, CV
-from ai.src.agents.recruiter.services.coarse_filter import CoarseFilter
-from ai.src.agents.recruiter.services.llm_service import LLMService
-from ai.src.agents.recruiter.services.scoring import Scoring
-from ai.src.agents.recruiter.api.schemas.match import CVMatchResponse, MatchScore, JDMatchResponse, ProfileMatchScore
-from ai.src.agents.recruiter.utils.logger import log
+from ..db.models import JobDescription, CV
+from ..services.coarse_filter import CoarseFilter
+from ..services.llm_service import LLMService
+from ..services.scoring import Scoring
+from ..api.schemas.match import CVMatchResponse, MatchScore, JDMatchResponse, ProfileMatchScore
+from ..utils.logger import log
 
 
 class MatchingService:

@@ -1,8 +1,9 @@
 # ai/src/agents/recruiter/api/routes/health.py
 from fastapi import APIRouter
 from sqlalchemy import text
+from ...utils.logger import log
 from ai.src.data.db import SessionLocal
-from ai.src.agents.recruiter.utils.logger import log
+
 
 router = APIRouter(prefix="/api", tags=["Recruiter Agent"])
 
