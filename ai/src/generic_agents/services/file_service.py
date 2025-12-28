@@ -151,3 +151,85 @@ def delete_file(file_id: str) -> None:
     """ Delete a file from OpenAI (cleanup) """
     log.info(f"[FILE_SERVICE] Deleting OpenAI file: {file_id}")
     client.files.delete(file_id)
+
+
+def add_files_to_vector_store(vector_store_id: str, file_ids: List[str]) -> None:
+    """ Add multiple files to a vector store at once """
+    if not file_ids:
+        return
+    
+    log.info(f"[FILE_SERVICE] Adding {len(file_ids)} files to vector store {vector_store_id}")
+    client.vector_stores.file_batches.create(
+        vector_store_id=vector_store_id,
+        file_ids=file_ids
+    )
+
+
+def sync_conversation_files_to_workspace(conversation_id: str, db: Session) -> None:
+    """
+    Sync all conversation files to workspace vector store.
+    Called when enable_workspace_files toggle is turned ON.
+    """
+    log.info(f"[FILE_SERVICE] Syncing conversation files to workspace - Conversation: {conversation_id}")
+    
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        log.info(f"[FILE_SERVICE] Conversation not found: {conversation_id}")
+        return
+    
+    workspace_id = conversation.workspace_id
+    file_ids = conversation.openai_file_ids or []
+    
+    if not file_ids:
+        log.info(f"[FILE_SERVICE] No files to sync for conversation {conversation_id}")
+        return
+    
+    log.info(f"[FILE_SERVICE] Found {len(file_ids)} files to sync")
+    
+    # Get or create workspace vector store
+    workspace = db.get(Workspace, workspace_id)
+    if not workspace:
+        log.info(f"[FILE_SERVICE] Workspace not found: {workspace_id}")
+        return
+    
+    if not workspace.vector_store_id:
+        # Create workspace vector store with conversation files
+        log.info(f"[FILE_SERVICE] Creating workspace vector store with conversation files")
+        workspace.vector_store_id = create_workspace_vector_store(
+            workspace_id,
+            file_ids
+        )
+        db.commit()
+    else:
+        # Add conversation files to existing workspace vector store
+        log.info(f"[FILE_SERVICE] Adding conversation files to existing workspace vector store")
+        add_files_to_vector_store(workspace.vector_store_id, file_ids)
+    
+    log.info(f"[FILE_SERVICE] Successfully synced {len(file_ids)} files to workspace vector store")
+
+
+def get_agent_vector_store(conversation_id: str, db: Session) -> Optional[str]:
+    """
+    Get the appropriate vector store ID for the agent based on toggle state.
+    
+    Returns:
+    - Workspace vector store ID if enable_workspace_files is True
+    - Conversation vector store ID if enable_workspace_files is False
+    - None if no vector store exists
+    """
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        log.info(f"[FILE_SERVICE] Conversation not found: {conversation_id}")
+        return None
+    
+    if conversation.enable_workspace_files:
+        # Use workspace vector store (includes workspace + synced conversation files)
+        workspace = db.get(Workspace, conversation.workspace_id)
+        vector_store_id = workspace.vector_store_id if workspace else None
+        log.info(f"[FILE_SERVICE] Using workspace vector store: {vector_store_id}")
+        return vector_store_id
+    else:
+        # Use conversation vector store (isolated)
+        vector_store_id = conversation.vector_store_id
+        log.info(f"[FILE_SERVICE] Using conversation vector store: {vector_store_id}")
+        return vector_store_id
