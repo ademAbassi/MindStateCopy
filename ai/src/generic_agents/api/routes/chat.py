@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 
 from ...db.models import Conversation
-from ...services import agent_service, file_service
-from ...services.agent import create_generic_agent, get_chat_history
+from ...services import agent_service, chat_service_v2
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
@@ -66,62 +65,36 @@ async def start_chat(
         
         # 4. Handle file upload (if provided)
         if file:
-            log.info(f"[CHAT] Processing file upload: {file.filename}")
-            await file.seek(0)
-            file_content = await file.read()
-            
-            # Upload to OpenAI
-            openai_file_id = file_service.upload_file_bytes_to_openai(
-                file_bytes=file_content,
-                filename=file.filename
-            )
-            
-            # Add to conversation vector store
-            file_service.add_file_to_conversation_vector_store(
+            await chat_service_v2.handle_file_upload_to_conversation(
+                file=file,
                 conversation_id=conversation.id,
-                openai_file_id=openai_file_id,
                 db=db
             )
-            log.info(f"[CHAT] File uploaded and added to conversation vector store")
         
         # 5. Handle toggle sync (if workspace access enabled and files exist)
         if enable_workspace_files and conversation.openai_file_ids:
-            log.info(f"[CHAT] Syncing conversation files to workspace")
-            file_service.sync_conversation_files_to_workspace(
-                conversation_id=conversation.id,
+            chat_service_v2.handle_workspace_toggle_sync(
+                conversation=conversation,
+                enable_workspace_files=enable_workspace_files,
                 db=db
             )
         
-        # 6. Get correct vector store for agent
-        vector_store_id = file_service.get_agent_vector_store(conversation.id, db)
-        enable_file_search = vector_store_id is not None
-        
-        # 7. Create LangChain agent
-        log.info(f"[CHAT] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}")
-        agent_instance = create_generic_agent(
+        # 6. Create LangChain agent
+        agent_instance = chat_service_v2.create_agent_instance(
+            agent=agent,
             model=model,
-            temperature=float(agent.temperature),
-            base_prompt=agent.base_prompt,
+            conversation_id=conversation.id,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
-            enable_file_search=enable_file_search,
-            vector_store_id=vector_store_id,
+            db=db
         )
         
-        # 8. Get chat history (empty for new conversation)
-        chat_history = get_chat_history(conversation.id)
-        chat_history.add_user_message(message)
-        
-        # 9. Run agent
-        log.info(f"[CHAT] Running agent with message: {message[:50]}...")
-        messages = chat_history.messages
-        result = agent_instance.invoke({"messages": messages})
-        
-        # 10. Extract AI response
-        ai_reply = result["messages"][-1].content if result.get("messages") else "No response"
-        
-        # 11. Save AI response to history
-        chat_history.add_ai_message(ai_reply)
+        # 7. Run agent with history
+        ai_reply = chat_service_v2.run_agent_with_history(
+            agent_instance=agent_instance,
+            conversation_id=conversation.id,
+            message=message
+        )
         
         log.info(f"[CHAT] Conversation completed successfully")
         
@@ -179,67 +152,35 @@ async def continue_chat(
         
         # 4. Handle file upload (if provided)
         if file:
-            log.info(f"[CHAT] Processing file upload: {file.filename}")
-            await file.seek(0)
-            file_content = await file.read()
-            
-            # Upload to OpenAI
-            openai_file_id = file_service.upload_file_bytes_to_openai(
-                file_bytes=file_content,
-                filename=file.filename
-            )
-            
-            # Add to conversation vector store
-            file_service.add_file_to_conversation_vector_store(
+            await chat_service_v2.handle_file_upload_to_conversation(
+                file=file,
                 conversation_id=conversation.id,
-                openai_file_id=openai_file_id,
                 db=db
             )
-            log.info(f"[CHAT] File uploaded and added to conversation vector store")
         
         # 5. Handle toggle state change
-        if enable_workspace_files and not conversation.enable_workspace_files:
-            # Toggle just turned ON - sync files
-            log.info(f"[CHAT] Toggle enabled - syncing conversation files to workspace")
-            file_service.sync_conversation_files_to_workspace(
-                conversation_id=conversation.id,
-                db=db
-            )
-        
-        # Update toggle state
-        conversation.enable_workspace_files = enable_workspace_files
-        db.commit()
-        
-        # 6. Get correct vector store for agent
-        vector_store_id = file_service.get_agent_vector_store(conversation.id, db)
-        enable_file_search = vector_store_id is not None
-        
-        # 7. Create LangChain agent
-        log.info(f"[CHAT] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}")
-        agent_instance = create_generic_agent(
-            model=model,
-            temperature=float(agent.temperature),
-            base_prompt=agent.base_prompt,
-            enable_web_search=enable_web_search,
-            enable_code_interpreter=enable_code_interpreter,
-            enable_file_search=enable_file_search,
-            vector_store_id=vector_store_id,
+        chat_service_v2.handle_workspace_toggle_sync(
+            conversation=conversation,
+            enable_workspace_files=enable_workspace_files,
+            db=db
         )
         
-        # 8. Get chat history (includes previous messages)
-        chat_history = get_chat_history(conversation.id)
-        chat_history.add_user_message(message)
+        # 6. Create LangChain agent
+        agent_instance = chat_service_v2.create_agent_instance(
+            agent=agent,
+            model=model,
+            conversation_id=conversation.id,
+            enable_web_search=enable_web_search,
+            enable_code_interpreter=enable_code_interpreter,
+            db=db
+        )
         
-        # 9. Run agent
-        log.info(f"[CHAT] Running agent with message: {message[:50]}...")
-        messages = chat_history.messages
-        result = agent_instance.invoke({"messages": messages})
-        
-        # 10. Extract AI response
-        ai_reply = result["messages"][-1].content if result.get("messages") else "No response"
-        
-        # 11. Save AI response to history
-        chat_history.add_ai_message(ai_reply)
+        # 7. Run agent with history
+        ai_reply = chat_service_v2.run_agent_with_history(
+            agent_instance=agent_instance,
+            conversation_id=conversation.id,
+            message=message
+        )
         
         log.info(f"[CHAT] Conversation continued successfully")
         
