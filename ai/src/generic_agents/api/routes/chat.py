@@ -100,7 +100,7 @@ async def start_chat(
         log.info(f"[CHAT] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}")
         agent_instance = create_generic_agent(
             model=model,
-            temperature=float(agent.temperature or 0.7),
+            temperature=float(agent.temperature),
             base_prompt=agent.base_prompt,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
@@ -145,7 +145,7 @@ async def continue_chat(
     conversation_id: str,
     user_id: str = Form(...),
     message: str = Form(...),
-    model: str = Form("gpt-4o-mini"),
+    model: str = Form(...),
     file: Optional[UploadFile] = File(None),
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
@@ -218,7 +218,7 @@ async def continue_chat(
         log.info(f"[CHAT] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}")
         agent_instance = create_generic_agent(
             model=model,
-            temperature=float(agent.temperature or 0.7),
+            temperature=float(agent.temperature),
             base_prompt=agent.base_prompt,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
