@@ -700,7 +700,7 @@ async def download_achats(document_id: int, db: Session = Depends(get_db)):
             )
         
         return {
-
+            "document_id": document_id,
             "original_url": original_url,
             "normalized_url": normalized_url
         }

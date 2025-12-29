@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "163496165d226963276443efd65f13af4ba34528a56c2cf412fdd3ef1b7542ec"
+            "sha256": "47cd99347d80b48c07c93b90aa4604b70391d72800b8eb401fd9b9f8f2966db5"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1358,6 +1358,15 @@
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
             "version": "==1.1.6"
         },
+        "langchain-tavily": {
+            "hashes": [
+                "sha256:4c3fefe7789d460c9724c68ac631e446e2a0d98a20285add81e7d810f5301397",
+                "sha256:e7eb0dd956cad3cfb44f2bac5eddeb150845d7a2dbf369a2e5698144e79cdb14"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.10' and python_version < '4.0'",
+            "version": "==0.2.15"
+        },
         "langchain-text-splitters": {
             "hashes": [
                 "sha256:75e58acb7585dc9508f3cd9d9809cb14751283226c2d6e21fb3a9ae57582ca22",
@@ -1400,11 +1409,11 @@
         },
         "langsmith": {
             "hashes": [
-                "sha256:5cadf1ddd30e838cf61679f4a776aaef638d4b02ffbceba9f73283caebd39e1b",
-                "sha256:a83750cb3dccb33148d4ffe005e3e03080fad13e01671efbb74c9a68813bfef8"
+                "sha256:6a10b38cb4ce58941b7f1dbdf41a461868605dd0162bf05d17690f2e4b6e50e7",
+                "sha256:70aa2a4c75add3f723c3bbac80dbb8adc575077834d3a733ee1ec133206ff351"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==0.5.0"
+            "version": "==0.5.1"
         },
         "lxml": {
             "hashes": [
