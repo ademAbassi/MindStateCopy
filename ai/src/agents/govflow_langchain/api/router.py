@@ -777,6 +777,12 @@ async def upload_multiple_achats(
                     temp_path = os.path.join(UPLOAD_DIR, f.filename)
                     company_name = tax_service.normalize_company_stem(temp_path)
                     final_company_iu = company_iu_map.get(company_name)
+                    matched_company = None
+                    
+                    # If exact match found, get company name
+                    if final_company_iu:
+                        matched_company = get_company_name_by_iu(final_company_iu)
+                        log.info(f"[EXACT MATCH] Found company: {matched_company} (IU: {final_company_iu})")
                     
                     # FUZZY MATCHING FALLBACK
                     if not final_company_iu:

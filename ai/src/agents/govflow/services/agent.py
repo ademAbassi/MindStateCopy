@@ -305,6 +305,13 @@ class GovFlowAgentService:
                     # Case 2: Extract company name from filename (old behavior)
                     company_name = self.tax_service.normalize_company_stem(file_path)
                     final_company_iu = self.company_iu_map.get(company_name)
+                    matched_company = None
+                    
+                    # If exact match found, get company name
+                    if final_company_iu:
+                        from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
+                        matched_company = get_company_name_by_iu(final_company_iu)
+                        print(f"[EXACT MATCH] Found company: {matched_company} (IU: {final_company_iu})")
                     
                     # FUZZY MATCHING FALLBACK
                     if not final_company_iu:

@@ -568,24 +568,75 @@ async def upload_multiple_achats(
 
 
 
-@router.get("/fiscal/achats", response_model=List[FiscalAchatResponse])
+@router.get("/fiscal/achats")
 async def get_all_fiscal_achats(db: Session = Depends(get_db)):
+    """
+    Get all fiscal ACHATS file metadata grouped by document.
     
+    Returns one entry per document with:
+    - document_id
+    - original_url (achats file)
+    - normalized_url (achats_normalized file)
+    - company_name (from company_iu table)
+    - iu (company identifier)
+    - created_at
+    """
     try:
-        # Jointure entre FiscalAchat et MinioFileLink sur document_id, filtré par file_type="achats"
-        achats = db.query(FiscalAchat, MinioFileLink.minio_url.label("minio_url")) \
-                   .join(MinioFileLink, FiscalAchat.document_id == MinioFileLink.document_id) \
-                   .filter(MinioFileLink.file_type == "achats") \
-                   .all()
+        # Query all achats links
+        achats_links = db.query(MinioFileLink) \
+                         .filter(MinioFileLink.file_type.in_(["achats", "achats_normalized"])) \
+                         .order_by(MinioFileLink.document_id, MinioFileLink.file_type) \
+                         .all()
         
-        if not achats:
-            raise HTTPException(status_code=404, detail="Aucun achat fiscal trouvé.")
+        if not achats_links:
+            return []
         
-        # Mapper les résultats (tuples) vers le modèle de réponse
-        return [FiscalAchatResponse(**achat.__dict__, minio_url=url) for achat, url in achats]
+        # Group by document_id
+        grouped = {}
+        for link in achats_links:
+            doc_id = link.document_id
+            
+            if doc_id not in grouped:
+                grouped[doc_id] = {
+                    "document_id": doc_id,
+                    "original_url": None,
+                    "normalized_url": None,
+                    "iu": link.iu,
+                    "created_at": link.created_at.isoformat() if link.created_at else None
+                }
+            
+            # Assign URLs based on file_type
+            if link.file_type == "achats":
+                grouped[doc_id]["original_url"] = link.minio_url
+            elif link.file_type == "achats_normalized":
+                grouped[doc_id]["normalized_url"] = link.minio_url
+        
+        # Enrich with company_name from company_iu table
+        result = []
+        for doc_data in grouped.values():
+            iu = doc_data["iu"]
+            company_name = None
+            
+            if iu:
+                # Query company_iu table for company_name
+                company = db.query(CompanyIU).filter(CompanyIU.iu == iu).first()
+                if company:
+                    company_name = company.company_name
+            
+            result.append({
+                "document_id": doc_data["document_id"],
+                "original_url": doc_data["original_url"],
+                "normalized_url": doc_data["normalized_url"],
+                "company_name": company_name,
+                "iu": iu,
+                "created_at": doc_data["created_at"]
+            })
+        
+        return result
     
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération des achats fiscaux: {str(e)}")
+        log.error(f"[FISCAL ACHATS] Error: {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération: {str(e)}")
 
 
 
