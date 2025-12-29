@@ -2,12 +2,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body
 from sqlalchemy.orm import Session
 
-from ai.src.agents.recruiter.api.schemas.match import JDMatchResponse
+from ...api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
+from ...api.schemas.match import JDMatchResponse
+from ...services.doument_service import document_service
+from ...services.matching import MatchingService
+from ...utils.logger import log
+
 from ai.src.data.db import get_db
-from ai.src.agents.recruiter.api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
-from ai.src.agents.recruiter.services.doument_service import document_service
-from ai.src.agents.recruiter.services.matching import MatchingService
-from ai.src.agents.recruiter.utils.logger import log
 
 router = APIRouter(prefix="/api/job-descriptions", tags=["Recruiter Agent"])
 
@@ -216,4 +217,3 @@ def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete Job Description: {str(e)}"
         )
-

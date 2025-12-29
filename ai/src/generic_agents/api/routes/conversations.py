@@ -1,0 +1,169 @@
+# ai/src/generic_agents/api/routes/conversations.py
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+
+from ai.src.data.db import get_db
+from ai.src.generic_agents.db.models import Conversation
+from ai.src.generic_agents.services.agent import get_chat_history
+from ai.src.generic_agents.utils.logger import log
+
+router = APIRouter(prefix="/conversations", tags=["Conversations"])
+
+
+@router.get("/{conversation_id}/messages")
+def get_conversation_messages(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Get all messages from a conversation using SQLChatMessageHistory.
+    
+    Returns messages from the generic_agent_history table.
+    """
+    try:
+        log.info(f"[CONVERSATIONS] Getting messages for conversation: {conversation_id}")
+        
+        # 1. Get conversation to verify ownership
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        
+        # 2. Verify ownership
+        if conversation.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+        
+        # 3. Get messages from SQLChatMessageHistory
+        chat_history = get_chat_history(conversation_id)
+        messages = chat_history.messages
+        
+        # 4. Format messages for response
+        formatted_messages = []
+        for msg in messages:
+            formatted_messages.append({
+                "role": msg.type,  # "human" or "ai"
+                "content": msg.content,
+            })
+        
+        log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages")
+        
+        return {
+            "conversation_id": conversation_id,
+            "messages": formatted_messages,
+            "count": len(formatted_messages),
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.info(f"[CONVERSATIONS] Failed to get messages: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve messages: {str(e)}")
+
+
+@router.delete("/{conversation_id}", status_code=204)
+def delete_conversation(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Delete a conversation and all its messages.
+    
+    Removes:
+    - All messages from generic_agent_history table
+    - Conversation record
+    - Note: Vector store files remain (cleanup could be added)
+    """
+    try:
+        log.info(f"[CONVERSATIONS] Deleting conversation: {conversation_id}")
+        
+        # 1. Get conversation to verify ownership
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        
+        # 2. Verify ownership
+        if conversation.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+        
+        # 3. Delete messages from generic_agent_history
+        # SQLChatMessageHistory doesn't have a delete method, so we use raw SQL
+        delete_messages_query = text(
+            "DELETE FROM generic_agent_history WHERE session_id = :session_id"
+        )
+        result = db.execute(delete_messages_query, {"session_id": conversation_id})
+        messages_deleted = result.rowcount
+        log.info(f"[CONVERSATIONS] Deleted {messages_deleted} messages from history")
+        
+        # 4. Delete conversation record
+        db.delete(conversation)
+        db.commit()
+        
+        log.info(f"[CONVERSATIONS] Conversation deleted successfully")
+        return
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.info(f"[CONVERSATIONS] Failed to delete conversation: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to delete conversation: {str(e)}")
+
+
+@router.get("/")
+def list_conversations(
+    user_id: str = Query(...),
+    workspace_id: str = Query(None),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    """
+    List conversations for a user.
+    
+    Optional filtering by workspace.
+    Supports pagination.
+    """
+    try:
+        log.info(f"[CONVERSATIONS] Listing conversations for user: {user_id}")
+        
+        # Build query
+        query = db.query(Conversation).filter(Conversation.user_id == user_id)
+        
+        if workspace_id:
+            query = query.filter(Conversation.workspace_id == workspace_id)
+        
+        # Get total count
+        total = query.count()
+        
+        # Get paginated results
+        conversations = query.order_by(
+            Conversation.updated_at.desc()
+        ).limit(limit).offset(offset).all()
+        
+        # Format response
+        formatted_conversations = []
+        for conv in conversations:
+            formatted_conversations.append({
+                "id": conv.id,
+                "title": conv.title,
+                "agent_id": conv.agent_id,
+                "workspace_id": conv.workspace_id,
+                "enable_workspace_files": conv.enable_workspace_files,
+                "created_at": conv.created_at.isoformat() if conv.created_at else None,
+                "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
+            })
+        
+        log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")
+        
+        return {
+            "conversations": formatted_conversations,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
+        
+    except Exception as e:
+        log.info(f"[CONVERSATIONS] Failed to list conversations: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to list conversations: {str(e)}")
