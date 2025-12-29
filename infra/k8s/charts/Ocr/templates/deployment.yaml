@@ -13,6 +13,9 @@ spec:
       labels:
         app: qari-ocr
     spec:
+      imagePullSecrets: # 👈 OBLIGATOIRE
+        - name: ghcr-creds
+
       containers:
         - name: qari-ocr
           image: ghcr.io/mindstateai/qari-ocr:latest
@@ -33,11 +36,11 @@ spec:
 
           resources:
             requests:
-              cpu: "2"
-              memory: "6Gi"
-            limits:
               cpu: "4"
               memory: "8Gi"
+            limits:
+              cpu: "6"
+              memory: "10Gi"
 
           volumeMounts:
             - name: model-cache
