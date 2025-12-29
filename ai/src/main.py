@@ -8,6 +8,7 @@ from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes
 from .agents.legal_agent.api.routes import legal_agent
 from .agents.govflow.api.router import router as govflow_router
+from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.api.routes.qa_routes import router as qa_router
 
@@ -45,7 +46,7 @@ app.add_middleware(
 )
 log.info("Adding CORS middleware")
 
-app.add_middleware(KeycloakIntrospectionMiddleware)
+# app.add_middleware(KeycloakIntrospectionMiddleware)
 log.info("Adding Keycloak introspection middleware")
 
 api_router = APIRouter(prefix="/ai")
@@ -101,6 +102,10 @@ log.info("Finance Agent API initialized")
 # gov flow agent
 api_router.include_router(govflow_router)
 log.info("Gov Flow Agent API initialized")
+
+# gov flow langchain agent
+api_router.include_router(govflow_langchain_router)
+log.info("Gov Flow LangChain Agent API initialized")
 
 # legal agent
 api_router.include_router(legal_agent.router)

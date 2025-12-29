@@ -45,23 +45,23 @@ def create_govflow_langchain_agent():
     
     if settings.ENABLE_CLASSIFICATION_TOOL:
         tools.append(classification_tool)
-        print("[AGENT] ✓ classification_tool enabled")
+        print("[AGENT]  classification_tool enabled")
     
     if settings.ENABLE_SUMMARY_TOOL:
         tools.append(summary_tool)
-        print("[AGENT] ✓ summary_tool enabled")
+        print("[AGENT]  summary_tool enabled")
     
     if settings.ENABLE_COMPANY_SEARCH_TOOL:
         tools.append(company_search_tool)
-        print("[AGENT] ✓ company_search_tool enabled")
+        print("[AGENT]  company_search_tool enabled")
     
     if settings.ENABLE_TAX_CONTROL_TOOL:
         tools.append(tax_control_tool)
-        print("[AGENT] ✓ tax_control_tool enabled")
+        print("[AGENT]  tax_control_tool enabled")
     
     if settings.ENABLE_GENERAL_QA_TOOL:
         tools.append(general_qa_tool)
-        print("[AGENT] ✓ general_qa_tool enabled")
+        print("[AGENT]  general_qa_tool enabled")
     
     print(f"[AGENT] Total tools enabled: {len(tools)}")
     
@@ -113,8 +113,19 @@ def run_govflow_agent(
         table_name=settings.CHAT_HISTORY_TABLE
     )
     
-    # Build message list
-    previous_messages = chat_history.messages
+    # Build message list with WINDOW LIMIT to prevent exponential cost growth
+    # Keep only the last N messages to:
+    # 1. Reduce token costs (costs = messages × tokens_per_message)
+    # 2. Faster response times
+    # 3. Stay within model context limits
+    HISTORY_WINDOW = 10  # Keep last 10 messages (5 exchanges)
+    all_previous_messages = chat_history.messages
+    
+    if len(all_previous_messages) > HISTORY_WINDOW:
+        print(f"[AGENT RUN] History has {len(all_previous_messages)} messages, keeping last {HISTORY_WINDOW}")
+        previous_messages = all_previous_messages[-HISTORY_WINDOW:]
+    else:
+        previous_messages = all_previous_messages
     
     # Construct current user message
     # If document is provided, include it in the message

@@ -15,6 +15,18 @@ from ai.src.agents.govflow_langchain.services.llm_service import llm_service
 
 
 
+# OLD VERSION (preserved for reference):
+# class ClassificationInput(BaseModel):
+#     """Input schema for document classification"""
+#     document_text: str = Field(
+#         description="Full text content of the document to classify"
+#     )
+#     user_language: str = Field(
+#         default="fr",
+#         description="Language for response (fr/en/ar). Auto-detected if not specified."
+#     )
+
+# NEW VERSION (enhanced to detect user question language):
 class ClassificationInput(BaseModel):
     """Input schema for document classification"""
     document_text: str = Field(
@@ -22,7 +34,11 @@ class ClassificationInput(BaseModel):
     )
     user_language: str = Field(
         default="fr",
-        description="Language for response (fr/en/ar). Auto-detected if not specified."
+        description=(
+            "CRITICAL: Language of the USER'S QUESTION (not the document). "
+            "Detect from user's query: 'Classify' → 'en', 'Classifie/Résume' → 'fr', 'صنف' → 'ar'. "
+            "This determines the response language."
+        )
     )
 
 
@@ -80,7 +96,23 @@ def classify_document(document_text: str, user_language: str = "fr") -> str:
     return json.dumps(result, ensure_ascii=False)
 
 
-# Create the LangChain tool
+
+# OLD VERSION (preserved for reference):
+# classification_tool = StructuredTool.from_function(
+#     name="classify_document",
+#     description=(
+#         "Classify a government document by analyzing its content. "
+#         "Returns the document type (invoice, report, memo, etc.), "
+#         "the relevant department (Administrative, Fiscal & Accounting, HR, Legal, Other), "
+#         "and additional fiscal information if applicable (activity sector, tax rate). "
+#         "Use this when user asks to classify, categorize, or identify document type."
+#     ),
+#     func=classify_document,
+#     args_schema=ClassificationInput,
+#     return_direct=False  # Let agent process the result
+# )
+
+# NEW VERSION (enhanced to explicitly instruct agent to detect user question language):
 classification_tool = StructuredTool.from_function(
     name="classify_document",
     description=(
@@ -88,6 +120,7 @@ classification_tool = StructuredTool.from_function(
         "Returns the document type (invoice, report, memo, etc.), "
         "the relevant department (Administrative, Fiscal & Accounting, HR, Legal, Other), "
         "and additional fiscal information if applicable (activity sector, tax rate). "
+        "IMPORTANT: Detect the user's question language (en/fr/ar) and pass it to user_language parameter. "
         "Use this when user asks to classify, categorize, or identify document type."
     ),
     func=classify_document,

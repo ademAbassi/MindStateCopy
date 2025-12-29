@@ -54,7 +54,7 @@ from ai.src.agents.govflow_langchain.services.extraction_service import Extracti
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/ai/govflow-langchain", tags=["GovFlow LangChain"])
+router = APIRouter(prefix="/govflow-langchain", tags=["GovFlow LangChain"])
 
 # In-memory sessions storage
 SESSIONS: dict[str, dict] = {}
@@ -226,6 +226,18 @@ async def analyze_with_task(
             # Extract text
             extractor = ExtractionService()
             document_text = extractor.extract_text(file_path)
+            
+            # Validate extraction succeeded
+            if not document_text or len(document_text.strip()) == 0:
+                log.error(f"[TASK] Extraction failed or returned empty text for {file.filename}")
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"Could not extract text from '{file.filename}'. "
+                        f"The file may be corrupted, password-protected, or in an unsupported format. "
+                        f"Please verify the file and try again."
+                    )
+                )
             
             log.info(f"[TASK] Extracted {len(document_text)} characters from file")
             
@@ -611,20 +623,28 @@ async def delete_company_iu(company_id: int, db: Session = Depends(get_db)):
 # ---------------------- UPLOAD ACHATS ENDPOINT ----------------------
 
 @router.post("/upload-achats/", response_class=JSONResponse)
-async def upload_multiple_achats(files: List[UploadFile] = File(...), db: Session = Depends(get_db)):
+async def upload_multiple_achats(
+    files: List[UploadFile] = File(...),
+    company_iu: Optional[str] = Form(None),
+    db: Session = Depends(get_db)
+):
     """
     Upload multiple ACHATS files for fiscal control.
     
-    IMPORTANT: Files are validated for company existence before processing.
-    If company name from filename is not found in company_iu table,
-    the file is REJECTED and NOT stored in MinIO or database.
+    NEW: Now accepts optional company_iu parameter to avoid renaming files!
     
     Args:
         files: List of files to upload
+        company_iu: (Optional) Company IU . If provided, uses this IU 
+                    directly instead of extracting company name from filename.
         db: Database session
     
     Returns:
         JSON response with upload status and validation results
+    
+    Examples:
+        - With IU: Upload any filename + provide company_iu=59704477
+        - Without IU: Filename must contain exact company name (old behavior)
     """
     saved_paths = []
     results = []
@@ -635,7 +655,8 @@ async def upload_multiple_achats(files: List[UploadFile] = File(...), db: Sessio
         from ai.src.agents.govflow.db.db_utils import (
             load_company_iu_mapping, 
             find_closest_company_matches,
-            save_raw_document
+            save_raw_document,
+            get_company_name_by_iu
         )
         from ai.src.agents.govflow.services.cross_table_service import CrossTableService
         
@@ -652,58 +673,167 @@ async def upload_multiple_achats(files: List[UploadFile] = File(...), db: Sessio
                         detail=f"Format non supporté pour {f.filename}"
                     )
                 
-                # Save file temporarily
+                # ============================================================
+                # NEW LOGIC: Use provided IU or extract from filename
+                # ============================================================
+                final_company_iu = None
+                matched_company = None
+                
+                if company_iu:
+                    # Case 1: IU provided directly by user
+                    company_name_from_iu = get_company_name_by_iu(company_iu)
+                    
+                    if not company_name_from_iu:
+                        results.append({
+                            "file": f.filename,
+                            "status": "error",
+                            "reason": f"Invalid company_iu: {company_iu} not found in database"
+                        })
+                        log.warning(f"[UPLOAD ACHATS] Rejected {f.filename}: Invalid IU {company_iu}")
+                        continue
+                    
+                    final_company_iu = company_iu
+                    matched_company = company_name_from_iu
+                    log.info(f"[UPLOAD ACHATS] Using provided IU: {company_iu} ({matched_company})")
+                
+                else:
+                    # Case 2: Extract company name from filename (old behavior)
+                    temp_path = os.path.join(UPLOAD_DIR, f.filename)
+                    company_name = tax_service.normalize_company_stem(temp_path)
+                    final_company_iu = company_iu_map.get(company_name)
+                    
+                    # FUZZY MATCHING FALLBACK
+                    if not final_company_iu:
+                        matches = find_closest_company_matches(company_name, limit=3)
+                        
+                        if matches and matches[0]["similarity"] >= 0.70:
+                            # Auto-use best match if similarity ≥ 70%
+                            final_company_iu = matches[0]["iu"]
+                            matched_company = matches[0]["company_name"]
+                            log.info(f"[FUZZY MATCH] Using {matched_company} (IU: {final_company_iu}) "
+                                     f"for '{company_name}' (similarity: {matches[0]['similarity']:.0%})")
+                        else:
+                            # REJECT FILE: Company not found
+                            if matches:
+                                suggestions = " | ".join([
+                                    f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
+                                    for m in matches
+                                ])
+                                error_msg = (
+                                    f"Company IU not found for '{company_name}'. "
+                                    f"Did you mean: {suggestions}? "
+                                    f"→ Provide company_iu parameter OR rename file to exact company name."
+                                )
+                            else:
+                                error_msg = (
+                                    f"Company IU not found for '{company_name}'. "
+                                    f"→ Provide company_iu parameter OR add company to database."
+                                )
+                            
+                            results.append({
+                                "file": f.filename,
+                                "status": "error",
+                                "reason": error_msg
+                            })
+                            log.warning(f"[UPLOAD ACHATS] Rejected {f.filename}: {error_msg}")
+                            continue  # Skip this file entirely
+                
+                # Company is valid - NOW save file to disk
                 os.makedirs(UPLOAD_DIR, exist_ok=True)
                 file_path = os.path.join(UPLOAD_DIR, f.filename)
                 with open(file_path, "wb") as out:
                     out.write(await f.read())
                 saved_paths.append(file_path)
                 
-                # Extract company name from filename
-                company_name = tax_service.normalize_company_stem(file_path)
-                
-                # CRITICAL: Validate company exists in company_iu table
-                company_iu = company_iu_map.get(company_name)
-                
-                if not company_iu:
-                    # Find similar companies for helpful error message
-                    matches = find_closest_company_matches(company_name, limit=3)
+                # Full processing: extraction, normalization, MinIO upload, DB save
+                try:
+                    # 1. Extract text
+                    extracted = extractor.extract_text(file_path)
+                    raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else str(extracted)
                     
-                    if matches:
-                        suggestions = " | ".join([
-                            f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
-                            for m in matches
-                        ])
-                        error_msg = (
-                            f"Company IU not found for '{company_name}'. "
-                            f"Did you mean: {suggestions}? "
-                            f"→ Rename file to exact company name or add '{company_name}' to company_iu table."
-                        )
+                    # 2. Save to raw_documents table
+                    from ai.src.agents.govflow.db.db_utils import save_raw_document, save_analysis, save_minio_file_link
+                    document_id = save_raw_document(file_path, raw_text)
+                    
+                    # 3. Classification
+                    from ai.src.agents.govflow.prompts import Prompt
+                    from ai.src.agents.govflow.services.llm_service import llm_service
+                    from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
+                    
+                    sampled_content = get_sampled_content_for_classification(file_path, raw_text, max_rows=5)
+                    cls_prompt = Prompt.classify_document(sampled_content)
+                    classification = llm_service.call_llm_json(cls_prompt)
+                    dept = classification.get("relevant_department", "Fiscal & Accounting")
+                    
+                    # 4. Normalization (header-only for Excel)
+                    file_type, df_norm = None, None
+                    if file_path.lower().endswith(('.xlsx', '.xls')):
+                        from ai.src.agents.govflow.services.header_normalization import normalize_header_only
+                        file_type, df_norm = normalize_header_only(file_path, raw_text)
                     else:
-                        error_msg = (
-                            f"Company IU not found for '{company_name}'. "
-                            f"Add this company to the company_iu table."
-                        )
+                        file_type, df_norm = tax_service.llm_detect_and_normalize(raw_text)
                     
-                    # Reject the file - do NOT process further
+                    if file_type != "achats" or df_norm is None or df_norm.empty:
+                        results.append({
+                            "file": f.filename,
+                            "document_id": document_id,
+                            "status": "error",
+                            "reason": f"File type detected as '{file_type}', not achats"
+                        })
+                        continue
+                    
+                    # 5. Save to fiscal_achats table
+                    from ai.src.agents.govflow.db.db_utils import save_achats_normalises
+                    save_achats_normalises(document_id, df_norm)
+                    
+                    # 6. Create normalized Excel file
+                    base, _ = os.path.splitext(file_path)
+                    normalized_path = f"{base}__normalized_achats.xlsx"
+                    df_norm.to_excel(normalized_path, index=False)
+                    
+                    # 7. Upload to MinIO
+                    from ai.src.agents.govflow.services.file_service import GovflowFileService
+                    file_service = GovflowFileService()
+                    achats_folder = "Fiscal & Accounting/achats"
+                    
+                    up_orig = file_service.upload_to_storage(file_path, department=achats_folder)
+                    up_norm = file_service.upload_to_storage(normalized_path, department=achats_folder)
+                    
+                    # 8. Save MinIO links to database
+                    save_minio_file_link(document_id, "achats", up_orig["file_url"], iu=final_company_iu)
+                    save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"], iu=final_company_iu)
+                    
+                    # 9. Save analysis metadata
+                    analysis_payload = {
+                        "type_document": classification.get("type_document"),
+                        "auteur": classification.get("author"),
+                        "service_concerne": dept,
+                        "resume": None,
+                    }
+                    save_analysis(document_id, analysis_payload)
+                    
+                    # 10. Clean up normalized file
+                    if os.path.exists(normalized_path):
+                        os.remove(normalized_path)
+                    
+                    results.append({
+                        "file": f.filename,
+                        "document_id": document_id,
+                        "status": "uploaded",
+                        "company_iu": final_company_iu,
+                        "company_name": matched_company,
+                        "row_count": len(df_norm)
+                    })
+                    log.info(f"[UPLOAD ACHATS] Successfully processed {f.filename} (document_id: {document_id})")
+                    
+                except Exception as proc_error:
                     results.append({
                         "file": f.filename,
                         "status": "error",
-                        "reason": error_msg
+                        "reason": f"Processing failed: {str(proc_error)}"
                     })
-                    log.warning(f"[UPLOAD ACHATS] Rejected {f.filename}: {error_msg}")
-                    continue
-                
-                # If we reach here, company is valid
-                # TODO: Implement full processing (extraction, normalization, MinIO upload, DB save)
-                # For now, just acknowledge validation success
-                results.append({
-                    "file": f.filename,
-                    "status": "validated",
-                    "company_iu": company_iu,
-                    "message": "Company validated. Full processing not yet implemented."
-                })
-                log.info(f"[UPLOAD ACHATS] Validated {f.filename} for company IU: {company_iu}")
+                    log.error(f"[UPLOAD ACHATS] Processing error for {f.filename}: {proc_error}")
+
                 
             except HTTPException:
                 raise
@@ -771,7 +901,13 @@ async def get_all_fiscal_achats(db: Session = Depends(get_db)):
 @router.delete("/fiscal/achats/{document_id}")
 def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
     """
-    Delete a fiscal ACHAT entry and its MinIO files.
+    Delete a fiscal ACHAT entry and all related data (CASCADE DELETE).
+    
+    Deletes from:
+    - fiscal_achats
+    - minio_file_links (with MinIO file cleanup)
+    - document_analysis
+    - documents
     
     Args:
         document_id: ID of the document to delete
@@ -780,31 +916,51 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
         dict with deletion confirmation
     """
     try:
-        # Delete from fiscal_achats table
-        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
-        db.execute(stmt)
+        # Import models
+        from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
         
-        # Get MinIO links
+        # 1. Delete from fiscal_achats table
+        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
+        result_achats = db.execute(stmt)
+        
+        # 2. Get MinIO links
         links = db.query(MinioFileLink).filter(
             MinioFileLink.document_id == document_id,
             MinioFileLink.file_type.in_(["achats", "achats_normalized"])
         ).all()
         
-        # Delete files from MinIO
+        # 3. Delete files from MinIO storage
         for link in links:
-            parsed = urlparse(link.minio_url)
-            object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
-            delete_file(object_name)
+            try:
+                parsed = urlparse(link.minio_url)
+                object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
+                delete_file(object_name)
+                log.info(f"Deleted MinIO file: {object_name}")
+            except Exception as e:
+                log.warning(f"Failed to delete MinIO file {link.minio_url}: {e}")
         
-        # Delete MinIO links from DB
+        # 4. Delete MinIO links from DB
         stmt_links = delete(MinioFileLink).where(
             MinioFileLink.document_id == document_id,
             MinioFileLink.file_type.in_(["achats", "achats_normalized"])
         )
-        db.execute(stmt_links)
+        result_links = db.execute(stmt_links)
+        
+        # 5. Delete from document_analysis table
+        stmt_analysis = delete(DocumentAnalysis).where(DocumentAnalysis.document_id == document_id)
+        result_analysis = db.execute(stmt_analysis)
+        
+        # 6. Delete from documents table (parent table)
+        stmt_doc = delete(Document).where(Document.id == document_id)
+        result_doc = db.execute(stmt_doc)
         
         db.commit()
-        return {"deleted": True, "document_id": document_id}
+        
+        return {
+            "deleted": True,
+            "document_id": document_id
+            
+        }
     
     except Exception as e:
         db.rollback()
@@ -815,31 +971,48 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
 @router.get("/download-achats/{document_id}")
 async def download_achats(document_id: int, db: Session = Depends(get_db)):
     """
-    Get download URL for ACHATS file.
+    Get download URLs for ACHATS files (original + normalized).
     
     Args:
         document_id: ID of the document
     
     Returns:
-        Presigned URL for download
+        JSON with both original and normalized presigned URLs
     """
     try:
-        # Query MinioFileLink
-        link = db.query(MinioFileLink).filter(
+        # Query MinioFileLink for both original and normalized
+        links = db.query(MinioFileLink).filter(
             MinioFileLink.document_id == document_id,
-            MinioFileLink.file_type == "achats"
-        ).first()
+            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+        ).all()
         
-        if not link:
+        if not links:
             raise HTTPException(
                 status_code=404, 
                 detail=f"Aucun fichier achats trouvé pour le document_id {document_id}."
             )
         
-        # Generate presigned URL
-        presigned_url = get_presigned_url(link.minio_url)
+        # Separate original and normalized URLs directly from database
+        original_url = None
+        normalized_url = None
         
-        return presigned_url
+        for link in links:
+            if link.file_type == "achats":
+                original_url = link.minio_url
+            elif link.file_type == "achats_normalized":
+                normalized_url = link.minio_url
+        
+        if not original_url:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Fichier achats original introuvable pour document_id {document_id}."
+            )
+        
+        return {
+
+            "original_url": original_url,
+            "normalized_url": normalized_url
+        }
     
     except HTTPException:
         raise

@@ -72,7 +72,7 @@ def search_company(
     
     # Case 2: Fuzzy name search
     if company_name:
-        matches = find_closest_company_matches(company_name, top_n=3)
+        matches = find_closest_company_matches(company_name, limit=3)
         
         if not matches:
             result = {

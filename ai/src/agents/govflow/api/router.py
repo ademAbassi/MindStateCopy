@@ -8,7 +8,7 @@ import pandas as pd
 from pydantic import BeforeValidator
 import uuid
 from pydantic.json_schema import SkipJsonSchema
-from typing import Annotated, List
+from typing import Annotated, List, Optional
 from ai.src.agents.govflow.api.schemas import  FiscalAchatResponse, GovFlowHistoryResponse, GovFlowMessage, TaskResponse, CompanyIUCreate, CompanyIUUpdate, CompanyIUResponse
 from fastapi import APIRouter, UploadFile, File,Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
@@ -23,7 +23,7 @@ from sqlalchemy import delete
 from urllib.parse import urlparse, unquote
 
 
-router = APIRouter(prefix="/ai/govflow", tags=["GovFlow"])
+router = APIRouter(prefix="/govflow", tags=["GovFlow"])
 log = logging.getLogger(__name__) 
 SESSIONS: dict[str, GovFlowAgentService] = {}
 
@@ -478,8 +478,21 @@ def delete_govflow_history(session_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/upload-achats/", response_class=JSONResponse)
-async def upload_multiple_achats(files: List[UploadFile] = File(...)):
+async def upload_multiple_achats(
+    files: List[UploadFile] = File(...),
+    company_iu: Optional[str] = Form(None)
+):
+    """
+    Upload multiple ACHATS files for fiscal control.
     
+    Args:
+        files: List of files to upload
+        company_iu: (Optional) Company IU (8-digit number). If provided, uses this IU 
+                    directly instead of extracting company name from filename.
+    
+    Returns:
+        JSON response with upload results
+    """
     try:
         saved_paths = []
         for f in files:
@@ -501,7 +514,8 @@ async def upload_multiple_achats(files: List[UploadFile] = File(...)):
         # Passer le session_id capturé à l'initialisation de GovFlowAgentService
         agent = GovFlowAgentService()
 
-        result = agent.upload_achats_files(saved_paths)
+        # Pass company_iu to agent if provided
+        result = agent.upload_achats_files(saved_paths, company_iu=company_iu)
         return JSONResponse(content=result)
 
     except HTTPException:
@@ -577,34 +591,67 @@ async def get_all_fiscal_achats(db: Session = Depends(get_db)):
 
 @router.delete("/fiscal/achats/{document_id}")
 def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
+    """
+    Delete a fiscal ACHAT entry and all related data (CASCADE DELETE).
+    
+    Deletes from:
+    - fiscal_achats
+    - minio_file_links (with MinIO file cleanup)
+    - document_analysis
+    - documents
+    
+    Args:
+        document_id: ID of the document to delete
+    
+    Returns:
+        dict with deletion confirmation
+    """
     try:
-        # Delete from fiscal_achats table
-        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
-        db.execute(stmt)
+        # Import models
+        from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
         
-        # Get MinIO links
+        # 1. Delete from fiscal_achats table
+        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
+        result_achats = db.execute(stmt)
+        
+        # 2. Get MinIO links
         links = db.query(MinioFileLink).filter(
             MinioFileLink.document_id == document_id,
             MinioFileLink.file_type.in_(["achats", "achats_normalized"])
         ).all()
         
-        
+        # 3. Delete files from MinIO storage
         for link in links:
-            # Parse minio_url to extract object_name
-            parsed = urlparse(link.minio_url)
-            # Extract path after /bucket/
-            object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
-            delete_file(object_name)
+            try:
+                parsed = urlparse(link.minio_url)
+                object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
+                delete_file(object_name)
+                log.info(f"Deleted MinIO file: {object_name}")
+            except Exception as e:
+                log.warning(f"Failed to delete MinIO file {link.minio_url}: {e}")
         
-        # Delete MinIO links from DB
+        # 4. Delete MinIO links from DB
         stmt_links = delete(MinioFileLink).where(
             MinioFileLink.document_id == document_id,
             MinioFileLink.file_type.in_(["achats", "achats_normalized"])
         )
-        db.execute(stmt_links)
+        result_links = db.execute(stmt_links)
+        
+        # 5. Delete from document_analysis table
+        stmt_analysis = delete(DocumentAnalysis).where(DocumentAnalysis.document_id == document_id)
+        result_analysis = db.execute(stmt_analysis)
+        
+        # 6. Delete from documents table (parent table)
+        stmt_doc = delete(Document).where(Document.id == document_id)
+        result_doc = db.execute(stmt_doc)
         
         db.commit()
-        return {"deleted": True, "document_id": document_id}
+        
+        return {
+            "deleted": True,
+            "document_id": document_id
+            
+        }
     
     except Exception as e:
         db.rollback()
@@ -614,24 +661,58 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
 
 @router.get("/download-achats/{document_id}")
 async def download_achats(document_id: int, db: Session = Depends(get_db)):
-    try:
-        # Query MinioFileLink for the given document_id and file_type="achats"
-        link = db.query(MinioFileLink).filter(
-            MinioFileLink.document_id == document_id,
-            MinioFileLink.file_type == "achats"
-        ).first()
-        
-        if not link:
-            raise HTTPException(status_code=404, detail=f"Aucun fichier achats trouvé pour le document_id {document_id}.")
-        
-        # Generate presigned URL for download (assuming minio_url is the object key)
-        presigned_url = get_presigned_url(link.minio_url)
-        
-        # Return the presigned URL in JSON
-        return presigned_url
+    """
+    Get download URLs for ACHATS files (original + normalized).
     
+    Args:
+        document_id: ID of the document
+    
+    Returns:
+        JSON with both original and normalized presigned URLs
+    """
+    try:
+        # Query MinioFileLink for both original and normalized
+        links = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id,
+            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+        ).all()
+        
+        if not links:
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Aucun fichier achats trouvé pour le document_id {document_id}."
+            )
+        
+        # Separate original and normalized URLs directly from database
+        original_url = None
+        normalized_url = None
+        
+        for link in links:
+            if link.file_type == "achats":
+                original_url = link.minio_url
+            elif link.file_type == "achats_normalized":
+                normalized_url = link.minio_url
+        
+        if not original_url:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Fichier achats original introuvable pour document_id {document_id}."
+            )
+        
+        return {
+
+            "original_url": original_url,
+            "normalized_url": normalized_url
+        }
+    
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération du fichier: {str(e)}")
+        log.error(f"[DOWNLOAD ACHATS] Error: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Erreur lors de la récupération du fichier: {str(e)}"
+        )
 
 
 

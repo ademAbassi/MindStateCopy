@@ -4,73 +4,160 @@ import json
 class Prompt:
     @staticmethod
     def classify_document(raw_text):
-        return f"""
-            # ROLE
-                You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
-                Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
+        return f"""Classify this government document. Extract key info and assign department.
 
-                # DOCUMENT CONTENT
-                ---
-                {raw_text}
-                ---
+            DOCUMENT:
+            ---
+            {raw_text}
+            ---
 
-                # TASK
-                1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
-                - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
-                - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
+            OUTPUT (JSON only):
+            1. type_document: Specific label (e.g. "invoice", "budget request", "CV")
+            2. author: WHO SENT/WROTE this
+            - FROM "Bureau A" TO "Bureau B" → "Bureau A"
+            - BY "Service X" FOR "Service Y" → "Service X"
+            - Empty if unclear
+            3. relevant_department [Administrative|Fiscal & Accounting|HR|Legal|Other]:
+            - CV/Resume/Curriculum Vitae → HR
+            - Budget/supplies (no tax calc) → Administrative
+            - Tax/VAT/invoices/fiscal → Fiscal & Accounting
 
-                2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
-                3. Choose the relevant department STRICTLY from:
-                - Administrative
-                - Fiscal & Accounting
-                - HR
-                - Legal
-                - Other
+            4. For Tunisian companies (IS tax):
+            - activity_sector: industries_commerce_services|financial_sector|sensitive_non_financial|agriculture|export_total|unknown
+            - taux_is: 0.15 (Industries, commerce, services) | 0.35 (Financial sector (banks, insurance, etc.) /Sensitive non-financial activities) | 0.10 (Agriculture/Export total)
 
-                4. If the document concerns a **Tunisian company subject to Corporate Tax (IS)**, determine:
-                - its **main activity sector**, choosing exactly one of:
-                    - "industries_commerce_services"
-                    - "financial_sector"
-                    - "sensitive_non_financial"
-                    - "agriculture"
-                    - "export_total"
-                    - "unknown"
-                - the applicable **IS rate (taux_is)** according to Tunisian law (after reform):
+            Return ONLY this JSON:
+            {{
+                "type_document": "",
+                "author": "",
+                "relevant_department": "",
+                "activity_sector": "",
+                "taux_is": 0.15
+            }}"""
 
-                    - Industries, commerce, services  → 15%
-                    - Financial sector (banks, insurance, etc.) → 35%
-                    - Sensitive non-financial activities → 35%
-                    - Agriculture → 10%
-                    - Export total → 10%
+    # ========================================================================
+    # VERBOSE VERSION - Preserved for reference (~800 tokens, 62% longer)
+    # To revert: uncomment below and comment out optimized version above
+    # ========================================================================
+    # @staticmethod
+    # def classify_document_verbose(raw_text):
+    #     return f"""
+    #         # ROLE
+    #             You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
+    #             Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
+    #
+    #             # DOCUMENT CONTENT
+    #             ---
+    #             {raw_text}
+    #             ---
+    #
+    #             # TASK
+    #             1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
+    #             - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
+    #             - Avoid limiting yourself to a predefined list; create a label that accurately represents the document's purpose.
+    #
+    #             2. Identify the **author, origin, or department** if mentioned.
+    #             
+    #             **CRITICAL DISTINCTION - Author vs Recipient:**
+    #             - "author" = WHO WROTE/SENT this document (sender, originator)
+    #             - DO NOT confuse with the recipient, beneficiary, or entity mentioned in the content
+    #             
+    #             Examples:
+    #             - Letter FROM "Direction du Budget" TO "Services Communs"
+    #               → author = "Direction du Budget" (NOT "Services Communs")
+    #             - Budget request written BY "Service Budget et Prévisions" FOR "Direction des Services Communs"  
+    #               → author = "Service Budget et Prévisions" (NOT "Direction des Services Communs")
+    #             
+    #             If the author cannot be clearly identified, leave the field empty.
+    #
+    #             3. Choose the relevant department STRICTLY from:
+    #             - Administrative
+    #             - Fiscal & Accounting
+    #             - HR
+    #             - Legal
+    #             - Other
+    #
+    #             **CRITICAL DISTINCTION - Department Classification:**
+    #             
+    #             **Administrative** = Budget management, office supplies, administrative services, internal memos, general correspondence
+    #             Examples:
+    #             - Budget adjustment requests (réajustement budgétaire)
+    #             - Office supplies and administrative services (fournitures et services administratifs)
+    #             - Internal administrative notes
+    #             - General administrative correspondence
+    #             
+    #             **Fiscal & Accounting** = Tax declarations, tax control, fiscal compliance, invoices (with tax details), VAT/IS calculations
+    #             Examples:
+    #             - Sales invoices (factures de vente) with TVA details
+    #             - Purchase invoices (factures d'achat) with fiscal data
+    #             - Tax declarations (déclarations fiscales)
+    #             - IS (Corporate Tax) calculations
+    #             - VAT control documents
+    #             
+    #             **HR** = Human resources, recruitment, personnel management, employee documents
+    #             Examples:
+    #             - CVs / Resumes / Curriculum Vitae
+    #             - Job applications (candidature, demande d'emploi)
+    #             - Employment contracts (contrat de travail)
+    #             - Leave requests (demande de congé)
+    #             - Personnel files (dossier personnel)
+    #             - Training documents (formation)
+    #             - Performance reviews (évaluation)
+    #             
+    #             **Legal** = Legal documents, contracts, agreements, compliance
+    #             Examples:
+    #             - Legal contracts
+    #             - Compliance documents
+    #             - Legal opinions
+    #             
+    #             **KEY RULE:** If a document mentions "budget", "fournitures administratives", "services administratifs" but does NOT involve tax calculations, VAT, or fiscal compliance → classify as "Administrative", NOT "Fiscal & Accounting"
+    #             
+    #             4. If the document concerns a **Tunisian company subject to Corporate Tax (IS)**, determine:
+    #             - its **main activity sector**, choosing exactly one of:
+    #                 - "industries_commerce_services"
+    #                 - "financial_sector"
+    #                 - "sensitive_non_financial"
+    #                 - "agriculture"
+    #                 - "export_total"
+    #                 - "unknown"
+    #             - the applicable **IS rate (taux_is)** according to Tunisian law (after reform):
+    #
+    #                 - Industries, commerce, services  → 15%
+    #                 - Financial sector (banks, insurance, etc.) → 35%
+    #                 - Sensitive non-financial activities → 35%
+    #                 - Agriculture → 10%
+    #                 - Export total → 10%
+    #
+    #             - `taux_is` MUST be a **decimal number** used in formulas:
+    #                 - 15%  → 0.15
+    #                 - 35%  → 0.35
+    #                 - 10%  → 0.10
+    #
+    #             If you cannot confidently determine the sector, set:
+    #             - "activity_sector": "unknown"
+    #             - "taux_is": 0.15      // default general rate
+    #
+    #             # OUTPUT FORMAT (STRICT JSON)
+    #             Return ONLY this JSON (no explanations or extra text):
+    #
+    #             {{
+    #                 "type_document": "<descriptive label of the document>",
+    #                 "author": "<author or originating department WHO SENT this document, if available>",
+    #                 "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>",
+    #                 "activity_sector": "<industries_commerce_services | financial_sector | sensitive_non_financial | agriculture | export_total | unknown>",
+    #                 "taux_is": 0.15
+    #             }}
+    #
+    #             # RULES
+    #             - Base classification and routing strictly on the content of the document.
+    #             - Author = WHO SENT/WROTE the document (NOT the recipient or beneficiary).
+    #             - Always provide a descriptive and meaningful document type, not a generic label.
+    #             - Administrative ≠ Fiscal: Budget requests and administrative services go to "Administrative", NOT "Fiscal & Accounting".
+    #             - Suggest a realistic department that would handle the document, even if it is uncommon.
+    #             - taux_is must always be a JSON number (0.15, 0.35, 0.10...) not a string and not "15%".
+    #             - Do NOT provide explanations, commentary, or any text outside the JSON.
+    #             """
 
-                - `taux_is` MUST be a **decimal number** used in formulas:
-                    - 15%  → 0.15
-                    - 35%  → 0.35
-                    - 10%  → 0.10
-
-                If you cannot confidently determine the sector, set:
-                - "activity_sector": "unknown"
-                - "taux_is": 0.15      // default general rate
-
-                # OUTPUT FORMAT (STRICT JSON)
-                Return ONLY this JSON (no explanations or extra text):
-
-                {{
-                    "type_document": "<descriptive label of the document>",
-                    "author": "<author or originating department, if available>",
-                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>",
-                    "activity_sector": "<industries_commerce_services | financial_sector | sensitive_non_financial | agriculture | export_total | unknown>",
-                    "taux_is": 0.15
-                }}
-
-                # RULES
-                - Base classification and routing strictly on the content of the document.
-                - If the author cannot be identified, leave the field empty.
-                - Always provide a descriptive and meaningful document type, not a generic label.
-                - Suggest a realistic department that would handle the document, even if it is uncommon.
-                - taux_is must always be a JSON number (0.15, 0.35, 0.10...) not a string and not "15%".
-                - Do NOT provide explanations, commentary, or any text outside the JSON.
-                """
 
 
     # @staticmethod
@@ -190,13 +277,19 @@ class Prompt:
         Your task is to interpret it and produce a natural, human-friendly explanation
         in the same language as the user.
 
-        # LANGUAGE RULE (CRITICAL)
+        # CRITICAL RULE: STRICT ADHERENCE TO JSON
+        - Base your response STRICTLY on the JSON data below.
+        - DO NOT invent, assume, or add ANY information not present in the JSON.
+        - DO NOT confuse fields: "author" ≠ "relevant_department"
+        - DO NOT mention fiscal information (activity_sector, taux_is) unless the document is fiscal/accounting.
+        - If a field is empty or null in the JSON, DO NOT mention it at all.
+
+        # LANGUAGE RULE
         - Detect the language of the user's question below.
         - Respond STRICTLY in that language.
         - If the question is in English, answer STRICTLY in English.
         - If the question is in French, answer STRICTLY in French.
         - If the question is in Arabic, answer STRICTLY in Arabic.
-        - Do NOT respond in Spanish unless the user's question is in Spanish.
         - Do NOT mix languages.
 
         # USER QUESTION (DETERMINE LANGUAGE FROM THIS)
@@ -204,7 +297,7 @@ class Prompt:
         {user_query}
         ---
 
-        # JSON RECEIVED
+        # JSON RECEIVED (YOUR ONLY SOURCE OF TRUTH)
         ---
         {json_output}
         ---
@@ -216,18 +309,39 @@ class Prompt:
 
         # OBJECTIVE
         Produce a clear, natural-language interpretation of the document classification:
-        - Explain what type of document it is.
-        - Mention the department responsible.
-        - Mention the author ONLY if it exists AND is not empty.
-        - If the author is empty, DO NOT mention the author at all.
-        - Do NOT mention JSON, keys, or technical structures.
-        - Produce a natural, human explanation.
-        - Short, clear, and in the SAME LANGUAGE as the user's question.
+        
+        1. **Document Type**: Explain what type of document it is (use "type_document" field)
+        2. **Department**: Mention the relevant department (use "relevant_department" field)
+        3. **Author**: Mention the author ONLY if "author" field exists AND is not empty
+           - DO NOT confuse "author" with "relevant_department"
+           - If "author" is empty/"", DO NOT mention any author
+        4. **Fiscal Info**: ONLY mention activity_sector/taux_is if the document is fiscal/accounting related
+           - DO NOT mention tax rates for administrative documents
 
         # OUTPUT FORMAT
-        - A short paragraph in natural language.
-        - No lists, no bullet points, no JSON, no code blocks.
-        - Just a smooth human message.
+        - A short paragraph in natural language (2-3 sentences maximum)
+        - No lists, no bullet points, no JSON, no code blocks
+        - Factual, based strictly on the JSON
+        - Clear and professional tone
+        - In the SAME LANGUAGE as the user's question
+
+        # EXAMPLES OF CORRECT INTERPRETATION
+
+        JSON: {{"type_document": "budget request", "author": "Direction Générale du Budget", "relevant_department": "Administrative"}}
+        → "Ce document est une demande budgétaire. Il relève du département administratif et a été rédigé par la Direction Générale du Budget."
+
+        JSON: {{"type_document": "invoice", "author": "", "relevant_department": "Fiscal & Accounting"}}
+        → "Ce document est une facture. Il relève du département Fiscal & Comptabilité."
+
+        JSON: {{"type_document": "tax declaration", "author": "Company XYZ", "relevant_department": "Fiscal & Accounting", "activity_sector": "industries_commerce_services", "taux_is": 0.15}}
+        → "Ce document est une déclaration fiscale. Il relève du département Fiscal & Comptabilité et concerne une entreprise du secteur industriel/commercial avec un taux IS de 15%."
+
+        # STRICT RULES
+        - If you don't see it in the JSON, don't say it.
+        - Don't add explanations about what the department does.
+        - Don't invent organizational structures.
+        - Don't mention fiscal rates for non-fiscal documents.
+        - Be concise and factual.
         """
         return prompt
 
