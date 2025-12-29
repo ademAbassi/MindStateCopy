@@ -10,6 +10,7 @@ from .agents.legal_agent.api.routes import legal_agent
 from .agents.govflow.api.router import router as govflow_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.api.routes.qa_routes import router as qa_router
+from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
@@ -112,6 +113,9 @@ log.info("Legal Agent API initialized")
 api_router.include_router(qa_router)
 log.info("QA automation Agent API initialized")
 
+# insight agent
+api_router.include_router(insight_router)
+log.info("Insight Agent initialized")
 
 app.include_router(api_router)
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
