@@ -1,9 +1,15 @@
 # ai\src\agents\bank_chat\api\routes\rag_admin_routes.py
 from fastapi import APIRouter, UploadFile, File, HTTPException
-import shutil
 import os
+from pathlib import Path
 
-from ai.src.agents.bank_chat.config import DOCUMENTS_DIR
+from ai.src.agents.bank_chat.services.file_management_service import (
+    upload_pdf_to_minio,
+    download_pdf_to_temp,
+    list_pdfs_in_minio,
+    delete_pdf_from_minio,
+    pdf_exists_in_minio
+)
 from ai.src.agents.bank_chat.rag.ingest import ingest_pdf
 from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
 from ai.src.agents.bank_chat.api.schemas.rag_admin_schema import DocInfo, DeleteResponse
@@ -15,44 +21,75 @@ router = APIRouter(prefix="/api/bank-agent/rag", tags=["Bank Agent"])
 # LIST DOCUMENTS
 @router.get("/docs", response_model=list[DocInfo])
 def list_documents():
-    """List all PDF documents loaded into the RAG system."""
-    docs = []
-    for file in DOCUMENTS_DIR.glob("*.pdf"):
-        size_kb = round(file.stat().st_size / 1024, 2)
-        docs.append(DocInfo(filename=file.name, size_kb=size_kb))
-    return docs
+    """List all PDF documents stored in MinIO."""
+    try:
+        pdfs = list_pdfs_in_minio()
+        return [DocInfo(filename=pdf["filename"], size_kb=pdf["size_kb"]) for pdf in pdfs]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error listing documents: {str(e)}")
 
 
 # UPLOAD DOCUMENT
 @router.post("/docs")
 async def upload_document(file: UploadFile = File(...)):
-    """Upload and ingest a new PDF document into Qdrant."""
+    """Upload and ingest a new PDF document into MinIO and Qdrant."""
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed.")
-
-    dest_path = DOCUMENTS_DIR / file.filename
-
-    with dest_path.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    ingest_pdf(dest_path)
-
-    return {"status": "success", "filename": file.filename}
+    
+    temp_file_path = None
+    
+    try:
+        # Read file bytes
+        file_bytes = await file.read()
+        
+        # Upload to MinIO
+        object_name = upload_pdf_to_minio(file_bytes, file.filename)
+        print(f"✅ Uploaded {file.filename} to MinIO as {object_name}")
+        
+        # Download from MinIO to temp file for processing
+        temp_file_path = download_pdf_to_temp(file.filename)
+        print(f"📥 Downloaded to temp file: {temp_file_path}")
+        
+        # Ingest into Qdrant
+        ingest_pdf(Path(temp_file_path), filename=file.filename)
+        
+        return {"status": "success", "filename": file.filename}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error uploading document: {str(e)}")
+    
+    finally:
+        # Clean up temp file
+        if temp_file_path and os.path.exists(temp_file_path):
+            try:
+                os.remove(temp_file_path)
+                print(f"🧹 Cleaned up temp file: {temp_file_path}")
+            except Exception as e:
+                print(f"Warning: Could not delete temp file {temp_file_path}: {e}")
 
 
 # DELETE DOCUMENT
 @router.delete("/docs/{filename}", response_model=DeleteResponse)
 def delete_document(filename: str):
-    """Delete a document and remove its vectors from Qdrant."""
-    file_path = DOCUMENTS_DIR / filename
-
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="Document not found")
-
-    # Remove file
-    os.remove(file_path)
-
-    # Remove all vectors tagged with this file
-    deleted_count = delete_vectors_by_source(filename)
-
-    return DeleteResponse(status="deleted", deleted_vectors=deleted_count)
+    """Delete a document from MinIO and remove its vectors from Qdrant."""
+    
+    # Check if file exists in MinIO
+    if not pdf_exists_in_minio(filename):
+        raise HTTPException(status_code=404, detail="Document not found in MinIO")
+    
+    try:
+        # Remove from MinIO
+        success = delete_pdf_from_minio(filename)
+        
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to delete document from MinIO")
+        
+        # Remove all vectors tagged with this file
+        deleted_count = delete_vectors_by_source(filename)
+        
+        return DeleteResponse(status="deleted", deleted_vectors=deleted_count)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting document: {str(e)}")
