@@ -257,6 +257,82 @@ async def analyze_with_task(
             user_id=user_id
         )
         
+        # ============================================================
+        # AUTONOMOUS STORAGE: Save after agent completes
+        # Uses govflow-langchain's OWN functions (no govflow imports)
+        # ============================================================
+        if file_path and document_text:
+            try:
+                log.info(f"[STORAGE] Auto-saving document after agent tasks")
+                
+                # Import from OWN govflow-langchain db_utils
+                from ai.src.agents.govflow_langchain.db.db_utils import (
+                    save_raw_document, 
+                    save_analysis, 
+                    save_minio_file_link
+                )
+                from ai.src.agents.govflow_langchain.services.file_service import GovflowFileService
+                
+                # 1. Clean text (remove NUL characters that PostgreSQL can't handle)
+                clean_text = document_text.replace('\x00', '') if document_text else ""
+                
+                # 2. Save raw document
+                document_id = save_raw_document(file_path, clean_text)
+                session_data["document_id"] = document_id
+                log.info(f"[STORAGE] ✓ Document saved (ID: {document_id})")
+                
+                # 2. Extract classification from agent's tool results
+                classification = None
+                dept = "Other"
+                
+                raw_result = result.get("raw", {})
+                if isinstance(raw_result, dict) and "messages" in raw_result:
+                    # Search through agent messages for tool responses
+                    for msg in raw_result.get("messages", []):
+                        if hasattr(msg, "content") and isinstance(msg.content, str):
+                            try:
+                                parsed_content = json.loads(msg.content)
+                                if "classification" in parsed_content:
+                                    classification = parsed_content["classification"]
+                                    dept = classification.get("relevant_department", "Other")
+                                    log.info(f"[STORAGE] ✓ Found classification from agent: {dept}")
+                                    break
+                            except:
+                                continue
+                
+                # If no classification found, use default
+                if not classification:
+                    log.warning(f"[STORAGE] No classification in agent results, using defaults")
+                    classification = {
+                        "type_document": "document",
+                        "author": "",
+                        "relevant_department": "Other"
+                    }
+                    dept = "Other"
+                
+                # 3. Upload to MinIO
+                file_service = GovflowFileService()
+                minio_result = file_service.upload_to_storage(file_path, department=dept)
+                log.info(f"[STORAGE] ✓ Uploaded to MinIO: {dept}/")
+                
+                # 4. Save MinIO link
+                save_minio_file_link(document_id, "original", minio_result["file_url"])
+                
+                # 5. Save metadata
+                analysis_payload = {
+                    "type_document": classification.get("type_document", "document"),
+                    "auteur": classification.get("author", ""),
+                    "service_concerne": dept,
+                    "resume": None,
+                }
+                save_analysis(document_id, analysis_payload)
+                log.info(f"[STORAGE] ✓ All metadata saved")
+                
+            except Exception as storage_error:
+                log.error(f"[STORAGE] Error: {storage_error}")
+                import traceback
+                traceback.print_exc()
+        
         # Extract response
         ai_response = result.get("result", "")
         raw = result.get("raw")
@@ -867,34 +943,77 @@ async def upload_multiple_achats(
 
 # ---------------------- FISCAL ACHATS ENDPOINTS ----------------------
 
-@router.get("/fiscal/achats", response_model=List[FiscalAchatResponse])
+@router.get("/fiscal/achats")
 async def get_all_fiscal_achats(db: Session = Depends(get_db)):
     """
-    Get all fiscal ACHATS entries.
+    Get all fiscal ACHATS file metadata grouped by document.
     
-    Returns:
-        List of all fiscal achats with MinIO URLs
+    Returns one entry per document with:
+    - document_id
+    - original_url (achats file)
+    - normalized_url (achats_normalized file)
+    - company_name (from company_iu table)
+    - iu (company identifier)
+    - created_at
     """
     try:
-        # Join FiscalAchat and MinioFileLink
-        achats = db.query(FiscalAchat, MinioFileLink.minio_url.label("minio_url")) \
-                   .join(MinioFileLink, FiscalAchat.document_id == MinioFileLink.document_id) \
-                   .filter(MinioFileLink.file_type == "achats") \
-                   .all()
+        # Query all achats links
+        achats_links = db.query(MinioFileLink) \
+                         .filter(MinioFileLink.file_type.in_(["achats", "achats_normalized"])) \
+                         .order_by(MinioFileLink.document_id, MinioFileLink.file_type) \
+                         .all()
         
-        if not achats:
-            raise HTTPException(status_code=404, detail="Aucun achat fiscal trouvé.")
+        if not achats_links:
+            return []
         
-        # Map results to response model
-        return [FiscalAchatResponse(**achat.__dict__, minio_url=url) for achat, url in achats]
+        # Group by document_id
+        grouped = {}
+        for link in achats_links:
+            doc_id = link.document_id
+            
+            if doc_id not in grouped:
+                grouped[doc_id] = {
+                    "document_id": doc_id,
+                    "original_url": None,
+                    "normalized_url": None,
+                    "iu": link.iu,
+                    "created_at": link.created_at.isoformat() if link.created_at else None
+                }
+            
+            # Assign URLs based on file_type
+            if link.file_type == "achats":
+                grouped[doc_id]["original_url"] = link.minio_url
+            elif link.file_type == "achats_normalized":
+                grouped[doc_id]["normalized_url"] = link.minio_url
+        
+        # Enrich with company_name from company_iu table
+        result = []
+        for doc_data in grouped.values():
+            iu = doc_data["iu"]
+            company_name = None
+            
+            if iu:
+                # Query company_iu table for company_name
+                company = db.query(CompanyIU).filter(CompanyIU.iu == iu).first()
+                if company:
+                    company_name = company.company_name
+            
+            result.append({
+                "document_id": doc_data["document_id"],
+                "original_url": doc_data["original_url"],
+                "normalized_url": doc_data["normalized_url"],
+                "company_name": company_name,
+                "iu": iu,
+                "created_at": doc_data["created_at"]
+            })
+        
+        return result
     
-    except HTTPException:
-        raise
     except Exception as e:
-        log.error(f"[FISCAL ACHATS] Error fetching: {e}")
+        log.error(f"[FISCAL ACHATS] Error fetching metadata: {e}")
         raise HTTPException(
             status_code=500, 
-            detail=f"Erreur lors de la récupération des achats fiscaux: {str(e)}"
+            detail=f"Erreur lors de la récupération des métadonnées: {str(e)}"
         )
 
 
