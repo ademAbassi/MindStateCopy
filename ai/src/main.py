@@ -46,7 +46,7 @@ app.add_middleware(
 )
 log.info("Adding CORS middleware")
 
-#app.add_middleware(KeycloakIntrospectionMiddleware)
+app.add_middleware(KeycloakIntrospectionMiddleware)
 log.info("Adding Keycloak introspection middleware")
 
 api_router = APIRouter(prefix="/ai")
