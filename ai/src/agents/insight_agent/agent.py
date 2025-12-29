@@ -4,19 +4,20 @@ import os
 import json
 import logging
 from dotenv import load_dotenv
-
+import requests
+import pandas as pd
+import altair as alt
 from langchain_openai import ChatOpenAI
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 from langchain.agents import create_agent
 from langchain.messages import HumanMessage
+import matplotlib
+matplotlib.use('Agg') # Use non-interactive backend
+import matplotlib.pyplot as plt
+from bs4 import BeautifulSoup
 
-# --- Import Shared Schema ---
-from ai.src.agents.insight_agent.api.schemas.schemas import ChartSpec
 
-# =====================================================
-# ENV
-# =====================================================
 load_dotenv(
     dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env")
 )
@@ -27,273 +28,248 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-def get_llm():
-    return ChatOpenAI(
-        model="gpt-4o-mini",
+model= ChatOpenAI(
+        model="gpt-4o",
         temperature=0.0,
         streaming=False,
         openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+        max_tokens=2000,
+        timeout=30
     )
 
 
 # =====================================================
 # TOOL 1 — WEB SEARCH + SUMMARY
 # =====================================================
-@tool
-def web_search_and_summarize(query: str) -> str:
-    """
-    Performs a web search using Tavily and returns
-    a concise factual summary containing numeric values.
-    """
+SYSTEM_PROMPT = """You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
+Your specialty is deep-benchmarking data and translating it into high-end visualizations.
 
-    tavily = TavilySearch(
-        topic="general",
-        search_depth="advanced",
-        time_range="year",
-        include_answer=False,
-        include_raw_content=True,
-        include_images=False,
-    )
+RESPONSIBILITIES:
+1. TOOL SELECTION: You are responsible for choosing the most efficient tool for the task.
+   - Use 'tavily_search' for broad, real-time data discovery.
+   - Use 'scrape_website' for surgical data extraction from high-value sources.
+   - Use 'list_altair_examples' and 'get_altair_chart_code' for inspiration and templates for world-class charts.
+2. DATA INTEGRITY:
+   - Extract ALL relevant data points found during research. 
+   - Ensure complete synchronization between your text summary and your visualization.
+3. VISUALIZATION EXCELLENCE:
+   - **MANDATORY INTERACTIVE CHARTS**: You MUST use the 'run_altair_code' tool for all visualizations. Static images are deprecated for this benchmark role.
+   - **AESTHETICS & DESIGN**:
+     - **Wow Factor**: Use vibrant, curated color palettes (e.g., 'viridis', 'magma', or custom hex).
+     - **Interactivity**: Always include `tooltip` and `.interactive()`.
+     - **Professionalism**: Use bold titles and clean layouts.
+   - Your output ALWAYS generates 'interactive_chart.html'.
 
-    results = tavily.run(query)
+REPORTING STRUCTURE:
+## 🚀 Benchmark Research Summary
+[A detailed, analytical breakdown of findings and comparisons.]
 
-    raw_results = []
-    if isinstance(results, dict) and "results" in results:
-        raw_results = results["results"]
-    elif isinstance(results, list):
-        raw_results = results
+## 📊 Benchmark Visualization
+[Describe your interactive Altair chart. Confirm it has been generated as 'interactive_chart.html' and opened.]
 
-    if not raw_results:
-        return "No relevant web results were found."
-
-    paragraphs = []
-    for r in raw_results:
-        content = (r.get("content") or "").strip()
-        if content:
-            paragraphs.append(content)
-
-    combined_text = "\n\n".join(paragraphs)
-
-    llm = get_llm()
-
-    summary_prompt = f"""
-    Summarize the following web content into ONE factual paragraph.
-
-    STRICT NON-NEGOTIABLE RULES:
-    - Use ONLY information explicitly stated in the provided web content
-    - Include ONLY VERIFIED, HISTORICAL or CURRENT numeric values
-    - DO NOT include forecasts, projections, or future estimates
-    - Every numeric value MUST correspond to a real-world measurable fact
-    - Prefer numbers that allow COMPARISON across companies
-
-    CONTENT REQUIREMENTS:
-    - Mention multiple competitors if present
-    - Include numeric values such as:
-      - funding amounts
-      - valuation
-      - revenue
-      - number of employees
-      - pricing
-      - founding year
-      or any other ones
-
-    OUTPUT FORMAT:
-    - ONE well-structured paragraph
-    - Neutral, analytical tone
-
-
-    CONTENT:
-    {combined_text}
-    """
-
-    return llm.invoke(summary_prompt).content
-
-
-# =====================================================
-# TOOL 2 — PLOT GRAPHICS (UPDATED)
-# =====================================================
-@tool
-def plot_from_numeric_data(text: str) -> str:
-    """
-    Analyzes summary text, extracts numeric comparisons, and returns
-    a structured chart specification for Altair.
-    """
-    llm = get_llm()
-
-    # We use .with_structured_output with the imported ChartSpec
-    structured_llm = llm.with_structured_output(ChartSpec)
-
-    extraction_prompt = f"""
-    You are extracting data to build EXACTLY ONE chart.
-
-    STEP 1 — THEME SELECTION (MANDATORY):
-    - Identify ALL numeric themes present in the text (e.g. funding, revenue, employees, market share).
-    - Select ONE and ONLY ONE dominant theme that allows the clearest comparison.
-    - IGNORE all other themes completely.
-
-    STEP 2 — DATA EXTRACTION:
-    - Extract ONLY numeric values that belong to the selected theme.
-    - Each value MUST appear explicitly and verbatim in the text.
-    - DO NOT compute, infer, estimate, convert, or normalize values.
-    - DO NOT mix different units or metrics.
-
-    STEP 3 — CHART CONSTRUCTION:
-    - Use:
-      - bar → comparing companies/categories
-      - line → evolution over time
-      - pie → distribution / market share
-    - Use ONE metric only.
-    - One theme → one chart.
-
-    STRICT RULES (NON-NEGOTIABLE):
-    - If a numeric value is not explicitly present in the text → DO NOT use it.
-    - If multiple themes are equally important → choose ONE and discard the rest.
-    - The chart MUST represent a single coherent idea.
-
-    TEXT (SOURCE OF TRUTH):
-    {text}
-    """
-
-    result = structured_llm.invoke(extraction_prompt)
-
-    # Return JSON string representation of the Pydantic model
-    return result.model_dump_json()
-
-
-# =====================================================
-# AGENT PROMPT
-# =====================================================
-agent_prompt = f"""
-You are an autonomous and very expert web-search agent specialised in market and competitors analysis.
-
-<Task>
-Read the user's input very carefully and answer the user ONLY by calling tools.
-You are NOT allowed to answer from prior knowledge.
-You must NOT format or combine tool outputs.
-You must ONLY invoke tools.
-Final formatting is handled externally.
-
-</Task>
-
-<Available Tools>
-
-1. web_search_and_summarize
-
-TOOL DEFINITION:
-- Performs a web search using Tavily
-- Uses ONLY up-to-date web sources 
-- Extracts factual information with numeric values directly from web content
-- Produces a SINGLE homogeneous summary paragraph
-- Numeric values found in the sources (e.g. funding, revenue, percentages, dates or any other numeric values) are INCLUDED directly inside the summary text
-- No inference, no guessing, no assumptions, no external knowledge
-
-TOOL RULES (NON-NEGOTIABLE):
-- The output is a summary of derived information with numeric values from web sources
-- Facts and numbers MUST appear explicitly in the sources
-- If the web sources do not contain relevant information, the tool returns an explicit failure message
-- The tool already performs summarization — you MUST NOT rewrite or alter its output
-
-TOOL OUTPUT FORMAT:
-- A single summary paragraph as plain text
-
-
-2. plot_from_numeric_data: only if the user asks for visualization or graphics.
-
-TOOL DEFINITION:
-- Extracts numeric values from the summary text
-- Builds a structured data object for Altair
-- Returns a JSON specification
-
-You MUST call plot_from_numeric_data ONLY IF the user EXPLICITLY asks for:
-- a plot
-- a chart
-- a graph
-- a visualization / visualisation
-- a Vega or Vega-Lite schema
-
-If the user does NOT explicitly ask for visualization or graphics:
-- plot_from_numeric_data is STRICTLY FORBIDDEN
-</Available Tools>
-
-<Execution Rules>
-- ALWAYS call web_search_and_summarize first
-- NEVER answer without calling web_search_and_summarize
-- If visualization WAS requested:
-
-- First call web_search_and_summarize
-- Take the EXACT verbatim text returned by web_search_and_summarize
-- Pass that text AS-IS as the `text` argument to plot_from_numeric_data
-- plot_from_numeric_data MUST NOT receive:
-  - the user question
-  - a rewritten summary
-  - inferred or regenerated content
-</Execution Rules>
-
-<Final Output Format>
-
-IF visualization was NOT requested:
-- Output EXACTLY the verbatim result returned by web_search_and_summarize
-
-IF visualization WAS requested:
-- Output EXACTLY in this order:
-
-1) The verbatim output of web_search_and_summarize
-
-2) A blank line
-
-3) The exact sentence:
-AND here is a downloadable chart generated with Altair
-
-4) A blank line
-
-5) The verbatim chart data returned by plot_from_numeric_data
-No extra text is allowed.
-</Final Output Format>
+STRICT RULES:
+- Never hallucinate data. If information is unavailable, state it clearly.
+- Ensure all code generated for tools is valid and executable.
+- CURRENT DATE: 2025-12-28. Use this to determine current context for '2025' requests.
 """
 
 
-# =====================================================
-# AGENT FACTORY
-# =====================================================
-def get_insight_agent():
-    llm = get_llm()
+@tool
+def list_altair_examples() -> str:
+    """Lists all available Altair chart examples from the gallery."""
+    url = "https://altair-viz.github.io/gallery/index.html"
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, 'html.parser')
 
-    agent = create_agent(
-        model=llm,
-        tools=[web_search_and_summarize, plot_from_numeric_data],
-        system_prompt=agent_prompt,
-    )
+        examples = []
+        sections = soup.find_all(['h2', 'h3'])
+        for section in sections:
+            section_name = section.get_text().strip()
+            links = []
+            sibling = section.find_next_sibling()
+            if sibling:
+                for a in sibling.find_all('a', href=True):
+                    if 'html' in a['href'] and not a['href'].startswith('#'):
+                        full_url = requests.compat.urljoin(url, a['href'])
+                        links.append(f"{a.get_text().strip()}: {full_url}")
+            if links:
+                examples.append(f"### {section_name}\n" + "\n".join(links))
 
-    agent.return_intermediate_steps = False
-    return agent
+        return "\n\n".join(examples)
+    except Exception as e:
+        return f"Error listing examples: {str(e)}"
 
 
-# =====================================================
-# ENTRY POINT
-# =====================================================
-def run_insight_agent(question: str):
-    agent = get_insight_agent()
-    result = agent.invoke({"messages": [HumanMessage(question)]})
+@tool
+def get_altair_chart_code(url: str) -> str:
+    """Extracts the Python code for a specific Altair chart from its gallery page URL."""
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, 'html.parser')
 
-    summary_output = None
-    chart_data = None
+        code_blocks = soup.find_all('div', class_='highlight-python')
+        if not code_blocks:
+            code_blocks = soup.find_all('pre')
 
-    for m in result["messages"]:
-        if m.type == "tool":
-            if m.name == "web_search_and_summarize":
-                summary_output = m.content
-            elif m.name == "plot_from_numeric_data":
-                chart_data = json.loads(m.content)
+        if not code_blocks:
+            return "No code blocks found on this page."
 
-    if not summary_output:
-        # Fallback if only one tool ran or something failed silently
-        # usually LangGraph/LangChain handles this, but good safety net
-        if isinstance(result.get("output"), str):
-            summary_output = result["output"]
+        code = code_blocks[0].get_text()
+        return code.strip()
+    except Exception as e:
+        return f"Error extracting code from {url}: {str(e)}"
+
+
+@tool
+def scrape_website(url: str) -> str:
+    """General purpose tool to scrape a website and return its text content."""
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, 'html.parser')
+        for script_or_style in soup(["script", "style"]):
+            script_or_style.decompose()
+        text = soup.get_text(separator=' ')
+        lines = (line.strip() for line in text.splitlines())
+        chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
+        return '\n'.join(chunk for chunk in chunks if chunk)[:4000]
+    except Exception as e:
+        return f"Error scraping {url}: {str(e)}"
+
+
+@tool
+def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "line") -> str:
+    """
+    Creates and shows a graph from the provided data.
+    'data_json' should be a JSON string representing a dictionary where keys are labels and values are numbers,
+    or a dictionary with 'labels' and 'values' keys.
+    Example: '{"Apple": 150, "Google": 200, "Amazon": 180}' or '{"labels": ["A", "B"], "values": [1, 2]}'
+    'chart_type' can be 'line', 'bar', or 'pie'.
+    """
+    try:
+        data = json.loads(data_json)
+
+        # Handle different JSON formats
+        if isinstance(data, dict):
+            if 'labels' in data and 'values' in data:
+                labels = data['labels']
+                values = data['values']
+            else:
+                labels = list(data.keys())
+                values = list(data.values())
+        elif isinstance(data, list):
+            # Assume list of dicts like [{"label": "A", "value": 1}, ...]
+            labels = [str(item.get('label', i)) for i, item in enumerate(data)]
+            values = [item.get('value', 0) for item in data]
         else:
-            raise ValueError("Missing summary output")
+            return "Invalid data format. Expected a JSON object or list of objects."
 
-    return {
-        "summary": summary_output,
-        "chart_data": chart_data,
-    }
+        plt.figure(figsize=(10, 6))
+
+        if chart_type == "bar":
+            plt.bar(labels, values, color='skyblue')
+        elif chart_type == "pie":
+            plt.pie(values, labels=labels, autopct='%1.1f%%', startangle=140)
+            plt.axis('equal')
+        else:  # Default to line
+            plt.plot(labels, values, marker='o', linestyle='-', color='b')
+            plt.xticks(rotation=45)
+
+        plt.title(title)
+        plt.grid(True if chart_type != "pie" else False)
+        plt.tight_layout()
+
+        output_file = "scraped_graph.png"
+        plt.savefig(output_file)
+        plt.close()
+
+        # Attempt to open the image using the default system viewer
+        try:
+            os.startfile(output_file)
+        except Exception:
+            # Fallback if startfile is not available
+            os.system(f"start {output_file}")
+
+        return f"Graph successfully created and saved as '{output_file}'. It should be automatically opened in your default image viewer."
+    except Exception as e:
+        return f"Error creating graph: {str(e)}"
+
+
+@tool
+def run_altair_code(code: str) -> str:
+    """
+    Executes Altair Python code to create and display a dynamic/interactive chart.
+    The code MUST define an Altair chart object and assign it to a variable named 'chart'.
+    This tool is PERFECT for maps, interactive bubbles, and complex data stories.
+    The tool will automatically save the chart as 'interactive_chart.html' and open it.
+
+    Example for a World Map with Data:
+    code = \"\"\"
+import altair as alt
+import pandas as pd
+from vega_datasets import data
+
+# 1. Your scraped data
+stats = pd.DataFrame([
+    {'country': 'China', 'value': 1400},
+    {'country': 'India', 'value': 1300},
+    {'country': 'United States', 'value': 330}
+])
+
+# 2. World map geometry
+countries = alt.topo_feature(data.world_110m.url, 'countries')
+
+# 3. Create the chart with a lookup (merging geometry with your data)
+chart = alt.Chart(countries).mark_geoshape().encode(
+    color='value:Q',
+    tooltip=['country:N', 'value:Q']
+).transform_lookup(
+    lookup='properties.name',
+    from_=alt.LookupData(stats, 'country', ['value'])
+).project('equalEarth').properties(width=800, height=400, title='Global Map')
+    \"\"\"
+    """
+    try:
+        # Define the execution context with common imports
+        exec_globals = {
+            'alt': alt,
+            'pd': pd,
+            'json': json,
+            'requests': requests
+        }
+        local_vars = {}
+
+        # Execute the code provided by the agent
+        exec(code, exec_globals, local_vars)
+
+        if 'chart' not in local_vars:
+            # Maybe it's in exec_globals if the agent used global scope?
+            if 'chart' in exec_globals:
+                chart = exec_globals['chart']
+            else:
+                return "Error: The code must define a variable named 'chart' containing the Altair Chart object."
+        else:
+            chart = local_vars['chart']
+
+        output_file = "interactive_chart.html"
+        chart.save(output_file)
+
+        # Open the HTML file
+        try:
+            os.startfile(output_file)
+        except Exception:
+            os.system(f"start {output_file}")
+
+        return f"Interactive chart successfully created and saved as '{output_file}'. It should be automatically opened in your default web browser."
+    except Exception as e:
+        return f"Error executing Altair code: {str(e)}"
+
+
+tavily_search = TavilySearch(max_results=5, search_depth="advanced")
+
+tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, tavily_search]
+agent = create_agent(model, tools=tools, system_prompt=SYSTEM_PROMPT)
+
