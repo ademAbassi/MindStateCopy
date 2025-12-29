@@ -1,14 +1,16 @@
 # ai/src/agents/recruiter/api/routes/cvs.py
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 from sqlalchemy.orm import Session
-
-from ai.src.agents.recruiter.api.schemas.match import CVMatchResponse
-from ai.src.data.db import get_db
-from ai.src.agents.recruiter.api.schemas.cv import CVSummary, CVDetail, CVListResponse
-from ai.src.agents.recruiter.services.doument_service import document_service
-from ai.src.agents.recruiter.services.matching import MatchingService
-from ai.src.agents.recruiter.utils.logger import log
 from typing import List
+
+from ...api.schemas.match import CVMatchResponse
+from ...api.schemas.cv import CVSummary, CVDetail, CVListResponse
+from ...services.doument_service import document_service
+from ...services.matching import MatchingService
+from ...utils.logger import log
+
+from ai.src.data.db import get_db
+
 
 router = APIRouter(prefix="/api/cvs", tags=["CVs"])
 

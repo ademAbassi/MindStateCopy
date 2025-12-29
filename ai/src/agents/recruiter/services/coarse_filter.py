@@ -1,8 +1,7 @@
 # ai/src/agents/recruiter/services/coarse_filter.py
-
-from ai.src.agents.recruiter.prompts import Prompt
-from ai.src.agents.recruiter.services.llm_service import LLMService
-from ai.src.agents.recruiter.utils.logger import log
+from ..prompts import Prompt
+from ..services.llm_service import LLMService
+from ..utils.logger import log
 
 
 class CoarseFilter:

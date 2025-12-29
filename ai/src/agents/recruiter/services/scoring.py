@@ -1,9 +1,9 @@
 # ai/src/agents/recruiter/services/scoring.py
 from sqlalchemy.orm import Session
-from ai.src.agents.recruiter.prompts import Prompt
-from ai.src.agents.recruiter.db.models import Match
-from ai.src.agents.recruiter.services.llm_service import LLMService
-from ai.src.agents.recruiter.utils.logger import log
+from ..prompts import Prompt
+from ..db.models import Match
+from ..services.llm_service import LLMService
+from ..utils.logger import log
 
 
 class Scoring:
