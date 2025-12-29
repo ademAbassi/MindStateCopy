@@ -1,0 +1,200 @@
+# ai/src/generic_agents/api/routes/chat.py
+from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
+from sqlalchemy.orm import Session
+from typing import Optional
+
+from ...db.models import Conversation
+from ...services import agent_service, chat_service_v2
+from ...utils.logger import log
+
+from ai.src.data.db import get_db
+from ai.src.platform_core.db.models import Agent
+from ai.src.platform_core.services import workspace_service
+
+
+router = APIRouter(prefix="/agents", tags=["Agents Chat"])
+
+
+@router.post("/{agent_id}/chat")
+async def start_chat(
+    agent_id: str,
+    user_id: str = Form(...),
+    message: str = Form(...),
+    model: str = Form(...),
+    workspace_id: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+    enable_web_search: Optional[bool] = Form(False),
+    enable_code_interpreter: Optional[bool] = Form(False),
+    enable_workspace_files: Optional[bool] = Form(False),
+    db: Session = Depends(get_db),
+):
+    """
+    Start a new conversation with the agent.
+    
+    Features:
+    - Creates new conversation automatically
+    - LangChain agent with configurable tools
+    - Supports file upload (to conversation vector store)
+    - Toggle workspace files access
+    """
+    try:
+        log.info(f"[CHAT] Starting new conversation - Agent: {agent_id}, User: {user_id}")
+        
+        # 1. Ensure workspace exists
+        workspace_id = workspace_id if workspace_id else None
+        workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
+        log.info(f"[CHAT] Using workspace: {workspace.id}")
+        
+        # 2. Ensure agent exists
+        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id, message)
+        log.info(f"[CHAT] Using agent: {agent.id}")
+        
+        # 3. Create new conversation
+        conversation = Conversation(
+            user_id=user_id,
+            client_id="mindstate",  # TODO: Get from request context
+            workspace_id=workspace.id,
+            agent_id=str(agent.id),
+            title=message[:50],  # Use first 50 chars as title
+            enable_workspace_files=enable_workspace_files,
+        )
+        db.add(conversation)
+        db.commit()
+        db.refresh(conversation)
+        log.info(f"[CHAT] Created conversation: {conversation.id}")
+        
+        # 4. Handle file upload (if provided)
+        if file:
+            await chat_service_v2.handle_file_upload_to_conversation(
+                file=file,
+                conversation_id=conversation.id,
+                db=db
+            )
+        
+        # 5. Handle toggle sync (if workspace access enabled and files exist)
+        if enable_workspace_files and conversation.openai_file_ids:
+            chat_service_v2.handle_workspace_toggle_sync(
+                conversation=conversation,
+                enable_workspace_files=enable_workspace_files,
+                db=db
+            )
+        
+        # 6. Create LangChain agent
+        agent_instance = chat_service_v2.create_agent_instance(
+            agent=agent,
+            model=model,
+            conversation_id=conversation.id,
+            enable_web_search=enable_web_search,
+            enable_code_interpreter=enable_code_interpreter,
+            db=db
+        )
+        
+        # 7. Run agent with history
+        ai_reply = chat_service_v2.run_agent_with_history(
+            agent_instance=agent_instance,
+            conversation_id=conversation.id,
+            message=message
+        )
+        
+        log.info(f"[CHAT] Conversation completed successfully")
+        
+        return {
+            "conversation_id": conversation.id,
+            "reply": ai_reply,
+            "agent_id": agent.id,
+            "workspace_id": workspace.id,
+            "enable_workspace_files": enable_workspace_files,
+        }
+        
+    except Exception as e:
+        log.info(f"[CHAT] Failed to start conversation: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
+
+
+@router.post("/{agent_id}/chat/{conversation_id}")
+async def continue_chat(
+    agent_id: str,
+    conversation_id: str,
+    user_id: str = Form(...),
+    message: str = Form(...),
+    model: str = Form(...),
+    file: Optional[UploadFile] = File(None),
+    enable_web_search: Optional[bool] = Form(False),
+    enable_code_interpreter: Optional[bool] = Form(False),
+    enable_workspace_files: Optional[bool] = Form(False),
+    db: Session = Depends(get_db),
+):
+    """
+    Continue an existing conversation.
+    
+    Features:
+    - Maintains conversation history via SQLChatMessageHistory
+    - Supports file upload during conversation
+    - Toggle sync on enable_workspace_files change
+    """
+    try:
+        log.info(f"[CHAT] Continuing conversation: {conversation_id}")
+        
+        # 1. Get existing conversation
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        
+        # 2. Verify ownership
+        if conversation.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+        
+        # 3. Get agent
+        agent = db.get(Agent, int(agent_id))
+        if not agent:
+            raise HTTPException(status_code=404, detail="Agent not found")
+        
+        # 4. Handle file upload (if provided)
+        if file:
+            await chat_service_v2.handle_file_upload_to_conversation(
+                file=file,
+                conversation_id=conversation.id,
+                db=db
+            )
+        
+        # 5. Handle toggle state change
+        chat_service_v2.handle_workspace_toggle_sync(
+            conversation=conversation,
+            enable_workspace_files=enable_workspace_files,
+            db=db
+        )
+        
+        # 6. Create LangChain agent
+        agent_instance = chat_service_v2.create_agent_instance(
+            agent=agent,
+            model=model,
+            conversation_id=conversation.id,
+            enable_web_search=enable_web_search,
+            enable_code_interpreter=enable_code_interpreter,
+            db=db
+        )
+        
+        # 7. Run agent with history
+        ai_reply = chat_service_v2.run_agent_with_history(
+            agent_instance=agent_instance,
+            conversation_id=conversation.id,
+            message=message
+        )
+        
+        log.info(f"[CHAT] Conversation continued successfully")
+        
+        return {
+            "conversation_id": conversation.id,
+            "reply": ai_reply,
+            "agent_id": agent.id,
+            "workspace_id": conversation.workspace_id,
+            "enable_workspace_files": enable_workspace_files,
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")

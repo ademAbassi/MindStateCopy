@@ -3,9 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import Optional, List
 
+from ...db.models import Match, CV, JobDescription
+from ...utils.logger import log
+
 from ai.src.data.db import get_db
-from ai.src.agents.recruiter.db.models import Match, CV, JobDescription
-from ai.src.agents.recruiter.utils.logger import log
+
 
 router = APIRouter(prefix="/api/matches", tags=["Recruiter Agent"])
 

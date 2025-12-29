@@ -1958,35 +1958,31 @@ const handleSendMessage = async () => {
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
                   </div>
                 ) : files.length === 0 ? (
-                  <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    <EmptyDocIcon />
-                    <p style={{ fontSize: 18, color: "#52525B", marginTop: 24 }}>Il n'y a pas de documents à afficher !</p>
-                    <p style={{ color: "#A3A3A3" }}>
-                      Commencez et{" "}
-                      <button
-  onClick={handleTriggerUpload}
-  disabled={uploading}
+                  <div
   style={{
-    padding: "12px 20px",
+    padding: 64,
     background: "#FAFAFA",
-    border: "1px solid #D9D9D9",
-    borderRadius: 32,
-    color: "#454545",
-    fontSize: 16,
-    fontWeight: 600,
-    cursor: "pointer",
+    borderRadius: 16,
     display: "flex",
+    flexDirection: "column",
     alignItems: "center",
-    gap: 8,
-    opacity: uploading ? 0.6 : 1,
+    justifyContent: "center",
+    textAlign: "center",
   }}
-  className="hover:bg-neutral-100 transition-colors"
 >
-  <AddDocumentIcon />
-  {uploading ? "Téléversement..." : "Ajouter un document"}
-</button>
-                    </p>
-                  </div>
+  <EmptyDocIcon />
+
+  <p
+    style={{
+      fontSize: 18,
+      color: "#52525B",
+      marginTop: 24,
+    }}
+  >
+    Il n'y a pas de documents à afficher !
+  </p>
+</div>
+
                 ) : (
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 8px" }}>

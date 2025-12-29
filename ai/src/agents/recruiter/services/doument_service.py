@@ -4,14 +4,14 @@ import tempfile
 import uuid
 from typing import Optional
 from sqlalchemy.orm import Session
-from ai.src.agents.recruiter.db.models import CV, JobDescription
-from ai.src.agents.recruiter.services.file_handler import file_handler
-from ai.src.agents.recruiter.services.opportunity_normalization import OpportunityNormalization
-from ai.src.agents.recruiter.services.llm_service import LLMService
-from ai.src.agents.recruiter.services.cv_categorization import CVCategorizationService
+from ..db.models import CV, JobDescription
+from ..services.cv_categorization import CVCategorizationService
+from ..services.file_handler import file_handler
+from ..services.llm_service import LLMService
+from ..services.opportunity_normalization import OpportunityNormalization
+from ..utils.logger import log
 from ai.src.clients.object.minio_storage import download_file
 from ai.src.utils.text_extraction import extract_text
-from ai.src.agents.recruiter.utils.logger import log
 
 
 class DocumentService:

@@ -2,8 +2,8 @@
 import json
 import requests
 from typing import Dict, Any
-from ai.src.agents.recruiter.config.settings import settings
-from ai.src.agents.recruiter.utils.logger import log
+from ..config.settings import settings
+from ..utils.logger import log
 
 class LLMService:
     """Handle all LLM interactions for the recruiter agent."""

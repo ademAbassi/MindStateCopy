@@ -2,12 +2,47 @@
 from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, UploadFile
+from datetime import datetime
+import tempfile
+import os
 
-from ai.src.platform_core.db.models import Workspace
-from ai.src.platform_core.utils.logger import log
-from ai.src.generic_agents.db.models import WorkspaceFile
+from ..db.models import Workspace
+from ..utils.logger import log
 from ai.src.agents.recruiter.services.file_handler import file_handler
-from ai.src.clients.object.minio_storage import delete_file as minio_delete_file
+from ai.src.clients.object.minio_storage import upload_file, delete_file as minio_delete_file
+from ai.src.generic_agents.db.models import WorkspaceFile
+
+
+def _save_workspace_file(file, workspace_id: str) -> str:
+    """ Save uploaded file to MinIO under a specific workspace (e.g. "workspaces/<id>/20251203_101500_doc.pdf") """
+    try:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        original_filename = getattr(file, "filename", "unknown")
+        unique_filename = f"{timestamp}_{original_filename}"
+
+        folder = f"workspaces/{workspace_id}"
+        object_name = f"{folder}/{unique_filename}"
+
+        if hasattr(file, "file"):
+            content = file.file.read()
+        else:
+            raise ValueError("Invalid file object: expected UploadFile")
+
+        with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+            temp_file.write(content)
+            temp_path = temp_file.name
+
+        try:
+            upload_file(temp_path, object_name)
+            log.info(f"Workspace file uploaded to MinIO: {object_name}")
+            return object_name
+        finally:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+
+    except Exception as e:
+        log.error(f"Failed to save workspace file to MinIO: {e}")
+        raise IOError(f"Failed to save workspace file: {e}")
 
 
 def upload_file_to_workspace(db: Session, workspace_id: str, file: UploadFile, uploaded_by: Optional[str] = None,) -> WorkspaceFile:
@@ -21,7 +56,7 @@ def upload_file_to_workspace(db: Session, workspace_id: str, file: UploadFile, u
         raise HTTPException(status_code=404, detail="Workspace not found")
 
     # Save in MinIO under workspaces/{workspace_id}/...
-    object_name = file_handler.save_workspace_file(file, workspace_id)
+    object_name = _save_workspace_file(file, workspace_id)
 
     ws_file = WorkspaceFile(
         workspace_id=workspace_id,

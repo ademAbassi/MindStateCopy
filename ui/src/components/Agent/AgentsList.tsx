@@ -32,7 +32,7 @@ const AgentsList: React.FC = () => {
             temperature: 0,
             id: "static-legal",
             name: "LegalAgent",
-            description: "Analyse de contrats, conseils juridiques et assistance légale."
+            description: "Analysez instantanément vos contrats, identifiez les risques juridiques cachés et obtenez des conseils d'expert"
         };
         
         const recruiterAgent: AgentConfig = {
@@ -40,46 +40,44 @@ const AgentsList: React.FC = () => {
             temperature: 0,
             id: "static-recruiter",
             name: "Recruiter",
-            description: "Analyse de CVs, extraction de compétences et matching avec des offres."
+            description: "Analyse de CVs, extraction de compétences et matching avec des offres"
         };
         const financeAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-finance",
             name: "FinanceBot",
-            description: "Analyse de bilans, KPIs financiers, risques bancaires et rapports PDF."
+            description: "Analysez vos bilans complexes, suivez vos KPIs stratégiques et automatisez vos rapports d'audit et de risques en un clic"
         };
         const smartDocsAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-smartdocs",
-            name: "Smart Docs",
-            description: "Génération de documents et signature électronique intelligente."
+            name: "SmartDocs",
+            description: "Créez vos contrats et documents officiels en quelques secondes et gérez les cycles de signature de manière intelligente et sécurisée"
         };
         const govFlowAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-govflow",
             name: "GovFlow",
-            description: "Automatisation administrative, classification et extraction de données."
+            description: "Automatisez vos déclarations TVA et IS, analysez vos documents fiscaux et préparez vos audits en toute sérénité"
         };
 
-        // NOUVEL AGENT QA TESTER
         const qaTesterAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-qatester",
             name: "QA Tester",
-            description: "Génération automatique de tests unitaires (Jest), d’intégration (MockBean, Mockito), E2E (Selenium, Cypress) et rapports de couverture."
+            description: "Générez vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement"
         };
 
-        // 🆕 NEW: BankChat
         const bankChatAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-bankchat",
             name: "BankChat",
-            description: "Assistant bancaire : analyse de relevés, scoring, simulations de crédit et support client."
+            description: "Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7"
         };
 
         const specializedAgents = [
@@ -91,7 +89,6 @@ const AgentsList: React.FC = () => {
             financeAgent,     // 6
             govFlowAgent      // 7  
         ];
-
 
         try {
             const data = await getAgentsByUser(userId);
@@ -116,215 +113,192 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // ICÔNES CUSTOM – AUCUNE COULEUR DES AUTRES AGENTS N'A ÉTÉ TOUCHÉE
-    const STATIC_AGENT_ICONS: Record<string, JSX.Element> = {
-        "LegalAgent": (
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-purple-400/60">
-                <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
-                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-2xl">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                    <path d="M16 13H8"/>
-                    <path d="M16 17H8"/>
-                    <path d="M10 9H8"/>
-                    <circle cx="18" cy="15" r="1"/>
-                    <circle cx="18" cy="11" r="1"/>
-                </svg>
-            </div>
-        ),
-        Recruiter: (
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-blue-400/60">
-                <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent"></div>
-                <div className="absolute top-0 left-0 w-20 h-20 bg-blue-400/30 rounded-full blur-2xl -translate-x-8 -translate-y-8"></div>
-
-                <svg width="52" height="52" viewBox="0 0 100 100" fill="none" className="drop-shadow-2xl relative z-10">
-                    <circle cx="50" cy="50" r="42" fill="white" opacity="0.08"/>
-                    <circle cx="50" cy="50" r="38" stroke="white" strokeWidth="2" opacity="0.3"/>
-                    <ellipse cx="50" cy="32" rx="14" ry="16" fill="white" opacity="0.15"/>
-                    <path d="M 36 36 Q 50 26, 64 36" stroke="white" strokeWidth="3" fill="none"/>
-                    <path d="M 36 48 L 36 80 Q 36 88 42 88 L 58 88 Q 64 88 64 80 L 64 48"
-                          fill="none" stroke="white" strokeWidth="5" strokeLinecap="round"/>
-                    <path d="M 28 62 L 38 72 L 48 62 L 44 58 L 38 64 L 32 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
-                    <path d="M 52 62 L 62 72 L 72 62 L 68 58 L 62 64 L 56 58 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2"/>
-                    <g transform="translate(68,18)">
-                        <circle cx="0" cy="0" r="11" fill="#fbbf24"/>
-                        <path d="M -4 -7 L -1 -1 L 4 -7 L 0 0 L -4 7 L 1 1 L 4 7 Z" fill="#1f2937"/>
-                        <text x="0" y="4" fontSize="9" fill="white" fontWeight="bold" textAnchor="middle">1</text>
+    // Objets pour les couleurs et icônes avec les nouveaux SVG
+    const AGENT_CONFIGS: Record<string, {
+        color: string;
+        bgColor: string;
+        outlineColor: string;
+        glowColor: string;
+        icon: JSX.Element;
+        tagColor: string;
+    }> = {
+        Recruiter: {
+            color: "purple",
+            bgColor: "bg-purple-700",
+            outlineColor: "outline-purple-700",
+            glowColor: "bg-purple-400",
+            tagColor: "bg-purple-700",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3353)">
+                        <path d="M12.6667 11.0833C12.6667 12.763 13.3339 14.3739 14.5216 15.5617C15.7094 16.7494 17.3203 17.4167 19 17.4167C20.6797 17.4167 22.2906 16.7494 23.4783 15.5617C24.6661 14.3739 25.3333 12.763 25.3333 11.0833C25.3333 9.40363 24.6661 7.79272 23.4783 6.60499C22.2906 5.41726 20.6797 4.75 19 4.75C17.3203 4.75 15.7094 5.41726 14.5216 6.60499C13.3339 7.79272 12.6667 9.40363 12.6667 11.0833Z" stroke="#822FD2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M9.5 33.25V30.0833C9.5 28.4036 10.1673 26.7927 11.355 25.605C12.5427 24.4173 14.1536 23.75 15.8333 23.75H18.2083" stroke="#822FD2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M23.75 28.5C23.75 29.7598 24.2504 30.968 25.1412 31.8588C26.032 32.7496 27.2402 33.25 28.5 33.25C29.7598 33.25 30.968 32.7496 31.8588 31.8588C32.7496 30.968 33.25 29.7598 33.25 28.5C33.25 27.2402 32.7496 26.032 31.8588 25.1412C30.968 24.2504 29.7598 23.75 28.5 23.75C27.2402 23.75 26.032 24.2504 25.1412 25.1412C24.2504 26.032 23.75 27.2402 23.75 28.5Z" stroke="#822FD2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M31.9833 31.9833L34.8333 34.8333" stroke="#822FD2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </g>
-                    <path d="M 78 8 L 80 14 L 86 14 L 82 18 L 84 24 L 78 20 L 72 24 L 74 18 L 70 14 L 76 14 Z"
-                          fill="#fbbf24" className="drop-shadow-lg"/>
+                    <defs>
+                        <clipPath id="clip0_1434_3353">
+                            <rect width="38" height="38" fill="white"/>
+                        </clipPath>
+                    </defs>
                 </svg>
-                <div className="absolute top-1 right-1 w-6 h-6 bg-white/40 rounded-full blur-lg animate-pulse"></div>
-            </div>
-        ),
-        "FinanceBot": (
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-yellow-300/50">
-                <svg width="50" height="50" viewBox="0 0 100 100" className="drop-shadow-2xl">
-                    <ellipse cx="52" cy="68" rx="36" ry="11" fill="#d97706" stroke="#f59e0b" strokeWidth="4"/>
-                    <ellipse cx="48" cy="58" rx="36" ry="11" fill="#f59e0b" stroke="#fbbf24" strokeWidth="4"/>
-                    <ellipse cx="50" cy="48" rx="36" ry="11" fill="#fbbf24" stroke="#fcd34d" strokeWidth="4"/>
-                    <ellipse cx="48" cy="38" rx="36" ry="11" fill="#fcd34d" stroke="#fde68a" strokeWidth="4"/>
-                    <ellipse cx="42" cy="34" rx="20" ry="7" fill="#ffffff" opacity="0.6"/>
-                    <ellipse cx="40" cy="32" rx="12" ry="5" fill="#ffffff" opacity="0.85"/>
-                    <circle cx="38" cy="30" r="5" fill="#ffffff"/>
-                    <circle cx="44" cy="36" r="3" fill="#ffffff" opacity="0.7"/>
-                </svg>
-            </div>
-        ),
-        "Smart Docs": (
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-orange-50 to-amber-100 flex items-center justify-center shadow-2xl ring-4 ring-amber-300/60">
-                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#92400e" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                    <line x1="12" y1="18" x2="12.01" y2="18"/>
-                    <line x1="9" y1="14" x2="15" y2="14"/>
-                    <line x1="9" y1="10" x2="15" y2="10"/>
-                </svg>
-            </div>
-        ),
-        "GovFlow": (
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-700 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-indigo-400/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
-                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-2xl">
-                    <path d="M3 3h18v18H3z"/>
-                    <path d="M3 9h18"/>
-                    <path d="M9 21V9"/>
-                    <path d="M12 15h6"/>
-                    <path d="M12 12h6"/>
-                    <path d="M12 9h6"/>
-                </svg>
-            </div>
-        ),
-        // ICÔNE QA TESTER – THÈME TESTING PUR, SANS TOUCHER AUX AUTRES
-        "QA Tester": (
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-emerald-400/70">
-                <div className="absolute inset-0 bg-gradient-to-tr from-white/40 via-transparent to-transparent opacity-60"></div>
-                <div className="absolute inset-0 bg-emerald-400/20 blur-2xl"></div>
-
-                <svg width="56" height="56" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-2xl relative z-10">
-                    <circle cx="50" cy="50" r="40" stroke="white" strokeWidth="4" fill="none" opacity="0.3"/>
-                    <circle cx="50" cy="50" r="34" fill="white" opacity="0.07"/>
-
-                    {/* Code brackets */}
-                    <path d="M 28 30 L 22 36 L 28 42" stroke="#34d399" strokeWidth="5" fill="none" strokeLinecap="round"/>
-                    <path d="M 72 30 L 78 36 L 72 42" stroke="#34d399" strokeWidth="5" fill="none" strokeLinecap="round"/>
-                    <path d="M 38 20 L 38 28" stroke="#34d399" strokeWidth="4" fill="none"/>
-                    <path d="M 62 20 L 62 28" stroke="#34d399" strokeWidth="4" fill="none"/>
-                    <path d="M 38 72 L 38 80" stroke="#34d399" strokeWidth="4" fill="none"/>
-                    <path d="M 62 72 L 62 80" stroke="#34d399" strokeWidth="4" fill="none"/>
-
-                    {/* Terminal */}
-                    <rect x="25" y="48" width="50" height="28" rx="4" fill="#1f2937" opacity="0.9"/>
-                    <rect x="28" y="51" width="44" height="22" rx="2" fill="#111827"/>
-                    <rect x="32" y="56" width="20" height="2" rx="1" fill="#6ee7b7"/>
-                    <rect x="32" y="61" width="34" height="2" rx="1" fill="#6ee7b7"/>
-                    <rect x="32" y="66" width="28" height="2" rx="1" fill="#6ee7b7"/>
-
-                    {/* Grand check */}
-                    <g transform="translate(65,22)">
-                        <circle cx="0" cy="0" r="16" fill="#10b981"/>
-                        <path d="M -7 -3 L -2 4 L 10 -8" stroke="white" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+            ),
+        },
+        BankChat: {
+            color: "blue",
+            bgColor: "bg-blue-700",
+            outlineColor: "outline-blue-700",
+            glowColor: "bg-blue-400",
+            tagColor: "bg-blue-700",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3372)">
+                        <path d="M4.75 33.25H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M4.75 15.8333H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M7.91669 9.5L19 4.75L30.0834 9.5" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M6.33331 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M31.6667 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M12.6667 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M19 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M25.3333 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </g>
-
-                    {/* Play button */}
-                    <path d="M 28 22 L 44 30 L 28 38 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth="3"/>
-
-                    {/* Warning */}
-                    <g transform="translate(75,68)">
-                        <path d="M 0 -8 L -6 4 L 6 4 Z" fill="#fb923c"/>
-                        <text x="0" y="3" fontSize="10" fill="white" fontWeight="bold" textAnchor="middle">!</text>
-                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3372">
+                            <rect width="38" height="38" fill="white"/>
+                        </clipPath>
+                    </defs>
                 </svg>
+            ),
+        },
+        "QA Tester": {
+            color: "red",
+            bgColor: "bg-red-600",
+            outlineColor: "outline-red-600",
+            glowColor: "bg-red-200",
+            tagColor: "bg-red-600",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 32 32" fill="none">
+                    <g clipPath="url(#clip0_1434_3395)">
+                        <path d="M15.28 27.7947C11.2657 26.5503 7.90217 23.7765 5.91624 20.0726C3.93031 16.3687 3.48144 12.0321 4.66662 8C8.82066 8.19009 12.8855 6.75543 16 4C19.1144 6.75543 23.1793 8.19009 27.3333 8C28.2382 11.0788 28.1964 14.3586 27.2133 17.4133" stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M20 25.3333L22.6667 28L28 22.6667" stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3395">
+                            <rect width="32" height="32" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+            ),
+        },
+        SmartDocs: {
+            color: "indigo",
+            bgColor: "bg-indigo-600",
+            outlineColor: "outline-indigo-600",
+            glowColor: "bg-indigo-400",
+            tagColor: "bg-indigo-600",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3413)">
+                        <path d="M22.1667 4.75V11.0833C22.1667 11.5033 22.3335 11.906 22.6304 12.2029C22.9273 12.4999 23.3301 12.6667 23.75 12.6667H30.0833" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M7.91666 12.6667V7.91667C7.91666 7.07681 8.25029 6.27136 8.84415 5.6775C9.43802 5.08363 10.2435 4.75 11.0833 4.75H22.1667L30.0833 12.6667V30.0833C30.0833 30.9232 29.7497 31.7286 29.1558 32.3225C28.562 32.9164 27.7565 33.25 26.9167 33.25H19" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M4.75 22.1667C4.75 23.4264 5.25045 24.6346 6.14124 25.5254C7.03204 26.4162 8.24022 26.9167 9.5 26.9167C10.7598 26.9167 11.968 26.4162 12.8588 25.5254C13.7496 24.6346 14.25 23.4264 14.25 22.1667C14.25 20.9069 13.7496 19.6987 12.8588 18.8079C11.968 17.9171 10.7598 17.4167 9.5 17.4167C8.24022 17.4167 7.03204 17.9171 6.14124 18.8079C5.25045 19.6987 4.75 20.9069 4.75 22.1667Z" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M7.125 26.9167L4.75 34.8333L9.5 32.4583L14.25 34.8333L11.875 26.9167" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3413">
+                            <rect width="38" height="38" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+            ),
+        },
+        LegalAgent: {
+            color: "slate",
+            bgColor: "bg-slate-800",
+            outlineColor: "outline-slate-800",
+            glowColor: "bg-slate-400",
+            tagColor: "bg-slate-800",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3432)">
+                        <path d="M11.0833 31.6667H26.9166" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M9.5 9.49999L19 7.91666L28.5 9.49999" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M19 4.75V31.6667" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M14.25 19L9.5 9.5L4.75 19C4.75 20.2598 5.25045 21.468 6.14124 22.3588C7.03204 23.2496 8.24022 23.75 9.5 23.75C10.7598 23.75 11.968 23.2496 12.8588 22.3588C13.7496 21.468 14.25 20.2598 14.25 19Z" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M33.25 19L28.5 9.5L23.75 19C23.75 20.2598 24.2504 21.468 25.1412 22.3588C26.032 23.2496 27.2402 23.75 28.5 23.75C29.7598 23.75 30.968 23.2496 31.8588 22.3588C32.7496 21.468 33.25 20.2598 33.25 19Z" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3432">
+                            <rect width="38" height="38" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+            ),
+        },
+        FinanceBot: {
+            color: "sky",
+            bgColor: "bg-sky-700",
+            outlineColor: "outline-sky-700",
+            glowColor: "bg-sky-400",
+            tagColor: "bg-sky-700",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3452)">
+                        <path d="M14.25 19V12.6667" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M23.75 19V15.8333" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M19 19V17.4167" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M4.75 6.33334H33.25" stroke="#007C9F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M19 25.3333V31.6667" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M14.25 31.6667H23.75" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3452">
+                            <rect width="38" height="38" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+            ),
+        },
+        GovFlow: {
+            color: "emerald",
+            bgColor: "bg-emerald-700",
+            outlineColor: "outline-emerald-700",
+            glowColor: "bg-emerald-300",
+            tagColor: "bg-emerald-700",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3475)">
+                        <path d="M14.25 22.1667L23.75 12.6667" stroke="#00815A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M15.0417 14.25C15.4789 14.25 15.8333 13.8956 15.8333 13.4584C15.8333 13.0211 15.4789 12.6667 15.0417 12.6667C14.6044 12.6667 14.25 13.0211 14.25 13.4584C14.25 13.8956 14.6044 14.25 15.0417 14.25Z" fill="#00815A" stroke="#00815A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M22.9583 22.1666C23.3955 22.1666 23.75 21.8122 23.75 21.375C23.75 20.9378 23.3955 20.5833 22.9583 20.5833C22.5211 20.5833 22.1667 20.9378 22.1667 21.375C22.1667 21.8122 22.5211 22.1666 22.9583 22.1666Z" fill="#00815A" stroke="#00815A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M7.91666 33.25V7.91667C7.91666 7.07681 8.25029 6.27136 8.84415 5.6775C9.43802 5.08363 10.2435 4.75 11.0833 4.75H26.9167C27.7565 4.75 28.562 5.08363 29.1558 5.6775C29.7497 6.27136 30.0833 7.07681 30.0833 7.91667V33.25L25.3333 30.0833L22.1667 33.25L19 30.0833L15.8333 33.25L12.6667 30.0833L7.91666 33.25Z" stroke="#00815A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3475">
+                            <rect width="38" height="38" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+            ),
+        },
+    };
 
-                <div className="absolute inset-0 rounded-xl ring-4 ring-emerald-400/50 animate-ping"></div>
-            </div>
-        ),
-        // 🆕 NEW: BankChat icon
-    BankChat: (
-        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-slate-900 flex items-center justify-center shadow-2xl relative overflow-hidden ring-4 ring-sky-300/60">
-            {/* light overlay */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-white/25 via-transparent to-transparent opacity-80"></div>
-            <div className="absolute -top-6 -right-6 w-16 h-16 bg-sky-300/40 rounded-full blur-2xl" />
-
-            <svg
-                width="52"
-                height="52"
-                viewBox="0 0 100 100"
-                className="drop-shadow-2xl relative z-10"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-            >
-                {/* outer circle */}
-                <circle cx="50" cy="50" r="40" fill="rgba(15,23,42,0.85)" stroke="#e5f2ff" strokeWidth="3" />
-
-                {/* bank building */}
-                <path
-                    d="M22 42 L50 26 L78 42 Z"
-                    fill="#e5f2ff"
-                    stroke="#bfdbfe"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-                <rect
-                    x="26"
-                    y="42"
-                    width="48"
-                    height="26"
-                    rx="3"
-                    fill="#0f172a"
-                    stroke="#60a5fa"
-                    strokeWidth="2.5"
-                />
-
-                {/* pillars */}
-                <rect x="30" y="46" width="4" height="16" rx="1.5" fill="#bae6fd" />
-                <rect x="40" y="46" width="4" height="16" rx="1.5" fill="#bae6fd" />
-                <rect x="50" y="46" width="4" height="16" rx="1.5" fill="#bae6fd" />
-                <rect x="60" y="46" width="4" height="16" rx="1.5" fill="#bae6fd" />
-
-                {/* growth chart */}
-                <polyline
-                    points="30,64 40,58 50,60 60,52 70,54"
-                    fill="none"
-                    stroke="#22c55e"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-                <circle cx="70" cy="54" r="3" fill="#22c55e" />
-
-                {/* coin with currency */}
-                <g transform="translate(70,30)">
-                    <circle cx="0" cy="0" r="10" fill="#facc15" stroke="#f59e0b" strokeWidth="2" />
-                    <text
-                        x="0"
-                        y="4"
-                        fontSize="10"
-                        textAnchor="middle"
-                        fill="#1f2937"
-                        fontWeight="bold"
-                    >
-                        €
-                    </text>
-                </g>
-            </svg>
-
-            {/* glow ping */}
-            <div className="absolute inset-0 rounded-xl ring-4 ring-sky-300/60 opacity-60 animate-pulse"></div>
-        </div>
-    ),
+    const getAgentConfig = (agentName: string) => {
+        return AGENT_CONFIGS[agentName] || {
+            color: "gray",
+            bgColor: "bg-gray-600",
+            outlineColor: "outline-gray-600",
+            glowColor: "bg-gray-400",
+            tagColor: "bg-gray-600",
+            icon: (
+                <div className="w-8 h-8 relative"></div>
+            ),
+        };
     };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
         Recruiter: <Recruiter />,
-    };
-
-    const getColorForAgent = (name: string): string => {
-        let hash = 0;
-        for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-        const hue = Math.abs(hash) % 360;
-        return `hsl(${hue}, 70%, 55%)`;
     };
 
     const handleAgentClick = (
@@ -338,16 +312,15 @@ const AgentsList: React.FC = () => {
             navigate("/recruiter");
         } else if (agentName === "FinanceBot") {
             navigate("/finance");
-        } else if (agentName === "Smart Docs") {
+        } else if (agentName === "SmartDocs") {
             navigate("/smartdocs");
         } else if (agentName === "GovFlow") {
             navigate("/govflow");
         } else if (agentName === "QA Tester") {
             navigate("/qatester");
         } else if (agentName === "BankChat") {
-        navigate("/bank-agent"); // 🆕 route BankChat
-        } 
-        else if (STATIC_AGENT_COMPONENTS[agentName]) {
+            navigate("/bank-agent");
+        } else if (STATIC_AGENT_COMPONENTS[agentName]) {
             setSelectedStaticAgent(agentName);
         } else {
             navigate("/convers", {
@@ -398,8 +371,19 @@ const AgentsList: React.FC = () => {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
     }
 
+    // Fonction pour grouper les agents par ligne de 3
+    const chunkArray = (arr: AgentConfig[], size: number) => {
+        const chunks = [];
+        for (let i = 0; i < arr.length; i += size) {
+            chunks.push(arr.slice(i, i + size));
+        }
+        return chunks;
+    };
+
+    const agentChunks = chunkArray(agents, 3);
+
     return (
-        <div>
+        <div className="w-full p-6 bg-white rounded-2xl outline outline-1 outline-offset-[-1px] outline-zinc-100 inline-flex flex-col justify-start items-center gap-8 overflow-x-hidden">
             {editingAgent && (
                 <EditAgentModal
                     agent={editingAgent}
@@ -408,67 +392,108 @@ const AgentsList: React.FC = () => {
                 />
             )}
 
-          
+            {loading && <p className="text-center">Chargement...</p>}
+            {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
-            <section id="agents" className="agents-section">
-                {loading && <p className="text-center">Chargement...</p>}
-                {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
+            {/* Grille avec les dimensions réduites */}
+            <div className="w-full flex flex-col gap-4">
+                {agentChunks.map((chunk, rowIndex) => (
+                    <div 
+                        key={rowIndex} 
+                        className="w-full flex flex-col md:flex-row justify-start items-start gap-4"
+                    >
+                        {chunk.map((agent) => {
+                            const idString = String(agent.id || "");
+                            const isStatic = idString.startsWith("static-");
+                            const config = getAgentConfig(agent.name);
 
-                <div className="agents-grid">
-                    {agents.map((agent) => {
-                        const idString = String(agent.id || "");
-                        const isStatic = idString.startsWith("static-");
-
-                        return (
-                            <div
-                                key={agent.id || agent.name}
-                                onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
-                                className="agent-card group relative overflow-hidden rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 cursor-pointer"
-                            >
-                                <div className="agent-card-top">
-                                    {STATIC_AGENT_ICONS[agent.name] ? (
-                                        <div className="agent-custom-icon transition-transform group-hover:scale-110">
-                                            {STATIC_AGENT_ICONS[agent.name]}
-                                        </div>
-                                    ) : (
-                                        <div
-                                            className="agent-icon w-12 h-12 rounded-full"
-                                            style={{ backgroundColor: getColorForAgent(agent.name) }}
-                                        ></div>
-                                    )}
-
-                                    {!isStatic && (
-                                        <div className="agent-actions opacity-0 group-hover:opacity-100 transition-all duration-300 flex gap-3 bg-blue-50/80 backdrop-blur-sm p-3 rounded-xl border border-blue-200/50 shadow-sm absolute top-4 right-4 z-10">
-                                            <button onClick={(e) => { e.stopPropagation(); handleEditAgent(agent); }} title="Modifier" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:rotate-3 active:scale-95 active:rotate-0 cursor-pointer">
-                                                <FiEdit3 size={16} className="drop-shadow-sm" />
-                                            </button>
-                                            <button onClick={(e) => { e.stopPropagation(); handleDeleteAgent(agent.id, agent.name); }} title="Supprimer" className="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 hover:-rotate-3 active:scale-95 active:rotate-0 cursor-pointer">
-                                                <FiTrash2 size={16} className="drop-shadow-sm" />
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <h3 className="text-xl font-bold text-gray-800">{agent.name}</h3>
-                                <p className="text-sm text-gray-600 mt-1">{agent.description || "Aucune description disponible."}</p>
-
-                                <button
-                                    className="mt-4 w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                            return (
+                                <div
+                                    key={agent.id || agent.name}
+                                    className="w-full md:w-[calc(33.333%-10px)] h-52 relative bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100/50 overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300 flex flex-col"
+                                    onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
                                 >
-                                    {agent.name === "LegalAgent" ? "Analyser un contrat" :
-                                     agent.name === "Recruiter" ? "Lancer le recrutement" :
-                                     agent.name === "FinanceBot" ? "Analyse financière" :
-                                     agent.name === "Smart Docs" ? "Créer un document" :
-                                     agent.name === "GovFlow" ? "Démarrer Gov Flow" :
-                                     agent.name === "QA Tester" ? "Générer des tests" :
-                                     agent.name === "BankChat" ? "Assistant bancaire" :
-                                     "Ouvrir l'agent"}
-                                </button>
-                            </div>
-                        );
-                    })}
-                </div>
-            </section>
+                                    {/* Glow effect réduit */}
+                                    <div className={`w-80 h-60 left-[50%] -translate-x-1/2 top-[-140px] absolute opacity-40 ${config.glowColor} blur-[40px]`} />
+                                    
+                                    <div className="w-full h-full px-3 py-4 flex flex-col justify-between flex-grow">
+                                        {/* Contenu supérieur */}
+                                        <div className="flex flex-col gap-2">
+                                            <div className="flex justify-between items-start">
+                                                <div className="p-1.5 rounded-[18px] flex justify-center items-center gap-2">
+                                                    {config.icon}
+                                                </div>
+                                                <div className={`px-2 py-1 ${config.tagColor} rounded-[18px] flex justify-center items-center gap-2`}>
+                                                    <div className="justify-start text-white text-sm font-semibold font-['Inter']">
+                                                        {agent.name}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="px-1.5 flex flex-col gap-2">
+                                                <div className="justify-start text-neutral-800 text-base font-semibold font-['Inter']">
+                                                    {agent.name === "Recruiter" ? "Matcher les meilleurs talents" :
+                                                     agent.name === "QA Tester" ? "Sécuriser votre Code & Qualité" :
+                                                     agent.name === "BankChat" ? "Gérer vos flux bancaires" :
+                                                     agent.name === "SmartDocs" ? "Automatiser vos Documents & Signatures" :
+                                                     agent.name === "LegalAgent" ? "Sécuriser votre Conformité & Contrats" :
+                                                     agent.name === "FinanceBot" ? "Maîtriser votre Performance Financière" :
+                                                     agent.name === "GovFlow" ? "Maîtriser votre Conformité Fiscale" :
+                                                     agent.name}
+                                                </div>
+                                                <div className="justify-start text-zinc-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
+                                                    {agent.description || "Aucune description disponible."}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Section inférieure avec bouton et actions */}
+                                        <div className="mt-3 flex justify-between items-center">
+                                            {/* Bouton Lancer */}
+                                            <div 
+                                                className="px-3 py-2 bg-neutral-50 rounded-xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 inline-flex justify-center items-center gap-2 overflow-hidden cursor-pointer hover:bg-neutral-100 transition-colors"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleAgentClick(agent.id, agent.name, agent.workspaceId);
+                                                }}
+                                            >
+                                                <div className="justify-start text-zinc-700 text-sm font-semibold font-['Inter']">
+                                                    Lancer
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Actions buttons for non-static agents */}
+                                            {!isStatic && (
+                                                <div className="flex gap-1.5">
+                                                    <button 
+                                                        onClick={(e) => { 
+                                                            e.stopPropagation(); 
+                                                            handleEditAgent(agent); 
+                                                        }} 
+                                                        title="Modifier"
+                                                        className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                                                    >
+                                                        <FiEdit3 size={16} />
+                                                    </button>
+                                                    <button 
+                                                        onClick={(e) => { 
+                                                            e.stopPropagation(); 
+                                                            handleDeleteAgent(agent.id, agent.name); 
+                                                        }} 
+                                                        title="Supprimer"
+                                                        className="text-gray-500 hover:text-red-600 transition-colors p-1"
+                                                    >
+                                                        <FiTrash2 size={16} />
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 };
