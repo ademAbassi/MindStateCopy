@@ -1,8 +1,8 @@
 """
-QA Agent v2 - MCP-Based Implementation (No Screenshots)
+QA Agent v2 - MCP-Based Implementation (WITH Snapshots)
 
 This module implements the QA agent using Chrome DevTools MCP for direct browser control.
-Screenshot tools are filtered out to prevent timeout errors.
+Snapshots are ENABLED because they're required by Chrome DevTools MCP tools.
 """
 
 import asyncio
@@ -46,59 +46,59 @@ async def _create_mcp_session():
         raise RuntimeError(error_msg) from e
 
 
-def _filter_screenshot_tools(mcp_tools):
+def _filter_problematic_tools(mcp_tools):
     """
-    Filter out screenshot-related tools to prevent timeout errors
+    Filter out tools that cause issues but keep snapshots (REQUIRED by Chrome DevTools MCP)
+
+    Chrome DevTools MCP requires snapshots for DOM inspection and interaction.
+    We only filter out tools that:
+    1. Return large binary data (screenshots as base64 images)
+    2. Cause timeout errors
+
+    We KEEP snapshot tools because they're essential for the MCP workflow.
 
     Args:
         mcp_tools: List of MCP tools
 
     Returns:
-        Filtered list without screenshot tools
+        Filtered list without problematic tools
     """
     filtered_tools = []
-    screenshot_keywords = ['screenshot', 'capture', 'snap', 'image']
+
+    # Only block tools that return large binary data
+    blocked_keywords = [
+        'screenshot',  # Returns base64 image - causes API token limits
+        'capture_screen',  # Returns binary data
+        'save_screenshot',  # File operations
+    ]
+
+    # KEEP these - they're required by Chrome DevTools MCP:
+    # - take_snapshot (captures DOM state)
+    # - get_snapshot (retrieves DOM state)
+    # - All navigation and interaction tools depend on snapshots
 
     for tool in mcp_tools:
         tool_name_lower = tool.name.lower()
+        tool_desc_lower = getattr(tool, 'description', '').lower()
 
-        # Check if tool is screenshot-related
-        is_screenshot = any(keyword in tool_name_lower for keyword in screenshot_keywords)
+        # Check if tool returns binary image data
+        is_screenshot = any(
+            keyword in tool_name_lower or keyword in tool_desc_lower
+            for keyword in blocked_keywords
+        )
 
-        if is_screenshot:
-            log.info(f"Filtering out screenshot tool: {tool.name}")
+        # Special case: Keep snapshot tools even if they have "shot" in name
+        is_snapshot_tool = 'snapshot' in tool_name_lower and 'screen' not in tool_name_lower
+
+        if is_screenshot and not is_snapshot_tool:
+            log.info(f"🚫 Filtering out screenshot tool: {tool.name}")
         else:
             filtered_tools.append(tool)
+            if is_snapshot_tool:
+                log.info(f"✅ Keeping snapshot tool: {tool.name} (REQUIRED by MCP)")
 
     log.info(f"Filtered {len(mcp_tools)} tools -> {len(filtered_tools)} tools (removed {len(mcp_tools) - len(filtered_tools)} screenshot tools)")
     return filtered_tools
-
-
-def _filter_tool_results(messages):
-    """
-    Filter out tool results that contain large base64 images
-
-    This is a backup filter in case any image data slips through.
-    """
-    import re
-    from langchain_core.messages import ToolMessage
-
-    filtered = []
-    for msg in messages:
-        if isinstance(msg, ToolMessage):
-            content = msg.content
-
-            # Check if content contains base64 image data
-            if isinstance(content, str):
-                # Pattern for data URLs with base64
-                if 'data:image' in content or (len(content) > 1000 and re.match(r'^[A-Za-z0-9+/=\s]+$', content)):
-                    # Replace image data with placeholder
-                    log.info(f"Filtering image data from tool message: {msg.name}")
-                    msg.content = f"[Image data from {msg.name}] - Removed to prevent API errors."
-
-        filtered.append(msg)
-
-    return filtered
 
 
 async def initialize_mcp_session_async(session_id: str):
@@ -116,12 +116,16 @@ async def initialize_mcp_session_async(session_id: str):
         mcp_tools = await load_mcp_tools(session)
         log.info(f"Loaded {len(mcp_tools)} MCP tools")
 
-        # Filter out screenshot tools
-        filtered_tools = _filter_screenshot_tools(mcp_tools)
+        # Filter only problematic tools (keep snapshots!)
+        filtered_tools = _filter_problematic_tools(mcp_tools)
+
+        # Log available tools for debugging
+        tool_names = [t.name for t in filtered_tools]
+        log.info(f"Available tools: {', '.join(tool_names)}")
 
         llm = get_openai_llm()
 
-        # Create agent with filtered tools (no screenshots)
+        # Create agent with filtered tools
         agent = create_agent(
             model=llm,
             tools=filtered_tools,
@@ -175,8 +179,6 @@ async def cleanup_mcp_session_async(session_id: str):
 async def run_agent_v2_async(session_id: str, messages):
     """
     Run the v2 agent with given messages
-
-    Filters messages to prevent any image data issues.
     """
     global _mcp_sessions
 
@@ -187,11 +189,8 @@ async def run_agent_v2_async(session_id: str, messages):
         log.info(f"Running QA Agent v2 for session {session_id}")
         agent = _mcp_sessions[session_id]["agent"]
 
-        # Filter messages (backup protection)
-        filtered_messages = _filter_tool_results(messages)
-
         # Run agent
-        response = await agent.ainvoke({"messages": filtered_messages})
+        response = await agent.ainvoke({"messages": messages})
 
         log.info(f"Agent execution completed for session {session_id}")
         return response
