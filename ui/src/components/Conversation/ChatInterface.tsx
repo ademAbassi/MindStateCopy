@@ -1552,32 +1552,15 @@ export default function ChatInterface({
         // NEW: workspace can be null/empty → backend auto-creates workspace
         const workspaceIdToUse = effectiveWorkspaceId ?? null;
 
-        // If there is a selected file and a workspace id, upload it first
-        let uploadedFileInfoToSend: FileAttachment | null = null;
-        if (selectedFile && effectiveWorkspaceId) {
-            setIsUploading(true);
-            try {
-                const uploadedFile = await uploadWorkspaceFile(effectiveWorkspaceId, selectedFile);
-                uploadedFileInfoToSend = {
-                    id: uploadedFile.id,
-                    filename: uploadedFile.filename,
-                    content_type: uploadedFile.content_type,
-                    size: selectedFile.size,
-                };
-            } catch (err: any) {
-                console.error("Upload error:", err);
-                setError(err?.message || "Erreur lors du téléversement du fichier.");
-                setIsUploading(false);
-                return; // Stop sending if upload fails
-            } finally {
-                setIsUploading(false);
-            }
-        }
-
-        // Create message with file attachment if present
+        // Create message with file attachment if present (optimistic UI)
         const userMessage: Message = { from: "user", text: textToSend };
-        if (uploadedFileInfoToSend) {
-            userMessage.file = uploadedFileInfoToSend;
+        if (selectedFile) {
+            userMessage.file = {
+                id: "", // Will be set by backend
+                filename: selectedFile.name,
+                content_type: selectedFile.type,
+                size: selectedFile.size,
+            };
         }
 
         // Optimistically add the user's message
@@ -1587,9 +1570,8 @@ export default function ChatInterface({
         // Store file data for the API call before clearing UI state
         const fileToSend = selectedFile; // raw File or null
 
-        // Clear only the file selection UI state (we no longer have uploadedFileInfo state)
+        // Clear file selection UI state
         setSelectedFile(null);
-        // NOTE: do NOT call setUploadedFileInfo(null) — that state has been removed.
 
         setIsSending(true);
         setIsAssistantTyping(true);
@@ -1608,11 +1590,11 @@ export default function ChatInterface({
                 selectedLLM,
                 activeConversationId,
                 workspaceIdToUse,
-                fileToSend,
+                fileToSend,  // Backend will handle upload to conversation VS
                 webSearchEnabled,
                 codeIntegratorEnabled,
                 enableWorkspaceFiles,
-                uploadedFileInfoToSend // Pass the workspace file info for backend storage (or null)
+                null  // No file info needed - backend handles everything
             );
 
             // NEW: if backend auto-created these, update local state
