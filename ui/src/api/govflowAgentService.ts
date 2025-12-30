@@ -22,20 +22,13 @@ export interface CompanyIUResponse {
 }
 
 /* Fiscal / Achats models */
-export interface FiscalAchatResponse {
-  // id: number (commented out in backend); mapped as document_id
+export interface FiscalAchatItem {
   document_id: number;
-  minio_url?: string | null;
-  facture?: string | null;
-  date?: string | null; // use ISO date string
-  fournisseur?: string | null;
+  original_url: string;
+  normalized_url?: string | null;
+  company_name?: string | null;
   iu?: string | null;
-  ht?: number | null;
-  tva?: number | null;
-  ttc?: number | null;
-  mode?: string | null;
-  year_month?: string | null;
-  created_at?: string | null; // ISO datetime
+  created_at: string; // ISO datetime string (e.g. "2025-12-29T11:10:29.339985+00:00")
 }
 
 /* Sessions / Task / History models */
@@ -63,7 +56,7 @@ export interface InitializeSessionResponse {
 }
 
 /* ---------- Base path for this router ---------- */
-const BASE = "ai/govflow";
+const BASE = "govflow";
 
 /* ---------- Company IU endpoints ---------- */
 
@@ -114,17 +107,29 @@ export const deleteCompanyIU = async (companyId: number) => {
 /* ---------- Fiscal / Achats endpoints ---------- */
 
 /** Upload multiple achats files (files: List[UploadFile]) */
-export const uploadMultipleAchats = async (files: File[]) => {
+export const uploadMultipleAchats = async (
+  files: File[],
+  companyIu?: string
+) => {
   const form = new FormData();
-  files.forEach((f) => form.append("files", f)); // backend expects "files"
-  // FastAPI returns JSONResponse — inspect res.data for metadata
+
+  // append files
+  files.forEach((file) => {
+    form.append("files", file); // MUST be "files"
+  });
+
+  // append optional company_iu
+  if (companyIu) {
+    form.append("company_iu", companyIu);
+  }
+
   const res = await apiClient.post(`${BASE}/upload-achats/`, form);
   return res.data;
 };
 
 /** Get all fiscal achats (returns List[FiscalAchatResponse]) */
-export const getAllFiscalAchats = async (): Promise<FiscalAchatResponse[]> => {
-  const res = await apiClient.get<FiscalAchatResponse[]>(`${BASE}/fiscal/achats`);
+export const getAllFiscalAchats = async (): Promise<FiscalAchatItem[]> => {
+  const res = await apiClient.get<FiscalAchatItem[]>(`${BASE}/fiscal/achats`);
   return res.data;
 };
 
@@ -138,7 +143,6 @@ export const downloadAchats = async (documentId: number): Promise<Blob> => {
   });
   return res.data;
 };
-
 /** Delete a fiscal achat document by document_id */
 export const deleteFiscalAchat = async (documentId: number) => {
   const res = await apiClient.delete(`${BASE}/fiscal/achats/${documentId}`);

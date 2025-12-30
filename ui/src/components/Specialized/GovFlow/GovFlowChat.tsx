@@ -1,108 +1,439 @@
-// src/layouts/GovFlowLayout.tsx
-import React from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { Building2, ShoppingCart, MessageSquare } from "lucide-react";
+import React, { useState, useEffect, useRef } from 'react';
+import { Upload, Send, Plus, Trash2, AlertTriangle, CheckCircle, Download, FileText } from 'lucide-react';
+import {
+  initializeSession,
+  getSessionsByUserId,
+  analyzeWithTask,
+  getAllCompanyIU,
+  getGovflowHistory,
+  deleteGovflowHistory,
+  type TaskResponse,
+  type CompanyIUResponse,
+  type GovFlowMessage,
+  type GovFlowHistoryResponse
+} from '../../../api/govflowAgentService';
 
 const GovFlowChat: React.FC = () => {
-    const location = useLocation();
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<GovFlowMessage[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [companies, setCompanies] = useState<CompanyIUResponse[]>([]);
+  const [showCompanySelect, setShowCompanySelect] = useState(false);
+  const [pendingConfirmation, setPendingConfirmation] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const userId = 'user123'; // Replace with actual user ID from your auth system
 
-    const navLinks = [
-        {
-            path: "/govflow/companies",
-            label: "Entreprises",
-            icon: Building2,
-            description: "Gestion des entreprises et IU"
-        },
-        {
-            path: "/govflow/achats",
-            label: "Achats",
-            icon: ShoppingCart,
-            description: "Factures et achats fiscaux"
-        },
-        {
-            path: "/govflow/chat",
-            label: "Conversation",
-            icon: MessageSquare,
-            description: "Discussion avec l’agent GovFlow"
-        }
-    ];
+  useEffect(() => {
+    loadSessions();
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const loadSessions = async () => {
+    try {
+      const sessionsData = await getSessionsByUserId(userId);
+      setSessions(sessionsData);
+    } catch (error) {
+      console.error('Error loading sessions:', error);
+    }
+  };
+
+  const handleNewConversation = async () => {
+    try {
+      const response = await initializeSession();
+      setCurrentSessionId(response.session_id);
+      setMessages([]);
+      await loadSessions();
+    } catch (error) {
+      console.error('Error initializing session:', error);
+    }
+  };
+
+  const handleSessionClick = async (sessionId: string) => {
+    try {
+      const historyResponse: GovFlowHistoryResponse = await getGovflowHistory(sessionId);
+      setCurrentSessionId(sessionId);
+      setMessages(historyResponse.messages);
+    } catch (error) {
+      console.error('Error loading session history:', error);
+    }
+  };
+
+  const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await deleteGovflowHistory(sessionId);
+      if (currentSessionId === sessionId) {
+        setCurrentSessionId(null);
+        setMessages([]);
+      }
+      await loadSessions();
+    } catch (error) {
+      console.error('Error deleting session:', error);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!inputValue.trim() && !selectedFile) return;
+
+    let sessionId = currentSessionId;
+
+    if (!sessionId) {
+      try {
+        const response = await initializeSession();
+        sessionId = response.session_id;
+        setCurrentSessionId(sessionId);
+        await loadSessions();
+      } catch (error) {
+        console.error('Error initializing session:', error);
+        return;
+      }
+    }
+
+    const userMessage: GovFlowMessage = {
+      role: 'user',
+      content: inputValue || (selectedFile ? `[File: ${selectedFile.name}]` : ''),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setInputValue('');
+    const fileToSend = selectedFile;
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+
+    setIsLoading(true);
+
+    try {
+      const response: TaskResponse = await analyzeWithTask(
+        sessionId,
+        inputValue,
+        userId,
+        fileToSend
+      );
+
+      const assistantMessage: GovFlowMessage = {
+        role: 'assistant',
+        content: response.result,
+        task: response.task,
+        raw: response.raw,
+      };
+
+      setMessages(prev => [...prev, assistantMessage]);
+
+      if (response.task === 'company_confirmation_needed') {
+        setPendingConfirmation(true);
+      }
+
+      await loadSessions();
+    } catch (error) {
+      console.error('Error sending message:', error);
+      const errorMessage: GovFlowMessage = {
+        role: 'assistant',
+        content: 'Une erreur est survenue lors du traitement de votre demande.',
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleConfirmationYes = async () => {
+    setPendingConfirmation(false);
+    setInputValue('oui');
+    await handleSendMessage();
+  };
+
+  const handleConfirmationNo = async () => {
+    setPendingConfirmation(false);
+    setShowCompanySelect(true);
+    try {
+      const companiesData = await getAllCompanyIU();
+      setCompanies(companiesData);
+    } catch (error) {
+      console.error('Error loading companies:', error);
+    }
+  };
+
+  const handleCompanySelect = async (company: CompanyIUResponse) => {
+    setShowCompanySelect(false);
+    setInputValue(`non, c'est la companie ${company.company_name} avec iu : ${company.iu}`);
+    await handleSendMessage();
+  };
+
+  const handleDownload = (url: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const renderMessage = (message: GovFlowMessage, index: number) => {
+    const isUser = message.role === 'user';
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/30">
+      <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
+        <div className={`max-w-3xl ${isUser ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-900'} rounded-lg px-4 py-3 shadow`}>
+          <div className="whitespace-pre-wrap break-words">{message.content}</div>
+          
+          {message.task === 'tax_control_task' && message.raw && (
+            <div className="mt-4 pt-4 border-t border-gray-300">
+              <div className={`flex items-center gap-2 mb-3 ${message.raw.suspicion && message.raw.anomalies_count > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                {message.raw.suspicion && message.raw.anomalies_count > 0 ? (
+                  <>
+                    <AlertTriangle className="w-5 h-5" />
+                    <span className="font-semibold">ALERTE FRAUDE DÉTECTÉE</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-5 h-5" />
+                    <span className="font-semibold">Aucune anomalie détectée</span>
+                  </>
+                )}
+              </div>
+              
+              <div className="space-y-2 mb-3 text-gray-900">
+                <p><span className="font-semibold">Entreprise:</span> {message.raw.company_name}</p>
+                <p><span className="font-semibold">Anomalies:</span> {message.raw.anomalies_count}</p>
+              </div>
 
-            {/* MENU TRANSPARENT */}
-            <div className="max-w-7xl mx-auto px-8 py-10">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                    {navLinks.map((link) => {
-                        const Icon = link.icon;
-                        const isActive = location.pathname === link.path;
-
-                        return (
-                            <Link
-                                key={link.path}
-                                to={link.path}
-                                className={`group relative p-5 rounded-2xl border-2 transition-all duration-300 ${
-                                    isActive
-                                        ? "bg-gradient-to-br from-blue-50/60 to-indigo-50/60 border-blue-400/60 shadow-lg"
-                                        : "bg-white/40 backdrop-blur-sm border-slate-200/50 hover:border-blue-300 hover:shadow-md hover:-translate-y-1"
-                                }`}
-                            >
-                                {/* Active indicator */}
-                                {isActive && (
-                                    <div className="absolute top-3 right-3">
-                                        <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                                    </div>
-                                )}
-
-                                <div className="flex items-start gap-4">
-
-                                    {/* Icon */}
-                                    <div
-                                        className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-md transition-all duration-300 ${
-                                            isActive
-                                                ? "bg-gradient-to-br from-blue-500 to-indigo-600 scale-110"
-                                                : "bg-slate-100 group-hover:bg-gradient-to-br group-hover:from-blue-500 group-hover:to-indigo-600"
-                                        }`}
-                                    >
-                                        <Icon
-                                            className={`w-6 h-6 transition-colors duration-300 ${
-                                                isActive
-                                                    ? "text-white"
-                                                    : "text-slate-600 group-hover:text-white"
-                                            }`}
-                                        />
-                                    </div>
-
-                                    {/* Text */}
-                                    <div className="flex-1 min-w-0">
-                                        <h3
-                                            className={`text-base font-bold mb-1 transition-colors duration-300 ${
-                                                isActive
-                                                    ? "text-blue-700"
-                                                    : "text-slate-800 group-hover:text-blue-600"
-                                            }`}
-                                        >
-                                            {link.label}
-                                        </h3>
-                                        <p className="text-sm text-slate-600 leading-relaxed">
-                                            {link.description}
-                                        </p>
-                                    </div>
-                                </div>
-                            </Link>
-                        );
-                    })}
-
-                </div>
+              <div className="space-y-2">
+                <p className="font-semibold text-gray-900 mb-2">Fichiers disponibles:</p>
+                {message.raw.global_file && (
+                  <button
+                    onClick={() => handleDownload(message.raw!.global_file, 'global_crosscheck.xlsx')}
+                    className="flex items-center gap-2 w-full bg-white text-blue-600 px-3 py-2 rounded hover:bg-blue-50 transition"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span className="text-sm">Fichier de recoupement global</span>
+                  </button>
+                )}
+                {message.raw.is_mensuel && (
+                  <button
+                    onClick={() => handleDownload(message.raw!.is_mensuel, 'is_mensuel.xlsx')}
+                    className="flex items-center gap-2 w-full bg-white text-blue-600 px-3 py-2 rounded hover:bg-blue-50 transition"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span className="text-sm">Calcul IS mensuel</span>
+                  </button>
+                )}
+                {message.raw.is_annuel && (
+                  <button
+                    onClick={() => handleDownload(message.raw!.is_annuel, 'is_annuel.xlsx')}
+                    className="flex items-center gap-2 w-full bg-white text-blue-600 px-3 py-2 rounded hover:bg-blue-50 transition"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span className="text-sm">Récapitulatif IS annuel</span>
+                  </button>
+                )}
+              </div>
             </div>
+          )}
 
-            {/* CONTENU PRINCIPAL */}
-            <main className="relative">
-                <Outlet />
-            </main>
+          {message.task === 'company_confirmation_needed' && index === messages.length - 1 && pendingConfirmation && (
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={handleConfirmationYes}
+                className="flex-1 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
+              >
+                Oui
+              </button>
+              <button
+                onClick={handleConfirmationNo}
+                className="flex-1 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition"
+              >
+                Non
+              </button>
+            </div>
+          )}
         </div>
+      </div>
     );
+  };
+
+  return (
+    <div className="flex h-screen bg-gray-50">
+      <div className="w-80 bg-white border-r border-gray-200 flex flex-col">
+        <div className="p-4 border-b border-gray-200">
+          <button
+            onClick={handleNewConversation}
+            className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition font-medium"
+          >
+            <Plus className="w-5 h-5" />
+            Nouvelle Conversation
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-2">
+          {sessions.map((session) => (
+            <div
+              key={session.session_id}
+              onClick={() => handleSessionClick(session.session_id)}
+              className={`p-3 rounded-lg cursor-pointer transition group relative ${
+                currentSessionId === session.session_id
+                  ? 'bg-blue-50 border border-blue-200'
+                  : 'bg-gray-50 hover:bg-gray-100 border border-gray-200'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {session.first_user_preview || 'Nouvelle conversation'}
+                  </p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {session.message_count} message{session.message_count > 1 ? 's' : ''}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {new Date(session.created_at).toLocaleDateString('fr-FR')}
+                  </p>
+                </div>
+                <button
+                  onClick={(e) => handleDeleteSession(session.session_id, e)}
+                  className="opacity-0 group-hover:opacity-100 transition p-1 hover:bg-red-100 rounded"
+                >
+                  <Trash2 className="w-4 h-4 text-red-600" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex-1 flex flex-col">
+        <div className="bg-white border-b border-gray-200 px-6 py-4">
+          <h1 className="text-xl font-semibold text-gray-900">GovFlow Assistant</h1>
+          <p className="text-sm text-gray-500 mt-1">Contrôle fiscal automatisé</p>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {messages.length === 0 ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                  Bienvenue sur GovFlow
+                </h2>
+                <p className="text-gray-500">
+                  Commencez une nouvelle conversation pour analyser vos documents fiscaux
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="max-w-4xl mx-auto">
+              {messages.map((message, index) => renderMessage(message, index))}
+              {isLoading && (
+                <div className="flex justify-start mb-4">
+                  <div className="bg-gray-100 rounded-lg px-4 py-3 shadow">
+                    <div className="flex gap-2">
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </div>
+
+        {showCompanySelect && (
+          <div className="border-t border-gray-200 bg-white p-4">
+            <div className="max-w-4xl mx-auto">
+              <p className="text-sm font-medium text-gray-900 mb-3">
+                Sélectionnez l'entreprise correcte:
+              </p>
+              <div className="max-h-60 overflow-y-auto space-y-2">
+                {companies.map((company) => (
+                  <button
+                    key={company.id}
+                    onClick={() => handleCompanySelect(company)}
+                    className="w-full text-left p-3 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition"
+                  >
+                    <p className="font-medium text-gray-900">{company.company_name}</p>
+                    <p className="text-sm text-gray-500">IU: {company.iu}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="border-t border-gray-200 bg-white p-4">
+          <div className="max-w-4xl mx-auto">
+            {selectedFile && (
+              <div className="mb-3 flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-2 rounded-lg">
+                <FileText className="w-4 h-4" />
+                <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
+                <button
+                  onClick={() => {
+                    setSelectedFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className="text-blue-700 hover:text-blue-900"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+            
+            <div className="flex gap-2">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileSelect}
+                className="hidden"
+                accept=".xlsx,.xls,.csv,.pdf"
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="p-3 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
+                disabled={isLoading}
+              >
+                <Upload className="w-5 h-5 text-gray-600" />
+              </button>
+              
+              <input
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
+                placeholder="Posez votre question ou téléchargez un fichier..."
+                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                disabled={isLoading}
+              />
+              
+              <button
+                onClick={handleSendMessage}
+                disabled={isLoading || (!inputValue.trim() && !selectedFile)}
+                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <Send className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default GovFlowChat;
