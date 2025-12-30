@@ -17,8 +17,6 @@ def get_openai_llm():
     return ChatOpenAI(
         model=MODEL_QA_V2,
         api_key=OPENAI_API_KEY,
-        temperature=0,
-        max_tokens=None,
-        timeout=None,
-        max_retries=2
+        temperature=0
     )
+

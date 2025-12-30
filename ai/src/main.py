@@ -11,6 +11,7 @@ from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.api.routes.qa_routes import router as qa_router
+from .agents.qa_automation.api.routes.qa_routes_v2 import router_v2 as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
@@ -114,9 +115,13 @@ log.info("Gov Flow LangChain Agent API initialized")
 api_router.include_router(legal_agent.router)
 log.info("Legal Agent API initialized")
 
-# qa automation agent
+# qa automation agent (v1)
 api_router.include_router(qa_router)
-log.info("QA automation Agent API initialized")
+log.info("QA automation Agent v1 API initialized")
+
+# qa automation agent v2 (MCP-based)
+api_router.include_router(qa_router_v2)
+log.info("QA automation Agent v2 API initialized")
 
 # insight agent
 api_router.include_router(insight_router)

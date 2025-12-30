@@ -11,14 +11,17 @@ import asyncio
 from functools import partial
 from uuid import uuid4
 
-from fastapi import APIRouter, Form, HTTPException
+from fastapi import APIRouter, Form, HTTPException, Depends
 from langchain_core.messages import HumanMessage
+from sqlalchemy.orm import Session
 
 from ai.src.agents.qa_automation.services.agent_v2_service import (
     create_agent_v2, 
     run_v2_agent, 
     get_chat_history_v2
 )
+from ai.src.agents.qa_automation.services.state_extractor_v2 import update_session_state_v2
+from ai.src.data.db import get_db
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +45,11 @@ def initialize_session_v2():
     session_id = str(uuid4())
     SESSIONS_V2[session_id] = {
         "agent": create_agent_v2(session_id=session_id),
+        "test_cases": None,  # Stores generated test cases
+        "test_results": None,  # Stores test execution results
         "version": "v2"
     }
+    log.info(f"Initialized v2 session: {session_id}")
     return {
         "session_id": session_id,
         "version": "v2",
@@ -64,7 +70,7 @@ async def talk_to_agent_v2(
         user_input: The user's message
         
     Returns:
-        dict: Response containing session_id, response text, and version
+        dict: Response containing session_id, response text, test_cases, test_results, and version
     """
     log.info(f"Received message from v2 session {session_id}: {user_input[:50]}...")
     
@@ -84,7 +90,7 @@ async def talk_to_agent_v2(
     # Get agent from session
     agent = SESSIONS_V2[session_id]["agent"]
     
-    # Run agent in thread pool executor
+    # Run agent in thread pool executor (same pattern as v1)
     loop = asyncio.get_event_loop()
     try:
         result = await loop.run_in_executor(
@@ -101,6 +107,12 @@ async def talk_to_agent_v2(
              
         log.info(f"Agent v2 execution completed for session {session_id}")
         
+        # Update session state with extracted data
+        SESSIONS_V2[session_id] = update_session_state_v2(
+            SESSIONS_V2[session_id], 
+            assistant_message
+        )
+        
         # Save messages to history
         chat_history.add_user_message(user_input)
         chat_history.add_ai_message(assistant_message)
@@ -108,12 +120,59 @@ async def talk_to_agent_v2(
         return {
             "session_id": session_id,
             "response": assistant_message,
+            "test_cases": SESSIONS_V2[session_id].get("test_cases"),
+            "test_results": SESSIONS_V2[session_id].get("test_results"),
             "version": "v2"
         }
         
     except Exception as e:
-        log.error(f"Error in v2 agent execution: {e}")
+        log.error(f"Error in v2 agent execution: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router_v2.get("/history/{session_id}")
+def get_history_v2(session_id: str, db: Session = Depends(get_db)):
+    """
+    Retrieve conversation history for a v2 agent session
+    
+    Args:
+        session_id: The session ID
+        db: Database session
+        
+    Returns:
+        dict: Conversation history
+    """
+    from ai.src.agents.qa_automation.services.history_service import get_session_history
+    return get_session_history(session_id, db)
+
+
+@router_v2.delete("/history/{session_id}")
+def delete_history_v2(session_id: str, db: Session = Depends(get_db)):
+    """
+    Delete conversation history for a v2 agent session
+    
+    Args:
+        session_id: The session ID
+        db: Database session
+        
+    Returns:
+        dict: Deletion status
+    """
+    from ai.src.agents.qa_automation.services.history_service import delete_session_history
+    
+    # Also cleanup MCP session if it exists
+    if session_id in SESSIONS_V2:
+        from ai.src.agents.qa_automation.agent_v2.mcp_agent import cleanup_mcp_session
+        try:
+            cleanup_mcp_session(session_id)
+            log.info(f"Cleaned up MCP session for {session_id}")
+        except Exception as e:
+            log.warning(f"Failed to cleanup MCP session: {e}")
+        
+        # Remove from memory
+        del SESSIONS_V2[session_id]
+    
+    return delete_session_history(session_id, db)
 
 
 @router_v2.get("/health")
@@ -124,3 +183,4 @@ def health_check_v2():
         "version": "v2",
         "active_sessions": len(SESSIONS_V2)
     }
+
