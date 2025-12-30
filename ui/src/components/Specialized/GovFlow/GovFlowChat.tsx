@@ -12,6 +12,9 @@ import {
   type GovFlowMessage,
   type GovFlowHistoryResponse
 } from '../../../api/govflowAgentService';
+import ReactMarkdown from 'react-markdown';
+import { useKeycloakUser } from "../../../auth/KeycloakProvider";
+
 
 const GovFlowChat: React.FC = () => {
   const [sessions, setSessions] = useState<any[]>([]);
@@ -26,7 +29,7 @@ const GovFlowChat: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const userId = 'user123'; // Replace with actual user ID from your auth system
+const { userId, isAuthenticated } = useKeycloakUser();
 
   useEffect(() => {
     loadSessions();
@@ -41,6 +44,7 @@ const GovFlowChat: React.FC = () => {
   };
 
   const loadSessions = async () => {
+    if (!isAuthenticated || !userId) return;
     try {
       const sessionsData = await getSessionsByUserId(userId);
       setSessions(sessionsData);
@@ -90,8 +94,20 @@ const GovFlowChat: React.FC = () => {
     }
   };
 
-  const handleSendMessage = async () => {
-    if (!inputValue.trim() && !selectedFile) return;
+  const handleSendMessage = async (customContent?: string) => {
+    let contentToSend: string;
+    let fileToSend: File | null = null;
+    let clearAfter = false;
+
+    if (customContent === undefined) {
+      if (!inputValue.trim() && !selectedFile) return;
+      contentToSend = inputValue;
+      fileToSend = selectedFile;
+      clearAfter = true;
+    } else {
+      if (!customContent.trim()) return;
+      contentToSend = customContent;
+    }
 
     let sessionId = currentSessionId;
 
@@ -109,21 +125,27 @@ const GovFlowChat: React.FC = () => {
 
     const userMessage: GovFlowMessage = {
       role: 'user',
-      content: inputValue || (selectedFile ? `[File: ${selectedFile.name}]` : ''),
+      content: contentToSend,
     };
 
+    if (fileToSend) {
+      userMessage.attachedFile = fileToSend.name;
+    }
+
     setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
-    const fileToSend = selectedFile;
-    setSelectedFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+
+    if (clearAfter) {
+      setInputValue('');
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
 
     setIsLoading(true);
 
     try {
       const response: TaskResponse = await analyzeWithTask(
         sessionId,
-        inputValue,
+        contentToSend,
         userId,
         fileToSend
       );
@@ -156,8 +178,7 @@ const GovFlowChat: React.FC = () => {
 
   const handleConfirmationYes = async () => {
     setPendingConfirmation(false);
-    setInputValue('oui');
-    await handleSendMessage();
+    await handleSendMessage('oui');
   };
 
   const handleConfirmationNo = async () => {
@@ -173,8 +194,7 @@ const GovFlowChat: React.FC = () => {
 
   const handleCompanySelect = async (company: CompanyIUResponse) => {
     setShowCompanySelect(false);
-    setInputValue(`non, c'est la companie ${company.company_name} avec iu : ${company.iu}`);
-    await handleSendMessage();
+    await handleSendMessage(`non, c'est la companie ${company.company_name} avec iu : ${company.iu}`);
   };
 
   const handleDownload = (url: string, filename: string) => {
@@ -192,7 +212,14 @@ const GovFlowChat: React.FC = () => {
     return (
       <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
         <div className={`max-w-3xl ${isUser ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-900'} rounded-lg px-4 py-3 shadow`}>
-          <div className="whitespace-pre-wrap break-words">{message.content}</div>
+          {message.content && <div className="whitespace-pre-wrap break-words"><ReactMarkdown>{message.content}</ReactMarkdown></div>}
+          
+          {message.attachedFile && (
+            <div className="mt-2 flex items-center gap-2 bg-blue-700 text-white px-3 py-2 rounded-lg">
+              <FileText className="w-4 h-4" />
+              <span className="text-sm flex-1 truncate">{message.attachedFile}</span>
+            </div>
+          )}
           
           {message.task === 'tax_control_task' && message.raw && (
             <div className="mt-4 pt-4 border-t border-gray-300">
@@ -422,7 +449,7 @@ const GovFlowChat: React.FC = () => {
               />
               
               <button
-                onClick={handleSendMessage}
+                onClick={() => handleSendMessage()}
                 disabled={isLoading || (!inputValue.trim() && !selectedFile)}
                 className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
