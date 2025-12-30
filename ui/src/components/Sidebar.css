@@ -702,3 +702,22 @@ body, html {
 .sidebar.collapsed .user-avatar .avatar-text {
   display: flex;
 }
+
+/*sidebar quand il est collapsed */
+
+.profile-dropdown {
+  position: absolute;
+  top: 0;
+  left: 276px; 
+  z-index: 1002;
+  animation: fadeIn 0.2s ease;
+}
+
+.sidebar.collapsed .profile-dropdown {
+  left: 88px; 
+}
+
+
+.sidebar.collapsed .profile-dropdown {
+  top: 8px;
+}
