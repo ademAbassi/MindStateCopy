@@ -17,10 +17,197 @@ const AgentsList: React.FC = () => {
     const navigate = useNavigate();
     const { userId, isAuthenticated } = useKeycloakUser();
 
+    // État pour la langue actuelle
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    // Traductions pour chaque langue
+    const translations = {
+        'Français': {
+            loading: "Chargement...",
+            delete: "Supprimer",
+            edit: "Modifier",
+            launch: "Lancer",
+            deleteConfirmation: (name: string) => `Supprimer "${name}" ?`,
+            deleteError: "Erreur suppression",
+            updateError: "Erreur mise à jour",
+            loadError: "Impossible de charger les agents dynamiques.",
+            noDescription: "Aucune description disponible.",
+            
+            // Noms des agents
+            Recruiter: "Recruiter",
+            BankChat: "BankChat", 
+            "QA Tester": "QA Tester",
+            SmartDocs: "SmartDocs",
+            LegalAgent: "LegalAgent",
+            FinanceBot: "FinanceBot",
+            GovFlow: "GovFlow",
+            
+            // Descriptions
+            legalDescription: "Analysez instantanément vos contrats, identifiez les risques juridiques cachés et obtenez des conseils d'expert",
+            recruiterDescription: "Analyse de CVs, extraction de compétences et matching avec des offres",
+            financeDescription: "Analysez vos bilans complexes, suivez vos KPIs stratégiques et automatisez vos rapports d'audit et de risques en un clic",
+            smartDocsDescription: "Créez vos contrats et documents officiels en quelques secondes et gérez les cycles de signature de manière intelligente et sécurisée",
+            govFlowDescription: "Automatisez vos déclarations TVA et IS, analysez vos documents fiscaux et préparez vos audits en toute sérénité",
+            qaTesterDescription: "Générez vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement",
+            bankChatDescription: "Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7",
+            
+            // Sous-titres
+            recruiterSubtitle: "Matcher les meilleurs talents",
+            qaTesterSubtitle: "Sécuriser votre Code & Qualité",
+            bankChatSubtitle: "Gérer vos flux bancaires",
+            smartDocsSubtitle: "Automatiser vos Documents & Signatures",
+            legalSubtitle: "Sécuriser votre Conformité & Contrats",
+            financeSubtitle: "Maîtriser votre Performance Financière",
+            govFlowSubtitle: "Maîtriser votre Conformité Fiscale",
+        },
+        'English': {
+            loading: "Loading...",
+            delete: "Delete",
+            edit: "Edit",
+            launch: "Launch",
+            deleteConfirmation: (name: string) => `Delete "${name}"?`,
+            deleteError: "Error deleting",
+            updateError: "Error updating",
+            loadError: "Unable to load dynamic agents.",
+            noDescription: "No description available.",
+            
+            // Agent names
+            Recruiter: "Recruiter",
+            BankChat: "BankChat",
+            "QA Tester": "QA Tester",
+            SmartDocs: "SmartDocs",
+            LegalAgent: "LegalAgent",
+            FinanceBot: "FinanceBot",
+            GovFlow: "GovFlow",
+            
+            // Descriptions
+            legalDescription: "Instantly analyze your contracts, identify hidden legal risks and get expert advice",
+            recruiterDescription: "CV analysis, skills extraction and job matching",
+            financeDescription: "Analyze your complex financial statements, track your strategic KPIs and automate your audit and risk reports with one click",
+            smartDocsDescription: "Create your contracts and official documents in seconds and manage signature cycles intelligently and securely",
+            govFlowDescription: "Automate your VAT and IS declarations, analyze your tax documents and prepare your audits with peace of mind",
+            qaTesterDescription: "Generate your unit, integration and E2E test suites while maximizing your code coverage automatically",
+            bankChatDescription: "Analyze your flows, calculate your scoring and simulate your loans with 24/7 intelligent assistance",
+            
+            // Subtitles
+            recruiterSubtitle: "Match the best talents",
+            qaTesterSubtitle: "Secure your Code & Quality",
+            bankChatSubtitle: "Manage your banking flows",
+            smartDocsSubtitle: "Automate your Documents & Signatures",
+            legalSubtitle: "Secure your Compliance & Contracts",
+            financeSubtitle: "Master your Financial Performance",
+            govFlowSubtitle: "Master your Tax Compliance",
+        },
+        'Espagnol': {
+            loading: "Cargando...",
+            delete: "Eliminar",
+            edit: "Editar",
+            launch: "Lanzar",
+            deleteConfirmation: (name: string) => `¿Eliminar "${name}"?`,
+            deleteError: "Error al eliminar",
+            updateError: "Error al actualizar",
+            loadError: "No se pueden cargar los agentes dinámicos.",
+            noDescription: "No hay descripción disponible.",
+            
+            // Nombres de agentes
+            Recruiter: "Recruiter",
+            BankChat: "BankChat",
+            "QA Tester": "QA Tester",
+            SmartDocs: "SmartDocs",
+            LegalAgent: "LegalAgent",
+            FinanceBot: "FinanceBot",
+            GovFlow: "GovFlow",
+            
+            // Descripciones
+            legalDescription: "Analice instantáneamente sus contratos, identifique riesgos legales ocultos y obtenga asesoramiento experto",
+            recruiterDescription: "Análisis de CVs, extracción de habilidades y emparejamiento con ofertas",
+            financeDescription: "Analice sus estados financieros complejos, siga sus KPIs estratégicos y automatice sus informes de auditoría y riesgos con un clic",
+            smartDocsDescription: "Cree sus contratos y documentos oficiales en segundos y gestione los ciclos de firma de manera inteligente y segura",
+            govFlowDescription: "Automatice sus declaraciones de IVA e IS, analice sus documentos fiscales y prepare sus auditorías con tranquilidad",
+            qaTesterDescription: "Genere sus suites de pruebas unitarias, de integración y E2E mientras maximiza su cobertura de código automáticamente",
+            bankChatDescription: "Analice sus flujos, calcule su scoring y simule sus préstamos con asistencia inteligente 24/7",
+            
+            // Subtítulos
+            recruiterSubtitle: "Emparejar los mejores talentos",
+            qaTesterSubtitle: "Asegurar su Código & Calidad",
+            bankChatSubtitle: "Gestionar sus flujos bancarios",
+            smartDocsSubtitle: "Automatizar sus Documentos & Firmas",
+            legalSubtitle: "Asegurar su Cumplimiento & Contratos",
+            financeSubtitle: "Dominar su Rendimiento Financiero",
+            govFlowSubtitle: "Dominar su Cumplimiento Fiscal",
+        },
+        'Deutsch': {
+            loading: "Lädt...",
+            delete: "Löschen",
+            edit: "Bearbeiten",
+            launch: "Starten",
+            deleteConfirmation: (name: string) => `"${name}" löschen?`,
+            deleteError: "Fehler beim Löschen",
+            updateError: "Fehler beim Aktualisieren",
+            loadError: "Dynamische Agenten können nicht geladen werden.",
+            noDescription: "Keine Beschreibung verfügbar.",
+            
+            // Agentennamen
+            Recruiter: "Recruiter",
+            BankChat: "BankChat",
+            "QA Tester": "QA Tester",
+            SmartDocs: "SmartDocs",
+            LegalAgent: "LegalAgent",
+            FinanceBot: "FinanceBot",
+            GovFlow: "GovFlow",
+            
+            // Beschreibungen
+            legalDescription: "Analysieren Sie sofort Ihre Verträge, identifizieren Sie versteckte rechtliche Risiken und erhalten Sie Expertenberatung",
+            recruiterDescription: "CV-Analyse, Kompetenzextraktion und Stellenvermittlung",
+            financeDescription: "Analysieren Sie Ihre komplexen Bilanzen, verfolgen Sie Ihre strategischen KPIs und automatisieren Sie Ihre Prüfungs- und Risikoberichte mit einem Klick",
+            smartDocsDescription: "Erstellen Sie Ihre Verträge und offiziellen Dokumente in Sekunden und verwalten Sie Signaturzyklen intelligent und sicher",
+            govFlowDescription: "Automatisieren Sie Ihre MwSt- und IS-Erklärungen, analysieren Sie Ihre Steuerdokumente und bereiten Sie Ihre Audits in Ruhe vor",
+            qaTesterDescription: "Generieren Sie Ihre Unit-, Integrations- und E2E-Testsuiten und maximieren Sie automatisch Ihre Code-Abdeckung",
+            bankChatDescription: "Analysieren Sie Ihre Cashflows, berechnen Sie Ihr Scoring und simulieren Sie Ihre Kredite mit intelligenter 24/7-Unterstützung",
+            
+            // Untertitel
+            recruiterSubtitle: "Die besten Talente finden",
+            qaTesterSubtitle: "Sichern Sie Ihren Code & Qualität",
+            bankChatSubtitle: "Verwalten Sie Ihre Bankflüsse",
+            smartDocsSubtitle: "Automatisieren Sie Ihre Dokumente & Signaturen",
+            legalSubtitle: "Sichern Sie Ihre Compliance & Verträge",
+            financeSubtitle: "Beherrschen Sie Ihre Finanzleistung",
+            govFlowSubtitle: "Beherrschen Sie Ihre Steuercompliance",
+        }
+    };
+
+    // Fonction pour obtenir les traductions
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    // Écouter les changements de localStorage pour la langue
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        
+        // Vérifier régulièrement les changements
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
     useEffect(() => {
         if (!userId || !isAuthenticated) return;
         fetchAgents();
-    }, [userId, isAuthenticated]);
+    }, [userId, isAuthenticated, currentLanguage]); // Recharger quand la langue change
 
     const fetchAgents = async (): Promise<void> => {
         if (!userId) return;
@@ -31,53 +218,53 @@ const AgentsList: React.FC = () => {
             basePrompt: "",
             temperature: 0,
             id: "static-legal",
-            name: "LegalAgent",
-            description: "Analysez instantanément vos contrats, identifiez les risques juridiques cachés et obtenez des conseils d'expert"
+            name: t.LegalAgent,
+            description: t.legalDescription
         };
         
         const recruiterAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-recruiter",
-            name: "Recruiter",
-            description: "Analyse de CVs, extraction de compétences et matching avec des offres"
+            name: t.Recruiter,
+            description: t.recruiterDescription
         };
         const financeAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-finance",
-            name: "FinanceBot",
-            description: "Analysez vos bilans complexes, suivez vos KPIs stratégiques et automatisez vos rapports d'audit et de risques en un clic"
+            name: t.FinanceBot,
+            description: t.financeDescription
         };
         const smartDocsAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-smartdocs",
-            name: "SmartDocs",
-            description: "Créez vos contrats et documents officiels en quelques secondes et gérez les cycles de signature de manière intelligente et sécurisée"
+            name: t.SmartDocs,
+            description: t.smartDocsDescription
         };
         const govFlowAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-govflow",
-            name: "GovFlow",
-            description: "Automatisez vos déclarations TVA et IS, analysez vos documents fiscaux et préparez vos audits en toute sérénité"
+            name: t.GovFlow,
+            description: t.govFlowDescription
         };
 
         const qaTesterAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-qatester",
-            name: "QA Tester",
-            description: "Générez vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement"
+            name: t["QA Tester"],
+            description: t.qaTesterDescription
         };
 
         const bankChatAgent: AgentConfig = {
             basePrompt: "",
             temperature: 0,
             id: "static-bankchat",
-            name: "BankChat",
-            description: "Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7"
+            name: t.BankChat,
+            description: t.bankChatDescription
         };
 
         const specializedAgents = [
@@ -107,7 +294,7 @@ const AgentsList: React.FC = () => {
             ]);
         } catch (err) {
             setAgents(specializedAgents);
-            setError("Impossible de charger les agents dynamiques.");
+            setError(t.loadError);
         } finally {
             setLoading(false);
         }
@@ -306,19 +493,19 @@ const AgentsList: React.FC = () => {
         agentName: string,
         workspaceId?: string
     ): void => {
-        if (agentName === "LegalAgent") {
+        if (agentName === t.LegalAgent) {
             navigate("/legal");
-        } else if (agentName === "Recruiter") {
+        } else if (agentName === t.Recruiter) {
             navigate("/recruiter");
-        } else if (agentName === "FinanceBot") {
+        } else if (agentName === t.FinanceBot) {
             navigate("/finance");
-        } else if (agentName === "SmartDocs") {
+        } else if (agentName === t.SmartDocs) {
             navigate("/smartdocs");
-        } else if (agentName === "GovFlow") {
+        } else if (agentName === t.GovFlow) {
             navigate("/govflow");
-        } else if (agentName === "QA Tester") {
+        } else if (agentName === t["QA Tester"]) {
             navigate("/qatester");
-        } else if (agentName === "BankChat") {
+        } else if (agentName === t.BankChat) {
             navigate("/bank-agent");
         } else if (STATIC_AGENT_COMPONENTS[agentName]) {
             setSelectedStaticAgent(agentName);
@@ -331,14 +518,14 @@ const AgentsList: React.FC = () => {
 
     const handleDeleteAgent = async (agentId: string | undefined, agentName: string) => {
         if (!agentId || agentId.startsWith("static-")) return;
-        if (!window.confirm(`Supprimer "${agentName}" ?`)) return;
+        if (!window.confirm(t.deleteConfirmation(agentName))) return;
         try {
             const numericId = Number(agentId);
             if (Number.isNaN(numericId)) return;
             await deleteAgent(numericId);
             setAgents(prev => prev.filter(a => a.id !== agentId));
         } catch (err) {
-            alert("Erreur suppression");
+            alert(t.deleteError);
         }
     };
 
@@ -363,13 +550,25 @@ const AgentsList: React.FC = () => {
             setAgents(prev => prev.map(a => (a.id === editingAgent.id ? { ...a, ...updated } : a)));
             setEditingAgent(null);
         } catch (err) {
-            alert("Erreur mise à jour");
+            alert(t.updateError);
         }
     };
 
     if (selectedStaticAgent) {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
     }
+
+    // Fonction pour obtenir le sous-titre basé sur le nom de l'agent
+    const getAgentSubtitle = (agentName: string) => {
+        if (agentName === t.Recruiter) return t.recruiterSubtitle;
+        if (agentName === t["QA Tester"]) return t.qaTesterSubtitle;
+        if (agentName === t.BankChat) return t.bankChatSubtitle;
+        if (agentName === t.SmartDocs) return t.smartDocsSubtitle;
+        if (agentName === t.LegalAgent) return t.legalSubtitle;
+        if (agentName === t.FinanceBot) return t.financeSubtitle;
+        if (agentName === t.GovFlow) return t.govFlowSubtitle;
+        return agentName;
+    };
 
     // Fonction pour grouper les agents par ligne de 3
     const chunkArray = (arr: AgentConfig[], size: number) => {
@@ -392,7 +591,7 @@ const AgentsList: React.FC = () => {
                 />
             )}
 
-            {loading && <p className="text-center">Chargement...</p>}
+            {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
             {/* Grille avec les dimensions réduites */}
@@ -406,6 +605,7 @@ const AgentsList: React.FC = () => {
                             const idString = String(agent.id || "");
                             const isStatic = idString.startsWith("static-");
                             const config = getAgentConfig(agent.name);
+                            const subtitle = getAgentSubtitle(agent.name);
 
                             return (
                                 <div
@@ -431,17 +631,10 @@ const AgentsList: React.FC = () => {
                                             </div>
                                             <div className="px-1.5 flex flex-col gap-2">
                                                 <div className="justify-start text-neutral-800 text-base font-semibold font-['Inter']">
-                                                    {agent.name === "Recruiter" ? "Matcher les meilleurs talents" :
-                                                     agent.name === "QA Tester" ? "Sécuriser votre Code & Qualité" :
-                                                     agent.name === "BankChat" ? "Gérer vos flux bancaires" :
-                                                     agent.name === "SmartDocs" ? "Automatiser vos Documents & Signatures" :
-                                                     agent.name === "LegalAgent" ? "Sécuriser votre Conformité & Contrats" :
-                                                     agent.name === "FinanceBot" ? "Maîtriser votre Performance Financière" :
-                                                     agent.name === "GovFlow" ? "Maîtriser votre Conformité Fiscale" :
-                                                     agent.name}
+                                                    {subtitle}
                                                 </div>
                                                 <div className="justify-start text-zinc-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
-                                                    {agent.description || "Aucune description disponible."}
+                                                    {agent.description || t.noDescription}
                                                 </div>
                                             </div>
                                         </div>
@@ -457,7 +650,7 @@ const AgentsList: React.FC = () => {
                                                 }}
                                             >
                                                 <div className="justify-start text-zinc-700 text-sm font-semibold font-['Inter']">
-                                                    Lancer
+                                                    {t.launch}
                                                 </div>
                                             </div>
                                             
@@ -469,7 +662,7 @@ const AgentsList: React.FC = () => {
                                                             e.stopPropagation(); 
                                                             handleEditAgent(agent); 
                                                         }} 
-                                                        title="Modifier"
+                                                        title={t.edit}
                                                         className="text-gray-500 hover:text-gray-700 transition-colors p-1"
                                                     >
                                                         <FiEdit3 size={16} />
@@ -479,7 +672,7 @@ const AgentsList: React.FC = () => {
                                                             e.stopPropagation(); 
                                                             handleDeleteAgent(agent.id, agent.name); 
                                                         }} 
-                                                        title="Supprimer"
+                                                        title={t.delete}
                                                         className="text-gray-500 hover:text-red-600 transition-colors p-1"
                                                     >
                                                         <FiTrash2 size={16} />
