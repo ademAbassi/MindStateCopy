@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    #vis.vega-embed {
+      width: 100%;
+      display: flex;
+    }
+
+    #vis.vega-embed details,
+    #vis.vega-embed details summary {
+      position: relative;
+    }
+  </style>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega@6"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-lite@6.1.0"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-embed@7"></script>
+</head>
+<body>
+  <div id="vis"></div>
+  <script>
+    (function(vegaEmbed) {
+      var spec = {"config": {"view": {"continuousWidth": 300, "continuousHeight": 300}}, "hconcat": [{"mark": {"type": "bar"}, "encoding": {"color": {"field": "Operator", "scale": {"scheme": "viridis"}, "type": "nominal"}, "tooltip": [{"field": "Operator", "type": "nominal"}, {"field": "Market Share (%)", "type": "quantitative"}], "x": {"field": "Operator", "sort": "-y", "type": "nominal"}, "y": {"field": "Market Share (%)", "type": "quantitative"}}, "name": "view_2f806659feac2fb8_0", "title": "Market Share of Mobile Operators in Tunisia (2025)", "width": 400}, {"mark": {"type": "bar"}, "encoding": {"color": {"field": "Operator", "scale": {"scheme": "magma"}, "type": "nominal"}, "tooltip": [{"field": "Operator", "type": "nominal"}, {"field": "Latency (ms)", "type": "quantitative"}], "x": {"field": "Operator", "sort": "-y", "type": "nominal"}, "y": {"field": "Latency (ms)", "type": "quantitative"}}, "name": "view_85015ddffb86349b_1", "title": "Latency of Mobile Operators in Tunisia (2025)", "width": 400}], "data": {"name": "data-4a175affe11b5a7e22917c4bd790e893"}, "params": [{"name": "param_1e9efca18e7a2868", "select": {"type": "interval", "encodings": ["x", "y"]}, "bind": "scales", "views": ["view_2f806659feac2fb8_0", "view_85015ddffb86349b_1"]}], "resolve": {"scale": {"color": "independent"}}, "$schema": "https://vega.github.io/schema/vega-lite/v6.1.0.json", "datasets": {"data-4a175affe11b5a7e22917c4bd790e893": [{"Operator": "Ooredoo", "Market Share (%)": 47.0, "Latency (ms)": 30}, {"Operator": "Orange", "Market Share (%)": 29.9, "Latency (ms)": 35}, {"Operator": "Tunisie Telecom", "Market Share (%)": 23.1, "Latency (ms)": 41}]}};
+      var embedOpt = {"mode": "vega-lite"};
+
+      function showError(el, error){
+          el.innerHTML = ('<div style="color:red;">'
+                          + '<p>JavaScript Error: ' + error.message + '</p>'
+                          + "<p>This usually means there's a typo in your chart specification. "
+                          + "See the javascript console for the full traceback.</p>"
+                          + '</div>');
+          throw error;
+      }
+      const el = document.getElementById('vis');
+      vegaEmbed("#vis", spec, embedOpt)
+        .catch(error => showError(el, error));
+    })(vegaEmbed);
+
+  </script>
+</body>
+</html>

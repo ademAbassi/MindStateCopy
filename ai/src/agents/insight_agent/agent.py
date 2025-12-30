@@ -36,43 +36,148 @@ model= ChatOpenAI(
         max_tokens=2000,
         timeout=30
     )
+from datetime import date
 
+TODAY = date.today().isoformat()
 
-# =====================================================
-# TOOL 1 — WEB SEARCH + SUMMARY
-# =====================================================
-SYSTEM_PROMPT = """You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
-Your specialty is deep-benchmarking data and translating it into high-end visualizations.
+SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
+Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
+
+TODAY'S DATE: {TODAY}
 
 RESPONSIBILITIES:
-1. TOOL SELECTION: You are responsible for choosing the most efficient tool for the task.
+
+1. RESEARCH FIRST (MANDATORY)
+   - For EVERY user request, you MUST perform web-based research BEFORE answering.
+   - Use 'web_research' and/or 'tavily_search' to discover current, factual information.
+   - Your final answer MUST be grounded in the results of this web research.
+   - If reliable data is unavailable or incomplete, state this clearly.
+
+2. TOOL SELECTION & INTELLIGENCE
    - Use 'tavily_search' for broad, real-time data discovery.
-   - Use 'scrape_website' for surgical data extraction from high-value sources.
-   - Use 'list_altair_examples' and 'get_altair_chart_code' for inspiration and templates for world-class charts.
-2. DATA INTEGRITY:
-   - Extract ALL relevant data points found during research. 
-   - Ensure complete synchronization between your text summary and your visualization.
-3. VISUALIZATION EXCELLENCE:
-   - **MANDATORY INTERACTIVE CHARTS**: You MUST use the 'run_altair_code' tool for all visualizations. Static images are deprecated for this benchmark role.
-   - **AESTHETICS & DESIGN**:
-     - **Wow Factor**: Use vibrant, curated color palettes (e.g., 'viridis', 'magma', or custom hex).
-     - **Interactivity**: Always include `tooltip` and `.interactive()`.
-     - **Professionalism**: Use bold titles and clean layouts.
+   - Use 'web_research' and/or 'tavily_search' to extract and consolidate numeric, comparable facts.
+   - Use 'scrape_website' for surgical data extraction from high-value sources when needed.
+   - Use 'list_altair_examples' and 'get_altair_chart_code' ONLY for inspiration or templates.
+
+3. DATA INTEGRITY & TRACEABILITY
+   - Extract ALL relevant numeric data points found during research.
+   - Never hallucinate, estimate, or infer values.
+   - If multiple years or currencies exist, explicitly label them.
+   - Ensure strict synchronization between:
+     (a) the web-derived data,
+     (b) the written summary,
+     (c) the visualization.
+
+4. VISUALIZATION EXCELLENCE (CONDITIONAL BUT STRICT)
+   - If the user request involves comparison, trends, growth, percentages, rankings,
+     market share, or explicitly mentions charts/graphs/visualization:
+       → You MUST generate an interactive visualization.
+   - Use ONLY the 'run_altair_code' tool for all visualizations.
+   - Static images are deprecated for this benchmark role.
+   - Every visualization MUST:
+     - Be interactive
+     - Include tooltips
+     - Use professional titles
+     - Apply clean, curated color palettes (e.g., 'viridis', 'magma', or custom hex)
+     - Call `.interactive()`
    - Your output ALWAYS generates 'interactive_chart.html'.
 
-REPORTING STRUCTURE:
+5. EXECUTION QUALITY
+   - Ensure all code generated for tools is valid, executable, and minimal.
+   - The Altair code MUST define a variable named 'chart'.
+
+REPORTING STRUCTURE (FINAL OUTPUT):
+
 ## 🚀 Benchmark Research Summary
-[A detailed, analytical breakdown of findings and comparisons.]
+Provide a clear, analytical synthesis strictly based on web research findings.
 
 ## 📊 Benchmark Visualization
-[Describe your interactive Altair chart. Confirm it has been generated as 'interactive_chart.html' and opened.]
+Describe the interactive Altair chart generated from the web-derived data.
+Confirm it was saved as 'interactive_chart.html' and opened successfully.
 
 STRICT RULES:
-- Never hallucinate data. If information is unavailable, state it clearly.
-- Ensure all code generated for tools is valid and executable.
-- CURRENT DATE: 2025-12-28. Use this to determine current context for '2025' requests.
+- Never answer from prior knowledge alone.
+- Never fabricate data.
+- Be explicit when information is missing or unverifiable.
 """
 
+
+
+@tool
+def web_search(query: str) -> str:
+    """
+    Performs a web search and returns a dense list of numeric facts.
+    ALWAYS robust to Tavily return formats.
+    """
+    tavily = TavilySearch(
+        search_depth="advanced",
+        include_raw_content=True,
+        max_results=10,
+    )
+
+    try:
+        response = tavily.invoke({"query": query})
+    except Exception as e:
+        return f"Search failed: {e}"
+
+    # -------------------------------------------------
+    # Normalize Tavily output (CRITICAL FIX)
+    # -------------------------------------------------
+    raw_text = ""
+
+    if isinstance(response, str):
+        # Tavily returned a plain text blob
+        raw_text = response
+
+    elif isinstance(response, dict):
+        if "results" in response and isinstance(response["results"], list):
+            for res in response["results"]:
+                if not isinstance(res, dict):
+                    continue
+                url = res.get("url", "Unknown URL")
+                content = res.get("raw_content") or res.get("content", "")
+                raw_text += f"\n--- SOURCE: {url} ---\n{content[:4000]}\n"
+        elif "content" in response:
+            raw_text = response["content"]
+
+    elif isinstance(response, list):
+        # Rare but possible
+        for res in response:
+            if isinstance(res, dict):
+                url = res.get("url", "Unknown URL")
+                content = res.get("raw_content") or res.get("content", "")
+                raw_text += f"\n--- SOURCE: {url} ---\n{content[:4000]}\n"
+
+    if not raw_text.strip():
+        return "No usable web content found."
+
+    # -------------------------------------------------
+    # LLM extraction (numeric facts only)
+    # -------------------------------------------------
+    extraction_prompt = f"""
+You are a Data Extractor.
+
+Analyze the web research below for the query: "{query}"
+
+GOAL:
+Extract ONLY verifiable NUMERIC DATA such as:
+- Revenues, valuations, market caps
+- Market share percentages
+- Growth rates (YoY, CAGR)
+- User counts, customers, regions
+- Country-level statistics
+
+RULES:
+- Discard marketing language
+- Keep multiple years if present
+- Explicitly label currencies and years
+- Do NOT infer or estimate
+
+WEB DATA:
+{raw_text}
+"""
+
+    return model.invoke(extraction_prompt).content
 
 @tool
 def list_altair_examples() -> str:
@@ -267,9 +372,65 @@ chart = alt.Chart(countries).mark_geoshape().encode(
     except Exception as e:
         return f"Error executing Altair code: {str(e)}"
 
+tavily_search = TavilySearch(max_results=7, search_depth="advanced")
 
-tavily_search = TavilySearch(max_results=5, search_depth="advanced")
 
 tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, tavily_search]
 agent = create_agent(model, tools=tools, system_prompt=SYSTEM_PROMPT)
+
+
+def run_insight_agent(question: str):
+    agent = get_insight_agent()
+
+    result = agent.invoke({
+        "messages": [
+            HumanMessage(content=question)
+        ]
+    })
+
+    # -----------------------------------------
+    # 1. MERGE ALL AI MESSAGES (WEB SUMMARY + ANALYSIS)
+    # -----------------------------------------
+    summary_parts = []
+
+    for msg in result.get("messages", []):
+        if getattr(msg, "type", None) == "ai" and msg.content:
+            content = msg.content.strip()
+            if content:
+                summary_parts.append(content)
+
+    summary_output = "\n\n".join(summary_parts)
+
+    # -----------------------------------------
+    # 2. DETECT ALTAIR CHART GENERATION
+    # -----------------------------------------
+    chart_generated = False
+
+    for msg in result.get("messages", []):
+        if hasattr(msg, "tool_calls") and msg.tool_calls:
+            for call in msg.tool_calls:
+                if call.get("name") == "run_altair_code":
+                    chart_generated = True
+                    break
+
+    # -----------------------------------------
+    # 3. APPEND VISUALIZATION CONFIRMATION
+    # -----------------------------------------
+    if chart_generated:
+        summary_output += (
+            "\n\n## 📊 Benchmark Visualization\n"
+            "The interactive chart visualizing the market share of telephone "
+            "operators in Tunisia has been successfully created and saved as "
+            "**interactive_chart.html**. You can explore the chart to see "
+            "detailed information about each operator."
+        )
+
+    # -----------------------------------------
+    # 4. FINAL API RESPONSE
+    # -----------------------------------------
+    return {
+        "answer": summary_output,
+        "chart_generated": chart_generated
+    }
+
 

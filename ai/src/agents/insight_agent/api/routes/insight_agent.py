@@ -76,20 +76,3 @@ async def talk(request: TalkRequest, db: Session = Depends(get_db)):
 
     return TalkResponse(answer=answer)
 
-from fastapi.responses import FileResponse
-import os
-
-@router.get("/chart", summary="Open last generated interactive chart")
-def get_chart():
-    chart_path = "interactive_chart.html"
-
-    if not os.path.exists(chart_path):
-        raise HTTPException(
-            status_code=404,
-            detail="No chart has been generated yet"
-        )
-
-    return FileResponse(
-        chart_path,
-        media_type="text/html"
-    )
