@@ -1176,33 +1176,27 @@ export default function ChatInterface({
 
             try {
                 const data = await getConversationMessages(conversationId, userId);
-
-                const mapped = (data.messages || []).flatMap((m: any) => {
-                    const out: Message[] = [];
-                    if (m.user_entry) {
-                        const userMsg: Message = { from: "user", text: m.user_entry };
-                        // Check if there's file info in the message
-                        if (m.file) {
-                            userMsg.file = m.file;
-                        }
-                        out.push(userMsg);
-                    }
-                    if (m.assistant_entry)
-                        out.push({ from: "assistant", text: m.assistant_entry });
-                    return out;
+                const mapped = (data.messages || []).map((m: any) => {
+                    const message: Message = {
+                        from: m.role === 'human' ? 'user' : 'assistant',
+                        text: m.content
+                    };
+                    return message;
                 });
 
                 setMessages(mapped);
 
-                if (data.agent_id) setSelectedAgent(String(data.agent_id));
-                if (data.workspace_id) setEffectiveWorkspaceId(String(data.workspace_id)); // NEW
-            } catch {
+                if (!activeConversationId) {
+                    setActiveConversationId(conversationId);
+                }
+            } catch (err) {
+                console.error('[ChatInterface] Failed to load conversation messages:', err);
                 setError("Impossible de charger cette conversation.");
             }
         };
 
         load();
-    }, [conversationId, userId]);
+    }, [conversationId, userId, activeConversationId]);
 
     /* ---------------------------- Load Agents ---------------------------- */
     useEffect(() => {
