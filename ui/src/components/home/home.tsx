@@ -13,7 +13,7 @@ interface DashboardProps {
   workspaceCreationDate?: string;
 }
 
-// Conteneur principal - Scroll géré par l'app parent
+// Conteneur principal
 const MainContainer = styled.div`
   width: 100%;
   margin: 0 auto;
@@ -69,22 +69,35 @@ const WorkspaceCard = styled.div`
   }
 `;
 
+// Header : espacement fixe et alignement parfait
 const WorkspaceHeader = styled.div`
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start; /* Aligné en haut pour multiline */
+  gap: 12px;               /* Espace constant entre nom et menu */
+  min-height: 48px;        /* Cohérence verticale */
 `;
 
+// Nom de l'espace : retour à la ligne propre + espacement contrôlé
 const WorkspaceName = styled.span`
   color: #595959;
   font-size: 18px;
   font-family: 'Inter', sans-serif;
   font-weight: 500;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+  flex: 1;                 /* Prend l'espace disponible */
+  max-width: 210px;        /* Laisse de la place au menu */
+  text-align: left;
 `;
 
+// Stats centrées en bas
 const WorkspaceStatsContainer = styled.div`
   display: flex;
-  gap: 12px;
+  justify-content: center;
+  gap: 24px;
   margin-top: 8px;
 `;
 
@@ -92,7 +105,6 @@ const StatContainer = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 0;
 `;
 
 const StatText = styled.span`
@@ -143,7 +155,7 @@ const AgentIconSvg = () => (
   </svg>
 );
 
-// Bouton violet plein (comme avant)
+// Boutons
 const PrimaryButton = styled.button`
   display: flex;
   padding: 12px 16px;
@@ -167,7 +179,6 @@ const PrimaryButton = styled.button`
   }
 `;
 
-// Bouton outline blanc avec bordure (spécial pour "Créer votre agent")
 const OutlineButton = styled.button`
   display: flex;
   padding: 12px 16px;
@@ -191,7 +202,6 @@ const OutlineButton = styled.button`
   }
 `;
 
-// Icône Plus
 const PlusIconPrimary = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M10 4V16" stroke="white" strokeWidth="2" strokeLinecap="round"/>
@@ -206,7 +216,7 @@ const PlusIconOutline = () => (
   </svg>
 );
 
-// Cartes
+// Cartes restantes
 const ConversationCard = styled.div`
   width: 100%;
   background: #FCFCFC;
@@ -292,7 +302,6 @@ const ButtonsContainer = styled.div`
 
 const Dashboard: React.FC<DashboardProps> = ({
   userName = "Ines",
-  workspaceName = "Gestion espace de travail",
   documentCount = 0,
 }) => {
   const [userProfile, setUserProfile] = useState<{
@@ -308,6 +317,103 @@ const Dashboard: React.FC<DashboardProps> = ({
   const [agentCount, setAgentCount] = useState<number>(0);
   const [loadingCounts, setLoadingCounts] = useState(true);
   const [loading, setLoading] = useState(true);
+
+  // Langue actuelle
+  const [currentLanguage, setCurrentLanguage] = useState(() => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+  });
+
+  // Traductions
+  const translations = {
+    Français: {
+      welcome: "Bienvenue",
+      workspaces: "Espaces de travail",
+      workspaceName: "Gestion espace de travail",
+      recentConversations: "Conversations récentes",
+      startAutomation: "Lancez votre première automatisation !",
+      conversationDesc: "Chaque conversation crée un Agent IA pour une mission spécifique dans votre espace de travail actuel.",
+      startConversation: "Démarrer une conversation",
+      myAgents: "Mes agents",
+      createFirstAgent: "Créez votre premier Agent IA !",
+      agentDesc: "Lancez une automatisation en conversation ou choisissez un modèle dans la galerie.",
+      exploreAgents: "Explorer nos agents",
+      createAgent: "Créer votre agent",
+      agents: "Agents",
+      documents: "Documents",
+    },
+    English: {
+      welcome: "Welcome",
+      workspaces: "Workspaces",
+      workspaceName: "Workspace Management",
+      recentConversations: "Recent conversations",
+      startAutomation: "Start your first automation!",
+      conversationDesc: "Each conversation creates an AI Agent for a specific mission in your current workspace.",
+      startConversation: "Start a conversation",
+      myAgents: "My agents",
+      createFirstAgent: "Create your first AI Agent!",
+      agentDesc: "Start an automation in conversation or choose a template from the gallery.",
+      exploreAgents: "Explore our agents",
+      createAgent: "Create your agent",
+      agents: "Agents",
+      documents: "Documents",
+    },
+    Espagnol: {
+      welcome: "¡Bienvenido",
+      workspaces: "Espacios de trabajo",
+      workspaceName: "Gestión de espacio de trabajo",
+      recentConversations: "Conversaciones recientes",
+      startAutomation: "¡Inicia tu primera automatización!",
+      conversationDesc: "Cada conversación crea un Agente IA para una misión específica en tu espacio de trabajo actual.",
+      startConversation: "Iniciar una conversación",
+      myAgents: "Mis agentes",
+      createFirstAgent: "¡Crea tu primer Agente IA!",
+      agentDesc: "Inicia una automatización en conversación o elige una plantilla de la galería.",
+      exploreAgents: "Explorar nuestros agentes",
+      createAgent: "Crear tu agente",
+      agents: "Agentes",
+      documents: "Documentos",
+    },
+    Deutsch: {
+      welcome: "Willkommen",
+      workspaces: "Arbeitsbereiche",
+      workspaceName: "Arbeitsbereichsverwaltung",
+      recentConversations: "Neueste Gespräche",
+      startAutomation: "Starten Sie Ihre erste Automatisierung!",
+      conversationDesc: "Jedes Gespräch erstellt einen KI-Agenten für eine spezifische Aufgabe in Ihrem aktuellen Arbeitsbereich.",
+      startConversation: "Ein Gespräch starten",
+      myAgents: "Meine Agenten",
+      createFirstAgent: "Erstellen Sie Ihren ersten KI-Agenten!",
+      agentDesc: "Starten Sie eine Automatisierung im Gespräch oder wählen Sie eine Vorlage aus der Galerie.",
+      exploreAgents: "Unsere Agenten entdecken",
+      createAgent: "Agent erstellen",
+      agents: "Agenten",
+      documents: "Dokumente",
+    },
+  };
+
+  const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+  // Écoute des changements de langue
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      setCurrentLanguage(lang);
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    const interval = setInterval(() => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      if (lang !== currentLanguage) {
+        setCurrentLanguage(lang);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [currentLanguage]);
 
   const navigate = useNavigate();
   const { userId, isAuthenticated } = useKeycloakUser();
@@ -389,29 +495,27 @@ const Dashboard: React.FC<DashboardProps> = ({
   return (
     <MainContainer>
       <WelcomeSection>
-        <WelcomeTitle>Bienvenue {userProfile.userName || userName} !</WelcomeTitle>
+        <WelcomeTitle>{t.welcome} {userProfile.userName || userName} !</WelcomeTitle>
       </WelcomeSection>
 
       <WorkspaceSection>
-        <SectionTitle>Espaces de travail</SectionTitle>
+        <SectionTitle>{t.workspaces}</SectionTitle>
         <WorkspaceCard onClick={navigateToWorkspaces}>
           <div>
             <WorkspaceHeader>
-              <WorkspaceName>{workspaceName}</WorkspaceName>
+              <WorkspaceName>{t.workspaceName}</WorkspaceName>
               <MenuIconSvg />
             </WorkspaceHeader>
 
             <WorkspaceStatsContainer>
-              {/* Icône Document pour Agents */}
               <StatContainer>
                 <DocumentIconSvg />
-                <StatText>Agents</StatText>
+                <StatText>{t.agents}</StatText>
                 <StatNumber>{loadingCounts ? "..." : agentCount}</StatNumber>
               </StatContainer>
-              {/* Icône Agent pour Documents */}
               <StatContainer>
                 <AgentIconSvg />
-                <StatText>Documents</StatText>
+                <StatText>{t.documents}</StatText>
                 <StatNumber>{documentCount}</StatNumber>
               </StatContainer>
             </WorkspaceStatsContainer>
@@ -420,35 +524,31 @@ const Dashboard: React.FC<DashboardProps> = ({
       </WorkspaceSection>
 
       <WorkspaceSection>
-        <SectionTitle>Conversations récentes</SectionTitle>
+        <SectionTitle>{t.recentConversations}</SectionTitle>
         <ConversationCard>
           <AutomationIcon>
             <ConversationSvg />
           </AutomationIcon>
-          <CardTitle>Lancez votre première automatisation !</CardTitle>
-          <CardDescription>
-            Chaque conversation crée un Agent IA pour une mission spécifique dans votre espace de travail actuel.
-          </CardDescription>
+          <CardTitle>{t.startAutomation}</CardTitle>
+          <CardDescription>{t.conversationDesc}</CardDescription>
           <PrimaryButton onClick={navigateToConversations}>
-            Démarrer une conversation
+            {t.startConversation}
           </PrimaryButton>
         </ConversationCard>
       </WorkspaceSection>
 
       <WorkspaceSection>
-        <SectionTitle>Mes agents</SectionTitle>
+        <SectionTitle>{t.myAgents}</SectionTitle>
         <AgentCard>
-          <CardTitle>Créez votre premier Agent IA !</CardTitle>
-          <CardDescription>
-            Lancez une automatisation en conversation ou choisissez un modèle dans la galerie.
-          </CardDescription>
+          <CardTitle>{t.createFirstAgent}</CardTitle>
+          <CardDescription>{t.agentDesc}</CardDescription>
           <ButtonsContainer>
             <PrimaryButton onClick={navigateToAgents}>
-              Explorer nos agents
+              {t.exploreAgents}
             </PrimaryButton>
             <OutlineButton onClick={navigateToCreateAgent}>
               <PlusIconOutline />
-              Créer votre agent
+              {t.createAgent}
             </OutlineButton>
           </ButtonsContainer>
         </AgentCard>
