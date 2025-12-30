@@ -10,7 +10,9 @@ from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 from ai.src.data.db import engine
 from ...generic_agents.prompt import BasePrompts
-from ...generic_agents.tools import web_search, code_interpreter, file_search
+from ...generic_agents.tools.web_search import web_search_tool
+from ...generic_agents.tools.code_interpreter import code_interpreter_tool
+from ...generic_agents.tools.file_search import file_search_tool
 
 load_dotenv()
 
@@ -37,11 +39,11 @@ def create_generic_agent(
     # Build tools list based on configuration
     tools = []
     if enable_web_search:
-        tools.append(web_search)
+        tools.append(web_search_tool)
     if enable_code_interpreter:
-        tools.append(code_interpreter)
+        tools.append(code_interpreter_tool)
     if enable_file_search and vector_store_id:
-        tools.append(file_search.bind(vector_store_id=vector_store_id))
+        tools.append(file_search_tool.bind(vector_store_id=vector_store_id))
     
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
