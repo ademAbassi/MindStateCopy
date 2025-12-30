@@ -60,40 +60,35 @@ const UploadIcon = () => (
 );
 
 const PDFIcon = () => (
-  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-    <rect x="4" y="0" width="32" height="40" rx="2" fill="#DC2626" />
-    <path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#FECACA" fillOpacity="0.3" />
-    <text x="20" y="28" textAnchor="middle" fill="white" fontSize="8" fontWeight="600" fontFamily="Inter">
-      PDF
-    </text>
+  <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+    <path d="M3 3C3 2.20435 3.31607 1.44129 3.87868 0.87868C4.44129 0.316071 5.20435 0 6 0L18 0L27 9V27C27 27.7956 26.6839 28.5587 26.1213 29.1213C25.5587 29.6839 24.7956 30 24 30H6C5.20435 30 4.44129 29.6839 3.87868 29.1213C3.31607 28.5587 3 27.7956 3 27V3Z" fill="#D92D20"/>
+    <path opacity="0.3" d="M18 0L27 9H21C20.2044 9 19.4413 8.68393 18.8787 8.12132C18.3161 7.55871 18 6.79565 18 6V0Z" fill="white"/>
+    <path d="M8.8125 24.0003V19.0908H10.749C11.121 19.0908 11.438 19.1621 11.7 19.3046C11.962 19.4451 12.162 19.6408 12.3 19.8918C12.4385 20.1408 12.5078 20.4283 12.5078 20.7543C12.5078 21.0808 12.4377 21.3686 12.2977 21.6176C12.1559 21.8681 11.9429 22.0709 11.6858 22.2003C11.4208 22.3393 11.0995 22.4088 10.722 22.4088H9.4875V21.5763H10.5547C10.7542 21.5763 10.9188 21.5421 11.0482 21.4736C11.1735 21.4099 11.2758 21.3087 11.3408 21.1841C11.4058 21.0591 11.4383 20.9161 11.4383 20.7551C11.4383 20.5921 11.4058 20.4496 11.3408 20.3276C11.2758 20.204 11.1734 20.1043 11.0482 20.0426C10.9172 19.9741 10.751 19.9398 10.5495 19.9398H9.84975V24.0003H8.8125ZM14.9227 24.0003H13.1827V19.0908H14.937C15.4305 19.0908 15.8555 19.1893 16.212 19.3863C16.568 19.5813 16.842 19.8618 17.034 20.2278C17.2275 20.5933 17.3243 21.0308 17.3243 21.5403C17.3243 22.0523 17.2275 22.4921 17.034 22.8596C16.842 23.2271 16.5665 23.5091 16.2075 23.7056C15.849 23.9021 15.4207 24.0003 14.9227 24.0003ZM14.22 23.1108H14.8793C15.1863 23.1108 15.4443 23.0566 15.6533 22.9481C15.8643 22.8381 16.0225 22.6681 16.128 22.4381C16.235 22.2061 16.2885 21.9071 16.2885 21.5411C16.2885 21.1781 16.235 20.8816 16.128 20.6516C16.0326 20.4337 15.866 20.2547 15.6555 20.1438C15.4465 20.0348 15.1885 19.9803 14.8815 19.9803H14.22V23.1108ZM18.093 24.0003V19.0908H21.3435V19.9473H19.131V21.1173H21.1275V21.9723H19.131V24.0003H18.093Z" fill="white"/>
   </svg>
 );
 
 const ImageFileIcon = () => (
-  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-    <rect x="4" y="0" width="32" height="40" rx="2" fill="#7C3AED" />
-    <path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#DDD6FE" fillOpacity="0.3" />
-    <circle cx="15" cy="18" r="3" fill="white" fillOpacity="0.8" />
-    <path d="M10 32L16 24L20 28L26 20L30 32H10Z" fill="white" fillOpacity="0.8" />
+  <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+    <path d="M3 3C3 2.20435 3.31607 1.44129 3.87868 0.87868C4.44129 0.316071 5.20435 0 6 0L18 0L27 9V27C27 27.7956 26.6839 28.5587 26.1213 29.1213C25.5587 29.6839 24.7956 30 24 30H6C5.20435 30 4.44129 29.6839 3.87868 29.1213C3.31607 28.5587 3 27.7956 3 27V3Z" fill="#7C3AED"/>
+    <path opacity="0.3" d="M18 0L27 9H21C20.2044 9 19.4413 8.68393 18.8787 8.12132C18.3161 7.55871 18 6.79565 18 6V0Z" fill="white"/>
+    <path d="M8.64682 19.0909H9.67432V22.5139C9.67432 22.8299 9.60307 23.1047 9.46057 23.3382C9.32012 23.5702 9.11639 23.7572 8.87332 23.8774C8.62282 24.0039 8.33132 24.0672 7.99882 24.0672C7.70332 24.0672 7.43482 24.0152 7.19332 23.9112C6.95976 23.8115 6.76128 23.6444 6.62332 23.4312C6.48282 23.2162 6.41307 22.9454 6.41407 22.6189H7.44682C7.45032 22.7484 7.47657 22.8594 7.52557 22.9519C7.57327 23.041 7.64566 23.1145 7.73407 23.1634C7.83221 23.2126 7.94085 23.237 8.05057 23.2347C8.17807 23.2347 8.28607 23.2077 8.37457 23.1537C8.46597 23.0952 8.53697 23.0097 8.57782 22.9092C8.62823 22.7837 8.65199 22.6491 8.64757 22.5139L8.64682 19.0909ZM10.5323 23.9997V19.0902H12.4688C12.8413 19.0902 13.1588 19.1614 13.4213 19.3039C13.6833 19.4444 13.8828 19.6402 14.0198 19.8912C14.1593 20.1402 14.2288 20.4277 14.2283 20.7537C14.2283 21.0802 14.1581 21.3679 14.0176 21.6169C13.8759 21.8673 13.6632 22.0701 13.4063 22.1997C13.1413 22.3387 12.8201 22.4082 12.4426 22.4082H11.2081V21.5757H12.2746C12.4746 21.5757 12.6393 21.5414 12.7688 21.4729C12.8941 21.4092 12.9963 21.308 13.0613 21.1834C13.1288 21.0507 13.1623 20.9033 13.1588 20.7544C13.1621 20.6061 13.1286 20.4592 13.0613 20.3269C12.9964 20.2034 12.894 20.1036 12.7688 20.0419C12.6378 19.9734 12.4716 19.9392 12.2701 19.9392H11.5703V23.9997H10.5323ZM14.9026 23.9997V19.0902H18.2101V19.9467H15.9406V21.1167H18.0406V21.9717H15.9406V23.1439H18.2206V23.9997H14.9026ZM22.2908 20.6772C22.2607 20.5672 22.2128 20.4628 22.1491 20.3682C22.024 20.1866 21.8402 20.0537 21.6286 19.9917C21.5097 19.9573 21.3864 19.9403 21.2626 19.9414C21.0111 19.9414 20.7906 20.0039 20.6011 20.1289C20.4045 20.2636 20.2513 20.4525 20.1601 20.6727C20.0551 20.9087 20.0023 21.1979 20.0018 21.5404C20.0018 21.8824 20.0538 22.1732 20.1578 22.4127C20.2613 22.6527 20.4083 22.8357 20.5988 22.9617C20.7888 23.0867 21.0133 23.1492 21.2723 23.1492C21.5073 23.1492 21.7078 23.1074 21.8738 23.0239C22.0418 22.9394 22.1696 22.8204 22.2571 22.6669C22.3471 22.5139 22.3921 22.3324 22.3921 22.1224L22.6021 22.1539H21.3368V21.3724H23.3918V21.9912C23.3918 22.4227 23.3006 22.7934 23.1181 23.1034C22.9392 23.4075 22.6782 23.655 22.3651 23.8174C22.0456 23.9839 21.6796 24.0669 21.2671 24.0664C20.8071 24.0664 20.4028 23.9652 20.0543 23.7627C19.7045 23.5574 19.4216 23.2553 19.2398 22.8927C19.0463 22.5152 18.9496 22.0677 18.9496 21.5502C18.9496 21.1522 19.0071 20.7972 19.1221 20.4852C19.2277 20.1889 19.3943 19.9181 19.6111 19.6902C19.8211 19.4732 20.0648 19.3077 20.3423 19.1937C20.6198 19.0802 20.9211 19.0234 21.2461 19.0234C21.5241 19.0234 21.7828 19.0642 22.0223 19.1457C22.2623 19.2257 22.4748 19.3392 22.6598 19.4862C22.8473 19.6337 22.9998 19.8087 23.1173 20.0112C23.2363 20.2122 23.3123 20.4342 23.3453 20.6772H22.2908Z" fill="white"/>
   </svg>
 );
 
 const DocIcon = () => (
-  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-    <rect x="4" y="0" width="32" height="40" rx="2" fill="#2563EB" />
-    <path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#BFDBFE" fillOpacity="0.3" />
-    <rect x="10" y="18" width="20" height="2" rx="1" fill="white" fillOpacity="0.8" />
-    <rect x="10" y="24" width="16" height="2" rx="1" fill="white" fillOpacity="0.8" />
-    <rect x="10" y="30" width="12" height="2" rx="1" fill="white" fillOpacity="0.8" />
+  <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+    <path d="M3 3C3 2.20435 3.31607 1.44129 3.87868 0.87868C4.44129 0.316071 5.20435 0 6 0L18 0L27 9V27C27 27.7956 26.6839 28.5587 26.1213 29.1213C25.5587 29.6839 24.7956 30 24 30H6C5.20435 30 4.44129 29.6839 3.87868 29.1213C3.31607 28.5587 3 27.7956 3 27V3Z" fill="#2563EB"/>
+    <path opacity="0.3" d="M18 0L27 9H21C20.2044 9 19.4413 8.68393 18.8787 8.12132C18.3161 7.55871 18 6.79565 18 6V0Z" fill="white"/>
+    <path d="M9 12H21V14H9V12ZM9 16H17V18H9V16ZM9 20H13V22H9V20Z" fill="white"/>
   </svg>
 );
 
 const FileIcon = () => (
-  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-    <rect x="4" y="0" width="32" height="40" rx="2" fill="#6B7280" />
-    <path d="M24 0L36 12H26C24.8954 12 24 11.1046 24 10V0Z" fill="#D1D5DB" fillOpacity="0.3" />
-    <rect x="10" y="18" width="20" height="2" rx="1" fill="white" fillOpacity="0.8" />
-    <rect x="10" y="24" width="16" height="2" rx="1" fill="white" fillOpacity="0.8" />
+  <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+    <path d="M3 3C3 2.20435 3.31607 1.44129 3.87868 0.87868C4.44129 0.316071 5.20435 0 6 0L18 0L27 9V27C27 27.7956 26.6839 28.5587 26.1213 29.1213C25.5587 29.6839 24.7956 30 24 30H6C5.20435 30 4.44129 29.6839 3.87868 29.1213C3.31607 28.5587 3 27.7956 3 27V3Z" fill="#6B7280"/>
+    <path opacity="0.3" d="M18 0L27 9H21C20.2044 9 19.4413 8.68393 18.8787 8.12132C18.3161 7.55871 18 6.79565 18 6V0Z" fill="white"/>
+    <path d="M10.5 12H19.5V13H10.5V12Z" fill="white"/>
+    <path d="M10.5 15H16.5V16H10.5V15Z" fill="white"/>
   </svg>
 );
 
@@ -276,13 +271,19 @@ const AudioIconChat = () => (
   </svg>
 );
 
-const HistoryIcon = () => (
+const HistoryIcon = ({ isActive = false }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
     <g clipPath="url(#clip0_962_38040)">
-      <path d="M12 8V12L14 14" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path 
+        d="M12 8V12L14 14" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
       <path
         d="M3.05078 11.0001C3.27487 8.80013 4.30105 6.75968 5.93351 5.26803C7.56598 3.77639 9.69048 2.93795 11.9017 2.9127C14.1128 2.88744 16.2559 3.67713 17.922 5.1311C19.5882 6.58507 20.6607 8.60155 20.935 10.7958C21.2092 12.99 20.6661 15.2085 19.4091 17.0278C18.1522 18.8472 16.2694 20.1401 14.1201 20.6599C11.9707 21.1797 9.70519 20.89 7.75578 19.8461C5.80636 18.8022 4.3095 17.0772 3.55078 15.0001M3.05078 20.0001V15.0001H8.05078"
-        stroke="#7A1ECB"
+        stroke={isActive ? "#7A1ECB" : "#595959"}
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -296,15 +297,51 @@ const HistoryIcon = () => (
   </svg>
 );
 
-const AgentsIcon = () => (
+const AgentsIcon = ({ isActive = false }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
     <g clipPath="url(#clip0_962_38046)">
-      <path d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path 
+        d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
+      <path 
+        d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
+      <path 
+        d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
+      <path 
+        d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
+      <path 
+        d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
+      <path 
+        d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
     </g>
     <defs>
       <clipPath id="clip0_962_38046">
@@ -314,20 +351,26 @@ const AgentsIcon = () => (
   </svg>
 );
 
-const DocumentsIcon = () => (
+const DocumentsIcon = ({ isActive = false }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
     <g clipPath="url(#clip0_962_38056)">
-      <path d="M15 3V7C15 7.26522 15.1054 7.51957 15.2929 7.70711C15.4804 7.89464 15.7348 8 16 8H20" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path 
+        d="M15 3V7C15 7.26522 15.1054 7.51957 15.2929 7.70711C15.4804 7.89464 15.7348 8 16 8H20" 
+        stroke={isActive ? "#7A1ECB" : "#595959"} 
+        strokeWidth="1.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+      />
       <path
         d="M18 17H11C10.4696 17 9.96086 16.7893 9.58579 16.4142C9.21071 16.0391 9 15.5304 9 15V5C9 4.46957 9.21071 3.96086 9.58579 3.58579C9.96086 3.21071 10.4696 3 11 3H15L20 8V15C20 15.5304 19.7893 16.0391 19.4142 16.4142C19.0391 16.7893 18.5304 17 18 17Z"
-        stroke="#595959"
+        stroke={isActive ? "#7A1ECB" : "#595959"}
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M16 17V19C16 19.5304 15.7893 20.0391 15.4142 20.4142C15.0391 20.7893 14.5304 21 14 21H7C6.46957 21 5.96086 20.7893 5.58579 20.4142C5.21071 20.0391 5 19.5304 5 19V9C5 8.46957 5.21071 7.96086 5.58579 7.58579C5.96086 7.21071 6.46957 7 7 7H9"
-        stroke="#595959"
+        stroke={isActive ? "#7A1ECB" : "#595959"}
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -590,11 +633,43 @@ const getFileIcon = (contentType: string | undefined, filename: string) => {
   return <FileIcon />;
 };
 
-const formatFileSize = (bytes: number | undefined): string => {
-  if (!bytes) return '—';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+const formatFileSize = (bytes: number | undefined | null): string => {
+  console.log('Bytes received:', bytes); // Debug
+  
+  if (!bytes || bytes === 0 || bytes === null || bytes === undefined) {
+    return '0 B';
+  }
+  
+  // Convertir en KB
+  const kb = bytes / 1024;
+  
+  // Si moins de 1 KB, afficher en bytes
+  if (kb < 1) return `${bytes} B`;
+  
+  // Si moins de 1024 KB, afficher en KB avec 0 ou 1 décimale
+  if (kb < 1024) {
+    return kb % 1 === 0 ? `${Math.floor(kb)} KB` : `${kb.toFixed(1)} KB`;
+  }
+  
+  // Convertir en MB
+  const mb = kb / 1024;
+  
+  // Si moins de 1024 MB, afficher en MB avec 1 ou 2 décimales
+  if (mb < 1024) {
+    return mb < 10 ? `${mb.toFixed(1)} MB` : `${mb.toFixed(2)} MB`;
+  }
+  
+  // Convertir en GB
+  const gb = mb / 1024;
+  
+  // Si moins de 1024 GB, afficher en GB avec 1 ou 2 décimales
+  if (gb < 1024) {
+    return gb < 10 ? `${gb.toFixed(1)} GB` : `${gb.toFixed(2)} GB`;
+  }
+  
+  // Convertir en TB (pour les très gros fichiers)
+  const tb = gb / 1024;
+  return tb < 10 ? `${tb.toFixed(1)} TB` : `${tb.toFixed(2)} TB`;
 };
 
 const formatDate = (iso: string): string => {
@@ -635,6 +710,9 @@ const AgentModal: React.FC<AgentModalProps> = ({
     workspaceId,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Vérifier si les champs requis sont remplis
+  const isFormValid = agent.name.trim() !== "" && agent.basePrompt.trim() !== "";
 
   useEffect(() => {
     if (editingAgent) {
@@ -697,133 +775,117 @@ const AgentModal: React.FC<AgentModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
-      <div style={{ width: 480, maxHeight: "90vh", overflowY: "auto", padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40"
+      onClick={onClose}
+    >
+      <div
+        className="w-[480px] px-6 py-5 bg-white rounded-2xl shadow-[0px_0px_20px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 flex flex-col gap-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header avec X gris */}
+        <div className="self-stretch flex items-center justify-between">
+          <div className="text-neutral-800 text-2xl font-semibold font-['Inter']">
             {editingAgent ? "Modifier l'agent" : "Créer un agent"}
-          </span>
-          <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
-            <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            <IconX size={24} />
           </button>
         </div>
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-              Nom de l'agent <span style={{ color: "#F87171" }}>*</span>
-            </label>
+
+        <form onSubmit={handleSubmit} className="self-stretch flex flex-col gap-4">
+          {/* Nom */}
+          <div className="self-stretch flex flex-col gap-3">
+            <div className="self-stretch flex items-center gap-1">
+              <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                Nom de l'agent
+              </span>
+              <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
+            </div>
             <input
               type="text"
               name="name"
-              placeholder="Entrer le nom de l'agent"
               value={agent.name}
               onChange={handleChange}
               required
-              style={{
-                width: "100%",
-                height: 44,
-                padding: "0 12px",
-                background: "#fff",
-                borderRadius: 12,
-                border: "1px solid #D9D9D9",
-                fontSize: 14,
-                color: "#262626",
-                boxSizing: "border-box",
-              }}
+              placeholder="Entrer le nom de l'agent"
+              className="self-stretch h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>Description</label>
+
+          {/* Description */}
+          <div className="self-stretch flex flex-col gap-3">
+            <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+              Description
+            </div>
             <textarea
               name="description"
-              placeholder="Entrer la description"
               value={agent.description}
               onChange={handleChange}
-              rows={2}
-              style={{
-                width: "100%",
-                padding: 12,
-                background: "#fff",
-                borderRadius: 12,
-                border: "1px solid #D9D9D9",
-                fontSize: 14,
-                color: "#262626",
-                resize: "none",
-                boxSizing: "border-box",
-              }}
+              rows={4}
+              placeholder="Entrer la description"
+              className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-              Invite du système de base <span style={{ color: "#F87171" }}>*</span>
-            </label>
+
+          {/* Invite système */}
+          <div className="self-stretch flex flex-col gap-3">
+            <div className="flex items-center gap-1">
+              <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                Invite du système de base
+              </span>
+              <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
+            </div>
             <textarea
               name="basePrompt"
-              placeholder="Entrer l'invite"
               value={agent.basePrompt}
               onChange={handleChange}
               required
               rows={4}
-              style={{
-                width: "100%",
-                padding: 12,
-                background: "#fff",
-                borderRadius: 12,
-                border: "1px solid #D9D9D9",
-                fontSize: 14,
-                color: "#262626",
-                resize: "none",
-                boxSizing: "border-box",
-              }}
+              placeholder="Entrer l'invite"
+              className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>Espace de travail</label>
-            <div
-              style={{
-                width: "100%",
-                height: 44,
-                padding: "0 12px",
-                background: "#FAFAFA",
-                borderRadius: 12,
-                border: "1px solid #D9D9D9",
-                fontSize: 14,
-                color: "#A3A3A3",
-                display: "flex",
-                alignItems: "center",
-                boxSizing: "border-box",
-              }}
-            >
-              {workspaceName || "Espace"}
+
+          {/* Espace de travail */}
+          <div className="self-stretch flex flex-col gap-3">
+            <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+              Espace de travail
+            </div>
+            <div className="self-stretch h-11 px-2 py-3 bg-neutral-100 rounded-xl outline outline-[0.50px] outline-zinc-300 flex items-center">
+              <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">
+                {workspaceName || "Espace"}
+              </div>
             </div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>Créativité</span>
-              <span style={{ color: "#262626", fontSize: 14, fontWeight: 500 }}>{agent.temperature.toFixed(1)}</span>
-            </div>
-            <div style={{ position: "relative", height: 20 }}>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 20,
-                  background: "#f5f5f5",
-                  borderRadius: 9999,
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    height: "100%",
-                    width: `${agent.temperature * 100}%`,
-                    background: "#7C3AED",
-                    borderRadius: "9999px 0 0 9999px",
-                  }}
-                />
+
+          {/* Créativité */}
+          <div className="self-stretch flex flex-col gap-3">
+            <div className="self-stretch flex items-center justify-between">
+              <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                Créativité
               </div>
+              <div className="text-neutral-800 text-sm font-medium font-['Inter'] leading-5">
+                {agent.temperature.toFixed(1)}
+              </div>
+            </div>
+            <div className="self-stretch h-5 bg-neutral-100 rounded-full relative overflow-hidden">
+              {/* Barre mauve */}
+              <div
+                className="absolute inset-y-0 left-0 bg-[#7C3AED] rounded-full transition-all duration-200"
+                style={{ width: `${agent.temperature * 100}%` }}
+              />
+              {/* Cercle blanc - aligné exactement sur la ligne mauve */}
+              <div
+                className="absolute top-1/2 -translate-y-1/2 w-8 h-8 bg-white rounded-full shadow-[0px_0px_4px_0px_rgba(0,0,0,0.25)] pointer-events-none transition-all duration-200"
+                style={{
+                  left: `calc(${agent.temperature * 100}% - 16px)`,
+                }}
+              />
+              {/* Input invisible pour le drag */}
               <input
                 type="range"
                 min="0"
@@ -832,55 +894,32 @@ const AgentModal: React.FC<AgentModalProps> = ({
                 name="temperature"
                 value={agent.temperature}
                 onChange={handleChange}
-                style={{
-                  position: "absolute",
-                  top: -6,
-                  left: 0,
-                  width: "100%",
-                  height: 32,
-                  WebkitAppearance: "none",
-                  appearance: "none",
-                  background: "transparent",
-                  cursor: "pointer",
-                }}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
             </div>
           </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
+
+          {/* Boutons - MODIFIÉS */}
+          <div className="self-stretch flex gap-3">
             <button
               type="button"
               onClick={onClose}
-              style={{
-                flex: 1,
-                padding: "12px 8px",
-                background: "#FAFAFA",
-                borderRadius: 12,
-                border: "1px solid #D9D9D9",
-                color: "#52525B",
-                fontSize: 16,
-                fontWeight: 500,
-                cursor: "pointer",
-              }}
+              className="flex-1 px-4 py-3 bg-neutral-50 rounded-2xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 flex justify-center items-center text-zinc-700 text-base font-semibold font-['Inter'] transition-all duration-200 hover:bg-neutral-100"
+              style={{ borderRadius: "16px" }}
             >
               Annuler
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || !agent.name.trim() || !agent.basePrompt.trim()}
-              style={{
-                flex: 1,
-                padding: "12px 16px",
-                background: "#7C3AED",
-                borderRadius: 12,
-                border: "none",
-                color: "#fff",
-                fontSize: 16,
-                fontWeight: 500,
-                cursor: "pointer",
-                opacity: isSubmitting ? 0.5 : 1,
+              disabled={isSubmitting || !isFormValid}
+              className="flex-1 px-4 py-3 rounded-2xl flex justify-center items-center text-white text-base font-semibold font-['Inter'] disabled:opacity-50 transition-all duration-200"
+              style={{ 
+                borderRadius: "16px",
+                backgroundColor: isFormValid ? "#7A1ECB" : "#7A1ECB",
+                opacity: isFormValid ? 1 : 0.5
               }}
             >
-              {isSubmitting ? "En cours..." : editingAgent ? "Modifier" : "Créer"}
+              {isSubmitting ? "En cours..." : editingAgent ? "Enregistrer" : "Créer l'agent"}
             </button>
           </div>
         </form>
@@ -889,7 +928,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
     document.body
   );
 };
-
 interface WorkspaceModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -1545,50 +1583,50 @@ const handleSendMessage = async () => {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #E4E4E7" }}>
-              <div
-                onClick={() => setActiveTab("history")}
-                style={{
-                  padding: "12px 24px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  borderBottom: activeTab === "history" ? "2px solid #7C3AED" : "2px solid transparent",
-                }}
-              >
-                <HistoryIcon />
-                <span style={{ color: activeTab === "history" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Historique des conversations</span>
-              </div>
-              <div
-                onClick={() => setActiveTab("agents")}
-                style={{
-                  padding: "12px 24px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  borderBottom: activeTab === "agents" ? "2px solid #7C3AED" : "2px solid transparent",
-                }}
-              >
-                <AgentsIcon />
-                <span style={{ color: activeTab === "agents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Agents créés</span>
-              </div>
-              <div
-                onClick={() => setActiveTab("documents")}
-                style={{
-                  padding: "12px 24px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  borderBottom: activeTab === "documents" ? "2px solid #7C3AED" : "2px solid transparent",
-                }}
-              >
-                <DocumentsIcon />
-                <span style={{ color: activeTab === "documents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Documents et médias</span>
-              </div>
-            </div>
+          <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #E4E4E7" }}>
+  <div
+    onClick={() => setActiveTab("history")}
+    style={{
+      padding: "12px 24px",
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      cursor: "pointer",
+      borderBottom: activeTab === "history" ? "2px solid #7C3AED" : "2px solid transparent",
+    }}
+  >
+    <HistoryIcon isActive={activeTab === "history"} />
+    <span style={{ color: activeTab === "history" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Historique des conversations</span>
+  </div>
+  <div
+    onClick={() => setActiveTab("agents")}
+    style={{
+      padding: "12px 24px",
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      cursor: "pointer",
+      borderBottom: activeTab === "agents" ? "2px solid #7C3AED" : "2px solid transparent",
+    }}
+  >
+    <AgentsIcon isActive={activeTab === "agents"} />
+    <span style={{ color: activeTab === "agents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Agents créés</span>
+  </div>
+  <div
+    onClick={() => setActiveTab("documents")}
+    style={{
+      padding: "12px 24px",
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      cursor: "pointer",
+      borderBottom: activeTab === "documents" ? "2px solid #7C3AED" : "2px solid transparent",
+    }}
+  >
+    <DocumentsIcon isActive={activeTab === "documents"} />
+    <span style={{ color: activeTab === "documents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Documents et médias</span>
+  </div>
+</div>
 
             {activeTab === "history" && (
   <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -1769,10 +1807,8 @@ const handleSendMessage = async () => {
             {activeTab === "agents" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
-                  <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
-                    Agents <span style={{ color: "#D6D3D1" }}>({agentCount})</span>
-                  </div>
-                  <button
+                 
+                  {/*<button
                     onClick={() => {
                       setEditingAgent(null);
                       setIsAgentModalOpen(true);
@@ -1789,7 +1825,7 @@ const handleSendMessage = async () => {
                     }}
                   >
                     Ajouter un agent
-                  </button>
+                  </button>*/}
                 </div>
                 {loadingAgents ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
@@ -1813,112 +1849,100 @@ const handleSendMessage = async () => {
                   </div>
                 ) : (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-                    {agents.map((agent) => (
-                      <div
-                        key={agent.id}
-                        style={{
-                          width: 384,
-                          padding: 24,
-                          background: "#fff",
-                          borderRadius: 16,
-                          border: "1px solid #f4f4f5",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 24,
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between" }}>
-                          <div>
-                            <div style={{ fontSize: 18, fontWeight: 600, color: "#262626" }}>{agent.name}</div>
-                            <div style={{ fontSize: 14, color: "#A3A3A3", marginTop: 8 }}>
-                              {agent.description || "Aucune description"}
-                            </div>
-                          </div>
-                          <div style={{ position: "relative" }}>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenAgentMenuId(openAgentMenuId === agent.id ? null : agent.id);
-                              }}
-                            >
-                              <div style={{ display: "flex", gap: 4, rotate: "90deg" }}>
-                                <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
-                                <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
-                                <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
-                              </div>
-                            </button>
-                            {openAgentMenuId === agent.id && createPortal(
-                              <div style={{ position: "fixed", inset: 0, zIndex: 9998 }} onClick={() => setOpenAgentMenuId(null)}>
-                                <div
-                                  style={{
-                                    position: "absolute",
-                                    top: (document.querySelector(`[data-agent="${agent.id}"]`) as HTMLElement)?.getBoundingClientRect().bottom || 0,
-                                    left: (document.querySelector(`[data-agent="${agent.id}"]`) as HTMLElement)?.getBoundingClientRect().right || 0 - 160,
-                                    width: 160,
-                                    background: "#fff",
-                                    borderRadius: 12,
-                                    boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
-                                    border: "1px solid #f0f0f0",
-                                  }}
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <button
-                                    onClick={() => handleEditAgent(agent)}
-                                    style={{
-                                      width: "100%",
-                                      padding: "12px 16px",
-                                      background: "none",
-                                      border: "none",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 8,
-                                      color: "#52525B",
-                                      cursor: "pointer",
-                                    }}
-                                  >
-                                    <IconPencil size={16} />
-                                    Modifier
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteAgent(agent.id, agent.name)}
-                                    style={{
-                                      width: "100%",
-                                      padding: "12px 16px",
-                                      background: "none",
-                                      border: "none",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 8,
-                                      color: "#DC2626",
-                                      cursor: "pointer",
-                                    }}
-                                  >
-                                    <IconTrash size={16} />
-                                    Supprimer
-                                  </button>
-                                </div>
-                              </div>,
-                              document.body
-                            )}
-                            <div data-agent={agent.id} style={{ position: "absolute", width: 1, height: 1 }} />
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleOpenConversation(agent.id)}
-                          style={{
-                            padding: "12px",
-                            background: "#EDE9FE",
-                            border: "none",
-                            borderRadius: 32,
-                            color: "#7C3AED",
-                            fontWeight: 600,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Ouvrir la conversation
-                        </button>
-                      </div>
-                    ))}
+                  {agents.map((agent) => (
+  <div
+    key={agent.id}
+    className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2 cursor-pointer hover:shadow-lg transition-shadow"
+    onClick={() => handleOpenConversation(agent.id)}
+  >
+    <div className="p-2 flex items-start gap-3">
+      {/* Icône Agent (ton SVG avec les deux silhouettes) */}
+      <div className="w-10 h-10 p-2 bg-purple-100 rounded-[20px] flex items-center justify-center flex-shrink-0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g clipPath="url(#clip0_942_10007)">
+            <path d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </g>
+          <defs>
+            <clipPath id="clip0_942_10007">
+              <rect width="24" height="24" fill="white"/>
+            </clipPath>
+          </defs>
+        </svg>
+      </div>
+
+      {/* Contenu texte */}
+      <div className="flex-1 flex flex-col gap-2">
+        <div className="text-zinc-600 text-base font-medium leading-5 line-clamp-1">
+          {agent.name}
+        </div>
+        <div className="text-neutral-400 text-sm leading-5 line-clamp-3">
+          {agent.description || "Aucune description fournie."}
+        </div>
+      </div>
+
+      {/* Trois points — version ultra minimaliste sans SVG */}
+      <div
+        className="flex flex-col items-center justify-center gap-1 cursor-pointer"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpenAgentMenuId(openAgentMenuId === agent.id ? null : agent.id);
+        }}
+      >
+        <div className="w-1 h-1 bg-gray-400 rounded-full" />
+        <div className="w-1 h-1 bg-gray-400 rounded-full" />
+        <div className="w-1 h-1 bg-gray-400 rounded-full" />
+      </div>
+    </div>
+
+    {/* Bouton Ouvrir la conversation */}
+    {/*<button
+      onClick={(e) => {
+        e.stopPropagation();
+        handleOpenConversation(agent.id);
+      }}
+      className="mt-2 px-4 py-2 bg-purple-50 rounded-lg text-purple-700 text-sm font-medium hover:bg-purple-100 transition-colors"
+    >
+      Ouvrir la conversation
+    </button>*/}
+
+    {/* Menu contextuel (Modifier / Supprimer) */}
+    {openAgentMenuId === agent.id && createPortal(
+      <div className="fixed inset-0 z-[9998]" onClick={() => setOpenAgentMenuId(null)}>
+        <div
+          className="absolute bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
+          style={{
+            top: (document.querySelector(`[data-agent="${agent.id}"]`) as HTMLElement)?.getBoundingClientRect().bottom + 8 || 0,
+            right: window.innerWidth - ((document.querySelector(`[data-agent="${agent.id}"]`) as HTMLElement)?.getBoundingClientRect().right || 0),
+            minWidth: 160,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => handleEditAgent(agent)}
+            className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            <IconPencil size={16} />
+            Modifier
+          </button>
+          <button
+            onClick={() => handleDeleteAgent(agent.id, agent.name)}
+            className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors"
+          >
+            <IconTrash size={16} />
+            Supprimer
+          </button>
+        </div>
+      </div>,
+      document.body
+    )}
+    <div data-agent={agent.id} className="absolute w-0 h-0 pointer-events-none" />
+  </div>
+))}
                   </div>
                 )}
               </div>
@@ -1927,10 +1951,8 @@ const handleSendMessage = async () => {
             {activeTab === "documents" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
-                  <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
-                    Documents et médias <span style={{ color: "#D6D3D1" }}>({fileCount})</span>
-                  </div>
-                  <button
+                 
+                  {/*<button
                     onClick={handleTriggerUpload}
                     disabled={uploading}
                     style={{
@@ -1951,7 +1973,7 @@ const handleSendMessage = async () => {
                   >
                     <AddDocumentIcon />
                     {uploading ? "Téléversement..." : "Ajouter un document"}
-                  </button>
+                  </button>*/}
                 </div>
                 {loadingFiles ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
@@ -2002,7 +2024,9 @@ const handleSendMessage = async () => {
                               <span style={{ color: "#262626" }}>{file.filename}</span>
                             </td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
-                            <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatFileSize(file.size)}</td>
+<td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
+  {formatFileSize(file.file_size_bytes || file.size_in_bytes || file.size || 0)}
+</td>
                             <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
                               <div style={{ position: "relative", display: "inline-block" }}>
                                 <button

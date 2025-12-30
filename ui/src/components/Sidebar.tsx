@@ -79,15 +79,12 @@ const Sidebar: React.FC = () => {
 
   const isActive = (path: string) => location.pathname.startsWith(path);
 
+  // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
   const handleProfileClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isCollapsed) {
-      setShowProfileDropdown(!showProfileDropdown);
-      setShowLanguageDropdown(false);
-    } else {
-      navigate("/profile");
-    }
+    setShowProfileDropdown(!showProfileDropdown);
+    setShowLanguageDropdown(false);
   };
 
   const handleLanguageClick = (e: React.MouseEvent) => {
@@ -243,8 +240,8 @@ const Sidebar: React.FC = () => {
               </div>
             </div>
 
-            {/* Dropdown Profil et Paramètres */}
-            {showProfileDropdown && !isCollapsed && (
+            {/* Dropdown Profil et Paramètres → AFFICHÉ DANS LES DEUX CAS */}
+            {showProfileDropdown && (
               <div className="profile-dropdown">
                 <div className="profile-dropdown-container">
                   <div className="dropdown-content">
@@ -311,6 +308,7 @@ const Sidebar: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Sous-menu langue → AFFICHÉ DANS LES DEUX CAS */}
                 {showLanguageDropdown && (
                   <div className="language-dropdown">
                     <div className="dropdown-header">{translatedText.languageHeader}</div>
@@ -356,13 +354,13 @@ const Sidebar: React.FC = () => {
                       display: "flex",
                       alignItems: "center",
                       gap: "12px",
-                      padding: "16px 12px",           // plus de padding pour un vrai container
+                      padding: "16px 12px",
                       background: "#FFFFFF",
                       border: "1px solid #F0F0F0",
                       borderRadius: "12px",
                       color: "#7A1ECB",
                       fontWeight: "500",
-                      boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.05)", // petite ombre légère pour le côté "carte"
+                      boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.05)",
                     }
                   : undefined
               }

@@ -41,8 +41,18 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     return vectors
 
 
-def ingest_pdf(file_path: Path):
-    print(f"📄 Loading {file_path.name} ...")
+def ingest_pdf(file_path: Path, filename: str = None):
+    """
+    Ingest a PDF from file path (temporary file downloaded from MinIO).
+    
+    Args:
+        file_path: Path to PDF file (can be temporary file)
+        filename: Original filename to use as source in Qdrant (if None, uses file_path.name)
+    """
+    # Use provided filename or extract from path
+    source_name = filename if filename else file_path.name
+    
+    print(f"📄 Loading {source_name} ...")
 
     loader = PyPDFLoader(str(file_path))
     docs = loader.load()
@@ -60,12 +70,12 @@ def ingest_pdf(file_path: Path):
     # Get OpenAI embeddings
     vectors = embed_texts(texts)
 
-    # Build payloads
+    # Build payloads with source as the original filename
     payloads = []
     for idx, text in enumerate(texts):
         payloads.append(
             {
-                "source": file_path.name,
+                "source": source_name,
                 "chunk_index": idx,
                 "text": text,
             }
@@ -73,7 +83,7 @@ def ingest_pdf(file_path: Path):
 
     # Store in Qdrant
     insert_vectors(vectors, payloads)
-    print(f"✔ Successfully ingested {file_path.name} into Qdrant.")
+    print(f"✔ Successfully ingested {source_name} into Qdrant.")
 
 
 def ingest_all():

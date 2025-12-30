@@ -252,13 +252,18 @@ class GovFlowAgentService:
 
         return mapping.get(d, "Other")
     
-    def upload_achats_files(self, file_paths: List[str]) -> Dict[str, Any]:
+    def upload_achats_files(self, file_paths: List[str], company_iu: Optional[str] = None) -> Dict[str, Any]:
         """
         Upload plusieurs fichiers ACHATS:
         - extract
         - classify + normalize (LLM)
         - save DB achats_normalises
         - upload original + normalized vers MinIO Fiscal & Accounting/achats
+        
+        Args:
+            file_paths: List of file paths to upload
+            company_iu: (Optional) Company IU. If provided, uses this IU directly 
+                       instead of extracting from filename.
         """
         import time
         results = []
@@ -270,6 +275,82 @@ class GovFlowAgentService:
             
             try:
                 print(f"\n[GovFlowAgent] Upload achats file: {file_path}")
+
+                # ============================================================
+                # NEW LOGIC: Use provided IU or extract from filename
+                # ============================================================
+                step_start = time.time()
+                final_company_iu = None
+                matched_company = None
+                
+                if company_iu:
+                    # Case 1: IU provided directly by user
+                    from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
+                    company_name_from_iu = get_company_name_by_iu(company_iu)
+                    
+                    if not company_name_from_iu:
+                        results.append({
+                            "file": os.path.basename(file_path),
+                            "status": "error",
+                            "reason": f"Invalid company_iu: {company_iu} not found in database"
+                        })
+                        print(f"[VALIDATION FAILED] Invalid IU {company_iu}")
+                        continue
+                    
+                    final_company_iu = company_iu
+                    matched_company = company_name_from_iu
+                    print(f"[UPLOAD ACHATS] Using provided IU: {company_iu} ({matched_company})")
+                
+                else:
+                    # Case 2: Extract company name from filename (old behavior)
+                    company_name = self.tax_service.normalize_company_stem(file_path)
+                    final_company_iu = self.company_iu_map.get(company_name)
+                    matched_company = None
+                    
+                    # If exact match found, get company name
+                    if final_company_iu:
+                        from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
+                        matched_company = get_company_name_by_iu(final_company_iu)
+                        print(f"[EXACT MATCH] Found company: {matched_company} (IU: {final_company_iu})")
+                    
+                    # FUZZY MATCHING FALLBACK
+                    if not final_company_iu:
+                        from ai.src.agents.govflow.db.db_utils import find_closest_company_matches
+                        matches = find_closest_company_matches(company_name, limit=3)
+                        
+                        if matches and matches[0]["similarity"] >= 0.70:
+                            # Auto-use best match if similarity ≥ 70%
+                            final_company_iu = matches[0]["iu"]
+                            matched_company = matches[0]["company_name"]
+                            print(f"[FUZZY MATCH] Using {matched_company} (IU: {final_company_iu}) "
+                                  f"for '{company_name}' (similarity: {matches[0]['similarity']:.0%})")
+                        else:
+                            # REJECT FILE: Company not found
+                            if matches:
+                                suggestions = " | ".join([
+                                    f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
+                                    for m in matches
+                                ])
+                                error_msg = (
+                                    f"Company IU not found for '{company_name}'. "
+                                    f"Did you mean: {suggestions}? "
+                                    f"→ Provide company_iu parameter OR rename file to exact company name."
+                                )
+                            else:
+                                error_msg = (
+                                    f"Company IU not found for '{company_name}'. "
+                                    f"→ Provide company_iu parameter OR add company to database."
+                                )
+                            
+                            results.append({
+                                "file": os.path.basename(file_path),
+                                "status": "error",
+                                "reason": error_msg
+                            })
+                            print(f"[VALIDATION FAILED] {error_msg}")
+                            continue  # Skip this file entirely
+                
+                print(f"[PERF] ✓ Validate company IU: {time.time() - step_start:.2f}s")
 
                 step_start = time.time()
                 extracted = self.extractor.extract_text(file_path)
@@ -290,25 +371,6 @@ class GovFlowAgentService:
                 classification = self.llm.call_llm_json(cls_prompt)
                 dept = self._normalize_department(classification.get("relevant_department"))
                 print(f"[PERF] ✓ Classification LLM: {time.time() - step_start:.2f}s")
-
-                step_start = time.time()
-                company_iu = classification.get("company_iu")
-                if not company_iu or company_iu == "null":
-                    company_name = self.tax_service.normalize_company_stem(file_path)
-                    company_iu = self.company_iu_map.get(company_name)
-                    
-                    # FUZZY MATCHING FALLBACK: If no exact match, find similar companies
-                    if not company_iu:
-                        from ai.src.agents.govflow.db.db_utils import find_closest_company_matches
-                        matches = find_closest_company_matches(company_name, limit=3)
-                        
-                        if matches and matches[0]["similarity"] >= 0.70:
-                            # Auto-use best match if similarity ≥ 70%
-                            company_iu = matches[0]["iu"]
-                            matched_company = matches[0]["company_name"]
-                            print(f"[FUZZY MATCH] Using {matched_company} (IU: {company_iu}) "
-                                  f"for '{company_name}' (similarity: {matches[0]['similarity']:.0%})")
-                print(f"[PERF] ✓ Get company IU: {time.time() - step_start:.2f}s")
 
                 normalized_info = None
 
@@ -380,30 +442,10 @@ class GovFlowAgentService:
                 )
                 print(f"[PERF] ✓ Upload normalized to MinIO: {time.time() - step_start:.2f}s")
                 
-                # save_minio_file_link(document_id, "achats", up_orig["file_url"], iu=company_iu)
-                if not company_iu:
-                    # Provide helpful suggestions if no match found
-                    from ai.src.agents.govflow.db.db_utils import find_closest_company_matches
-                    matches = find_closest_company_matches(company_name, limit=3)
-                    
-                    if matches:
-                        suggestions = " | ".join([
-                            f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
-                            for m in matches
-                        ])
-                        error_msg = (
-                            f"Company IU not found for '{company_name}'. "
-                            f"Did you mean: {suggestions}? "
-                            f"→ Rename file to exact company name or add '{company_name}' to company_iu table."
-                        )
-                    else:
-                        error_msg = f"Company IU not found for '{company_name}'. Add this company to the company_iu table."
-                    
-                    raise ValueError(error_msg)
+                # Save MinIO file links (final_company_iu already validated at start of loop)
+                save_minio_file_link(document_id, "achats", up_orig["file_url"], iu=final_company_iu)
 
-                save_minio_file_link( document_id, "achats", up_orig["file_url"], iu=company_iu)
-
-                save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"], iu=company_iu)
+                save_minio_file_link(document_id, "achats_normalized", up_norm["file_url"], iu=final_company_iu)
                 # Suppression du fichier normalisé local après upload
                 if os.path.exists(normalized_info["normalized_file_path"]):
                     os.remove(normalized_info["normalized_file_path"])
