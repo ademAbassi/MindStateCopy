@@ -8,13 +8,13 @@ import React, {
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
-import {FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy} from "react-icons/fa";
-import {getAgents, sendMessage, getAgentsByUser} from "../../api/agents";
+import { FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy } from "react-icons/fa";
+import { getAgents, sendMessage, getAgentsByUser } from "../../api/agents";
 import { getConversationMessages, deleteConversation } from "../../api/conversations";
-import {getLLMs, getDefaultLLM, setDefaultLLM} from "../../api/llms";
-import {uploadWorkspaceFile, downloadWorkspaceFile} from "../../api/workspaces";
-import {createAgent} from "../../api/agents";
-import {useKeycloakUser} from "../../auth/KeycloakProvider";
+import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
+import { uploadWorkspaceFile, downloadWorkspaceFile } from "../../api/workspaces";
+import { createAgent } from "../../api/agents";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -435,7 +435,7 @@ interface ChatInterfaceProps {
 }
 
 /*charting libs */
-   // Chart colors matching the gradient theme
+// Chart colors matching the gradient theme
 // Chart colors matching the gradient theme
 const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6366F1'];
 
@@ -450,9 +450,9 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
                 return { type: 'auto', data: parsed };
             }
         }
-    } catch {}
+    } catch { }
 
-// Detect chart type from text keywords
+    // Detect chart type from text keywords
     const lowerText = text.toLowerCase();
     const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
     const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
@@ -461,11 +461,11 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
     // Try to extract data from markdown table
     const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
     const match = tableRegex.exec(text);
-    
+
     if (match) {
         const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
         const rows = match[2].trim().split('\n');
-        
+
         const data = rows.map(row => {
             const values = row.split('|').map(v => v.trim()).filter(Boolean);
             const obj: any = {};
@@ -483,7 +483,7 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
             if (hasPieKeywords) type = 'pie';
             else if (hasLineKeywords) type = 'line';
             else if (hasBarKeywords) type = 'bar';
-            
+
             return { type, data };
         }
     }
@@ -494,7 +494,7 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
 // Helper function to get file icon based on content type
 const getFileIcon = (contentType: string, filename: string): string => {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    
+
     if (contentType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) {
         return '🖼️';
     }
@@ -544,7 +544,7 @@ const normalizeNewlines = (text: string): string => {
 // Helper function to get file type label
 const getFileTypeLabel = (contentType: string, filename: string): string => {
     const ext = filename.split('.').pop()?.toUpperCase() || '';
-    
+
     if (contentType.startsWith('image/')) return 'Image';
     if (contentType === 'application/pdf') return 'PDF';
     if (contentType.includes('word')) return 'Word';
@@ -640,12 +640,12 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                         <XAxis dataKey={nameKey} stroke="#6b7280" />
                         <YAxis stroke="#6b7280" />
-                        <Tooltip 
-                            contentStyle={{ 
-                                background: 'white', 
+                        <Tooltip
+                            contentStyle={{
+                                background: 'white',
                                 border: '1px solid #e5e7eb',
                                 borderRadius: '8px'
-                            }} 
+                            }}
                         />
                         <Legend />
                         {valueKeys.map((key, index) => (
@@ -672,12 +672,12 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                     <XAxis dataKey={nameKey} stroke="#6b7280" />
                     <YAxis stroke="#6b7280" />
-                    <Tooltip 
-                        contentStyle={{ 
-                            background: 'white', 
+                    <Tooltip
+                        contentStyle={{
+                            background: 'white',
                             border: '1px solid #e5e7eb',
                             borderRadius: '8px'
-                        }} 
+                        }}
                     />
                     <Legend />
                     {valueKeys.map((key, index) => (
@@ -732,7 +732,7 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspace
 
     const handleDownload = async () => {
         if (!workspaceId || downloading) return;
-        
+
         setDownloading(true);
         try {
             await downloadWorkspaceFile(workspaceId, file.id, file.filename);
@@ -782,133 +782,133 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspace
 
 // Stars Icon Component for LLM selector
 const StarsIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
-    <g clipPath="url(#clip0_1387_6776)">
-      <path d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    </g>
-    <defs>
-      <clipPath id="clip0_1387_6776">
-        <rect width="20" height="20" fill="white"/>
-      </clipPath>
-    </defs>
-  </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
+        <g clipPath="url(#clip0_1387_6776)">
+            <path d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1387_6776">
+                <rect width="20" height="20" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
 );
 
 // Chevron Down Icon
 const ChevronDownIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
-    <g clipPath="url(#clip0_1408_2593)">
-      <path d="M5 7.5L10 12.5L15 7.5" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    </g>
-    <defs>
-      <clipPath id="clip0_1408_2593">
-        <rect width="20" height="20" fill="white"/>
-      </clipPath>
-    </defs>
-  </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
+        <g clipPath="url(#clip0_1408_2593)">
+            <path d="M5 7.5L10 12.5L15 7.5" stroke="#262626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1408_2593">
+                <rect width="20" height="20" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
 );
 
 // Three Dots Vertical Icon
 const ThreeDotsIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
-        <circle cx="12" cy="5" r="1.5" fill="#BFBFBF"/>
-        <circle cx="12" cy="12" r="1.5" fill="#BFBFBF"/>
-        <circle cx="12" cy="19" r="1.5" fill="#BFBFBF"/>
+        <circle cx="12" cy="5" r="1.5" fill="#BFBFBF" />
+        <circle cx="12" cy="12" r="1.5" fill="#BFBFBF" />
+        <circle cx="12" cy="19" r="1.5" fill="#BFBFBF" />
     </svg>
 );
 
 // Plus Icon Component
 const PlusIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
-        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 // Create Agent Icon
 const CreateAgentIcon: React.FC = () => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path d="M10 4V16M4 10H16" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 4V16M4 10H16" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 // Add Files Icon
 const AddFilesIcon: React.FC = () => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path d="M11.67 2.5H5.83C5.39 2.5 4.97 2.67 4.66 2.98C4.35 3.29 4.17 3.72 4.17 4.17V15.83C4.17 16.28 4.35 16.71 4.66 17.02C4.97 17.33 5.39 17.5 5.83 17.5H14.17C14.61 17.5 15.03 17.33 15.34 17.02C15.65 16.71 15.83 16.28 15.83 15.83V6.67L11.67 2.5Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M11.67 2.5V6.67H15.83" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M10 10V14.17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M7.92 12.08H12.08" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M11.67 2.5H5.83C5.39 2.5 4.97 2.67 4.66 2.98C4.35 3.29 4.17 3.72 4.17 4.17V15.83C4.17 16.28 4.35 16.71 4.66 17.02C4.97 17.33 5.39 17.5 5.83 17.5H14.17C14.61 17.5 15.03 17.33 15.34 17.02C15.65 16.71 15.83 16.28 15.83 15.83V6.67L11.67 2.5Z" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M11.67 2.5V6.67H15.83" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M10 10V14.17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M7.92 12.08H12.08" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 // Web Search Icon
 const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
-        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
-        <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+        <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
     </svg>
 );
 
 // Code Integrator Icon
 const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
-        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
-        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
     </svg>
 );
 
 // Microphone Icon for input
 const MicrophoneIcon: React.FC = () => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M12 2C10.9 2 10 2.9 10 4V12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12V4C14 2.9 13.1 2 12 2Z" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M17 10V12C17 14.76 14.76 17 12 17C9.24 17 7 14.76 7 12V10" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M12 17V21" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 2C10.9 2 10 2.9 10 4V12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12V4C14 2.9 13.1 2 12 2Z" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M17 10V12C17 14.76 14.76 17 12 17C9.24 17 7 14.76 7 12V10" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 17V21" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 // Send Icon
 const SendIcon: React.FC = () => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 export default function ChatInterface({
-                                          agentId: initialAgentId,
-                                          onSendFromDashboard,
-                                          initialPrompt,
-                                          conversationId,
-                                          onConversationCreated,
-                                          workspaceId,
-                                          workspaceName = "Pas d'espace selectionné", // valeur par défaut
-                                          workspaceNameFromParent,                   // ← nouveau prop
-                                          onConversationDeleted,                    // ← nouveau callback
-                                      }: ChatInterfaceProps) {
+    agentId: initialAgentId,
+    onSendFromDashboard,
+    initialPrompt,
+    conversationId,
+    onConversationCreated,
+    workspaceId,
+    workspaceName = "Pas d'espace selectionné", // valeur par défaut
+    workspaceNameFromParent,                   // ← nouveau prop
+    onConversationDeleted,                    // ← nouveau callback
+}: ChatInterfaceProps) {
 
-    const {userId, isAuthenticated} = useKeycloakUser();
+    const { userId, isAuthenticated } = useKeycloakUser();
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
         initialAgentId ? String(initialAgentId) : null
     );
     const [isRecording, setIsRecording] = useState(false);
-const [speechText, setSpeechText] = useState("");
-const [interimText, setInterimText] = useState("");
-const [audioLevel, setAudioLevel] = useState(0);
-const [speechSupported, setSpeechSupported] = useState(true);
-const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
-const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
-// Add these refs
-const recognitionRef = useRef<SpeechRecognition | null>(null);
-const audioContextRef = useRef<AudioContext | null>(null);
-const analyserRef = useRef<AnalyserNode | null>(null);
-const mediaStreamRef = useRef<MediaStream | null>(null);
-const animationFrameRef = useRef<number | null>(null);
+    const [speechText, setSpeechText] = useState("");
+    const [interimText, setInterimText] = useState("");
+    const [audioLevel, setAudioLevel] = useState(0);
+    const [speechSupported, setSpeechSupported] = useState(true);
+    const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
+    const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
+    // Add these refs
+    const recognitionRef = useRef<SpeechRecognition | null>(null);
+    const audioContextRef = useRef<AudioContext | null>(null);
+    const analyserRef = useRef<AnalyserNode | null>(null);
+    const mediaStreamRef = useRef<MediaStream | null>(null);
+    const animationFrameRef = useRef<number | null>(null);
     const [llms, setLlms] = useState<LLM[]>([]);
     const [selectedLLM, setSelectedLLM] = useState<string | null>("gpt-4o-mini");
 
@@ -937,19 +937,20 @@ const animationFrameRef = useRef<number | null>(null);
     const [showPlusMenu, setShowPlusMenu] = useState(false);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(false);
+    const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(false);
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
 
     // Check speech recognition support
-useEffect(() => {
-    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognitionAPI) {
-        setSpeechSupported(false);
-    }
-}, []);
-const handleDeleteConversation = async () => {
+    useEffect(() => {
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognitionAPI) {
+            setSpeechSupported(false);
+        }
+    }, []);
+    const handleDeleteConversation = async () => {
         if (!activeConversationId || !userId) return;
 
         try {
@@ -969,158 +970,158 @@ const handleDeleteConversation = async () => {
             setError(err?.message || "Impossible de supprimer la conversation.");
         }
     };
-// Cleanup on unmount
-useEffect(() => {
-    return () => {
-        if (recognitionRef.current) {
-            recognitionRef.current.abort();
+    // Cleanup on unmount
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                recognitionRef.current.abort();
+            }
+            if (mediaStreamRef.current) {
+                mediaStreamRef.current.getTracks().forEach(track => track.stop());
+            }
+            if (audioContextRef.current) {
+                audioContextRef.current.close();
+            }
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+            }
+        };
+    }, []);
+
+    // Audio level analyzer for visualizer
+    const startAudioAnalyzer = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaStreamRef.current = stream;
+
+            audioContextRef.current = new AudioContext();
+            analyserRef.current = audioContextRef.current.createAnalyser();
+            const source = audioContextRef.current.createMediaStreamSource(stream);
+            source.connect(analyserRef.current);
+
+            analyserRef.current.fftSize = 256;
+            const bufferLength = analyserRef.current.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            const updateLevel = () => {
+                if (!analyserRef.current || !isRecording) return;
+
+                analyserRef.current.getByteFrequencyData(dataArray);
+                const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+                setAudioLevel(average / 255);
+
+                animationFrameRef.current = requestAnimationFrame(updateLevel);
+            };
+
+            updateLevel();
+        } catch (err) {
+            console.error("Error accessing microphone for visualization:", err);
+        }
+    };
+
+    const stopAudioAnalyzer = () => {
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
         }
         if (mediaStreamRef.current) {
             mediaStreamRef.current.getTracks().forEach(track => track.stop());
         }
-        if (audioContextRef.current) {
+        if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
             audioContextRef.current.close();
         }
-        if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-        }
+        setAudioLevel(0);
     };
-}, []);
 
-// Audio level analyzer for visualizer
-const startAudioAnalyzer = async () => {
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaStreamRef.current = stream;
-        
-        audioContextRef.current = new AudioContext();
-        analyserRef.current = audioContextRef.current.createAnalyser();
-        const source = audioContextRef.current.createMediaStreamSource(stream);
-        source.connect(analyserRef.current);
-        
-        analyserRef.current.fftSize = 256;
-        const bufferLength = analyserRef.current.frequencyBinCount;
-        const dataArray = new Uint8Array(bufferLength);
-        
-        const updateLevel = () => {
-            if (!analyserRef.current || !isRecording) return;
-            
-            analyserRef.current.getByteFrequencyData(dataArray);
-            const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-            setAudioLevel(average / 255);
-            
-            animationFrameRef.current = requestAnimationFrame(updateLevel);
+    const startRecording = () => {
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognitionAPI) {
+            setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
+            return;
+        }
+
+        const recognition = new SpeechRecognitionAPI();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'fr-FR';
+
+        recognition.onstart = () => {
+            setIsRecording(true);
+            setSpeechText("");
+            setInterimText("");
+            startAudioAnalyzer();
         };
-        
-        updateLevel();
-    } catch (err) {
-        console.error("Error accessing microphone for visualization:", err);
-    }
-};
 
-const stopAudioAnalyzer = () => {
-    if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-    }
-    if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-    }
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
-    }
-    setAudioLevel(0);
-};
+        recognition.onresult = (event: SpeechRecognitionEvent) => {
+            let finalTranscript = "";
+            let interimTranscript = "";
 
-const startRecording = () => {
-    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognitionAPI) {
-        setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
-        return;
-    }
-
-    const recognition = new SpeechRecognitionAPI();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = 'fr-FR';
-
-    recognition.onstart = () => {
-        setIsRecording(true);
-        setSpeechText("");
-        setInterimText("");
-        startAudioAnalyzer();
-    };
-
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-        let finalTranscript = "";
-        let interimTranscript = "";
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-                finalTranscript += transcript;
-            } else {
-                interimTranscript += transcript;
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    finalTranscript += transcript;
+                } else {
+                    interimTranscript += transcript;
+                }
             }
-        }
 
-        if (finalTranscript) {
-            setSpeechText(prev => prev + finalTranscript);
+            if (finalTranscript) {
+                setSpeechText(prev => prev + finalTranscript);
+            }
+            setInterimText(interimTranscript);
+        };
+
+        recognition.onerror = (event: any) => {
+            console.error("Speech recognition error:", event.error);
+            if (event.error === 'not-allowed') {
+                setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
+            } else if (event.error !== 'aborted') {
+                setError("Erreur de reconnaissance vocale. Veuillez réessayer.");
+            }
+            stopRecording();
+        };
+
+        recognition.onend = () => {
+            if (isRecording && recognitionRef.current) {
+                try {
+                    recognition.start();
+                } catch (e) { }
+            }
+        };
+
+        recognitionRef.current = recognition;
+
+        try {
+            recognition.start();
+        } catch (err) {
+            setError("Impossible de démarrer la reconnaissance vocale.");
         }
-        setInterimText(interimTranscript);
     };
 
-    recognition.onerror = (event: any) => {
-        console.error("Speech recognition error:", event.error);
-        if (event.error === 'not-allowed') {
-            setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
-        } else if (event.error !== 'aborted') {
-            setError("Erreur de reconnaissance vocale. Veuillez réessayer.");
+    const stopRecording = () => {
+        setIsRecording(false);
+        if (recognitionRef.current) {
+            recognitionRef.current.abort();
+            recognitionRef.current = null;
+        }
+        stopAudioAnalyzer();
+    };
+
+    const confirmSpeechText = () => {
+        const finalText = (speechText + interimText).trim();
+        if (finalText) {
+            setInput(prev => prev + (prev ? " " : "") + finalText);
         }
         stopRecording();
+        setSpeechText("");
+        setInterimText("");
+        inputRef.current?.focus();
     };
 
-    recognition.onend = () => {
-        if (isRecording && recognitionRef.current) {
-            try {
-                recognition.start();
-            } catch (e) {}
-        }
+    const cancelSpeechRecording = () => {
+        stopRecording();
+        setSpeechText("");
+        setInterimText("");
     };
-
-    recognitionRef.current = recognition;
-    
-    try {
-        recognition.start();
-    } catch (err) {
-        setError("Impossible de démarrer la reconnaissance vocale.");
-    }
-};
-
-const stopRecording = () => {
-    setIsRecording(false);
-    if (recognitionRef.current) {
-        recognitionRef.current.abort();
-        recognitionRef.current = null;
-    }
-    stopAudioAnalyzer();
-};
-
-const confirmSpeechText = () => {
-    const finalText = (speechText + interimText).trim();
-    if (finalText) {
-        setInput(prev => prev + (prev ? " " : "") + finalText);
-    }
-    stopRecording();
-    setSpeechText("");
-    setInterimText("");
-    inputRef.current?.focus();
-};
-
-const cancelSpeechRecording = () => {
-    stopRecording();
-    setSpeechText("");
-    setInterimText("");
-};
     // keep in sync with prop if parent passes something later
     useEffect(() => {
         setEffectiveWorkspaceId(workspaceId || null);
@@ -1163,7 +1164,7 @@ const cancelSpeechRecording = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
-   
+
 
     /* ----------------------- Load conversation messages ----------------------- */
     useEffect(() => {
@@ -1187,7 +1188,7 @@ const cancelSpeechRecording = () => {
                         out.push(userMsg);
                     }
                     if (m.assistant_entry)
-                        out.push({from: "assistant", text: m.assistant_entry});
+                        out.push({ from: "assistant", text: m.assistant_entry });
                     return out;
                 });
 
@@ -1245,18 +1246,18 @@ const cancelSpeechRecording = () => {
     }, []);
 
     /* ---------------------- Load default LLM ---------------------- */
-useEffect(() => {
-    const load = async () => {
-        try {
-            const def: DefaultLLMResponse = await getDefaultLLM();
-            setSelectedLLM(def.id || "gpt-4o-mini");
-        } catch {
-            setSelectedLLM("gpt-4o-mini");
-        }
-    };
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const def: DefaultLLMResponse = await getDefaultLLM();
+                setSelectedLLM(def.id || "gpt-4o-mini");
+            } catch {
+                setSelectedLLM("gpt-4o-mini");
+            }
+        };
 
-    load();
-}, []);
+        load();
+    }, []);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
@@ -1273,191 +1274,191 @@ useEffect(() => {
     };
 
     /* ------------------------ Download PDF ------------------------ */
-const handleDownloadPDF = async () => {
-    const original = document.querySelector(".chat-pdf-target");
-    if (!original) return;
+    const handleDownloadPDF = async () => {
+        const original = document.querySelector(".chat-pdf-target");
+        if (!original) return;
 
-    const cloneContainer = document.getElementById("pdf-clone");
-    if (!cloneContainer) return;
+        const cloneContainer = document.getElementById("pdf-clone");
+        if (!cloneContainer) return;
 
-    cloneContainer.innerHTML = "";
-    const clone = original.cloneNode(true) as HTMLElement;
-
-    // Remove animations and reset styles for PDF
-    clone.querySelectorAll("*").forEach((el) => {
-        const element = el as HTMLElement;
-        element.style.animation = "none";
-        element.style.transform = "none";
-        element.style.transition = "none";
-    });
-
-    // Style the container
-    (clone as HTMLElement).style.maxHeight = "none";
-    (clone as HTMLElement).style.overflow = "visible";
-    (clone as HTMLElement).style.padding = "10px";
-    (clone as HTMLElement).style.background = "white";
-
-    // Fix bubbles generally
-clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
-    const el = bubble as HTMLElement;
-    el.style.maxWidth = "100%";
-    el.style.width = "auto";
-    el.style.display = "block";
-    el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-    el.style.overflow = "visible";
-    el.style.wordWrap = "break-word";
-    el.style.whiteSpace = "normal";
-    el.style.height = "auto";
-    el.style.maxHeight = "none";
-    el.style.pageBreakInside = "avoid";
-});
-
-// Specific fix for user messages (solid color to bypass gradient issues)
-clone.querySelectorAll('.message-user-modern').forEach((el) => {
-    const bubbleEl = el as HTMLElement;
-    bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
-});
-
-// Fix text content (enforce wrapping and visibility)
-clone.querySelectorAll(".message-text-modern").forEach((text) => {
-    const el = text as HTMLElement;
-    el.style.whiteSpace = "normal";
-    el.style.wordWrap = "break-word";
-    el.style.overflow = "visible";
-    el.style.overflowWrap = "anywhere";
-    el.style.wordBreak = "break-word";
-    el.style.hyphens = "auto";
-    el.style.pageBreakInside = "avoid";
-    el.style.height = "auto";
-    el.style.maxHeight = "none";
-});
-
-    // Fix code blocks
-    clone.querySelectorAll("pre").forEach((pre) => {
-        const el = pre as HTMLElement;
-        el.style.whiteSpace = "pre-wrap";
-        el.style.wordWrap = "break-word";
-        el.style.overflow = "visible";
-        el.style.maxWidth = "100%";
-        el.style.fontSize = "10px";
-        el.style.padding = "8px";
-        el.style.pageBreakInside = "auto";
-    });
-
-    clone.querySelectorAll("code").forEach((code) => {
-        const el = code as HTMLElement;
-        el.style.whiteSpace = "pre-wrap";
-        el.style.wordWrap = "break-word";
-        el.style.fontSize = "10px";
-    });
-
-    // Fix tables
-    clone.querySelectorAll("table").forEach((table) => {
-        const el = table as HTMLElement;
-        el.style.width = "100%";
-        el.style.fontSize = "9px";
-        el.style.pageBreakInside = "auto";
-    });
-
-    clone.querySelectorAll("th, td").forEach((cell) => {
-        const el = cell as HTMLElement;
-        el.style.padding = "6px 8px";
-        el.style.fontSize = "9px";
-    });
-     // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
-// --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
-const header = document.createElement("div");
-header.setAttribute("aria-hidden", "true");
-
-header.style.display = "flex";
-header.style.alignItems = "center";
-header.style.justifyContent = "center";
-header.style.gap = "16px"; // espace clair entre logo et texte
-header.style.marginBottom = "18px";
-header.style.paddingBottom = "10px";
-header.style.borderBottom = "1px solid #e5e7eb";
-header.style.pageBreakInside = "avoid";
-header.style.breakInside = "avoid";
-header.style.width = "100%";
-
-// LOGO (PLUS GRAND)
-const img = document.createElement("img");
-img.src = "/MSAI.svg";
-img.alt = "MindState AI";
-
-// ✅ logo plus grand mais stable
-img.style.height = "80px";   // ← augmente ici si tu veux encore plus
-img.style.width = "auto";
-img.style.objectFit = "contain";
-img.style.flexShrink = "0"; // empêche le texte de pousser le logo
-(img as any).crossOrigin = "anonymous";
-
-// TEXTE COPYRIGHT
-const text = document.createElement("div");
-text.textContent =
-  "© Ce document a été généré par MindState AI - The Agentic AI Platform";
-
-text.style.fontSize = "12px";
-text.style.lineHeight = "1.4";
-text.style.color = "#6b7280";
-text.style.maxWidth = "480px";
-text.style.marginBottom = "6px"; // 🔥 ajuste visuellement la ligne
-text.style.whiteSpace = "normal";
-text.style.wordBreak = "break-word";
-
-// assemble
-header.appendChild(img);
-header.appendChild(text);
-
-// 👉 header en haut du PDF
-clone.prepend(header);
-
-    // Append clone to hidden container
-    cloneContainer.appendChild(clone);
-
-
-    const opt = {
-    margin: 10,
-    filename: `conversation-${activeConversationId || "chat"}.pdf`,
-    image: {
-        type: "jpeg",
-        quality: 0.98, // Increased for better quality
-    },
-    html2canvas: {
-        scale: 2, // Increased for sharper rendering and better dynamic content handling
-        useCORS: true,
-        logging: false,
-        letterRendering: true,
-        allowTaint: false,
-        backgroundColor: "#ffffff",
-        windowWidth: 800,
-    },
-    jsPDF: {
-        unit: "mm",
-        format: "a4",
-        orientation: "portrait",
-    },
-    pagebreak: {
-        mode: "css",
-        avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
-    },
-};
-
-    try {
-        await html2pdf().set(opt).from(clone).save();
-    } catch (error) {
-        console.error("Error generating PDF:", error);
-        setError("Erreur lors de la génération du PDF");
-    } finally {
         cloneContainer.innerHTML = "";
-    }
-};
+        const clone = original.cloneNode(true) as HTMLElement;
 
-  
+        // Remove animations and reset styles for PDF
+        clone.querySelectorAll("*").forEach((el) => {
+            const element = el as HTMLElement;
+            element.style.animation = "none";
+            element.style.transform = "none";
+            element.style.transition = "none";
+        });
+
+        // Style the container
+        (clone as HTMLElement).style.maxHeight = "none";
+        (clone as HTMLElement).style.overflow = "visible";
+        (clone as HTMLElement).style.padding = "10px";
+        (clone as HTMLElement).style.background = "white";
+
+        // Fix bubbles generally
+        clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
+            const el = bubble as HTMLElement;
+            el.style.maxWidth = "100%";
+            el.style.width = "auto";
+            el.style.display = "block";
+            el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+            el.style.overflow = "visible";
+            el.style.wordWrap = "break-word";
+            el.style.whiteSpace = "normal";
+            el.style.height = "auto";
+            el.style.maxHeight = "none";
+            el.style.pageBreakInside = "avoid";
+        });
+
+        // Specific fix for user messages (solid color to bypass gradient issues)
+        clone.querySelectorAll('.message-user-modern').forEach((el) => {
+            const bubbleEl = el as HTMLElement;
+            bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
+        });
+
+        // Fix text content (enforce wrapping and visibility)
+        clone.querySelectorAll(".message-text-modern").forEach((text) => {
+            const el = text as HTMLElement;
+            el.style.whiteSpace = "normal";
+            el.style.wordWrap = "break-word";
+            el.style.overflow = "visible";
+            el.style.overflowWrap = "anywhere";
+            el.style.wordBreak = "break-word";
+            el.style.hyphens = "auto";
+            el.style.pageBreakInside = "avoid";
+            el.style.height = "auto";
+            el.style.maxHeight = "none";
+        });
+
+        // Fix code blocks
+        clone.querySelectorAll("pre").forEach((pre) => {
+            const el = pre as HTMLElement;
+            el.style.whiteSpace = "pre-wrap";
+            el.style.wordWrap = "break-word";
+            el.style.overflow = "visible";
+            el.style.maxWidth = "100%";
+            el.style.fontSize = "10px";
+            el.style.padding = "8px";
+            el.style.pageBreakInside = "auto";
+        });
+
+        clone.querySelectorAll("code").forEach((code) => {
+            const el = code as HTMLElement;
+            el.style.whiteSpace = "pre-wrap";
+            el.style.wordWrap = "break-word";
+            el.style.fontSize = "10px";
+        });
+
+        // Fix tables
+        clone.querySelectorAll("table").forEach((table) => {
+            const el = table as HTMLElement;
+            el.style.width = "100%";
+            el.style.fontSize = "9px";
+            el.style.pageBreakInside = "auto";
+        });
+
+        clone.querySelectorAll("th, td").forEach((cell) => {
+            const el = cell as HTMLElement;
+            el.style.padding = "6px 8px";
+            el.style.fontSize = "9px";
+        });
+        // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
+        // --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
+        const header = document.createElement("div");
+        header.setAttribute("aria-hidden", "true");
+
+        header.style.display = "flex";
+        header.style.alignItems = "center";
+        header.style.justifyContent = "center";
+        header.style.gap = "16px"; // espace clair entre logo et texte
+        header.style.marginBottom = "18px";
+        header.style.paddingBottom = "10px";
+        header.style.borderBottom = "1px solid #e5e7eb";
+        header.style.pageBreakInside = "avoid";
+        header.style.breakInside = "avoid";
+        header.style.width = "100%";
+
+        // LOGO (PLUS GRAND)
+        const img = document.createElement("img");
+        img.src = "/MSAI.svg";
+        img.alt = "MindState AI";
+
+        // ✅ logo plus grand mais stable
+        img.style.height = "80px";   // ← augmente ici si tu veux encore plus
+        img.style.width = "auto";
+        img.style.objectFit = "contain";
+        img.style.flexShrink = "0"; // empêche le texte de pousser le logo
+        (img as any).crossOrigin = "anonymous";
+
+        // TEXTE COPYRIGHT
+        const text = document.createElement("div");
+        text.textContent =
+            "© Ce document a été généré par MindState AI - The Agentic AI Platform";
+
+        text.style.fontSize = "12px";
+        text.style.lineHeight = "1.4";
+        text.style.color = "#6b7280";
+        text.style.maxWidth = "480px";
+        text.style.marginBottom = "6px"; // 🔥 ajuste visuellement la ligne
+        text.style.whiteSpace = "normal";
+        text.style.wordBreak = "break-word";
+
+        // assemble
+        header.appendChild(img);
+        header.appendChild(text);
+
+        // 👉 header en haut du PDF
+        clone.prepend(header);
+
+        // Append clone to hidden container
+        cloneContainer.appendChild(clone);
+
+
+        const opt = {
+            margin: 10,
+            filename: `conversation-${activeConversationId || "chat"}.pdf`,
+            image: {
+                type: "jpeg",
+                quality: 0.98, // Increased for better quality
+            },
+            html2canvas: {
+                scale: 2, // Increased for sharper rendering and better dynamic content handling
+                useCORS: true,
+                logging: false,
+                letterRendering: true,
+                allowTaint: false,
+                backgroundColor: "#ffffff",
+                windowWidth: 800,
+            },
+            jsPDF: {
+                unit: "mm",
+                format: "a4",
+                orientation: "portrait",
+            },
+            pagebreak: {
+                mode: "css",
+                avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
+            },
+        };
+
+        try {
+            await html2pdf().set(opt).from(clone).save();
+        } catch (error) {
+            console.error("Error generating PDF:", error);
+            setError("Erreur lors de la génération du PDF");
+        } finally {
+            cloneContainer.innerHTML = "";
+        }
+    };
+
+
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
     /* ------------------------ Auto send initial prompt ------------------------ */
@@ -1470,27 +1471,27 @@ clone.prepend(header);
 
     /* ------------------------ File Upload ------------------------ */
     const handleFileUploadClick = () => {
-    if (!selectedFile && !isUploading) {
-        fileInputRef.current?.click();
-    }
-    setShowPlusMenu(false);
-};
+        if (!selectedFile && !isUploading) {
+            fileInputRef.current?.click();
+        }
+        setShowPlusMenu(false);
+    };
 
 
     const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
 
-    const file = files[0];
-    setSelectedFile(file);
-    setError(null);
-    console.log("Fichier sélectionné:", file.name);
-    e.target.value = "";
-};
+        const file = files[0];
+        setSelectedFile(file);
+        setError(null);
+        console.log("Fichier sélectionné:", file.name);
+        e.target.value = "";
+    };
 
     const removeFile = () => {
-    setSelectedFile(null);
-};
+        setSelectedFile(null);
+    };
 
 
     /* ------------------------ @Mention Functionality ------------------------ */
@@ -1539,116 +1540,118 @@ clone.prepend(header);
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
-    const textToSend = promptOverride ?? input;
-    if (!textToSend.trim()) return;
+        const textToSend = promptOverride ?? input;
+        if (!textToSend.trim()) return;
 
-    if (!userId) {
-        setError("Utilisateur non authentifié.");
-        return;
-    }
-    if (!selectedLLM) {
-        setError("Modèle LLM non chargé.");
-        return;
-    }
+        if (!userId) {
+            setError("Utilisateur non authentifié.");
+            return;
+        }
+        if (!selectedLLM) {
+            setError("Modèle LLM non chargé.");
+            return;
+        }
 
-    // NEW: choose agent id to send
-    const agentIdToUse = selectedAgent ?? "0";
+        // NEW: choose agent id to send
+        const agentIdToUse = selectedAgent ?? "0";
 
-    // NEW: workspace can be null/empty → backend auto-creates workspace
-    const workspaceIdToUse = effectiveWorkspaceId ?? null;
+        // NEW: workspace can be null/empty → backend auto-creates workspace
+        const workspaceIdToUse = effectiveWorkspaceId ?? null;
 
-    // If there is a selected file and a workspace id, upload it first
-    let uploadedFileInfoToSend: FileAttachment | null = null;
-    if (selectedFile && effectiveWorkspaceId) {
-        setIsUploading(true);
+        // If there is a selected file and a workspace id, upload it first
+        let uploadedFileInfoToSend: FileAttachment | null = null;
+        if (selectedFile && effectiveWorkspaceId) {
+            setIsUploading(true);
+            try {
+                const uploadedFile = await uploadWorkspaceFile(effectiveWorkspaceId, selectedFile);
+                uploadedFileInfoToSend = {
+                    id: uploadedFile.id,
+                    filename: uploadedFile.filename,
+                    content_type: uploadedFile.content_type,
+                    size: selectedFile.size,
+                };
+            } catch (err: any) {
+                console.error("Upload error:", err);
+                setError(err?.message || "Erreur lors du téléversement du fichier.");
+                setIsUploading(false);
+                return; // Stop sending if upload fails
+            } finally {
+                setIsUploading(false);
+            }
+        }
+
+        // Create message with file attachment if present
+        const userMessage: Message = { from: "user", text: textToSend };
+        if (uploadedFileInfoToSend) {
+            userMessage.file = uploadedFileInfoToSend;
+        }
+
+        // Optimistically add the user's message
+        setMessages((prev) => [...prev, userMessage]);
+        setInput("");
+
+        // Store file data for the API call before clearing UI state
+        const fileToSend = selectedFile; // raw File or null
+
+        // Clear only the file selection UI state (we no longer have uploadedFileInfo state)
+        setSelectedFile(null);
+        // NOTE: do NOT call setUploadedFileInfo(null) — that state has been removed.
+
+        setIsSending(true);
+        setIsAssistantTyping(true);
+        setError(null);
+
+        // Reset textarea height after sending
+        if (inputRef.current) {
+            inputRef.current.style.height = 'auto';
+        }
+
         try {
-            const uploadedFile = await uploadWorkspaceFile(effectiveWorkspaceId, selectedFile);
-            uploadedFileInfoToSend = {
-                id: uploadedFile.id,
-                filename: uploadedFile.filename,
-                content_type: uploadedFile.content_type,
-                size: selectedFile.size,
-            };
+            const res = await sendMessage(
+                agentIdToUse,
+                userId,
+                textToSend,
+                selectedLLM,
+                activeConversationId,
+                workspaceIdToUse,
+                fileToSend,
+                webSearchEnabled,
+                codeIntegratorEnabled,
+                enableWorkspaceFiles,
+                uploadedFileInfoToSend // Pass the workspace file info for backend storage (or null)
+            );
+
+            // NEW: if backend auto-created these, update local state
+            if (!effectiveWorkspaceId && res.workspace_id) {
+                setEffectiveWorkspaceId(String(res.workspace_id));
+            }
+            if (!selectedAgent && res.agent_id) {
+                setSelectedAgent(String(res.agent_id));
+            }
+
+            if (!activeConversationId && res.conversation_id) {
+                setActiveConversationId(res.conversation_id);
+                onConversationCreated?.(res.conversation_id);
+            }
+
+            const aiResponse =
+                res.reply || res.message || "L'agent n'a pas fourni de réponse.";
+
+            setMessages((prev) => [
+                ...prev,
+                { from: "assistant", text: aiResponse },
+            ]);
+
+            if (onSendFromDashboard && promptOverride) {
+                onSendFromDashboard(agentIdToUse, textToSend);
+            }
         } catch (err: any) {
-            console.error("Upload error:", err);
-            setError(err?.message || "Erreur lors du téléversement du fichier.");
-            setIsUploading(false);
-            return; // Stop sending if upload fails
+            setError(err?.message || "Erreur lors de l'envoi du message.");
         } finally {
-            setIsUploading(false);
+            setIsSending(false);
+            setIsAssistantTyping(false);
         }
-    }
-
-    // Create message with file attachment if present
-    const userMessage: Message = { from: "user", text: textToSend };
-    if (uploadedFileInfoToSend) {
-        userMessage.file = uploadedFileInfoToSend;
-    }
-
-    // Optimistically add the user's message
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-
-    // Store file data for the API call before clearing UI state
-    const fileToSend = selectedFile; // raw File or null
-
-    // Clear only the file selection UI state (we no longer have uploadedFileInfo state)
-    setSelectedFile(null);
-    // NOTE: do NOT call setUploadedFileInfo(null) — that state has been removed.
-
-    setIsSending(true);
-    setIsAssistantTyping(true);
-    setError(null);
-
-    // Reset textarea height after sending
-    if (inputRef.current) {
-        inputRef.current.style.height = 'auto';
-    }
-
-    try {
-        const res = await sendMessage(
-            agentIdToUse,
-            userId,
-            textToSend,
-            selectedLLM,
-            activeConversationId,
-            workspaceIdToUse,
-            fileToSend,
-            webSearchEnabled,
-            uploadedFileInfoToSend // Pass the workspace file info for backend storage (or null)
-        );
-
-        // NEW: if backend auto-created these, update local state
-        if (!effectiveWorkspaceId && res.workspace_id) {
-            setEffectiveWorkspaceId(String(res.workspace_id));
-        }
-        if (!selectedAgent && res.agent_id) {
-            setSelectedAgent(String(res.agent_id));
-        }
-
-        if (!activeConversationId && res.conversation_id) {
-            setActiveConversationId(res.conversation_id);
-            onConversationCreated?.(res.conversation_id);
-        }
-
-        const aiResponse =
-            res.reply || res.message || "L'agent n'a pas fourni de réponse.";
-
-        setMessages((prev) => [
-            ...prev,
-            { from: "assistant", text: aiResponse },
-        ]);
-
-        if (onSendFromDashboard && promptOverride) {
-            onSendFromDashboard(agentIdToUse, textToSend);
-        }
-    } catch (err: any) {
-        setError(err?.message || "Erreur lors de l'envoi du message.");
-    } finally {
-        setIsSending(false);
-        setIsAssistantTyping(false);
-    }
-};
+    };
 
 
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1706,7 +1709,7 @@ clone.prepend(header);
 
                             {/* Three dots menu */}
                             <div className="header-menu" ref={headerMenuRef}>
-                                <button 
+                                <button
                                     className="header-menu-btn"
                                     onClick={() => setShowHeaderMenu(!showHeaderMenu)}
                                 >
@@ -1714,7 +1717,7 @@ clone.prepend(header);
                                 </button>
                                 {showHeaderMenu && (
                                     <div className="header-menu-dropdown">
-                                        <div 
+                                        <div
                                             className="header-menu-item"
                                             onClick={() => {
                                                 handleDownloadPDF();
@@ -1728,7 +1731,7 @@ clone.prepend(header);
                                             </svg>
                                             <span>Télécharger</span>
                                         </div>
-                                        <div 
+                                        <div
                                             className="header-menu-item delete"
                                             onClick={handleDeleteConversation}
                                         >
@@ -1751,20 +1754,20 @@ clone.prepend(header);
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 ? (
                                 <div className="empty-state-modern">
-  <img 
-    src={NoMessages} 
-    alt="Aucun message" 
-    className="empty-image-modern" 
-  />
+                                    <img
+                                        src={NoMessages}
+                                        alt="Aucun message"
+                                        className="empty-image-modern"
+                                    />
 
-  <h3 className="empty-title-modern">
-    Lancez votre premier Agent !
-  </h3>
+                                    <h3 className="empty-title-modern">
+                                        Lancez votre premier Agent !
+                                    </h3>
 
-  <p className="empty-subtitle-modern">
-    Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
-  </p>
-</div>
+                                    <p className="empty-subtitle-modern">
+                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
+                                    </p>
+                                </div>
 
 
                             ) : (
@@ -1793,71 +1796,71 @@ clone.prepend(header);
                                                         />
                                                     </div>
                                                 )}
-                                                
+
                                                 <div className="message-text-modern">
-    {msg.from === "assistant" ? (
-        (() => {
-            const chartInfo = detectChartData(msg.text);
-            
-            if (chartInfo) {
-                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
-                
-                return (
-                    <>
-                        {textWithoutChart && (
-                            <ReactMarkdown
-                                remarkPlugins={[remarkGfm]}
-                                components={{
-                                    table: ({node, ...props}) => (
-                                        <div className="table-wrapper-modern">
-                                            <table {...props} />
-                                        </div>
-                                    ),
-                                    code: ({node, className, children, ...props}: any) => {
-                                        const match = /language-(\w+)/.exec(className || '');
-                                        return match ? (
-                                            <CodeBlock className={className}>{children}</CodeBlock>
-                                        ) : (
-                                            <code className={className} {...props}>{children}</code>
-                                        );
-                                    },
-                                }}
-                            >
-                                {normalizeNewlines(textWithoutChart)}
-                            </ReactMarkdown>
-                        )}
-                        <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
-                    </>
-                );
-            }
-            
-            return (
-                <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                        table: ({node, ...props}) => (
-                            <div className="table-wrapper-modern">
-                                <table {...props} />
-                            </div>
-                        ),
-                        code: ({node, className, children, ...props}: any) => {
-                            const match = /language-(\w+)/.exec(className || '');
-                            return match ? (
-                                <CodeBlock className={className}>{children}</CodeBlock>
-                            ) : (
-                                <code className={className} {...props}>{children}</code>
-                            );
-                        },
-                    }}
-                >
-                    {normalizeNewlines(msg.text)}
-                </ReactMarkdown>
-            );
-        })()
-    ) : (
-        msg.text
-    )}
-</div>
+                                                    {msg.from === "assistant" ? (
+                                                        (() => {
+                                                            const chartInfo = detectChartData(msg.text);
+
+                                                            if (chartInfo) {
+                                                                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
+
+                                                                return (
+                                                                    <>
+                                                                        {textWithoutChart && (
+                                                                            <ReactMarkdown
+                                                                                remarkPlugins={[remarkGfm]}
+                                                                                components={{
+                                                                                    table: ({ node, ...props }) => (
+                                                                                        <div className="table-wrapper-modern">
+                                                                                            <table {...props} />
+                                                                                        </div>
+                                                                                    ),
+                                                                                    code: ({ node, className, children, ...props }: any) => {
+                                                                                        const match = /language-(\w+)/.exec(className || '');
+                                                                                        return match ? (
+                                                                                            <CodeBlock className={className}>{children}</CodeBlock>
+                                                                                        ) : (
+                                                                                            <code className={className} {...props}>{children}</code>
+                                                                                        );
+                                                                                    },
+                                                                                }}
+                                                                            >
+                                                                                {normalizeNewlines(textWithoutChart)}
+                                                                            </ReactMarkdown>
+                                                                        )}
+                                                                        <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
+                                                                    </>
+                                                                );
+                                                            }
+
+                                                            return (
+                                                                <ReactMarkdown
+                                                                    remarkPlugins={[remarkGfm]}
+                                                                    components={{
+                                                                        table: ({ node, ...props }) => (
+                                                                            <div className="table-wrapper-modern">
+                                                                                <table {...props} />
+                                                                            </div>
+                                                                        ),
+                                                                        code: ({ node, className, children, ...props }: any) => {
+                                                                            const match = /language-(\w+)/.exec(className || '');
+                                                                            return match ? (
+                                                                                <CodeBlock className={className}>{children}</CodeBlock>
+                                                                            ) : (
+                                                                                <code className={className} {...props}>{children}</code>
+                                                                            );
+                                                                        },
+                                                                    }}
+                                                                >
+                                                                    {normalizeNewlines(msg.text)}
+                                                                </ReactMarkdown>
+                                                            );
+                                                        })()
+                                                    ) : (
+                                                        msg.text
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     ))}
@@ -1874,7 +1877,7 @@ clone.prepend(header);
                                         </div>
                                     )}
 
-                                    <div ref={messagesEndRef}/>
+                                    <div ref={messagesEndRef} />
                                 </>
                             )}
                         </div>
@@ -1890,55 +1893,55 @@ clone.prepend(header);
                         )}
 
                         {/* Speech Recording Overlay */}
-{isRecording && (
-    <div className="speech-recording-overlay">
-        <div className="speech-recording-container">
-            {/* Header */}
-            <div className="speech-recording-header">
-                <div className="speech-recording-indicator">
-                    <span className="recording-dot"></span>
-                    <span className="recording-text">Enregistrement en cours...</span>
-                </div>
-            </div>
-            
-            {/* Visualizer */}
-            <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
-            
-            {/* Text Preview */}
-            <div className="speech-text-preview">
-                {speechText || interimText ? (
-                    <>
-                        <span className="speech-final-text">{speechText}</span>
-                        <span className="speech-interim-text">{interimText}</span>
-                    </>
-                ) : (
-                    <span className="speech-placeholder">Parlez maintenant...</span>
-                )}
-            </div>
-            
-            {/* Action Buttons */}
-            <div className="speech-actions">
-                <button 
-                    className="speech-cancel-btn"
-                    onClick={cancelSpeechRecording}
-                    type="button"
-                >
-                    <FaTimes />
-                    <span>Annuler</span>
-                </button>
-                <button 
-                    className="speech-confirm-btn"
-                    onClick={confirmSpeechText}
-                    type="button"
-                    disabled={!speechText && !interimText}
-                >
-                    <FaCheck />
-                    <span>Confirmer</span>
-                </button>
-            </div>
-        </div>
-    </div>
-)}
+                        {isRecording && (
+                            <div className="speech-recording-overlay">
+                                <div className="speech-recording-container">
+                                    {/* Header */}
+                                    <div className="speech-recording-header">
+                                        <div className="speech-recording-indicator">
+                                            <span className="recording-dot"></span>
+                                            <span className="recording-text">Enregistrement en cours...</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Visualizer */}
+                                    <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+
+                                    {/* Text Preview */}
+                                    <div className="speech-text-preview">
+                                        {speechText || interimText ? (
+                                            <>
+                                                <span className="speech-final-text">{speechText}</span>
+                                                <span className="speech-interim-text">{interimText}</span>
+                                            </>
+                                        ) : (
+                                            <span className="speech-placeholder">Parlez maintenant...</span>
+                                        )}
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="speech-actions">
+                                        <button
+                                            className="speech-cancel-btn"
+                                            onClick={cancelSpeechRecording}
+                                            type="button"
+                                        >
+                                            <FaTimes />
+                                            <span>Annuler</span>
+                                        </button>
+                                        <button
+                                            className="speech-confirm-btn"
+                                            onClick={confirmSpeechText}
+                                            type="button"
+                                            disabled={!speechText && !interimText}
+                                        >
+                                            <FaCheck />
+                                            <span>Confirmer</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Input Box */}
                         <div className="input-box-new">
@@ -1964,7 +1967,7 @@ clone.prepend(header);
                                         type="button"
                                         disabled={isUploading}
                                     >
-                                        <FaTimes/>
+                                        <FaTimes />
                                     </button>
                                 </div>
                             )}
@@ -2011,173 +2014,202 @@ clone.prepend(header);
                             </div>
 
                             {/* Bottom Controls */}
-        <div className="input-bottom-controls">
-  <div className="input-left-controls">
-    {/* Plus Button with Menu */}
-    <div className="plus-menu-wrapper" ref={plusMenuRef}>
-      <button
-        className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
-        onClick={() => setShowPlusMenu(!showPlusMenu)}
-        type="button"
-      >
-        <PlusIcon />
-      </button>
+                            <div className="input-bottom-controls">
+                                <div className="input-left-controls">
+                                    {/* Plus Button with Menu */}
+                                    <div className="plus-menu-wrapper" ref={plusMenuRef}>
+                                        <button
+                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+                                            onClick={() => setShowPlusMenu(!showPlusMenu)}
+                                            type="button"
+                                        >
+                                            <PlusIcon />
+                                        </button>
 
-      {showPlusMenu && (
-        <div className="plus-menu-dropdown">
-          <div
-            className="plus-menu-item"
-            onClick={() => {
-              setIsAgentModalOpen(true);
-              setShowPlusMenu(false);
-            }}
-          >
-            <CreateAgentIcon />
-            <span>Créer un agent</span>
-          </div>
-          <div 
-            className="plus-menu-item"
-            onClick={handleFileUploadClick}
-          >
-            <AddFilesIcon />
-            <span>Ajouter fichiers/images</span>
-          </div>
-          <div 
-            className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
-            onClick={() => {
-              setWebSearchEnabled(!webSearchEnabled);
-            }}
-          >
-            <WebSearchIcon active={webSearchEnabled} />
-            <span>Recherche Web</span>
-          </div>
-          <div
-            className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
-            onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
-          >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path
-                d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
-                stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
-                stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M11.6663 3.33301L8.33301 16.6663"
-                stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>Code Interpreter</span>
-          </div>
-        </div>
-      )}
-    </div>
+                                        {showPlusMenu && (
+                                            <div className="plus-menu-dropdown">
+                                                <div
+                                                    className="plus-menu-item"
+                                                    onClick={() => {
+                                                        setIsAgentModalOpen(true);
+                                                        setShowPlusMenu(false);
+                                                    }}
+                                                >
+                                                    <CreateAgentIcon />
+                                                    <span>Créer un agent</span>
+                                                </div>
+                                                <div
+                                                    className="plus-menu-item"
+                                                    onClick={handleFileUploadClick}
+                                                >
+                                                    <AddFilesIcon />
+                                                    <span>Ajouter fichiers/images</span>
+                                                </div>
+                                                <div
+                                                    className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        setWebSearchEnabled(!webSearchEnabled);
+                                                    }}
+                                                >
+                                                    <WebSearchIcon active={webSearchEnabled} />
+                                                    <span>Recherche Web</span>
+                                                </div>
+                                                <div
+                                                    className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
+                                                    onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+                                                >
+                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                        <path
+                                                            d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
+                                                            stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
+                                                            stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            d="M11.6663 3.33301L8.33301 16.6663"
+                                                            stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                    </svg>
+                                                    <span>Code Interpreter</span>
+                                                </div>
+                                                <div
+                                                    className={`plus-menu-item ${enableWorkspaceFiles ? "active" : ""}`}
+                                                    onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
+                                                >
+                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                        <path
+                                                            d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
+                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            d="M13.3337 8.33301H6.66699"
+                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            d="M13.3337 11.667H6.66699"
+                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                    </svg>
+                                                    <span>Workspace Files</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
 
-    {/* JUSTE l'icône étoile et le nom du modèle en texte */}
-    <div className="model-display-area" ref={llmDropdownRef}>
-     <div 
-  className={`model-text-display ${showLLMDropdown ? 'active' : ''}`} 
-  onClick={() => setShowLLMDropdown(!showLLMDropdown)}
->
-  <svg 
-    xmlns="http://www.w3.org/2000/svg" 
-    width="20" 
-    height="20" 
-    viewBox="0 0 20 20" 
-    fill="none" 
-    className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
-  >
-    <g clipPath="url(#clip0_1387_6776)">
-      <path 
-        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z" 
-        stroke={showLLMDropdown ? "#7C3AED" : "#595959"} 
-        strokeWidth="1.5" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-      />
-      <path 
-        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z" 
-        stroke={showLLMDropdown ? "#7C3AED" : "#595959"} 
-        strokeWidth="1.5" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-      />
-    </g>
-    <defs>
-      <clipPath id="clip0_1387_6776">
-        <rect width="20" height="20" fill="white"/>
-      </clipPath>
-    </defs>
-  </svg>
-  
-  {/* Le nom du modèle s'affiche juste à côté de l'icône */}
-  {selectedLLM && (
-    <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-      {getSelectedLLMName()}
-    </span>
-  )}
-</div>
+                                    {/* JUSTE l'icône étoile et le nom du modèle en texte */}
+                                    <div className="model-display-area" ref={llmDropdownRef}>
+                                        <div
+                                            className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
+                                            onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+                                        >
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 20 20"
+                                                fill="none"
+                                                className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+                                            >
+                                                <g clipPath="url(#clip0_1387_6776)">
+                                                    <path
+                                                        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
+                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                    <path
+                                                        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
+                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                </g>
+                                                <defs>
+                                                    <clipPath id="clip0_1387_6776">
+                                                        <rect width="20" height="20" fill="white" />
+                                                    </clipPath>
+                                                </defs>
+                                            </svg>
 
-      {showLLMDropdown && (
-        <div className="model-dropdown-list">
-          {llms.length > 0 ? (
-            llms.map((llm) => (
-              <div
-                key={llm.id}
-                className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                onClick={() => handleLLMChange(llm.id)}
-              >
-                {llm.name || llm.id}
-              </div>
-            ))
-          ) : (
-            <div className="model-dropdown-item disabled">
-              Aucun modèle disponible
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+                                            {/* Le nom du modèle s'affiche juste à côté de l'icône */}
+                                            {selectedLLM && (
+                                                <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+                                                    {getSelectedLLMName()}
+                                                </span>
+                                            )}
+                                        </div>
 
-    {/* Microphone Button */}
-    {speechSupported && (
-      <button
-        className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-        onClick={isRecording ? stopRecording : startRecording}
-        disabled={isSending}
-        type="button"
-        title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-      >
-        {isRecording ? <FaStop /> : <MicrophoneIcon />}
-      </button>
-    )}
-  </div>
+                                        {showLLMDropdown && (
+                                            <div className="model-dropdown-list">
+                                                {llms.length > 0 ? (
+                                                    llms.map((llm) => (
+                                                        <div
+                                                            key={llm.id}
+                                                            className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                            onClick={() => handleLLMChange(llm.id)}
+                                                        >
+                                                            {llm.name || llm.id}
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="model-dropdown-item disabled">
+                                                        Aucun modèle disponible
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
 
-  {/* Send Button */}
-  <button
-    type="button"
-    onClick={() => handleSend()}
-    disabled={!input.trim() || isSending}
-    className="send-btn-new"
-  >
-    {isSending ? (
-      <div className="spinner-new"></div>
-    ) : (
-      <SendIcon />
-    )}
-  </button>
-</div>
+                                    {/* Microphone Button */}
+                                    {speechSupported && (
+                                        <button
+                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                            onClick={isRecording ? stopRecording : startRecording}
+                                            disabled={isSending}
+                                            type="button"
+                                            title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+                                        >
+                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Send Button */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSend()}
+                                    disabled={!input.trim() || isSending}
+                                    className="send-btn-new"
+                                >
+                                    {isSending ? (
+                                        <div className="spinner-new"></div>
+                                    ) : (
+                                        <SendIcon />
+                                    )}
+                                </button>
+                            </div>
 
                             {/* Hint Text */}
                             <div className="input-hint-new">
@@ -2207,18 +2239,18 @@ clone.prepend(header);
                 }}
             ></div>
             {/* Modal de création d'agent */}
-<AgentModal
-    isOpen={isAgentModalOpen}
-    onClose={() => setIsAgentModalOpen(false)}
-    workspaceId={effectiveWorkspaceId || ""}
-    workspaceName={displayedWorkspaceName}
-    userId={userId || ""}
-    onAgentCreated={(newAgent) => {
-        // Optionnel : sélectionner automatiquement le nouvel agent créé
-        setSelectedAgent(String(newAgent.id));
-        toast.success("Agent créé avec succès !");
-    }}
-/>
+            <AgentModal
+                isOpen={isAgentModalOpen}
+                onClose={() => setIsAgentModalOpen(false)}
+                workspaceId={effectiveWorkspaceId || ""}
+                workspaceName={displayedWorkspaceName}
+                userId={userId || ""}
+                onAgentCreated={(newAgent) => {
+                    // Optionnel : sélectionner automatiquement le nouvel agent créé
+                    setSelectedAgent(String(newAgent.id));
+                    toast.success("Agent créé avec succès !");
+                }}
+            />
         </div>
     );
 }
