@@ -1804,3 +1804,42 @@
 .model-text-display:hover .model-name-plain:not(.active) {
   color: #7A1ECB;
 }
+
+/*design dhbaba*/
+.empty-state-centered {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  justify-content: center;       /* Centre horizontalement */
+  align-items: center;           /* Centre verticalement */
+  background: transparent;
+  /* Pas de padding, pas de scroll nécessaire */
+}
+
+.empty-content-centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 500px;
+  padding: 0 20px;
+}
+
+.empty-logo-svg {
+  margin-bottom: 40px;
+}
+
+.empty-title-centered {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e1e1e;
+  margin: 0 0 16px 0;
+}
+
+.empty-subtitle-centered {
+  font-size: 16px;
+  font-weight: 500;
+  color: #6b7280;
+  line-height: 1.6;
+  margin: 0;
+}
