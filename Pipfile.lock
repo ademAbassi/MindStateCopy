@@ -1626,12 +1626,12 @@
         },
         "langchain-tavily": {
             "hashes": [
-                "sha256:4c3fefe7789d460c9724c68ac631e446e2a0d98a20285add81e7d810f5301397",
-                "sha256:e7eb0dd956cad3cfb44f2bac5eddeb150845d7a2dbf369a2e5698144e79cdb14"
+                "sha256:25d11ebc0ed270c88ff5007276ba2fb74215e125062b7d5e3733faa014f99b78",
+                "sha256:3cae3551d690069fe204ef719e53bb8353cb12e7449b16e8a7588a16e1a6304e"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10' and python_version < '4.0'",
-            "version": "==0.2.15"
+            "version": "==0.2.16"
         },
         "langchain-text-splitters": {
             "hashes": [
@@ -2599,11 +2599,11 @@
         },
         "pdfminer.six": {
             "hashes": [
-                "sha256:5972b2babc5dd576a58634023b47e41ee827b505e36793cbfe37ac899000a1fb",
-                "sha256:d365fb6dc41c5b8d04bd63622a3f468be24f3fecf54107e36e2451cf1bde870a"
+                "sha256:3d1856f8d013ad733dc4e55c8c68553eaf5e17ced3d3e2122a2f59a2a3e9c675",
+                "sha256:60c6d8745de92e02a06cff7edc82125aed70b88f139cde72c3a22a45d044c6c6"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==20251228"
+            "version": "==20251229"
         },
         "pillow": {
             "hashes": [

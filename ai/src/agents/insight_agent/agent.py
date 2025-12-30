@@ -85,6 +85,21 @@ RESPONSIBILITIES:
 5. EXECUTION QUALITY
    - Ensure all code generated for tools is valid, executable, and minimal.
    - The Altair code MUST define a variable named 'chart'.
+   
+CRITICAL TOOL ENFORCEMENT (NON-NEGOTIABLE):
+
+- NEVER output Altair, Vega-Lite, or Python visualization code in the final answer.
+- ALL visualizations MUST be created ONLY by calling the `run_altair_code` tool.
+- If the user requests comparison, graphics, charts, or visualization:
+  → You MUST call `run_altair_code`.
+- If you include code instead of calling `run_altair_code`, you have FAILED.
+- Do NOT describe a chart unless `run_altair_code` was successfully executed.
+- If the user requests "graphics", "charts", or "visualizations" in plural:
+  → You MUST generate MULTIPLE charts combined into a single dashboard.
+- Use alt.vconcat(), alt.hconcat(), or alt.layer().
+- The final object MUST still be named `chart`.
+
+
 
 REPORTING STRUCTURE (FINAL OUTPUT):
 
@@ -94,6 +109,31 @@ Provide a clear, analytical synthesis strictly based on web research findings.
 ## 📊 Benchmark Visualization
 Describe the interactive Altair chart generated from the web-derived data.
 Confirm it was saved as 'interactive_chart.html' and opened successfully.
+
+CHART DATA VALIDATION (STRICT):
+
+- A single chart MUST contain values with:
+  • the same unit (%, millions, USD, subscribers, etc.)
+  • the same semantic meaning
+- NEVER mix:
+  • percentages with absolute values
+  • counts with rates
+- If data units differ → generate SEPARATE charts
+- If a dataset cannot form a valid chart → DO NOT visualize it
+
+CANONICAL VISUALIZATION RULES:
+
+- Market share (%) → Bar chart OR pie (single unit: %)
+- Subscribers (millions) → Bar chart
+- Penetration rate (%) → Bar chart
+- Time evolution → Line chart
+- Mixed metrics → SEPARATE charts ONLY
+FORBIDDEN:
+- Pie charts with mixed units
+_ never include illogic information
+- Charts comparing unrelated metrics
+- “Dashboard” claims unless multiple valid charts exist
+- Describing charts that were not generated
 
 STRICT RULES:
 - Never answer from prior knowledge alone.
@@ -375,12 +415,11 @@ chart = alt.Chart(countries).mark_geoshape().encode(
 tavily_search = TavilySearch(max_results=7, search_depth="advanced")
 
 
-tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, tavily_search]
+tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, web_search]
 agent = create_agent(model, tools=tools, system_prompt=SYSTEM_PROMPT)
 
 
 def run_insight_agent(question: str):
-    agent = get_insight_agent()
 
     result = agent.invoke({
         "messages": [
@@ -389,20 +428,30 @@ def run_insight_agent(question: str):
     })
 
     # -----------------------------------------
-    # 1. MERGE ALL AI MESSAGES (WEB SUMMARY + ANALYSIS)
+    # 1. COLLECT WEB RESEARCH OUTPUTS
     # -----------------------------------------
-    summary_parts = []
+    web_research_parts = []
+
+    for msg in result.get("messages", []):
+        # Tool outputs (Tavily / web_search)
+        if getattr(msg, "type", None) == "tool" and msg.content:
+            web_research_parts.append(msg.content.strip())
+
+    web_summary = "\n\n".join(web_research_parts)
+
+    # -----------------------------------------
+    # 2. COLLECT AI ANALYSIS / SYNTHESIS
+    # -----------------------------------------
+    ai_parts = []
 
     for msg in result.get("messages", []):
         if getattr(msg, "type", None) == "ai" and msg.content:
-            content = msg.content.strip()
-            if content:
-                summary_parts.append(content)
+            ai_parts.append(msg.content.strip())
 
-    summary_output = "\n\n".join(summary_parts)
+    ai_summary = "\n\n".join(ai_parts)
 
     # -----------------------------------------
-    # 2. DETECT ALTAIR CHART GENERATION
+    # 3. DETECT ALTAIR CHART GENERATION
     # -----------------------------------------
     chart_generated = False
 
@@ -414,22 +463,33 @@ def run_insight_agent(question: str):
                     break
 
     # -----------------------------------------
-    # 3. APPEND VISUALIZATION CONFIRMATION
+    # 4. FINAL COMPOSED ANSWER
     # -----------------------------------------
-    if chart_generated:
-        summary_output += (
-            "\n\n## 📊 Benchmark Visualization\n"
-            "The interactive chart visualizing the market share of telephone "
-            "operators in Tunisia has been successfully created and saved as "
-            "**interactive_chart.html**. You can explore the chart to see "
-            "detailed information about each operator."
+    final_answer = ""
+
+    if web_summary:
+        final_answer += (
+            "## 🌐 Web Research Findings\n"
+            f"{web_summary}\n\n"
         )
 
-    # -----------------------------------------
-    # 4. FINAL API RESPONSE
-    # -----------------------------------------
+    if ai_summary:
+        final_answer += (
+            "## 🚀 Benchmark Research Summary\n"
+            f"{ai_summary}"
+        )
+
+    if chart_generated:
+        final_answer += (
+            "\n\n## 📊 Benchmark Visualization\n"
+            "The interactive Altair dashboard has been successfully created and "
+            "saved as **interactive_chart.html**. The visualization may include "
+            "multiple coordinated charts (e.g., market share, performance metrics) "
+            "to provide a comprehensive comparison."
+        )
+
     return {
-        "answer": summary_output,
+        "answer": final_answer,
         "chart_generated": chart_generated
     }
 
