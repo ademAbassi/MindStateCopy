@@ -12,7 +12,7 @@ from ai.src.data.db import engine
 from ...generic_agents.prompt import BasePrompts
 from ...generic_agents.tools.web_search import web_search_tool
 from ...generic_agents.tools.code_interpreter import code_interpreter_tool
-from ...generic_agents.tools.file_search import file_search_tool
+from ...generic_agents.tools.file_search import create_file_search_tool
 
 load_dotenv()
 
@@ -43,31 +43,7 @@ def create_generic_agent(
     if enable_code_interpreter:
         tools.append(code_interpreter_tool)
     if enable_file_search and vector_store_id:
-        # Create a wrapper function with the vector_store_id baked in
-        def file_search_with_vector_store(query: str) -> str:
-            """Search through uploaded files using OpenAI file search"""
-            from ...generic_agents.tools.file_search import file_search_func
-            return file_search_func(query, vector_store_id)
-        
-        # Create a new StructuredTool with the wrapper
-        from langchain_core.tools import StructuredTool
-        from pydantic import BaseModel, Field
-        
-        class FileSearchQueryInput(BaseModel):
-            """Input schema for file search"""
-            query: str = Field(description="Search query to find information in uploaded files")
-        
-        file_search_tool_instance = StructuredTool.from_function(
-            name="file_search",
-            description=(
-                "Search through uploaded files and documents in the conversation. "
-                "Use this tool to find specific information, answer questions based on "
-                "uploaded documents, or retrieve data from files the user has shared."
-            ),
-            func=file_search_with_vector_store,
-            args_schema=FileSearchQueryInput,
-        )
-        tools.append(file_search_tool_instance)
+        tools.append(create_file_search_tool(vector_store_id))
     
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
