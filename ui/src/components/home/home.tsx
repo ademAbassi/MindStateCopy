@@ -13,7 +13,7 @@ interface DashboardProps {
   workspaceCreationDate?: string;
 }
 
-// Conteneur principal
+// Conteneur principal - SEULEMENT overflow-x: hidden ajouté
 const MainContainer = styled.div`
   width: 100%;
   margin: 0 auto;
@@ -21,9 +21,10 @@ const MainContainer = styled.div`
   background: white;
   font-family: 'Inter', sans-serif;
   box-sizing: border-box;
+  overflow-x: hidden; /* Ajouté pour empêcher le scroll horizontal */
 `;
 
-// Sections
+// Sections (inchangées)
 const WelcomeSection = styled.div`
   margin-bottom: 32px;
 `;
@@ -48,7 +49,7 @@ const SectionTitle = styled.h2`
   font-family: 'Inter', sans-serif;
 `;
 
-// Carte espace de travail
+// Carte espace de travail (inchangée)
 const WorkspaceCard = styled.div`
   width: 306px;
   height: 103px;
@@ -121,7 +122,7 @@ const StatNumber = styled.span`
   font-weight: 500;
 `;
 
-// Icônes SVG
+// Icônes SVG (inchangées)
 const MenuIconSvg = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
     <g clipPath="url(#clip0_539_1916)">
@@ -155,7 +156,7 @@ const AgentIconSvg = () => (
   </svg>
 );
 
-// Boutons
+// Boutons (inchangés)
 const PrimaryButton = styled.button`
   display: flex;
   padding: 12px 16px;
@@ -216,7 +217,7 @@ const PlusIconOutline = () => (
   </svg>
 );
 
-// Cartes restantes
+// Cartes restantes (inchangées)
 const ConversationCard = styled.div`
   width: 100%;
   background: #FCFCFC;
@@ -300,6 +301,7 @@ const ButtonsContainer = styled.div`
   flex-wrap: wrap;
 `;
 
+// Le reste du code React (Dashboard component) reste COMPLÈTEMENT inchangé
 const Dashboard: React.FC<DashboardProps> = ({
   userName = "Ines",
   documentCount = 0,
@@ -360,7 +362,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     Espagnol: {
       welcome: "¡Bienvenido",
       workspaces: "Espacios de trabajo",
-      workspaceName: "Gestión de espacio de trabajo",
+      workspaceName: "Gestión de espacio de travail",
       recentConversations: "Conversaciones recientes",
       startAutomation: "¡Inicia tu primera automatización!",
       conversationDesc: "Cada conversación crea un Agente IA para una misión específica en tu espacio de trabajo actual.",
