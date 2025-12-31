@@ -16,7 +16,13 @@ import matplotlib
 matplotlib.use('Agg') # Use non-interactive backend
 import matplotlib.pyplot as plt
 from bs4 import BeautifulSoup
+from langchain.messages import AIMessage, AIMessageChunk, AnyMessage, ToolMessage
 
+from langchain_groq import ChatGroq
+
+from datetime import date
+
+TODAY = date.today().isoformat()
 
 load_dotenv(
     dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env")
@@ -28,17 +34,22 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-model= ChatOpenAI(
-        model="gpt-4o",
-        temperature=0.0,
-        streaming=False,
-        openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-        max_tokens=2000,
-        timeout=30
-    )
-from datetime import date
+#model= ChatOpenAI(
+#        model="gpt-4o",
+#       temperature=0.0,
+#       streaming=True,
+#       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+#       max_tokens=2000,
+#       timeout=30   )
 
-TODAY = date.today().isoformat()
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0,
+    max_tokens=None,
+    timeout=None,
+    max_retries=2,
+    api_key= os.getenv("GROQ_API_KEY")
+)
 
 SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
 Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
@@ -152,7 +163,7 @@ def web_search(query: str) -> str:
     tavily = TavilySearch(
         search_depth="advanced",
         include_raw_content=True,
-        max_results=10,
+        max_results=5,
     )
 
     try:
@@ -176,7 +187,7 @@ def web_search(query: str) -> str:
                     continue
                 url = res.get("url", "Unknown URL")
                 content = res.get("raw_content") or res.get("content", "")
-                raw_text += f"\n--- SOURCE: {url} ---\n{content[:4000]}\n"
+                raw_text += f"\n--- SOURCE: {url} ---\n{content[:1500]}\n"
         elif "content" in response:
             raw_text = response["content"]
 
@@ -217,7 +228,7 @@ WEB DATA:
 {raw_text}
 """
 
-    return model.invoke(extraction_prompt).content
+    return llm.invoke(extraction_prompt).content
 
 @tool
 def list_altair_examples() -> str:
@@ -416,70 +427,108 @@ tavily_search = TavilySearch(max_results=7, search_depth="advanced")
 
 
 tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, web_search]
-agent = create_agent(model, tools=tools, system_prompt=SYSTEM_PROMPT)
+agent = create_agent(model=llm, tools=tools, system_prompt=SYSTEM_PROMPT)
 
 
-def run_insight_agent(question: str):
+# -------------------------------------------------
+# STREAM HANDLERS
+# -------------------------------------------------
 
-    result = agent.invoke({
-        "messages": [
-            HumanMessage(content=question)
-        ]
-    })
+def _render_message_chunk(token: AIMessageChunk) -> None:
+    """
+    Render ONLY human-readable streamed text.
+    Tool call chunks are intentionally ignored.
+    """
+    if token.text:
+        print(token.text, end="", flush=True)
 
-    # -----------------------------------------
-    # 1. COLLECT WEB RESEARCH OUTPUTS
-    # -----------------------------------------
-    web_research_parts = []
 
-    for msg in result.get("messages", []):
-        # Tool outputs (Tavily / web_search)
-        if getattr(msg, "type", None) == "tool" and msg.content:
-            web_research_parts.append(msg.content.strip())
 
-    web_summary = "\n\n".join(web_research_parts)
+def _handle_completed_message(message: AnyMessage, state: dict) -> None:
+    """
+    Called when a message (AI or Tool) is finalized.
+    Used to collect structured outputs.
+    """
 
-    # -----------------------------------------
-    # 2. COLLECT AI ANALYSIS / SYNTHESIS
-    # -----------------------------------------
-    ai_parts = []
+    # Tool output (web search, scraping, etc.)
+    if isinstance(message, ToolMessage):
+        if message.content:
+            state["web"].append(message.content.strip())
 
-    for msg in result.get("messages", []):
-        if getattr(msg, "type", None) == "ai" and msg.content:
-            ai_parts.append(msg.content.strip())
+    # AI output
+    elif isinstance(message, AIMessage):
+        if message.content:
+            state["ai"].append(message.content.strip())
 
-    ai_summary = "\n\n".join(ai_parts)
-
-    # -----------------------------------------
-    # 3. DETECT ALTAIR CHART GENERATION
-    # -----------------------------------------
-    chart_generated = False
-
-    for msg in result.get("messages", []):
-        if hasattr(msg, "tool_calls") and msg.tool_calls:
-            for call in msg.tool_calls:
+        # Detect Altair chart generation
+        if message.tool_calls:
+            for call in message.tool_calls:
                 if call.get("name") == "run_altair_code":
-                    chart_generated = True
-                    break
+                    state["chart_generated"] = True
 
-    # -----------------------------------------
-    # 4. FINAL COMPOSED ANSWER
-    # -----------------------------------------
+
+# -------------------------------------------------
+# CANONICAL STREAMING ENTRY POINT
+# -------------------------------------------------
+
+def run_insight_agent(question: str) -> dict:
+    """
+    Canonical streaming execution of the Insight Agent.
+
+    - Uses LangChain `agent.stream`
+    - Streams tokens in real time
+    - Collects tool + AI outputs
+    - Produces a final structured answer
+    """
+
+    state = {
+        "web": [],
+        "ai": [],
+        "chart_generated": False,
+    }
+
+    for stream_mode, data in agent.stream(
+        {"messages": [HumanMessage(content=question)]},
+        stream_mode=["messages", "updates"],
+    ):
+        # ---------------------------------------------
+        # TOKEN STREAM (model output)
+        # ---------------------------------------------
+        if stream_mode == "messages":
+            token, _metadata = data
+            if isinstance(token, AIMessageChunk):
+                _render_message_chunk(token)
+
+        # ---------------------------------------------
+        # FINALIZED MESSAGES (AI / TOOL)
+        # ---------------------------------------------
+        elif stream_mode == "updates":
+            for _source, update in data.items():
+                message = update["messages"][-1]
+                _handle_completed_message(message, state)
+
+    print("\n\n--- STREAM END ---\n")
+
+    # -------------------------------------------------
+    # FINAL RESPONSE COMPOSITION
+    # -------------------------------------------------
+
     final_answer = ""
 
-    if web_summary:
+    if state["web"]:
         final_answer += (
             "## 🌐 Web Research Findings\n"
-            f"{web_summary}\n\n"
+            + "\n\n".join(state["web"])
+            + "\n\n"
         )
 
-    if ai_summary:
+    if state["ai"]:
         final_answer += (
             "## 🚀 Benchmark Research Summary\n"
-            f"{ai_summary}"
+            + "\n\n".join(state["ai"])
         )
 
-    if chart_generated:
+    if state["chart_generated"]:
         final_answer += (
             "\n\n## 📊 Benchmark Visualization\n"
             "The interactive Altair dashboard has been successfully created and "
@@ -490,7 +539,6 @@ def run_insight_agent(question: str):
 
     return {
         "answer": final_answer,
-        "chart_generated": chart_generated
+        "chart_generated": state["chart_generated"],
     }
-
 
