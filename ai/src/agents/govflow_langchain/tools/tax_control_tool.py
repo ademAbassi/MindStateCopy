@@ -58,18 +58,23 @@ class TaxControlInput(BaseModel):
     company_iu: str = Field(
         description="IU (identifiant unique) of the company for tax control - 8 digit number"
     )
+    session_id: Optional[str] = Field(
+        default=None,
+        description="Session ID - tool will auto-detect latest VENTES file from this session"
+    )
     ventes_file_path: Optional[str] = Field(
         default=None,
-        description="Path to VENTES (sales) file if already uploaded locally"
+        description="Path to VENTES (sales) file if already uploaded locally (optional if session_id provided)"
     )
     document_id: Optional[int] = Field(
         default=None,
-        description="Document ID if file is stored in database/MinIO"
+        description="Document ID if file is stored in database/MinIO (optional if session_id provided)"
     )
 
 
 def execute_tax_control(
     company_iu: str,
+    session_id: Optional[str] = None,
     ventes_file_path: Optional[str] = None,
     document_id: Optional[int] = None
 ) -> str:
@@ -85,6 +90,7 @@ def execute_tax_control(
     
     Args:
         company_iu: Company's unique identifier (8-digit number)
+        session_id: Session ID to auto-detect latest VENTES file (recommended)
         ventes_file_path: Path to sales file (if uploaded)
         document_id: Document ID for database/MinIO retrieval
     
@@ -97,7 +103,27 @@ def execute_tax_control(
         # Initialize services
         cross_service = CrossTableService()
         
-        # Step 1: Ensure we have VENTES file
+        # Step 1: Auto-detect latest VENTES file for this company
+        if not document_id and not ventes_file_path:
+            print(f"[TAX CONTROL TOOL] Auto-detecting latest VENTES file for IU: {company_iu}")
+            
+            from ai.src.agents.govflow_langchain.db.db_utils import get_db
+            from ai.src.agents.govflow.db.models import MinioFileLink
+            
+            with next(get_db()) as db:
+                # Find latest VENTES file for this company IU
+                ventes_link = db.query(MinioFileLink).filter(
+                    MinioFileLink.iu == company_iu,
+                    MinioFileLink.file_type == "ventes"
+                ).order_by(MinioFileLink.created_at.desc()).first()
+                
+                if ventes_link:
+                    document_id = ventes_link.document_id
+                    print(f"[TAX CONTROL TOOL] ✓ Auto-detected VENTES file: document_id={document_id}")
+                else:
+                    print(f"[TAX CONTROL TOOL] ⚠ No VENTES file found for IU {company_iu}, will check local file...")
+        
+        # Step 2: Ensure we have VENTES file
         if not ventes_file_path or not os.path.exists(ventes_file_path):
             if document_id:
                 print(f"[TAX CONTROL TOOL] VENTES file not found locally, attempting to restore from MinIO/DB for doc_id: {document_id}")

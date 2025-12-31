@@ -22,7 +22,13 @@ class Prompt:
             - Budget/supplies (no tax calc) → Administrative
             - Tax/VAT/invoices/fiscal → Fiscal & Accounting
 
-            4. For Tunisian companies (IS tax):
+            4. fiscal_subtype [ventes|achats|other]:
+            - ONLY for Fiscal & Accounting documents
+            - ventes: Sales invoices, ventes declarations, client invoices
+            - achats: Purchase invoices, supplier invoices, expense reports
+            - other: Other fiscal documents (not ventes/achats)
+
+            5. For Tunisian companies (IS tax):
             - activity_sector: industries_commerce_services|financial_sector|sensitive_non_financial|agriculture|export_total|unknown
             - taux_is: 0.15 (Industries, commerce, services) | 0.35 (Financial sector (banks, insurance, etc.) /Sensitive non-financial activities) | 0.10 (Agriculture/Export total)
 
@@ -31,6 +37,7 @@ class Prompt:
                 "type_document": "",
                 "author": "",
                 "relevant_department": "",
+                "fiscal_subtype": null,
                 "activity_sector": "",
                 "taux_is": 0.15
             }}"""

@@ -32,10 +32,16 @@ class Settings(BaseSettings):
     CHAT_HISTORY_TABLE: str = "govflow_history"
     
     # Tool Configuration
-    ENABLE_CLASSIFICATION_TOOL: bool = True
-    ENABLE_SUMMARY_TOOL: bool = True
-    ENABLE_COMPANY_SEARCH_TOOL: bool = True
-    ENABLE_TAX_CONTROL_TOOL: bool = True
+    # NEW: Smart all-in-one fiscal document tool
+    ENABLE_FISCAL_DOCUMENT_TOOL: bool = True
+    
+    # OLD TOOLS (disabled - kept for backward compatibility)
+    ENABLE_CLASSIFICATION_TOOL: bool = False
+    ENABLE_SUMMARY_TOOL: bool = False
+    ENABLE_COMPANY_SEARCH_TOOL: bool = False
+    ENABLE_TAX_CONTROL_TOOL: bool = False
+    
+    # General QA still enabled
     ENABLE_GENERAL_QA_TOOL: bool = True
 
 

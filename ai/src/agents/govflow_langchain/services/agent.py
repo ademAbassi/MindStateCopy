@@ -43,30 +43,19 @@ def create_govflow_langchain_agent():
     # Collect all tools
     tools = []
     
-    if settings.ENABLE_CLASSIFICATION_TOOL:
-        tools.append(classification_tool)
-        print("[AGENT]  classification_tool enabled")
-    
-    if settings.ENABLE_SUMMARY_TOOL:
-        tools.append(summary_tool)
-        print("[AGENT]  summary_tool enabled")
-    
-    if settings.ENABLE_COMPANY_SEARCH_TOOL:
-        tools.append(company_search_tool)
-        print("[AGENT]  company_search_tool enabled")
-    
-    if settings.ENABLE_TAX_CONTROL_TOOL:
-        tools.append(tax_control_tool)
-        print("[AGENT]  tax_control_tool enabled")
+    # NEW: Smart all-in-one fiscal document tool
+    if settings.ENABLE_FISCAL_DOCUMENT_TOOL:
+        from ai.src.agents.govflow_langchain.tools.process_fiscal_document_tool import fiscal_document_tool
+        tools.append(fiscal_document_tool)
+        print("[AGENT] ✓ fiscal_document_tool enabled (smart all-in-one)")
     
     if settings.ENABLE_GENERAL_QA_TOOL:
         tools.append(general_qa_tool)
-        print("[AGENT]  general_qa_tool enabled")
+        print("[AGENT] ✓ general_qa_tool enabled")
     
     print(f"[AGENT] Total tools enabled: {len(tools)}")
     
     # Create agent with system prompt
-    # create_agent returns an executor directly
     agent_executor = create_agent(
         model=llm,
         tools=tools,
@@ -113,24 +102,20 @@ def run_govflow_agent(
         table_name=settings.CHAT_HISTORY_TABLE
     )
     
-    # Build message list with WINDOW LIMIT to prevent exponential cost growth
-    # Keep only the last N messages to:
-    # 1. Reduce token costs (costs = messages × tokens_per_message)
-    # 2. Faster response times
-    # 3. Stay within model context limits
-    HISTORY_WINDOW = 10  # Keep last 10 messages (5 exchanges)
-    all_previous_messages = chat_history.messages
+    # Build message list
+    previous_messages = chat_history.messages
     
-    if len(all_previous_messages) > HISTORY_WINDOW:
-        print(f"[AGENT RUN] History has {len(all_previous_messages)} messages, keeping last {HISTORY_WINDOW}")
-        previous_messages = all_previous_messages[-HISTORY_WINDOW:]
-    else:
-        previous_messages = all_previous_messages
-    
+    # Construct current user message
     # Construct current user message
     # If document is provided, include it in the message
     if document_text:
-        message_content = f"Document Content:\n{document_text}\n\nUser Question: {user_query}"
+        # CRITICAL: Include file_path so agent knows which file to process
+        # The tool will handle saving to DB and generating document_id
+        doc_metadata = ""
+        if file_path:
+            doc_metadata = f"\n\n[METADATA]\nFILE_PATH: {file_path}\n[/METADATA]"
+        
+        message_content = f"Document Content:\n{document_text}{doc_metadata}\n\nUser Question: {user_query}"
     else:
         message_content = user_query
     
