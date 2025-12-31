@@ -1,77 +1,111 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Plus } from "lucide-react";
 import keycloak from "../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import "./Sidebar.css";
 
+// <-- NEW imports
+import { getUser } from "../api/users";
+import { useKeycloakUser } from "../auth/KeycloakProvider";
+import { User } from "../types";
+
 const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // keep original keycloak token state (used for roles fallback)
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
+
+  // API user (backend) state — contains first_name, last_name, role, profile_image_url
+  const [apiUser, setApiUser] = useState<User | null>(null);
+
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
+
+  // profile image shown in sidebar (from backend when available)
   const [profileImage, setProfileImage] = useState<string | null>(null);
 
+  // Keycloak hook provides current user id & auth state
+  const { userId, isAuthenticated } = useKeycloakUser();
+
+  // initialize keycloak tokenParsed and selected language only
   useEffect(() => {
     if (keycloak.tokenParsed) {
       setUserProfile(keycloak.tokenParsed);
     }
-    
+
     const savedLanguage = localStorage.getItem("selectedLanguage");
     if (savedLanguage) {
       setSelectedLanguage(savedLanguage);
     }
-    
-    const savedImage = localStorage.getItem('profileImage');
-    if (savedImage) {
-      setProfileImage(savedImage);
-    }
   }, []);
+  
 
+  // fetch backend user by id and set image — memoized to reuse in event listener
+  const fetchUserProfile = useCallback(async () => {
+    if (!isAuthenticated || !userId) return;
+    try {
+      const data = await getUser(userId);
+      setApiUser(data as User);
+      setProfileImage((data as User).profile_image_url || null);
+    } catch (err) {
+      // keep previous values on error, but log for debug
+      console.error("Sidebar: failed to fetch API user", err);
+    }
+  }, [userId, isAuthenticated]);
+
+  // call fetch on mount / when userId changes, and listen for 'profile-updated' events
   useEffect(() => {
-    const handleStorageChange = () => {
-      const savedImage = localStorage.getItem('profileImage');
-      setProfileImage(savedImage);
+    fetchUserProfile();
+
+    const onProfileUpdated = () => {
+      // re-fetch the backend user when profile is updated elsewhere
+      fetchUserProfile();
     };
-
-    window.addEventListener('storage', handleStorageChange);
-    
-    const interval = setInterval(() => {
-      const savedImage = localStorage.getItem('profileImage');
-      if (savedImage !== profileImage) {
-        setProfileImage(savedImage);
-      }
-    }, 1000);
-
+    window.addEventListener("profile-updated", onProfileUpdated);
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      clearInterval(interval);
+      window.removeEventListener("profile-updated", onProfileUpdated);
     };
-  }, [profileImage]);
+  }, [fetchUserProfile]);
 
-  const roles: string[] = userProfile?.realm_access?.roles || [];
+  // roles: prefer Keycloak token for realm roles (backend User doesn't include realm_access)
+  const roles: string[] = (userProfile as any)?.realm_access?.roles || [];
   const isAdmin = roles.includes("admin");
   const isSuperAdmin = roles.includes("super_admin");
   const canSeeAdmin = isAdmin || isSuperAdmin;
 
+  // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
   const getFirstName = () => {
+    // prefer backend first_name
+    if (apiUser?.first_name) return apiUser.first_name.charAt(0).toUpperCase();
+    // fallback to keycloak tokenParsed
     if (!userProfile) return "A";
     if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
-    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+    if ((userProfile as any).preferred_username) return (userProfile as any).preferred_username.charAt(0).toUpperCase();
     return "A";
   };
 
+  // helper: full name — prefer backend values, fallback to keycloak
   const getFullName = () => {
+    if (apiUser && (apiUser.first_name || apiUser.last_name)) {
+      return `${apiUser.first_name || ""}${apiUser.last_name ? " " + apiUser.last_name : ""}`.trim();
+    }
     if (!userProfile) return "Username";
     if (userProfile.given_name)
       return userProfile.given_name + (userProfile.family_name ? " " + userProfile.family_name : "");
-    return userProfile.preferred_username || "Username";
+    return (userProfile as any).preferred_username || "Username";
   };
 
+  // helper: role label — prefer backend role then keycloak roles
   const getRole = () => {
+    if (apiUser?.role) {
+      if (apiUser.role === "super_admin") return "Super Admin";
+      if (apiUser.role === "admin") return "Admin";
+      return apiUser.role;
+    }
     if (isSuperAdmin) return "Super Admin";
     if (isAdmin) return "Admin";
     return "Job title";
@@ -116,9 +150,9 @@ const Sidebar: React.FC = () => {
     };
 
     if (showProfileDropdown || showLanguageDropdown) {
-      document.addEventListener('click', handleClickOutside);
+      document.addEventListener("click", handleClickOutside);
       return () => {
-        document.removeEventListener('click', handleClickOutside);
+        document.removeEventListener("click", handleClickOutside);
       };
     }
   }, [showProfileDropdown, showLanguageDropdown]);
@@ -195,6 +229,15 @@ const Sidebar: React.FC = () => {
   };
 
   const translatedText = getTranslatedText();
+
+  // copy id helper — prefer backend id, else fallback to keycloak sub
+  const copyToClipboard = (text?: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      // keep the lightweight alert you had before
+      alert("ID copié dans le presse-papier !");
+    });
+  };
 
   return (
     <>
