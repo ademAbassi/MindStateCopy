@@ -34,6 +34,9 @@ export interface User {
     last_connection?: string;
     role?: string;
     password?: string;
+    locale?: string;
+    default_workspace_id?: string;
+    profile_image_url?: string;
 }
 
 export interface Client {
