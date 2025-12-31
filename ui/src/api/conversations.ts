@@ -6,9 +6,8 @@ export async function listConversations(
     userId: string,
     limit: number = 20,
     workspaceId?: string,
-    
 ) {
-    const params = { user_id: userId,workspace_id: workspaceId, limit };
+    const params: any = { user_id: userId, limit };
     if (workspaceId) {
         params.workspace_id = workspaceId;
     }
