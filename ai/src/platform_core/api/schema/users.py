@@ -36,3 +36,4 @@ class AdminUpdateUser(BaseModel):
     phone: str | None = None
     password: str | None = None
     role: str | None = None
+    default_workspace_id: str | None = None

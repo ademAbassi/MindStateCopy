@@ -13,7 +13,7 @@ load_dotenv()
 # Load environment variables safely
 # --------------------------------------------------------
 RAW_MODEL = os.getenv("EMBEDDING_MODEL")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 
 # Enforce correct embedding model
 EMBEDDING_MODEL = RAW_MODEL if RAW_MODEL else "text-embedding-3-small"

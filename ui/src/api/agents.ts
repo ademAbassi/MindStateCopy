@@ -41,30 +41,41 @@ export async function sendMessage(
     workspaceId?: string | null,
     file?: File | null,
     enableWebSearch?: boolean,
-    fileInfo?: { id: string; filename: string; content_type: string } | null  // NEW parameter
+    enableCodeInterpreter?: boolean,
+    enableWorkspaceFiles?: boolean,
+    fileInfo?: { id: string; filename: string; content_type: string } | null
 ) {
     const form = new FormData();
 
     form.append("user_id", userId);
     form.append("message", message);
     form.append("model", llm);
-    form.append("conversation_id", conversationId ?? "");
-    form.append("workspace_id", workspaceId ?? "");
     form.append("enable_web_search", String(enableWebSearch ?? false));
+    form.append("enable_code_interpreter", String(enableCodeInterpreter ?? false));
+    form.append("enable_workspace_files", String(enableWorkspaceFiles ?? false));
+
+    if (workspaceId) {
+        form.append("workspace_id", workspaceId);
+    }
 
     if (file) {
         form.append("file", file);
     }
     
-    // NEW: Send file info if available (for workspace files)
+    // Send file info if available (for workspace files)
     if (fileInfo) {
         form.append("file_id", fileInfo.id);
         form.append("file_content_type", fileInfo.content_type);
     }
 
     try {
+        // Smart endpoint selection based on conversation state
+        const endpoint = conversationId
+            ? `/agents/${agentId}/chat/${conversationId}`  // Continue existing conversation
+            : `/agents/${agentId}/chat`;                    // Start new conversation
+
         const response = await apiClient.post(
-            `/agents/${agentId}/chat`,
+            endpoint,
             form,
             {
                 headers: {

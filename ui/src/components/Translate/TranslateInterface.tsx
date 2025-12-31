@@ -4,7 +4,6 @@ import React, {
   useEffect,
   ChangeEvent,
   DragEvent,
-  Fragment,
 } from "react";
 import { translateText, translateFiles } from "../../api/translate";
 import type { TranslatePayload } from "../../api/translate";
@@ -21,7 +20,6 @@ type CustomSelectProps = {
   placeholder?: string;
 };
 
-/** CustomSelect: lightweight dropdown that uses the modern-select-* styles */
 const CustomSelect: React.FC<CustomSelectProps> = ({
   value,
   onChange,
@@ -49,7 +47,6 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
       }
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && isOpen) {
         e.preventDefault();
-        // simple focus management: find current index and move
         const enabled = options.filter((o) => !o.disabled);
         const idx = enabled.findIndex((o) => o.value === value);
         let nextIdx = idx;
@@ -131,6 +128,189 @@ const TranslatorInterface: React.FC = () => {
   const directFileInputRef = useRef<HTMLInputElement>(null);
   const leftPanelRef = useRef<HTMLDivElement>(null);
 
+  // === GESTION DE LA LANGUE ===
+  const [currentLanguage, setCurrentLanguage] = useState(() => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+  });
+
+  // Traductions globales
+  const translations = {
+    Français: {
+      title: "Traducteur IA",
+      subtitle: "Traduction texte",
+      detectLang: "Détecter la langue",
+      selectLang: "Sélectionner la langue",
+      translateBtn: "Traduire",
+      translating: "Traduction...",
+      placeholderInput: "Entrez votre texte ici...",
+      placeholderOutput: "La traduction apparaîtra ici...",
+      uploadLink: "charger un fichier",
+      modalTitle: "Télécharger un fichier à traduire",
+      modalDropText: "Glissez un fichier ici ou",
+      modalClickLink: "Cliquez pour parcourir",
+      modalHint: "Formats supportés : PDF, Word, Excel, PPT, TXT",
+      cancelBtn: "Annuler",
+      continueBtn: "Continuer",
+      downloadPDF: "Télécharger en PDF",
+      charCounter: "/5000",
+    },
+    English: {
+      title: "AI Translator",
+      subtitle: "Text translation",
+      detectLang: "Detect language",
+      selectLang: "Select language",
+      translateBtn: "Translate",
+      translating: "Translating...",
+      placeholderInput: "Enter your text here...",
+      placeholderOutput: "The translation will appear here...",
+      uploadLink: "upload a file",
+      modalTitle: "Upload a file to translate",
+      modalDropText: "Drag a file here or",
+      modalClickLink: "Click to browse",
+      modalHint: "Supported formats: PDF, Word, Excel, PPT, TXT",
+      cancelBtn: "Cancel",
+      continueBtn: "Continue",
+      downloadPDF: "Download as PDF",
+      charCounter: "/5000",
+    },
+    Espagnol: {
+      title: "Traductor IA",
+      subtitle: "Traducción de texto",
+      detectLang: "Detectar idioma",
+      selectLang: "Seleccionar idioma",
+      translateBtn: "Traducir",
+      translating: "Traduciendo...",
+      placeholderInput: "Ingrese su texto aquí...",
+      placeholderOutput: "La traducción aparecerá aquí...",
+      uploadLink: "cargar un archivo",
+      modalTitle: "Subir un archivo para traducir",
+      modalDropText: "Arrastra un archivo aquí o",
+      modalClickLink: "Haz clic para buscar",
+      modalHint: "Formatos soportados: PDF, Word, Excel, PPT, TXT",
+      cancelBtn: "Cancelar",
+      continueBtn: "Continuar",
+      downloadPDF: "Descargar como PDF",
+      charCounter: "/5000",
+    },
+    Deutsch: {
+      title: "KI-Übersetzer",
+      subtitle: "Textübersetzung",
+      detectLang: "Sprache erkennen",
+      selectLang: "Sprache auswählen",
+      translateBtn: "Übersetzen",
+      translating: "Übersetze...",
+      placeholderInput: "Geben Sie Ihren Text hier ein...",
+      placeholderOutput: "Die Übersetzung erscheint hier...",
+      uploadLink: "eine Datei hochladen",
+      modalTitle: "Datei zum Übersetzen hochladen",
+      modalDropText: "Datei hierher ziehen oder",
+      modalClickLink: "Klicken zum Durchsuchen",
+      modalHint: "Unterstützte Formate: PDF, Word, Excel, PPT, TXT",
+      cancelBtn: "Abbrechen",
+      continueBtn: "Weiter",
+      downloadPDF: "Als PDF herunterladen",
+      charCounter: "/5000",
+    },
+  };
+
+  const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+  // Écoute du changement de langue
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      setCurrentLanguage(lang);
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    const interval = setInterval(() => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      if (lang !== currentLanguage) {
+        setCurrentLanguage(lang);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [currentLanguage]);
+
+  // === NOMS DES LANGUES DANS LES SELECTS (traduits) ===
+  const languageNames = {
+    Français: {
+      auto: "Détecter la langue",
+      fr: "Français",
+      en: "Anglais",
+      ar: "Arabe",
+      es: "Espagnol",
+      de: "Allemand",
+      it: "Italien",
+      zh: "Chinois",
+      ja: "Japonais",
+    },
+    English: {
+      auto: "Detect language",
+      fr: "French",
+      en: "English",
+      ar: "Arabic",
+      es: "Spanish",
+      de: "German",
+      it: "Italian",
+      zh: "Chinese",
+      ja: "Japanese",
+    },
+    Espagnol: {
+      auto: "Detectar idioma",
+      fr: "Francés",
+      en: "Inglés",
+      ar: "Árabe",
+      es: "Español",
+      de: "Alemán",
+      it: "Italiano",
+      zh: "Chino",
+      ja: "Japonés",
+    },
+    Deutsch: {
+      auto: "Sprache erkennen",
+      fr: "Französisch",
+      en: "Englisch",
+      ar: "Arabisch",
+      es: "Spanisch",
+      de: "Deutsch",
+      it: "Italienisch",
+      zh: "Chinesisch",
+      ja: "Japanisch",
+    },
+  };
+
+  const langNames = languageNames[currentLanguage as keyof typeof languageNames] || languageNames.Français;
+
+  const sourceOptions: Option[] = [
+    { value: "auto", label: langNames.auto },
+    { value: "fr", label: langNames.fr },
+    { value: "en", label: langNames.en },
+    { value: "ar", label: langNames.ar },
+    { value: "es", label: langNames.es },
+    { value: "de", label: langNames.de },
+    { value: "it", label: langNames.it },
+    { value: "zh", label: langNames.zh },
+    { value: "ja", label: langNames.ja },
+  ];
+
+  const targetOptions: Option[] = [
+    { value: "fr", label: langNames.fr },
+    { value: "en", label: langNames.en },
+    { value: "ar", label: langNames.ar },
+    { value: "es", label: langNames.es },
+    { value: "de", label: langNames.de },
+    { value: "it", label: langNames.it },
+    { value: "zh", label: langNames.zh },
+    { value: "ja", label: langNames.ja },
+  ];
+
+  // === GESTION DES FICHIERS ET TRADUCTION ===
   const openModal = (e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation();
     setIsModalOpen(true);
@@ -236,7 +416,6 @@ const TranslatorInterface: React.FC = () => {
   const downloadPDF = async () => {
     if (!translatedText) return;
 
-    // Detect if text contains Arabic characters
     const isArabic = /[\u0600-\u06FF]/.test(translatedText);
 
     const doc = new jsPDF({
@@ -250,8 +429,6 @@ const TranslatorInterface: React.FC = () => {
     const margin = 20;
     const contentWidth = pageWidth - margin * 2;
 
-    // ------------------ REPLACE START ------------------
-    // Add logo + copyright on same line (centered as a group)
     try {
       const logoImg = new Image();
       logoImg.crossOrigin = "anonymous";
@@ -261,9 +438,7 @@ const TranslatorInterface: React.FC = () => {
         logoImg.onload = () => {
           try {
             const logoHeightMM = 6;
-            const aspect =
-              (logoImg.naturalWidth || logoImg.width) /
-              (logoImg.naturalHeight || logoImg.height || 1);
+            const aspect = (logoImg.naturalWidth || logoImg.width) / (logoImg.naturalHeight || logoImg.height || 1);
             const logoWidthMM = logoHeightMM * aspect;
 
             const scale = 3;
@@ -280,8 +455,7 @@ const TranslatorInterface: React.FC = () => {
 
             doc.setFontSize(9);
             doc.setTextColor(107, 114, 128);
-            const copyrightText =
-              "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
+            const copyrightText = "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
             const textWidth = doc.getTextWidth(copyrightText);
 
             const spacing = 2;
@@ -291,44 +465,25 @@ const TranslatorInterface: React.FC = () => {
             const textBaselineOffset = logoHeightMM * 0.7;
 
             doc.addImage(pngDataUrl, "PNG", groupX, groupYTop, logoWidthMM, logoHeightMM);
-            doc.text(
-              copyrightText,
-              groupX + logoWidthMM + spacing,
-              groupYTop + textBaselineOffset
-            );
+            doc.text(copyrightText, groupX + logoWidthMM + spacing, groupYTop + textBaselineOffset);
           } catch (e) {
             console.log("Logo conversion failed:", e);
           }
           resolve();
         };
-        logoImg.onerror = () => {
-          doc.setFontSize(9);
-          doc.setTextColor(107, 114, 128);
-          const copyrightText =
-            "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
-          const copyrightWidth = doc.getTextWidth(copyrightText);
-          doc.text(copyrightText, (pageWidth - copyrightWidth) / 2, 30);
-          resolve();
-        };
+        logoImg.onerror = () => resolve();
       });
     } catch (e) {
-      doc.setFontSize(9);
-      doc.setTextColor(107, 114, 128);
-      const copyrightText =
-        "© Ce document a été traduit par MindState AI - The Agentic AI Platform";
-      const copyrightWidth = doc.getTextWidth(copyrightText);
-      doc.text(copyrightText, (pageWidth - copyrightWidth) / 2, 30);
+      // fallback
     }
-    // ------------------ REPLACE END ------------------
 
-    // Add separator line
     doc.setDrawColor(229, 231, 235);
     doc.line(margin, 35, pageWidth - margin, 35);
 
-    // Configure font for content
     let startY = 45;
 
     if (isArabic) {
+      // Gestion arabe (inchangée)
       const tempDiv = document.createElement("div");
       tempDiv.style.cssText = `
         position: absolute;
@@ -426,54 +581,15 @@ const TranslatorInterface: React.FC = () => {
     doc.save("traduction.pdf");
   };
 
-  const langNames: Record<string, string> = {
-    auto: "Détecter la langue",
-    fr: "Français",
-    en: "Anglais",
-    ar: "Arabe",
-    es: "Espagnol",
-    de: "Allemand",
-    it: "Italien",
-    zh: "Chinois",
-    ja: "Japonais",
-  };
-
-  const sourceOptions: Option[] = [
-    { value: "auto", label: langNames.auto },
-    { value: "fr", label: langNames.fr },
-    { value: "en", label: langNames.en },
-    { value: "ar", label: langNames.ar },
-    { value: "es", label: langNames.es },
-    { value: "de", label: langNames.de },
-    { value: "it", label: langNames.it },
-    { value: "zh", label: langNames.zh },
-    { value: "ja", label: langNames.ja },
-  ];
-
-  const targetOptions: Option[] = [
-    { value: "fr", label: langNames.fr },
-    { value: "en", label: langNames.en },
-    { value: "ar", label: langNames.ar },
-    { value: "es", label: langNames.es },
-    { value: "de", label: langNames.de },
-    { value: "it", label: langNames.it },
-    { value: "zh", label: langNames.zh },
-    { value: "ja", label: langNames.ja },
-  ];
-
   const getFileTypeIcon = (name: string) => {
     const ext = name.split(".").pop()?.toLowerCase();
     switch (ext) {
       case "pdf":
-        return "📄";
       case "doc":
       case "docx":
-        return "📄";
       case "txt":
-        return "📄";
       case "xls":
       case "xlsx":
-        return "📄";
       case "ppt":
       case "pptx":
         return "📄";
@@ -492,8 +608,8 @@ const TranslatorInterface: React.FC = () => {
     <>
       <div className="translator-page">
         <div className="translator-card">
-          <h1 className="main-title">Traducteur IA</h1>
-          <h2 className="subtitle">Traduction texte</h2>
+          <h1 className="main-title">{t.title}</h1>
+          <h2 className="subtitle">{t.subtitle}</h2>
 
           <div className="language-bar">
             <CustomSelect
@@ -501,7 +617,7 @@ const TranslatorInterface: React.FC = () => {
               onChange={setSourceLang}
               options={sourceOptions}
               className="lang-select"
-              placeholder="Détecter la langue"
+              placeholder={t.detectLang}
             />
 
             <button className="swap-btn" onClick={swapLanguages}>
@@ -525,11 +641,11 @@ const TranslatorInterface: React.FC = () => {
               onChange={setTargetLang}
               options={targetOptions}
               className="lang-select"
-              placeholder="Sélectionner la langue"
+              placeholder={t.selectLang}
             />
 
             <button className="translate-btn" onClick={handleTranslate} disabled={loading}>
-              {loading ? "Traduction..." : "Traduire"}
+              {loading ? t.translating : t.translateBtn}
             </button>
           </div>
 
@@ -567,14 +683,14 @@ const TranslatorInterface: React.FC = () => {
                   <div className="placeholder-text">
                     Ajouter du texte à traduire ou{" "}
                     <span className="upload-link" onClick={openModal} role="button" tabIndex={0}>
-                      charger un fichier
+                      {t.uploadLink}
                     </span>
                   </div>
 
                   <div className="textarea-container">
                     <textarea
                       className="source-textarea aligned-textarea"
-                      placeholder="Entrez votre texte ici..."
+                      placeholder={t.placeholderInput}
                       value={sourceText}
                       onChange={(e) => setSourceText(e.target.value)}
                       onClick={(e) => e.stopPropagation()}
@@ -588,7 +704,10 @@ const TranslatorInterface: React.FC = () => {
                 </div>
               </div>
 
-              <div className="char-counter">{sourceText.length}/5000</div>
+              <div className="char-counter">
+                {sourceText.length}
+                {t.charCounter}
+              </div>
             </div>
 
             <div className="panel right-panel">
@@ -597,7 +716,7 @@ const TranslatorInterface: React.FC = () => {
                   <>
                     <div className="output-header">
                       <button className="download-pdf-btn" onClick={downloadPDF}>
-                        📥 Télécharger en PDF
+                        📥 {t.downloadPDF}
                       </button>
                     </div>
                     <div className="textarea-container output-textarea-container">
@@ -614,7 +733,7 @@ const TranslatorInterface: React.FC = () => {
                   </>
                 ) : (
                   <div className="empty-output aligned-textarea">
-                    <div className="empty-placeholder">La traduction apparaîtra ici...</div>
+                    <div className="empty-placeholder">{t.placeholderOutput}</div>
                   </div>
                 )}
               </div>
@@ -630,7 +749,7 @@ const TranslatorInterface: React.FC = () => {
               ×
             </button>
 
-            <h3 className="modal-title-pixel">Télécharger un fichier à traduire</h3>
+            <h3 className="modal-title-pixel">{t.modalTitle}</h3>
 
             <div
               className={`modal-drop-zone-pixel ${modalDragOver ? "drag-over" : ""}`}
@@ -648,7 +767,6 @@ const TranslatorInterface: React.FC = () => {
               />
 
               <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
-                {/* ... icon paths (omitted for brevity in snippet) ... */}
                 <g clipPath="url(#clip0_219_883)">
                   <path d="M24 4L24.234 4.014C24.6804 4.06665 25.0961 4.26816 25.414 4.58602C25.7318 4.90389 25.9334 5.31957 25.986 5.766L26 6V14L26.01 14.3C26.0816 15.2523 26.4915 16.1477 27.1657 16.8241C27.8399 17.5005 28.7339 17.9133 29.686 17.988L30 18H38L38.234 18.014C38.6804 18.0666 39.0961 18.2682 39.414 18.586C39.7318 18.9039 39.9334 19.3196 39.986 19.766L40 20V38C40.0001 39.5304 39.4153 41.003 38.3654 42.1165C37.3155 43.23 35.8798 43.9002 34.352 43.99L34 44H14C12.4696 44.0001 10.997 43.4153 9.88348 42.3654C8.76999 41.3155 8.09978 39.8798 8.01 38.352L8 38V10C7.99991 8.46958 8.58465 6.99697 9.63457 5.88348C10.6845 4.76999 12.1202 4.09978 13.648 4.01L14 4H24ZM24 22L23.82 22.008L23.704 22.022L23.468 22.072L23.258 22.142L23.032 22.25L22.81 22.392C22.7306 22.451 22.6558 22.5159 22.586 22.586L17.586 27.586C17.2111 27.9611 17.0004 28.4697 17.0004 29C17.0004 29.5303 17.2111 30.0389 17.586 30.414L17.774 30.58C18.1588 30.8785 18.6393 31.0263 19.1254 30.9958C19.6114 30.9652 20.0696 30.7584 20.414 30.414L22 28.828V36C22 36.5304 22.2107 37.0391 22.5858 37.4142C22.9609 37.7893 23.4696 38 24 38C24.5304 38 25.0391 37.7893 25.4142 37.4142C25.7893 37.0391 26 36.5304 26 36V28.83L27.586 30.414C27.9632 30.7783 28.4684 30.9799 28.9928 30.9753C29.5172 30.9708 30.0188 30.7605 30.3896 30.3896C30.7605 30.0188 30.9708 29.5172 30.9753 28.9928C30.9799 28.4684 30.7783 27.9632 30.414 27.586L25.414 22.586L25.25 22.44L25.042 22.292L24.846 22.188L24.626 22.1L24.402 22.04L24.15 22.006L24 22Z" fill="#9C49E4"/>
                   <path d="M38 14H30L29.998 5.99805L38 14Z" fill="#9C49E4"/>
@@ -661,17 +779,17 @@ const TranslatorInterface: React.FC = () => {
               </svg>
 
               <div className="upload-text-pixel">
-                Glissez un fichier ici ou <span className="click-link-pixel">Cliquez pour parcourir</span>
+                {t.modalDropText} <span className="click-link-pixel">{t.modalClickLink}</span>
               </div>
-              <div className="upload-hint-pixel">Formats supportés : PDF, Word, Excel, PPT, TXT</div>
+              <div className="upload-hint-pixel">{t.modalHint}</div>
             </div>
 
             <div className="modal-actions-pixel">
               <button className="cancel-btn-pixel" onClick={closeModal}>
-                Annuler
+                {t.cancelBtn}
               </button>
               <button className="continue-btn-pixel" onClick={closeModal} disabled={uploadedFiles.length === 0}>
-                Continuer
+                {t.continueBtn}
               </button>
             </div>
           </div>

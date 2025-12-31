@@ -17,8 +17,7 @@ from .agents.insight_agent.api.routes.insight_agent import router as insight_rou
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api import conversations
-from .generic_agents.api.routes import llms, files, files_v2, agents, chat
+from .generic_agents.api.routes import llms, files, files_v2, agents, chat, conversations as conv_v2
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -69,11 +68,11 @@ log.info("Platform core API initialized")
 
 # -----------        generic agents         -----------
 api_router.include_router(agents.router)
-api_router.include_router(conversations.router)
 api_router.include_router(llms.router)
 api_router.include_router(files.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
+api_router.include_router(conv_v2.router)
 log.info("Generic agents API initialized")
 
 
