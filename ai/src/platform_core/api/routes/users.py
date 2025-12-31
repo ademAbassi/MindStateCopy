@@ -382,21 +382,88 @@ def delete_user(user_id: str, db: Session = Depends(get_db)):
 
 
 # new endpoint
+# @router.post("/onboard")
+# def onboard_current_user(request: Request, db: Session = Depends(get_db)):
+#     """
+#     Ensure 'Mindstate' client exists and create/update the current Keycloak user
+#     in the local DB with client_id='Mindstate'.
+#     Caller: any authenticated user (we check 'super_admin' role here).
+#     """
+#     # ensure user is super_admin
+#     roles = request.state.user.get("realm_access", {}).get("roles", [])
+#     if "super_admin" not in roles:
+#         raise HTTPException(status_code=403, detail="Forbidden: super_admin required")
+
+#     # token-parsed fields (Keycloak standard claims)
+#     parsed = request.state.user
+#     kc_user_id = parsed.get("user_id")
+#     email = parsed.get("email")
+#     first_name = parsed.get("given_name") or parsed.get("firstName") or parsed.get("first_name")
+#     last_name = parsed.get("family_name") or parsed.get("lastName") or parsed.get("last_name")
+
+#     if not kc_user_id or not email:
+#         raise HTTPException(status_code=400, detail="Missing user id or email in token")
+
+#     # 1) ensure Mindstate client exists (id = "Mindstate")
+#     client = db.query(Client).filter(Client.name == "Mindstate").first()
+#     if not client:
+#         # prompt must be HEX according to Client validator; use a default hex.
+#         client = Client(
+#             name="Mindstate",
+#             prompt="#7A1ECB"
+#         )
+#         db.add(client)
+#         db.commit()
+#         db.refresh(client)
+
+#     # 2) create or update local user with client_id set
+#     user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
+#     if not user:
+#         user = UserModel(
+#             id=kc_user_id,
+#             first_name=first_name,
+#             last_name=last_name,
+#             email=email,
+#             status="active",
+#             last_connection=datetime.utcnow(),
+#             client_id=client.id,
+#             role="super_admin",
+#         )
+#         db.add(user)
+#         db.commit()
+#         db.refresh(user)
+#         return {"message": "created", "user_id": user.id, "client_id": client.id}
+
+#     # user exists -> update first/last name and client if needed
+#     updated = False
+#     if first_name and (not user.first_name or user.first_name != first_name):
+#         user.first_name = first_name
+#         updated = True
+#     if last_name and (not user.last_name or user.last_name != last_name):
+#         user.last_name = last_name
+#         updated = True
+#     if user.client_id != client.id:
+#         user.client_id = client.id
+#         updated = True
+
+#     if updated:
+#         db.add(user)
+#         db.commit()
+#         db.refresh(user)
+
+#     return {"message": "ok", "user_id": user.id, "client_id": client.id}
+
 @router.post("/onboard")
 def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     """
     Ensure 'Mindstate' client exists and create/update the current Keycloak user
-    in the local DB with client_id='Mindstate'.
-    Caller: any authenticated user (we check 'super_admin' role here).
-    """
-    # ensure user is super_admin
-    roles = request.state.user.get("realm_access", {}).get("roles", [])
-    if "super_admin" not in roles:
-        raise HTTPException(status_code=403, detail="Forbidden: super_admin required")
+    in the local DB with client_id pointing to Mindstate.
 
-    # token-parsed fields (Keycloak standard claims)
-    parsed = request.state.user
-    kc_user_id = parsed.get("user_id")
+    Caller: any authenticated user (middleware must populate request.state.user).
+    """
+    parsed = request.state.user or {}
+    # accept multiple claim names for user id
+    kc_user_id = parsed.get("user_id") or parsed.get("sub")
     email = parsed.get("email")
     first_name = parsed.get("given_name") or parsed.get("firstName") or parsed.get("first_name")
     last_name = parsed.get("family_name") or parsed.get("lastName") or parsed.get("last_name")
@@ -404,10 +471,39 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     if not kc_user_id or not email:
         raise HTTPException(status_code=400, detail="Missing user id or email in token")
 
-    # 1) ensure Mindstate client exists (id = "Mindstate")
+    # collect roles from several possible claim locations
+    roles = set()
+    # realm-level roles
+    realm_roles = parsed.get("realm_access", {}).get("roles", []) or []
+    roles.update(realm_roles)
+
+    # resource/client-level roles (resource_access)
+    resource_access = parsed.get("resource_access", {}) or {}
+    for client_name, client_roles in resource_access.items():
+        if isinstance(client_roles, dict):
+            roles.update(client_roles.get("roles", []) or [])
+
+    # other possible claim (some setups put roles on 'roles' or top-level)
+    top_roles = parsed.get("roles") or []
+    if isinstance(top_roles, list):
+        roles.update(top_roles)
+
+    # normalize roles to lowercase for matching
+    norm_roles = {r.lower() for r in roles if isinstance(r, str)}
+
+    # decide assigned role with priority: super_admin > admin > user
+    assigned_role = "user"
+    if "super_admin" in norm_roles:
+        assigned_role = "super_admin"
+    elif "admin" in norm_roles or "administrator" in norm_roles:
+        assigned_role = "admin"
+    else:
+        assigned_role = "user"
+
+    # 1) ensure Mindstate client exists (name = "Mindstate")
     client = db.query(Client).filter(Client.name == "Mindstate").first()
     if not client:
-        # prompt must be HEX according to Client validator; use a default hex.
+        # ensure prompt is hex - adjust if your validator expects another format
         client = Client(
             name="Mindstate",
             prompt="#7A1ECB"
@@ -427,14 +523,14 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
             status="active",
             last_connection=datetime.utcnow(),
             client_id=client.id,
-            role="super_admin",
+            role=assigned_role,
         )
         db.add(user)
         db.commit()
         db.refresh(user)
-        return {"message": "created", "user_id": user.id, "client_id": client.id}
+        return {"message": "created", "user_id": user.id, "client_id": client.id, "role": user.role}
 
-    # user exists -> update first/last name and client if needed
+    # user exists -> update fields if changed (name, client, role, last_connection)
     updated = False
     if first_name and (not user.first_name or user.first_name != first_name):
         user.first_name = first_name
@@ -445,14 +541,20 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     if user.client_id != client.id:
         user.client_id = client.id
         updated = True
+    if user.role != assigned_role:
+        user.role = assigned_role
+        updated = True
+
+    # always update last_connection
+    user.last_connection = datetime.utcnow()
+    updated = True
 
     if updated:
         db.add(user)
         db.commit()
         db.refresh(user)
 
-    return {"message": "ok", "user_id": user.id, "client_id": client.id}
-
+    return {"message": "ok", "user_id": user.id, "client_id": client.id, "role": user.role}
 
 @router.get("/{user_id}/roles")
 def get_user_roles(user_id: str, request: Request, db: Session = Depends(get_db)):
