@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import "./Workspace/workspace.css"; // reuse the same styles
 import "./styles.css";
 import { useKeycloakUser } from "../auth/KeycloakProvider";
-import { Pencil, Trash2 ,XCircle } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Client as ClientApiType } from "../types";
 import {
     getClients,
@@ -35,6 +35,142 @@ const ClientsInterface: React.FC = () => {
         selected_workspace_id: "",
     });
 
+    // === AJOUT : Gestion de la langue ===
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    const translations = {
+        Français: {
+            title: "Clients",
+            description: "Gérez vos clients et leurs couleurs associées",
+            createButton: "+ Créer un client",
+            modalCreateTitle: "Créer un nouveau client",
+            modalEditTitle: "Modifier le client",
+            nameLabel: "Nom du client *",
+            namePlaceholder: "Ex: Entreprise X",
+            colorLabel: "Couleur (prompt) *",
+            colorPlaceholder: "#4F46E5",
+            workspaceLabel: "ID de l’espace de travail (optionnel)",
+            workspacePlaceholder: "workspace_id lié à ce client",
+            createSubmit: "Créer le client",
+            updateSubmit: "Mettre à jour",
+            creating: "Création en cours...",
+            loading: "Chargement...",
+            errorLoad: "Impossible de charger les clients.",
+            confirmDelete: "Voulez-vous vraiment supprimer ce client ?",
+            deleteError: "Erreur lors de la suppression.",
+            colorLabelInCard: "Couleur:",
+            linkedWorkspace: "Workspace lié :",
+            configuredClient: "Client configuré avec une couleur associée.",
+            projects: "Projets",
+            users: "Utilisateurs",
+            agents: "Agents",
+        },
+        English: {
+            title: "Clients",
+            description: "Manage your clients and their associated colors",
+            createButton: "+ Create a client",
+            modalCreateTitle: "Create a new client",
+            modalEditTitle: "Edit client",
+            nameLabel: "Client name *",
+            namePlaceholder: "Ex: Company X",
+            colorLabel: "Color (prompt) *",
+            colorPlaceholder: "#4F46E5",
+            workspaceLabel: "Workspace ID (optional)",
+            workspacePlaceholder: "workspace_id linked to this client",
+            createSubmit: "Create client",
+            updateSubmit: "Update",
+            creating: "Creating...",
+            loading: "Loading...",
+            errorLoad: "Unable to load clients.",
+            confirmDelete: "Are you sure you want to delete this client?",
+            deleteError: "Error deleting client.",
+            colorLabelInCard: "Color:",
+            linkedWorkspace: "Linked workspace:",
+            configuredClient: "Client configured with an associated color.",
+            projects: "Projects",
+            users: "Users",
+            agents: "Agents",
+        },
+        Espagnol: {
+            title: "Clientes",
+            description: "Gestiona tus clientes y sus colores asociados",
+            createButton: "+ Crear un cliente",
+            modalCreateTitle: "Crear un nuevo cliente",
+            modalEditTitle: "Editar cliente",
+            nameLabel: "Nombre del cliente *",
+            namePlaceholder: "Ej: Empresa X",
+            colorLabel: "Color (prompt) *",
+            colorPlaceholder: "#4F46E5",
+            workspaceLabel: "ID del espacio de trabajo (opcional)",
+            workspacePlaceholder: "workspace_id vinculado a este cliente",
+            createSubmit: "Crear cliente",
+            updateSubmit: "Actualizar",
+            creating: "Creando...",
+            loading: "Cargando...",
+            errorLoad: "No se pudieron cargar los clientes.",
+            confirmDelete: "¿Realmente quieres eliminar este cliente?",
+            deleteError: "Error al eliminar cliente.",
+            colorLabelInCard: "Color:",
+            linkedWorkspace: "Espacio de trabajo vinculado:",
+            configuredClient: "Cliente configurado con un color asociado.",
+            projects: "Proyectos",
+            users: "Usuarios",
+            agents: "Agentes",
+        },
+        Deutsch: {
+            title: "Kunden",
+            description: "Verwalten Sie Ihre Kunden und deren zugehörigen Farben",
+            createButton: "+ Kunden erstellen",
+            modalCreateTitle: "Neuen Kunden erstellen",
+            modalEditTitle: "Kunden bearbeiten",
+            nameLabel: "Kundenname *",
+            namePlaceholder: "Beispiel: Unternehmen X",
+            colorLabel: "Farbe (Prompt) *",
+            colorPlaceholder: "#4F46E5",
+            workspaceLabel: "Arbeitsbereich-ID (optional)",
+            workspacePlaceholder: "workspace_id mit diesem Kunden verknüpft",
+            createSubmit: "Kunden erstellen",
+            updateSubmit: "Aktualisieren",
+            creating: "Erstelle...",
+            loading: "Lade...",
+            errorLoad: "Kunden konnten nicht geladen werden.",
+            confirmDelete: "Möchten Sie diesen Kunden wirklich löschen?",
+            deleteError: "Fehler beim Löschen des Kunden.",
+            colorLabelInCard: "Farbe:",
+            linkedWorkspace: "Verknüpfter Arbeitsbereich:",
+            configuredClient: "Kunde mit zugehöriger Farbe konfiguriert.",
+            projects: "Projekte",
+            users: "Benutzer",
+            agents: "Agenten",
+        },
+    };
+
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    // Écoute du changement de langue
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
     // Load clients when authenticated
     useEffect(() => {
         if (isAuthenticated) {
@@ -49,7 +185,7 @@ const ClientsInterface: React.FC = () => {
             const data = await getClients();
             setClients(data || []);
         } catch (err: any) {
-            setError(err.message || "Impossible de charger les clients.");
+            setError(t.errorLoad);
         } finally {
             setLoading(false);
         }
@@ -140,14 +276,14 @@ const ClientsInterface: React.FC = () => {
     };
 
     const handleDeleteClient = async (id: string) => {
-        if (!window.confirm("Voulez-vous vraiment supprimer ce client ?"))
+        if (!window.confirm(t.confirmDelete))
             return;
 
         try {
             await deleteClient(id);
             setClients((prev) => prev.filter((c) => c.id !== id));
         } catch (err: any) {
-            alert(err.message || "Erreur lors de la suppression.");
+            alert(t.deleteError);
         }
     };
 
@@ -161,8 +297,8 @@ const ClientsInterface: React.FC = () => {
         <div>
             {/* Page Header */}
             <div className="page-header">
-                <h1>Clients</h1>
-                <p>Gérez vos clients et leurs couleurs associées</p>
+                <h1>{t.title}</h1>
+                <p>{t.description}</p>
             </div>
 
             {/* Create Client Button */}
@@ -170,7 +306,7 @@ const ClientsInterface: React.FC = () => {
                 className="create-workspace-btn"
                 onClick={openCreateModal}
             >
-                + Créer un client
+                {t.createButton}
             </button>
 
             {/* Modal */}
@@ -186,8 +322,8 @@ const ClientsInterface: React.FC = () => {
 
                         <h2>
                             {editing
-                                ? "Modifier le client"
-                                : "Créer un nouveau client"}
+                                ? t.modalEditTitle
+                                : t.modalCreateTitle}
                         </h2>
 
                         <form
@@ -199,10 +335,10 @@ const ClientsInterface: React.FC = () => {
                             }
                         >
                             <div>
-                                <label>Nom du client *</label>
+                                <label>{t.nameLabel}</label>
                                 <input
                                     type="text"
-                                    placeholder="Ex: Entreprise X"
+                                    placeholder={t.namePlaceholder}
                                     value={form.name}
                                     onChange={(e) =>
                                         setForm({
@@ -214,7 +350,7 @@ const ClientsInterface: React.FC = () => {
                             </div>
 
                             <div>
-                                <label>Couleur (prompt) *</label>
+                                <label>{t.colorLabel}</label>
                                 <div
                                     style={{
                                         display: "flex",
@@ -242,7 +378,7 @@ const ClientsInterface: React.FC = () => {
                                     />
                                     <input
                                         type="text"
-                                        placeholder="#4F46E5"
+                                        placeholder={t.colorPlaceholder}
                                         value={form.prompt}
                                         onChange={(e) =>
                                             setForm({
@@ -256,10 +392,10 @@ const ClientsInterface: React.FC = () => {
                             </div>
 
                             <div>
-                                <label>ID de l’espace de travail (optionnel)</label>
+                                <label>{t.workspaceLabel}</label>
                                 <input
                                     type="text"
-                                    placeholder="workspace_id lié à ce client"
+                                    placeholder={t.workspacePlaceholder}
                                     value={form.selected_workspace_id}
                                     onChange={(e) =>
                                         setForm({
@@ -282,10 +418,10 @@ const ClientsInterface: React.FC = () => {
                                     disabled={creating}
                                 >
                                     {editing
-                                        ? "Mettre à jour"
+                                        ? t.updateSubmit
                                         : creating
-                                        ? "Création en cours..."
-                                        : "Créer le client"}
+                                        ? t.creating
+                                        : t.createSubmit}
                                 </button>
                             </div>
                         </form>
@@ -295,7 +431,7 @@ const ClientsInterface: React.FC = () => {
 
             {/* Loading */}
             {loading && (
-                <p style={{ textAlign: "center" }}>Chargement...</p>
+                <p style={{ textAlign: "center" }}>{t.loading}</p>
             )}
 
             {/* Error */}
@@ -345,11 +481,11 @@ const ClientsInterface: React.FC = () => {
                                 <div className="workspace-info">
                                     <h3>{client.name}</h3>
                                     <div className="workspace-members">
-                                        Couleur: {client.prompt}
+                                        {t.colorLabelInCard} {client.prompt}
                                     </div>
                                     {client.selected_workspace_id && (
                                         <div className="workspace-members">
-                                            Workspace lié :{" "}
+                                            {t.linkedWorkspace}{" "}
                                             {client.selected_workspace_id}
                                         </div>
                                     )}
@@ -357,7 +493,7 @@ const ClientsInterface: React.FC = () => {
                             </div>
 
                             <p className="workspace-description">
-                                Client configuré avec une couleur associée.
+                                {t.configuredClient}
                             </p>
 
                             <div className="workspace-stats">
@@ -366,20 +502,20 @@ const ClientsInterface: React.FC = () => {
                                         {client.projects ?? 0}
                                     </span>
                                     <span className="stat-label">
-                                        Projets
+                                        {t.projects}
                                     </span>
                                 </div>
                                 <div className="stat">
                                     <span className="stat-number">
                                         {client.users ?? 0}
                                     </span>
-                                    <span className="stat-label">Utilisateurs</span>
+                                    <span className="stat-label">{t.users}</span>
                                 </div>
                                 <div className="stat">
                                     <span className="stat-number">
                                         {client.agents ?? 0}
                                     </span>
-                                    <span className="stat-label">Agents</span>
+                                    <span className="stat-label">{t.agents}</span>
                                 </div>
                             </div>
                         </div>

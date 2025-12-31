@@ -1153,3 +1153,14 @@ input:disabled + .slider {
 .close-icon {
   align-self: auto !important;
 }
+
+.name-fields {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.name-fields .field-input {
+  flex: 1;
+}
+

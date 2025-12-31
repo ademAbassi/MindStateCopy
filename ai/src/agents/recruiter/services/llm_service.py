@@ -10,7 +10,7 @@ class LLMService:
 
     def __init__(self):
         """Initialize with API key and model name from settings."""
-        self.api_key = settings.openai_api_key
+        self.api_key = settings.openai_api_key_recruiter
         self.model_name = settings.model_name
         self.endpoint = "https://api.openai.com/v1/chat/completions"
         log.info(f"LLM Service initialized with model: {self.model_name}")

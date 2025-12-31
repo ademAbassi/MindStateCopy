@@ -92,7 +92,7 @@ export const uploadWorkspaceFile = async (
     formData.append("file", file);
 
     const res = await apiClient.post(
-        `/workspaces/${workspaceId}/files`,
+        `/workspaces/${workspaceId}/files/v2`,
         formData,
         {
             headers: {
@@ -108,7 +108,7 @@ export const uploadWorkspaceFile = async (
 export const listWorkspaceFiles = async (
     workspaceId: string
 ): Promise<WorkspaceFileListResponse> => {
-    const res = await apiClient.get(`/workspaces/${workspaceId}/files`);
+    const res = await apiClient.get(`/workspaces/${workspaceId}/files/v2`);
     return res.data;
 };
 
@@ -116,7 +116,7 @@ export const deleteWorkspaceFile = async (
     workspaceId: string,
     fileId: string
 ): Promise<void> => {
-    await apiClient.delete(`/workspaces/${workspaceId}/files/${fileId}`);
+    await apiClient.delete(`/workspaces/${workspaceId}/files/v2/${fileId}`);
 };
 
 export const downloadWorkspaceFile = async (
@@ -125,7 +125,7 @@ export const downloadWorkspaceFile = async (
     filename: string
 ): Promise<void> => {
     const res = await apiClient.get(
-        `/workspaces/${workspaceId}/files/${fileId}/download`,
+        `/workspaces/${workspaceId}/files/v2/${fileId}/download`,
         {
             responseType: "blob",
         }

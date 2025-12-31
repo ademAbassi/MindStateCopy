@@ -1,6 +1,7 @@
 # ai/src/generic_agents/services/chat_service_v2.py
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
+from langchain_core.messages import SystemMessage
 
 from ..db.models import Conversation
 from ..services import file_service
@@ -41,6 +42,13 @@ async def handle_file_upload_to_conversation(
         openai_file_id=openai_file_id,
         db=db
     )
+    
+    chat_history = get_chat_history(conversation_id)
+    system_message = SystemMessage(
+        content=f"[SYSTEM] File '{file.filename}' has been uploaded and is now available for search. "
+                f"Use the file_search tool to answer questions about this document."
+    )
+    chat_history.add_message(system_message)
     
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
 
