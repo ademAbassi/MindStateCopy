@@ -1,3 +1,4 @@
+#ai/src/agents/qa_automation/config_v2.py
 """
 Configuration for QA Automation v2 - MCP-Based
 
