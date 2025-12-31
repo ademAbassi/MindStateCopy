@@ -1,5 +1,6 @@
 # ai/src/generic_agents/services/file_service.py
 import os
+import time
 from typing import List, Optional
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -13,6 +14,44 @@ from ..utils.logger import log
 load_dotenv()
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_WORKSPACES_FILES"))
+
+
+def wait_for_vector_store_ready(vector_store_id: str, max_wait_seconds: int = 60) -> bool:
+    """ Wait for vector store to finish indexing files """
+    log.info(f"[FILE_SERVICE] Waiting for vector store to be ready: {vector_store_id}")
+    start_time = time.time()
+    
+    while time.time() - start_time < max_wait_seconds:
+        try:
+            vector_store = client.vector_stores.retrieve(vector_store_id)
+            
+            # Check if all files are indexed
+            file_counts = vector_store.file_counts
+            total_files = file_counts.total
+            completed_files = file_counts.completed
+            
+            log.info(f"[FILE_SERVICE] Vector store status - Total: {total_files}, Completed: {completed_files}, Status: {vector_store.status}")
+            
+            # CRITICAL: Check that files are actually recognized (total > 0) AND all completed
+            # Don't trust status='completed' alone - it can be completed with 0 files!
+            if total_files > 0 and completed_files >= total_files:
+                log.info(f"[FILE_SERVICE] Vector store ready - {completed_files}/{total_files} files indexed")
+                return True
+            
+            # If failed, return False
+            if vector_store.status == "failed":
+                log.info(f"[FILE_SERVICE] Vector store indexing failed")
+                return False
+            
+            # Wait a bit before checking again
+            time.sleep(2)  # Check every 2 seconds
+                
+        except Exception as e:
+            log.info(f"[FILE_SERVICE] Error checking vector store status: {str(e)}")
+            return False
+    
+    log.info(f"[FILE_SERVICE] Timeout waiting for vector store to be ready")
+    return False
 
 
 def upload_file_to_openai(file_path: str) -> str:
@@ -118,6 +157,7 @@ def add_file_to_conversation_vector_store(conversation_id: str, openai_file_id: 
             vector_store_id=conversation.vector_store_id,
             file_ids=[openai_file_id]
         )
+        vector_store_id = conversation.vector_store_id
     else:
         # Create new vector store
         vector_store_id = create_conversation_vector_store(conversation_id, [openai_file_id])
@@ -125,6 +165,13 @@ def add_file_to_conversation_vector_store(conversation_id: str, openai_file_id: 
         log.info(f"[FILE_SERVICE] Created new conversation vector store: {vector_store_id}")
     
     db.commit()
+    
+    log.info(f"[FILE_SERVICE] Waiting for file indexing to complete...")
+    is_ready = wait_for_vector_store_ready(vector_store_id, max_wait_seconds=30)
+    if is_ready:
+        log.info(f"[FILE_SERVICE] File indexed and ready for search")
+    else:
+        log.info(f"[FILE_SERVICE] Warning: File may not be fully indexed yet")
 
 
 def remove_file_from_vector_store(vector_store_id: str, file_id: str) -> None:
