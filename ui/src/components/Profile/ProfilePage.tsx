@@ -154,6 +154,7 @@ if (userDefault) {
             setProfile(updated);
             setShowSuccessAlert(true);
             setImageFile(null);
+            window.location.reload();
         } catch (err) {
             console.error(err);
             alert("La mise à jour a échoué.");

@@ -427,6 +427,7 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
             status="active",
             last_connection=datetime.utcnow(),
             client_id=client.id,
+            role="super_admin",
         )
         db.add(user)
         db.commit()
