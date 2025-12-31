@@ -303,29 +303,40 @@ if (!profile) return <div>Unable to load profile</div>;
 
                         <div className="info-grid">
                             <div className="info-row">
-                                <div className="info-field">
-                                    <div className="field-label">Nom de l'utilisateur</div>
-                                    <div className="field-value-container">
-                                        <input
-                                            type="text"
-                                            className="field-input"
-                                            value={`${givenName} ${familyName}`}
-                                            onChange={e => {
-                                                const parts = e.target.value.trim().split(' ');
-                                                setGivenName(parts[0] || '');
-                                                setFamilyName(parts.slice(1).join(' ') || '');
-                                            }}
-                                        />
-                                    </div>
-                                </div>
+  {/* FULL NAME (firstname + lastname) */}
+  <div className="info-field">
+    <div className="field-label">Nom de l'utilisateur</div>
 
-                                <div className="info-field">
-                                    <div className="field-label">Rôle</div>
-                                    <div className="field-value-container">
-                                        <div className="field-value role-value">{profile.role || "user"}</div>
-                                    </div>
-                                </div>
-                            </div>
+    <div className="field-value-container name-fields">
+      <input
+        type="text"
+        className="field-input"
+        value={givenName}
+        onChange={e => setGivenName(e.target.value)}
+        placeholder="Prénom"
+      />
+
+      <input
+        type="text"
+        className="field-input"
+        value={familyName}
+        onChange={e => setFamilyName(e.target.value)}
+        placeholder="Nom"
+      />
+    </div>
+  </div>
+
+  {/* ROLE */}
+  <div className="info-field">
+    <div className="field-label">Rôle</div>
+    <div className="field-value-container">
+      <div className="field-value role-value">
+        {profile.role || "user"}
+      </div>
+    </div>
+  </div>
+</div>
+
 
                             <div className="info-row">
                                 <div className="info-field">
