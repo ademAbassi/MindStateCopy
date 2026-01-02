@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
     FileText,
-    History,
     Loader2,
     MessageSquare,
     Paperclip,
@@ -11,7 +10,11 @@ import {
     Folder,
     Trash2,
     AlertCircle,
-    CheckCircle
+    CheckCircle,
+    Search,
+    ChevronDown,
+    ChevronRight,
+    Plus
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -54,6 +57,98 @@ interface RagDocument {
     size_kb: number;
 }
 
+// Conversation Item Component - Exactement comme dans l'autre interface
+const ConversationItem: React.FC<{
+    session: SessionInfo;
+    isActive: boolean;
+    onSelect: () => void;
+    onDelete: (e: React.MouseEvent) => void;
+}> = ({ session, isActive, onSelect, onDelete }) => {
+    const time = new Date(session.lastActivity).toLocaleTimeString('fr-FR', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+
+    return (
+        <div
+            className="conversation-item-new"
+            onClick={onSelect}
+            style={{
+                background: isActive ? '#F5EDFF' : 'transparent',
+            }}
+        >
+            <div className="conversation-item-content">
+                {isActive && <div className="conversation-indicator" />}
+                <div className="conversation-title-text">{session.title || "Conversation sans titre"}</div>
+            </div>
+
+            <button
+                type="button"
+                className="conversation-menu-button"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(e);
+                }}
+            >
+                <div className="menu-dot" />
+                <div className="menu-dot" />
+                <div className="menu-dot" />
+            </button>
+        </div>
+    );
+};
+
+// Group sessions by time periods - Exactement comme dans l'autre interface
+const groupSessionsByDate = (sessions: SessionInfo[]) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    const thisWeekStart = new Date(today);
+    thisWeekStart.setDate(today.getDate() - today.getDay());
+    
+    const lastWeekStart = new Date(thisWeekStart);
+    lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+    
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    const groups: { [key: string]: SessionInfo[] } = {
+        "Aujourd'hui": [],
+        "Hier": [],
+        "Cette semaine": [],
+        "Semaine dernière": [],
+        "Ce mois-ci": [],
+        "Mois dernier": [],
+        "Plus ancien": []
+    };
+
+    sessions.forEach(session => {
+        const sessionDate = new Date(session.lastActivity);
+        const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
+
+        if (sessionDateOnly.getTime() === today.getTime()) {
+            groups["Aujourd'hui"].push(session);
+        } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
+            groups["Hier"].push(session);
+        } else if (sessionDate >= thisWeekStart && sessionDate < today) {
+            groups["Cette semaine"].push(session);
+        } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
+            groups["Semaine dernière"].push(session);
+        } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
+            groups["Ce mois-ci"].push(session);
+        } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
+            groups["Mois dernier"].push(session);
+        } else {
+            groups["Plus ancien"].push(session);
+        }
+    });
+
+    // Remove empty groups
+    return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
+};
+
 const BankAgentChat: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([
         {
@@ -79,6 +174,8 @@ const BankAgentChat: React.FC = () => {
     } | null>(null);
     const [showDeleteAlert, setShowDeleteAlert] = useState(false);
     const [documentToDelete, setDocumentToDelete] = useState<string | null>(null);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -118,10 +215,25 @@ const BankAgentChat: React.FC = () => {
             
             const existingIndex = sessions.findIndex(s => s.id === session.id);
             if (existingIndex >= 0) {
-                sessions[existingIndex] = session;
+                // Mise à jour de la session existante
+                sessions[existingIndex] = {
+                    ...sessions[existingIndex],
+                    lastActivity: session.lastActivity,
+                    messageCount: session.messageCount,
+                    preview: session.preview,
+                    title: session.title, // METTRE À JOUR LE TITRE SI FOURNI
+                };
             } else {
+                // Nouvelle session
                 sessions.unshift(session);
             }
+            
+            // Trier par lastActivity descendant
+            sessions.sort((a, b) => {
+                const dateA = new Date(a.lastActivity).getTime();
+                const dateB = new Date(b.lastActivity).getTime();
+                return dateB - dateA;
+            });
             
             localStorage.setItem("bankAgentSessions", JSON.stringify(sessions));
             loadSessionsFromStorage();
@@ -148,22 +260,26 @@ const BankAgentChat: React.FC = () => {
         setTimeout(() => setNotification(null), 5000);
     };
 
-    const formatDate = (date: Date) => {
-        return new Intl.DateTimeFormat('fr-FR', {
-            day: '2-digit',
-            month: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-        }).format(date);
+    const toggleGroup = (groupName: string) => {
+        setExpandedGroups(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(groupName)) {
+                newSet.delete(groupName);
+            } else {
+                newSet.add(groupName);
+            }
+            return newSet;
+        });
     };
 
-    const formatDateShort = (date: string) => {
-        return new Intl.DateTimeFormat('fr-FR', {
-            month: 'short',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-        }).format(new Date(date));
+    const filterSessions = (sessions: SessionInfo[]) => {
+        if (!searchQuery.trim()) return sessions;
+        
+        const query = searchQuery.toLowerCase();
+        return sessions.filter(session => 
+            session.title.toLowerCase().includes(query) ||
+            session.preview.toLowerCase().includes(query)
+        );
     };
 
     const createNewSession = async () => {
@@ -201,8 +317,8 @@ const BankAgentChat: React.FC = () => {
         }
     };
 
-    const loadSession = async (sessionId: string) => {
-        if (sessionId === "new") {
+    const loadSession = async (sessionIdToLoad: string) => {
+        if (sessionIdToLoad === "new") {
             await createNewSession();
             return;
         }
@@ -211,7 +327,7 @@ const BankAgentChat: React.FC = () => {
         setLoadingHistory(true);
 
         try {
-            const history = await getBankAgentHistory(sessionId);
+            const history = await getBankAgentHistory(sessionIdToLoad);
             
             if (history.messages && history.messages.length > 0) {
                 const formattedMessages: Message[] = history.messages.map((msg: any) => ({
@@ -223,20 +339,42 @@ const BankAgentChat: React.FC = () => {
             } else {
                 setMessages([{
                     role: "assistant",
-                    content: `📁 Session ${sessionId.slice(0, 8)}... chargée\n\nReprenons où nous en étions.`,
+                    content: `📁 Session ${sessionIdToLoad.slice(0, 8)}... chargée\n\nReprenons où nous en étions.`,
                     timestamp: new Date(),
                 }]);
             }
 
-            setSessionId(sessionId);
+            setSessionId(sessionIdToLoad);
         } catch (error: any) {
             console.log("Erreur chargement historique:", error);
-            setMessages([{
-                role: "assistant",
-                content: `⚠️ Session introuvable\n\nCréons une nouvelle session pour commencer.`,
-                timestamp: new Date(),
-            }]);
-            await createNewSession();
+            // Au lieu de créer une nouvelle session, charger depuis localStorage
+            const stored = localStorage.getItem("bankAgentSessions");
+            if (stored) {
+                const sessions: SessionInfo[] = JSON.parse(stored);
+                const session = sessions.find(s => s.id === sessionIdToLoad);
+                if (session) {
+                    setMessages([{
+                        role: "assistant",
+                        content: `📁 Session locale chargée\n\n${session.title}\n\nDémarrez une nouvelle conversation.`,
+                        timestamp: new Date(),
+                    }]);
+                    setSessionId(sessionIdToLoad);
+                } else {
+                    setMessages([{
+                        role: "assistant",
+                        content: `⚠️ Session introuvable\n\nChoisissez une autre session ou créez-en une nouvelle.`,
+                        timestamp: new Date(),
+                    }]);
+                    setSessionId(null);
+                }
+            } else {
+                setMessages([{
+                    role: "assistant",
+                    content: `⚠️ Session introuvable\n\nCréons une nouvelle session pour commencer.`,
+                    timestamp: new Date(),
+                }]);
+                setSessionId(null);
+            }
         } finally {
             setLoadingHistory(false);
         }
@@ -258,15 +396,19 @@ const BankAgentChat: React.FC = () => {
 
         const stored = localStorage.getItem("bankAgentSessions");
         if (stored) {
-            const sessions: BankAgentSession[] = JSON.parse(stored);
-            const filtered = sessions.filter((s: BankAgentSession) => s.id !== sessionIdToDelete);
+            const sessions: SessionInfo[] = JSON.parse(stored);
+            const filtered = sessions.filter((s: SessionInfo) => s.id !== sessionIdToDelete);
             localStorage.setItem("bankAgentSessions", JSON.stringify(filtered));
             loadSessionsFromStorage();
         }
 
         if (sessionId === sessionIdToDelete) {
             setSessionId(null);
-            setMessages([]);
+            setMessages([{
+                role: "assistant",
+                content: "🏦 Bienvenue dans Bank Agent AI\n\nJe suis votre assistant bancaire intelligent. Je peux vous aider avec :\n\n• 💳 Analyse de documents bancaires\n• 📊 Informations sur vos comptes\n• 📝 Assistance administrative\n• 💡 Conseils financiers personnalisés\n\n*Envoyez-moi vos questions ou documents pour commencer*",
+                timestamp: new Date(),
+            }]);
         }
     };
 
@@ -320,12 +462,38 @@ const BankAgentChat: React.FC = () => {
                 ]);
             }
 
-            const session = sessions.find(s => s.id === sessionId);
-            if (session) {
-                session.lastActivity = new Date().toISOString();
-                session.messageCount += 2;
-                session.preview = userMsg.substring(0, 50) + (userMsg.length > 50 ? "..." : "");
-                saveSessionToStorage(session);
+            // Mettre à jour la session dans localStorage
+            const stored = localStorage.getItem("bankAgentSessions");
+            if (stored) {
+                const sessions: SessionInfo[] = JSON.parse(stored);
+                const sessionIndex = sessions.findIndex(s => s.id === sessionId);
+                if (sessionIndex >= 0) {
+                    // Si c'est le premier message réel (après le message de bienvenue), créer un titre basé sur le message
+                    let newTitle = sessions[sessionIndex].title;
+                    if (sessions[sessionIndex].title === "💬 Nouvelle conversation" && userMsg) {
+                        // Utiliser les premiers mots du message comme titre
+                        const titleFromMessage = userMsg.substring(0, 30).trim();
+                        newTitle = titleFromMessage + (userMsg.length > 30 ? "..." : "");
+                    }
+
+                    const updatedSession = {
+                        ...sessions[sessionIndex],
+                        title: newTitle,
+                        lastActivity: new Date().toISOString(),
+                        messageCount: sessions[sessionIndex].messageCount + 2,
+                        preview: userMsg.substring(0, 50) + (userMsg.length > 50 ? "..." : ""),
+                    };
+                    sessions[sessionIndex] = updatedSession;
+                    
+                    sessions.sort((a, b) => {
+                        const dateA = new Date(a.lastActivity).getTime();
+                        const dateB = new Date(b.lastActivity).getTime();
+                        return dateB - dateA;
+                    });
+                    
+                    localStorage.setItem("bankAgentSessions", JSON.stringify(sessions));
+                    loadSessionsFromStorage();
+                }
             }
 
         } catch (error: any) {
@@ -514,8 +682,334 @@ const BankAgentChat: React.FC = () => {
         </svg>
     );
 
+    const filteredSessions = filterSessions(sessions);
+    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions]);
+
+    // Ajout du CSS inline
+    const styles = `
+        .conversations-sidebar-new {
+            width: 320px;
+            min-width: 320px;
+            max-width: 320px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #F0F0F0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            height: calc(100vh - 32px);
+        }
+
+        .sidebar-header {
+            min-height: 49px;
+            padding: 12px 24px;
+            border-bottom: 0.5px solid #D9D9D9;
+            background: white;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-title {
+            color: #262626;
+            font-size: 20px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .sidebar-collapse-btn {
+            width: 24px;
+            height: 24px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #595959;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-collapse-btn:hover {
+            color: #7A1ECB;
+            transform: scale(1.1);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+        }
+
+        .search-box {
+            height: 44px;
+            padding: 0 8px;
+            background: white;
+            border-radius: 12px;
+            border: 0.7px solid #D9D9D9;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .search-icon2 {
+            flex-shrink: 0;
+        }
+
+        .search-input2 {
+            flex: 1;
+            height: 100%;
+            padding: 12px 0;
+            margin: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 20px;
+            color: #595959;
+            box-shadow: none !important;
+            appearance: none;
+        }
+
+        .search-input2::placeholder {
+            color: #BFBFBF;
+            font-size: small;
+        }
+
+        .new-conversation-button {
+            padding: 12px 16px;
+            background: #7A1ECB;
+            border: none;
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .new-conversation-button:hover {
+            background: #6818A8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(122, 30, 203, 0.2);
+        }
+
+        .new-conversation-button span {
+            color: white;
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .new-conversation-button svg {
+            color: white;
+        }
+
+        .conversations-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .conversations-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversations-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .conversations-scroll::-webkit-scrollbar-thumb {
+            background: #D9D9D9;
+            border-radius: 3px;
+        }
+
+        .conversations-scroll::-webkit-scrollbar-thumb:hover {
+            background: #BFBFBF;
+        }
+
+        .grouped-conversations {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .conversation-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .group-header {
+            padding: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .group-header:hover {
+            background: #FCFCFC;
+            border-radius: 8px;
+        }
+
+        .group-title {
+            color: #8C8C8C;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+        }
+
+        .group-toggle-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #595959;
+            transition: transform 0.2s ease;
+        }
+
+        .group-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-left: 0;
+        }
+
+        .conversation-item-new {
+            padding: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 8px;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+
+        .conversation-item-new:hover {
+            background: #F5EDFF;
+        }
+
+        .conversation-item-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .conversation-indicator {
+            width: 8px;
+            height: 8px;
+            background: #9C49E4;
+            flex-shrink: 0;
+            border-radius: 50%;
+        }
+
+        .conversation-title-text {
+            flex: 1;
+            color: #595959;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .conversation-menu-button {
+            width: 20px;
+            height: 20px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            position: relative;
+        }
+
+        .menu-dot {
+            width: 1.67px;
+            height: 1.67px;
+            border-radius: 50%;
+            background: #BFBFBF;
+            border: 2px solid #BFBFBF;
+        }
+
+        .status-text {
+            padding: 12px;
+            color: #8C8C8C;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
+        }
+
+        .error-text {
+            padding: 12px;
+            color: #ff4d4f;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
+        }
+
+        .no-conversations-text {
+            padding: 12px;
+            color: #8C8C8C;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
+        }
+
+        .conversations-container {
+            display: flex;
+            height: 100vh;
+            background: #FCFCFC;
+            padding: 16px;
+            gap: 8px;
+        }
+
+        .chat-area {
+            flex: 1;
+            background: #ffffff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-radius: 16px;
+            border: 1px solid #F0F0F0;
+            margin: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            height: calc(100vh - 32px);
+        }
+    `;
+
     return (
         <div className="h-[calc(100vh-20px)] bg-white text-gray-900 overflow-hidden relative">
+            <style>{styles}</style>
+            
             {/* Notification */}
             {notification && (
                 <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${
@@ -576,30 +1070,41 @@ const BankAgentChat: React.FC = () => {
             {/* Container principal */}
             <div className="h-full mx-auto px-2 sm:px-3 lg:px-4 xl:px-6 2xl:px-8 flex flex-col lg:flex-row gap-4 lg:gap-6 max-w-none relative">
                 {/* SIDEBAR HISTORIQUE */}
-                <div className="w-full lg:w-[400px] h-full bg-white border border-[#F0F0F0] rounded-2xl flex flex-col">
-                    {/* Header Historique */}
-                    <div className="p-6 border-b border-[#D9D9D9]/50 flex-shrink-0">
-                        <div className="flex justify-between items-center">
-                            <div className="text-xl font-semibold text-[#262626]">Historique</div>
-                            <div className="flex items-center gap-2">
-                                <button className="p-1 hover:bg-gray-100 rounded transition-colors">
-                                    <ThreeDotsIcon />
-                                </button>
-                            </div>
-                        </div>
+                <div className="conversations-sidebar-new">
+                    {/* Header */}
+                    <div className="sidebar-header">
+                        <h2 className="sidebar-title">Historique</h2>
+                        <button className="p-1 hover:bg-gray-100 rounded transition-colors">
+                            <ThreeDotsIcon />
+                        </button>
                     </div>
 
-                    {/* Contenu Historique - Même hauteur que messages */}
-                    <div className="flex-1 flex flex-col p-6 min-h-0">
+                    {/* Content */}
+                    <div className="sidebar-content">
+                        {/* Search */}
+                        <div className="search-box">
+                            <Search className="search-icon2" size={20} color="#595959" />
+                            <input
+                                type="text"
+                                placeholder="Rechercher une conversation..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="search-input2"
+                            />
+                        </div>
+
+                        {/* New Conversation Button */}
                         <button
+                            type="button"
+                            className="new-conversation-button"
                             onClick={() => loadSession("new")}
-                            className="w-full px-4 py-3 bg-[#0053E0] text-white rounded-2xl font-semibold text-[16px] hover:bg-[#0047C4] transition-colors flex items-center justify-center gap-2 mb-6 flex-shrink-0"
                         >
-                            <Zap className="w-5 h-5" />
-                            Nouvelle conversation
+                            <Plus size={20} strokeWidth={2.5} />
+                            <span>Nouvelle conversation</span>
                         </button>
 
-                        <div className="flex-1 overflow-y-auto min-h-0">
+                        {/* Conversations List */}
+                        <div className="conversations-scroll">
                             {sessions.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center gap-2 py-10">
                                     <div className="text-lg font-medium text-[#595959]">
@@ -611,51 +1116,41 @@ const BankAgentChat: React.FC = () => {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-3 pb-4">
-                                    {sessions.map((session) => (
-                                        <div
-                                            key={session.id}
-                                            className={`relative group w-full p-4 text-left rounded-xl border text-sm transition-all duration-200 hover:shadow-md ${
-                                                sessionId === session.id
-                                                    ? "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-300 shadow-sm"
-                                                    : "bg-white border-[#F0F0F0] hover:bg-gray-50/80"
-                                            }`}
-                                        >
-                                            <button
-                                                onClick={() => loadSession(session.id)}
-                                                className="w-full text-left"
-                                            >
-                                                <div className="flex items-start justify-between mb-1">
-                                                    <div className="font-semibold text-gray-800 truncate flex-1 pr-2 text-sm">
-                                                        {session.title}
+                                <div className="grouped-conversations">
+                                    {groupedSessions.map(([groupName, groupSessions]) => {
+                                        const isExpanded = expandedGroups.has(groupName);
+                                        
+                                        return (
+                                            <div key={groupName} className="conversation-group">
+                                                <div 
+                                                    className="group-header"
+                                                    onClick={() => toggleGroup(groupName)}
+                                                >
+                                                    <span className="group-title">{groupName}</span>
+                                                    <button type="button" className="group-toggle-btn">
+                                                        {isExpanded ? (
+                                                            <ChevronDown size={18} />
+                                                        ) : (
+                                                            <ChevronRight size={18} />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                                {isExpanded && (
+                                                    <div className="group-items">
+                                                        {groupSessions.map(session => (
+                                                            <ConversationItem
+                                                                key={session.id}
+                                                                session={session}
+                                                                isActive={sessionId === session.id}
+                                                                onSelect={() => loadSession(session.id)}
+                                                                onDelete={(e: React.MouseEvent) => deleteSession(session.id, e)}
+                                                            />
+                                                        ))}
                                                     </div>
-                                                    <div className={`w-1.5 h-1.5 rounded-full ml-1 flex-shrink-0 ${
-                                                        sessionId === session.id ? 'bg-blue-500' : 'bg-gray-300'
-                                                    }`} />
-                                                </div>
-                                                <div className="text-gray-600 text-xs line-clamp-1 mb-2">
-                                                    {session.preview}
-                                                </div>
-                                                <div className="flex justify-between items-center text-xs text-gray-500">
-                                                    <span className="flex items-center gap-1">
-                                                        <MessageSquare className="w-2.5 h-2.5" />
-                                                        {session.messageCount} messages
-                                                    </span>
-                                                    <span className="text-[10px]">
-                                                        {formatDateShort(session.lastActivity)}
-                                                    </span>
-                                                </div>
-                                            </button>
-                                            
-                                            <button
-                                                onClick={(e) => deleteSession(session.id, e)}
-                                                className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-100 text-red-600 opacity-0 group-hover:opacity-100 hover:bg-red-200 transition-all duration-200"
-                                                title="Supprimer la session"
-                                            >
-                                                <X className="w-3 h-3" />
-                                            </button>
-                                        </div>
-                                    ))}
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>
@@ -664,8 +1159,8 @@ const BankAgentChat: React.FC = () => {
 
                 {/* CONTENEUR DROITE - Position relative pour le document panel */}
                 <div className="flex-1 h-full relative">
-                    {/* ZONE CHAT PRINCIPALE - Taille fixe (même que historique) */}
-                    <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col">
+                    {/* ZONE CHAT PRINCIPALE */}
+                    <div className="chat-area">
                         {/* HEADER du chat principal */}
                         <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
                             <div className="flex items-center justify-between">
@@ -692,7 +1187,7 @@ const BankAgentChat: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* ZONE MESSAGES - Même hauteur que historique */}
+                        {/* ZONE MESSAGES */}
                         <div
                             className="flex-1 relative overflow-y-auto p-6 min-h-0"
                             ref={messagesEndRef}
@@ -828,7 +1323,7 @@ const BankAgentChat: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* PANEL DOCUMENTS - Position absolute à côté du chat */}
+                    {/* PANEL DOCUMENTS */}
                     {showDocuments && (
                         <div className="absolute top-0 right-0 w-1/2 h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
                             <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg">
@@ -850,7 +1345,7 @@ const BankAgentChat: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Contenu Documents - Même hauteur que chat */}
+                                {/* Contenu Documents */}
                                 <div className="flex-1 px-6 flex flex-col min-h-0">
                                     {/* Zone de drop */}
                                     <div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
@@ -858,14 +1353,12 @@ const BankAgentChat: React.FC = () => {
                                             className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
                                             onClick={() => ragFileInputRef.current?.click()}
                                         >
-                                            {/* Nouvelle icône upload grise */}
                                             <UploadIcon />
                                             
                                             <div className="text-center">
                                                 <div className="text-[16px] font-normal text-[#595959] mb-1">
                                                     Glissez vos fichiers ici ou cliquez pour parcourir
                                                 </div>
-                                               
                                             </div>
                                         </div>
 
@@ -877,7 +1370,6 @@ const BankAgentChat: React.FC = () => {
                                             onChange={handleRagFileUpload}
                                         />
 
-                                        {/* En-tête "6 documents" - texte plus fin */}
                                         <div className="mt-6">
                                             <div className="text-[16px] font-normal text-[#8C8C8C]">
                                                 {ragDocuments.length} documents
@@ -910,10 +1402,8 @@ const BankAgentChat: React.FC = () => {
                                                         className="p-4 bg-white border border-[#F0F0F0] rounded-xl flex items-center justify-between hover:border-blue-300 transition-all duration-200 group"
                                                     >
                                                         <div className="flex items-center gap-4 flex-1 min-w-0">
-                                                            {/* Icône document vert */}
                                                             <FileIcon />
                                                             
-                                                            {/* Informations document - texte tronqué */}
                                                             <div className="flex-1 min-w-0">
                                                                 <div className="text-[16px] font-normal text-[#454545] truncate" title={doc.filename}>
                                                                     {truncateFileName(doc.filename, 25)}
@@ -924,7 +1414,6 @@ const BankAgentChat: React.FC = () => {
                                                             </div>
                                                         </div>
                                                         
-                                                        {/* Bouton trois points - Clic direct pour alerte de suppression */}
                                                         <button
                                                             onClick={() => handleDeleteRagDocument(doc.filename)}
                                                             className="p-2 hover:bg-gray-100 rounded-lg transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
