@@ -1,7 +1,5 @@
-# ai/src/agents/bank_chat/services/file_management_service.py
-import os
+# ai/src/agents/bank_chat/services/rag_files.py
 from typing import List, Dict, Any
-from pathlib import Path
 
 from ai.src.clients.object.minio_storage import (
     upload_file,

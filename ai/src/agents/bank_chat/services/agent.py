@@ -6,23 +6,24 @@ from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from ai.src.agents.bank_chat.prompt import SYSTEM_PROMPT
-from ai.src.agents.bank_chat.config import OPENAI_API_KEY, MODEL
+from ..config import OPENAI_API_KEY, MODEL
+from ..prompt import SYSTEM_PROMPT
+from ..tools.email_tool import email_tool
+from ..tools.rag_tool import rag_tool
+from ..tools.docx_edit import apply_doc_edits_tool
 
-from ai.src.agents.bank_chat.tools.email_tool import email_tool
-from ai.src.agents.bank_chat.tools.rag_tool import rag_tool
-from ai.src.agents.bank_chat.tools.docx_edit import apply_doc_edits_tool
 from ai.src.data.db import engine
 
 
 def create_bank_agent():
+    """ Create a fresh bank agent instance with all tools """
     llm = ChatOpenAI(
         model=MODEL,
         api_key=OPENAI_API_KEY,
         temperature=0,
     )
 
-    # Email + RAG tools
+    # Email + RAG + DOCX tools
     tools = [email_tool, rag_tool, apply_doc_edits_tool]
 
     agent = create_agent(
@@ -43,10 +44,10 @@ def run_agent(agent, messages: list[BaseMessage]):
     return result
 
 
-def get_chat_history(session_id: str) -> SQLChatMessageHistory:
-    """Get or create chat history for a session from database."""
+def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
+    """ Get or create chat history for a conversation from database """
     return SQLChatMessageHistory(
-        session_id=session_id,
+        session_id=conversation_id,
         connection=engine,
         table_name="bank_chat"
     )

@@ -3,7 +3,7 @@ from fastapi import APIRouter, UploadFile, File, HTTPException
 import os
 from pathlib import Path
 
-from ai.src.agents.bank_chat.services.file_management_service import (
+from ai.src.agents.bank_chat.services.rag_files import (
     upload_pdf_to_minio,
     download_pdf_to_temp,
     list_pdfs_in_minio,

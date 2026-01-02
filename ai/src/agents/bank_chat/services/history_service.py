@@ -1,14 +1,12 @@
 # ai/src/agents/bank_chat/services/history_service.py
 import json
-import logging
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ai.src.agents.bank_chat.api.schemas.bank_agent import HistoryResponse, Message
-from ai.src.agents.bank_chat.db.models import BankChatHistory
-
-log = logging.getLogger(__name__)
+from ..api.schemas.bank_agent import HistoryResponse, Message
+from ..db.models import BankChatHistory
+from ..utils.logger import log
 
 # Role mapping for message types
 ROLE_MAP = {
@@ -55,8 +53,9 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
         log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
         
         return HistoryResponse(
-            session_id=session_id,
-            messages=messages
+            conversation_id=session_id,
+            messages=messages,
+            count=len(messages)
         )
 
     except HTTPException:
