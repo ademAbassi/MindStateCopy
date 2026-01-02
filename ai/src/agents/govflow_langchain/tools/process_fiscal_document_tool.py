@@ -10,6 +10,7 @@ This tool handles the entire lifecycle of a fiscal document upload:
 """
 import json
 import os
+import pandas as pd
 from typing import Optional, Dict, Any
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
@@ -28,6 +29,7 @@ from ai.src.agents.govflow_langchain.db.db_utils import (
     find_closest_company_matches,
     get_company_name_by_iu,
     save_analysis,
+    load_company_iu_mapping,
     get_db
 )
 from ai.src.agents.govflow.db.models import Document, MinioFileLink
@@ -159,38 +161,45 @@ def process_fiscal_document(
         print(f"[FISCAL TOOL] ✓ Uploaded to MinIO: {minio_object_name}")
 
         # ========== STEP 5: COMPANY IDENTIFICATION ==========
-        print(f"[FISCAL TOOL] Step 5: Identifying Company")
+        print(f"[FISCAL TOOL] Step 5: Identifying Company (Fuzzy Logic)")
         
         company_iu = None
         company_name_found = None
         
-        # Try to extract company info from text using LLM
-        # Or search fuzzy matches based on presumed company name in filename or text header
-        
-        # Simple heuristic: Look for company name in filename?
-        # Better: Ask LLM specifically for company info
-        
-        company_prompt = Prompt.extract_company_info(sampled_text)
-        company_info = llm_service.call_llm_json(company_prompt)
-        
-        detected_name = company_info.get("company_name")
-        detected_iu = company_info.get("company_iu")
-        
-        if detected_iu and len(str(detected_iu)) >= 7: # Some IUs are 7 or 8 digits
-            # Verify if this IU exists in our DB
-            existing_name = get_company_name_by_iu(str(detected_iu))
-            if existing_name:
-                company_iu = str(detected_iu)
-                company_name_found = existing_name
-                print(f"[FISCAL TOOL] ✓ Exact match by IU: {company_iu} ({company_name_found})")
-        
-        if not company_iu and detected_name:
-            # Fuzzy search
-            matches = find_closest_company_matches(detected_name, limit=1)
-            if matches and matches[0]["similarity"] > 0.6:
+        # 1. Extract company name from filename
+        # We use CrossTableService.normalize_company_stem (static method) provided it's available
+        # or we implement similar logic here if import fails/method missing
+        try:
+             # Instantiate or use static if available. It is static in the snippet seen.
+             company_name_stem = CrossTableService.normalize_company_stem(file_path)
+             print(f"[FISCAL TOOL] Extracted name stem: {company_name_stem}")
+        except Exception as e:
+             # Fallback
+             base = os.path.basename(file_path)
+             company_name_stem = os.path.splitext(base)[0].split('_')[0]
+             print(f"[FISCAL TOOL] Fallback stem: {company_name_stem} ({e})")
+
+        # 2. Exact Match via loaded mapping
+        try:
+            company_map = load_company_iu_mapping()
+            # Check direct match
+            if company_name_stem in company_map:
+                company_iu = company_map[company_name_stem]
+                company_name_found = get_company_name_by_iu(company_iu) or company_name_stem
+                print(f"[FISCAL TOOL] ✓ Exact match found: {company_name_found} (IU: {company_iu})")
+        except Exception as e:
+            print(f"[FISCAL TOOL] Map loading error: {e}")
+
+        # 3. Fuzzy Match Fallback
+        if not company_iu:
+            matches = find_closest_company_matches(company_name_stem, limit=3)
+            # Threshold similar to agent.py (0.7)
+            if matches and matches[0]["similarity"] >= 0.6:
                 company_iu = matches[0]["iu"]
                 company_name_found = matches[0]["company_name"]
-                print(f"[FISCAL TOOL] ✓ Fuzzy match found: {company_name_found} (IU: {company_iu})")
+                print(f"[FISCAL TOOL] ✓ Fuzzy match found: {company_name_found} (IU: {company_iu}, Score: {matches[0]['similarity']:.2f})")
+            else:
+                 print(f"[FISCAL TOOL] ⚠ No confident company match for '{company_name_stem}'")
         
         # Save MinIO link with IU if found
         save_minio_file_link(
@@ -207,52 +216,108 @@ def process_fiscal_document(
             print(f"[FISCAL TOOL] Step 6: Triggering Automatic Tax Control")
             
             cross_service = CrossTableService()
-            achats_dir = "ai/src/agents/govflow/data/achats" # Should match where these are stored
-            
-            # Ensure we have local access to ACHATS files (synced from MinIO presumably)
-            # For this consolidated tool, we assume 'cross_ventes_vs_achats' 
-            # handles the necessary data loading or we rely on pre-existing local files
-            # Ideally, we should sync/download relevant ACHATS files here like in tax_control_tool
-            # But to keep it simple, we pass the path
-            
-            # NOTE: The CrossTableService.cross_ventes_vs_achats requires specific structure.
-            # Let's call it.
+            achats_dir = "ai/src/agents/govflow/data/achats" 
             
             try:
-                # We reuse the logic from tax_control_tool to sync objects if possible, 
-                # or assume the service handles it. 
-                # Given user request to "mimic the logic", let's trust cross_service or sync simply.
-                
-                # Simple sync attempt for robustness (optional but good)
-                from ai.src.clients.object.minio_storage import list_objects, download_file
+                # Sync logic reuse
+                from ai.src.clients.object.minio_storage import list_objects, download_file, upload_file, get_presigned_url
                 from pathlib import Path
                 
+                # Check normalized first, then standard files
                 prefix = "Fiscal & Accounting/achats/" 
-                # Note: Prefix might vary based on your MinIO structure strategy
-                
                 objects = list_objects(prefix=prefix)
                 Path(achats_dir).mkdir(parents=True, exist_ok=True)
+                
                 if objects:
                     for obj in objects:
-                        local_f = os.path.join(achats_dir, os.path.basename(obj["object_name"]))
+                        # Logic to prioritize normalized if needed, but for now download all
+                        local_f = os.path.join(achats_dir, os.path.basename(obj))
                         if not os.path.exists(local_f):
-                            download_file(obj["object_name"], local_f)
+                            try:
+                                download_file(obj, local_f)
+                            except Exception as e:
+                                print(f"[FISCAL TOOL] Upload sync warning ({obj}): {e}")
                 
-                # Execute Control
-                result = cross_service.cross_ventes_vs_achats(
+                # 1. Execute Control (Cross Table)
+                # Note: build_cross_table_global saves 'cross_GLOBAL_MENSUEL_{name}.xlsx' in CWD
+                df_cross = cross_service.build_cross_table_global(
                     ventes_path=file_path,
                     achats_dir=achats_dir,
                     seller_iu=company_iu
                 )
                 
-                if result.get("status") == "success":
-                    tax_control_result = result
-                    print(f"[FISCAL TOOL] ✓ Tax Control Successful")
-                else:
-                    print(f"[FISCAL TOOL] ⚠ Tax Control Warning: {result.get('message')}")
+                # Find the generated cross file
+                ventes_name = Path(file_path).stem
+                cross_filename = f"cross_GLOBAL_MENSUEL_{ventes_name}.xlsx"
+                cross_path = os.path.abspath(cross_filename) # It's saved in CWD by service
+                
+                # 2. IS Mensuel
+                df_is_mensuel = cross_service.build_is_calcule_with_achats_file(
+                    df_global=df_cross,
+                    ventes_object_name=os.path.basename(file_path),
+                    seller_iu=company_iu
+                )
+                is_mensuel_filename = f"IS_Calcule_Mensuel_Final_{ventes_name}.xlsx"
+                is_mensuel_path = os.path.join(achats_dir, is_mensuel_filename)
+                df_is_mensuel.to_excel(is_mensuel_path, index=False)
+                
+                # 3. IS Annuel
+                df_is_annuel = cross_service.build_is_table_yearly(df_is_mensuel)
+                is_annuel_filename = f"IS_Annuel_{ventes_name}.xlsx"
+                is_annuel_path = os.path.join(achats_dir, is_annuel_filename)
+                df_is_annuel.to_excel(is_annuel_path, index=False)
+                
+                # 4. Upload & Presign URLs
+                def upload_and_sign(local_p, remote_folder):
+                    if not os.path.exists(local_p):
+                        return None
+                    obj_name = f"{remote_folder}/{os.path.basename(local_p)}"
+                    upload_file(local_p, obj_name)
+                    return get_presigned_url(obj_name, expires=3600)
+
+                cross_url = upload_and_sign(cross_path, "Fiscal & Accounting/cross")
+                mensuel_url = upload_and_sign(is_mensuel_path, "Fiscal & Accounting/is_calcule_mensuel")
+                annuel_url = upload_and_sign(is_annuel_path, "Fiscal & Accounting/is_annuel")
+                
+                # 5. Populate Result
+                # Count only critical anomalies (matching govflow agent logic)
+                # Exclude "ACHAT NON DÉCLARÉ" which may be timing differences
+                anomalies_df = df_cross[df_cross["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])].copy() if not df_cross.empty else pd.DataFrame()
+                anomalies_count = len(anomalies_df)
+                
+                
+                # Full details for LLM interpretation (internal use)
+                # NOTE: Matching EXACT structure of legacy govflow agent's task_tax_control (line 1241-1249)
+                # Legacy does NOT include 'anomalies' or 'yearly_summary' - that's why it says "not specified"
+                rich_tax_result = {
+                    "status": "success",
+                    "company_name": f"{company_name_found} ({company_iu})",
+                    "global_file": cross_url,
+                    "is_mensuel": mensuel_url,
+                    "is_annuel": annuel_url,
+                    "anomalies_count": anomalies_count,
+                    "suspicion": anomalies_count > 0
+                }
+
+                # Clean result for API output (User requested specific fields only)
+                tax_control_result = {
+                    "status": "success",
+                    "company_name": f"{company_name_found} ({company_iu})",
+                    "global_file": cross_url,
+                    "is_mensuel": mensuel_url,
+                    "is_annuel": annuel_url,
+                    "anomalies_count": anomalies_count,
+                    "suspicion": anomalies_count > 0
+                }
+                
+                print(f"[FISCAL TOOL] ✓ Tax Control & IS Calculation Successful")
                     
             except Exception as e:
+                import traceback
+                traceback.print_exc()
                 print(f"[FISCAL TOOL] ⚠ Tax Control Failed: {str(e)}")
+                tax_control_result = {"status": "error", "message": str(e)}
+                rich_tax_result = tax_control_result # Fallback
         
         # ========== FINAL RESULT GENERATION ==========
         
@@ -276,25 +341,29 @@ def process_fiscal_document(
         }
         
         if tax_control_result:
-            response_data["tax_control"] = {
-                "executed": True,
-                "discrepancies": tax_control_result.get("anomalies_summary", "See details")
+            # Merge executed flag into the clean result
+            tax_control_result["executed"] = True
+            response_data["tax_control"] = tax_control_result
+        
+        # Generate natural language summary using LLM with RICH details
+        # Ensure rich_tax_result is always available for the prompt, even if tax control failed or wasn't run
+        if rich_tax_result is None:
+            rich_tax_result = {
+                "status": "not_executed",
+                "message": "Tax control was not executed for this document type or company could not be identified."
             }
-            
-            # Generate natural language summary using LLM
-            explain_prompt = Prompt.interpret_tax_control(
-                user_query=user_query,
-                tax_raw=tax_control_result,
-                previous_context=[]
-            )
-            explanation = llm_service.call_llm(explain_prompt)
-            response_data["message"] = explanation
-        else:
-            response_data["message"] = (
-                f"Document processed successfully. Classified as {fiscal_subtype} ({dept}). "
-                f"Saved to database (ID: {document_id}). "
-                + ("Company identified." if company_iu else "Company could not be identified automatically.")
-            )
+
+        print(f"[DEBUG] user_query being passed to interpret_tax_control: '{user_query}'")
+        print(f"[DEBUG] rich_tax_result keys: {list(rich_tax_result.keys())}")
+        
+        explain_prompt = Prompt.interpret_tax_control(
+            user_query=user_query,
+            tax_raw=rich_tax_result,
+            previous_context=[]
+        )
+        print(f"[DEBUG] Prompt preview (first 800 chars): {explain_prompt[:800]}...")
+        explanation = llm_service.call_llm(explain_prompt)
+        response_data["message"] = explanation
 
         return json.dumps(response_data, ensure_ascii=False)
 

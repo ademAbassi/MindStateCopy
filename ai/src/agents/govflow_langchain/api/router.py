@@ -275,6 +275,10 @@ async def analyze_with_task(
         # Determine task type from response (if available)
         task = "auto"  # Agent automatically determines task
         
+        # Compatibility override: If validation data is present, identify as tax_control_task
+        if raw and isinstance(raw, dict) and ("anomalies_count" in raw or "global_file" in raw):
+            task = "tax_control_task"
+        
         # Return in same format as original govflow
         return TaskResponse(
             result=ai_response,

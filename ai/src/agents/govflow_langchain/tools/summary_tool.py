@@ -56,13 +56,9 @@ def summarize_document(document_text: str, user_language: str = "fr") -> str:
     # Step 2: Extract global summary (already in natural language)
     global_summary = summary_json.get("global_summary", "")
     
-    # Return summary with structure
-    result = {
-        "summary": global_summary,
-        "raw": summary_json
-    }
-    
-    return json.dumps(result, ensure_ascii=False)
+    # Return ONLY the summary text (no raw data needed)
+    # This matches govflow behavior where raw is filtered out for summary tasks
+    return global_summary
 
 
 # Create the LangChain tool
