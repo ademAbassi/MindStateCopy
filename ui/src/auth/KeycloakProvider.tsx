@@ -38,14 +38,18 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
   setRoles(parsed.realm_access?.roles || []);
 
   // ---- NEW: call onboarding for super_admin ----
-  const roles = parsed.realm_access?.roles || [];
-  if (roles.includes("super_admin")) {
-    // fire-and-forget; the apiClient will attach KC token thanks to interceptor
-    apiClient.post("/users/onboard").catch((err) => {
-      // optional: log but don't block UI
+//   const roles = parsed.realm_access?.roles || [];
+//   if (roles.includes("super_admin")) {
+//     // fire-and-forget; the apiClient will attach KC token thanks to interceptor
+//     apiClient.post("/users/onboard").catch((err) => {
+//       // optional: log but don't block UI
+//       console.error("onboard error:", err?.response?.data ?? err);
+//     });
+//   }
+apiClient.post("/users/onboard").catch((err) => {
+      // don't block UI; log for debugging
       console.error("onboard error:", err?.response?.data ?? err);
     });
-  }
 }, []);
 
     return (
