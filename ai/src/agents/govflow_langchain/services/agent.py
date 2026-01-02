@@ -5,7 +5,7 @@ This is the core LangChain agent that autonomously selects and executes tools.
 """
 from typing import Optional
 from langchain_openai import ChatOpenAI
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
@@ -13,7 +13,11 @@ from langchain_community.chat_message_histories import SQLChatMessageHistory
 from ai.src.agents.govflow_langchain.config import settings
 from ai.src.agents.govflow_langchain.prompt import GOVFLOW_SYSTEM_PROMPT
 
-# Import tools
+# Import all tools
+from ai.src.agents.govflow_langchain.tools.classification_tool import classification_tool
+from ai.src.agents.govflow_langchain.tools.summary_tool import summary_tool
+from ai.src.agents.govflow_langchain.tools.company_search_tool import company_search_tool
+from ai.src.agents.govflow_langchain.tools.tax_control_tool import tax_control_tool
 from ai.src.agents.govflow_langchain.tools.general_qa_tool import general_qa_tool
 
 # Import database
@@ -29,7 +33,7 @@ def create_govflow_langchain_agent():
     """
     print(f"[AGENT] Initializing GovFlow LangChain agent with model: {settings.model_name}")
     
-    # Initialize ChatOpenAI
+    # Initialize ChatOpenAI (replaces direct HTTP requests)
     llm = ChatOpenAI(
         model=settings.model_name,
         api_key=settings.OPENAI_API_KEY_GOVFLOW,
@@ -39,24 +43,43 @@ def create_govflow_langchain_agent():
     # Collect all tools
     tools = []
 
-    # Smart all-in-one fiscal document tool
+    # Task 1: Classification
+    if settings.ENABLE_CLASSIFICATION_TOOL:
+        tools.append(classification_tool)
+        print("[AGENT] ✓ classification_tool enabled (Task 1: classify_document)")
+    
+    # Task 2: Summary
+    if settings.ENABLE_SUMMARY_TOOL:
+        tools.append(summary_tool)
+        print("[AGENT] ✓ summary_tool enabled (Task 2: summarize_document)")
+    
+    # Task 3: Tax Control - Smart all-in-one fiscal document tool
+    if settings.ENABLE_FISCAL_DOCUMENT_TOOL:
+        from ai.src.agents.govflow_langchain.tools.process_fiscal_document_tool import fiscal_document_tool
+        tools.append(fiscal_document_tool)
+        print("[AGENT] ✓ fiscal_document_tool enabled (Task 3: execute_tax_control)")
+
+    # NEW: Smart all-in-one fiscal document tool
     if settings.ENABLE_FISCAL_DOCUMENT_TOOL:
         from ai.src.agents.govflow_langchain.tools.process_fiscal_document_tool import fiscal_document_tool
         tools.append(fiscal_document_tool)
         print("[AGENT] ✓ fiscal_document_tool enabled (smart all-in-one)")
 
-    # General Q&A
+    # Task 4: General Q&A
     if settings.ENABLE_GENERAL_QA_TOOL:
         tools.append(general_qa_tool)
+
+        print("[AGENT] ✓ general_qa_tool enabled (Task 4: answer_question)")
         print("[AGENT] ✓ general_qa_tool enabled")
 
+    
     print(f"[AGENT] Total tools enabled: {len(tools)}")
     
-    # Create agent with system prompt
-    agent_executor = create_react_agent(
+    # Create agent with system prompt (modern graph agent)
+    agent_executor = create_agent(
         model=llm,
         tools=tools,
-        prompt=GOVFLOW_SYSTEM_PROMPT
+        system_prompt=GOVFLOW_SYSTEM_PROMPT
     )
     
     print("[AGENT] Agent created successfully")
@@ -86,6 +109,7 @@ def run_govflow_agent(
     )
     
     # Build message list - LIMIT to last 10 messages to avoid token limit
+
     MAX_HISTORY_MESSAGES = 10
     previous_messages = chat_history.messages
     if len(previous_messages) > MAX_HISTORY_MESSAGES:
@@ -113,47 +137,70 @@ def run_govflow_agent(
         # Extract final output
         output = ""
         final_raw = None
-        task_type = "auto"
-        tool_message = None
+
+        task_type = "auto"  # Default fallback
 
         if isinstance(result, dict):
             messages = result.get("messages", [])
             if messages:
                 output = messages[-1].content
 
-                # DETECT TASK TYPE FROM TOOL CALLS
+                # DETECT TASK TYPE FROM TOOL CALLS IN AIMESSAGE
                 import json
+                tool_message = None
                 
                 for msg in reversed(messages):
                     # Check AIMessage for tool_calls to detect task type
                     if hasattr(msg, 'tool_calls') and msg.tool_calls:
                         tool_name = msg.tool_calls[0].get('name', '')
                         
-                        if tool_name == 'process_fiscal_document':
+                        if tool_name == 'classify_document':
+                            task_type = "classification"
+                            print(f"[AGENT RUN] Detected classification task")
+                            break
+                        elif tool_name == 'summarize_document':
+                            task_type = "summary"
+                            print(f"[AGENT RUN] Detected summary task")
+                            break
+                        elif tool_name == 'process_fiscal_document':
                             task_type = "tax_control_task"
                             print(f"[AGENT RUN] Detected tax control task")
+                            # Continue to extract raw data for tax control
                             break
                     
-                    # Extract raw data ONLY for tax_control_task
-                    if isinstance(msg, ToolMessage) and task_type == "tax_control_task":
+                    
+
+                # EXTRACT RAW DATA FROM TOOL MESSAGES
+                # Scan backwards for the last successful ToolMessage
+                import json
+                tool_llm_message = None  # Store the LLM-generated message
+                for msg in reversed(messages):
+                    if isinstance(msg, ToolMessage):
                         try:
+                            # Try to parse content
                             data = json.loads(msg.content)
                             
-                            if isinstance(data, dict) and ("tax_control" in data or "global_file" in data):
-                                tool_message = data.get("message")
-                                
-                                if "tax_control" in data and isinstance(data["tax_control"], dict):
-                                    if data["tax_control"].get("executed"):
-                                        final_raw = data["tax_control"]
-                                        if tool_message:
-                                            final_raw["message"] = tool_message
+                            # Check if this is our fiscal tool output
+                            # It should have tax_control or specific keys
+                            if isinstance(data, dict):
+                                if "tax_control" in data or "global_file" in data:
+                                    # Found it!
+                                    # First, capture the LLM message from root level
+                                    tool_llm_message = data.get("message")
+                                    
+                                    if "tax_control" in data and isinstance(data["tax_control"], dict):
+                                        # Use the inner tax_control dict if it's the rich one
+                                        if data["tax_control"].get("executed"):
+                                            final_raw = data["tax_control"]
+                                            # Add the LLM message to final_raw for later use
+                                            if tool_llm_message:
+                                                final_raw["message"] = tool_llm_message
+                                        else:
+                                            final_raw = data
                                     else:
                                         final_raw = data
-                                else:
-                                    final_raw = data
-                                
-                                print(f"[AGENT RUN] Extracted tax control raw data")
-                                break
+                                    break
+
                         except json.JSONDecodeError:
                             continue
         else:
@@ -166,6 +213,7 @@ def run_govflow_agent(
         chat_history.add_user_message(user_query)
         chat_history.add_ai_message(output)
         
+
         # Use tool's message directly for tax control if available
         final_output = tool_message if (task_type == "tax_control_task" and tool_message) else output
         
@@ -174,15 +222,16 @@ def run_govflow_agent(
             final_raw.pop("executed", None)
             final_raw.pop("message", None)
         
-        # Only include raw for tax_control_task
+        # CRITICAL: Only include raw for tax_control_task (matching govflow behavior)
+        # Classification and summary tools already return plain text with no raw
         if task_type != "tax_control_task":
             final_raw = None
+            print(f"[AGENT RUN] Filtering out raw (not tax_control_task)")
         
         return {
             "task": task_type,
             "result": final_output,
-            "raw": final_raw
-        }
+            "raw": final_raw  }
     except Exception as e:
         print(f"[AGENT RUN] Error: {str(e)}")
         import traceback
@@ -210,6 +259,8 @@ def get_chat_history(session_id: str, user_id: Optional[str] = None) -> SQLChatM
     Returns:
         SQLChatMessageHistory instance
     """
+    # Note: For basic version, we use standard SQLChatMessageHistory
+    # For custom fields (user_id, created_at), would need CustomChatHistory like original govflow
     return SQLChatMessageHistory(
         session_id=session_id,
         connection=engine,
