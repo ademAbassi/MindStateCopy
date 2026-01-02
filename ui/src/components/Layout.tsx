@@ -27,7 +27,7 @@ export default function Layout({ children }: LayoutProps) {
   }, []);
 
   return (
-    <div className="min-h-screen w-full flex relative bg-white">
+    <div className="min-h-screen w-full flex relative bg-[#FCFCFC]">
       {/* Sidebar */}
       {!hideSidebar && <Sidebar />}
 

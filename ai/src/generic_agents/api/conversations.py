@@ -29,6 +29,7 @@ def serialize_conversation(conv):
         "last_message": last_message,  # derived
         "messages_count": len(messages),
         "created_at": conv.created_at.isoformat() if conv.created_at else None,
+        "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
     }
 
 

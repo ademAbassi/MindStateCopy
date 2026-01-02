@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import "./conversations.css";
 import { listConversations, deleteConversation } from "../../api/conversations";
-import { listWorkspaces } from "../../api/workspaces";
+import { getDefaultWorkspace } from "../../api/workspaces";
 import ChatInterface from "../Conversation/ChatInterface";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { ChevronDown, ChevronRight, Search, ChevronsLeft } from "lucide-react";
+import { Search, Plus, ChevronDown, ChevronRight, ChevronsLeft } from "lucide-react";
 import DeleteConversationModal from "./DeleteConversationModal";
 import AgentInlineForm from "./AgentInlineForm";
 
@@ -15,23 +15,23 @@ interface Conversation {
     created_at: string;
     agent_id?: string;
     last_message?: string;
+    updated_at?: string;
 }
 
 interface Workspace {
     id: string;
     name: string;
     description?: string;
-    user_id: string;
 }
 
-// Composant ConversationItem (design fidèle à ta maquette)
+// Conversation Item Component
 const ConversationItem: React.FC<{
   conv: Conversation;
   isActive: boolean;
   onSelect: () => void;
   onDelete: () => void;
 }> = ({ conv, isActive, onSelect, onDelete }) => {
-  const time = new Date(conv.created_at).toLocaleTimeString('fr-FR', {
+  const time = new Date(conv.updated_at || conv.created_at).toLocaleTimeString('fr-FR', {
     hour: '2-digit',
     minute: '2-digit'
   });
@@ -52,47 +52,82 @@ const ConversationItem: React.FC<{
       }}
       onClick={onSelect}
     >
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ width: 12, height: 12, background: '#9C49E4', borderRadius: '50%' }} />
-        <div style={{ color: '#595959', fontSize: 14, fontFamily: 'Inter', fontWeight: '500' }}>
-          {conv.title || "Conversation sans titre"}
-        </div>
+      <div className="conversation-item-content">
+        {isActive && <div className="conversation-indicator" />}
+        <div className="conversation-title-text">{conv.title || "Conversation sans titre"}</div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ color: '#BFBFBF', fontSize: 12, fontFamily: 'Inter', fontWeight: '500' }}>
-          {time}
-        </div>
         <button
           type="button"
+          className="conversation-menu-button"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: 0,
-            width: 20,
-            height: 20,
-            position: 'relative',
-            overflow: 'hidden',
-          }}
         >
-          <div style={{ width: 1.67, height: 1.67, left: 9.17, top: 3.33, position: 'absolute', outline: '2px #BFBFBF solid', outlineOffset: '-1px', borderRadius: '50%' }} />
-          <div style={{ width: 1.67, height: 1.67, left: 9.17, top: 9.17, position: 'absolute', outline: '2px #BFBFBF solid', outlineOffset: '-1px', borderRadius: '50%' }} />
-          <div style={{ width: 1.67, height: 1.67, left: 9.17, top: 15, position: 'absolute', outline: '2px #BFBFBF solid', outlineOffset: '-1px', borderRadius: '50%' }} />
+          <div className="menu-dot" />
+          <div className="menu-dot" />
+          <div className="menu-dot" />
         </button>
       </div>
     </div>
   );
 };
 
+// Group conversations by time periods
+const groupConversationsByDate = (conversations: Conversation[]) => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  
+  const thisWeekStart = new Date(today);
+  thisWeekStart.setDate(today.getDate() - today.getDay());
+  
+  const lastWeekStart = new Date(thisWeekStart);
+  lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+  
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+  const groups: { [key: string]: Conversation[] } = {
+    "Aujourd'hui": [],
+    "Hier": [],
+    "Cette semaine": [],
+    "Semaine dernière": [],
+    "Ce mois-ci": [],
+    "Mois dernier": [],
+    "Plus ancien": []
+  };
+
+  conversations.forEach(conv => {
+    const convDate = new Date(conv.updated_at || conv.created_at);
+    const convDateOnly = new Date(convDate.getFullYear(), convDate.getMonth(), convDate.getDate());
+
+    if (convDateOnly.getTime() === today.getTime()) {
+      groups["Aujourd'hui"].push(conv);
+    } else if (convDateOnly.getTime() === yesterday.getTime()) {
+      groups["Hier"].push(conv);
+    } else if (convDate >= thisWeekStart && convDate < today) {
+      groups["Cette semaine"].push(conv);
+    } else if (convDate >= lastWeekStart && convDate < thisWeekStart) {
+      groups["Semaine dernière"].push(conv);
+    } else if (convDate >= thisMonthStart && convDate < thisWeekStart) {
+      groups["Ce mois-ci"].push(conv);
+    } else if (convDate >= lastMonthStart && convDate < thisMonthStart) {
+      groups["Mois dernier"].push(conv);
+    } else {
+      groups["Plus ancien"].push(conv);
+    }
+  });
+
+  // Remove empty groups
+  return Object.entries(groups).filter(([_, convs]) => convs.length > 0);
+};
+
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const { agentId, prompt, workspaceId: initialWorkspaceId } = (location.state as any) || {};
-
+    const { agentId, prompt } = (location.state as any) || {};
     const { userId, isAuthenticated } = useKeycloakUser();
 
     const [showAgentModal, setShowAgentModal] = useState(false);
@@ -101,20 +136,35 @@ const ConversationsInterface: React.FC = () => {
         agentId ? String(agentId) : null
     );
 
-    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-    const [loadingWorkspaces, setLoadingWorkspaces] = useState(false);
+    const [defaultWorkspace, setDefaultWorkspace] = useState<Workspace | null>(null);
+    const [loadingWorkspace, setLoadingWorkspace] = useState(false);
     const [workspaceError, setWorkspaceError] = useState<string | null>(null);
-    const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
 
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [loadingConversations, setLoadingConversations] = useState(false);
     const [conversationError, setConversationError] = useState<string | null>(null);
 
+    const [searchQuery, setSearchQuery] = useState("");
     const [chatKey, setChatKey] = useState<number>(0);
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+    // Track which groups are expanded
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+
+    const toggleGroup = (groupName: string) => {
+        setExpandedGroups(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(groupName)) {
+                newSet.delete(groupName);
+            } else {
+                newSet.add(groupName);
+            }
+            return newSet;
+        });
+    };
 
     const openDeleteModal = (id: string) => {
         setConversationToDelete(id);
@@ -143,56 +193,64 @@ const ConversationsInterface: React.FC = () => {
         }
     };
 
-    const fetchWorkspaces = useCallback(async () => {
+    const fetchDefaultWorkspace = useCallback(async () => {
         if (!userId) return;
-        setLoadingWorkspaces(true);
+        setLoadingWorkspace(true);
         setWorkspaceError(null);
 
         try {
-            const data = await listWorkspaces(userId);
-            const wsList: Workspace[] = data.workspaces || [];
-            setWorkspaces(wsList);
+            const data = await getDefaultWorkspace(userId);
+            setDefaultWorkspace(data);
         } catch (err: any) {
-            const message = err?.message || "Impossible de charger les espaces de travail.";
+            const message = err?.message || "Impossible de charger l'espace de travail par défaut.";
             setWorkspaceError(message);
         } finally {
-            setLoadingWorkspaces(false);
+            setLoadingWorkspace(false);
         }
     }, [userId]);
 
-    const fetchConversations = useCallback(
-        async (workspaceId?: string | null) => {
-            if (!userId || !workspaceId) {
+    const fetchConversations = useCallback(async () => {
+        if (!userId || !defaultWorkspace) {
+            setConversations([]);
+            return;
+        }
+
+        setLoadingConversations(true);
+        setConversationError(null);
+        const limit = 100;
+
+        try {
+            const data = await listConversations(userId, limit, defaultWorkspace.id);
+
+            if (data && Array.isArray(data.conversations)) {
+                // Sort by updated_at descending
+                const sorted = data.conversations.sort((a, b) => {
+                    const dateA = new Date(a.updated_at || a.created_at).getTime();
+                    const dateB = new Date(b.updated_at || b.created_at).getTime();
+                    return dateB - dateA;
+                });
+                setConversations(sorted);
+            } else {
                 setConversations([]);
-                return;
             }
-
-            setLoadingConversations(true);
-            setConversationError(null);
-            const limit = 20;
-
-            try {
-                const data = await listConversations(userId, limit, workspaceId);
-
-                if (data && Array.isArray(data.conversations)) {
-                    setConversations(data.conversations);
-                } else {
-                    setConversations([]);
-                }
-            } catch (err) {
-                const message = err instanceof Error ? err.message : "Impossible de charger les conversations.";
-                setConversationError(message);
-            } finally {
-                setLoadingConversations(false);
-            }
-        },
-        [userId]
-    );
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Impossible de charger les conversations.";
+            setConversationError(message);
+        } finally {
+            setLoadingConversations(false);
+        }
+    }, [userId, defaultWorkspace]);
 
     useEffect(() => {
-        fetchWorkspaces();
+        fetchDefaultWorkspace();
         window.scrollTo({ top: 0, behavior: "auto" });
-    }, [fetchWorkspaces]);
+    }, [fetchDefaultWorkspace]);
+
+    useEffect(() => {
+        if (defaultWorkspace) {
+            fetchConversations();
+        }
+    }, [defaultWorkspace, fetchConversations]);
 
     const handleNewConversation = () => {
         setSelectedConversationId(null);
@@ -200,186 +258,138 @@ const ConversationsInterface: React.FC = () => {
         setChatKey(prev => prev + 1);
     };
 
-    useEffect(() => {
-        if (!workspaces.length) return;
-        if (selectedWorkspaceId) return;
+    // Filter conversations by search query
+    const filteredConversations = useMemo(() => {
+        if (!searchQuery.trim()) return conversations;
+        
+        const query = searchQuery.toLowerCase();
+        return conversations.filter(conv => 
+            conv.title.toLowerCase().includes(query)
+        );
+    }, [conversations, searchQuery]);
 
-        if (initialWorkspaceId && workspaces.some(ws => ws.id === initialWorkspaceId)) {
-            setSelectedWorkspaceId(initialWorkspaceId);
-            fetchConversations(initialWorkspaceId);
-        }
-    }, [workspaces, selectedWorkspaceId, initialWorkspaceId, fetchConversations]);
+    // Group filtered conversations
+    const groupedConversations = useMemo(() => {
+        return groupConversationsByDate(filteredConversations);
+    }, [filteredConversations]);
 
     return (
         <div>
             <div className="conversations-container">
-                {/* Sidebar – container extérieur INTACT (taille, collapse, emplacement) */}
-                <aside className={`conversations-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
-                    {isSidebarCollapsed ? (
-                        <div className="collapsed-sidebar-icon">
-                            <Search size={24} />
-                        </div>
-                    ) : (
+                {/* Sidebar */}
+                <aside className={`conversations-sidebar-new ${isSidebarCollapsed ? 'collapsed' : ''}`}>
+                    {!isSidebarCollapsed ? (
                         <>
-                            {/* Header Historique */}
-                            <div className="history-header">
-                                <h2 className="history-title">Historique</h2>
-                                <button type="button" className="history-search-btn">
-                                    <Search size={18} />
+                            {/* Header */}
+                            <div className="sidebar-header">
+                                <h2 className="sidebar-title">Historique</h2>
+                                <button 
+                                    type="button" 
+                                    className="sidebar-collapse-btn"
+                                    onClick={() => setIsSidebarCollapsed(true)}
+                                    title="Réduire"
+                                >
+                                    <ChevronsLeft size={20} />
                                 </button>
                             </div>
 
-                            {/* Bouton Nouvelle conversation */}
-                            <div
-                                style={{
-                                    alignSelf: 'stretch',
-                                    paddingLeft: 16,
-                                    paddingRight: 16,
-                                    paddingTop: 12,
-                                    paddingBottom: 12,
-                                    background: '#F5EDFF',
-                                    overflow: 'hidden',
-                                    borderRadius: 16,
-                                    justifyContent: 'center',
-                                    alignItems: 'center',
-                                    gap: 10,
-                                    display: 'flex',
-                                    cursor: 'pointer',
-                                    border: 'none',
-                                }}
-                                onClick={handleNewConversation}
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                                    <path d="M12 5V19M5 12H19" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                                <span style={{
-                                    color: '#7A1ECB',
-                                    fontSize: 16,
-                                    fontFamily: 'Inter',
-                                    fontWeight: '600',
-                                }}>
-                                    Nouvelle conversation
-                                </span>
-                            </div>
+                            {/* Content */}
+                            <div className="sidebar-content">
+                                {/* Search */}
+                                <div className="search-box">
+    <Search className="search-icon2" size={20} color="#595959" />
+    <input
+        type="text"
+        placeholder="Rechercher une conversation..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        className="search-input2"
+    />
+</div>
 
-                            {loadingWorkspaces && <p>Chargement des espaces...</p>}
-                            {workspaceError && <p style={{ color: "red" }}>❌ {workspaceError}</p>}
+                                {/* New Conversation Button */}
+                                <button
+                                    type="button"
+                                    className="new-conversation-button"
+                                    onClick={handleNewConversation}
+                                >
+                                    <Plus size={20} strokeWidth={2.5} />
+                                    <span>Nouvelle conversation</span>
+                                </button>
 
-                            {/* Historique groupé par jour – ton design désiré */}
-                            <div className="workspace-list">
-                                {workspaces.map(ws => {
-                                    const isOpen = selectedWorkspaceId === ws.id;
+                                {/* Loading/Error States */}
+                                {loadingWorkspace && <p className="status-text">Chargement...</p>}
+                                {workspaceError && <p className="error-text">❌ {workspaceError}</p>}
 
-                                    return (
-                                        <div key={ws.id} className={`workspace-item ${isOpen ? "workspace-open" : ""}`}>
-                                            <div
-                                                className="workspace-header"
-                                                onClick={() => {
-                                                    if (isOpen) {
-                                                        setSelectedWorkspaceId(null);
-                                                        setConversations([]);
-                                                        setSelectedConversationId(null);
-                                                        setSelectedAgentId(null);
-                                                        setChatKey(prev => prev + 1);
-                                                    } else {
-                                                        setSelectedWorkspaceId(ws.id);
-                                                        setSelectedConversationId(null);
-                                                        setSelectedAgentId(null);
-                                                        setChatKey(prev => prev + 1);
-                                                        fetchConversations(ws.id);
-                                                    }
-                                                }}
-                                            >
-                                                <div className="workspace-header-left">
-                                                    {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                                    <div className="workspace-text">
-                                                        <span className="workspace-name">{ws.name}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                {/* Conversations List */}
+                                {defaultWorkspace && (
+                                    <div className="conversations-scroll">
+                                        {loadingConversations && <p className="status-text">Chargement des conversations...</p>}
+                                        {conversationError && <p className="error-text">❌ {conversationError}</p>}
 
-                                            {isOpen && (
-                                                <div className="conversation-list">
-                                                    {loadingConversations && <p>Chargement...</p>}
-                                                    {conversationError && <p style={{ color: "red" }}>❌ {conversationError}</p>}
+                                        {!loadingConversations && !conversationError && filteredConversations.length === 0 && (
+                                            <p className="no-conversations-text">
+                                                {searchQuery ? "Aucune conversation trouvée." : "Aucune conversation pour cet espace."}
+                                            </p>
+                                        )}
 
-                                                    {!loadingConversations && !conversationError && conversations.length === 0 && (
-                                                        <p className="no-conversations">
-                                                            Aucune conversation pour cet espace.
-                                                        </p>
-                                                    )}
-
-                                                    {/* Groupes par jour */}
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-                                                        {/* Aujourd’hui */}
-                                                        {conversations.some(c => new Date(c.created_at).toDateString() === new Date().toDateString()) && (
-                                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                                                                <div style={{ color: '#8C8C8C', fontSize: 14, fontWeight: '500' }}>Aujourd’hui</div>
-                                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                                                    {conversations
-                                                                        .filter(c => new Date(c.created_at).toDateString() === new Date().toDateString())
-                                                                        .map(conv => (
-                                                                            <ConversationItem
-                                                                                key={conv.id}
-                                                                                conv={conv}
-                                                                                isActive={selectedConversationId === conv.id}
-                                                                                onSelect={() => {
-                                                                                    setSelectedConversationId(conv.id);
-                                                                                    setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
-                                                                                    setChatKey(prev => prev + 1);
-                                                                                }}
-                                                                                onDelete={() => openDeleteModal(conv.id)}
-                                                                            />
-                                                                        ))}
-                                                                </div>
-                                                            </div>
-                                                        )}
-
-                                                        {/* Hier et autres */}
-                                                        {conversations.some(c => new Date(c.created_at).toDateString() !== new Date().toDateString()) && (
-                                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                                                                <div style={{ color: '#8C8C8C', fontSize: 14, fontWeight: '500' }}>Hier</div>
-                                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                                                    {conversations
-                                                                        .filter(c => new Date(c.created_at).toDateString() !== new Date().toDateString())
-                                                                        .map(conv => (
-                                                                            <ConversationItem
-                                                                                key={conv.id}
-                                                                                conv={conv}
-                                                                                isActive={selectedConversationId === conv.id}
-                                                                                onSelect={() => {
-                                                                                    setSelectedConversationId(conv.id);
-                                                                                    setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
-                                                                                    setChatKey(prev => prev + 1);
-                                                                                }}
-                                                                                onDelete={() => openDeleteModal(conv.id)}
-                                                                            />
-                                                                        ))}
-                                                                </div>
+                                        {/* Grouped Conversations */}
+                                        <div className="grouped-conversations">
+                                            {groupedConversations.map(([groupName, groupConvs]) => {
+                                                const isExpanded = expandedGroups.has(groupName);
+                                                
+                                                return (
+                                                    <div key={groupName} className="conversation-group">
+                                                        <div 
+                                                            className="group-header"
+                                                            onClick={() => toggleGroup(groupName)}
+                                                        >
+                                                            <span className="group-title">{groupName}</span>
+                                                            <button type="button" className="group-toggle-btn">
+                                                                {isExpanded ? (
+                                                                    <ChevronDown size={18} />
+                                                                ) : (
+                                                                    <ChevronRight size={18} />
+                                                                )}
+                                                            </button>
+                                                        </div>
+                                                        {isExpanded && (
+                                                            <div className="group-items">
+                                                                {groupConvs.map(conv => (
+                                                                    <ConversationItem
+                                                                        key={conv.id}
+                                                                        conv={conv}
+                                                                        isActive={selectedConversationId === conv.id}
+                                                                        onSelect={() => {
+                                                                            setSelectedConversationId(conv.id);
+                                                                            setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
+                                                                            setChatKey(prev => prev + 1);
+                                                                        }}
+                                                                        onDelete={() => openDeleteModal(conv.id)}
+                                                                    />
+                                                                ))}
                                                             </div>
                                                         )}
                                                     </div>
-                                                </div>
-                                            )}
+                                                );
+                                            })}
                                         </div>
-                                    );
-                                })}
+                                    </div>
+                                )}
                             </div>
                         </>
+                    ) : (
+                        <div className="collapsed-sidebar-content">
+                            <button 
+                                type="button" 
+                                className="sidebar-expand-btn"
+                                onClick={() => setIsSidebarCollapsed(false)}
+                                title="Développer"
+                            >
+                                <ChevronsLeft size={20} style={{ transform: 'rotate(180deg)' }} />
+                            </button>
+                        </div>
                     )}
-
-                    {/* Bouton collapse – inchangé */}
-                    <button
-                        type="button"
-                        className="conversations-collapse-toggle"
-                        onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                        title={isSidebarCollapsed ? "Développer" : "Réduire"}
-                    >
-                        <ChevronsLeft
-                            size={20}
-                            style={{ transform: isSidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                        />
-                    </button>
                 </aside>
 
                 {/* Chat Interface */}
@@ -389,18 +399,14 @@ const ConversationsInterface: React.FC = () => {
                         agentId={selectedAgentId || agentId || null}
                         conversationId={selectedConversationId}
                         initialPrompt={prompt || ""}
-                        workspaceId={selectedWorkspaceId}
-                        workspaceNameFromParent={workspaces.find(ws => ws.id === selectedWorkspaceId)?.name}
+                        workspaceId={defaultWorkspace?.id}
+                        workspaceNameFromParent={defaultWorkspace?.name}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);
-                            if (selectedWorkspaceId) {
-                                fetchConversations(selectedWorkspaceId);
-                            }
+                            fetchConversations();
                         }}
                         onConversationDeleted={() => {
-                            if (selectedWorkspaceId) {
-                                fetchConversations(selectedWorkspaceId);
-                            }
+                            fetchConversations();
                         }}
                     />
                 </main>
