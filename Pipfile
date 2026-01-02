@@ -50,6 +50,7 @@ pandas-stubs = "~=2.3.3"
 langchain-tavily = "*"
 mcp = "*"
 langchain-mcp-adapters = "*"
+langchain-anthropic = "*"
 
 [dev-packages]
 pytest = "*"

@@ -1,9 +1,12 @@
 # ai/src/agents/qa_automation/agent_v2/mcp_agent.py
 
 """
-QA Agent v2 - MCP-Based Implementation (FIXED Snapshot Handling)
+QA Agent v2 - MCP-Based Implementation with Improved Snapshot Handling
 
-This implementation adds automatic snapshot recovery for stale snapshot errors.
+This implementation removes the snapshot manager and relies on:
+1. Clear system prompt instructions
+2. Automatic snapshot refresh after navigation/clicks
+3. Better error recovery
 """
 
 import asyncio
@@ -25,6 +28,7 @@ _mcp_sessions: Dict[str, Dict[str, Any]] = {}
 
 
 async def _create_mcp_session():
+    """Create a new MCP session with Chrome DevTools."""
     client_context = stdio_client(config_v2.MCP_SERVER_PARAMS)
     read, write = await client_context.__aenter__()
 
@@ -36,6 +40,15 @@ async def _create_mcp_session():
 
 
 async def initialize_mcp_session_async(session_id: str):
+    """
+    Initialize a new MCP session.
+
+    Args:
+        session_id: Unique identifier for this session
+
+    Returns:
+        The created agent
+    """
     if session_id in _mcp_sessions:
         return _mcp_sessions[session_id]["agent"]
 
@@ -43,12 +56,13 @@ async def initialize_mcp_session_async(session_id: str):
 
     session, client_context, session_context = await _create_mcp_session()
 
-    # Load all MCP tools
+    # Load MCP tools (without wrapper)
     mcp_tools = await load_mcp_tools(session)
     log.info(f"Loaded {len(mcp_tools)} MCP tools")
 
     llm = get_openai_llm()
 
+    # Create agent with original tools
     agent = create_agent(
         model=llm,
         tools=mcp_tools,
@@ -62,66 +76,80 @@ async def initialize_mcp_session_async(session_id: str):
         "session_context": session_context,
     }
 
+    log.info(f"✅ Agent initialized successfully")
     return agent
 
 
 async def run_agent_v2_async(session_id: str, messages):
     """
-    Run the agent with automatic stale snapshot recovery.
+    Run the agent with improved error recovery.
 
-    If a stale snapshot error occurs, this will:
-    1. Detect the error
-    2. Add guidance to take a fresh snapshot
-    3. Retry the agent invocation once
+    Args:
+        session_id: Session identifier
+        messages: List of conversation messages
+
+    Returns:
+        Agent response
     """
     if session_id not in _mcp_sessions:
-        raise RuntimeError("MCP session not initialized")
+        raise RuntimeError(f"MCP session not initialized: {session_id}")
 
     agent = _mcp_sessions[session_id]["agent"]
 
     try:
-        # First attempt
+        log.info(f"Running agent for session {session_id}")
         response = await agent.ainvoke({"messages": messages})
+        log.info(f"✅ Agent execution completed successfully")
         return response
 
     except Exception as e:
         error_msg = str(e).lower()
 
-        # Check if this is a stale snapshot error
-        if "stale snapshot" in error_msg or "no snapshot found" in error_msg:
-            log.warning(f"Stale snapshot detected in session {session_id}, adding recovery guidance")
+        # Handle snapshot-related errors
+        if any(keyword in error_msg for keyword in ["snapshot", "stale", "uid", "element not found"]):
+            log.warning(f"⚠️ Snapshot/element error detected: {error_msg[:200]}")
 
-            # Add a system message guiding the agent to take a fresh snapshot
+            # Add clear recovery instructions
             recovery_message = {
                 "role": "system",
                 "content": (
-                    "⚠️ SNAPSHOT ERROR DETECTED: The previous action failed because the snapshot is stale. "
-                    "YOU MUST NOW:\n"
-                    "1. Call take_snapshot() immediately to get a fresh snapshot\n"
-                    "2. Then retry the failed action using the new snapshot\n"
-                    "3. Continue with the test execution\n\n"
-                    "Remember: After ANY action that changes the DOM (navigation, clicks, form submissions), "
-                    "you MUST call take_snapshot() before the next interaction."
+                    "❌ ERROR DETECTED: The previous action failed.\n\n"
+                    "RECOVERY STEPS:\n"
+                    "1. IMMEDIATELY call take_snapshot() to refresh the page state\n"
+                    "2. Look at the snapshot output to see the current page state\n"
+                    "3. Analyze what happened:\n"
+                    "   - Did the form get partially filled?\n"
+                    "   - Did the page change unexpectedly?\n"
+                    "   - Are the elements still visible?\n"
+                    "4. Continue from where you left off using the NEW snapshot\n\n"
+                    "IMPORTANT: Always take a fresh snapshot after ANY error before continuing.\n"
+                    "The snapshot shows you the CURRENT state of the page."
                 )
             }
 
-            # Append recovery guidance and retry
             messages_with_recovery = messages + [recovery_message]
 
             try:
                 response = await agent.ainvoke({"messages": messages_with_recovery})
-                log.info(f"Successfully recovered from stale snapshot in session {session_id}")
+                log.info(f"✅ Successfully recovered from error")
                 return response
             except Exception as retry_error:
-                log.error(f"Recovery attempt failed: {retry_error}")
+                log.error(f"❌ Recovery failed: {retry_error}")
                 raise retry_error
         else:
-            # Not a snapshot error, re-raise original exception
+            log.error(f"❌ Non-recoverable error: {e}")
             raise e
 
 
 async def cleanup_mcp_session_async(session_id: str):
+    """
+    Clean up and close an MCP session.
+
+    Args:
+        session_id: Session identifier to clean up
+    """
     if session_id not in _mcp_sessions:
+        log.warning(f"Attempted to cleanup non-existent session: {session_id}")
         return
 
     session_info = _mcp_sessions.pop(session_id)
@@ -129,19 +157,22 @@ async def cleanup_mcp_session_async(session_id: str):
     try:
         await session_info["session_context"].__aexit__(None, None, None)
         await session_info["client_context"].__aexit__(None, None, None)
-        log.info(f"MCP session {session_id} closed")
+        log.info(f"✅ MCP session {session_id} closed successfully")
     except Exception as e:
-        log.error(f"Error closing MCP session {session_id}: {e}")
+        log.error(f"❌ Error closing MCP session {session_id}: {e}")
 
 
-# Sync wrappers
+# Sync wrappers for backward compatibility
 def create_qa_agent_v2(session_id: str):
+    """Synchronous wrapper for initialize_mcp_session_async."""
     return asyncio.run(initialize_mcp_session_async(session_id))
 
 
 def run_agent_v2(session_id: str, messages):
+    """Synchronous wrapper for run_agent_v2_async."""
     return asyncio.run(run_agent_v2_async(session_id, messages))
 
 
 def cleanup_mcp_session(session_id: str):
+    """Synchronous wrapper for cleanup_mcp_session_async."""
     asyncio.run(cleanup_mcp_session_async(session_id))
