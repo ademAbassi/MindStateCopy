@@ -287,27 +287,64 @@ def process_fiscal_document(
                 anomalies_df = df_cross[df_cross["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])].copy() if not df_cross.empty else pd.DataFrame()
                 anomalies_count = len(anomalies_df)
 
-                # CRITICAL: Only count "NON MATCH" and "VENTE NON DÉCLARÉE" as anomalies
-                # "ACHAT NON DÉCLARÉ" means the client didn't declare the purchase, which is NOT a seller's anomaly
-                if not df_cross.empty:
-                    anomalies_df = df_cross[df_cross["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])]
-                    anomalies_count = len(anomalies_df)
-                else:
-                    anomalies_count = 0
+                # OPTION 2: Group anomalies by client to reduce token consumption
+                # Instead of 22 individual anomalies, we get ~4-5 client summaries
+                anomalies_summary = []
+                if not anomalies_df.empty:
+                    # Group by client
+                    client_col = "client" if "client" in anomalies_df.columns else "client_iu"
+                    
+                    for client, group in anomalies_df.groupby(client_col):
+                        # Calculate totals for this client
+                        total_ht_vente = group["ht_vente_mois"].sum() if "ht_vente_mois" in group.columns else 0
+                        total_ht_achat = group["ht_achat_mois"].sum() if "ht_achat_mois" in group.columns else 0
+                        total_gap = abs(total_ht_vente - total_ht_achat)
+                        
+                        # Get unique months and statuses
+                        months = sorted(group["year_month"].dropna().unique().tolist()) if "year_month" in group.columns else []
+                        statuses = group["statut"].dropna().unique().tolist() if "statut" in group.columns else []
+                        
+                        client_summary = {
+                            "client": str(client),
+                            "anomaly_count": len(group),
+                            "months_affected": months,
+                            "statuses": statuses,
+                            "total_ht_vente": round(float(total_ht_vente), 2),
+                            "total_ht_achat": round(float(total_ht_achat), 2),
+                            "total_ht_gap": round(float(total_gap), 2)
+                        }
+                        anomalies_summary.append(client_summary)
+                    
+                    # Sort by gap (highest first)
+                    anomalies_summary.sort(key=lambda x: x["total_ht_gap"], reverse=True)
 
-                
-                
+                # Extract yearly IS summary from df_is_annuel for LLM
+                yearly_is_summary = []
+                if df_is_annuel is not None and not df_is_annuel.empty:
+                    for _, row in df_is_annuel.iterrows():
+                        year_data = {
+                            "year": str(row.get("Année", row.get("annee", ""))),
+                            "is_calcule": round(float(row.get("IS Calculé", row.get("is_calcule", 0))), 2) if pd.notna(row.get("IS Calculé", row.get("is_calcule"))) else 0,
+                            "is_declare": round(float(row.get("IS Déclaré", row.get("is_declare", 0))), 2) if pd.notna(row.get("IS Déclaré", row.get("is_declare"))) else 0,
+                            "ecart_is": round(float(row.get("Écart IS", row.get("ecart_is", 0))), 2) if pd.notna(row.get("Écart IS", row.get("ecart_is"))) else 0,
+                            "is_du": round(float(row.get("IS dû", row.get("is_du", 0))), 2) if pd.notna(row.get("IS dû", row.get("is_du"))) else 0,
+                            "penalites": round(float(row.get("Pénalités", row.get("penalites", 0))), 2) if pd.notna(row.get("Pénalités", row.get("penalites"))) else 0,
+                            "majoration": round(float(row.get("Majoration", row.get("majoration", 0))), 2) if pd.notna(row.get("Majoration", row.get("majoration"))) else 0,
+                            "total_a_payer": round(float(row.get("Total à payer", row.get("total_a_payer", 0))), 2) if pd.notna(row.get("Total à payer", row.get("total_a_payer"))) else 0
+                        }
+                        yearly_is_summary.append(year_data)
+                    print(f"[DEBUG] Yearly IS summary extracted: {yearly_is_summary}")
+
                 # Full details for LLM interpretation (internal use)
-                # NOTE: Matching EXACT structure of legacy govflow agent's task_tax_control (line 1241-1249)
-                # Legacy does NOT include 'anomalies' or 'yearly_summary' - that's why it says "not specified"
+                # NOTE: URLs are NOT included here to reduce token consumption
+                # Using grouped summary instead of individual anomalies (~80% token reduction)
                 rich_tax_result = {
                     "status": "success",
                     "company_name": f"{company_name_found} ({company_iu})",
-                    "global_file": cross_url,
-                    "is_mensuel": mensuel_url,
-                    "is_annuel": annuel_url,
                     "anomalies_count": anomalies_count,
-                    "suspicion": anomalies_count > 0
+                    "suspicion": anomalies_count > 0,
+                    "anomalies_by_client": anomalies_summary,  # Grouped summary for LLM
+                    "yearly_is_summary": yearly_is_summary  # NEW: IS data for fiscal impact section
                 }
 
                 # Clean result for API output (User requested specific fields only)
@@ -387,6 +424,14 @@ def process_fiscal_document(
         )
         print(f"[DEBUG] Prompt preview (first 800 chars): {explain_prompt[:800]}...")
         explanation = llm_service.call_llm(explain_prompt)
+        
+        # Print FULL LLM response to console for debugging
+        print("\n" + "="*80)
+        print("[LLM RESPONSE - FULL OUTPUT]")
+        print("="*80)
+        print(explanation)
+        print("="*80 + "\n")
+        
         response_data["message"] = explanation
 
         return json.dumps(response_data, ensure_ascii=False)
