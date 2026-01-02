@@ -1,17 +1,13 @@
 # ai/src/generic_agents/api/routes/agents.py
 from datetime import datetime
-from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-from typing import Optional
 
 from ...api.schema.agents import AgentConfig, AgentOut, AgentUpdate, SelectAgent
-from ...db.models import Conversation
-from ...services import agent_service, chat_service, conversation_service
 
 from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import Agent, UserModel
-from ai.src.platform_core.services import workspace_service
 
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
