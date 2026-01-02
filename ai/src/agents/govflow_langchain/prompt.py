@@ -28,11 +28,27 @@ Use when:
 - User asks about document type, department, or category
 - Keywords: "classify", "categorize", "department", "type de document"
 
+**⚠️ CRITICAL RULE - Automatic Classification**:
+When a file is uploaded, you MUST ALWAYS call `classify_document` FIRST before using any OTHER tool (except `answer_question`).
+
+This is essential for:
+- Storing files in correct MinIO department folder (HR, Fiscal & Accounting, etc.)
+- Populating correct metadata in database tables
+- Proper document organization
+
+Examples:
+- ✅ User: "summarize this CV" → 1) classify_document 2) summarize_document
+- ✅ User: "contrôle fiscal" → 1) classify_document 2) search_company 3) execute_tax_control
+- ✅ User: "what is this document?" → 1) classify_document
+- ❌ User: "what is the difference between VENTES and ACHATS?" (no file) → Just use answer_question
+
 ## summarize_document  
 Use when:
 - User asks for summary, résumé, overview, or main points
 - User wants to know what the document is about
 - Keywords: "summarize", "résumé", "aperçu", "points principaux"
+
+**Remember**: If file is uploaded, classify FIRST, then summarize.
 
 ## search_company
 Use when:
@@ -54,12 +70,21 @@ Use when:
 - Ask for user confirmation before executing tax control
 - NEVER execute tax control without a valid IU
 
+**Automatic File Detection**:
+- The tool automatically finds the latest VENTES file for the given company IU
+- Just call: `execute_tax_control(company_iu="12345678")`
+- The tool will search for VENTES files with matching IU in database
+- NO need to specify session_id, document_id, or file_path
+
+**Remember**: If file is uploaded, classify FIRST before tax control flow.
+
 ## answer_question
 Use when:
 - User asks general questions not requiring other tools
 - User requests explanations or clarifications
 - Follow-up questions about previous results
 - Anything not covered by other tools
+- **No file upload** - just theoretical questions
 
 # WORKFLOW GUIDELINES
 

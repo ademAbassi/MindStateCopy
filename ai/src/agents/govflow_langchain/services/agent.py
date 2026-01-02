@@ -6,7 +6,7 @@ This is the core LangChain agent that autonomously selects and executes tools.
 from typing import Optional
 from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 # Import configuration
@@ -43,30 +43,19 @@ def create_govflow_langchain_agent():
     # Collect all tools
     tools = []
     
-    if settings.ENABLE_CLASSIFICATION_TOOL:
-        tools.append(classification_tool)
-        print("[AGENT]  classification_tool enabled")
-    
-    if settings.ENABLE_SUMMARY_TOOL:
-        tools.append(summary_tool)
-        print("[AGENT]  summary_tool enabled")
-    
-    if settings.ENABLE_COMPANY_SEARCH_TOOL:
-        tools.append(company_search_tool)
-        print("[AGENT]  company_search_tool enabled")
-    
-    if settings.ENABLE_TAX_CONTROL_TOOL:
-        tools.append(tax_control_tool)
-        print("[AGENT]  tax_control_tool enabled")
+    # NEW: Smart all-in-one fiscal document tool
+    if settings.ENABLE_FISCAL_DOCUMENT_TOOL:
+        from ai.src.agents.govflow_langchain.tools.process_fiscal_document_tool import fiscal_document_tool
+        tools.append(fiscal_document_tool)
+        print("[AGENT] ✓ fiscal_document_tool enabled (smart all-in-one)")
     
     if settings.ENABLE_GENERAL_QA_TOOL:
         tools.append(general_qa_tool)
-        print("[AGENT]  general_qa_tool enabled")
+        print("[AGENT] ✓ general_qa_tool enabled")
     
     print(f"[AGENT] Total tools enabled: {len(tools)}")
     
-    # Create agent with system prompt
-    # create_agent returns an executor directly
+    # Create agent with system prompt (modern graph agent)
     agent_executor = create_agent(
         model=llm,
         tools=tools,
@@ -76,8 +65,6 @@ def create_govflow_langchain_agent():
     print("[AGENT] Agent created successfully")
     
     return agent_executor
-
-
 
 
 def run_govflow_agent(
@@ -91,18 +78,6 @@ def run_govflow_agent(
 ):
     """
     Execute the GovFlow agent with conversation history.
-    
-    Args:
-        agent_executor: The LangChain agent executor (returned by create_agent)
-        session_id: Session ID for chat history
-        user_query: User's question/request
-        document_text: Optional document content
-        document_id: Optional document ID (for tax control)
-        file_path: Optional file path (for tax control)
-        user_id: Optional user ID
-    
-    Returns:
-        dict with 'result' and 'raw' (if applicable)
     """
     print(f"[AGENT RUN] Session: {session_id}, Query: {user_query[:100]}...")
     
@@ -113,41 +88,73 @@ def run_govflow_agent(
         table_name=settings.CHAT_HISTORY_TABLE
     )
     
-    # Build message list with WINDOW LIMIT to prevent exponential cost growth
-    # Keep only the last N messages to:
-    # 1. Reduce token costs (costs = messages × tokens_per_message)
-    # 2. Faster response times
-    # 3. Stay within model context limits
-    HISTORY_WINDOW = 10  # Keep last 10 messages (5 exchanges)
-    all_previous_messages = chat_history.messages
-    
-    if len(all_previous_messages) > HISTORY_WINDOW:
-        print(f"[AGENT RUN] History has {len(all_previous_messages)} messages, keeping last {HISTORY_WINDOW}")
-        previous_messages = all_previous_messages[-HISTORY_WINDOW:]
-    else:
-        previous_messages = all_previous_messages
+    # Build message list - LIMIT to last 10 messages to avoid token limit
+
+    MAX_HISTORY_MESSAGES = 10
+    previous_messages = chat_history.messages
+    if len(previous_messages) > MAX_HISTORY_MESSAGES:
+        print(f"[AGENT RUN] Trimming history from {len(previous_messages)} to last {MAX_HISTORY_MESSAGES} messages")
+        previous_messages = previous_messages[-MAX_HISTORY_MESSAGES:]
     
     # Construct current user message
-    # If document is provided, include it in the message
     if document_text:
-        message_content = f"Document Content:\n{document_text}\n\nUser Question: {user_query}"
+        doc_metadata = ""
+        if file_path:
+            doc_metadata = f"\n\n[METADATA]\nFILE_PATH: {file_path}\n[/METADATA]"
+        
+        message_content = f"Document Content:\n{document_text}{doc_metadata}\n\nUser Question: {user_query}"
     else:
         message_content = user_query
     
     current_user_message = HumanMessage(content=message_content)
-    
-    # Combine all messages
     all_messages = previous_messages + [current_user_message]
     
-    # Execute agent
     print(f"[AGENT RUN] Invoking agent with {len(all_messages)} messages in history")
     
     try:
         result = agent_executor.invoke({"messages": all_messages})
         
         # Extract final output
+        output = ""
+        final_raw = None
+        
         if isinstance(result, dict):
-            output = result.get("output") or result.get("messages", [])[-1].content if result.get("messages") else ""
+            messages = result.get("messages", [])
+            if messages:
+                output = messages[-1].content
+                
+                # EXTRACT RAW DATA FROM TOOL MESSAGES
+                # Scan backwards for the last successful ToolMessage
+                import json
+                tool_llm_message = None  # Store the LLM-generated message
+                for msg in reversed(messages):
+                    if isinstance(msg, ToolMessage):
+                        try:
+                            # Try to parse content
+                            data = json.loads(msg.content)
+                            
+                            # Check if this is our fiscal tool output
+                            # It should have tax_control or specific keys
+                            if isinstance(data, dict):
+                                if "tax_control" in data or "global_file" in data:
+                                    # Found it!
+                                    # First, capture the LLM message from root level
+                                    tool_llm_message = data.get("message")
+                                    
+                                    if "tax_control" in data and isinstance(data["tax_control"], dict):
+                                        # Use the inner tax_control dict if it's the rich one
+                                        if data["tax_control"].get("executed"):
+                                            final_raw = data["tax_control"]
+                                            # Add the LLM message to final_raw for later use
+                                            if tool_llm_message:
+                                                final_raw["message"] = tool_llm_message
+                                        else:
+                                            final_raw = data
+                                    else:
+                                        final_raw = data
+                                    break
+                        except json.JSONDecodeError:
+                            continue
         else:
             output = str(result)
         
@@ -157,9 +164,25 @@ def run_govflow_agent(
         chat_history.add_user_message(user_query)
         chat_history.add_ai_message(output)
         
+        # For tax control tasks, use the tool's 'message' field directly
+        # instead of the agent's reformulated response
+        final_output = output
+        if final_raw and isinstance(final_raw, dict):
+            # Get the LLM message from final_raw (added during extraction)
+            tool_message = final_raw.get("message")
+            if tool_message and final_raw.get("executed"):
+                # This is a tax control result - use the tool's LLM-generated message directly
+                # This preserves the correct language and fraud header from our prompt
+                print(f"[AGENT RUN] Using tool's direct message instead of agent reformulation")
+                final_output = tool_message
+            
+            # Clean up final_raw: remove 'executed' and 'message' as user requested
+            final_raw.pop("executed", None)
+            final_raw.pop("message", None)
+        
         return {
-            "result": output,
-            "raw": result if isinstance(result, dict) else None
+            "result": final_output,
+            "raw": final_raw or (result if isinstance(result, dict) else None)
         }
     
     except Exception as e:
@@ -169,7 +192,6 @@ def run_govflow_agent(
         
         error_message = f"An error occurred while processing your request: {str(e)}"
         
-        # Still save to history
         chat_history.add_user_message(user_query)
         chat_history.add_ai_message(error_message)
         
