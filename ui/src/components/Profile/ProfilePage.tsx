@@ -21,6 +21,7 @@ export default function ProfilePage() {
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [showSuccessAlert, setShowSuccessAlert] = useState(false);
     const { userId, isAuthenticated } = useKeycloakUser();
+    const [isEditing, setIsEditing] = useState(false);
 
     // États pour tous les champs éditables
     const [phone, setPhone] = useState<string>("");
@@ -154,6 +155,7 @@ if (userDefault) {
             setProfile(updated);
             setShowSuccessAlert(true);
             setImageFile(null);
+            window.location.reload();
         } catch (err) {
             console.error(err);
             alert("La mise à jour a échoué.");
@@ -196,6 +198,7 @@ if (userDefault) {
                 setProfileImage(reader.result as string);
             };
             reader.readAsDataURL(file);
+            setIsEditing(true)
         }
     };
 
@@ -302,29 +305,42 @@ if (!profile) return <div>Unable to load profile</div>;
 
                         <div className="info-grid">
                             <div className="info-row">
-                                <div className="info-field">
-                                    <div className="field-label">Nom de l'utilisateur</div>
-                                    <div className="field-value-container">
-                                        <input
-                                            type="text"
-                                            className="field-input"
-                                            value={`${givenName} ${familyName}`}
-                                            onChange={e => {
-                                                const parts = e.target.value.trim().split(' ');
-                                                setGivenName(parts[0] || '');
-                                                setFamilyName(parts.slice(1).join(' ') || '');
-                                            }}
-                                        />
-                                    </div>
-                                </div>
+  {/* FULL NAME (firstname + lastname) */}
+  <div className="info-field">
+    <div className="field-label">Nom de l'utilisateur</div>
 
-                                <div className="info-field">
-                                    <div className="field-label">Rôle</div>
-                                    <div className="field-value-container">
-                                        <div className="field-value role-value">{profile.role || "user"}</div>
-                                    </div>
-                                </div>
-                            </div>
+    <div className="field-value-container name-fields">
+      <input
+        type="text"
+        className="field-input"
+        value={givenName}
+        onChange={e => setGivenName(e.target.value)}
+        placeholder="Prénom"
+        onFocus={() => setIsEditing(true)}
+      />
+
+      <input
+        type="text"
+        className="field-input"
+        value={familyName}
+        onChange={e => setFamilyName(e.target.value)}
+        placeholder="Nom"
+        onFocus={() => setIsEditing(true)}
+      />
+    </div>
+  </div>
+
+  {/* ROLE */}
+  <div className="info-field">
+    <div className="field-label">Rôle</div>
+    <div className="field-value-container">
+      <div className="field-value role-value">
+        {profile.role || "user"}
+      </div>
+    </div>
+  </div>
+</div>
+
 
                             <div className="info-row">
                                 <div className="info-field">
@@ -335,6 +351,7 @@ if (!profile) return <div>Unable to load profile</div>;
                                             className="field-input"
                                             value={email}
                                             onChange={e => setEmail(e.target.value)}
+                                            onFocus={() => setIsEditing(true)}
                                         />
                                     </div>
                                 </div>
@@ -362,6 +379,7 @@ if (!profile) return <div>Unable to load profile</div>;
                                             onChange={e => setPhone(e.target.value)}
                                             value={phone}
                                             placeholder="Téléphone"
+                                            onFocus={() => setIsEditing(true)}
                                         />
                                     </div>
                                 </div>
@@ -381,7 +399,7 @@ if (!profile) return <div>Unable to load profile</div>;
                 <div className="section-container">
                     <div className="section-title">Préférences par défaut</div>
                     <div className="preferences-grid">
-                        {/* Langue */}
+                        {/* Langue 
                         <div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>
                             <div className="preference-field">
                                 <div className="field-label">Langue</div>
@@ -418,7 +436,7 @@ if (!profile) return <div>Unable to load profile</div>;
                                     ))}
                                 </div>
                             )}
-                        </div>
+                        </div>*/}
 
                         <div className="info-row">
                             {/* Modèle IA */}
@@ -468,7 +486,11 @@ if (!profile) return <div>Unable to load profile</div>;
                                         <select
                                             className="field-input always-editable"
                                             value={defaultWorkspaceId}
-                                            onChange={e => setDefaultWorkspaceId(e.target.value)}
+                                            onChange={e => {
+    setDefaultWorkspaceId(e.target.value);
+    setIsEditing(true);
+  }}
+  onFocus={() => setIsEditing(true)}
                                         >
                                             <option value="">-- Sélectionner un espace de travail --</option>
                                             {workspaces.workspaces.map(ws => (
@@ -485,7 +507,7 @@ if (!profile) return <div>Unable to load profile</div>;
                     </div>
                 </div>
 
-                {/* Notifications */}
+                {/* Notifications 
                 <div className="section-container email-notifications-container">
                     <div className="notifications-header">
                         <div className="section-title">Notifications par e-mail</div>
@@ -500,14 +522,20 @@ if (!profile) return <div>Unable to load profile</div>;
                             </label>
                         </div>
                     </div>
-                </div>
+                </div>*/}
 
                 {/* Bouton Enregistrer */}
-                <div className="save-button-container">
-                    <button className="btn-save" onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? 'Sauvegarde...' : 'Enregistrer les modifications'}
-                    </button>
-                </div>
+               {isEditing && (
+  <div className="save-button-container">
+    <button
+      className="btn-save"
+      onClick={handleSave}
+      disabled={isSaving}
+    >
+      {isSaving ? 'Sauvegarde...' : 'Enregistrer les modifications'}
+    </button>
+  </div>
+)}
             </div>
 
             {/* Alerte succès */}

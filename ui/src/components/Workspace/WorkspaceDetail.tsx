@@ -4,6 +4,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Workspace, AgentConfig } from "../../types";
 import { KeycloakTokenParsed } from "keycloak-js";
+import { FaTimes } from "react-icons/fa";
+
 
 import {
   listWorkspaces,
@@ -21,7 +23,6 @@ import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM, LLM } from "../../api/llms";
 import { sendMessage } from "../../api/agents";
-import ChatInterface from "../Conversation/ChatInterface";  // ajuste le chemin si besoin
 interface Conversation {
   id: string;
   title: string;
@@ -1186,6 +1187,13 @@ const [isLoadingResponse, setIsLoadingResponse] = useState(false);
 
 
 
+const [selectedFile, setSelectedFile] = useState<File | null>(null);
+const [isUploading, setIsUploading] = useState(false);
+const [showPlusMenu, setShowPlusMenu] = useState(false);
+const [showAgentDropdown, setShowAgentDropdown] = useState(false);
+const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
+
+
 
   useEffect(() => {
   const handler = (e: MouseEvent) => {
@@ -1388,43 +1396,46 @@ const handleOpenConversationCard = async (conv: Conversation) => {
 
   const handleWorkspaceUpdated = (u: Workspace) => setWorkspace(u);
 
-  const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const value = e.target.value;
-    setMessage(value);
+ const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const value = e.target.value;
+  setMessage(value);
 
-    const cursorPos = e.target.selectionStart || 0;
-    const textBeforeCursor = value.substring(0, cursorPos);
-    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
+  // Logique @mention
+  const cursor = e.target.selectionStart || 0;
+  const textBefore = value.substring(0, cursor);
+  const lastAt = textBefore.lastIndexOf("@");
+  if (lastAt !== -1 && cursor > lastAt + 1 && !/\s/.test(textBefore.substring(lastAt + 1))) {
+    const search = textBefore.substring(lastAt + 1).toLowerCase();
+    setFilteredAgents(agents.filter(a => a.name.toLowerCase().includes(search)));
+    setShowAgentDropdown(true);
+  } else {
+    setShowAgentDropdown(false);
+  }
+};
 
-    if (lastAtIndex !== -1 && cursorPos > lastAtIndex && !/\s/.test(textBeforeCursor.substring(lastAtIndex + 1, cursorPos))) {
-      setShowMentionPopover(true);
-    } else {
-      setShowMentionPopover(false);
-    }
-  };
-
-  const handleMentionSelect = (agentName: string) => {
-    const cursorPos = textareaRef.current?.selectionStart || 0;
-    const textBeforeCursor = message.substring(0, cursorPos);
-    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
-
-    if (lastAtIndex !== -1) {
-      const newMessage = message.substring(0, lastAtIndex) + `@${agentName} ` + message.substring(cursorPos);
-      setMessage(newMessage);
-      setShowMentionPopover(false);
-
-      // Replacer le curseur après la mention
-      setTimeout(() => {
-        if (textareaRef.current) {
-          const newCursorPos = lastAtIndex + agentName.length + 2;
-          textareaRef.current.focus();
-          textareaRef.current.setSelectionRange(newCursorPos, newCursorPos);
-        }
-      }, 0);
-    }
-  };
+const handleMentionSelect = (agentName: string) => {
+  const cursorPos = textareaRef.current?.selectionStart || 0;
+  const textBefore = message.substring(0, cursorPos);
+  const lastAt = textBefore.lastIndexOf("@");
+  if (lastAt !== -1) {
+    const newMessage = message.substring(0, lastAt) + `@${agentName} ` + message.substring(cursorPos);
+    setMessage(newMessage);
+    setShowAgentDropdown(false);
+    setTimeout(() => {
+      textareaRef.current?.focus();
+      const newPos = lastAt + agentName.length + 2;
+      textareaRef.current?.setSelectionRange(newPos, newPos);
+    }, 0);
+  }
+};
 const handleSendMessage = async () => {
   if (!message.trim() || isSending || !userId || !workspaceId) return;
+
+  // === SI AUCUN AGENT CRÉÉ → ON BLOQUE L'ENVOI ===
+  if (agents.length === 0) {
+    toast.error("Créez d'abord un agent pour pouvoir discuter dans cet espace !");
+    return;
+  }
 
   const userMessage = message.trim();
   setMessage(""); // vide le champ
@@ -1436,13 +1447,14 @@ const handleSendMessage = async () => {
   setIsLoadingResponse(true);
 
   try {
-    const modelId = selectedModelId || "gpt-4o-mini";
+    // === ON UTILISE LE PREMIER AGENT DISPONIBLE ===
+    const agentIdToUse = agents[0].id; // ← c'est ÇA qui change tout
 
     const res = await sendMessage(
-      null,
+      agentIdToUse,                    // ← vrai ID d'agent (string ou number)
       userId,
       userMessage,
-      modelId,
+      selectedModelId || "gpt-4o-mini",
       currentConversationId || null,
       workspaceId,
       null,
@@ -1462,10 +1474,12 @@ const handleSendMessage = async () => {
     const convList = await listConversations(userId, 20, workspaceId);
     setConversations(convList.conversations || convList.items || convList || []);
 
-    toast.success("Réponse reçue !");
+    toast.success("Message envoyé !");
   } catch (err: any) {
-    console.error("Erreur :", err);
-    toast.error("Backend non joignable ?");
+    console.error("Erreur envoi :", err);
+    toast.error("Erreur lors de l'envoi – réessayez");
+
+    // Rollback si erreur
     setMessages(prev => prev.slice(0, -1));
   } finally {
     setIsSending(false);
@@ -1559,28 +1573,122 @@ const handleSendMessage = async () => {
             </div>
           </div>
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
-          <div style={{ padding: 24, background: "#fff", borderRadius: 16, border: "1px solid #E4E4E7" }}>
-            <ChatInterface
-              workspaceId={workspaceId || ""}
-              workspaceNameFromParent={workspace?.name || ""}
-              onConversationCreated={() => {
-                listConversations(userId || "", 20, workspaceId || "")
-                  .then((res: any) => {
-                    const list = res.conversations || res.items || res || [];
-                    setConversations(list);
-                  })
-                  .catch(console.error);
+                   {/* Description de l'espace */}
+                   {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
+          <div 
+            data-propriété-1="activated"
+            style={{
+              alignSelf: 'stretch',
+              padding: 24,
+              background: 'white',
+              borderRadius: 12,
+              outline: '1px solid #BB8DFE',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'flex-end', // icônes en bas
+              minHeight: 180,
+              gap: 8, // ← réduit de 12 à 8 pour moins d'espace
+            }}
+          >
+            {/* Placeholder - visible seulement si vide */}
+            {message.trim() === '' && (
+              <div style={{
+                color: '#8C8C8C',
+                fontSize: 16,
+                fontFamily: 'Inter',
+                fontWeight: '400',
+                lineHeight: '19.20px',
+                marginBottom: 8, // ← réduit l'espace sous le placeholder
+              }}>
+                Décrivez la mission de votre agent ou mentionnez-le avec <span style={{ color: '#BB8DFE' }}>@agent</span>
+              </div>
+            )}
+
+            {/* Zone de texte - grandit vers le haut */}
+            <textarea
+              ref={textareaRef}
+              value={message}
+              onChange={handleMessageChange}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  if (message.trim()) handleSendMessage();
+                }
               }}
-              onConversationDeleted={() => {
-                listConversations(userId || "", 20, workspaceId || "")
-                  .then((res: any) => {
-                    const list = res.conversations || res.items || res || [];
-                    setConversations(list);
-                  })
-                  .catch(console.error);
+              
+              placeholder=""
+              style={{
+                alignSelf: 'stretch',
+                minHeight: 80,
+                maxHeight: 300,
+                padding: '8px 0', // réduit le padding vertical
+                background: 'transparent',
+                border: 'none',
+                resize: 'none',
+                fontSize: 16,
+                fontFamily: 'Inter',
+                color: '#262626',
+                outline: 'none',
+                marginBottom: 4, // petit espace avant le hint
               }}
+              rows={3}
             />
+
+            {/* Hint + icônes - tout en bas, plus compact */}
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8, // réduit ici aussi
+            }}>
+              {/* Hint */}
+              <div style={{
+                color: '#BFBFBF',
+                fontSize: 14,
+                fontFamily: 'Inter',
+                fontWeight: '500',
+              }}>
+                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+              </div>
+
+              {/* Icônes en bas */}
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <ToolsMenuPopover fileInputRef={fileInputRef} />
+                  <ModelSelectPopover
+                    selectedModelId={selectedModelId}
+                    setSelectedModelId={setSelectedModelId}
+                    selectedModelName={selectedModelName}
+                    setSelectedModelName={setSelectedModelName}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: 12 }}>
+                  <div style={{ padding: 8, borderRadius: 16, cursor: 'pointer' }}>
+                    <AudioIconChat />
+                  </div>
+                  <div 
+                    style={{
+                      padding: 8,
+                      background: '#7A1ECB',
+                      borderRadius: '50%',
+                      cursor: message.trim() ? 'pointer' : 'not-allowed',
+                      opacity: message.trim() ? 1 : 0.5,
+                    }}
+                    onClick={message.trim() ? handleSendMessage : undefined}
+                  >
+                    <SendButtonIcon />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+
+          {/* ==================== CHAT INPUT EXACT COMME DANS CHATINTERFACE ==================== */}
+        
 
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
           <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #E4E4E7" }}>
