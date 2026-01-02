@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import "./profile.css";
-import keycloak from "../../auth/keycloak";
-import { KeycloakTokenParsed } from "keycloak-js";
+// API helpers
+import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
+import { listWorkspaces } from "../../api/workspaces";
+import { User,Workspace } from "../../types";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
-interface ProfilePageProps {
-    userId: string;
-}
 
 interface Option {
     value: string;
     label: string;
 }
 
-export default function ProfilePage({ userId }: ProfilePageProps) {
+export default function ProfilePage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [isLanguageDropdownOpen, setIsLanguageDropdownOpen] = useState(false);
@@ -20,19 +20,21 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+    const { userId, isAuthenticated } = useKeycloakUser();
+    const [isEditing, setIsEditing] = useState(false);
 
     // États pour tous les champs éditables
+    const [phone, setPhone] = useState<string>("");
     const [givenName, setGivenName] = useState<string>("");
     const [familyName, setFamilyName] = useState<string>("");
     const [email, setEmail] = useState<string>("");
     const [locale, setLocale] = useState<string>("fr-FR");
     const [defaultModel, setDefaultModel] = useState<string>("");
     const [defaultWorkspaceId, setDefaultWorkspaceId] = useState<string>("");
-    const [defaultAgentId, setDefaultAgentId] = useState<string>("");
     const [emailNotifications, setEmailNotifications] = useState<boolean>(false);
 
-    const [profile, setProfile] = useState<KeycloakTokenParsed | undefined>();
-
+    const [workspaces, setWorkspaces] = useState<{ workspaces: Workspace[] }>({ workspaces: [] });
+    const [profile, setProfile] = useState<User | null>(null);
     const languageDropdownRef = useRef<HTMLDivElement>(null);
     const modelDropdownRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -77,61 +79,86 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
     }, [showSuccessAlert]);
 
     const loadProfile = async () => {
-        try {
-            setIsLoading(true);
-            const tokenParsed = keycloak.tokenParsed;
-            setProfile(tokenParsed);
+  if (!userId) return;
 
-            setGivenName(tokenParsed?.given_name || "");
-            setFamilyName(tokenParsed?.family_name || "");
-            setEmail(tokenParsed?.email || "");
-            setLocale(tokenParsed?.locale || "fr-FR");
-            setDefaultModel(tokenParsed?.default_model || "");
-            setDefaultWorkspaceId(tokenParsed?.default_workspace_id || "");
-            setDefaultAgentId(tokenParsed?.default_agent_id || "");
-            setEmailNotifications(tokenParsed?.email_notifications || false);
+  try {
+    setIsLoading(true);
 
-            const savedImage = localStorage.getItem('profileImage');
-            if (savedImage) setProfileImage(savedImage);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    const data = await getUser(userId);
+    console.log("Loaded profile data:", data);
+
+    setProfile(data);
+
+    setGivenName(data.first_name ?? "");
+    setFamilyName(data.last_name ?? "");
+    setEmail(data.email ?? "");
+    setPhone(data?.phone || "");    
+    setDefaultModel(data.default_model ?? "");
+    setDefaultWorkspaceId(data.default_workspace_id ?? "");
+
+    if (data.profile_image_url) {
+      setProfileImage(data.profile_image_url);
+    }
+    try {
+ const ws = await listWorkspaces(userId);
+setWorkspaces(ws || { workspaces: [] });
+
+// Ensure the user's default_workspace_id (from profile) is used as selected value
+const userDefault = data?.default_workspace_id || "";
+if (userDefault) {
+  const exists = ws?.workspaces?.some((w: Workspace) => w.id === userDefault);
+  setDefaultWorkspaceId(userDefault);
+}
+
+} catch (err) {
+  console.error("Failed to load workspaces", err);
+  setWorkspaces({ workspaces: [] });
+}
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
     const handleSave = async () => {
+        if (!userId) return;
         try {
             setIsSaving(true);
 
+            // 1) If there's a new image file, upload it first
             if (imageFile) {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    const base64String = reader.result as string;
-                    setProfileImage(base64String);
-                    localStorage.setItem('profileImage', base64String);
-                };
-                reader.readAsDataURL(imageFile);
+                try {
+                    const res = await uploadUserImage(userId, imageFile);
+                    // set returned image url (backend returns profile_image_url)
+                    setProfileImage(res.profile_image_url || null);
+                } catch (err) {
+                    console.error("Image upload failed", err);
+                    alert("L'upload de l'image a échoué.");
+                    return;
+                }
             }
 
-            // TODO: Envoyer au backend
+            // 2) Prepare payload for updateOwnProfile (omit role)
+            const payload: any = {
+                first_name: givenName || undefined,
+                last_name: familyName || undefined,
+                email: email || undefined,
+                phone: phone || undefined,
+                default_workspace_id: defaultWorkspaceId || undefined,
+                // password is intentionally omitted here (no UI)
+            };
 
-            setProfile(prev => ({
-                ...prev!,
-                given_name: givenName,
-                family_name: familyName,
-                email: email,
-                locale: locale,
-                default_model: defaultModel,
-                default_workspace_id: defaultWorkspaceId,
-                default_agent_id: defaultAgentId,
-                email_notifications: emailNotifications,
-            }));
-
+            // send update
+            const updated = await updateOwnProfile(userId, payload);
+            setProfile(updated);
             setShowSuccessAlert(true);
             setImageFile(null);
+            window.location.reload();
         } catch (err) {
             console.error(err);
+            alert("La mise à jour a échoué.");
         } finally {
             setIsSaving(false);
         }
@@ -171,6 +198,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                 setProfileImage(reader.result as string);
             };
             reader.readAsDataURL(file);
+            setIsEditing(true)
         }
     };
 
@@ -196,7 +224,20 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
         );
     }
 
-    if (!profile) return null;
+    if (isLoading) return null;
+if (!profile) return <div>Unable to load profile</div>;
+
+
+    // helper to format last connection
+    const formatLastConnection = (iso?: string | null) => {
+        if (!iso) return "—";
+        try {
+            const d = new Date(iso);
+            return d.toLocaleString(); // you can format as you prefer
+        } catch {
+            return iso;
+        }
+    };
 
     return (
         <div className="profile-page">
@@ -264,29 +305,42 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
 
                         <div className="info-grid">
                             <div className="info-row">
-                                <div className="info-field">
-                                    <div className="field-label">Nom de l'utilisateur</div>
-                                    <div className="field-value-container">
-                                        <input
-                                            type="text"
-                                            className="field-input"
-                                            value={`${givenName} ${familyName}`}
-                                            onChange={e => {
-                                                const parts = e.target.value.trim().split(' ');
-                                                setGivenName(parts[0] || '');
-                                                setFamilyName(parts.slice(1).join(' ') || '');
-                                            }}
-                                        />
-                                    </div>
-                                </div>
+  {/* FULL NAME (firstname + lastname) */}
+  <div className="info-field">
+    <div className="field-label">Nom de l'utilisateur</div>
 
-                                <div className="info-field">
-                                    <div className="field-label">Rôle</div>
-                                    <div className="field-value-container">
-                                        <div className="field-value role-value">user</div>
-                                    </div>
-                                </div>
-                            </div>
+    <div className="field-value-container name-fields">
+      <input
+        type="text"
+        className="field-input"
+        value={givenName}
+        onChange={e => setGivenName(e.target.value)}
+        placeholder="Prénom"
+        onFocus={() => setIsEditing(true)}
+      />
+
+      <input
+        type="text"
+        className="field-input"
+        value={familyName}
+        onChange={e => setFamilyName(e.target.value)}
+        placeholder="Nom"
+        onFocus={() => setIsEditing(true)}
+      />
+    </div>
+  </div>
+
+  {/* ROLE */}
+  <div className="info-field">
+    <div className="field-label">Rôle</div>
+    <div className="field-value-container">
+      <div className="field-value role-value">
+        {profile.role || "user"}
+      </div>
+    </div>
+  </div>
+</div>
+
 
                             <div className="info-row">
                                 <div className="info-field">
@@ -297,6 +351,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                                             className="field-input"
                                             value={email}
                                             onChange={e => setEmail(e.target.value)}
+                                            onFocus={() => setIsEditing(true)}
                                         />
                                     </div>
                                 </div>
@@ -304,12 +359,35 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                                 <div className="info-field">
                                     <div className="field-label">ID de l'utilisateur</div>
                                     <div className="field-value-container id-field">
-                                        <div className="field-value user-id">{profile.user_id}</div>
-                                        <button className="copy-btn" onClick={() => copyToClipboard(profile.user_id)} title="Copier ID">
+                                        <div className="field-value user-id">{profile.id || profile.id}</div>
+                                        <button className="copy-btn" onClick={() => copyToClipboard(profile.id || profile.user_id)} title="Copier ID">
                                             <svg className="copy-icon" viewBox="0 0 24 24" width="24" height="24">
                                                 <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="#595959"/>
                                             </svg>
                                         </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="info-row">
+                                <div className="info-field">
+                                    <div className="field-label">Téléphone</div>
+                                    <div className="field-value-container">
+                                        <input
+                                            type="text"
+                                            className="field-input"
+                                            onChange={e => setPhone(e.target.value)}
+                                            value={phone}
+                                            placeholder="Téléphone"
+                                            onFocus={() => setIsEditing(true)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="info-field">
+                                    <div className="field-label">Dernière connexion</div>
+                                    <div className="field-value-container">
+                                        <div className="field-value">{formatLastConnection(profile.last_connection)}</div>
                                     </div>
                                 </div>
                             </div>
@@ -321,7 +399,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                 <div className="section-container">
                     <div className="section-title">Préférences par défaut</div>
                     <div className="preferences-grid">
-                        {/* Langue */}
+                        {/* Langue 
                         <div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>
                             <div className="preference-field">
                                 <div className="field-label">Langue</div>
@@ -358,7 +436,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                                     ))}
                                 </div>
                             )}
-                        </div>
+                        </div>*/}
 
                         <div className="info-row">
                             {/* Modèle IA */}
@@ -400,34 +478,28 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                                 )}
                             </div>
 
-                            {/* Espace de travail par défaut - SANS icône */}
+                            {/* Espace de travail par défaut - dropdown populated from API */}
                             <div className="preference-field">
                                 <div className="field-label">Espace de travail par défaut</div>
                                 <div className="field-value-container">
                                     <div className="editable-field-wrapper">
-                                        <input
-                                            type="text"
+                                        <select
                                             className="field-input always-editable"
                                             value={defaultWorkspaceId}
-                                            onChange={e => setDefaultWorkspaceId(e.target.value)}
-                                            placeholder="Entrer l'identifiant"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
+                                            onChange={e => {
+    setDefaultWorkspaceId(e.target.value);
+    setIsEditing(true);
+  }}
+  onFocus={() => setIsEditing(true)}
+                                        >
+                                            <option value="">-- Sélectionner un espace de travail --</option>
+                                            {workspaces.workspaces.map(ws => (
+  <option key={ws.id} value={ws.id}>
+    {ws.name || ws.id}
+  </option>
+))}
 
-                            {/* Agent par défaut - SANS icône */}
-                            <div className="preference-field">
-                                <div className="field-label">Agent par défaut</div>
-                                <div className="field-value-container">
-                                    <div className="editable-field-wrapper">
-                                        <input
-                                            type="text"
-                                            className="field-input always-editable"
-                                            value={defaultAgentId}
-                                            onChange={e => setDefaultAgentId(e.target.value)}
-                                            placeholder="Entrer l'identifiant"
-                                        />
+                                        </select>
                                     </div>
                                 </div>
                             </div>
@@ -435,7 +507,7 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                     </div>
                 </div>
 
-                {/* Notifications */}
+                {/* Notifications 
                 <div className="section-container email-notifications-container">
                     <div className="notifications-header">
                         <div className="section-title">Notifications par e-mail</div>
@@ -450,14 +522,20 @@ export default function ProfilePage({ userId }: ProfilePageProps) {
                             </label>
                         </div>
                     </div>
-                </div>
+                </div>*/}
 
                 {/* Bouton Enregistrer */}
-                <div className="save-button-container">
-                    <button className="btn-save" onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? 'Sauvegarde...' : 'Enregistrer les modifications'}
-                    </button>
-                </div>
+               {isEditing && (
+  <div className="save-button-container">
+    <button
+      className="btn-save"
+      onClick={handleSave}
+      disabled={isSaving}
+    >
+      {isSaving ? 'Sauvegarde...' : 'Enregistrer les modifications'}
+    </button>
+  </div>
+)}
             </div>
 
             {/* Alerte succès */}

@@ -1117,7 +1117,11 @@ input:disabled + .slider {
 /* Le bouton Enregistrer était peut-être trop bas → on le rapproche */
 .save-button-container {
   margin-top: 8px !important;
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
 }
+
 /* Alerte de succès - alignement parfait icône + texte */
 .alert-content {
   display: flex;
@@ -1153,3 +1157,14 @@ input:disabled + .slider {
 .close-icon {
   align-self: auto !important;
 }
+
+.name-fields {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.name-fields .field-input {
+  flex: 1;
+}
+

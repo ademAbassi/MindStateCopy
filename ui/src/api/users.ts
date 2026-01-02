@@ -29,6 +29,7 @@ export interface AdminUpdateUserPayload {
   phone?: string;
   password?: string;
   role?: string;
+  default_workspace_id?: string;
 }
 // ===============================
 // CREATE USER (ADMIN PROVISION)
@@ -42,24 +43,6 @@ export async function provisionUser(payload: AdminCreateUserPayload) {
       error.response?.data?.detail ||
       error.message ||
       "Failed to provision user";
-    throw new Error(message);
-  }
-}
-
-
-// ===============================
-// GET A SINGLE USER
-// ===============================
-export async function getUser(userId: string | undefined) {
-  try {
-    console.log("🌐 Calling /users");
-    const response = await apiClient.get(`/users/${userId}`);
-    return response.data as User;
-  } catch (error: any) {
-    const message =
-      error.response?.data?.detail ||
-      error.message ||
-      "Failed to fetch user";
     throw new Error(message);
   }
 }
@@ -80,6 +63,25 @@ export async function listUsers() {
     throw new Error(message);
   }
 }
+
+// ===============================
+// GET A SINGLE USER
+// ===============================
+export async function getUser(userId: string | undefined) {
+  try {
+    console.log("🌐 Calling /users");
+    const response = await apiClient.get(`/users/${userId}`);
+    return response.data as User;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to fetch user";
+    throw new Error(message);
+  }
+}
+
+
 
 export async function updateUser(userId: string, payload: AdminUpdateUserPayload) {
   try {
@@ -124,6 +126,31 @@ export async function deleteUser(userId: string | undefined) {
       error.message ||
       "Failed to delete user";
 
+    throw new Error(message);
+  }
+}
+
+
+export async function updateOwnProfile(userId: string, payload: Omit<AdminUpdateUserPayload, "role">) {
+  try {
+    const res = await apiClient.put(`/users/${userId}/profile`, payload);
+    return res.data;
+  } catch (err: any) {
+    const message = err.response?.data?.detail || err.message || "Failed to update user profile";
+    throw new Error(message);
+  }
+}
+
+export async function uploadUserImage(userId: string, file: File) {
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await apiClient.put(`/users/${userId}/image`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data; // { profile_image, profile_image_url }
+  } catch (err: any) {
+    const message = err.response?.data?.detail || err.message || "Failed to upload image";
     throw new Error(message);
   }
 }

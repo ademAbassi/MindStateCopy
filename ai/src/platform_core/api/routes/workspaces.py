@@ -160,3 +160,32 @@ def delete_workspaces_bulk(
     db.commit()
 
     return {"message": f"{len(workspaces)} workspaces deleted successfully"}
+
+
+@router.get("/default", response_model=dict)
+def get_default_workspace(user_id: str, db: Session = Depends(get_db)):
+    """
+    Return the user's default workspace (minimal fields only).
+    Response: {"workspace": {...}} or {"workspace": None}
+    """
+    # load user
+    user: UserModel | None = db.get(UserModel, user_id)
+    if not user or not user.default_workspace_id:
+        return {"workspace": None}
+
+    ws: Workspace | None = db.get(Workspace, user.default_workspace_id)
+    if not ws:
+        return {"workspace": None}
+
+    return {"workspace": serialize_workspace_minimal(ws)}
+
+
+def serialize_workspace_minimal(ws: Workspace) -> dict:
+    """
+    Minimal workspace payload — intentionally excludes agent/document counts.
+    """
+    return {
+        "id": ws.id,
+        "name": ws.name,
+        "description": ws.description,
+    }

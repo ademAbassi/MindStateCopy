@@ -12,7 +12,7 @@ class Prompt:
             ---
 
             OUTPUT (JSON only):
-            1. type_document: Specific label (e.g. "invoice", "budget request", "CV")
+            1. type_document: Specific label (e.g. "invoice", "budget request", "CV", "sales table", "purchases table")
             2. author: WHO SENT/WROTE this
             - FROM "Bureau A" TO "Bureau B" → "Bureau A"
             - BY "Service X" FOR "Service Y" → "Service X"
@@ -21,12 +21,21 @@ class Prompt:
             - CV/Resume/Curriculum Vitae → HR
             - Budget/supplies (no tax calc) → Administrative
             - Tax/VAT/invoices/fiscal → Fiscal & Accounting
+            
+            4. fiscal_subtype: ONLY for Fiscal & Accounting documents
+            - If document contains sales/invoices TO customers (factures de vente, tableau de ventes) → "ventes"
+            - If document contains purchases/invoices FROM suppliers (factures d'achat, tableau d'achats) → "achats"
+            - If neither or not fiscal → null
+            
+            CRITICAL: Analyze the CONTENT (columns like client/fournisseur, facture, TVA, HT, TTC) to determine fiscal_subtype, NOT the filename.
+
 
             4. fiscal_subtype [ventes|achats|other]:
             - ONLY for Fiscal & Accounting documents
             - ventes: Sales invoices, ventes declarations, client invoices
             - achats: Purchase invoices, supplier invoices, expense reports
             - other: Other fiscal documents (not ventes/achats)
+
 
             5. For Tunisian companies (IS tax):
             - activity_sector: industries_commerce_services|financial_sector|sensitive_non_financial|agriculture|export_total|unknown

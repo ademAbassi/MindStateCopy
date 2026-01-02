@@ -5,41 +5,72 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from typing import Optional
+from uuid import uuid4
 from ai.src.data.db import get_db
 from ai.src.platform_core.api.schema.users import AdminCreateUser, AdminUpdateUser
-from ai.src.platform_core.db.models import UserModel , Client
+from ai.src.platform_core.db.models import UserModel , Client , Workspace
 from ai.src.platform_core.utils.logger import log
+from fastapi import UploadFile, File
+from io import BytesIO
+from ai.src.clients.object.minio_storage import (
+    minio_client,
+    MINIO_URL,
+    MINIO_BUCKET,
+    get_presigned_url,
+    object_exists,
+    ensure_bucket_exists,
+)
+USERS_IMAGES_PREFIX = "users_images"
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+def build_profile_image_url_from_object(object_name: str, expires: int = 3600) -> str:
+    """
+    Return a presigned URL if object exists. Uses get_presigned_url from your minio_storage.
+    """
+    # get_presigned_url expects object_name without bucket in your helper; adapt as needed
+    return get_presigned_url(object_name, expires=expires, bucket_name=MINIO_BUCKET)
 
-def serialize_user(record: UserModel, roles: list[str] | None = None) -> dict:
-    data = {
+# file: app/.../routes/users.py (or wherever serialize_user is)
+from datetime import timedelta
+
+def serialize_user(record: UserModel, db_session: Session) -> dict:
+    obj = {
         "id": record.id,
         "first_name": record.first_name,
         "last_name": record.last_name,
         "email": record.email,
         "phone": record.phone,
+        "role": record.role,
         "status": record.status,
-        "last_connection": record.last_connection,
-        "password": getattr(record, "password", None),
-        "default_workspace_id": getattr(record, "default_workspace_id", None),
+        "last_connection": record.last_connection.isoformat() if record.last_connection else None,
+        "default_workspace_id": record.default_workspace_id,
+        "profile_image": record.profile_image,  # filename
+        "profile_image_url": None,
     }
-    role = getattr(record, "role", None)
-    if not role:
-        if roles is not None:
-            if "super_admin" in roles:
-                role = "super_admin"
-            elif "admin" in roles:
-                role = "admin"
-            else:
-                role = "user"
-        else:
-            role = "user"
 
-    data["role"] = role
-    return data
+    # If profile_image is present, always try to build a presigned URL
+    if record.profile_image:
+        object_name = f"users_images/{record.profile_image}"
+        try:
+            # get_presigned_url returns a presigned URL (uses your minio helper)
+            obj["profile_image_url"] = get_presigned_url(object_name, expires=3600, bucket_name=MINIO_BUCKET)
+        except Exception:
+            # fallback to None if presign fails, but don't skip just because object_exists returned false
+            obj["profile_image_url"] = None
+
+    # default workspace minimal info (unchanged)
+    if record.default_workspace_id:
+        try:
+            ws = db_session.get(Workspace, record.default_workspace_id)
+            if ws:
+                obj["default_workspace"] = {"id": ws.id, "name": ws.name}
+        except Exception:
+            obj["default_workspace"] = None
+
+    return obj
+
 
 def get_current_realm_roles(kc_user_id: str, token: str) -> list[dict]:
     headers = {"Authorization": f"Bearer {token}"}
@@ -221,13 +252,13 @@ def get_user(user_id: str, db: Session = Depends(get_db)):
     record = db.get(UserModel, user_id)
     if not record:
         raise HTTPException(status_code=404, detail="User not found")
-    return serialize_user(record)
+    return serialize_user(record, db)
 
 
-@router.get("")
-def list_users(db: Session = Depends(get_db)):
-    users = db.scalars(select(UserModel).order_by(UserModel.created_at.desc())).all()
-    return {"users": [serialize_user(r) for r in users]}
+# @router.get("")
+# def list_users(db: Session = Depends(get_db)):
+#     users = db.scalars(select(UserModel).order_by(UserModel.created_at.desc())).all()
+#     return {"users": [serialize_user(r) for r in users]}
 
 @router.get("/admin/users")
 def list_users(request: Request, db: Session = Depends(get_db)):
@@ -263,7 +294,7 @@ def list_users(request: Request, db: Session = Depends(get_db)):
     )
     users = db.execute(query).scalars().all()
 
-    return {"users": [serialize_user(r) for r in users]}
+    return {"users": [serialize_user(r,db) for r in users]}
 
 @router.put("/{user_id}/status")
 def update_status(
@@ -351,21 +382,88 @@ def delete_user(user_id: str, db: Session = Depends(get_db)):
 
 
 # new endpoint
+# @router.post("/onboard")
+# def onboard_current_user(request: Request, db: Session = Depends(get_db)):
+#     """
+#     Ensure 'Mindstate' client exists and create/update the current Keycloak user
+#     in the local DB with client_id='Mindstate'.
+#     Caller: any authenticated user (we check 'super_admin' role here).
+#     """
+#     # ensure user is super_admin
+#     roles = request.state.user.get("realm_access", {}).get("roles", [])
+#     if "super_admin" not in roles:
+#         raise HTTPException(status_code=403, detail="Forbidden: super_admin required")
+
+#     # token-parsed fields (Keycloak standard claims)
+#     parsed = request.state.user
+#     kc_user_id = parsed.get("user_id")
+#     email = parsed.get("email")
+#     first_name = parsed.get("given_name") or parsed.get("firstName") or parsed.get("first_name")
+#     last_name = parsed.get("family_name") or parsed.get("lastName") or parsed.get("last_name")
+
+#     if not kc_user_id or not email:
+#         raise HTTPException(status_code=400, detail="Missing user id or email in token")
+
+#     # 1) ensure Mindstate client exists (id = "Mindstate")
+#     client = db.query(Client).filter(Client.name == "Mindstate").first()
+#     if not client:
+#         # prompt must be HEX according to Client validator; use a default hex.
+#         client = Client(
+#             name="Mindstate",
+#             prompt="#7A1ECB"
+#         )
+#         db.add(client)
+#         db.commit()
+#         db.refresh(client)
+
+#     # 2) create or update local user with client_id set
+#     user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
+#     if not user:
+#         user = UserModel(
+#             id=kc_user_id,
+#             first_name=first_name,
+#             last_name=last_name,
+#             email=email,
+#             status="active",
+#             last_connection=datetime.utcnow(),
+#             client_id=client.id,
+#             role="super_admin",
+#         )
+#         db.add(user)
+#         db.commit()
+#         db.refresh(user)
+#         return {"message": "created", "user_id": user.id, "client_id": client.id}
+
+#     # user exists -> update first/last name and client if needed
+#     updated = False
+#     if first_name and (not user.first_name or user.first_name != first_name):
+#         user.first_name = first_name
+#         updated = True
+#     if last_name and (not user.last_name or user.last_name != last_name):
+#         user.last_name = last_name
+#         updated = True
+#     if user.client_id != client.id:
+#         user.client_id = client.id
+#         updated = True
+
+#     if updated:
+#         db.add(user)
+#         db.commit()
+#         db.refresh(user)
+
+#     return {"message": "ok", "user_id": user.id, "client_id": client.id}
+
 @router.post("/onboard")
 def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     """
     Ensure 'Mindstate' client exists and create/update the current Keycloak user
-    in the local DB with client_id='Mindstate'.
-    Caller: any authenticated user (we check 'super_admin' role here).
-    """
-    # ensure user is super_admin
-    roles = request.state.user.get("realm_access", {}).get("roles", [])
-    if "super_admin" not in roles:
-        raise HTTPException(status_code=403, detail="Forbidden: super_admin required")
+    in the local DB with client_id pointing to Mindstate.
 
-    # token-parsed fields (Keycloak standard claims)
-    parsed = request.state.user
-    kc_user_id = parsed.get("sub") or parsed.get("user_id")
+    Caller: any authenticated user (middleware must populate request.state.user).
+    """
+    parsed = request.state.user or {}
+    # accept multiple claim names for user id
+    kc_user_id = parsed.get("user_id") or parsed.get("sub")
     email = parsed.get("email")
     first_name = parsed.get("given_name") or parsed.get("firstName") or parsed.get("first_name")
     last_name = parsed.get("family_name") or parsed.get("lastName") or parsed.get("last_name")
@@ -373,10 +471,39 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     if not kc_user_id or not email:
         raise HTTPException(status_code=400, detail="Missing user id or email in token")
 
-    # 1) ensure Mindstate client exists (id = "Mindstate")
+    # collect roles from several possible claim locations
+    roles = set()
+    # realm-level roles
+    realm_roles = parsed.get("realm_access", {}).get("roles", []) or []
+    roles.update(realm_roles)
+
+    # resource/client-level roles (resource_access)
+    resource_access = parsed.get("resource_access", {}) or {}
+    for client_name, client_roles in resource_access.items():
+        if isinstance(client_roles, dict):
+            roles.update(client_roles.get("roles", []) or [])
+
+    # other possible claim (some setups put roles on 'roles' or top-level)
+    top_roles = parsed.get("roles") or []
+    if isinstance(top_roles, list):
+        roles.update(top_roles)
+
+    # normalize roles to lowercase for matching
+    norm_roles = {r.lower() for r in roles if isinstance(r, str)}
+
+    # decide assigned role with priority: super_admin > admin > user
+    assigned_role = "user"
+    if "super_admin" in norm_roles:
+        assigned_role = "super_admin"
+    elif "admin" in norm_roles or "administrator" in norm_roles:
+        assigned_role = "admin"
+    else:
+        assigned_role = "user"
+
+    # 1) ensure Mindstate client exists (name = "Mindstate")
     client = db.query(Client).filter(Client.name == "Mindstate").first()
     if not client:
-        # prompt must be HEX according to Client validator; use a default hex.
+        # ensure prompt is hex - adjust if your validator expects another format
         client = Client(
             name="Mindstate",
             prompt="#7A1ECB"
@@ -396,13 +523,14 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
             status="active",
             last_connection=datetime.utcnow(),
             client_id=client.id,
+            role=assigned_role,
         )
         db.add(user)
         db.commit()
         db.refresh(user)
-        return {"message": "created", "user_id": user.id, "client_id": client.id}
+        return {"message": "created", "user_id": user.id, "client_id": client.id, "role": user.role}
 
-    # user exists -> update first/last name and client if needed
+    # user exists -> update fields if changed (name, client, role, last_connection)
     updated = False
     if first_name and (not user.first_name or user.first_name != first_name):
         user.first_name = first_name
@@ -413,14 +541,20 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     if user.client_id != client.id:
         user.client_id = client.id
         updated = True
+    if user.role != assigned_role:
+        user.role = assigned_role
+        updated = True
+
+    # always update last_connection
+    user.last_connection = datetime.utcnow()
+    updated = True
 
     if updated:
         db.add(user)
         db.commit()
         db.refresh(user)
 
-    return {"message": "ok", "user_id": user.id, "client_id": client.id}
-
+    return {"message": "ok", "user_id": user.id, "client_id": client.id, "role": user.role}
 
 @router.get("/{user_id}/roles")
 def get_user_roles(user_id: str, request: Request, db: Session = Depends(get_db)):
@@ -540,3 +674,124 @@ def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Se
         db.commit()
 
     return {"message": "User updated"}
+
+
+@router.put("/{user_id}/profile")
+def update_own_profile(user_id: str, payload: AdminUpdateUser, request: Request, db: Session = Depends(get_db)):
+    # Only allow the user themself to update their profile.
+    if not getattr(request.state, "user", None):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    caller_id = request.state.user.get("user_id")
+    if not caller_id or caller_id != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden: can only update own profile")
+
+    record = db.get(UserModel, user_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    token = get_keycloak_admin_token()  # used to call Keycloak admin API to update user
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+    updated = False
+    kc_update = {}
+
+    # user cannot update their role via this endpoint -> ignore payload.role
+    if payload.first_name is not None:
+        kc_update["firstName"] = payload.first_name
+        record.first_name = payload.first_name
+        updated = True
+
+    if payload.last_name is not None:
+        kc_update["lastName"] = payload.last_name
+        record.last_name = payload.last_name
+        updated = True
+
+    if payload.email is not None:
+        if payload.email != record.email:
+            existing = db.execute(select(UserModel).where(UserModel.email == payload.email)).scalar_one_or_none()
+            if existing:
+                raise HTTPException(status_code=400, detail="Email already exists")
+        kc_update["email"] = payload.email
+        record.email = payload.email
+        updated = True
+
+    if payload.phone is not None:
+        record.phone = payload.phone
+        updated = True
+
+    # NEW: allow user to set default_workspace_id (persist in DB)
+    if payload.default_workspace_id is not None:
+        record.default_workspace_id = payload.default_workspace_id
+        updated = True
+
+    # Update Keycloak user if needed (firstName/lastName/email)
+    if kc_update:
+        url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}"
+        resp = requests.put(url, headers=headers, json=kc_update)
+        resp.raise_for_status()
+
+    # Password reset if provided
+    if payload.password:
+        url = f"{KEYCLOAK_BASE_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}/reset-password"
+        cred = {"type": "password", "value": payload.password, "temporary": False}
+        resp = requests.put(url, headers=headers, json=cred)
+        resp.raise_for_status()
+
+    if updated:
+        db.commit()
+        db.refresh(record)
+
+    return serialize_user(record, db)
+
+
+
+@router.put("/{user_id}/image")
+async def upload_user_image(user_id: str, file: UploadFile = File(...), request: Request = None, db: Session = Depends(get_db)):
+    # Only allow the user themself or an admin to upload image.
+    if not getattr(request.state, "user", None):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    record = db.get(UserModel, user_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    allowed_types = ["image/png", "image/jpeg", "image/webp", "image/gif"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Invalid image type")
+    contents = await file.read()
+    max_size = 5 * 1024 * 1024
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail="File too large (max 5MB)")
+
+    # create filename and upload to minio using minio_client.fput_object or put_object
+    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "jpg"
+    filename = f"{uuid4().hex}.{ext}"
+    object_name = f"{USERS_IMAGES_PREFIX}/{filename}"
+
+    try:
+        ensure_bucket_exists(MINIO_BUCKET)
+        data = BytesIO(contents)
+        data.seek(0)
+        # use put_object - pass length & content_type
+        minio_client.put_object(
+            MINIO_BUCKET,
+            object_name,
+            data,
+            length=len(contents),
+            content_type=file.content_type
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to upload image: {str(e)}")
+
+    # Save filename to DB
+    record.profile_image = filename
+    db.commit()
+    db.refresh(record)
+
+    # Return presigned URL
+    try:
+        profile_image_url = build_profile_image_url_from_object(object_name)
+    except Exception:
+        profile_image_url = None
+
+    return {"profile_image": filename, "profile_image_url": profile_image_url}

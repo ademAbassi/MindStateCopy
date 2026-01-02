@@ -32,15 +32,17 @@ class Settings(BaseSettings):
     CHAT_HISTORY_TABLE: str = "govflow_history"
     
     # Tool Configuration
-    # Separate tools for distinct tasks (matching govflow behavior)
-    ENABLE_CLASSIFICATION_TOOL: bool = True  # Task 1: classify_document
-    ENABLE_SUMMARY_TOOL: bool = True          # Task 2: summarize_document
-    ENABLE_FISCAL_DOCUMENT_TOOL: bool = True  # Task 3: execute_tax_control
-    ENABLE_GENERAL_QA_TOOL: bool = True       # Task 4: answer_question
+    # NEW: Smart all-in-one fiscal document tool
+    ENABLE_FISCAL_DOCUMENT_TOOL: bool = True
     
-    # Disabled tools
+    # OLD TOOLS (disabled - kept for backward compatibility)
+    ENABLE_CLASSIFICATION_TOOL: bool = False
+    ENABLE_SUMMARY_TOOL: bool = False
     ENABLE_COMPANY_SEARCH_TOOL: bool = False
-    ENABLE_TAX_CONTROL_TOOL: bool = False  # Use fiscal_document_tool instead
+    ENABLE_TAX_CONTROL_TOOL: bool = False
+    
+    # General QA still enabled
+    ENABLE_GENERAL_QA_TOOL: bool = True
 
 
 settings = Settings()

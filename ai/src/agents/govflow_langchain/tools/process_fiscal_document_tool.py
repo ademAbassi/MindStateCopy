@@ -211,7 +211,9 @@ def process_fiscal_document(
 
         # ========== STEP 6: TAX CONTROL (Conditional) ==========
         tax_control_result = None
-        
+
+        rich_tax_result = None  # Initialize to avoid UnboundLocalError
+  
         if fiscal_subtype == "ventes" and company_iu:
             print(f"[FISCAL TOOL] Step 6: Triggering Automatic Tax Control")
             
@@ -279,11 +281,20 @@ def process_fiscal_document(
                 mensuel_url = upload_and_sign(is_mensuel_path, "Fiscal & Accounting/is_calcule_mensuel")
                 annuel_url = upload_and_sign(is_annuel_path, "Fiscal & Accounting/is_annuel")
                 
-                # 5. Populate Result
+
                 # Count only critical anomalies (matching govflow agent logic)
                 # Exclude "ACHAT NON DÉCLARÉ" which may be timing differences
                 anomalies_df = df_cross[df_cross["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])].copy() if not df_cross.empty else pd.DataFrame()
                 anomalies_count = len(anomalies_df)
+
+                # CRITICAL: Only count "NON MATCH" and "VENTE NON DÉCLARÉE" as anomalies
+                # "ACHAT NON DÉCLARÉ" means the client didn't declare the purchase, which is NOT a seller's anomaly
+                if not df_cross.empty:
+                    anomalies_df = df_cross[df_cross["statut"].isin(["NON MATCH", "VENTE NON DÉCLARÉE"])]
+                    anomalies_count = len(anomalies_df)
+                else:
+                    anomalies_count = 0
+
                 
                 
                 # Full details for LLM interpretation (internal use)
@@ -311,11 +322,24 @@ def process_fiscal_document(
                 }
                 
                 print(f"[FISCAL TOOL] ✓ Tax Control & IS Calculation Successful")
-                    
+      
+                # 6. CLEANUP: Delete local temp files after successful upload to MinIO
+                for temp_file in [cross_path, is_mensuel_path, is_annuel_path]:
+                    try:
+                        if temp_file and os.path.exists(temp_file):
+                            os.remove(temp_file)
+                            print(f"[FISCAL TOOL]  Cleaned up local file: {os.path.basename(temp_file)}")
+                    except Exception as cleanup_err:
+                        print(f"[FISCAL TOOL]  Could not delete {temp_file}: {cleanup_err}")
+    
             except Exception as e:
                 import traceback
                 traceback.print_exc()
+
                 print(f"[FISCAL TOOL] ⚠ Tax Control Failed: {str(e)}")
+
+                print(f"[FISCAL TOOL] Tax Control Failed: {str(e)}")
+
                 tax_control_result = {"status": "error", "message": str(e)}
                 rich_tax_result = tax_control_result # Fallback
         
