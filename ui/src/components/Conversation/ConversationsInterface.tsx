@@ -70,7 +70,8 @@ const ConversationItem: React.FC<{
           <div className="menu-dot" />
         </button>
       </div>
-    </div>
+      
+    
   );
 };
 
