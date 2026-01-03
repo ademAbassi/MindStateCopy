@@ -39,9 +39,10 @@ class Settings(BaseSettings):
     ENABLE_CLASSIFICATION_TOOL: bool = True
     ENABLE_SUMMARY_TOOL: bool = True
     
-    # Disabled tools
-    ENABLE_COMPANY_SEARCH_TOOL: bool = False
-    ENABLE_TAX_CONTROL_TOOL: bool = False
+    
+    
+    # Email tool for sending fiscal reports
+    ENABLE_EMAIL_TOOL: bool = True
     
     # General QA still enabled
     ENABLE_GENERAL_QA_TOOL: bool = True

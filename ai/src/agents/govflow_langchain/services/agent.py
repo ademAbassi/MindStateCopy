@@ -57,6 +57,12 @@ def create_govflow_langchain_agent():
         tools.append(fiscal_document_tool)
         print("[AGENT] ✓ fiscal_document_tool enabled")
 
+    # Task 5: Email (for sending fiscal reports)
+    if settings.ENABLE_EMAIL_TOOL:
+        from ai.src.agents.govflow_langchain.tools.email_tool import fiscal_email_tool
+        tools.append(fiscal_email_tool)
+        print("[AGENT] ✓ fiscal_email_tool enabled")
+
     # Task 4: General Q&A
     if settings.ENABLE_GENERAL_QA_TOOL:
         tools.append(general_qa_tool)

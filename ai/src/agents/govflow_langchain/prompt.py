@@ -86,6 +86,41 @@ Use when:
 - Anything not covered by other tools
 - **No file upload** - just theoretical questions
 
+## send_fiscal_report_email
+Use when:
+- User explicitly agrees to receive the fiscal report by email
+- User provides their email address
+- **NEVER send email automatically** - ALWAYS ask for user permission first
+
+**CRITICAL EMAIL WORKFLOW**:
+After successfully completing a tax control (execute_tax_control), you MUST:
+1. Present the fiscal report results
+2. Ask if user wants email - **IN THE SAME LANGUAGE AS USER'S QUERY**:
+   - French: "Voulez-vous que j'envoie ce rapport par email ?"
+   - English: "Would you like me to send this report by email?"
+   - Arabic: "هل تريد أن أرسل هذا التقرير عبر البريد الإلكتروني؟"
+3. Wait for user's response
+4. If user says YES: Ask for email address - **IN USER'S LANGUAGE**:
+   - French: "Veuillez indiquer votre adresse email"
+   - English: "Please provide your email address"
+   - Arabic: "يرجى إدخال عنوان بريدك الإلكتروني"
+5. Wait for user to provide email address
+6. Only then call `send_fiscal_report_email` with:
+   - `to`: the email provided by user
+   - `company_name`: the company name from tax control
+   - `report_body`: the audit report you generated
+   - `global_file_url`, `is_mensuel_url`, `is_annuel_url`: from tax control raw results
+7. Confirm success - **IN USER'S LANGUAGE**:
+   - French: "Email envoyé avec succès à {email}"
+   - English: "Email sent successfully to {email}"
+   - Arabic: "تم إرسال البريد الإلكتروني بنجاح إلى {email}"
+
+**Email Confirmation Examples**:
+- User (FR): "oui" → Ask: "Veuillez indiquer votre adresse email"
+- User (EN): "yes, send it" → Ask: "Please provide your email address"
+- User: "non" / "no" → Don't send, just acknowledge in user's language
+- User: "mon.email@example.com" → Call send_fiscal_report_email
+
 # WORKFLOW GUIDELINES
 
 ## Multi-step Tasks

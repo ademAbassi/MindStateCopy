@@ -72,7 +72,7 @@ def process_fiscal_document(
     Returns:
         JSON string containing the results of all steps
     """
-    print(f"[FISCAL TOOL] 🚀 Starting processing for: {os.path.basename(file_path)}")
+    print(f"[FISCAL TOOL] Starting processing for: {os.path.basename(file_path)}")
     
     if not os.path.exists(file_path):
         return json.dumps({
@@ -431,6 +431,22 @@ def process_fiscal_document(
         print("="*80)
         print(explanation)
         print("="*80 + "\n")
+        
+        # Detect user language and add email confirmation question
+        user_lang = "fr"  # Default French
+        query_lower = user_query.lower() if user_query else ""
+        if any(w in query_lower for w in ["perform", "execute", "do", "check", "control"]):
+            user_lang = "en"
+        elif any(w in query_lower for w in ["قم", "نفذ", "تحقق", "رقابة"]):
+            user_lang = "ar"
+        
+        # Add email confirmation question based on language
+        email_questions = {
+            "fr": "\n\n---\n📧 **Voulez-vous que j'envoie ce rapport par email ?**",
+            "en": "\n\n---\n📧 **Would you like me to send this report by email?**",
+            "ar": "\n\n---\n📧 **هل تريد أن أرسل هذا التقرير عبر البريد الإلكتروني؟**"
+        }
+        explanation += email_questions.get(user_lang, email_questions["fr"])
         
         response_data["message"] = explanation
 
