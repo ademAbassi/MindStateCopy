@@ -82,7 +82,7 @@ log.info("Translator API initialized")
 
 
 # -----------   specialized agents routes   -----------
-# recruiter agent
+# recruiter agentW
 api_router.include_router(health.router)
 api_router.include_router(cvs.router)
 api_router.include_router(job_descriptions.router)
