@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
     FileText,
-    History,
     Loader2,
     MessageSquare,
     Paperclip,
@@ -1229,7 +1228,7 @@ const BankAgentChat: React.FC = () => {
                 <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
                     ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
                     : "bg-red-50/95 border-red-300 text-red-800"
-                    }`}>
+                }`}>
                     {notification.type === "success" ? (
                         <CheckCircle className="w-5 h-5 flex-shrink-0" />
                     ) : (
@@ -1330,7 +1329,7 @@ const BankAgentChat: React.FC = () => {
                                 </div>
                             ) : (
                                 <div className="grouped-conversations">
-                                    {groupedSessions.map(([groupName, groupSessions]: [string, SessionInfo[]]) => {
+                                    {groupedSessions.map(([groupName, groupSessions]) => {
                                         const isExpanded = expandedGroups.has(groupName);
 
                                         return (
@@ -1350,7 +1349,7 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
                                                 {isExpanded && (
                                                     <div className="group-items">
-                                                        {groupSessions.map((session: SessionInfo) => (
+                                                        {groupSessions.map(session => (
                                                             <ConversationItem
                                                                 key={session.id}
                                                                 session={session}
