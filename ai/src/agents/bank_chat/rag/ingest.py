@@ -6,7 +6,6 @@ from openai import OpenAI
 import os
 from pathlib import Path
 
-from ..config import DOCUMENTS_DIR, CHUNK_SIZE, CHUNK_OVERLAP
 from ..utils.logger import log
 from ai.src.clients.vector.qdrant_storage import insert_vectors
 
@@ -15,6 +14,8 @@ load_dotenv()
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
+CHUNK_SIZE = 800
+CHUNK_OVERLAP = 200
 EMBEDDING_BATCH_SIZE = 32
 
 client = OpenAI(api_key=OPENAI_API_KEY)
@@ -84,19 +85,3 @@ def ingest_pdf(file_path: Path, filename: str = None):
     # Store in Qdrant
     insert_vectors(vectors, payloads)
     log.info(f"[INGEST_RAG_DOCS] Successfully ingested {source_name} into Qdrant")
-
-
-def ingest_all():
-    pdfs = list(DOCUMENTS_DIR.glob("*.pdf"))
-    log.info(f"[INGEST_RAG_DOCS] Found {len(pdfs)} document(s) in {DOCUMENTS_DIR}")
-
-    if not pdfs:
-        log.info("[INGEST_RAG_DOCS] No PDF files found")
-        return
-
-    for pdf in pdfs:
-        ingest_pdf(pdf)
-
-
-if __name__ == "__main__":
-    ingest_all()

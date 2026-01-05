@@ -6,7 +6,7 @@ from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from ..config import OPENAI_API_KEY, MODEL
+from ..config import OPENAI_API_KEY
 from ..prompt import SYSTEM_PROMPT
 from ..tools.email_tool import email_tool
 from ..tools.rag_tool import rag_tool
@@ -21,7 +21,7 @@ def create_bank_agent():
     log.info("[AGENT] Creating bank agent with LLM and tools")
     
     llm = ChatOpenAI(
-        model=MODEL,
+        model="gpt-4.1-mini",
         api_key=OPENAI_API_KEY,
         temperature=0,
     )
