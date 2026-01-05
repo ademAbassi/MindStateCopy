@@ -1,9 +1,6 @@
 name: Build back+front develop
 
 on:
-  push:
-    branches:
-      - develop
   workflow_dispatch:
 
 permissions:
