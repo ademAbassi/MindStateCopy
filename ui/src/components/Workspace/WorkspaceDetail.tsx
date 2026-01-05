@@ -517,7 +517,18 @@ const ModelSelectPopover: React.FC<{
   const [loading, setLoading] = useState(true);
   const buttonRef = useRef<HTMLDivElement>(null);
   const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
+// Ajoute ce useEffect après tes autres useEffects
+useEffect(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    const menuButton = document.querySelector('[data-header-menu-button]');
+    if (menuButton && !menuButton.contains(event.target as Node)) {
+      setHeaderMenuOpen(false);
+    }
+  };
 
+  document.addEventListener("mousedown", handleClickOutside);
+  return () => document.removeEventListener("mousedown", handleClickOutside);
+}, []);
   useEffect(() => {
     const load = async () => {
       try {
@@ -1144,6 +1155,7 @@ const WorkspaceDetail: React.FC = () => {
   const [openConvMenuId, setOpenConvMenuId] = useState<string | null>(null);
 const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
 const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
 
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -1560,7 +1572,92 @@ const handleSendMessage = async () => {
   onChange={handleFileChange} 
   key="file-input-main"
 />
-<ThreeDotsIcon />
+{/* Menu déroulant avec modifier et supprimer */}
+<div className="relative">
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      setHeaderMenuOpen(!headerMenuOpen);
+    }}
+    className="p-2 hover:bg-neutral-100 rounded-full transition-colors cursor-pointer"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      className="stroke-neutral-500 hover:stroke-purple-700 transition-colors"
+    >
+      <path
+        d="M12 13C12.2652 13 12.5196 12.8946 12.7071 12.7071C12.8946 12.5196 13 12.2652 13 12C13 11.7348 12.8946 11.4804 12.7071 11.2929C12.5196 11.1054 12.2652 11 12 11C11.7348 11 11.4804 11.1054 11.2929 11.2929C11.1054 11.4804 11 11.7348 11 12C11 12.2652 11.1054 12.5196 11.2929 12.7071C11.4804 12.8946 11.7348 13 12 13Z"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19 13C19.2652 13 19.5196 12.8946 19.7071 12.7071C19.8946 12.5196 20 12.2652 20 12C20 11.7348 19.8946 11.4804 19.7071 11.2929C19.5196 11.1054 19.2652 11 19 11C18.7348 11 18.4804 11.1054 18.2929 11.2929C18.1054 11.4804 18 11.7348 18 12C18 12.2652 18.1054 12.5196 18.2929 12.7071C18.4804 12.8946 18.7348 13 19 13Z"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 13C5.26522 13 5.51957 12.8946 5.70711 12.7071C5.89464 12.5196 6 12.2652 6 12C6 11.7348 5.89464 11.4804 5.70711 11.2929C5.51957 11.1054 5.26522 11 5 11C4.73478 11 4.48043 11.1054 4.29289 11.2929C4.10536 11.4804 4 11.7348 4 12C4 12.2652 4.10536 12.5196 4.29289 12.7071C4.48043 12.8946 4.73478 13 5 13Z"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  </button>
+
+  {/* Menu déroulant */}
+  {headerMenuOpen && createPortal(
+    <div 
+      className="fixed inset-0 z-[9998]" 
+      onClick={() => setHeaderMenuOpen(false)}
+    >
+      <div
+        className="absolute bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
+        style={{
+          top: (document.querySelector('[data-header-menu-button]') as HTMLElement)?.getBoundingClientRect().bottom + 8 || 0,
+          right: window.innerWidth - ((document.querySelector('[data-header-menu-button]') as HTMLElement)?.getBoundingClientRect().right || 0),
+          minWidth: 160,
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={() => {
+            setIsWorkspaceModalOpen(true);
+            setHeaderMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors"
+        >
+          <IconPencil size={16} />
+          Modifier
+        </button>
+        <button
+          onClick={() => {
+            if (workspace) {
+              setDeleteTarget({ 
+                type: "workspace", 
+                id: workspace.id, 
+                name: workspace.name 
+              });
+              setDeleteModalOpen(true);
+            }
+            setHeaderMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors"
+        >
+          <IconTrash size={16} />
+          Supprimer
+        </button>
+      </div>
+    </div>,
+    document.body
+  )}
+  <div data-header-menu-button className="absolute w-0 h-0 pointer-events-none" />
+</div>
            
           </div>
         </div>
@@ -1574,118 +1671,127 @@ const handleSendMessage = async () => {
           </div>
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
                    {/* Description de l'espace */}
-                   {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
-          <div 
-            data-propriété-1="activated"
-            style={{
-              alignSelf: 'stretch',
-              padding: 24,
-              background: 'white',
-              borderRadius: 12,
-              outline: '1px solid #BB8DFE',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end', // icônes en bas
-              minHeight: 180,
-              gap: 8, // ← réduit de 12 à 8 pour moins d'espace
-            }}
-          >
-            {/* Placeholder - visible seulement si vide */}
-            {message.trim() === '' && (
-              <div style={{
-                color: '#8C8C8C',
-                fontSize: 16,
-                fontFamily: 'Inter',
-                fontWeight: '400',
-                lineHeight: '19.20px',
-                marginBottom: 8, // ← réduit l'espace sous le placeholder
-              }}>
-                Décrivez la mission de votre agent ou mentionnez-le avec <span style={{ color: '#BB8DFE' }}>@agent</span>
-              </div>
-            )}
+        {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
+<div 
+  data-propriété-1="activated"
+  style={{
+    alignSelf: 'stretch',
+    padding: 24,
+    background: 'white',
+    borderRadius: 12,
+    outline: '1px solid #BB8DFE',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'flex-end', // icônes en bas
+    minHeight: 180,
+    gap: 8, // ← réduit de 12 à 8 pour moins d'espace
+    position: 'relative',
+  }}
+>
+  {/* Zone de texte avec placeholder intégré */}
+  <div style={{ position: 'relative', width: '100%' }}>
+    {/* Faux placeholder positionné sur la même ligne */}
+    {!message && (
+      <div
+        style={{
+          position: 'absolute',
+          top: '8px', // Même padding-top que la textarea
+          left: 0,
+          pointerEvents: 'none',
+          color: '#8C8C8C',
+          fontSize: 16,
+          fontFamily: 'Inter',
+          fontWeight: '400',
+          lineHeight: '24px', // Même ligne-hauteur
+        }}
+      >
+        Décrivez la mission de votre agent ou mentionnez-le avec <span style={{ color: '#BB8DFE' }}>@agent</span>
+      </div>
+    )}
+    
+    <textarea
+      ref={textareaRef}
+      value={message}
+      onChange={handleMessageChange}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          if (message.trim()) handleSendMessage();
+        }
+      }}
+      placeholder=""
+      style={{
+        width: '100%',
+        minHeight: 80,
+        maxHeight: 300,
+        padding: '8px 0', // réduit le padding vertical
+        background: 'transparent',
+        border: 'none',
+        resize: 'none',
+        fontSize: 16,
+        fontFamily: 'Inter',
+        color: '#262626',
+        outline: 'none',
+        marginBottom: 4, // petit espace avant le hint
+        lineHeight: '24px', // Même ligne-hauteur que le placeholder
+      }}
+      rows={3}
+    />
+  </div>
 
-            {/* Zone de texte - grandit vers le haut */}
-            <textarea
-              ref={textareaRef}
-              value={message}
-              onChange={handleMessageChange}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (message.trim()) handleSendMessage();
-                }
-              }}
-              
-              placeholder=""
-              style={{
-                alignSelf: 'stretch',
-                minHeight: 80,
-                maxHeight: 300,
-                padding: '8px 0', // réduit le padding vertical
-                background: 'transparent',
-                border: 'none',
-                resize: 'none',
-                fontSize: 16,
-                fontFamily: 'Inter',
-                color: '#262626',
-                outline: 'none',
-                marginBottom: 4, // petit espace avant le hint
-              }}
-              rows={3}
-            />
+  {/* Le reste du code reste EXACTEMENT le même */}
+  {/* Hint + icônes - tout en bas, plus compact */}
+  <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8, // réduit ici aussi
+  }}>
+    {/* Hint */}
+    <div style={{
+      color: '#BFBFBF',
+      fontSize: 14,
+      fontFamily: 'Inter',
+      fontWeight: '500',
+    }}>
+      Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+    </div>
 
-            {/* Hint + icônes - tout en bas, plus compact */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8, // réduit ici aussi
-            }}>
-              {/* Hint */}
-              <div style={{
-                color: '#BFBFBF',
-                fontSize: 14,
-                fontFamily: 'Inter',
-                fontWeight: '500',
-              }}>
-                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-              </div>
+    {/* Icônes en bas */}
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <ToolsMenuPopover fileInputRef={fileInputRef} />
+        <ModelSelectPopover
+          selectedModelId={selectedModelId}
+          setSelectedModelId={setSelectedModelId}
+          selectedModelName={selectedModelName}
+          setSelectedModelName={setSelectedModelName}
+        />
+      </div>
 
-              {/* Icônes en bas */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <ToolsMenuPopover fileInputRef={fileInputRef} />
-                  <ModelSelectPopover
-                    selectedModelId={selectedModelId}
-                    setSelectedModelId={setSelectedModelId}
-                    selectedModelName={selectedModelName}
-                    setSelectedModelName={setSelectedModelName}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <div style={{ padding: 8, borderRadius: 16, cursor: 'pointer' }}>
-                    <AudioIconChat />
-                  </div>
-                  <div 
-                    style={{
-                      padding: 8,
-                      background: '#7A1ECB',
-                      borderRadius: '50%',
-                      cursor: message.trim() ? 'pointer' : 'not-allowed',
-                      opacity: message.trim() ? 1 : 0.5,
-                    }}
-                    onClick={message.trim() ? handleSendMessage : undefined}
-                  >
-                    <SendButtonIcon />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ padding: 8, borderRadius: 16, cursor: 'pointer' }}>
+          <AudioIconChat />
+        </div>
+        <div 
+          style={{
+            padding: 8,
+            background: '#7A1ECB',
+            borderRadius: '50%',
+            cursor: message.trim() ? 'pointer' : 'not-allowed',
+            opacity: message.trim() ? 1 : 0.5,
+          }}
+          onClick={message.trim() ? handleSendMessage : undefined}
+        >
+          <SendButtonIcon />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
           {/* ==================== CHAT INPUT EXACT COMME DANS CHATINTERFACE ==================== */}
         
@@ -1739,9 +1845,7 @@ const handleSendMessage = async () => {
             {activeTab === "history" && (
   <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
-      <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
-        Historique <span style={{ color: "#D6D3D1" }}>({conversations.length})</span>
-      </div>
+     
     </div>
 
     {loadingConversations ? (

@@ -145,8 +145,8 @@ async def continue_chat(
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
         
-        # 3. Get agent
-        agent = db.get(Agent, int(agent_id))
+        # 3. Get agent from conversation (ignore path agent_id - backend handles it)
+        agent = db.get(Agent, int(conversation.agent_id))
         if not agent:
             raise HTTPException(status_code=404, detail="Agent not found")
         
