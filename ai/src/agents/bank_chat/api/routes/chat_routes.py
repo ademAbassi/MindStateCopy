@@ -1,0 +1,201 @@
+# ai/src/agents/bank_chat/api/routes/chat_routes_v2.py
+from typing import Annotated
+
+from fastapi import APIRouter, UploadFile, File, Form, Depends, Query
+from pydantic import BeforeValidator
+from pydantic.json_schema import SkipJsonSchema
+from sqlalchemy.orm import Session
+
+from ...services.agent import empty_str_to_none
+from ...services.bank_chat_service import (create_conversation, get_conversation, list_conversations,
+                                           delete_conversation, run_agent_with_history)
+from ...services.chat_service import build_chat_response
+from ...tools.docx_edit import set_tool_context, clear_tool_context
+from ...api.schemas.bank_agent import ChatResponse, ConversationResponse, ConversationListResponse, HistoryResponse
+from ...utils.logger import log
+
+from ai.src.data.db import get_db
+
+
+router = APIRouter(prefix="/api/bank-agent/v2", tags=["Bank Agent V2"])
+
+
+@router.post("/chat", response_model=ChatResponse)
+async def start_chat(
+    user_id: str = Form(...),
+    message: str = Form(...),
+    file: Annotated[
+        UploadFile | SkipJsonSchema[None],
+        File(description="Optional DOCX document to upload"),
+        BeforeValidator(empty_str_to_none),
+    ] = None,
+    db: Session = Depends(get_db),
+):
+    """
+    Start a new conversation.
+    
+    - Creates a new BankConversation in the database
+    - Runs the agent with the initial message
+    - Supports optional file upload
+    """
+    log.info(f"[V2] Starting new conversation for user: {user_id}")
+    
+    # Create conversation
+    conversation = create_conversation(user_id=user_id, title=message, db=db)
+    
+    # Set tool context for DOCX editing
+    set_tool_context(conversation.id, db)
+    
+    try:
+        # Read file if provided
+        file_bytes = None
+        filename = None
+        if file:
+            file_bytes = await file.read()
+            filename = file.filename
+        
+        # Run agent with history
+        ai_reply = run_agent_with_history(
+            conversation_id=conversation.id,
+            message=message,
+            file_bytes=file_bytes,
+            filename=filename,
+            db=db
+        )
+        
+        # Build response (checks for edited file)
+        return build_chat_response(
+            conversation_id=conversation.id,
+            assistant_message=ai_reply,
+            file_received=file is not None,
+            db=db
+        )
+    
+    finally:
+        clear_tool_context()
+
+
+@router.post("/chat/{conversation_id}", response_model=ChatResponse)
+async def continue_chat(
+    conversation_id: str,
+    user_id: str = Form(...),
+    message: str = Form(...),
+    file: Annotated[
+        UploadFile | SkipJsonSchema[None],
+        File(description="Optional DOCX document to upload"),
+        BeforeValidator(empty_str_to_none),
+    ] = None,
+    db: Session = Depends(get_db),
+):
+    """
+    Continue an existing conversation.
+    
+    - Validates conversation ownership
+    - Maintains conversation history
+    - Supports file upload during conversation
+    """
+    log.info(f"[V2] Continuing conversation: {conversation_id}")
+    
+    # Verify conversation exists and user owns it
+    conversation = get_conversation(conversation_id, user_id, db)
+    
+    # Set tool context
+    set_tool_context(conversation.id, db)
+    
+    try:
+        # Read file if provided
+        file_bytes = None
+        filename = None
+        if file:
+            file_bytes = await file.read()
+            filename = file.filename
+        
+        # Run agent with history
+        ai_reply = run_agent_with_history(
+            conversation_id=conversation.id,
+            message=message,
+            file_bytes=file_bytes,
+            filename=filename,
+            db=db
+        )
+        
+        # Build response
+        return build_chat_response(
+            conversation_id=conversation.id,
+            assistant_message=ai_reply,
+            file_received=file is not None,
+            db=db
+        )
+    
+    finally:
+        clear_tool_context()
+
+
+
+@router.get("/conversations", response_model=ConversationListResponse)
+def get_conversations(
+    user_id: str = Query(...),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """List conversations for a user with pagination."""
+    log.info(f"[V2] Listing conversations for user: {user_id}")
+    
+    conversations, total = list_conversations(user_id, db, limit, offset)
+    
+    return ConversationListResponse(
+        conversations=[
+            ConversationResponse(
+                id=conv.id,
+                user_id=conv.user_id,
+                title=conv.title,
+                created_at=conv.created_at,
+                updated_at=conv.updated_at,
+                has_uploaded_file=conv.uploaded_file_path is not None
+            )
+            for conv in conversations
+        ],
+        total=total,
+        limit=limit,
+        offset=offset
+    )
+
+
+@router.get("/conversations/{conversation_id}/messages", response_model=HistoryResponse)
+def get_conversation_messages(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Get all messages from a conversation."""
+    log.info(f"[V2] Getting messages for conversation: {conversation_id}")
+    
+    # Verify ownership
+    get_conversation(conversation_id, user_id, db)
+    
+    # Use existing history service logic
+    from ...services.history_service import get_session_history
+    return get_session_history(conversation_id, db)
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+def remove_conversation(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Delete a conversation and all associated data."""
+    log.info(f"[V2] Deleting conversation: {conversation_id}")
+    
+    # Delete messages from history table
+    from sqlalchemy import text
+    delete_messages_query = text(
+        "DELETE FROM bank_chat WHERE session_id = :session_id"
+    )
+    db.execute(delete_messages_query, {"session_id": conversation_id})
+    
+    # Delete conversation (also deletes MinIO files)
+    delete_conversation(conversation_id, user_id, db)
+    
+    return None

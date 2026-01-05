@@ -40,5 +40,5 @@ class ConversationListResponse(BaseModel):
 class ChatResponse(BaseModel):
     """Response from chat endpoints"""
     conversation_id: str
-    reply: str
+    response: str
     file_received: bool = False

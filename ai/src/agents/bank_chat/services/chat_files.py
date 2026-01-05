@@ -6,7 +6,7 @@ from ..config import TEMP_DIR
 from ..db.models import BankConversation
 from ..utils.logger import log
 
-from ai.src.clients.object.minio_storage import delete_file, upload_file, download_file, MINIO_BUCKET
+from ai.src.clients.object.minio_storage import delete_file, upload_file, download_file
 from ai.src.data.db import get_db
 
 
@@ -32,7 +32,7 @@ def upload_file_to_conversation(
         with open(temp_path, "wb") as f:
             f.write(file_bytes)
 
-        upload_file(str(temp_path), object_name=object_path, bucket_name=MINIO_BUCKET)
+        upload_file(str(temp_path), object_name=object_path)
         log.info(f"[BANK_CHAT] Uploaded file to MinIO: {object_path}")
 
         # Update conversation record
@@ -68,8 +68,7 @@ def get_conversation_file(conversation_id: str, db: Session = Depends(get_db)) -
     try:
         download_file(
             conversation.uploaded_file_path,
-            str(temp_path),
-            bucket_name=MINIO_BUCKET
+            str(temp_path)
         )
 
         with open(temp_path, "rb") as f:
@@ -102,7 +101,7 @@ def save_edited_file(conversation_id: str, edited_bytes: bytes, db: Session = De
         with open(temp_path, "wb") as f:
             f.write(edited_bytes)
 
-        upload_file(str(temp_path), object_name=object_path, bucket_name=MINIO_BUCKET)
+        upload_file(str(temp_path), object_name=object_path)
         log.info(f"[BANK_CHAT] Saved edited file to MinIO: {object_path}")
 
         # Update conversation record
@@ -134,8 +133,7 @@ def get_edited_file(conversation_id: str, db: Session = Depends(get_db)) -> tupl
     try:
         download_file(
             conversation.edited_file_path,
-            str(temp_path),
-            bucket_name=MINIO_BUCKET
+            str(temp_path)
         )
 
         with open(temp_path, "rb") as f:
@@ -155,7 +153,7 @@ def clear_edited_file(conversation_id: str, db: Session = Depends(get_db)) -> No
     if conversation and conversation.edited_file_path:
         # Delete from MinIO
         try:
-            delete_file(conversation.edited_file_path, bucket_name=MINIO_BUCKET)
+            delete_file(conversation.edited_file_path)
         except Exception as e:
             log.info(f"Failed to delete file from MinIO: {e}")
         pass
