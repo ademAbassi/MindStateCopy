@@ -1,4 +1,6 @@
 # ai/src/agents/bank_chat/services/chat_service.py
+from urllib.parse import quote
+
 from fastapi import UploadFile
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -54,12 +56,13 @@ def build_chat_response(
         clear_edited_file(conversation_id, db)
         
         # Return edited file as downloadable response
+        # URL-encode the message to handle Unicode characters in HTTP headers
         return Response(
             content=edited_bytes,
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={
                 "Content-Disposition": f"attachment; filename={filename}",
-                "X-Agent-Response": assistant_message
+                "X-Agent-Response": quote(assistant_message, safe='')
             }
         )
     
