@@ -12,7 +12,7 @@ class Prompt:
             ---
 
             OUTPUT (JSON only):
-            1. type_document: Specific label (e.g. "invoice", "budget request", "CV")
+            1. type_document: Specific label (e.g. "invoice", "budget request", "CV", "sales table", "purchases table")
             2. author: WHO SENT/WROTE this
             - FROM "Bureau A" TO "Bureau B" → "Bureau A"
             - BY "Service X" FOR "Service Y" → "Service X"
@@ -21,8 +21,23 @@ class Prompt:
             - CV/Resume/Curriculum Vitae → HR
             - Budget/supplies (no tax calc) → Administrative
             - Tax/VAT/invoices/fiscal → Fiscal & Accounting
+            
+            4. fiscal_subtype: ONLY for Fiscal & Accounting documents
+            - If document contains sales/invoices TO customers (factures de vente, tableau de ventes) → "ventes"
+            - If document contains purchases/invoices FROM suppliers (factures d'achat, tableau d'achats) → "achats"
+            - If neither or not fiscal → null
+            
+            CRITICAL: Analyze the CONTENT (columns like client/fournisseur, facture, TVA, HT, TTC) to determine fiscal_subtype, NOT the filename.
 
-            4. For Tunisian companies (IS tax):
+
+            4. fiscal_subtype [ventes|achats|other]:
+            - ONLY for Fiscal & Accounting documents
+            - ventes: Sales invoices, ventes declarations, client invoices
+            - achats: Purchase invoices, supplier invoices, expense reports
+            - other: Other fiscal documents (not ventes/achats)
+
+
+            5. For Tunisian companies (IS tax):
             - activity_sector: industries_commerce_services|financial_sector|sensitive_non_financial|agriculture|export_total|unknown
             - taux_is: 0.15 (Industries, commerce, services) | 0.35 (Financial sector (banks, insurance, etc.) /Sensitive non-financial activities) | 0.10 (Agriculture/Export total)
 
@@ -31,6 +46,7 @@ class Prompt:
                 "type_document": "",
                 "author": "",
                 "relevant_department": "",
+                "fiscal_subtype": null,
                 "activity_sector": "",
                 "taux_is": 0.15
             }}"""
@@ -1004,8 +1020,128 @@ class Prompt:
             - Always prefer precision over guessing.
             """
     @staticmethod
+    #     - Do NOT mix languages.
+    #     - If the user query is French, respond in French.
+    #     - If Arabic, respond in Arabic.
+    #     - If English, respond in English.
+
+    #     # USER QUERY
+    #     ---
+    #     {user_query}
+    #     ---
+
+    #     # TAX CONTROL OUTPUT (JSON)
+    #     This JSON was produced by the fiscal engine (CrossTableService).
+    #     It includes cross-checking results, monthly IS/VAT tables, yearly IS summary, and detected anomalies.
+    #     ---
+    #     {json.dumps(tax_raw, ensure_ascii=False)}
+    #     ---
+
+    #     # CONVERSATION CONTEXT (optional)
+    #     ---
+    #     {previous_context}
+    #     ---
+
+    #     # YOUR TASK
+    #     Generate a clear audit report for a tax inspector.
+
+    #     ## 1) Determine if there is fraud suspicion
+    #     Use these rules:
+    #     - If `suspicion == true` OR `anomalies_count > 0`, treat it as a **potential fraud / cheating alert**.
+    #     - Otherwise, treat it as **fully compliant**.
+
+    #     ## 2) If fraud suspicion exists
+    #     Start your report with this exact header (translated to the user's language):
+    #     **"FRAUD / TAX ANOMALY ALERT"**
+
+    #     Then include:
+
+    #     ### A. Identification
+    #     - Company name: use `company_name`.
+    #     - Mention which files were produced: `global_file`, `is_mensuel`, `is_annuel`.
+
+    #     ### B. Executive finding
+    #     - State the number of anomalies.
+    #     - Specify which anomaly types occurred (e.g., NON MATCH, VENTE NON DÉCLARÉE).
+    #     - Explain why these statuses indicate possible under-declaration or mismatch.
+
+    #     ### C. Precise anomaly localization (very important)
+    #     For EACH anomaly in `anomalies`, clearly provide:
+    #     - Month (`year_month`)
+    #     - Client
+    #     - Supplier
+    #     - Status
+    #     - Sales invoices involved (`factures_ventes`) if present
+    #     - Purchase invoices involved (`factures_achats`) if present
+    #     - HT sales declared vs HT purchases declared
+    #     - HT gap (`ecart_ht`)
+    #     Do not merge anomalies; keep each one traceable.
+
+    #     ### D. Fiscal impact (IS)
+    #     Using `yearly_summary`, give a per-year breakdown:
+    #     - IS Calculated (true IS)
+    #     - IS Declared (company-reported)
+    #     - IS Gap
+    #     - IS Due (positive gap only)
+    #     - Penalties
+    #     - Late Interest / Majoration
+    #     - Total to Pay
+    #     Highlight the largest year gap if any.
+
+    #     ### E. Conclusion & recommendation
+    #     - Give a short, actionable conclusion:
+    #     * request justification, deeper audit, or payment notice.
+    #     - Be firm but professional.
+
+    #     ## 3) If no fraud suspicion
+    #     Start your report with this header (translated to the user's language):
+    #     **"NO ANOMALY DETECTED"**
+
+    #     Then include:
+
+    #     ### A. Compliance summary
+    #     - Confirm all months match.
+    #     - Mention that no NON MATCH or UNDECLARED SALES were found.
+
+    #     ### B. Key fiscal results
+    #     Summarize:
+    #     - Total HT sales declared vs verified (from yearly_summary)
+    #     - Total HT purchases declared
+    #     - IS Calculated vs IS Declared
+    #     - If gaps are zero/negative, explain that no additional IS is due.
+
+    #     ### C. Conclusion
+    #     - State that the company appears fiscally compliant for the audited period.
+
+    #     # HARD CONSTRAINTS
+    #     - DO NOT invent any number, invoice, month, or company name.
+    #     - DO NOT reference JSON, keys, schemas, or code.
+    #     - DO NOT be vague: always point to exact months/clients/suppliers when anomalies exist.
+    #     - If a field is missing/empty, say "not specified" in the user's language instead of guessing.
+    #     - Use a formal audit tone, short paragraphs, and clear structure.
+    @staticmethod
     def interpret_tax_control(user_query: str, tax_raw: dict, previous_context):
         return f"""
+       
+        # MANDATORY OUTPUT RULES - READ FIRST - YOU MUST FOLLOW THESE
+        
+        RULE 1 - FIRST LINE OF YOUR RESPONSE (MANDATORY):
+        - Check the JSON data: if "suspicion" is true OR "anomalies_count" > 0:
+          → Your response MUST START with: **FRAUD / TAX ANOMALY ALERT**
+        - Otherwise:
+          → Your response MUST START with: **NO ANOMALY DETECTED**
+        
+        RULE 2 - LANGUAGE (MANDATORY):
+        - Look at the USER QUERY language below
+        - Your ENTIRE response must be in that SAME language
+        - Example: "perform fiscal control" → respond in English
+        - Example: "effectuer un contrôle fiscal" → respond in French
+        - Example: "قم بالتحكم الضريبي" → respond in Arabic
+        
+        
+        # CONTEXT
+        
+        
         # ROLE
         You are a senior Tax Audit Assistant working for a Ministry of Finance.
         Your job is to write a professional fiscal control report based ONLY on the computed results provided.
@@ -1035,7 +1171,9 @@ class Prompt:
         {previous_context}
         ---
 
+        
         # YOUR TASK
+        
         Generate a clear audit report for a tax inspector.
 
         ## 1) Determine if there is fraud suspicion
@@ -1044,47 +1182,51 @@ class Prompt:
         - Otherwise, treat it as **fully compliant**.
 
         ## 2) If fraud suspicion exists
-        Start your report with this exact header (translated to the user's language):
+        START YOUR RESPONSE with this exact header (in the user's language):
         **"FRAUD / TAX ANOMALY ALERT"**
 
         Then include:
 
         ### A. Identification
         - Company name: use `company_name`.
-        - Mention which files were produced: `global_file`, `is_mensuel`, `is_annuel`.
+        
 
         ### B. Executive finding
         - State the number of anomalies.
         - Specify which anomaly types occurred (e.g., NON MATCH, VENTE NON DÉCLARÉE).
         - Explain why these statuses indicate possible under-declaration or mismatch.
 
-        ### C. Precise anomaly localization (very important)
-        For EACH anomaly in `anomalies`, clearly provide:
-        - Month (`year_month`)
-        - Client
-        - Supplier
-        - Status
-        - Sales invoices involved (`factures_ventes`) if present
-        - Purchase invoices involved (`factures_achats`) if present
-        - HT sales declared vs HT purchases declared
-        - HT gap (`ecart_ht`)
-        Do not merge anomalies; keep each one traceable.
+        ### C. Anomaly summary by client (important)
+        For EACH client in `anomalies_by_client`, provide:
+        - Client name
+        - Number of anomalies for this client (`anomaly_count`)
+        - Months affected (`months_affected`)
+        - Status types (`statuses`)
+        - Total HT sales declared (`total_ht_vente`)
+        - Total HT purchases declared (`total_ht_achat`)
+        - Total HT gap (`total_ht_gap`)
+        Present the client with the HIGHEST gap first.
 
         ### D. Fiscal impact (IS)
-        Using `yearly_summary`, give a per-year breakdown:
-        - IS Calculated (true IS)
-        - IS Declared (company-reported)
-        - IS Gap
-        - IS Due (positive gap only)
-        - Penalties
-        - Late Interest / Majoration
-        - Total to Pay
-        Highlight the largest year gap if any.
+        Using `yearly_is_summary`, give a per-year breakdown:
+        - Year (`year`)
+        - IS Calculated (`is_calcule`)
+        - IS Declared (`is_declare`)
+        - IS Gap (`ecart_is`)
+        - IS Due (`is_du`)
+        - Penalties (`penalites`)
+        - Late Interest / Majoration (`majoration`)
+        - Total to Pay (`total_a_payer`)
+        Highlight the year with the largest gap if multiple years exist.
 
         ### E. Conclusion & recommendation
         - Give a short, actionable conclusion:
         * request justification, deeper audit, or payment notice.
         - Be firm but professional.
+
+        ### F. Generated files (at the end)
+        - Simply state: "Les fichiers générés sont disponibles en téléchargement." (or equivalent in user's language)
+        - DO NOT include the actual URLs in your response (they are already in the API response JSON).
 
         ## 3) If no fraud suspicion
         Start your report with this header (translated to the user's language):
@@ -1105,11 +1247,13 @@ class Prompt:
 
         ### C. Conclusion
         - State that the company appears fiscally compliant for the audited period.
+        - Add: "Les fichiers générés sont disponibles en téléchargement." (or equivalent)
 
         # HARD CONSTRAINTS
         - DO NOT invent any number, invoice, month, or company name.
         - DO NOT reference JSON, keys, schemas, or code.
-        - DO NOT be vague: always point to exact months/clients/suppliers when anomalies exist.
+        - DO NOT include file URLs or links in your response - they are in the raw JSON.
+        - DO NOT be vague: always point to exact months/clients when anomalies exist.
         - If a field is missing/empty, say "not specified" in the user's language instead of guessing.
         - Use a formal audit tone, short paragraphs, and clear structure.
 

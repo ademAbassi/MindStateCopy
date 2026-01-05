@@ -678,10 +678,10 @@ class CrossTableService:
             else:
                 df_achats["tva"] = 0.0
                 
-            print("mmmmmmmmmmmmmmmmmmmmmmmmmmm")
+            
             
             print("fournisseur_iu:", fournisseur_iu)
-            print("df_achats[iu]",  df_achats["iu"])
+            
             df_achats["iu"] = df_achats["iu"].astype(str).str.replace(r'\s+', '', regex=True)
             fournisseur_iu = str(fournisseur_iu).replace(' ', '')
             print(f"fournisseur_iu type: {type(fournisseur_iu)}")
@@ -712,7 +712,7 @@ class CrossTableService:
                 mois_key = a["year_month"]
                 ht_a = float(a["ht_achat_mois"])
                 
-                print("global_cross[client_iu]:", global_cross["client_iu"])
+                # print("global_cross[client_iu]:", global_cross["client_iu"])
                 print("client_iu:", client_iu)
                 
 

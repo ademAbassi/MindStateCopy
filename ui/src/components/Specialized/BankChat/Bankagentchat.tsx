@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
     FileText,
+    History,
     Loader2,
     MessageSquare,
     Paperclip,
@@ -1329,7 +1330,7 @@ const BankAgentChat: React.FC = () => {
                                 </div>
                             ) : (
                                 <div className="grouped-conversations">
-                                    {groupedSessions.map(([groupName, groupSessions]) => {
+                                    {groupedSessions.map(([groupName, groupSessions]: [string, SessionInfo[]]) => {
                                         const isExpanded = expandedGroups.has(groupName);
 
                                         return (
@@ -1349,7 +1350,7 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
                                                 {isExpanded && (
                                                     <div className="group-items">
-                                                        {groupSessions.map(session => (
+                                                        {groupSessions.map((session: SessionInfo) => (
                                                             <ConversationItem
                                                                 key={session.id}
                                                                 session={session}
