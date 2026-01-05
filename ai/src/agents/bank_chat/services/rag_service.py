@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 from ai.src.clients.vector.qdrant_storage import search_vector
+from ai.src.agents.bank_chat.utils.logger import log
 
 load_dotenv()
 
@@ -33,7 +34,7 @@ class RagService:
         Includes heavy debugging to detect incorrect vector sizes.
         """
 
-        print("\n Embedding query:", query)
+        log.info(f"[RAG_SERVICE] Embedding query: {query[:50]}...")
 
         response = _client.embeddings.create(
             model=EMBEDDING_MODEL,
@@ -69,12 +70,12 @@ class RagService:
         1. Embed query
         2. Perform vector search
         """
-        print("\n Performing RAG search for query:", query)
+        log.info(f"[RAG_SERVICE] Performing RAG search for query: {query[:50]}...")
 
         query_vec = cls._embed_query(query)
 
         # Now query Qdrant
         results = search_vector(query_vec, limit=limit)
 
-        print(f"    Retrieved {len(results)} results from Qdrant.")
+        log.info(f"[RAG_SERVICE] Retrieved {len(results)} results from Qdrant")
         return results

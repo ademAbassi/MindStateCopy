@@ -5,6 +5,7 @@ from typing import List
 
 from ..services.chat_files import get_conversation_file, save_edited_file
 from ..services.docx_edit_service import edit_word_document_inplace, Replacement
+from ..utils.logger import log
 
 
 # Global context set by route before agent execution
@@ -41,13 +42,18 @@ def _apply_doc_edits(operations: List[dict]) -> str:
     """
     global _CURRENT_CONVERSATION_ID
     
+    log.info(f"[DOCX_EDIT_TOOL] Applying {len(operations)} operations")
+    
     if not _CURRENT_CONVERSATION_ID:
+        log.info("[DOCX_EDIT_TOOL] No active conversation context")
         return "Error: No active conversation context. Please upload a document first."
     
     # Get file from MinIO via service
     try:
         original_bytes = get_conversation_file(_CURRENT_CONVERSATION_ID)
+        log.info(f"[DOCX_EDIT_TOOL] Retrieved document ({len(original_bytes)} bytes)")
     except Exception as e:
+        log.info(f"[DOCX_EDIT_TOOL] Failed to get document: {e}")
         return f"Error: No document uploaded in this conversation. Please upload a DOCX file first. ({str(e)})"
     
     # Convert JSON operations → Replacement objects
@@ -66,21 +72,27 @@ def _apply_doc_edits(operations: List[dict]) -> str:
             replacements.append(Replacement(old_text, new_text))
     
     if not replacements:
+        log.info("[DOCX_EDIT_TOOL] No valid replacement operations")
         return "Error: No valid replacement operations provided."
     
     # Apply edits to the document
     try:
         edited_bytes = edit_word_document_inplace(original_bytes, replacements)
+        log.info(f"[DOCX_EDIT_TOOL] Applied {len(replacements)} replacements")
     except Exception as e:
+        log.info(f"[DOCX_EDIT_TOOL] Failed to edit document: {e}")
         return f"Error: Failed to edit document. {str(e)}"
     
     # Save edited file back to MinIO
     try:
         save_edited_file(_CURRENT_CONVERSATION_ID, edited_bytes)
+        log.info("[DOCX_EDIT_TOOL] Saved edited document to MinIO")
     except Exception as e:
+        log.info(f"[DOCX_EDIT_TOOL] Failed to save document: {e}")
         return f"Error: Failed to save edited document. {str(e)}"
     
     # Return success message
+    log.info(f"[DOCX_EDIT_TOOL] Document edited successfully with {len(replacements)} replacement(s)")
     return f"Document edited successfully! Applied {len(replacements)} replacement(s)."
 
 

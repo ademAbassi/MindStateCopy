@@ -10,7 +10,8 @@ from ai.src.clients.object.minio_storage import (
     minio_client,
     MINIO_BUCKET
 )
-from ai.src.agents.bank_chat.config import MINIO_BANK_DOCS_PREFIX, TEMP_DIR
+from ..config import MINIO_BANK_DOCS_PREFIX, TEMP_DIR
+from ..utils.logger import log
 
 
 def upload_pdf_to_minio(file_bytes: bytes, filename: str) -> str:
@@ -27,35 +28,31 @@ def upload_pdf_to_minio(file_bytes: bytes, filename: str) -> str:
     # Create temporary file to upload
     temp_path = TEMP_DIR / filename
     
-    print(f"📤 [UPLOAD] Starting upload for {filename}")
-    print(f"   Temp path: {temp_path}")
-    print(f"   File size: {len(file_bytes)} bytes")
+    log.info(f"[RAG_FILES] Starting upload for {filename} ({len(file_bytes)} bytes)")
     
     try:
         # Write bytes to temp file
         with open(temp_path, "wb") as f:
             f.write(file_bytes)
         
-        print(f"   ✓ Wrote temp file: {temp_path}")
-        
         # Upload to MinIO with prefix
         object_name = f"{MINIO_BANK_DOCS_PREFIX}{filename}"
-        print(f"   Uploading to MinIO: {object_name} in bucket {MINIO_BUCKET}")
+        log.info(f"[RAG_FILES] Uploading to MinIO: {object_name}")
         
         upload_file(str(temp_path), object_name=object_name, bucket_name=MINIO_BUCKET)
         
-        print(f"   ✅ Successfully uploaded to MinIO: {object_name}")
+        log.info(f"[RAG_FILES] Successfully uploaded: {object_name}")
         return object_name
     
     except Exception as e:
-        print(f"   ❌ Error during upload: {type(e).__name__}: {str(e)}")
+        log.info(f"[RAG_FILES] Error during upload: {type(e).__name__}: {str(e)}")
         raise
     
     finally:
         # Clean up temp file
         if temp_path.exists():
             temp_path.unlink()
-            print(f"   🧹 Cleaned up temp file: {temp_path}")
+            log.info(f"[RAG_FILES] Cleaned up temp file: {temp_path}")
 
 
 def download_pdf_to_temp(filename: str) -> str:
@@ -74,12 +71,12 @@ def download_pdf_to_temp(filename: str) -> str:
     object_name = f"{MINIO_BANK_DOCS_PREFIX}{filename}"
     temp_path = TEMP_DIR / filename
     
-    print(f"📥 [DOWNLOAD] Downloading {object_name} from MinIO")
+    log.info(f"[RAG_FILES] Downloading {object_name} from MinIO")
     
     # Download from MinIO to temp file
     download_file(object_name, str(temp_path), bucket_name=MINIO_BUCKET)
     
-    print(f"   ✓ Downloaded to: {temp_path}")
+    log.info(f"[RAG_FILES] Downloaded to: {temp_path}")
     return str(temp_path)
 
 
@@ -90,12 +87,12 @@ def list_pdfs_in_minio() -> List[Dict[str, Any]]:
     Returns:
         List of dicts with keys: filename, size_kb
     """
-    print(f"📋 [LIST] Listing PDFs in MinIO under prefix: {MINIO_BANK_DOCS_PREFIX}")
+    log.info(f"[RAG_FILES] Listing PDFs under prefix: {MINIO_BANK_DOCS_PREFIX}")
     
     # List all objects under the prefix
     object_names = list_objects(prefix=MINIO_BANK_DOCS_PREFIX, bucket_name=MINIO_BUCKET)
     
-    print(f"   Found {len(object_names)} objects under prefix")
+    log.info(f"[RAG_FILES] Found {len(object_names)} objects under prefix")
     
     pdfs = []
     for obj_name in object_names:
@@ -115,14 +112,14 @@ def list_pdfs_in_minio() -> List[Dict[str, Any]]:
                         "size_kb": size_kb
                     })
                 except Exception as e:
-                    print(f"Warning: Could not get metadata for {obj_name}: {e}")
+                    log.info(f"[RAG_FILES] Could not get metadata for {obj_name}: {e}")
                     # Include file anyway with unknown size
                     pdfs.append({
                         "filename": filename,
                         "size_kb": 0
                     })
     
-    print(f"   ✓ Found {len(pdfs)} PDF files")
+    log.info(f"[RAG_FILES] Found {len(pdfs)} PDF files")
     return pdfs
 
 
@@ -138,14 +135,14 @@ def delete_pdf_from_minio(filename: str) -> bool:
     """
     object_name = f"{MINIO_BANK_DOCS_PREFIX}{filename}"
     
-    print(f"🗑️  [DELETE] Deleting {object_name} from MinIO")
+    log.info(f"[RAG_FILES] Deleting {object_name} from MinIO")
     
     try:
         delete_file(object_name, bucket_name=MINIO_BUCKET)
-        print(f"   ✅ Successfully deleted from MinIO")
+        log.info(f"[RAG_FILES] Successfully deleted: {object_name}")
         return True
     except Exception as e:
-        print(f"   ❌ Error deleting {object_name} from MinIO: {e}")
+        log.info(f"[RAG_FILES] Error deleting {object_name}: {e}")
         return False
 
 
@@ -161,5 +158,5 @@ def pdf_exists_in_minio(filename: str) -> bool:
     """
     object_name = f"{MINIO_BANK_DOCS_PREFIX}{filename}"
     exists = object_exists(object_name, bucket_name=MINIO_BUCKET)
-    print(f"🔍 [EXISTS] Checking {object_name}: {exists}")
+    log.info(f"[RAG_FILES] Checking {object_name} exists: {exists}")
     return exists

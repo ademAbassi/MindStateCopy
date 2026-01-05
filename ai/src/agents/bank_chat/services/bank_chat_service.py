@@ -22,7 +22,7 @@ def create_conversation(user_id: str, title: str, db: Session = Depends(get_db))
     db.add(conversation)
     db.commit()
     db.refresh(conversation)
-    log.info(f"[BANK_CHAT] Created conversation: {conversation.id}")
+    log.info(f"[BANK_CHAT_SERVICE] Created conversation: {conversation.id}")
     return conversation
 
 
@@ -61,22 +61,22 @@ def delete_conversation(conversation_id: str, user_id: str, db: Session = Depend
     if conversation.uploaded_file_path:
         try:
             delete_file(conversation.uploaded_file_path, bucket_name=MINIO_BUCKET)
-            log.info(f"[BANK_CHAT] Deleted uploaded file: {conversation.uploaded_file_path}")
+            log.info(f"[BANK_CHAT_SERVICE] Deleted uploaded file: {conversation.uploaded_file_path}")
         except Exception as e:
-            log.info(f"[BANK_CHAT] Failed to delete uploaded file: {e}")
+            log.info(f"[BANK_CHAT_SERVICE] Failed to delete uploaded file: {e}")
     
     if conversation.edited_file_path:
         try:
             delete_file(conversation.edited_file_path, bucket_name=MINIO_BUCKET)
-            log.info(f"[BANK_CHAT] Deleted edited file: {conversation.edited_file_path}")
+            log.info(f"[BANK_CHAT_SERVICE] Deleted edited file: {conversation.edited_file_path}")
         except Exception as e:
-            log.info(f"[BANK_CHAT] Failed to delete edited file: {e}")
+            log.info(f"[BANK_CHAT_SERVICE] Failed to delete edited file: {e}")
     
     # Delete conversation record (history deleted via separate call)
     db.delete(conversation)
     db.commit()
     
-    log.info(f"[BANK_CHAT] Deleted conversation: {conversation_id}")
+    log.info(f"[BANK_CHAT_SERVICE] Deleted conversation: {conversation_id}")
     return 1
 
 
@@ -100,6 +100,8 @@ def run_agent_with_history(
     Returns:
         AI response message
     """
+    log.info(f"[BANK_CHAT_SERVICE] Running agent for conversation: {conversation_id}")
+    
     # Get chat history from database
     chat_history = get_chat_history(conversation_id)
     
@@ -108,6 +110,7 @@ def run_agent_with_history(
     
     # Handle file if provided
     if file_bytes and filename and db:
+        log.info(f"[BANK_CHAT_SERVICE] Processing file: {filename}")
         # Upload to MinIO
         upload_file_to_conversation(file_bytes, filename, conversation_id, db)
         
@@ -119,6 +122,7 @@ def run_agent_with_history(
     previous_messages = chat_history.messages
     current_user_message = HumanMessage(content=message_content)
     all_messages = previous_messages + [current_user_message]
+    log.info(f"[BANK_CHAT_SERVICE] Invoking agent with {len(all_messages)} messages")
     
     # Create fresh agent and run
     agent = create_bank_agent()
@@ -126,9 +130,11 @@ def run_agent_with_history(
     
     # Extract AI response
     ai_message = result["messages"][-1].content if result.get("messages") else "No response"
+    log.info(f"[BANK_CHAT_SERVICE] Agent completed, response length: {len(ai_message)} chars")
     
     # Save to history
     chat_history.add_user_message(message)  # Save original message (not with doc preview)
     chat_history.add_ai_message(ai_message)
+    log.info(f"[BANK_CHAT_SERVICE] Saved messages to history")
     
     return ai_message

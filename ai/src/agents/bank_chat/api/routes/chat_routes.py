@@ -38,7 +38,7 @@ async def start_chat(
     - Runs the agent with the initial message
     - Supports optional file upload
     """
-    log.info(f"[V2] Starting new conversation for user: {user_id}")
+    log.info(f"[CHAT_ROUTES] Starting new conversation for user: {user_id}")
     
     # Create conversation
     conversation = create_conversation(user_id=user_id, title=message, db=db)
@@ -94,7 +94,7 @@ async def continue_chat(
     - Maintains conversation history
     - Supports file upload during conversation
     """
-    log.info(f"[V2] Continuing conversation: {conversation_id}")
+    log.info(f"[CHAT_ROUTES] Continuing conversation: {conversation_id}")
     
     # Verify conversation exists and user owns it
     conversation = get_conversation(conversation_id, user_id, db)
@@ -140,7 +140,7 @@ def get_conversations(
     db: Session = Depends(get_db),
 ):
     """List conversations for a user with pagination."""
-    log.info(f"[V2] Listing conversations for user: {user_id}")
+    log.info(f"[CHAT_ROUTES] Listing conversations for user: {user_id}")
     
     conversations, total = list_conversations(user_id, db, limit, offset)
     
@@ -169,7 +169,7 @@ def get_conversation_messages(
     db: Session = Depends(get_db),
 ):
     """Get all messages from a conversation."""
-    log.info(f"[V2] Getting messages for conversation: {conversation_id}")
+    log.info(f"[CHAT_ROUTES] Getting messages for conversation: {conversation_id}")
     
     # Verify ownership
     get_conversation(conversation_id, user_id, db)
@@ -186,7 +186,7 @@ def remove_conversation(
     db: Session = Depends(get_db),
 ):
     """Delete a conversation and all associated data."""
-    log.info(f"[V2] Deleting conversation: {conversation_id}")
+    log.info(f"[CHAT_ROUTES] Deleting conversation: {conversation_id}")
     
     # Delete messages from history table
     from sqlalchemy import text

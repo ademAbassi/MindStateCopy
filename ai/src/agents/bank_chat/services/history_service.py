@@ -50,7 +50,7 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
 
             messages.append(Message(**mapped))
 
-        log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
+        log.info(f"[HISTORY_SERVICE] Retrieved {len(messages)} messages for session: {session_id}")
         
         return HistoryResponse(
             conversation_id=session_id,
@@ -61,7 +61,7 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
     except HTTPException:
         raise
     except Exception as e:
-        log.exception(f"Failed to retrieve history: {e}")
+        log.info(f"[HISTORY_SERVICE] Failed to retrieve history: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -80,7 +80,7 @@ def delete_session_history(session_id: str, db: Session) -> dict:
         if deleted_count == 0:
             raise HTTPException(status_code=404, detail="No history found for this session.")
         
-        log.info(f"Deleted {deleted_count} messages for session: {session_id}")
+        log.info(f"[HISTORY_SERVICE] Deleted {deleted_count} messages for session: {session_id}")
         
         return {
             "message": "History deleted successfully",
@@ -91,6 +91,6 @@ def delete_session_history(session_id: str, db: Session) -> dict:
     except HTTPException:
         raise
     except Exception as e:
-        log.exception(f"Failed to delete history: {e}")
+        log.info(f"[HISTORY_SERVICE] Failed to delete history: {e}")
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))

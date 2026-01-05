@@ -10,6 +10,7 @@ from openai import OpenAI
 
 from ai.src.agents.bank_chat.config import DOCUMENTS_DIR, CHUNK_SIZE, CHUNK_OVERLAP
 from ai.src.clients.vector.qdrant_storage import insert_vectors
+from ai.src.agents.bank_chat.utils.logger import log
 
 load_dotenv()
 
@@ -52,7 +53,7 @@ def ingest_pdf(file_path: Path, filename: str = None):
     # Use provided filename or extract from path
     source_name = filename if filename else file_path.name
     
-    print(f"📄 Loading {source_name} ...")
+    log.info(f"[INGEST] Loading {source_name}...")
 
     loader = PyPDFLoader(str(file_path))
     docs = loader.load()
@@ -63,7 +64,7 @@ def ingest_pdf(file_path: Path, filename: str = None):
         encoding_name="cl100k_base",
     )
     chunks = splitter.split_documents(docs)
-    print(f"   → {len(chunks)} chunks")
+    log.info(f"[INGEST] Split into {len(chunks)} chunks")
 
     texts = [c.page_content for c in chunks]
 
@@ -83,15 +84,15 @@ def ingest_pdf(file_path: Path, filename: str = None):
 
     # Store in Qdrant
     insert_vectors(vectors, payloads)
-    print(f"✔ Successfully ingested {source_name} into Qdrant.")
+    log.info(f"[INGEST] Successfully ingested {source_name} into Qdrant")
 
 
 def ingest_all():
     pdfs = list(DOCUMENTS_DIR.glob("*.pdf"))
-    print(f"Found {len(pdfs)} document(s) in {DOCUMENTS_DIR}")
+    log.info(f"[INGEST] Found {len(pdfs)} document(s) in {DOCUMENTS_DIR}")
 
     if not pdfs:
-        print("⚠️ No PDF files found.")
+        log.info("[INGEST] No PDF files found")
         return
 
     for pdf in pdfs:

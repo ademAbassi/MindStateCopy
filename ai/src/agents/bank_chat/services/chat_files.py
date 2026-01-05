@@ -33,7 +33,7 @@ def upload_file_to_conversation(
             f.write(file_bytes)
 
         upload_file(str(temp_path), object_name=object_path)
-        log.info(f"[BANK_CHAT] Uploaded file to MinIO: {object_path}")
+        log.info(f"[CHAT_FILES] Uploaded file to MinIO: {object_path}")
 
         # Update conversation record
         conversation = db.get(BankConversation, conversation_id)
@@ -57,6 +57,7 @@ def get_conversation_file(conversation_id: str, db: Session = Depends(get_db)) -
     Returns:
         File bytes
     """
+    log.info(f"[CHAT_FILES] Getting conversation file for: {conversation_id}")
     conversation = db.get(BankConversation, conversation_id)
 
     if not conversation or not conversation.uploaded_file_path:
@@ -72,7 +73,10 @@ def get_conversation_file(conversation_id: str, db: Session = Depends(get_db)) -
         )
 
         with open(temp_path, "rb") as f:
-            return f.read()
+            file_bytes = f.read()
+        
+        log.info(f"[CHAT_FILES] Downloaded file for conversation: {conversation_id}")
+        return file_bytes
 
     finally:
         if temp_path.exists():
@@ -102,7 +106,7 @@ def save_edited_file(conversation_id: str, edited_bytes: bytes, db: Session = De
             f.write(edited_bytes)
 
         upload_file(str(temp_path), object_name=object_path)
-        log.info(f"[BANK_CHAT] Saved edited file to MinIO: {object_path}")
+        log.info(f"[CHAT_FILES] Saved edited file to MinIO: {object_path}")
 
         # Update conversation record
         conversation.edited_file_path = object_path
@@ -126,6 +130,8 @@ def get_edited_file(conversation_id: str, db: Session = Depends(get_db)) -> tupl
 
     if not conversation or not conversation.edited_file_path:
         return None, None
+    
+    log.info(f"[CHAT_FILES] Getting edited file for: {conversation_id}")
 
     # Download to temp file
     temp_path = TEMP_DIR / f"download_edited_{conversation_id}"
@@ -151,12 +157,13 @@ def clear_edited_file(conversation_id: str, db: Session = Depends(get_db)) -> No
     """Clear edited file reference after download."""
     conversation = db.get(BankConversation, conversation_id)
     if conversation and conversation.edited_file_path:
+        log.info(f"[CHAT_FILES] Clearing edited file for: {conversation_id}")
         # Delete from MinIO
         try:
             delete_file(conversation.edited_file_path)
+            log.info(f"[CHAT_FILES] Deleted edited file from MinIO")
         except Exception as e:
-            log.info(f"Failed to delete file from MinIO: {e}")
-        pass
+            log.info(f"[CHAT_FILES] Failed to delete file from MinIO: {e}")
 
         conversation.edited_file_path = None
         db.commit()

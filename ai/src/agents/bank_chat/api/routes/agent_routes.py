@@ -29,6 +29,7 @@ def initialize_session():
     """ LEGACY: Initialize a new chat session (will be deprecated) """
     session_id = str(uuid4())
     SESSIONS[session_id] = {"agent": create_bank_agent()}
+    log.info(f"[AGENT_ROUTES] Initialized session: {session_id}")
     return {"session_id": session_id}
 
 
@@ -44,6 +45,7 @@ async def talk_to_agent(
         db: Session = Depends(get_db),
 ):
     """ LEGACY: Talk to agent using session_id (will be deprecated) """
+    log.info(f"[AGENT_ROUTES] Talk request for session: {session_id}")
     if session_id not in SESSIONS:
         raise HTTPException(status_code=404, detail="Invalid session_id")
 
@@ -86,10 +88,12 @@ async def talk_to_agent(
 @router.get("/history/{session_id}", response_model=HistoryResponse)
 def get_history(session_id: str, db: Session = Depends(get_db)):
     """ Retrieve conversation history for a session """
+    log.info(f"[AGENT_ROUTES] Getting history for session: {session_id}")
     return get_session_history(session_id, db)
 
 
 @router.delete("/history/{session_id}")
 def delete_history(session_id: str, db: Session = Depends(get_db)):
     """ Delete conversation history for a session """
+    log.info(f"[AGENT_ROUTES] Deleting history for session: {session_id}")
     return delete_session_history(session_id, db)

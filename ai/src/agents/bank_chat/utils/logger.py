@@ -17,6 +17,7 @@ def setup_logger():
         handler.setFormatter(formatter)
         logger.addHandler(handler)
         logger.setLevel(log_level)
+        logger.propagate = False  # Prevent duplicate logs
 
     return logger
 
