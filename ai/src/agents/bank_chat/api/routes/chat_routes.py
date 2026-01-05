@@ -5,11 +5,13 @@ from fastapi import APIRouter, UploadFile, File, Form, Depends, Query
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from ...services.agent import empty_str_to_none
 from ...services.bank_chat_service import (create_conversation, get_conversation, list_conversations,
                                            delete_conversation, run_agent_with_history)
 from ...services.chat_service import build_chat_response
+from ...services.history_service import get_session_history
 from ...tools.docx_edit import set_tool_context, clear_tool_context
 from ...api.schemas.bank_agent import ChatResponse, ConversationResponse, ConversationListResponse, HistoryResponse
 from ...utils.logger import log
@@ -174,8 +176,6 @@ def get_conversation_messages(
     # Verify ownership
     get_conversation(conversation_id, user_id, db)
     
-    # Use existing history service logic
-    from ...services.history_service import get_session_history
     return get_session_history(conversation_id, db)
 
 
@@ -189,7 +189,6 @@ def remove_conversation(
     log.info(f"[CHAT_ROUTES] Deleting conversation: {conversation_id}")
     
     # Delete messages from history table
-    from sqlalchemy import text
     delete_messages_query = text(
         "DELETE FROM bank_chat WHERE session_id = :session_id"
     )

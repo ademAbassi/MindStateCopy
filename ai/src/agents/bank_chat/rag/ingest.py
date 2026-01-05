@@ -1,16 +1,15 @@
 # src/agents/bank_chat/rag/ingest.py
-
-import os
-from pathlib import Path
-
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import TokenTextSplitter
 from openai import OpenAI
+import os
+from pathlib import Path
 
-from ai.src.agents.bank_chat.config import DOCUMENTS_DIR, CHUNK_SIZE, CHUNK_OVERLAP
+from ..config import DOCUMENTS_DIR, CHUNK_SIZE, CHUNK_OVERLAP
+from ..utils.logger import log
 from ai.src.clients.vector.qdrant_storage import insert_vectors
-from ai.src.agents.bank_chat.utils.logger import log
+
 
 load_dotenv()
 
@@ -53,7 +52,7 @@ def ingest_pdf(file_path: Path, filename: str = None):
     # Use provided filename or extract from path
     source_name = filename if filename else file_path.name
     
-    log.info(f"[INGEST] Loading {source_name}...")
+    log.info(f"[INGEST_RAG_DOCS] Loading {source_name}...")
 
     loader = PyPDFLoader(str(file_path))
     docs = loader.load()
@@ -64,7 +63,7 @@ def ingest_pdf(file_path: Path, filename: str = None):
         encoding_name="cl100k_base",
     )
     chunks = splitter.split_documents(docs)
-    log.info(f"[INGEST] Split into {len(chunks)} chunks")
+    log.info(f"[INGEST_RAG_DOCS] Split into {len(chunks)} chunks")
 
     texts = [c.page_content for c in chunks]
 
@@ -84,15 +83,15 @@ def ingest_pdf(file_path: Path, filename: str = None):
 
     # Store in Qdrant
     insert_vectors(vectors, payloads)
-    log.info(f"[INGEST] Successfully ingested {source_name} into Qdrant")
+    log.info(f"[INGEST_RAG_DOCS] Successfully ingested {source_name} into Qdrant")
 
 
 def ingest_all():
     pdfs = list(DOCUMENTS_DIR.glob("*.pdf"))
-    log.info(f"[INGEST] Found {len(pdfs)} document(s) in {DOCUMENTS_DIR}")
+    log.info(f"[INGEST_RAG_DOCS] Found {len(pdfs)} document(s) in {DOCUMENTS_DIR}")
 
     if not pdfs:
-        log.info("[INGEST] No PDF files found")
+        log.info("[INGEST_RAG_DOCS] No PDF files found")
         return
 
     for pdf in pdfs:

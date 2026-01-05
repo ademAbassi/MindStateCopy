@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent.api.routes.file_route import router as finance_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
-from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes, chat_routes
+from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
@@ -93,10 +93,9 @@ api_router.include_router(documents_router)
 log.info("Doc Insight Agent API initialized")
 
 # bank chat agent
-api_router.include_router(agent_routes.router)
 api_router.include_router(rag_admin_routes.router)
-api_router.include_router(chat_routes.router)  # V2: Database-persisted conversations
-log.info("Bank Agent API initialized (v1 + v2)")
+api_router.include_router(chat_routes.router)
+log.info("Bank Agent API initialized (v2)")
 
 # finance bot agent
 api_router.include_router(finance_router)

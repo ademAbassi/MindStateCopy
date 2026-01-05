@@ -3,17 +3,12 @@ from fastapi import APIRouter, UploadFile, File, HTTPException
 import os
 from pathlib import Path
 
-from ai.src.agents.bank_chat.services.rag_files import (
-    upload_pdf_to_minio,
-    download_pdf_to_temp,
-    list_pdfs_in_minio,
-    delete_pdf_from_minio,
-    pdf_exists_in_minio
-)
-from ai.src.agents.bank_chat.rag.ingest import ingest_pdf
+from ..schemas.rag_admin_schema import DocInfo, DeleteResponse
+from ...rag.ingest import ingest_pdf
+from ...services.rag_files import (upload_pdf_to_minio, download_pdf_to_temp, list_pdfs_in_minio,
+                                   delete_pdf_from_minio, pdf_exists_in_minio)
+from ...utils.logger import log
 from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
-from ai.src.agents.bank_chat.api.schemas.rag_admin_schema import DocInfo, DeleteResponse
-from ai.src.agents.bank_chat.utils.logger import log
 
 
 router = APIRouter(prefix="/api/bank-agent/rag", tags=["Bank Agent"])
