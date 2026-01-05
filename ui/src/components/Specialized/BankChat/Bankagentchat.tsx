@@ -231,7 +231,7 @@ const FileIcon = () => (
 const AnalyzeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
         <g clipPath="url(#clip0_1681_6174)">
-            <path d="M12 2L12.117 2.007C12.3402 2.03332 12.5481 2.13408 12.707 2.29301C12.8659 2.45194 12.9667 2.65978 12.993 2.883L13 3V7L13.005 7.15C13.0408 7.62617 13.2458 8.07383 13.5829 8.41203C13.92 8.75023 14.3669 8.95666 14.843 8.994L15 9H19L19.117 9.007C19.3402 9.03332 19.5481 9.13408 19.707 9.29301C19.8659 9.45194 19.9667 9.65978 19.993 9.883L20 10V19C20 19.7652 19.7077 20.5015 19.1827 21.0583C18.6578 21.615 17.9399 21.9501 17.176 21.995L17 22H7C6.23479 22 5.49849 21.7077 4.94174 21.1827C4.38499 20.6578 4.04989 19.9399 4.005 19.176L4 19V5C3.99996 4.23479 4.29233 3.49849 4.81728 2.94174C5.34224 2.38499 6.06011 2.04989 6.824 2.005L7 2H12ZM9 12C8.73478 12 8.48043 12.1054 8.29289 12.2929C8.10536 12.4804 8 12.7348 8 13V18C8 18.2652 8.10536 18.5196 8.29289 18.7071C8.48043 18.8946 8.73478 19 9 19C9.26522 19 9.51957 18.8946 9.70711 18.7071C9.89464 18.5196 10 18.2652 10 18V13C10 12.7348 9.89464 12.4804 9.70711 12.2929C9.51957 12.1054 9.26522 12 9 12ZM12 16C11.7348 16 11.4804 16.1054 11.2929 16.2929C11.1054 16.4804 11 16.7348 11 17V18C11 18.2652 11.1054 18.5196 11.2929 18.7071C11.4804 18.8946 11.7348 19 12 19C12.2652 19 12.5196 18.8946 12.7071 18.7071C12.8946 18.5196 13 18.2652 13 18V17C13 16.7348 12.8946 16.4804 12.7071 16.2929C12.5196 16.1054 12.2652 16 12 16ZM15 14C14.7348 14 14.4804 14.1054 14.2929 14.2929C14.1054 14.4804 14 14.7348 14 15V18C14 18.2652 14.1054 18.5196 14.2929 18.7071C14.4804 18.8946 14.7348 19 15 19C15.2652 19 15.5196 18.8946 15.7071 18.7071C15.8946 18.5196 16 18.2652 16 18V15C16 14.7348 15.8946 14.4804 15.7071 14.2929C15.5196 14.1054 15.2652 14 15 14Z" fill="#79A7FA"/>
+            <path d="M12 2L12.117 2.007C12.3402 2.03332 12.5481 2.13408 12.707 2.29301C12.8659 2.45194 12.9667 2.65978 12.993 2.883L13 3V7L13.005 7.15C13.0408 7.62617 13.2458 8.07383 13.5829 8.41203C13.92 8.75023 14.3669 8.95666 14.843 8.994L15 9H19L19.117 9.007C19.3402 9.03332 19.5481 9.13408 19.707 9.29301C19.8659 9.45194 19.9667 9.65978 19.993 9.883L20 10V19C20 19.7652 19.7077 20.5015 19.1827 21.0583C18.6578 21.615 17.9399 21.9501 17.176 21.995L17 22H7C6.23479 22 5.49849 21.7077 4.94174 21.1827C4.38499 20.6578 4.04989 19.9399 4.005 19.176L4 19V5C3.99996 4.23479 4.29233 3.49849 4.81728 2.94174C5.34224 2.38499 6.06011 2.04989 6.824 2.005L7 2H12ZM9 12C8.73478 12 8.48043 12.1054 8.29289 12.2929C8.10536 12.4804 8 12.7348 8 13V18C8 18.2652 8.10536 18.5196 8.29289 18.7071C8.48043 18.8946 8.73478 19 9 19C9.26522 19 9.51957 18.8946 9.70711 18.7071C9.89464 18.5196 10 18.2652 10 18V13C10 12.7348 9.89464 12.4804 9.70711 12.2929C9.51957 12.1054 9.26522 12 9 12ZM12 16C11.7348 16 11.4804 16.1054 11.2929 16.2929C11.1054 16.4804 11 16.7348 11 17V18C11 18.2652 11.1054 18.5196 11.2929 18.7071C11.4804 18.8946 11.7348 19 12 19C12.2652 19 12.5196 18.8946 12.7071 18.7071C12.8946 18.5196 13 18.2652 13 18V17C13 16.7348 12.8946 16.4804 12.7071 16.2929C12.5196 16.1054 12.2652 16 12 16ZM15 14C14.7348 14 14.4804 14.1054 14.2929 14.2929C14.1054 14.4804 14 14.7348 14 15V18C14 18.2652 14.1054 18.5196 14.2929 18.7071C14.4804 18.8946 14.7348 19 14 19C14.2652 19 14.5196 18.8946 14.7071 18.7071C14.8946 18.5196 15 18.2652 15 18V15C15 14.7348 15.8946 14.4804 15.7071 14.2929C15.5196 14.1054 15.2652 14 15 14Z" fill="#79A7FA"/>
             <path d="M19 7.00002H15L14.999 2.99902L19 7.00002Z" fill="#79A7FA"/>
         </g>
         <defs>
@@ -1057,6 +1057,7 @@ const BankAgentChat: React.FC = () => {
             padding: 16px;
             gap: 8px;
             padding-top: 24px;
+            overflow: hidden;
         }
 
         .chat-area {
@@ -1130,10 +1131,148 @@ const BankAgentChat: React.FC = () => {
             color: #454545;
             line-height: 18px;
         }
+
+        /* MODIFICATION: Styles pour le conteneur de saisie de message - MOINS LONG (900px) */
+        .message-input-container {
+            display: flex;
+            width: 100%;
+            max-width: 900px; /* Réduit de 1160px à 900px */
+            padding: 24px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            border-radius: 12px;
+            border: 1px solid #9CC0FF;
+            background: var(--shades-neutrals-black-1, #FFF);
+            margin: 0 auto 24px auto;
+            box-sizing: border-box;
+        }
+
+        .input-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 12px;
+        }
+
+        .input-left-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .file-attach-button {
+            padding: 12px;
+            background: #F5F5F5;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .file-attach-button:hover {
+            background: #E8F0FF;
+        }
+
+        .message-textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.5;
+            color: #262626;
+            resize: none;
+            min-height: 24px;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .message-textarea::placeholder {
+            color: #8C8C8C;
+            font-weight: 400;
+        }
+
+        .send-button {
+            padding: 12px;
+            background: #0053E0;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 48px;
+            min-height: 48px;
+            box-shadow: 0 2px 4px rgba(0, 83, 224, 0.2);
+            flex-shrink: 0;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background: #0047C4;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 83, 224, 0.3);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .input-hint {
+            color: #8C8C8C;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            margin-top: 4px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .input-hint strong {
+            font-weight: 600;
+            color: #595959;
+        }
+
+        /* Container pour le conteneur de saisie - assure l'adaptabilité */
+        .input-wrapper {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 0 24px;
+            box-sizing: border-box;
+        }
+
+        /* Zone des messages avec scroll vertical seulement */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            min-height: 0;
+        }
+
+        /* Assure que le conteneur principal ne dépasse pas */
+        .main-container {
+            overflow: hidden;
+            max-width: 100%;
+        }
     `;
 
     return (
-        <div className="h-[calc(100vh-20px)] bg-white text-gray-900 overflow-hidden relative">
+        <div className="h-[calc(100vh-20px)] bg-white text-gray-900 overflow-hidden relative main-container">
             <style>{styles}</style>
             
             {/* Notification */}
@@ -1313,11 +1452,8 @@ const BankAgentChat: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* ZONE MESSAGES */}
-                        <div
-                            className="flex-1 relative overflow-y-auto p-6 min-h-0"
-                            ref={messagesEndRef}
-                        >
+                        {/* MODIFICATION: ZONE MESSAGES avec container séparé */}
+                        <div className="messages-container" ref={messagesEndRef}>
                             {loadingHistory ? (
                                 <div className="h-full flex justify-center items-center py-10">
                                     <div className="flex flex-col items-center gap-4 text-gray-600">
@@ -1326,7 +1462,7 @@ const BankAgentChat: React.FC = () => {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-6 pb-4 min-h-full">
+                                <div className="space-y-6 pb-4">
                                     {messages.map((msg, i) => (
                                         <div
                                             key={i}
@@ -1346,9 +1482,8 @@ const BankAgentChat: React.FC = () => {
                                                 )}
 
                                                 {msg.role === "assistant" && (
-                                                    <div className="px-4 py-3"> {/* MODIFICATION: Enlevé le container gris */}
+                                                    <div className="px-4 py-3">
                                                         {i === 0 ? (
-                                                            // Message de bienvenue SANS container gris
                                                             <div className="welcome-message-container">
                                                                 <h3 className="welcome-title">Bonjour ! Je suis votre Agent Bancaire.</h3>
                                                                 <p className="welcome-subtitle">
@@ -1382,7 +1517,6 @@ const BankAgentChat: React.FC = () => {
                                                                 </div>
                                                             </div>
                                                         ) : (
-                                                            // Messages normaux avec container gris
                                                             <div className="bg-gray-50 border border-gray-200 px-4 py-3 rounded-2xl rounded-tl-none">
                                                                 <div className="text-sm text-gray-800">
                                                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -1425,67 +1559,77 @@ const BankAgentChat: React.FC = () => {
                             )}
                         </div>
 
-                        {/* INPUT */}
-                        <div className="border-t border-[#D9D9D9] p-4 flex-shrink-0">
+                        {/* MODIFICATION: INPUT avec wrapper pour l'adaptabilité */}
+                       
                             {file && (
-                                <div className="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
+                                <div className="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between mx-6 max-w-[calc(100%-48px)]">
                                     <div className="flex items-center gap-3 flex-1">
                                         <FileText className="w-5 h-5 text-gray-600" />
                                         <div className="flex-1 min-w-0">
-                                            <p className="font-medium text-sm text-gray-900 truncate max-w-[200px]">{file.name}</p>
+                                            <p className="font-medium text-sm text-gray-900 truncate">{file.name}</p>
                                             <p className="text-xs text-gray-500">Prêt à envoyer</p>
                                         </div>
                                     </div>
                                     <button
                                         onClick={resetFileInput}
-                                        className="p-2 hover:bg-red-100 rounded-lg"
+                                        className="p-2 hover:bg-red-100 rounded-lg transition-colors"
                                     >
                                         <X className="w-4 h-4 text-red-500" />
                                     </button>
                                 </div>
                             )}
 
-                            <div className="p-4 bg-[#F5F5F5] border border-[#D9D9D9] rounded-xl">
-                                
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
+                            {/* Wrapper pour centrer et adapter le conteneur de saisie */}
+                          
+                                {/* Nouveau conteneur de saisie adaptatif (MOINS LONG - 900px) */}
+                                <div className="message-input-container">
+                                    <div className="input-content">
+                                        <div className="input-left-section">
+                                            <button
+                                                onClick={() => fileInputRef.current?.click()}
+                                                className="file-attach-button"
+                                                title="Attacher un fichier"
+                                            >
+                                                <Paperclip className="w-5 h-5 text-[#595959]" />
+                                            </button>
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                className="hidden"
+                                                accept=".doc,.docx"
+                                                onChange={handleFileChange}
+                                            />
+                                            
+                                            <textarea
+                                                ref={textareaRef}
+                                                value={input}
+                                                onChange={handleInputChange}
+                                                onKeyPress={handleKeyPress}
+                                                placeholder="Poser votre question bancaire ici..."
+                                                className="message-textarea"
+                                                rows={1}
+                                            />
+                                        </div>
+                                        
                                         <button
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="p-3 hover:bg-gray-200 rounded-xl transition-colors"
+                                            onClick={sendMessage}
+                                            disabled={uploading || thinking || (!input.trim() && !file)}
+                                            className="send-button"
+                                            title="Envoyer le message"
                                         >
-                                            <Paperclip className="w-5 h-5 text-[#595959]" />
+                                            {uploading || thinking ? (
+                                                <Loader2 className="w-5 h-5 animate-spin text-white" />
+                                            ) : (
+                                                <Send className="w-5 h-5 text-white" />
+                                            )}
                                         </button>
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            className="hidden"
-                                            accept=".doc,.docx"
-                                            onChange={handleFileChange}
-                                        />
                                     </div>
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder="Écrivez votre message ici..."
-                                        className="flex-1 mx-4 bg-transparent border-none focus:outline-none text-sm placeholder-[#8C8C8C] resize-none min-h-[24px] max-h-[80px] overflow-y-auto"
-                                        rows={1}
-                                    />
-                                    <button
-                                        onClick={sendMessage}
-                                        disabled={uploading || thinking || (!input.trim() && !file)}
-                                        className="p-3 bg-[#0053E0] text-white rounded-xl hover:bg-[#0047C4] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    >
-                                        {uploading || thinking ? (
-                                            <Loader2 className="w-5 h-5 animate-spin" />
-                                        ) : (
-                                            <Send className="w-5 h-5" />
-                                        )}
-                                    </button>
+                                    
+                                    <div className="input-hint">
+                                        {/*Appuyez sur <strong>Entrée</strong> pour envoyer • <strong>Shift + Entrée</strong> pour un saut de ligne*/}
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                           
                     </div>
 
                     {/* MODIFICATION: Panel Documents avec même hauteur que le chat */}
