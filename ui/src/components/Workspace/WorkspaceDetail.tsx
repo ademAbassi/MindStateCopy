@@ -1574,118 +1574,127 @@ const handleSendMessage = async () => {
           </div>
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
                    {/* Description de l'espace */}
-                   {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
-          <div 
-            data-propriété-1="activated"
-            style={{
-              alignSelf: 'stretch',
-              padding: 24,
-              background: 'white',
-              borderRadius: 12,
-              outline: '1px solid #BB8DFE',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end', // icônes en bas
-              minHeight: 180,
-              gap: 8, // ← réduit de 12 à 8 pour moins d'espace
-            }}
-          >
-            {/* Placeholder - visible seulement si vide */}
-            {message.trim() === '' && (
-              <div style={{
-                color: '#8C8C8C',
-                fontSize: 16,
-                fontFamily: 'Inter',
-                fontWeight: '400',
-                lineHeight: '19.20px',
-                marginBottom: 8, // ← réduit l'espace sous le placeholder
-              }}>
-                Décrivez la mission de votre agent ou mentionnez-le avec <span style={{ color: '#BB8DFE' }}>@agent</span>
-              </div>
-            )}
+        {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
+<div 
+  data-propriété-1="activated"
+  style={{
+    alignSelf: 'stretch',
+    padding: 24,
+    background: 'white',
+    borderRadius: 12,
+    outline: '1px solid #BB8DFE',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'flex-end', // icônes en bas
+    minHeight: 180,
+    gap: 8, // ← réduit de 12 à 8 pour moins d'espace
+    position: 'relative',
+  }}
+>
+  {/* Zone de texte avec placeholder intégré */}
+  <div style={{ position: 'relative', width: '100%' }}>
+    {/* Faux placeholder positionné sur la même ligne */}
+    {!message && (
+      <div
+        style={{
+          position: 'absolute',
+          top: '8px', // Même padding-top que la textarea
+          left: 0,
+          pointerEvents: 'none',
+          color: '#8C8C8C',
+          fontSize: 16,
+          fontFamily: 'Inter',
+          fontWeight: '400',
+          lineHeight: '24px', // Même ligne-hauteur
+        }}
+      >
+        Décrivez la mission de votre agent ou mentionnez-le avec <span style={{ color: '#BB8DFE' }}>@agent</span>
+      </div>
+    )}
+    
+    <textarea
+      ref={textareaRef}
+      value={message}
+      onChange={handleMessageChange}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          if (message.trim()) handleSendMessage();
+        }
+      }}
+      placeholder=""
+      style={{
+        width: '100%',
+        minHeight: 80,
+        maxHeight: 300,
+        padding: '8px 0', // réduit le padding vertical
+        background: 'transparent',
+        border: 'none',
+        resize: 'none',
+        fontSize: 16,
+        fontFamily: 'Inter',
+        color: '#262626',
+        outline: 'none',
+        marginBottom: 4, // petit espace avant le hint
+        lineHeight: '24px', // Même ligne-hauteur que le placeholder
+      }}
+      rows={3}
+    />
+  </div>
 
-            {/* Zone de texte - grandit vers le haut */}
-            <textarea
-              ref={textareaRef}
-              value={message}
-              onChange={handleMessageChange}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (message.trim()) handleSendMessage();
-                }
-              }}
-              
-              placeholder=""
-              style={{
-                alignSelf: 'stretch',
-                minHeight: 80,
-                maxHeight: 300,
-                padding: '8px 0', // réduit le padding vertical
-                background: 'transparent',
-                border: 'none',
-                resize: 'none',
-                fontSize: 16,
-                fontFamily: 'Inter',
-                color: '#262626',
-                outline: 'none',
-                marginBottom: 4, // petit espace avant le hint
-              }}
-              rows={3}
-            />
+  {/* Le reste du code reste EXACTEMENT le même */}
+  {/* Hint + icônes - tout en bas, plus compact */}
+  <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8, // réduit ici aussi
+  }}>
+    {/* Hint */}
+    <div style={{
+      color: '#BFBFBF',
+      fontSize: 14,
+      fontFamily: 'Inter',
+      fontWeight: '500',
+    }}>
+      Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+    </div>
 
-            {/* Hint + icônes - tout en bas, plus compact */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8, // réduit ici aussi
-            }}>
-              {/* Hint */}
-              <div style={{
-                color: '#BFBFBF',
-                fontSize: 14,
-                fontFamily: 'Inter',
-                fontWeight: '500',
-              }}>
-                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-              </div>
+    {/* Icônes en bas */}
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <ToolsMenuPopover fileInputRef={fileInputRef} />
+        <ModelSelectPopover
+          selectedModelId={selectedModelId}
+          setSelectedModelId={setSelectedModelId}
+          selectedModelName={selectedModelName}
+          setSelectedModelName={setSelectedModelName}
+        />
+      </div>
 
-              {/* Icônes en bas */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <ToolsMenuPopover fileInputRef={fileInputRef} />
-                  <ModelSelectPopover
-                    selectedModelId={selectedModelId}
-                    setSelectedModelId={setSelectedModelId}
-                    selectedModelName={selectedModelName}
-                    setSelectedModelName={setSelectedModelName}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <div style={{ padding: 8, borderRadius: 16, cursor: 'pointer' }}>
-                    <AudioIconChat />
-                  </div>
-                  <div 
-                    style={{
-                      padding: 8,
-                      background: '#7A1ECB',
-                      borderRadius: '50%',
-                      cursor: message.trim() ? 'pointer' : 'not-allowed',
-                      opacity: message.trim() ? 1 : 0.5,
-                    }}
-                    onClick={message.trim() ? handleSendMessage : undefined}
-                  >
-                    <SendButtonIcon />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <div style={{ padding: 8, borderRadius: 16, cursor: 'pointer' }}>
+          <AudioIconChat />
+        </div>
+        <div 
+          style={{
+            padding: 8,
+            background: '#7A1ECB',
+            borderRadius: '50%',
+            cursor: message.trim() ? 'pointer' : 'not-allowed',
+            opacity: message.trim() ? 1 : 0.5,
+          }}
+          onClick={message.trim() ? handleSendMessage : undefined}
+        >
+          <SendButtonIcon />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
           {/* ==================== CHAT INPUT EXACT COMME DANS CHATINTERFACE ==================== */}
         

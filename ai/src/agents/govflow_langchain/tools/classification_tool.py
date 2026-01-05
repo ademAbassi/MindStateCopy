@@ -86,14 +86,9 @@ def classify_document(document_text: str, user_language: str = "fr") -> str:
     
     print(f"[CLASSIFICATION TOOL] Natural response: {natural_response[:150]}...")
     
-    # Return both natural language AND structured data
-    # (Agent can use natural response, API can extract raw if needed)
-    result = {
-        "natural_response": natural_response,
-        "classification": json_result
-    }
-    
-    return json.dumps(result, ensure_ascii=False)
+    # Return ONLY natural language response (no raw data needed)
+    # This matches govflow behavior where raw is filtered out for classification tasks
+    return natural_response
 
 
 
