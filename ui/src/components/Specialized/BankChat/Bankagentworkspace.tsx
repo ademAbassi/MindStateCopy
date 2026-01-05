@@ -107,7 +107,7 @@ const BankAgentWorkspace: React.FC = () => {
     return (
         <div className="h-[calc(100vh-80px)] bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/30 overflow-hidden">
             <div className="h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
-                
+
                 {/* NOTIFICATION */}
                 {notification && (
                     <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${
@@ -252,7 +252,7 @@ const BankAgentWorkspace: React.FC = () => {
                                             <h3 className="font-semibold text-gray-900 text-sm leading-tight break-words pr-8">
                                                 {doc.filename}
                                             </h3>
-                                            
+
                                             <div className="flex items-center justify-between pt-2 border-t border-gray-200/30">
                                                 <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-1 rounded-lg">
                                                     PDF
@@ -283,8 +283,8 @@ const BankAgentWorkspace: React.FC = () => {
                                 À propos de l'indexation RAG
                             </h4>
                             <p className="text-xs text-blue-700 leading-relaxed">
-                                Les documents PDF sont automatiquement découpés en chunks et vectorisés. 
-                                L'agent bancaire utilise ces vecteurs pour trouver les informations pertinentes 
+                                Les documents PDF sont automatiquement découpés en chunks et vectorisés.
+                                L'agent bancaire utilise ces vecteurs pour trouver les informations pertinentes
                                 et fournir des réponses contextualisées basées sur vos documents.
                             </p>
                         </div>
