@@ -10,6 +10,7 @@ from ..utils.logger import log
 
 # Global context set by route before agent execution
 _CURRENT_CONVERSATION_ID = None
+_CURRENT_DB_SESSION = None
 
 
 def set_tool_context(conversation_id: str, db_session):
@@ -17,14 +18,16 @@ def set_tool_context(conversation_id: str, db_session):
     Set the current context for tool access.
     Called by route before running agent.
     """
-    global _CURRENT_CONVERSATION_ID
+    global _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
     _CURRENT_CONVERSATION_ID = conversation_id
+    _CURRENT_DB_SESSION = db_session
 
 
 def clear_tool_context():
     """Clear tool context after agent execution."""
-    global _CURRENT_CONVERSATION_ID
+    global _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
     _CURRENT_CONVERSATION_ID = None
+    _CURRENT_DB_SESSION = None
 
 
 class ApplyDocEditsInput(BaseModel):
@@ -40,17 +43,17 @@ def _apply_doc_edits(operations: List[dict]) -> str:
     Applies text replacement operations to the DOCX document stored in MinIO.
     The edited file is saved back to MinIO for the route to return.
     """
-    global _CURRENT_CONVERSATION_ID
+    global _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
     
     log.info(f"[DOCX_EDIT_TOOL] Applying {len(operations)} operations")
     
-    if not _CURRENT_CONVERSATION_ID:
-        log.info("[DOCX_EDIT_TOOL] No active conversation context")
+    if not _CURRENT_CONVERSATION_ID or not _CURRENT_DB_SESSION:
+        log.info("[DOCX_EDIT_TOOL] No active conversation context or db session")
         return "Error: No active conversation context. Please upload a document first."
     
     # Get file from MinIO via service
     try:
-        original_bytes = get_conversation_file(_CURRENT_CONVERSATION_ID)
+        original_bytes = get_conversation_file(_CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION)
         log.info(f"[DOCX_EDIT_TOOL] Retrieved document ({len(original_bytes)} bytes)")
     except Exception as e:
         log.info(f"[DOCX_EDIT_TOOL] Failed to get document: {e}")
@@ -85,7 +88,7 @@ def _apply_doc_edits(operations: List[dict]) -> str:
     
     # Save edited file back to MinIO
     try:
-        save_edited_file(_CURRENT_CONVERSATION_ID, edited_bytes)
+        save_edited_file(_CURRENT_CONVERSATION_ID, edited_bytes, _CURRENT_DB_SESSION)
         log.info("[DOCX_EDIT_TOOL] Saved edited document to MinIO")
     except Exception as e:
         log.info(f"[DOCX_EDIT_TOOL] Failed to save document: {e}")
