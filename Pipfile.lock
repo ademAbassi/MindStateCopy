@@ -3669,11 +3669,11 @@
         },
         "sse-starlette": {
             "hashes": [
-                "sha256:bb38f71ae74cfd86b529907a9fda5632195dfa6ae120f214ea4c890c7ee9d436",
-                "sha256:bffa531420c1793ab224f63648c059bcadc412bf9fdb1301ac8de1cf9a67b7fb"
+                "sha256:55eff034207a83a0eb86de9a68099bd0157838f0b8b999a1b742005c71e33618",
+                "sha256:cd800dd349f4521b317b9391d3796fa97b71748a4da9b9e00aafab32dda375c8"
             ],
             "markers": "python_version >= '3.9'",
-            "version": "==3.1.1"
+            "version": "==3.1.2"
         },
         "stack-data": {
             "hashes": [
