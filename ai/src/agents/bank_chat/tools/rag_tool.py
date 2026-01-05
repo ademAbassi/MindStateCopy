@@ -1,5 +1,4 @@
 # src/agents/bank_chat/tools/rag_tool.py
-
 from pydantic import BaseModel, Field
 from langchain_core.tools import StructuredTool
 
