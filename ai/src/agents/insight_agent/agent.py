@@ -34,22 +34,22 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-#model= ChatOpenAI(
-#        model="gpt-4o",
-#       temperature=0.0,
-#       streaming=True,
-#       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-#       max_tokens=2000,
-#       timeout=30   )
+llm = ChatOpenAI(
+        model="gpt-4o",
+       temperature=0.0,
+       streaming=True,
+       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+       max_tokens=2000,
+       timeout=30   )
 
-llm = ChatGroq(
-    model="openai/gpt-oss-120b",
-    temperature=0,
-    max_tokens=None,
-    timeout=None,
-    max_retries=2,
-    api_key= os.getenv("GROQ_API_KEY")
-)
+#llm = ChatGroq(
+#    model="openai/gpt-oss-120b",
+#    temperature=0,
+#    max_tokens=None,
+#    timeout=None,
+#    max_retries=2,
+#    api_key= os.getenv("GROQ_API_KEY")
+#)
 
 SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
 Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
@@ -69,6 +69,13 @@ RESPONSIBILITIES:
    - Use 'web_research' and/or 'tavily_search' to extract and consolidate numeric, comparable facts.
    - Use 'scrape_website' for surgical data extraction from high-value sources when needed.
    - Use 'list_altair_examples' and 'get_altair_chart_code' ONLY for inspiration or templates.
+  - Use 'generate_swot' whenever the user sais sth about "strengths", "weaknesses", "swot", "swot analysis" :
+    → Example triggers: user asks about company analysis, competitive review, strengths/weaknesses.
+    → When triggered:
+        1. Perform web research first.
+        2. Generate a concise SWOT summary (4-5 bullets per quadrant) using only web-derived data.
+        3. Produce a visual SWOT figure in HTML ('swot.html') showing the 4 quadrants.
+        4. Include a brief textual summary in your final answer.
 
 3. DATA INTEGRITY & TRACEABILITY
    - Extract ALL relevant numeric data points found during research.
@@ -96,7 +103,7 @@ RESPONSIBILITIES:
 5. EXECUTION QUALITY
    - Ensure all code generated for tools is valid, executable, and minimal.
    - The Altair code MUST define a variable named 'chart'.
-   
+
 CRITICAL TOOL ENFORCEMENT (NON-NEGOTIABLE):
 
 - NEVER output Altair, Vega-Lite, or Python visualization code in the final answer.
@@ -109,8 +116,6 @@ CRITICAL TOOL ENFORCEMENT (NON-NEGOTIABLE):
   → You MUST generate MULTIPLE charts combined into a single dashboard.
 - Use alt.vconcat(), alt.hconcat(), or alt.layer().
 - The final object MUST still be named `chart`.
-
-
 
 REPORTING STRUCTURE (FINAL OUTPUT):
 
@@ -141,7 +146,7 @@ CANONICAL VISUALIZATION RULES:
 - Mixed metrics → SEPARATE charts ONLY
 FORBIDDEN:
 - Pie charts with mixed units
-_ never include illogic information
+- Never include illogic information
 - Charts comparing unrelated metrics
 - “Dashboard” claims unless multiple valid charts exist
 - Describing charts that were not generated
@@ -151,7 +156,6 @@ STRICT RULES:
 - Never fabricate data.
 - Be explicit when information is missing or unverifiable.
 """
-
 
 
 @tool
@@ -422,18 +426,105 @@ chart = alt.Chart(countries).mark_geoshape().encode(
         return f"Interactive chart successfully created and saved as '{output_file}'. It should be automatically opened in your default web browser."
     except Exception as e:
         return f"Error executing Altair code: {str(e)}"
+@tool
+def generate_swot(query: str) -> str:
+    """Generates SWOT and opens it immediately in the browser (no saved file)."""
+
+    web_content = web_search.run(query)
+
+    # LLM generates SWOT text
+    swot_prompt = f"""
+You are an expert market analyst.
+
+Using ONLY the web research below, generate a SWOT (Strengths, Weaknesses, Opportunities, Threats)
+for: "{query}"
+
+WEB DATA:
+{web_content}
+"""
+    swot_text = llm.invoke(swot_prompt).content
+
+    # -----------------------------
+    # Robust parsing
+    # -----------------------------
+    import re
+    sections = {"Strengths": [], "Weaknesses": [], "Opportunities": [], "Threats": []}
+    current_section = None
+
+    for line in swot_text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        header_match = re.match(r"^(Strengths|Weaknesses|Opportunities|Threats)[:\s]*$", line, re.I)
+        if header_match:
+            current_section = header_match.group(1).capitalize()
+            continue
+        # If the line looks like a bullet
+        if current_section:
+            bullet_match = re.match(r"^-+\s*(.*)", line)
+            if bullet_match:
+                sections[current_section].append(bullet_match.group(1))
+            else:
+                # Treat any line as a bullet if non-empty
+                sections[current_section].append(line)
+
+    # Keep max 5 bullets per quadrant
+    for k in sections:
+        sections[k] = sections[k][:5]
+
+    # -----------------------------
+    # Load HTML template
+    # -----------------------------
+    template_file = os.path.join(os.path.dirname(__file__), "swot.html")
+    with open(template_file, "r", encoding="utf-8") as f:
+        html_template = f.read()
+
+    # Replace topic
+    html_filled = html_template.replace("[Your Topic Here]", query)
+
+    # Replace entire <ul> content for each quadrant
+    for quadrant, ul_id in zip(
+        ["Strengths", "Weaknesses", "Opportunities", "Threats"],
+        ["strengths", "weaknesses", "opportunities", "threats"]
+    ):
+        bullets_html = "\n".join(f"<li>{b}</li>" for b in sections[quadrant]) or "<li>None found</li>"
+        html_filled = re.sub(
+            rf'(<ul id="{ul_id}">).*?(</ul>)',
+            rf'\1{bullets_html}\2',
+            html_filled,
+            flags=re.DOTALL
+        )
+
+    # -----------------------------
+    # Save and open in browser
+    # -----------------------------
+    import tempfile, webbrowser
+    with tempfile.NamedTemporaryFile('w', delete=False, suffix=".html", encoding="utf-8") as tmp:
+        tmp.write(html_filled)
+        tmp_path = tmp.name
+    webbrowser.open(f"file://{tmp_path}")
+
+    # -----------------------------
+    # Generate textual summary
+    # -----------------------------
+    summary_lines = []
+    for q in ["Strengths", "Weaknesses", "Opportunities", "Threats"]:
+        bullets = sections[q]
+        if bullets:
+            summary_lines.append(f"{q}: {', '.join(bullets)}.")
+    summary_text = " ".join(summary_lines)
+
+    return f"✅ SWOT dynamically generated and opened in your browser for: {query}\n\nSummary: {summary_text}"
 
 tavily_search = TavilySearch(max_results=7, search_depth="advanced")
 
 
-tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, web_search]
+tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, web_search, generate_swot]
 agent = create_agent(model=llm, tools=tools, system_prompt=SYSTEM_PROMPT)
 
-
-# -------------------------------------------------
+# -----------------------------
 # STREAM HANDLERS
-# -------------------------------------------------
-
+# -----------------------------
 def _render_message_chunk(token: AIMessageChunk) -> None:
     """
     Render ONLY human-readable streamed text.
@@ -443,102 +534,76 @@ def _render_message_chunk(token: AIMessageChunk) -> None:
         print(token.text, end="", flush=True)
 
 
-
 def _handle_completed_message(message: AnyMessage, state: dict) -> None:
     """
     Called when a message (AI or Tool) is finalized.
-    Used to collect structured outputs.
+    Collects structured outputs in a fully autonomous way.
     """
 
-    # Tool output (web search, scraping, etc.)
+    # Tool output (SWOT, charts, web scraping, etc.)
     if isinstance(message, ToolMessage):
-        if message.content:
-            state["web"].append(message.content.strip())
+        if message.name == "generate_swot" and message.content:
+            state["swot_generated"] = message.content.strip()
+        elif message.name == "run_altair_code":
+            state["chart_generated"] = True
+        else:
+            if message.content:
+                state["web"].append(message.content.strip())
 
     # AI output
     elif isinstance(message, AIMessage):
         if message.content:
             state["ai"].append(message.content.strip())
-
-        # Detect Altair chart generation
-        if message.tool_calls:
-            for call in message.tool_calls:
-                if call.get("name") == "run_altair_code":
-                    state["chart_generated"] = True
-
-
-# -------------------------------------------------
-# CANONICAL STREAMING ENTRY POINT
-# -------------------------------------------------
-
 def run_insight_agent(question: str) -> dict:
     """
     Canonical streaming execution of the Insight Agent.
-
-    - Uses LangChain `agent.stream`
-    - Streams tokens in real time
-    - Collects tool + AI outputs
-    - Produces a final structured answer
+    Fully autonomous: LLM decides when to call SWOT, charts, etc.
     """
 
     state = {
         "web": [],
         "ai": [],
         "chart_generated": False,
+        "swot_generated": None
     }
 
     for stream_mode, data in agent.stream(
         {"messages": [HumanMessage(content=question)]},
         stream_mode=["messages", "updates"],
     ):
-        # ---------------------------------------------
-        # TOKEN STREAM (model output)
-        # ---------------------------------------------
         if stream_mode == "messages":
             token, _metadata = data
             if isinstance(token, AIMessageChunk):
                 _render_message_chunk(token)
-
-        # ---------------------------------------------
-        # FINALIZED MESSAGES (AI / TOOL)
-        # ---------------------------------------------
         elif stream_mode == "updates":
+            # Iterate ALL messages in the update
             for _source, update in data.items():
-                message = update["messages"][-1]
-                _handle_completed_message(message, state)
+                for msg in update.get("messages", []):
+                    _handle_completed_message(msg, state)
 
     print("\n\n--- STREAM END ---\n")
 
-    # -------------------------------------------------
-    # FINAL RESPONSE COMPOSITION
-    # -------------------------------------------------
-
+    # Compose final answer
     final_answer = ""
 
     if state["web"]:
-        final_answer += (
-            "## 🌐 Web Research Findings\n"
-            + "\n\n".join(state["web"])
-            + "\n\n"
-        )
+        final_answer += "## 🌐 Web Research Findings\n" + "\n\n".join(state["web"]) + "\n\n"
 
     if state["ai"]:
-        final_answer += (
-            "## 🚀 Benchmark Research Summary\n"
-            + "\n\n".join(state["ai"])
-        )
+        final_answer += "## 🚀 Benchmark Research Summary\n" + "\n\n".join(state["ai"]) + "\n\n"
+
+    if state["swot_generated"]:
+        final_answer += "## 📝 SWOT Analysis\n" + state["swot_generated"] + "\n\n"
+        final_answer += "✅ SWOT figure saved as 'swot.html'. Open this HTML file to view the 4-quadrant diagram.\n\n"
 
     if state["chart_generated"]:
         final_answer += (
-            "\n\n## 📊 Benchmark Visualization\n"
-            "The interactive Altair dashboard has been successfully created and "
-            "saved as **interactive_chart.html**. The visualization may include "
-            "multiple coordinated charts (e.g., market share, performance metrics) "
-            "to provide a comprehensive comparison."
+            "## 📊 Benchmark Visualization\n"
+            "Interactive Altair dashboard saved as 'interactive_chart.html'."
         )
 
     return {
         "answer": final_answer,
         "chart_generated": state["chart_generated"],
+        "swot_generated": state["swot_generated"],
     }
-
