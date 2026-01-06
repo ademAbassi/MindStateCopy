@@ -2,13 +2,9 @@ import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
     FileText,
     Loader2,
-    MessageSquare,
     Paperclip,
     Send,
     X,
-    Zap,
-    Folder,
-    Trash2,
     AlertCircle,
     CheckCircle,
     Search,
@@ -31,6 +27,7 @@ import {
     uploadRagDocument,
     deleteRagDocument
 } from "../../../api/bankAgent/bankAgentRagApi";
+import { getUser } from "../../../api/users"; // IMPORT AJOUTÉ
 
 interface BankAgentSession {
     id: string;
@@ -58,6 +55,65 @@ interface RagDocument {
     filename: string;
     size_kb: number;
 }
+
+// Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
+const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; initials?: string }) => {
+    return (
+        <div style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '20px',
+            background: '#F0F0F0',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
+        }}>
+            {profileImage ? (
+                <img 
+                    src={profileImage} 
+                    alt="Profile" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+            ) : (
+                <div style={{ fontSize: '14px', fontWeight: 600, color: '#595959' }}>{initials}</div>
+            )}
+        </div>
+    );
+};
+
+// Avatar pour l'agent bancaire
+const AgentAvatar = () => (
+    <div style={{
+        width: '40px',
+        height: '40px',
+        borderRadius: '20px',
+        background: '#0053E0',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
+    }}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <g clipPath="url(#clip0_1966_1783)">
+                <path d="M3 21H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M3 10H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M5 6L12 3L19 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M20 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M8 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M12 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M16 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </g>
+            <defs>
+                <clipPath id="clip0_1966_1783">
+                    <rect width="24" height="24" fill="white"/>
+                </clipPath>
+            </defs>
+        </svg>
+    </div>
+);
 
 // Conversation Item Component
 const ConversationItem: React.FC<{
@@ -201,11 +257,11 @@ const InfoIcon = () => (
     </svg>
 );
 
-// Icône d'alerte de suppression - MODIFIÉE pour être plus petite
+// Icône d'alerte de suppression
 const DeleteAlertIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
         <g clipPath="url(#clip0_1703_10845)">
-            <path d="M16 2.6665C23.3646 2.6665 29.3333 8.63518 29.3333 15.9998C29.3367 19.5004 27.9626 22.8617 25.5084 25.3579C23.0542 27.8542 19.7167 29.2851 16.2166 29.3419C12.7164 29.3985 9.33432 28.0765 6.80052 25.661C4.26672 23.2456 2.7845 19.9306 2.67386 16.4317L2.66666 15.9998L2.67252 15.6264C2.86986 8.43576 8.76056 2.6665 16 2.6665ZM16.0138 19.9998L15.8446 20.0091C15.5205 20.0476 15.2218 20.2037 15.005 20.4477C14.7884 20.6917 14.6686 21.0067 14.6686 21.333C14.6686 21.6594 14.7884 21.9744 15.005 22.2184C15.2218 22.4624 15.5205 22.6185 15.8446 22.6571L16 22.6665L16.1698 22.6571C16.4939 22.6185 16.7926 22.4624 17.0093 22.2184C17.2261 21.9744 17.3459 21.6594 17.3457 21.333C17.3457 21.0067 17.2261 20.6917 17.0093 20.4477C16.7926 20.2037 16.4939 20.0476 16.1698 20.0091L16.0138 19.9998ZM16 9.33301C15.6739 9.33315 15.3587 9.4531 15.1147 9.67001C14.8707 9.88693 14.7147 10.1861 14.6766 10.5104L14.6672 10.6663V15.9998L14.6766 16.1558C14.7151 16.4799 14.8712 16.7786 15.1152 16.9954C15.3592 17.2122 15.6742 17.332 16.0006 17.332C16.3271 17.332 16.6421 17.2122 16.8861 16.9954C17.1301 16.7786 17.2862 16.4799 17.3246 16.1558L17.334 15.9998V10.6663L17.3246 10.5104C17.2871 10.1861 17.1304 9.88693 16.8863 9.67001C16.6423 9.4531 16.3271 9.33315 16 9.33301Z" fill="#D02B23" />
+            <path d="M16 2.6665C23.3646 2.6665 29.3333 8.63518 29.3333 15.9998C29.3367 19.5004 27.9626 22.8617 25.5084 25.3579C23.0542 27.8542 19.7167 29.2851 16.2166 29.3419C12.7164 29.3985 9.33432 28.0765 6.80052 25.661C4.26672 23.2456 2.7845 19.9306 2.67386 16.4317L2.66666 15.9998L2.67252 15.6264C2.86986 8.43576 8.76056 2.6665 16 2.6665ZM16.0138 19.9998L15.8446 20.0091C15.5205 20.0476 15.2218 20.2037 15.005 20.4477C14.7884 20.6917 14.6686 21.0067 14.6686 21.333C14.6686 21.6594 14.7884 21.9744 15.005 22.2184C15.2218 22.4624 15.5205 22.6185 15.8446 22.6571L16 22.6665L16.1698 22.6571C16.4939 22.6185 16.7926 22.4624 17.0093 22.2184C17.2261 21.9744 17.3459 21.6594 17.3457 21.333C17.3457 21.0067 17.2261 21.6917 17.0093 21.4477C16.7926 21.2037 16.4939 21.0476 16.1698 21.0091L16.0138 19.9998ZM16 9.33301C15.6739 9.33315 15.3587 9.4531 15.1147 9.67001C14.8707 9.88693 14.7147 10.1861 14.6766 10.5104L14.6672 10.6663V15.9998L14.6766 16.1558C14.7151 16.4799 14.8712 16.7786 15.1152 16.9954C15.3592 17.2122 15.6742 17.332 16.0006 17.332C16.3271 17.332 16.6421 17.2122 16.8861 16.9954C17.1301 16.7786 17.2862 16.4799 17.3246 16.1558L17.334 15.9998V10.6663L17.3246 10.5104C17.2871 10.1861 17.1304 9.88693 16.8863 9.67001C16.6423 9.4531 16.3271 9.33315 16 9.33301Z" fill="#D02B23" />
         </g>
         <defs>
             <clipPath id="clip0_1703_10845">
@@ -229,56 +285,30 @@ const FileIcon = () => (
     </svg>
 );
 
-// Icônes pour les catégories d'aide
-const AnalyzeIcon = () => (
+// Icône X SVG
+const XIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <g clipPath="url(#clip0_1681_6174)">
-            <path d="M12 2L12.117 2.007C12.3402 2.03332 12.5481 2.13408 12.707 2.29301C12.8659 2.45194 12.9667 2.65978 12.993 2.883L13 3V7L13.005 7.15C13.0408 7.62617 13.2458 8.07383 13.5829 8.41203C13.92 8.75023 14.3669 8.95666 14.843 8.994L15 9H19L19.117 9.007C19.3402 9.03332 19.5481 9.13408 19.707 9.29301C19.8659 9.45194 19.9667 9.65978 19.993 9.883L20 10V19C20 19.7652 19.7077 20.5015 19.1827 21.0583C18.6578 21.615 17.9399 21.9501 17.176 21.995L17 22H7C6.23479 22 5.49849 21.7077 4.94174 21.1827C4.38499 20.6578 4.04989 19.9399 4.005 19.176L4 19V5C3.99996 4.23479 4.29233 3.49849 4.81728 2.94174C5.34224 2.38499 6.06011 2.04989 6.824 2.005L7 2H12ZM9 12C8.73478 12 8.48043 12.1054 8.29289 12.2929C8.10536 12.4804 8 12.7348 8 13V18C8 18.2652 8.10536 18.5196 8.29289 18.7071C8.48043 18.8946 8.73478 19 9 19C9.26522 19 9.51957 18.8946 9.70711 18.7071C9.89464 18.5196 10 18.2652 10 18V13C10 12.7348 9.89464 12.4804 9.70711 12.2929C9.51957 12.1054 9.26522 12 9 12ZM12 16C11.7348 16 11.4804 16.1054 11.2929 16.2929C11.1054 16.4804 11 16.7348 11 17V18C11 18.2652 11.1054 18.5196 11.2929 18.7071C11.4804 18.8946 11.7348 19 12 19C12.2652 19 12.5196 18.8946 12.7071 18.7071C12.8946 18.5196 13 18.2652 13 18V17C13 16.7348 12.8946 16.4804 12.7071 16.2929C12.5196 16.1054 12.2652 16 12 16ZM15 14C14.7348 14 14.4804 14.1054 14.2929 14.2929C14.1054 14.4804 14 14.7348 14 15V18C14 18.2652 14.1054 18.5196 14.2929 18.7071C14.4804 18.8946 14.7348 19 14 19C14.2652 19 14.5196 18.8946 14.7071 18.7071C14.8946 18.5196 15 18.2652 15 18V15C15 14.7348 15.8946 14.4804 15.7071 14.2929C15.5196 14.1054 15.2652 14 15 14Z" fill="#79A7FA" />
-            <path d="M19 7.00002H15L14.999 2.99902L19 7.00002Z" fill="#79A7FA" />
+        <g clipPath="url(#clip0_1920_8992)">
+            <path d="M12 2C17.523 2 22 6.477 22 12C22 17.523 17.523 22 12 22C6.477 22 2 17.523 2 12C2 6.477 6.477 2 12 2ZM15.6 7.2C15.4949 7.12121 15.3754 7.06388 15.2482 7.03129C15.121 6.99869 14.9886 6.99148 14.8586 7.01005C14.7286 7.02862 14.6035 7.07262 14.4905 7.13953C14.3775 7.20643 14.2788 7.29494 14.2 7.4L12 10.333L9.8 7.4C9.72121 7.29494 9.62249 7.20643 9.50949 7.13953C9.39649 7.07262 9.27142 7.02862 9.14142 7.01005C9.01142 6.99148 8.87903 6.99869 8.75182 7.03129C8.62461 7.06388 8.50506 7.12121 8.4 7.2C8.29494 7.27879 8.20643 7.37751 8.13953 7.49051C8.07262 7.60351 8.02862 7.72858 8.01005 7.85858C7.99148 7.98858 7.99869 8.12097 8.03129 8.24818C8.06388 8.37539 8.12121 8.49494 8.2 8.6L10.75 12L8.2 15.4C8.04087 15.6122 7.97254 15.8789 8.01005 16.1414C8.04756 16.404 8.18783 16.6409 8.4 16.8C8.61217 16.9591 8.87887 17.0275 9.14142 16.99C9.40397 16.9524 9.64087 16.8122 9.8 16.6L12 13.667L14.2 16.6C14.3591 16.8122 14.596 16.9524 14.8586 16.99C15.1211 17.0275 15.3878 16.9591 15.6 16.8C15.8122 16.6409 15.9524 16.404 15.9899 16.1414C16.0275 15.8789 15.9591 15.6122 15.8 15.4L13.25 12L15.8 8.6C15.8788 8.49494 15.9361 8.37539 15.9687 8.24818C16.0013 8.12097 16.0085 7.98858 15.9899 7.85858C15.9714 7.72858 15.9274 7.60351 15.8605 7.49051C15.7936 7.37751 15.7051 7.27879 15.6 7.2Z" fill="#262626"/>
         </g>
         <defs>
-            <clipPath id="clip0_1681_6174">
-                <rect width="24" height="24" fill="white" />
+            <clipPath id="clip0_1920_8992">
+                <rect width="24" height="24" fill="white"/>
             </clipPath>
         </defs>
     </svg>
 );
 
-const AccountIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <g clipPath="url(#clip0_1681_6170)">
-            <path d="M22 10V16C22 17.0609 21.5786 18.0783 20.8284 18.8284C20.0783 19.5786 19.0609 20 18 20H6C4.93913 20 3.92172 19.5786 3.17157 18.8284C2.42143 18.0783 2 17.0609 2 16V10H22ZM7.01 14H7C6.86868 14.0007 6.73877 14.0272 6.6177 14.078C6.49662 14.1289 6.38675 14.2031 6.29436 14.2964C6.10776 14.4849 6.00367 14.7398 6.005 15.005C6.00566 15.1363 6.03217 15.2662 6.08303 15.3873C6.1339 15.5084 6.20811 15.6182 6.30143 15.7106C6.39475 15.803 6.50536 15.8761 6.62694 15.9258C6.74851 15.9754 6.87868 16.0007 7.01 16C7.27522 16 7.52957 15.8946 7.71711 15.7071C7.90464 15.5196 8.01 15.2652 8.01 15C8.01 14.7348 7.90464 14.4804 7.71711 14.2929C7.52957 14.1054 7.27522 14 7.01 14ZM13 14H11C10.7348 14 10.4804 14.1054 10.2929 14.2929C10.1054 14.4804 10 14.7348 10 15C10 15.2652 10.1054 15.5196 10.2929 15.7071C10.4804 15.8946 10.7348 16 11 16H13C13.2652 16 13.5196 15.8946 13.7071 15.7071C13.8946 15.5196 14 15.2652 14 15C14 14.7348 13.8946 14.4804 13.7071 14.2929C13.5196 14.1054 13.2652 14 13 14ZM18 4C19.0609 4 20.0783 4.42143 20.8284 5.17157C21.5786 5.92172 22 6.93913 22 8H2C2 6.93913 2.42143 5.92172 3.17157 5.17157C3.92172 4.42143 4.93913 4 6 4H18Z" fill="#79A7FA" />
+// Icône File upload SVG
+const FileUploadIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+        <g clipPath="url(#clip0_1920_8985)">
+            <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF"/>
+            <path d="M23.75 8.74978H18.75L18.7488 3.74854L23.75 8.74978Z" fill="#BFBFBF"/>
         </g>
         <defs>
-            <clipPath id="clip0_1681_6170">
-                <rect width="24" height="24" fill="white" />
-            </clipPath>
-        </defs>
-    </svg>
-);
-
-const AdminIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <g clipPath="url(#clip0_1681_6179)">
-            <path d="M17.997 4.17C18.5827 4.37638 19.09 4.75945 19.4487 5.26635C19.8075 5.77324 20.0001 6.37899 20 7V19C20 19.7956 19.6839 20.5587 19.1213 21.1213C18.5587 21.6839 17.7956 22 17 22H7C6.20435 22 5.44129 21.6839 4.87868 21.1213C4.31607 20.5587 4 19.7956 4 19V7C3.99989 6.37899 4.19251 5.77324 4.55128 5.26635C4.91005 4.75945 5.41728 4.37638 6.003 4.17C6.04684 5.20061 6.48713 6.17443 7.23194 6.88812C7.97674 7.6018 8.96846 8.00016 10 8H14C14.9912 8.00009 15.947 7.63219 16.6824 6.96761C17.4177 6.30303 17.8801 5.38911 17.98 4.403L17.997 4.17ZM9.01 15H9C8.74512 15.0003 8.49997 15.0979 8.31463 15.2728C8.1293 15.4478 8.01776 15.687 8.00283 15.9414C7.98789 16.1958 8.07067 16.4464 8.23426 16.6418C8.39785 16.8373 8.6299 16.9629 8.883 16.993L9.01 17C9.27522 17 9.52957 16.8946 9.71711 16.7071C9.90464 16.5196 10.01 16.2652 10.01 16C10.01 15.7348 9.90464 15.4804 9.71711 15.2929C9.52957 15.1054 9.27522 15 9.01 15ZM15 15H13C12.7348 15 12.4804 15.1054 12.2929 15.2929C12.1054 15.4804 12 15.7348 12 16C12 16.2652 12.1054 16.5196 12.2929 16.7071C12.4804 16.8946 12.7348 17 13 17H15C15.2652 17 15.5196 16.8946 15.7071 16.7071C15.8946 16.5196 16 16.2652 16 16C16 15.7348 15.8946 15.4804 15.7071 15.2929C15.5196 15.1054 15.2652 15 15 15ZM9.01 11H9C8.74512 11.0003 8.49997 11.0979 8.31463 11.2728C8.1293 11.4478 8.01776 11.687 8.00283 11.9414C7.98789 12.1958 8.07067 12.4464 8.23426 12.6418C8.39785 12.8373 8.6299 12.9629 8.883 12.993L9.01 13C9.27522 13 9.52957 12.8946 9.71711 12.7071C9.90464 12.5196 10.01 12.2652 10.01 12C10.01 11.7348 9.90464 11.4804 9.71711 11.2929C9.52957 11.1054 9.27522 11 9.01 11ZM15 11H13C12.7348 11 12.4804 11.1054 12.2929 11.2929C12.1054 11.4804 12 11.7348 12 12C12 12.2652 12.1054 12.5196 12.2929 12.7071C12.4804 12.8946 12.7348 13 13 13H15C15.2652 13 15.5196 12.8946 15.7071 12.7071C15.8946 12.5196 16 12.2652 16 12C16 11.7348 15.8946 11.4804 15.7071 11.2929C15.5196 11.1054 15.2652 11 15 11ZM14 2C14.5304 2 15.0391 2.21071 15.4142 2.58579C15.7893 2.96086 16 3.46957 16 4C16 4.53043 15.7893 5.03914 15.4142 5.41421C15.0391 5.78929 14.5304 6 14 6H10C9.46957 6 8.96086 5.78929 8.58579 5.41421C8.21071 5.03914 8 4.53043 8 4C8 3.46957 8.21071 2.96086 8.58579 2.58579C8.96086 2.21071 9.46957 2 10 2H14Z" fill="#79A7FA" />
-        </g>
-        <defs>
-            <clipPath id="clip0_1681_6179">
-                <rect width="24" height="24" fill="white" />
-            </clipPath>
-        </defs>
-    </svg>
-);
-
-const AdviceIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <g clipPath="url(#clip0_1681_6183)">
-            <path d="M3 17L9 11L13 15L21 7" stroke="#79A7FA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M14 7H21V14" stroke="#79A7FA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-        <defs>
-            <clipPath id="clip0_1681_6183">
-                <rect width="24" height="24" fill="white" />
+            <clipPath id="clip0_1920_8985">
+                <rect width="30" height="30" fill="white"/>
             </clipPath>
         </defs>
     </svg>
@@ -291,7 +321,7 @@ const BankAgentChat: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([
         {
             role: "assistant",
-            content: "Bonjour ! Je suis votre Agent Bancaire.",
+            content: "Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !",
             timestamp: new Date(),
         },
     ]);
@@ -314,11 +344,26 @@ const BankAgentChat: React.FC = () => {
     const [documentToDelete, setDocumentToDelete] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+    
+    // État pour la photo de profil de l'utilisateur
+    const [userProfile, setUserProfile] = useState<{
+        firstName?: string;
+        lastName?: string;
+        profileImage?: string;
+    }>({});
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const ragFileInputRef = useRef<HTMLInputElement>(null);
+
+    // Fonction helper pour obtenir les initiales
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
 
     useEffect(() => {
         loadConversationsFromServer();
@@ -333,6 +378,25 @@ const BankAgentChat: React.FC = () => {
             loadRagDocuments();
         }
     }, [showDocuments]);
+
+    // Charger le profil utilisateur
+    useEffect(() => {
+        const loadUserProfile = async () => {
+            if (!userId) return;
+            try {
+                const data = await getUser(userId);
+                setUserProfile({
+                    firstName: data.first_name,
+                    lastName: data.last_name,
+                    profileImage: data.profile_image_url
+                });
+            } catch (err) {
+                console.error("Erreur chargement profil:", err);
+            }
+        };
+        
+        loadUserProfile();
+    }, [userId]);
 
     // V2: Load conversations from server instead of localStorage
     const loadConversationsFromServer = async () => {
@@ -394,7 +458,6 @@ const BankAgentChat: React.FC = () => {
     };
 
     const createNewSession = async () => {
-        // V2: No initialize call needed - conversation created on first message
         setShowDocuments(false);
         setConversationId(null);
         setMessages([
@@ -643,14 +706,17 @@ const BankAgentChat: React.FC = () => {
 
     const formatFileSize = (sizeKb: number) => {
         if (sizeKb < 1024) {
-            return `${sizeKb.toFixed(1)} KB`;
+            return `${Math.round(sizeKb)} KB`;
         }
-        return `${(sizeKb / 1024).toFixed(2)} MB`;
+        return `${(sizeKb / 1024).toFixed(1)} MB`;
     };
 
-    const truncateFileName = (filename: string, maxLength: number = 30) => {
+    const truncateFileName = (filename: string, maxLength: number = 20) => {
         if (filename.length <= maxLength) return filename;
-        return filename.substring(0, maxLength - 3) + '...';
+        const extension = filename.split('.').pop();
+        const nameWithoutExt = filename.substring(0, filename.lastIndexOf('.'));
+        const truncated = nameWithoutExt.substring(0, maxLength - 3 - (extension?.length || 0));
+        return `${truncated}...${extension ? `.${extension}` : ''}`;
     };
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -697,7 +763,24 @@ const BankAgentChat: React.FC = () => {
     const filteredSessions = filterSessions(sessions);
     const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions]);
 
-    // Ajout du CSS inline avec les modifications demandées
+    // Fonction pour afficher le fichier attaché dans les messages (APRÈS envoi)
+    const renderFileInMessage = (fileName: string, fileSize: number) => {
+        const truncatedName = truncateFileName(fileName, 25);
+        
+        return (
+            <div className="file-message-container">
+                <div className="file-icon-new">
+                    <FileUploadIcon />
+                </div>
+                <div className="file-details-new">
+                    <div className="file-name-new">{truncatedName}</div>
+                    <div className="file-size-new">{formatFileSize(fileSize / 1024)}</div>
+                </div>
+            </div>
+        );
+    };
+
+    // Ajout du CSS inline
     const styles = `
         .conversations-sidebar-new {
             width: 320px;
@@ -710,8 +793,7 @@ const BankAgentChat: React.FC = () => {
             flex-direction: column;
             overflow: hidden;
             transition: all 0.3s ease;
-            height: calc(100vh - 56px);
-            margin-top: 8px;
+            height: 100%;
         }
 
         .sidebar-header {
@@ -974,30 +1056,6 @@ const BankAgentChat: React.FC = () => {
             border: 2px solid #BFBFBF;
         }
 
-        .status-text {
-            padding: 12px;
-            color: #8C8C8C;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            text-align: center;
-        }
-
-        .error-text {
-            padding: 12px;
-            color: #ff4d4f;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            text-align: center;
-        }
-
-        .no-conversations-text {
-            padding: 12px;
-            color: #8C8C8C;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            text-align: center;
-        }
-
         .conversations-container {
             display: flex;
             height: 100vh;
@@ -1018,73 +1076,13 @@ const BankAgentChat: React.FC = () => {
             border: 1px solid #F0F0F0;
             margin: 0;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-            height: calc(100vh - 56px);
-            margin-top: 8px;
-        }
-        
-        /* MODIFICATION: Message de bienvenue SANS le container gris */
-        .welcome-message-container {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        
-        .welcome-title {
-            font-size: 18px;
-            font-weight: 600;
-            color: #262626;
-            margin: 0;
-            line-height: 24px;
-        }
-        
-        .welcome-subtitle {
-            font-size: 14px;
-            font-weight: 500;
-            color: #454545;
-            line-height: 20px;
-            margin: 0;
-        }
-        
-        .help-categories-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-            margin-top: 4px;
-        }
-        
-        .help-category-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 12px;
-            background: #FFFFFF;
-            border: 1px solid #F0F0F0;
-            border-radius: 8px;
-            transition: all 0.2s ease;
-            cursor: pointer;
-        }
-        
-        .help-category-item:hover {
-            border-color: #D9D9D9;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-        }
-        
-        .category-icon {
-            flex-shrink: 0;
-        }
-        
-        .category-text {
-            font-size: 13px;
-            font-weight: 500;
-            color: #454545;
-            line-height: 18px;
+            height: 100%;
         }
 
-        /* MODIFICATION: Styles pour le conteneur de saisie de message - MOINS LONG (900px) */
         .message-input-container {
             display: flex;
             width: 100%;
-            max-width: 900px; /* Réduit de 1160px à 900px */
+            max-width: 1000px;
             padding: 24px;
             flex-direction: column;
             align-items: flex-start;
@@ -1190,12 +1188,6 @@ const BankAgentChat: React.FC = () => {
             text-align: left;
         }
 
-        .input-hint strong {
-            font-weight: 600;
-            color: #595959;
-        }
-
-        /* Container pour le conteneur de saisie - assure l'adaptabilité */
         .input-wrapper {
             width: 100%;
             display: flex;
@@ -1204,7 +1196,6 @@ const BankAgentChat: React.FC = () => {
             box-sizing: border-box;
         }
 
-        /* Zone des messages avec scroll vertical seulement */
         .messages-container {
             flex: 1;
             overflow-y: auto;
@@ -1212,15 +1203,293 @@ const BankAgentChat: React.FC = () => {
             min-height: 0;
         }
 
-        /* Assure que le conteneur principal ne dépasse pas */
         .main-container {
             overflow: hidden;
             max-width: 100%;
+            height: 100vh;
+        }
+
+        .message-wrapper {
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-message-wrapper {
+            align-items: flex-end;
+        }
+
+        .assistant-message-wrapper {
+            align-items: flex-start;
+        }
+
+        .message-content {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+            align-items: flex-start;
+        }
+
+        .user-message {
+            justify-content: flex-end;
+        }
+
+        .assistant-message {
+            justify-content: flex-start;
+        }
+
+        .message-avatar {
+            flex-shrink: 0;
+            margin-top: 4px;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justifyContent: center;
+            background: #F0F0F0;
+            box-shadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        .user-message-avatar {
+            background: #0053E0;
+            order: 1;
+        }
+
+        .avatar-image-in-message {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-initials-in-message {
+            font-size: 14px;
+            font-weight: 600;
+            color: #595959;
+        }
+
+        .user-avatar-initials {
+            color: white;
+        }
+
+        .message-bubble-container {
+            max-width: calc(100% - 52px);
+        }
+
+        /* Messages utilisateur en gris */
+        .user-message-bubble {
+            background: transparent;
+            color: #262626;
+            padding: 0;
+            border-radius: 0;
+            max-width: 100%;
+            order: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        /* Messages assistant sans fond */
+        .assistant-message-bubble {
+            background: transparent;
+            color: #262626;
+            padding: 0;
+            border-radius: 0;
+            max-width: 100%;
+            border: none;
+        }
+
+        .assistant-content {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #262626;
+        }
+        
+        .welcome-message {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #262626;
+        }
+        
+        .welcome-categories {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .category-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid #F0F0F0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .category-item:hover {
+            border-color: #D9D9D9;
+        }
+        
+        .category-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #D9D9D9;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .category-checkbox.checked {
+            background: #0053E0;
+            border-color: #0053E0;
+        }
+        
+        .category-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+        }
+        
+        .category-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: #454545;
+        }
+        
+        .separator {
+            height: 1px;
+            background: #F0F0F0;
+            margin: 16px 0;
+        }
+
+        /* Fichier attaché dans l'input (AVANT envoi) */
+        .attached-file-preview {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .file-preview-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid #9CC0FF;
+            border-radius: 12px;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        /* Fichier dans le message (APRÈS envoi - SANS bouton X) */
+        .file-message-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid #9CC0FF;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        /* Styles communs */
+        .file-icon-new {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-details-new {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name-new {
+            color: #374151;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-size-new {
+            color: #A1A1AA;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .file-remove-btn-new {
+            flex-shrink: 0;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #262626;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+        }
+
+        .file-remove-btn-new:hover {
+            background: #F5F5F5;
+        }
+
+        .user-message-content {
+            background: #F5F5F5;
+            color: #262626;
+            padding: 12px 16px;
+            border-radius: 16px;
+            width: fit-content;
+            max-width: 100%;
+            margin-top: 8px;
+        }
+
+        .thinking-indicator {
+            margin-top: 16px;
+        }
+
+        .status-text {
+            padding: 12px;
+            color: #8C8C8C;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
+        }
+
+        .error-text {
+            padding: 12px;
+            color: #ff4d4f;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
+        }
+
+        .no-conversations-text {
+            padding: 12px;
+            color: #8C8C8C;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
         }
     `;
 
     return (
-        <div className="h-[calc(100vh-20px)] bg-white text-gray-900 overflow-hidden relative main-container">
+        <div className="main-container">
             <style>{styles}</style>
 
             {/* Notification */}
@@ -1244,7 +1513,7 @@ const BankAgentChat: React.FC = () => {
                 </div>
             )}
 
-            {/* MODIFICATION: Alerte de suppression plus petite et fine */}
+            {/* Alerte de suppression */}
             {showDeleteAlert && (
                 <div className="fixed inset-0 bg-black/30 z-[100] flex items-center justify-center p-4">
                     <div className="p-5 bg-white rounded-xl shadow-lg border border-gray-200 inline-flex flex-col justify-start items-start gap-6 max-w-sm w-full">
@@ -1369,7 +1638,7 @@ const BankAgentChat: React.FC = () => {
                     </div>
                 </div>
 
-                {/* CONTENEUR DROITE - Position relative pour le document panel */}
+                {/* CONTENEUR DROITE */}
                 <div className="flex-1 h-full relative">
                     {/* ZONE CHAT PRINCIPALE */}
                     <div className="chat-area">
@@ -1383,7 +1652,7 @@ const BankAgentChat: React.FC = () => {
                                     <div className="flex items-center gap-2">
                                         <div className="w-3 h-3 bg-[#43C241] rounded-full"></div>
                                         <div className="text-[16px] font-medium text-[#8C8C8C]">
-                                            Prêt à discuter
+                                            RAG actif
                                         </div>
                                     </div>
                                 </div>
@@ -1399,7 +1668,7 @@ const BankAgentChat: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* MODIFICATION: ZONE MESSAGES avec container séparé */}
+                        {/* ZONE MESSAGES */}
                         <div className="messages-container" ref={messagesEndRef}>
                             {loadingHistory ? (
                                 <div className="h-full flex justify-center items-center py-10">
@@ -1413,92 +1682,111 @@ const BankAgentChat: React.FC = () => {
                                     {messages.map((msg, i) => (
                                         <div
                                             key={i}
-                                            className={`${msg.role === "user" ? "text-right" : "text-left"}`}
+                                            className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
                                         >
-                                            <div className={`inline-block max-w-[80%] ${msg.role === "user" ? "ml-auto" : ""}`}>
-                                                {msg.role === "user" && (
-                                                    <div className="bg-[#0053E0] text-white px-4 py-3 rounded-2xl rounded-tr-none">
-                                                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                                                        {msg.file && (
-                                                            <div className="mt-2 p-2 bg-blue-800/30 rounded-lg">
-                                                                <FileText className="w-4 h-4 inline mr-2" />
-                                                                <span className="text-xs truncate max-w-[200px]">{msg.file.name}</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
-
-                                                {msg.role === "assistant" && (
-                                                    <div className="px-4 py-3">
-                                                        {i === 0 ? (
-                                                            <div className="welcome-message-container">
-                                                                <h3 className="welcome-title">Bonjour ! Je suis votre Agent Bancaire.</h3>
-                                                                <p className="welcome-subtitle">
-                                                                    Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !
-                                                                </p>
-                                                                <div className="help-categories-grid">
-                                                                    <div className="help-category-item">
-                                                                        <div className="category-icon">
-                                                                            <AnalyzeIcon />
-                                                                        </div>
-                                                                        <span className="category-text">Analyser un relevé</span>
-                                                                    </div>
-                                                                    <div className="help-category-item">
-                                                                        <div className="category-icon">
-                                                                            <AccountIcon />
-                                                                        </div>
-                                                                        <span className="category-text">Informations sur votre compte</span>
-                                                                    </div>
-                                                                    <div className="help-category-item">
-                                                                        <div className="category-icon">
-                                                                            <AdminIcon />
-                                                                        </div>
-                                                                        <span className="category-text">Assistance administrative</span>
-                                                                    </div>
-                                                                    <div className="help-category-item">
-                                                                        <div className="category-icon">
-                                                                            <AdviceIcon />
-                                                                        </div>
-                                                                        <span className="category-text">Conseils financiers personnalisés</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
+                                            <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
+                                                {/* Avatar */}
+                                                <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                    {msg.role === "user" ? (
+                                                        userProfile.profileImage ? (
+                                                            <img 
+                                                                src={userProfile.profileImage} 
+                                                                alt="Profile" 
+                                                                className="avatar-image-in-message"
+                                                            />
                                                         ) : (
-                                                            <div className="bg-gray-50 border border-gray-200 px-4 py-3 rounded-2xl rounded-tl-none">
-                                                                <div className="text-sm text-gray-800">
+                                                            <div className="avatar-initials-in-message user-avatar-initials">
+                                                                {getInitialsFromName()}
+                                                            </div>
+                                                        )
+                                                    ) : (
+                                                        <AgentAvatar />
+                                                    )}
+                                                </div>
+                                                
+                                                {/* Message */}
+                                                <div className="message-bubble-container">
+                                                    {msg.role === "user" ? (
+                                                        <div className="user-message-bubble">
+                                                            {msg.file && (
+                                                                renderFileInMessage(msg.file.name, msg.file.size)
+                                                            )}
+                                                            {msg.content && (
+                                                                <div className="user-message-content">
+                                                                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="assistant-message-bubble">
+                                                            <div className="assistant-content">
+                                                                {i === 0 ? (
+                                                                    // Premier message d'accueil avec les catégories
+                                                                    <div className="welcome-message">
+                                                                        <p>Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !</p>
+                                                                        
+                                                                        <div style={{ marginTop: '12px' }}>
+                                                                            {msg.downloadUrl && (
+                                                                                <a
+                                                                                    href={msg.downloadUrl}
+                                                                                    download={msg.filename}
+                                                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition"
+                                                                                >
+                                                                                    <FileText className="w-4 h-4" />
+                                                                                    {truncateFileName(msg.filename || "document", 25)}
+                                                                                    <span className="text-xs text-gray-500 ml-1">
+                                                                                        {msg.filename && formatFileSize(msg.filename.includes("Lettre") ? 120 : 50)}
+                                                                                    </span>
+                                                                                </a>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                ) : (
+                                                                    // Autres messages de l'assistant
                                                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                                                         {msg.content}
                                                                     </ReactMarkdown>
-                                                                    {msg.downloadUrl && (
-                                                                        <a
-                                                                            href={msg.downloadUrl}
-                                                                            download={msg.filename}
-                                                                            className="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition"
-                                                                        >
-                                                                            📥 Télécharger le document
-                                                                        </a>
-                                                                    )}
-                                                                </div>
+                                                                )}
+                                                                {msg.downloadUrl && i !== 0 && (
+                                                                    <a
+                                                                        href={msg.downloadUrl}
+                                                                        download={msg.filename}
+                                                                        className="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition"
+                                                                    >
+                                                                        📥 Télécharger le document
+                                                                    </a>
+                                                                )}
                                                             </div>
-                                                        )}
-                                                    </div>
-                                                )}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     ))}
 
                                     {(thinking || uploading) && (
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-800">
-                                                    {uploading ? "Traitement en cours..." : "Analyse de votre demande..."}
-                                                </p>
-                                                <p className="text-sm text-gray-500">
-                                                    {uploading ? "Votre fichier est en cours de traitement" : "Je prépare ma réponse"}
-                                                </p>
+                                        <div className="thinking-indicator">
+                                            <div className="message-content assistant-message">
+                                                <div className="message-avatar">
+                                                    <AgentAvatar />
+                                                </div>
+                                                <div className="message-bubble-container">
+                                                    <div className="assistant-message-bubble">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                                                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-sm font-medium text-gray-800">
+                                                                    {uploading ? "Traitement en cours..." : "Analyse de votre demande..."}
+                                                                </p>
+                                                                <p className="text-sm text-gray-500">
+                                                                    {uploading ? "Votre fichier est en cours de traitement" : "Je prépare ma réponse"}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     )}
@@ -1506,83 +1794,82 @@ const BankAgentChat: React.FC = () => {
                             )}
                         </div>
 
-                        {/* MODIFICATION: INPUT avec wrapper pour l'adaptabilité */}
+                        {/* INPUT */}
+                  
+                            <div className="message-input-container">
+                                <div className="input-content">
+                                    <div className="input-left-section">
+                                        <button
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="file-attach-button"
+                                            title="Attacher un fichier"
+                                        >
+                                            <Paperclip className="w-5 h-5 text-[#595959]" />
+                                        </button>
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            className="hidden"
+                                            accept=".doc,.docx"
+                                            onChange={handleFileChange}
+                                        />
 
-                        {file && (
-                            <div className="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between mx-6 max-w-[calc(100%-48px)]">
-                                <div className="flex items-center gap-3 flex-1">
-                                    <FileText className="w-5 h-5 text-gray-600" />
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-medium text-sm text-gray-900 truncate">{file.name}</p>
-                                        <p className="text-xs text-gray-500">Prêt à envoyer</p>
+                                        <textarea
+                                            ref={textareaRef}
+                                            value={input}
+                                            onChange={handleInputChange}
+                                            onKeyPress={handleKeyPress}
+                                            placeholder="Poser votre question bancaire ici..."
+                                            className="message-textarea"
+                                            rows={1}
+                                        />
                                     </div>
-                                </div>
-                                <button
-                                    onClick={resetFileInput}
-                                    className="p-2 hover:bg-red-100 rounded-lg transition-colors"
-                                >
-                                    <X className="w-4 h-4 text-red-500" />
-                                </button>
-                            </div>
-                        )}
 
-                        {/* Wrapper pour centrer et adapter le conteneur de saisie */}
-
-                        {/* Nouveau conteneur de saisie adaptatif (MOINS LONG - 900px) */}
-                        <div className="message-input-container">
-                            <div className="input-content">
-                                <div className="input-left-section">
                                     <button
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="file-attach-button"
-                                        title="Attacher un fichier"
+                                        onClick={sendMessage}
+                                        disabled={uploading || thinking || (!input.trim() && !file)}
+                                        className="send-button"
+                                        title="Envoyer le message"
                                     >
-                                        <Paperclip className="w-5 h-5 text-[#595959]" />
+                                        {uploading || thinking ? (
+                                            <Loader2 className="w-5 h-5 animate-spin text-white" />
+                                        ) : (
+                                            <Send className="w-5 h-5 text-white" />
+                                        )}
                                     </button>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        className="hidden"
-                                        accept=".doc,.docx"
-                                        onChange={handleFileChange}
-                                    />
-
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder="Poser votre question bancaire ici..."
-                                        className="message-textarea"
-                                        rows={1}
-                                    />
                                 </div>
-
-                                <button
-                                    onClick={sendMessage}
-                                    disabled={uploading || thinking || (!input.trim() && !file)}
-                                    className="send-button"
-                                    title="Envoyer le message"
-                                >
-                                    {uploading || thinking ? (
-                                        <Loader2 className="w-5 h-5 animate-spin text-white" />
-                                    ) : (
-                                        <Send className="w-5 h-5 text-white" />
-                                    )}
-                                </button>
+                                
+                                {/* Afficher le fichier attaché dans l'input AVANT envoi */}
+                                {file && (
+                                    <div className="attached-file-preview">
+                                        <div className="file-preview-container">
+                                            <div className="file-icon-new">
+                                                <FileUploadIcon />
+                                            </div>
+                                            <div className="file-details-new">
+                                                <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
+                                                <div className="file-size-new">{formatFileSize(file.size / 1024)}</div>
+                                            </div>
+                                            <button 
+                                                className="file-remove-btn-new"
+                                                onClick={resetFileInput}
+                                                title="Supprimer le fichier"
+                                            >
+                                                <XIcon />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                                
+                                <div className="input-hint"></div>
                             </div>
-
-                            <div className="input-hint">
-                                {/*Appuyez sur <strong>Entrée</strong> pour envoyer • <strong>Shift + Entrée</strong> pour un saut de ligne*/}
-                            </div>
-                        </div>
-
+                 
                     </div>
 
-                    {/* MODIFICATION: Panel Documents avec même hauteur que le chat */}
+                    {/* Panel documents */}
                     {showDocuments && (
                         <div className="absolute top-0 right-0 w-1/2 h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
-                            <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg" style={{ height: 'calc(100vh - 56px)', marginTop: '8px' }}>
+                            <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg" style={{ height: '100%' }}>
                                 {/* Header Documents */}
                                 <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
                                     <div className="flex items-center justify-between">
@@ -1643,11 +1930,11 @@ const BankAgentChat: React.FC = () => {
                                         ) : ragDocuments.length === 0 ? (
                                             <div className="h-full flex flex-col items-center justify-center text-gray-500 py-10">
                                                 <div className="text-lg font-medium text-[#595959] mb-2">
-                                                    Aucune conversation trouvée !
+                                                    Aucun document trouvé !
                                                 </div>
                                                 <div className="text-[16px] font-normal text-[#BFBFBF] text-center max-w-[298px]">
-                                                    Démarrez votre première conversation<br />
-                                                    dans le panneau de droite.
+                                                    Téléchargez votre premier document<br />
+                                                    en utilisant la zone ci-dessus.
                                                 </div>
                                             </div>
                                         ) : (
@@ -1670,13 +1957,35 @@ const BankAgentChat: React.FC = () => {
                                                             </div>
                                                         </div>
 
-                                                        <button
-                                                            onClick={() => handleDeleteRagDocument(doc.filename)}
-                                                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
-                                                            title="Supprimer le document"
-                                                        >
-                                                            <ThreeDotsIcon />
-                                                        </button>
+                                                    <button
+    onClick={() => handleDeleteRagDocument(doc.filename)}
+    className="p-2 hover:bg-red-50 transition-all duration-200 flex-shrink-0"
+    title="Supprimer le document"
+    style={{ 
+        border: '0.7px solid #D9D9D9',
+        borderRadius: '8px',
+        background: '#FFF',
+        opacity: 0,
+        transition: 'opacity 0.2s ease'
+    }}
+    onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
+    onMouseLeave={(e) => e.currentTarget.style.opacity = '0'}
+>
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <g clipPath="url(#clip0_2054_12752)">
+            <path d="M3.3335 5.8335H16.6668" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8.3335 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M11.6665 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M4.1665 5.8335L4.99984 15.8335C4.99984 16.2755 5.17543 16.6994 5.48799 17.012C5.80055 17.3246 6.22448 17.5002 6.6665 17.5002H13.3332C13.7752 17.5002 14.1991 17.3246 14.5117 17.012C14.8242 16.6994 14.9998 16.2755 14.9998 15.8335L15.8332 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </g>
+        <defs>
+            <clipPath id="clip0_2054_12752">
+                <rect width="20" height="20" fill="white"/>
+            </clipPath>
+        </defs>
+    </svg>
+</button>
                                                     </div>
                                                 ))}
                                             </div>
