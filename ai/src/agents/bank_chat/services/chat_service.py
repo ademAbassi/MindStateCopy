@@ -1,30 +1,35 @@
 # ai/src/agents/bank_chat/services/chat_service.py
-import base64
-import logging
+from urllib.parse import quote
 
 from fastapi import UploadFile
 from fastapi.responses import Response
+from sqlalchemy.orm import Session
 
 from .docx_edit_service import extract_docx_text
-from .session_context import SessionContext
-
-log = logging.getLogger(__name__)
+from .chat_files import upload_file_to_conversation, get_edited_file, clear_edited_file
+from ..utils.logger import log
 
 
 async def process_file_for_chat(
     file: UploadFile,
     user_input: str,
-    session_id: str
+    conversation_id: str,
+    db: Session
 ) -> str:
     """
-    Process uploaded file: encode, store in session, extract text.
+    Process uploaded file: upload to MinIO, extract text.
     Returns enhanced message content with document preview.
     """
     file_bytes = await file.read()
-    file_b64 = base64.b64encode(file_bytes).decode("utf-8")
     
-    # Store file in session context for tools to access
-    SessionContext.set_file(session_id, file_b64)
+    # Upload to MinIO via service
+    upload_file_to_conversation(
+        file_bytes=file_bytes,
+        filename=file.filename,
+        conversation_id=conversation_id,
+        db=db
+    )
+    log.info(f"[CHAT_SERVICE] Uploaded file {file.filename} for conversation {conversation_id}")
     
     # Extract text for agent context
     doc_text = extract_docx_text(file_bytes)
@@ -34,33 +39,36 @@ async def process_file_for_chat(
 
 
 def build_chat_response(
-    session_id: str,
+    conversation_id: str,
     assistant_message: str,
-    file_received: bool
+    file_received: bool,
+    db: Session
 ):
     """
     Build appropriate response - either file download or JSON.
-    Checks if tool created an edited file and returns it, otherwise returns JSON.
+    Checks if tool created an edited file in MinIO and returns it.
     """
-    edited_file_b64 = SessionContext.get(session_id, "edited_file_base64")
+    # Check if there's an edited file in MinIO
+    edited_bytes, filename = get_edited_file(conversation_id, db)
     
-    if edited_file_b64:
-        # Clear the edited file from session after retrieving
-        SessionContext.set(session_id, "edited_file_base64", None)
+    if edited_bytes:
+        # Clear the edited file reference after retrieving
+        clear_edited_file(conversation_id, db)
         
         # Return edited file as downloadable response
-        edited_bytes = base64.b64decode(edited_file_b64)
+        # URL-encode the message to handle Unicode characters in HTTP headers
         return Response(
             content=edited_bytes,
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={
-                "Content-Disposition": "attachment; filename=edited_document.docx",
-                "X-Agent-Response": assistant_message
+                "Content-Disposition": f"attachment; filename={filename}",
+                "X-Agent-Response": quote(assistant_message, safe='')
             }
         )
     
     # Standard JSON response (no file editing occurred)
     return {
+        "conversation_id": conversation_id,
         "response": assistant_message,
         "file_received": file_received,
     }
