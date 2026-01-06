@@ -1,14 +1,12 @@
 # ai/src/agents/bank_chat/services/history_service.py
 import json
-import logging
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ai.src.agents.bank_chat.api.schemas.bank_agent import HistoryResponse, Message
-from ai.src.agents.bank_chat.db.models import BankChatHistory
-
-log = logging.getLogger(__name__)
+from ..api.schemas.bank_agent import HistoryResponse, Message
+from ..db.models import BankChatHistory
+from ..utils.logger import log
 
 # Role mapping for message types
 ROLE_MAP = {
@@ -52,17 +50,18 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
 
             messages.append(Message(**mapped))
 
-        log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
+        log.info(f"[HISTORY_SERVICE] Retrieved {len(messages)} messages for session: {session_id}")
         
         return HistoryResponse(
-            session_id=session_id,
-            messages=messages
+            conversation_id=session_id,
+            messages=messages,
+            count=len(messages)
         )
 
     except HTTPException:
         raise
     except Exception as e:
-        log.exception(f"Failed to retrieve history: {e}")
+        log.info(f"[HISTORY_SERVICE] Failed to retrieve history: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -81,7 +80,7 @@ def delete_session_history(session_id: str, db: Session) -> dict:
         if deleted_count == 0:
             raise HTTPException(status_code=404, detail="No history found for this session.")
         
-        log.info(f"Deleted {deleted_count} messages for session: {session_id}")
+        log.info(f"[HISTORY_SERVICE] Deleted {deleted_count} messages for session: {session_id}")
         
         return {
             "message": "History deleted successfully",
@@ -92,6 +91,6 @@ def delete_session_history(session_id: str, db: Session) -> dict:
     except HTTPException:
         raise
     except Exception as e:
-        log.exception(f"Failed to delete history: {e}")
+        log.info(f"[HISTORY_SERVICE] Failed to delete history: {e}")
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))

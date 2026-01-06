@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent.api.routes.file_route import router as finance_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
-from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes
+from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
@@ -17,7 +17,7 @@ from .agents.insight_agent.api.routes.insight_agent import router as insight_rou
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files, files_v2, agents, chat, conversations as conv_v2
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -69,7 +69,6 @@ log.info("Platform core API initialized")
 # -----------        generic agents         -----------
 api_router.include_router(agents.router)
 api_router.include_router(llms.router)
-api_router.include_router(files.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
@@ -94,9 +93,9 @@ api_router.include_router(documents_router)
 log.info("Doc Insight Agent API initialized")
 
 # bank chat agent
-api_router.include_router(agent_routes.router)
 api_router.include_router(rag_admin_routes.router)
-log.info("Bank Agent API initialized")
+api_router.include_router(chat_routes.router)
+log.info("Bank Agent API initialized (v2)")
 
 # finance bot agent
 api_router.include_router(finance_router)
