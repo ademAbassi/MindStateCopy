@@ -23,6 +23,16 @@ def serialize_workspace(ws: Workspace, file_count: int = 0, agent_count: int = 0
         "agents": agent_count,
     }
 
+def serialize_workspace_minimal(ws: Workspace) -> dict:
+    """
+    Minimal workspace payload — intentionally excludes agent/document counts.
+    """
+    return {
+        "id": ws.id,
+        "name": ws.name,
+        "description": ws.description,
+    }
+
 
 @router.post("", response_model=WorkspaceOut)
 def create_workspace(ws: WorkspaceIn, db: Session = Depends(get_db)):
@@ -104,6 +114,34 @@ def select_workspace(workspace_id: str, db: Session = Depends(get_db)):
     db.commit()
     return {"ok": True, "workspace_id": workspace_id}
 
+# MOVED UP
+@router.get("/default", response_model=dict)
+def get_default_workspace(user_id: str, db: Session = Depends(get_db)):
+    """
+    Return the user's default workspace (minimal fields only).
+    Response: {"workspace": {...}} or {"workspace": None}
+    """
+    # load user
+    user: UserModel | None = db.get(UserModel, user_id)
+    if not user or not user.default_workspace_id:
+        return {"workspace": None}
+
+    ws: Workspace | None = db.get(Workspace, user.default_workspace_id)
+    if not ws:
+        return {"workspace": None}
+
+    return {"workspace": serialize_workspace_minimal(ws)}
+
+
+@router.get("/{workspace_id}", response_model=dict)
+def get_workspace_by_id(workspace_id: str, db: Session = Depends(get_db)):
+    """
+    Get a specific workspace by ID (minimal details).
+    """
+    ws = db.get(Workspace, workspace_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    return serialize_workspace_minimal(ws)
 
 @router.patch("/{workspace_id}", response_model=WorkspaceOut)
 def update_workspace(workspace_id: str, payload: WorkspaceIn, db: Session = Depends(get_db)):
@@ -160,32 +198,3 @@ def delete_workspaces_bulk(
     db.commit()
 
     return {"message": f"{len(workspaces)} workspaces deleted successfully"}
-
-
-@router.get("/default", response_model=dict)
-def get_default_workspace(user_id: str, db: Session = Depends(get_db)):
-    """
-    Return the user's default workspace (minimal fields only).
-    Response: {"workspace": {...}} or {"workspace": None}
-    """
-    # load user
-    user: UserModel | None = db.get(UserModel, user_id)
-    if not user or not user.default_workspace_id:
-        return {"workspace": None}
-
-    ws: Workspace | None = db.get(Workspace, user.default_workspace_id)
-    if not ws:
-        return {"workspace": None}
-
-    return {"workspace": serialize_workspace_minimal(ws)}
-
-
-def serialize_workspace_minimal(ws: Workspace) -> dict:
-    """
-    Minimal workspace payload — intentionally excludes agent/document counts.
-    """
-    return {
-        "id": ws.id,
-        "name": ws.name,
-        "description": ws.description,
-    }
