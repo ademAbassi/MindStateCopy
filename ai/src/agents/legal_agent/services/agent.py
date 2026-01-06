@@ -1,57 +1,64 @@
 # ai/src/agents/legal_agent/services/agent.py
 import os
 import re
-from typing import Dict, Any
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langchain_community.chat_message_histories import SQLChatMessageHistory
+from sqlalchemy.orm import Session
+from typing import Dict, Any
 
-from ai.src.data.db import engine
-from .state_store import get_state
 from .agent_executor import AgentExecutor
+from .state_store import get_state, ConversationState
 from ..prompts import LegalPrompts
 from ..tools.document_generator import save_legal_document_tool
 from ..tools.web_search import web_search_tool
 from ..workflow import WorkflowStage
-from ..utils import log
+from ..utils.logger import log
+
+from ai.src.data.db import engine
+
 
 load_dotenv()
 
-OPENAI_API_KEY_LEGAL = os.getenv("OPENAI_API_KEY_LEGAL")
-
-def build_agent(user_id: str):
-    """ Initialize the LangChain agent """
-    try:
-        log.info(f"Initializing Legal Agent for user: {user_id}")
+OPENAI_API_KEY_LEGAL_AGENT = os.getenv("OPENAI_API_KEY_LEGAL_AGENT")
 
 
-        # Initialize LLM
-        llm = ChatOpenAI(
-            model="gpt-4.1-mini",
-            api_key=OPENAI_API_KEY_LEGAL
-        )
+def create_legal_agent():
+    """Create a fresh legal agent instance (no caching)."""
+    log.info("[AGENT] Creating legal agent with LLM and tools")
 
-        # Register tools
-        tools = [web_search_tool, save_legal_document_tool]
+    # Initialize LLM
+    llm = ChatOpenAI(
+        model="gpt-4.1-mini",
+        api_key=OPENAI_API_KEY_LEGAL_AGENT
+    )
 
-        # Create agent with system prompt and tools
-        agent = create_agent(
-            model=llm,
-            tools=tools,
-            system_prompt=LegalPrompts.system_prompt(),
-        )
+    # Register tools
+    tools = [web_search_tool, save_legal_document_tool]
+    log.info(f"[AGENT] Tools loaded: {[t.name for t in tools]}")
 
-        log.info(f"Legal Agent initialized successfully for user: {user_id}")
-        return agent
+    # Create agent with system prompt and tools
+    agent = create_agent(
+        model=llm,
+        tools=tools,
+        system_prompt=LegalPrompts.system_prompt(),
+    )
 
-    except Exception as e:
-        log.exception(f"Failed to initialize Legal Agent: {e}")
-        raise
+    return agent
 
 
-def build_stage_prompt(state) -> str:
+def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
+    """Get chat history for a conversation from database."""
+    return SQLChatMessageHistory(
+        session_id=conversation_id,
+        connection=engine,
+        table_name="legal_agent"
+    )
+
+
+def build_stage_prompt(state: ConversationState) -> str:
     """Build stage-specific instructions for the agent using centralized prompts."""
     
     if state.stage == WorkflowStage.COLLECT_DETAILS:
@@ -85,29 +92,27 @@ def build_stage_prompt(state) -> str:
     return ""
 
 
-
-async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
-    """Run the agent with persistent conversation history"""
+async def run_agent_with_db(
+    agent,
+    user_input: str,
+    conversation_id: str,
+    db: Session
+) -> Dict[str, Any]:
+    """Run the agent with database-backed state and conversation history."""
     try:
-        # Get current state
-        state = get_state(session_id)
-        log.info(f"Running agent for session: {session_id}, stage: {state.stage.value}")
+        # Get current state from database
+        state = get_state(conversation_id, db)
+        log.info(f"[AGENT] Running agent for conversation: {conversation_id}, stage: {state.stage.value}")
 
-        # Initialize persistent chat history
-        chat_history = SQLChatMessageHistory(
-            session_id=session_id,
-            connection=engine,
-            table_name="legal_agent"
-        )
-
-        # Get existing messages from database
+        # Get chat history from database
+        chat_history = get_chat_history(conversation_id)
         base_messages = chat_history.messages.copy()
 
         # Build stage-specific prompt
         stage_prompt = build_stage_prompt(state)
 
-        # Initialize executor
-        executor = AgentExecutor(agent, session_id)
+        # Initialize executor with db session
+        executor = AgentExecutor(agent, conversation_id, db)
 
         # Build initial messages
         messages = executor.build_messages(base_messages, stage_prompt, user_input)
@@ -126,10 +131,13 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
             )
 
         # Format final output
-        output = executor.format_final_output(output, get_state(session_id))
+        final_state = get_state(conversation_id, db)
+        output = executor.format_final_output(output, final_state)
 
+        # Save to history
         chat_history.add_user_message(user_input)
         chat_history.add_ai_message(output)
+        log.info(f"[AGENT] Saved messages to history for conversation: {conversation_id}")
 
         # Extract filename if present in output
         filename = None
@@ -139,11 +147,29 @@ async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
 
         return {
             "response": output,
-            "session_id": session_id,
-            "stage": get_state(session_id).stage.value,
+            "conversation_id": conversation_id,
+            "stage": final_state.stage.value,
             "filename": filename
         }
 
     except Exception as e:
-        log.exception(f"Agent execution failed: {e}")
+        log.exception(f"[AGENT] Agent execution failed: {e}")
         return {"error": str(e)}
+
+
+# ============================================================================
+# LEGACY FUNCTIONS (kept for compatibility, will be removed in Phase 4)
+# ============================================================================
+
+def build_agent(user_id: str):
+    """[DEPRECATED] Use create_legal_agent() instead."""
+    log.warning("[AGENT] build_agent() is deprecated, use create_legal_agent()")
+    return create_legal_agent()
+
+
+async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
+    """[DEPRECATED] Use run_agent_with_db() instead."""
+    log.warning("[AGENT] run_agent() is deprecated, use run_agent_with_db()")
+    # This old function won't work without db - kept only for reference
+    return {"error": "This function is deprecated. Use run_agent_with_db() instead."}
+

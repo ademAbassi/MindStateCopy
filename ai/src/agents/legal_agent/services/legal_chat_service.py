@@ -1,0 +1,99 @@
+# ai/src/agents/legal_agent/services/legal_chat_service.py
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+from typing import Tuple, List
+
+from .agent import create_legal_agent, run_agent_with_db
+from ..db.models import LegalConversation
+from ..utils.logger import log
+
+
+def create_conversation(user_id: str, title: str, db: Session) -> LegalConversation:
+    """Create a new conversation in the database."""
+    conversation = LegalConversation(
+        user_id=user_id,
+        title=title[:50] if title else None  # First 50 chars
+    )
+    db.add(conversation)
+    db.commit()
+    db.refresh(conversation)
+    log.info(f"[LEGAL_CHAT_SERVICE] Created conversation: {conversation.id}")
+    return conversation
+
+
+def get_conversation(conversation_id: str, user_id: str, db: Session) -> LegalConversation:
+    """Get conversation with ownership check."""
+    conversation: LegalConversation | None = db.get(LegalConversation, conversation_id)
+    
+    if not conversation:
+        log.warning(f"[LEGAL_CHAT_SERVICE] Conversation not found: {conversation_id}")
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    
+    if conversation.user_id != user_id:
+        log.warning(f"[LEGAL_CHAT_SERVICE] Unauthorized access attempt: {conversation_id} by {user_id}")
+        raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+    
+    return conversation
+
+
+def list_conversations(
+    user_id: str,
+    db: Session,
+    limit: int = 50,
+    offset: int = 0
+) -> Tuple[List[LegalConversation], int]:
+    """List conversations for a user with pagination."""
+    query = db.query(LegalConversation).filter(
+        LegalConversation.user_id == user_id  # type: ignore
+    )
+
+    total = query.count()
+    conversations = query.order_by(
+        LegalConversation.updated_at.desc()
+    ).limit(limit).offset(offset).all()
+    
+    log.info(f"[LEGAL_CHAT_SERVICE] Listed {len(conversations)} conversations for user: {user_id}")
+    return conversations, total
+
+
+def delete_conversation(conversation_id: str, user_id: str, db: Session) -> None:
+    """Delete conversation record."""
+    conversation = get_conversation(conversation_id, user_id, db)
+    
+    db.delete(conversation)
+    db.commit()
+    
+    log.info(f"[LEGAL_CHAT_SERVICE] Deleted conversation: {conversation_id}")
+
+
+async def run_agent_with_history(
+    conversation_id: str,
+    message: str,
+    db: Session
+) -> dict:
+    """
+    Run agent with full conversation history.
+    
+    Args:
+        conversation_id: Conversation ID (used as session_id for history)
+        message: User message
+        db: Database session
+    
+    Returns:
+        Dict with response, conversation_id, stage, and optional filename
+    """
+    log.info(f"[LEGAL_CHAT_SERVICE] Running agent for conversation: {conversation_id}")
+    
+    # Create fresh agent
+    agent = create_legal_agent()
+    
+    # Run with database-backed state
+    result = await run_agent_with_db(
+        agent=agent,
+        user_input=message,
+        conversation_id=conversation_id,
+        db=db
+    )
+    
+    log.info(f"[LEGAL_CHAT_SERVICE] Agent completed for conversation: {conversation_id}")
+    return result

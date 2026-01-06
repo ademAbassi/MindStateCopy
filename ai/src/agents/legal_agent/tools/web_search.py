@@ -6,7 +6,7 @@ import os
 
 from ..utils.logger import log
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_LEGAL"))
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_LEGAL_AGENT"))
 
 
 class WebSearchInput(BaseModel):

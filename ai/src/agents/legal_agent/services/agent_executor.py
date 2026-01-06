@@ -1,8 +1,9 @@
 # ai/src/agents/legal_agent/services/agent_executor.py
-from typing import List
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from sqlalchemy.orm import Session
+from typing import List, Optional
 
-from ..utils import log
+from ..utils.logger import log
 from ..workflow import WorkflowManager, WorkflowMarker, WorkflowStage
 from .state_store import ConversationState, update_state
 
@@ -10,11 +11,12 @@ from .state_store import ConversationState, update_state
 class AgentExecutor:
     """Handles agent execution and workflow orchestration"""
     
-    def __init__(self, agent, session_id: str):
+    def __init__(self, agent, conversation_id: str, db: Session):
         self.agent = agent
-        self.session_id = session_id
+        self.conversation_id = conversation_id
+        self.db = db
     
-    async def execute_with_messages(self, messages: List[BaseMessage]) -> tuple[str, str]:
+    async def execute_with_messages(self, messages: List[BaseMessage]) -> tuple[str, Optional[WorkflowMarker]]:
         """
         Execute agent with given messages.
         Returns: (output, detected_marker)
@@ -59,14 +61,14 @@ class AgentExecutor:
         if not transition:
             return output
         
-        log.info(f"Detected marker: {marker.value} - Transitioning from {transition.from_stage.value} to {transition.to_stage.value}")
+        log.info(f"[EXECUTOR] Detected marker: {marker.value} - Transitioning from {transition.from_stage.value} to {transition.to_stage.value}")
         
-        # Update state based on marker
+        # Update state based on marker (uses db)
         self._update_state_for_marker(marker, output, state)
         
         # If auto-execute, trigger next stage
         if transition.auto_execute:
-            log.info(f"Auto-executing stage: {transition.to_stage.value}")
+            log.info(f"[EXECUTOR] Auto-executing stage: {transition.to_stage.value}")
             
             new_stage_prompt = stage_prompt_builder(state)
             messages = self.build_messages(
@@ -97,12 +99,13 @@ class AgentExecutor:
         output: str,
         state: ConversationState
     ):
-        """Update state based on detected workflow marker"""
+        """Update state based on detected workflow marker (writes to database)."""
         
         if marker == WorkflowMarker.READY_FOR_WEBSEARCH:
             # Extract collected details - use the current details or empty
             update_state(
-                self.session_id,
+                self.conversation_id,
+                self.db,
                 stage=WorkflowStage.SEARCH,
                 document_type=state.document_type or "mise en demeure"
             )
@@ -111,7 +114,8 @@ class AgentExecutor:
             # Extract legal context from output
             legal_context = output.replace(marker.value, "").strip()
             update_state(
-                self.session_id,
+                self.conversation_id,
+                self.db,
                 stage=WorkflowStage.DRAFT,
                 legal_context=legal_context
             )
@@ -120,14 +124,14 @@ class AgentExecutor:
             # Extract draft and prepare for approval
             draft = output.replace(marker.value, "").strip()
             update_state(
-                self.session_id,
+                self.conversation_id,
+                self.db,
                 stage=WorkflowStage.AWAIT_APPROVAL,
                 draft=draft
             )
         
         elif marker == WorkflowMarker.APPROVED:
-            # Move to save stage
-            update_state(self.session_id, stage=WorkflowStage.SAVE)
+            update_state(self.conversation_id, self.db, stage=WorkflowStage.SAVE)
 
     @staticmethod
     def _get_auto_trigger_message(stage: WorkflowStage) -> str:
