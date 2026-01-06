@@ -960,6 +960,8 @@ export default function ChatInterface({
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
+    const [agentLocked, setAgentLocked] = useState(false);
+    const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
     const lastPromptRef = useRef<string>("");
     // Check speech recognition support
     useEffect(() => {
@@ -1226,6 +1228,8 @@ export default function ChatInterface({
                 // For now, let's avoiding wiping if we are in the middle of sending (handled below)
                 // or if we simply don't have an ID yet.
                 // If the parent passes null, we might be in a "new chat" state.
+                setAgentLocked(false);
+                setSelectedAgent(null);
                 setIsLoadingMessages(false);
                 return;
             }
@@ -1245,6 +1249,13 @@ export default function ChatInterface({
 
                 setMessages(mapped);
 
+                if (data.agent_id) {
+                    const agId = String(data.agent_id);
+                    setConversationAgentMap(prev => ({ ...prev, [targetId]: agId }));
+                    setSelectedAgent(agId);
+                    setAgentLocked(true);
+                }
+
                 if (!activeConversationId && targetId) {
                     setActiveConversationId(targetId);
                 }
@@ -1258,6 +1269,22 @@ export default function ChatInterface({
 
         load();
     }, [conversationId, userId, activeConversationId, isSending]);
+
+    useEffect(() => {
+        if (!activeConversationId) {
+            setAgentLocked(false);
+            return;
+        }
+        const locked = conversationAgentMap[activeConversationId];
+        if (locked) {
+            setSelectedAgent(locked);
+            setAgentLocked(true);
+        } else {
+            setAgentLocked(false);
+            // optionally also clear selectedAgent when switching to a conversation that has none:
+            setSelectedAgent(null);
+        }
+    }, [activeConversationId, conversationAgentMap]);
 
     /* ---------------------------- Load Agents ---------------------------- */
     useEffect(() => {
@@ -1274,9 +1301,14 @@ export default function ChatInterface({
                 const list = normalizeAgents(raw);
                 setAgents(list);
 
-                // only auto-select if we have no agent yet
-                if (!initialAgentId && !selectedAgent && list.length > 0) {
-                    setSelectedAgent(String(list[0].id));
+                if (selectedAgent) {
+                    const found = list.find(a => String(a.id) === String(selectedAgent));
+                    if (found && found.name) {
+                        // preserve lock state — only mirror the resolved name into input
+                        if (agentLocked) {
+                            setInput(`@${found.name} `);
+                        }
+                    }
                 }
             } catch {
                 setError("Erreur de chargement des agents.");
@@ -1553,17 +1585,115 @@ export default function ChatInterface({
 
 
     /* ------------------------ @Mention Functionality ------------------------ */
+    const getAgentNameById = (id?: string | null) => {
+        if (!id) return null;
+        const ag = agents.find(a => String(a.id) === String(id));
+        return ag?.name || `Agent ${id}`;
+    };
+
+    // helper to escape a string for RegExp
+    const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    // call this to remove the visual selection and remove the mention from textarea
+    const removeSelectedAgent = () => {
+        if (agentLocked) {
+            return;
+        }
+
+        if (!selectedAgent) return;
+        const name = getAgentNameById(selectedAgent);
+        if (name) {
+            const pattern = new RegExp(`@${escapeRegExp(name)}\\s?`, 'g');
+            setInput(prev => prev.replace(pattern, ''));
+        }
+        setSelectedAgent(null);
+        setShowAgentDropdown(false);
+        inputRef.current?.focus();
+    };
+    // updated selectAgent: ensures only one selection and removes any previous mention
+    const selectAgent = (agent: Agent) => {
+        const rawName = agent.name || `Agent ${agent.id}`;
+        // Normalize: remove any leading @ in the agent name (defensive)
+        const agentName = rawName.replace(/^@+/, '').trim();
+
+        // Remove any previously inserted agent mention (if exists)
+        if (selectedAgent) {
+            const prevName = getAgentNameById(selectedAgent) || `Agent ${selectedAgent}`;
+            const prevPattern = new RegExp(`@${escapeRegExp(prevName)}\\s?`, 'g');
+            setInput(prev => prev.replace(prevPattern, ''));
+        }
+
+        // Insert mention where user typed '@' (mentionStartIndex), otherwise append at end
+        setInput(prev => {
+            if (mentionStartIndex >= 0) {
+                const before = prev.slice(0, mentionStartIndex); // up to the '@'
+                const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1)); // after '@search'
+                // Insert exactly one '@' + name + space
+                return `${before}@${agentName} ${after}`.replace(/\s{2,}/g, ' ').trimStart();
+            }
+            // fallback append at the end
+            return `${prev.trimEnd()} @${agentName} `.trimStart();
+        });
+
+        setSelectedAgent(String(agent.id));
+        setShowAgentDropdown(false);
+        setMentionSearch('');
+        // keep focus on input
+        inputRef.current?.focus();
+    };
+
+    const getLockedAgentMention = () => {
+        if (!selectedAgent) return null;
+        const name = getAgentNameById(selectedAgent);
+        return name ? `@${name}` : null;
+    };
+
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const value = e.target.value;
         const cursorPos = e.target.selectionStart || 0;
 
-        setInput(value);
+        // If agent is locked, protect the locked mention at the start
+        if (agentLocked && selectedAgent) {
+            const lockedMention = getLockedAgentMention(); // e.g. "@AgentName"
+            const prev = input; // previous state
 
-        // Detect @ symbol
+            if (lockedMention) {
+                // 1) If user removed or changed the beginning, restore previous or enforce mention
+                if (!value.startsWith(lockedMention)) {
+                    const restore = prev && prev.startsWith(lockedMention) ? prev : `${lockedMention} `;
+                    setInput(restore);
+
+                    // restore caret to after the mention
+                    window.requestAnimationFrame(() => {
+                        const pos = restore.length;
+                        inputRef.current?.setSelectionRange(pos, pos);
+                    });
+                    return;
+                }
+                // 2) Prevent editing inside the mention itself
+                const mentionEnd = lockedMention.length;
+                // if caret is inside mention and attempt to edit (cursor at or before mentionEnd)
+                if (cursorPos <= mentionEnd) {
+                    // ensure beginning equals the locked mention
+                    if (value.slice(0, mentionEnd) !== lockedMention) {
+                        const restore = prev && prev.startsWith(lockedMention) ? prev : `${lockedMention} `;
+                        setInput(restore);
+                        window.requestAnimationFrame(() => {
+                            inputRef.current?.setSelectionRange(mentionEnd + 1, mentionEnd + 1);
+                        });
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Normal update
+        setInput(value);
         const textBeforeCursor = value.slice(0, cursorPos);
         const lastAtIndex = textBeforeCursor.lastIndexOf("@");
 
-        if (lastAtIndex !== -1) {
+
+        if (lastAtIndex !== -1 && !agentLocked) {
             const afterAt = textBeforeCursor.slice(lastAtIndex + 1);
 
             // Only show dropdown if there's no space after @
@@ -1577,19 +1707,6 @@ export default function ChatInterface({
         } else {
             setShowAgentDropdown(false);
         }
-    };
-
-    const selectAgent = (agent: Agent) => {
-        const before = input.slice(0, mentionStartIndex);
-        const after = input.slice(mentionStartIndex + mentionSearch.length + 1);
-        const agentName = agent.name || `Agent ${agent.id}`;
-
-        setInput(`${before}@${agentName} ${after}`);
-        setSelectedAgent(String(agent.id));
-        setShowAgentDropdown(false);
-        setMentionSearch("");
-
-        inputRef.current?.focus();
     };
 
     const filteredAgents = agents.filter((agent) =>
@@ -1618,7 +1735,7 @@ export default function ChatInterface({
         }
 
         // NEW: choose agent id to send
-        const agentIdToUse = selectedAgent ?? "0";
+        const agentIdToUse = String(selectedAgent || "0");
 
         // NEW: workspace can be null/empty → backend auto-creates workspace
         const workspaceIdToUse = effectiveWorkspaceId ?? null;
@@ -1636,7 +1753,13 @@ export default function ChatInterface({
 
         // Optimistically add the user's message
         setMessages((prev) => [...prev, userMessage]);
-        setInput("");
+        if (selectedAgent) {
+            // keep the mention in the input after send so the chip stays visible
+            const name = getAgentNameById(selectedAgent) || '';
+            setInput(name ? `@${name} ` : "");
+        } else {
+            setInput("");
+        }
 
         // Store file data for the API call before clearing UI state
         const fileToSend = selectedFile; // raw File or null
@@ -1667,14 +1790,24 @@ export default function ChatInterface({
                 enableWorkspaceFiles,
                 null  // No file info needed - backend handles everything
             );
+            if (res.agent_id) {
+                const agentIdStr = String(res.agent_id);
+                setSelectedAgent(agentIdStr);
+                setAgentLocked(true);
 
+                // associate with conversation (if backend returned one)
+                const convId = res.conversation_id || activeConversationId;
+                if (convId) {
+                    setConversationAgentMap(prev => ({ ...prev, [String(convId)]: agentIdStr }));
+                }
+            }
             // NEW: if backend auto-created these, update local state
             if (!effectiveWorkspaceId && res.workspace_id) {
                 setEffectiveWorkspaceId(String(res.workspace_id));
             }
-            if (!selectedAgent && res.agent_id) {
-                setSelectedAgent(String(res.agent_id));
-            }
+            // if (!selectedAgent && res.agent_id) {
+            //     setSelectedAgent(String(res.agent_id));
+            // }
 
             if (!activeConversationId && res.conversation_id) {
                 setActiveConversationId(res.conversation_id);
@@ -2099,7 +2232,29 @@ export default function ChatInterface({
                                         ))}
                                     </div>
                                 )}
+                                {selectedAgent && (
+                                    <div className="selected-agent-chip">
+                                        <span className="agent-avatar-chip">
+                                            {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
+                                        </span>
 
+                                        <span className="agent-name-chip">
+                                            {getAgentNameById(selectedAgent)}
+                                        </span>
+
+                                        {/* ❌ Remove button only if agent is NOT locked */}
+                                        {!agentLocked && (
+                                            <button
+                                                type="button"
+                                                className="agent-remove-btn"
+                                                onClick={removeSelectedAgent}
+                                                aria-label="Supprimer l'agent sélectionné"
+                                            >
+                                                <FaTimes />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                                 <textarea
                                     ref={inputRef}
                                     placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
