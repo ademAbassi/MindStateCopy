@@ -35,6 +35,20 @@ export async function listWorkspaces(userId?: string) {
     }
 }
 
+export async function getDefaultWorkspace(userId: string) {
+  try {
+    const response = await apiClient.get("/workspaces/default", {
+      params: { user_id: userId }
+    });
+
+    // returns { workspace: {...} } or { workspace: null }
+    return response.data.workspace;
+  } catch (error: any) {
+    const message = error.response?.data?.detail || error.message || "Failed to fetch default workspace";
+    throw new Error(message);
+  }
+}
+
 // ✅ Select a workspace
 export async function selectWorkspace(workspaceId: string) {
     try {

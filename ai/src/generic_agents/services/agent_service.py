@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from ai.src.platform_core.db.models import Agent
 from ai.src.generic_agents.prompt import BasePrompts
+from ai.src.generic_agents.utils.logger import log
 
 
 def ensure_agent(
@@ -12,22 +13,42 @@ def ensure_agent(
     user_id: str,
     message: str
 ) -> Agent:
-    """ Ensure an agent exists, creating it if necessary """
-    agent = db.get(Agent, agent_id)
+    """ Ensure an agent exists, using default agent if none specified """
     
-    if not agent:
-        # Agent does not exist → auto-create it in the workspace
-        agent = Agent(
-            name=f"Agent - {message[:30]}",
-            description="Auto-created from first user message",
-            base_prompt=BasePrompts.system_prompt(),
-            temperature=0.7,
-            client_id="mindstate",
-            workspace_id=workspace_id,
-            user_id=user_id,
-        )
-        db.add(agent)
-        db.flush()  # get new agent.id
-        print(f"[CHAT] Auto-created agent {agent.id} in workspace {workspace_id}")
+    # 1. If valid agent_id provided (not "0", "null", empty), try to use it
+    if agent_id and agent_id not in ("0", "null", "None", ""):
+        try:
+            agent = db.get(Agent, int(agent_id))
+            if agent:
+                log.info(f"[AGENT_SERVICE] Using existing agent: {agent.id}")
+                return agent
+        except (ValueError, TypeError):
+            log.info(f"[AGENT_SERVICE] Invalid agent_id: {agent_id}, will use default")
     
-    return agent
+    # 2. No valid agent → use workspace default agent
+    log.info(f"[AGENT_SERVICE] Looking for default agent in workspace: {workspace_id}")
+    default_agent = db.query(Agent).filter(
+        Agent.workspace_id == workspace_id,
+        Agent.name == "Default Agent"
+    ).first()
+    
+    if default_agent:
+        log.info(f"[AGENT_SERVICE] Using workspace default agent: {default_agent.id}")
+        return default_agent
+    
+    # 3. Default doesn't exist → create it ONCE for this workspace
+    log.info(f"[AGENT_SERVICE] Creating default agent for workspace: {workspace_id}")
+    default_agent = Agent(
+        name="Default Agent",
+        description="Workspace default assistant",
+        base_prompt=BasePrompts.system_prompt(),
+        temperature=0.7,
+        workspace_id=workspace_id,
+        user_id=user_id,
+        client_id="mindstate",
+    )
+    db.add(default_agent)
+    db.flush()
+    log.info(f"[AGENT_SERVICE] Created default agent: {default_agent.id}")
+    
+    return default_agent
