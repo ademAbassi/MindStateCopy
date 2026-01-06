@@ -76,6 +76,10 @@ RESPONSIBILITIES:
         2. Generate a concise SWOT summary (4-5 bullets per quadrant) using only web-derived data.
         3. Produce a visual SWOT figure in HTML ('swot.html') showing the 4 quadrants.
         4. Include a brief textual summary in your final answer.
+    For each of the four SWOT categories (Strengths, Weaknesses, Opportunities, Threats), 
+list **between 3 and 5 bullets**, each starting with a dash "-". 
+If no data is available, write "No verifiable data found."
+Do not include extra text outside the bullets.
 
 3. DATA INTEGRITY & TRACEABILITY
    - Extract ALL relevant numeric data points found during research.
@@ -426,13 +430,21 @@ chart = alt.Chart(countries).mark_geoshape().encode(
         return f"Interactive chart successfully created and saved as '{output_file}'. It should be automatically opened in your default web browser."
     except Exception as e:
         return f"Error executing Altair code: {str(e)}"
+import tempfile
+import webbrowser
+import os
+import tempfile
+import webbrowser
+
+
 @tool
 def generate_swot(query: str) -> str:
-    """Generates SWOT and opens it immediately in the browser (no saved file)."""
+    """Generates SWOT for a company/topic and opens it in the browser."""
 
+    # 1️⃣ Perform web search
     web_content = web_search.run(query)
 
-    # LLM generates SWOT text
+    # 2️⃣ LLM prompt: force 5 bullets per quadrant
     swot_prompt = f"""
 You are an expert market analyst.
 
@@ -441,80 +453,81 @@ for: "{query}"
 
 WEB DATA:
 {web_content}
+
+RULES:
+- List between 3 and 5 bullets per quadrant.
+- Each bullet MUST start with a dash "-" followed by a space.
+- If no verifiable data is available, write "No verifiable data found."
+- Do not add extra text outside bullets.
+- Format:
+Strengths:
+- ...
+Weaknesses:
+- ...
+Opportunities:
+- ...
+Threats:
+- ...
 """
     swot_text = llm.invoke(swot_prompt).content
 
-    # -----------------------------
-    # Robust parsing
-    # -----------------------------
-    import re
+    # 3️⃣ Parse SWOT into sections
     sections = {"Strengths": [], "Weaknesses": [], "Opportunities": [], "Threats": []}
     current_section = None
-
     for line in swot_text.splitlines():
         line = line.strip()
         if not line:
             continue
-        header_match = re.match(r"^(Strengths|Weaknesses|Opportunities|Threats)[:\s]*$", line, re.I)
-        if header_match:
-            current_section = header_match.group(1).capitalize()
+        lline = line.lower()
+        if "strength" in lline:
+            current_section = "Strengths"
             continue
-        # If the line looks like a bullet
-        if current_section:
-            bullet_match = re.match(r"^-+\s*(.*)", line)
-            if bullet_match:
-                sections[current_section].append(bullet_match.group(1))
-            else:
-                # Treat any line as a bullet if non-empty
-                sections[current_section].append(line)
+        elif "weakness" in lline:
+            current_section = "Weaknesses"
+            continue
+        elif "opportunit" in lline:
+            current_section = "Opportunities"
+            continue
+        elif "threat" in lline:
+            current_section = "Threats"
+            continue
+        elif line.startswith("-") and current_section:
+            sections[current_section].append(line[1:].strip())
 
-    # Keep max 5 bullets per quadrant
+    # 4️⃣ Fallback if a quadrant is empty
     for k in sections:
-        sections[k] = sections[k][:5]
+        if not sections[k]:
+            sections[k] = ["No verifiable data found."] * 5
+        else:
+            sections[k] = sections[k][:5]  # ensure max 5 bullets
 
-    # -----------------------------
-    # Load HTML template
-    # -----------------------------
+    # 5️⃣ Load HTML template
     template_file = os.path.join(os.path.dirname(__file__), "swot.html")
     with open(template_file, "r", encoding="utf-8") as f:
         html_template = f.read()
 
-    # Replace topic
-    html_filled = html_template.replace("[Your Topic Here]", query)
+    # 6️⃣ Replace placeholders with actual SWOT bullets
+    html_filled = html_template.replace(
+        "[Your Topic Here]", query
+    ).replace(
+        '<li>Example strength </li>', "\n".join(f"<li>{b}</li>" for b in sections["Strengths"])
+    ).replace(
+        '<li>Example weakness </li>', "\n".join(f"<li>{b}</li>" for b in sections["Weaknesses"])
+    ).replace(
+        '<li>Example opportunity </li>', "\n".join(f"<li>{b}</li>" for b in sections["Opportunities"])
+    ).replace(
+        '<li>Example threat </li>', "\n".join(f"<li>{b}</li>" for b in sections["Threats"])
+    )
 
-    # Replace entire <ul> content for each quadrant
-    for quadrant, ul_id in zip(
-        ["Strengths", "Weaknesses", "Opportunities", "Threats"],
-        ["strengths", "weaknesses", "opportunities", "threats"]
-    ):
-        bullets_html = "\n".join(f"<li>{b}</li>" for b in sections[quadrant]) or "<li>None found</li>"
-        html_filled = re.sub(
-            rf'(<ul id="{ul_id}">).*?(</ul>)',
-            rf'\1{bullets_html}\2',
-            html_filled,
-            flags=re.DOTALL
-        )
-
-    # -----------------------------
-    # Save and open in browser
-    # -----------------------------
-    import tempfile, webbrowser
+    # 7️⃣ Save HTML to temp file and open in browser
     with tempfile.NamedTemporaryFile('w', delete=False, suffix=".html", encoding="utf-8") as tmp:
         tmp.write(html_filled)
         tmp_path = tmp.name
+
     webbrowser.open(f"file://{tmp_path}")
 
-    # -----------------------------
-    # Generate textual summary
-    # -----------------------------
-    summary_lines = []
-    for q in ["Strengths", "Weaknesses", "Opportunities", "Threats"]:
-        bullets = sections[q]
-        if bullets:
-            summary_lines.append(f"{q}: {', '.join(bullets)}.")
-    summary_text = " ".join(summary_lines)
+    return f"✅ SWOT dynamically generated and opened in your browser for: {query}"
 
-    return f"✅ SWOT dynamically generated and opened in your browser for: {query}\n\nSummary: {summary_text}"
 
 tavily_search = TavilySearch(max_results=7, search_depth="advanced")
 
