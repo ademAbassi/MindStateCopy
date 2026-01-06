@@ -344,7 +344,7 @@ const BankAgentChat: React.FC = () => {
     const [documentToDelete, setDocumentToDelete] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
-    
+    const [showHistoryMenu, setShowHistoryMenu] = useState(false);
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
         firstName?: string;
@@ -566,6 +566,41 @@ const BankAgentChat: React.FC = () => {
             ]);
         }
     };
+    const deleteAllConversations = async () => {
+    if (!userId) return;
+    
+    try {
+        // Supprimer toutes les conversations une par une
+        for (const session of sessions) {
+            try {
+                await deleteConversation(session.id, userId);
+            } catch (e) {
+                console.warn(`Erreur suppression conversation ${session.id}:`, e);
+            }
+        }
+        
+        // Vider la liste locale
+        setSessions([]);
+        
+        // Si la conversation actuelle fait partie de celles supprimées
+        if (conversationId && sessions.some(s => s.id === conversationId)) {
+            setConversationId(null);
+            setMessages([
+                {
+                    role: "assistant",
+                    content: "Bonjour ! Je suis votre Agent Bancaire.",
+                    timestamp: new Date(),
+                }
+            ]);
+        }
+        
+        showNotification("success", "Toutes les conversations ont été supprimées");
+        setShowHistoryMenu(false);
+    } catch (error) {
+        console.error("Erreur suppression toutes conversations:", error);
+        showNotification("error", "Erreur lors de la suppression");
+    }
+};
 
     const sendMessage = async () => {
         if ((!input.trim() && !file) || uploading || thinking) return;
@@ -1486,6 +1521,57 @@ const BankAgentChat: React.FC = () => {
             font-family: 'Inter', sans-serif;
             text-align: center;
         }
+/* Menu déroulant historique */
+.history-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 50;
+    display: inline-flex;
+    padding: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    border-radius: 8px;
+    border: 0.7px solid #D9D9D9;
+    background: #FFF;
+    box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.06);
+    min-width: 140px;
+}
+
+.menu-delete-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.delete-text {
+    color: #D02B23;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.menu-delete-btn:hover {
+    background: #FEF2F2;
+}
+
+.delete-text {
+    color: #D02B23;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    white-space: nowrap;
+}
     `;
 
     return (
@@ -1553,12 +1639,45 @@ const BankAgentChat: React.FC = () => {
                 {/* SIDEBAR HISTORIQUE */}
                 <div className="conversations-sidebar-new">
                     {/* Header */}
-                    <div className="sidebar-header">
-                        <h2 className="sidebar-title">Historique</h2>
-                        <button className="p-1 hover:bg-gray-100 rounded transition-colors">
-                            <ThreeDotsIcon />
-                        </button>
-                    </div>
+                   {/* Header */}
+{/* Header */}
+<div className="sidebar-header">
+    <h2 className="sidebar-title">Historique</h2>
+    <div className="relative">
+        <button 
+            className="p-1 hover:bg-gray-100 rounded transition-colors"
+            onClick={() => setShowHistoryMenu(!showHistoryMenu)}
+        >
+            <ThreeDotsIcon />
+        </button>
+        
+        {/* Menu déroulant - AJOUTEZ CE BLOC */}
+        {showHistoryMenu && (
+            <div className="history-menu">
+                <button
+                    onClick={deleteAllConversations}
+                    className="menu-delete-btn"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <g clipPath="url(#clip0_1703_10495)">
+                            <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </g>
+                        <defs>
+                            <clipPath id="clip0_1703_10495">
+                                <rect width="20" height="20" fill="white"/>
+                            </clipPath>
+                        </defs>
+                    </svg>
+                    <span className="delete-text">Supprimer toutes les conversations</span>
+                </button>
+            </div>
+        )}
+    </div>
+</div>
 
                     {/* Content */}
                     <div className="sidebar-content">
