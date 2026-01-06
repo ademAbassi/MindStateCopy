@@ -1,4 +1,4 @@
-# ai/src/agents/legal_agent/services/legal_chat_service.py
+# ai/src/agents/legal_agent/services/chat_service.py
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from typing import Tuple, List
@@ -17,7 +17,7 @@ def create_conversation(user_id: str, title: str, db: Session) -> LegalConversat
     db.add(conversation)
     db.commit()
     db.refresh(conversation)
-    log.info(f"[LEGAL_CHAT_SERVICE] Created conversation: {conversation.id}")
+    log.info(f"[CHAT_SERVICE] Created conversation: {conversation.id}")
     return conversation
 
 
@@ -26,11 +26,11 @@ def get_conversation(conversation_id: str, user_id: str, db: Session) -> LegalCo
     conversation: LegalConversation | None = db.get(LegalConversation, conversation_id)
     
     if not conversation:
-        log.warning(f"[LEGAL_CHAT_SERVICE] Conversation not found: {conversation_id}")
+        log.warning(f"[CHAT_SERVICE] Conversation not found: {conversation_id}")
         raise HTTPException(status_code=404, detail="Conversation not found")
     
     if conversation.user_id != user_id:
-        log.warning(f"[LEGAL_CHAT_SERVICE] Unauthorized access attempt: {conversation_id} by {user_id}")
+        log.warning(f"[CHAT_SERVICE] Unauthorized access attempt: {conversation_id} by {user_id}")
         raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
     
     return conversation
@@ -52,7 +52,7 @@ def list_conversations(
         LegalConversation.updated_at.desc()
     ).limit(limit).offset(offset).all()
     
-    log.info(f"[LEGAL_CHAT_SERVICE] Listed {len(conversations)} conversations for user: {user_id}")
+    log.info(f"[CHAT_SERVICE] Listed {len(conversations)} conversations for user: {user_id}")
     return conversations, total
 
 
@@ -63,7 +63,7 @@ def delete_conversation(conversation_id: str, user_id: str, db: Session) -> None
     db.delete(conversation)
     db.commit()
     
-    log.info(f"[LEGAL_CHAT_SERVICE] Deleted conversation: {conversation_id}")
+    log.info(f"[CHAT_SERVICE] Deleted conversation: {conversation_id}")
 
 
 async def run_agent_with_history(
@@ -82,7 +82,7 @@ async def run_agent_with_history(
     Returns:
         Dict with response, conversation_id, stage, and optional filename
     """
-    log.info(f"[LEGAL_CHAT_SERVICE] Running agent for conversation: {conversation_id}")
+    log.info(f"[CHAT_SERVICE] Running agent for conversation: {conversation_id}")
     
     # Create fresh agent
     agent = create_legal_agent()
@@ -95,5 +95,5 @@ async def run_agent_with_history(
         db=db
     )
     
-    log.info(f"[LEGAL_CHAT_SERVICE] Agent completed for conversation: {conversation_id}")
+    log.info(f"[CHAT_SERVICE] Agent completed for conversation: {conversation_id}")
     return result
