@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # OpenAI Configuration
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_TRAVEL")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_TRAVEL_AGENT")
 
 # Amadeus API Configuration
 AMADEUS_CLIENT_ID = os.getenv("AMADEUS_CLIENT_ID")
