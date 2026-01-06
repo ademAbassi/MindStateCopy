@@ -121,30 +121,40 @@ def list_conversations(
 ):
     """
     List conversations for a user.
-    
+   
     Optional filtering by workspace.
     Supports pagination.
     """
     try:
         log.info(f"[CONVERSATIONS] Listing conversations for user: {user_id}")
-        
+       
         # Build query
         query = db.query(Conversation).filter(Conversation.user_id == user_id)
-        
+       
         if workspace_id:
             query = query.filter(Conversation.workspace_id == workspace_id)
-        
+       
         # Get total count
         total = query.count()
-        
+       
         # Get paginated results
         conversations = query.order_by(
             Conversation.updated_at.desc()
         ).limit(limit).offset(offset).all()
-        
+       
         # Format response
         formatted_conversations = []
         for conv in conversations:
+            # Get chat history to fetch the last message
+            chat_history = get_chat_history(conv.id)
+            messages = chat_history.messages
+            last = None
+            if messages:
+                last_msg = messages[-1]
+                last = {
+                    "role": last_msg.type,
+                    "content": last_msg.content,
+                }
             formatted_conversations.append({
                 "id": conv.id,
                 "title": conv.title,
@@ -153,17 +163,18 @@ def list_conversations(
                 "enable_workspace_files": conv.enable_workspace_files,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
+                "last": last_msg.content,
             })
-        
+       
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")
-        
+       
         return {
             "conversations": formatted_conversations,
             "total": total,
             "limit": limit,
             "offset": offset,
         }
-        
+       
     except Exception as e:
         log.info(f"[CONVERSATIONS] Failed to list conversations: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to list conversations: {str(e)}")
