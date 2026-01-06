@@ -1,5 +1,5 @@
 import axios from "axios";
-import {Scope, AvailableModel, DefaultModelResponse, DefaultModelPayload, LLM} from "../types";
+import { Scope, AvailableModel, DefaultModelResponse, DefaultModelPayload, LLM } from "../types";
 import { apiClient } from "./client/apiClient";
 
 
@@ -18,13 +18,22 @@ export interface SetDefaultLLMPayload {
 
 export const getLLMs = async (): Promise<LLMListResponse> => {
     const res = await apiClient.get("/llms");
-    const models: string[] = res.data.models ?? [];
 
+    // Check if the response already contains LLM objects as described by the USER
+    // The USER specified that it returns LLM objects with id, name, provider, description
+    if (res.data.llms && Array.isArray(res.data.llms)) {
+        return { llms: res.data.llms };
+    }
+
+    // Fallback if the API returns a 'models' field with strings or objects
+    const models = res.data.models ?? [];
     return {
-        llms: models.map((m) => ({
-            id: m,
-            name: m
-        }))
+        llms: models.map((m: any) => {
+            if (typeof m === 'string') {
+                return { id: m, name: m };
+            }
+            return m as LLM;
+        })
     };
 };
 
