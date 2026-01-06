@@ -106,6 +106,7 @@
         opacity: 0;
         transform: translateY(10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -176,6 +177,7 @@
         opacity: 0;
         transform: translateY(-10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -370,7 +372,8 @@
     height: 100vh;
     background: #FCFCFC;
     padding: 16px;
-    gap: 8px; /* Reduced gap for less margin between sidebar and chat */
+    gap: 8px;
+    /* Reduced gap for less margin between sidebar and chat */
 }
 
 .conversations-sidebar-new {
@@ -386,6 +389,7 @@
     transition: all 0.3s ease;
     height: calc(100vh - 32px);
 }
+
 .conversations-sidebar-new.collapsed {
     width: 60px;
     min-width: 60px;
@@ -474,7 +478,8 @@
 /* Search Box - Matching design from mockup */
 .search-box {
     height: 44px;
-    padding: 0 8px; /* Remove top/bottom padding */
+    padding: 0 8px;
+    /* Remove top/bottom padding */
     background: white;
     border-radius: 12px;
     border: 0.7px solid #D9D9D9;
@@ -518,7 +523,8 @@
 .search-input2 {
     flex: 1;
     height: 100%;
-    padding: 12px 0; /* Add vertical padding here for text/placeholder spacing */
+    padding: 12px 0;
+    /* Add vertical padding here for text/placeholder spacing */
     margin: 0;
     border: none;
     outline: none;
@@ -526,7 +532,8 @@
     font-family: 'Inter', sans-serif;
     font-size: 14px;
     font-weight: 500;
-    line-height: 20px; /* Reduce to match inner content; adjust as needed for centering */
+    line-height: 20px;
+    /* Reduce to match inner content; adjust as needed for centering */
     color: #595959;
     box-shadow: none !important;
     appearance: none;
@@ -767,9 +774,11 @@
     flex-direction: column;
     border-radius: 16px;
     border: 1px solid #F0F0F0;
-    margin: 0; /* Remove all margins */
+    margin: 0;
+    /* Remove all margins */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    height: calc(100vh - 32px); /* Match sidebar height */
+    height: calc(100vh - 32px);
+    /* Match sidebar height */
 }
 
 /* Responsive Design */
@@ -869,4 +878,47 @@
     .message-text {
         font-size: 0.875rem;
     }
+}
+
+.selected-agent-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f3f2ff;
+    border: 1px solid #e6e6f0;
+    padding: 6px 8px;
+    border-radius: 16px;
+    margin-bottom: 6px;
+    max-width: 100%;
+}
+
+.agent-avatar-chip {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #7a1ecb;
+    color: white;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.agent-name-chip {
+    font-size: 13px;
+    color: #222;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agent-remove-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
