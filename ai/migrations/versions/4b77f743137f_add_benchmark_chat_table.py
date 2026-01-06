@@ -1,21 +1,20 @@
-"""adding market_agent table
+"""add_benchmark_chat_table
 
-Revision ID: b274cea91053
-Revises: cd9e3511cfd4
-Create Date: 2025-12-29 15:02:24.861113
+Revision ID: 4b77f743137f
+Revises: 89ad2559274c
+Create Date: 2026-01-06 10:34:24.541512
 
 """
 from typing import Sequence, Union
-
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
-revision: str = 'b274cea91053'
-down_revision: Union[str, Sequence[str], None] = 'cd9e3511cfd4'
-branch_labels:  Union[str, Sequence[str], None] = None
+revision: str = '4b77f743137f'
+down_revision: Union[str, Sequence[str], None] = '89ad2559274c'
+branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
@@ -34,7 +33,7 @@ def _has_column(table_name: str, column_name: str) -> bool:
     return any(c["name"] == column_name for c in cols)
 
 
-def _has_index(table_name:  str, index_name: str) -> bool:
+def _has_index(table_name: str, index_name: str) -> bool:
     bind = op.get_bind()
     inspector = inspect(bind)
     if not inspector.has_table(table_name):
@@ -62,6 +61,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Downgrade schema."""
     # Drop index if it exists
     idx_session = op.f('ix_market_chats_session_id')
     if _has_table("market_chats") and _has_index("market_chats", idx_session):
