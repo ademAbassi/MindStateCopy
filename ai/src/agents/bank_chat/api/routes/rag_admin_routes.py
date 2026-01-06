@@ -3,16 +3,12 @@ from fastapi import APIRouter, UploadFile, File, HTTPException
 import os
 from pathlib import Path
 
-from ai.src.agents.bank_chat.services.file_management_service import (
-    upload_pdf_to_minio,
-    download_pdf_to_temp,
-    list_pdfs_in_minio,
-    delete_pdf_from_minio,
-    pdf_exists_in_minio
-)
-from ai.src.agents.bank_chat.rag.ingest import ingest_pdf
+from ..schemas.rag_admin_schema import DocInfo, DeleteResponse
+from ...rag.ingest import ingest_pdf
+from ...services.rag_files import (upload_pdf_to_minio, download_pdf_to_temp, list_pdfs_in_minio,
+                                   delete_pdf_from_minio, pdf_exists_in_minio)
+from ...utils.logger import log
 from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
-from ai.src.agents.bank_chat.api.schemas.rag_admin_schema import DocInfo, DeleteResponse
 
 
 router = APIRouter(prefix="/api/bank-agent/rag", tags=["Bank Agent"])
@@ -44,11 +40,11 @@ async def upload_document(file: UploadFile = File(...)):
         
         # Upload to MinIO
         object_name = upload_pdf_to_minio(file_bytes, file.filename)
-        print(f"✅ Uploaded {file.filename} to MinIO as {object_name}")
+        log.info(f"[RAG_ADMIN] Uploaded {file.filename} to MinIO as {object_name}")
         
         # Download from MinIO to temp file for processing
         temp_file_path = download_pdf_to_temp(file.filename)
-        print(f"📥 Downloaded to temp file: {temp_file_path}")
+        log.info(f"[RAG_ADMIN] Downloaded to temp file: {temp_file_path}")
         
         # Ingest into Qdrant
         ingest_pdf(Path(temp_file_path), filename=file.filename)
@@ -63,9 +59,9 @@ async def upload_document(file: UploadFile = File(...)):
         if temp_file_path and os.path.exists(temp_file_path):
             try:
                 os.remove(temp_file_path)
-                print(f"🧹 Cleaned up temp file: {temp_file_path}")
+                log.info(f"[RAG_ADMIN] Cleaned up temp file: {temp_file_path}")
             except Exception as e:
-                print(f"Warning: Could not delete temp file {temp_file_path}: {e}")
+                log.info(f"[RAG_ADMIN] Could not delete temp file {temp_file_path}: {e}")
 
 
 # DELETE DOCUMENT
@@ -86,7 +82,8 @@ def delete_document(filename: str):
         
         # Remove all vectors tagged with this file
         deleted_count = delete_vectors_by_source(filename)
-        
+        log.info(f"[RAG_ADMIN] Successfully deleted: {filename} from Qdrant")
+
         return DeleteResponse(status="deleted", deleted_vectors=deleted_count)
     
     except HTTPException:

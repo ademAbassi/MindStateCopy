@@ -1,7 +1,9 @@
+# ai/src/agents/bank_chat/tools/email_tool.py
 from typing import Optional, List
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from ai.src.agents.bank_chat.services.graph_mail_service import send_email_graph
+from ai.src.agents.bank_chat.utils.logger import log
 
 
 class EmailInput(BaseModel):
@@ -21,14 +23,12 @@ class EmailInput(BaseModel):
 
 
 def email_sender(to: str, subject: str, body: str, cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None):
-    print("\n📧 [EMAIL TOOL] Sending via Microsoft Graph…")
+    log.info(f"[EMAIL_TOOL] Sending email via Microsoft Graph to: {to}")
 
-    info_msg = f"To: {to}"
     if cc:
-        info_msg += f" | CC: {', '.join(cc)}"
+        log.info(f"[EMAIL_TOOL] CC: {', '.join(cc)}")
     if bcc:
-        info_msg += f" | BCC: {', '.join(bcc)}"
-    print(info_msg)
+        log.info(f"[EMAIL_TOOL] BCC: {', '.join(bcc)}")
 
     result = send_email_graph(
         to=to,
