@@ -5,18 +5,19 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent.api.routes.file_route import router as finance_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
-from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes
-from .agents.legal_agent.api.routes import legal_agent
+from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
+from .agents.legal_agent.api.routes import legal_agent, legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.api.routes.qa_routes import router as qa_router
+from .agents.qa_automation.api.routes.qa_routes_v2 import router_v2 as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files, files_v2, agents, chat, conversations as conv_v2
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -68,7 +69,6 @@ log.info("Platform core API initialized")
 # -----------        generic agents         -----------
 api_router.include_router(agents.router)
 api_router.include_router(llms.router)
-api_router.include_router(files.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
@@ -81,7 +81,7 @@ log.info("Translator API initialized")
 
 
 # -----------   specialized agents routes   -----------
-# recruiter agent
+# recruiter agentW
 api_router.include_router(health.router)
 api_router.include_router(cvs.router)
 api_router.include_router(job_descriptions.router)
@@ -93,9 +93,9 @@ api_router.include_router(documents_router)
 log.info("Doc Insight Agent API initialized")
 
 # bank chat agent
-api_router.include_router(agent_routes.router)
 api_router.include_router(rag_admin_routes.router)
-log.info("Bank Agent API initialized")
+api_router.include_router(chat_routes.router)
+log.info("Bank Agent API initialized (v2)")
 
 # finance bot agent
 api_router.include_router(finance_router)
@@ -109,13 +109,18 @@ log.info("Gov Flow Agent API initialized")
 api_router.include_router(govflow_langchain_router)
 log.info("Gov Flow LangChain Agent API initialized")
 
-# legal agent
+# legal agent (v1 + v2)
 api_router.include_router(legal_agent.router)
-log.info("Legal Agent API initialized")
+api_router.include_router(legal_agent_v2.router)
+log.info("Legal Agent API initialized (v1 + v2)")
 
-# qa automation agent
+# qa automation agent (v1)
 api_router.include_router(qa_router)
-log.info("QA automation Agent API initialized")
+log.info("QA automation Agent v1 API initialized")
+
+# qa automation agent v2 (MCP-based)
+api_router.include_router(qa_router_v2)
+log.info("QA automation Agent v2 API initialized")
 
 # insight agent
 api_router.include_router(insight_router)

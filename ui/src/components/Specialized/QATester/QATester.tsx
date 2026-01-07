@@ -25,8 +25,10 @@ import {
   BarChart3,
   Eye,
   EyeOff,
+  Cpu,
+  Sparkles,
 } from "lucide-react";
-import { qaAgentService, SessionInfo, TestCase, TestResult } from "../../../api/qaAgentService";
+import { qaAgentService, qaAgentServiceV2, SessionInfo, TestCase, TestResult } from "../../../api/qaAgentService";
 
 type Tab = "chat" | "testcases" | "selenium" | "history" | "results";
 
@@ -47,12 +49,17 @@ export default function QAAgentInterface() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [selectedHistorySession, setSelectedHistorySession] = useState<SessionInfo | null>(null);
   const [expandedResult, setExpandedResult] = useState<number | null>(null);
+  const [useV2, setUseV2] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const codeEditorRef = useRef<HTMLTextAreaElement>(null);
 
-  // Formater la date relative
+  const getService = () => {
+    return useV2 ? qaAgentServiceV2 : qaAgentService;
+  };
+
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
@@ -73,19 +80,21 @@ export default function QAAgentInterface() {
     }
   };
 
-  // Charger l'historique
   const loadHistory = async () => {
     setIsLoadingHistory(true);
     try {
-      const sessions = await qaAgentService.getAllSessions();
-      const formattedSessions = sessions
+      const sessionsV1 = await qaAgentService.getAllSessions();
+      const sessionsV2 = await qaAgentServiceV2.getAllSessions();
+      
+      const allSessions = [...sessionsV1, ...sessionsV2]
         .sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime())
         .map(session => ({
           ...session,
           lastActivity: formatDate(session.lastActivity),
-          title: session.title || `Session du ${new Date(session.lastActivity).toLocaleDateString()}`
+          title: session.title || `Session ${session.version || 'v1'} du ${new Date(session.lastActivity).toLocaleDateString()}`
         }));
-      setHistorySessions(formattedSessions);
+      
+      setHistorySessions(allSessions);
     } catch (error) {
       console.error("Erreur chargement historique:", error);
     } finally {
@@ -93,14 +102,21 @@ export default function QAAgentInterface() {
     }
   };
 
-  // Charger une session historique
   const loadSession = async (session: SessionInfo) => {
     try {
-      if (sessionId) await saveCurrentSession();
+      if (sessionId) {
+        const service = getService();
+        await saveCurrentSession(service);
+      }
+      
+      const isV2Session = session.version === 'v2';
+      setUseV2(isV2Session);
+      const service = isV2Session ? qaAgentServiceV2 : qaAgentService;
+      
       setSessionId(session.id);
       setMessages(session.messages || [{
         role: "assistant",
-        content: "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium.",
+        content: getWelcomeMessage(isV2Session),
       }]);
       setTestCases(session.testCases || []);
       setSeleniumCode(session.seleniumCode || "");
@@ -109,19 +125,26 @@ export default function QAAgentInterface() {
       setIsEditingCode(false);
       setSelectedHistorySession(session);
       setActiveTab("chat");
-      qaAgentService.loadSession(session.id);
+      service.loadSession(session.id);
       scrollToBottom();
     } catch (error) {
       console.error("Erreur chargement session:", error);
+      setError("Erreur lors du chargement de la session");
     }
   };
 
-  // Sauvegarder la session courante
-  const saveCurrentSession = async () => {
+  const getWelcomeMessage = (isV2: boolean): string => {
+    if (isV2) {
+      return "Salut ! Je suis l'assistant QA v2 avec MCP. Envoie-moi une URL ou décris une fonctionnalité → je génère les tests et exécute directement dans le navigateur.";
+    }
+    return "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium.";
+  };
+
+  const saveCurrentSession = async (service: any) => {
     if (!sessionId) return;
     try {
-      const sessions = await qaAgentService.getAllSessions();
-      const sessionIndex = sessions.findIndex(s => s.id === sessionId);
+      const sessions = await service.getAllSessions();
+      const sessionIndex = sessions.findIndex((s: SessionInfo) => s.id === sessionId);
       if (sessionIndex !== -1) {
         sessions[sessionIndex] = {
           ...sessions[sessionIndex],
@@ -138,8 +161,9 @@ export default function QAAgentInterface() {
             ? (messages[messages.length - 1].content.substring(0, 80) + "...")
             : "Session vide",
           title: messages.length > 0
-            ? (messages[0].content.substring(0, 50) || `Session du ${new Date().toLocaleDateString()}`)
-            : `Session du ${new Date().toLocaleDateString()}`
+            ? (messages[0].content.substring(0, 50) || `Session ${useV2 ? 'v2' : 'v1'} du ${new Date().toLocaleDateString()}`)
+            : `Session ${useV2 ? 'v2' : 'v1'} du ${new Date().toLocaleDateString()}`,
+          version: useV2 ? 'v2' : 'v1'
         };
         localStorage.setItem("qa_sessions_history", JSON.stringify(sessions));
       }
@@ -148,11 +172,13 @@ export default function QAAgentInterface() {
     }
   };
 
-  // Supprimer une session
   const deleteSession = async (sessionIdToDelete: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (window.confirm("Supprimer cette session ? Cette action est irréversible.")) {
-      await qaAgentService.deleteSession(sessionIdToDelete);
+      const session = historySessions.find(s => s.id === sessionIdToDelete);
+      const service = session?.version === 'v2' ? qaAgentServiceV2 : qaAgentService;
+      
+      await service.deleteSession(sessionIdToDelete);
       await loadHistory();
       if (sessionIdToDelete === sessionId) {
         await startSession();
@@ -160,16 +186,21 @@ export default function QAAgentInterface() {
     }
   };
 
-  // Démarrer une nouvelle session
   const startSession = async () => {
-    if (sessionId) await saveCurrentSession();
+    if (sessionId) {
+      const service = getService();
+      await saveCurrentSession(service);
+    }
+    
     setIsThinking(true);
+    setError(null);
     try {
-      const session_id = await qaAgentService.initialize();
+      const service = getService();
+      const session_id = await service.initialize();
       setSessionId(session_id);
       setMessages([{
         role: "assistant",
-        content: "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium.",
+        content: getWelcomeMessage(useV2),
       }]);
       setTestCases([]);
       setSeleniumCode("");
@@ -181,22 +212,24 @@ export default function QAAgentInterface() {
       setStarted(true);
       await loadHistory();
       setTimeout(() => inputRef.current?.focus(), 100);
-    } catch {
-      alert("Impossible de se connecter au serveur. Vérifiez votre connexion.");
+    } catch (err: any) {
+      console.error("Session initialization error:", err);
+      setError(`Erreur d'initialisation: ${err.message || 'Vérifiez que le serveur est démarré sur http://localhost:8000'}`);
     } finally {
       setIsThinking(false);
     }
   };
 
-  // Envoyer un message
   const sendMessage = async () => {
     if (!input.trim() || isThinking || !sessionId) return;
     const userMsg = input.trim();
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: userMsg }]);
     setIsThinking(true);
+    setError(null);
     try {
-      const res = await qaAgentService.talk(sessionId, userMsg);
+      const service = getService();
+      const res = await service.talk(sessionId, userMsg);
 
       let cleanResponse = res.response || "";
       cleanResponse = cleanResponse.replace(/```[\s\S]*?```/g, "[Code Selenium généré]").trim();
@@ -225,10 +258,15 @@ export default function QAAgentInterface() {
         setActiveTab("results");
       }
 
-      await saveCurrentSession();
+      await saveCurrentSession(service);
       await loadHistory();
-    } catch {
-      setMessages(prev => [...prev, { role: "assistant", content: "Erreur de connexion au serveur." }]);
+    } catch (err: any) {
+      console.error("Talk error:", err);
+      setError(`Erreur: ${err.message || 'Vérifiez la connexion au serveur'}`);
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: "Désolé, une erreur s'est produite. Vérifiez que le serveur backend est démarré sur http://localhost:8000" 
+      }]);
     } finally {
       setIsThinking(false);
       inputRef.current?.focus();
@@ -271,12 +309,15 @@ export default function QAAgentInterface() {
   const saveEditedCode = async () => {
     setSeleniumCode(editedCode);
     setIsEditingCode(false);
-    await saveCurrentSession();
+    const service = getService();
+    await saveCurrentSession(service);
   };
 
-  // Exécution du code modifié (rerun)
   const runEditedCode = async () => {
-    if (!sessionId) return;
+    if (!sessionId || useV2) {
+      alert("La fonction rerun n'est disponible qu'en version v1.");
+      return;
+    }
 
     setIsThinking(true);
     try {
@@ -306,7 +347,7 @@ export default function QAAgentInterface() {
       setActiveTab("results");
       setIsEditingCode(false);
 
-      await saveCurrentSession();
+      await saveCurrentSession(qaAgentService);
       await loadHistory();
       scrollToBottom();
     } catch (error) {
@@ -320,7 +361,6 @@ export default function QAAgentInterface() {
     }
   };
 
-  // Calcul des statistiques
   const getResultsStats = () => {
     const successCount = testResults.filter(r => r.status === 'success').length;
     const failureCount = testResults.filter(r => r.status === 'failure').length;
@@ -331,57 +371,141 @@ export default function QAAgentInterface() {
     return { successCount, failureCount, errorCount, totalCount, successRate };
   };
 
-  // Chargement initial
+  const switchVersion = async (newUseV2: boolean) => {
+    if (newUseV2 === useV2) return;
+    
+    if (sessionId && messages.length > 1) {
+      if (!window.confirm("Changer de version créera une nouvelle session. Voulez-vous continuer ?")) {
+        return;
+      }
+    }
+    
+    setUseV2(newUseV2);
+    await startSession();
+  };
+
   useEffect(() => {
     const loadInitialData = async () => {
       await loadHistory();
-      const current = await qaAgentService.getCurrentSession();
-      if (current.sessionId && current.session) {
+      const currentV2 = await qaAgentServiceV2.getCurrentSession();
+      if (currentV2.sessionId && currentV2.session) {
         setStarted(true);
-        setSessionId(current.sessionId);
-        setMessages(current.session.messages || [{
+        setUseV2(true);
+        setSessionId(currentV2.sessionId);
+        setMessages(currentV2.session.messages || [{
           role: "assistant",
-          content: "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium.",
+          content: getWelcomeMessage(true),
         }]);
-        setTestCases(current.session.testCases || []);
-        setSeleniumCode(current.session.seleniumCode || "");
-        setEditedCode(current.session.seleniumCode || "");
-        setTestResults(current.session.testResults || []);
-        setSelectedHistorySession(current.session);
+        setTestCases(currentV2.session.testCases || []);
+        setSeleniumCode(currentV2.session.seleniumCode || "");
+        setEditedCode(currentV2.session.seleniumCode || "");
+        setTestResults(currentV2.session.testResults || []);
+        setSelectedHistorySession(currentV2.session);
+      } else {
+        const currentV1 = await qaAgentService.getCurrentSession();
+        if (currentV1.sessionId && currentV1.session) {
+          setStarted(true);
+          setUseV2(false);
+          setSessionId(currentV1.sessionId);
+          setMessages(currentV1.session.messages || [{
+            role: "assistant",
+            content: getWelcomeMessage(false),
+          }]);
+          setTestCases(currentV1.session.testCases || []);
+          setSeleniumCode(currentV1.session.seleniumCode || "");
+          setEditedCode(currentV1.session.seleniumCode || "");
+          setTestResults(currentV1.session.testResults || []);
+          setSelectedHistorySession(currentV1.session);
+        }
       }
     };
     loadInitialData();
   }, []);
 
-  // Sauvegarde automatique
   useEffect(() => {
-    const handleBeforeUnload = () => saveCurrentSession();
+    const handleBeforeUnload = () => {
+      const service = getService();
+      saveCurrentSession(service);
+    };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [messages, testCases, seleniumCode, testResults, sessionId]);
+  }, [messages, testCases, seleniumCode, testResults, sessionId, useV2]);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (started && sessionId) saveCurrentSession();
+      if (started && sessionId) {
+        const service = getService();
+        saveCurrentSession(service);
+      }
     }, 30000);
     return () => clearInterval(interval);
-  }, [started, sessionId, messages, testCases, seleniumCode, testResults]);
+  }, [started, sessionId, messages, testCases, seleniumCode, testResults, useV2]);
 
   if (!started) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 flex items-center justify-center p-6">
         <div className="text-center max-w-2xl">
           <h1 className="text-5xl font-bold text-gray-900 mb-4">QA Automation Assistant</h1>
-          <p className="text-xl text-gray-600 mb-12">
-            Génération automatique de cas de test + code Selenium avec historique
+          <p className="text-xl text-gray-600 mb-8">
+            Génération automatique de cas de test avec historique
           </p>
+          
+          {/* Sélecteur de version */}
+          <div className="mb-12">
+            <div className="flex items-center justify-center gap-4 mb-4">
+              <div className="flex items-center gap-2">
+                <div className={`w-3 h-3 rounded-full ${!useV2 ? 'bg-blue-500' : 'bg-gray-300'}`} />
+                <span className="text-sm font-medium">v1: Selenium Classique</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className={`w-3 h-3 rounded-full ${useV2 ? 'bg-green-500' : 'bg-gray-300'}`} />
+                <span className="text-sm font-medium">v2: MCP + Navigateur Direct</span>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
+              <button
+                onClick={() => setUseV2(false)}
+                className={`p-4 rounded-xl border-2 ${!useV2 ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-white'}`}
+              >
+                <div className="flex flex-col items-center gap-2">
+                  <Cpu className="w-6 h-6 text-blue-600" />
+                  <span className="font-semibold">Version 1</span>
+                  <span className="text-sm text-gray-600">Selenium Classique</span>
+                  <span className="text-xs text-gray-500">Génère du code</span>
+                </div>
+              </button>
+              
+              <button
+                onClick={() => setUseV2(true)}
+                className={`p-4 rounded-xl border-2 ${useV2 ? 'border-green-500 bg-green-50' : 'border-gray-300 bg-white'}`}
+              >
+                <div className="flex flex-col items-center gap-2">
+                  <Sparkles className="w-6 h-6 text-green-600" />
+                  <span className="font-semibold">Version 2</span>
+                  <span className="text-sm text-gray-600">MCP + Navigateur</span>
+                  <span className="text-xs text-gray-500">Exécution directe</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+              <p className="text-red-700">{error}</p>
+              <p className="text-sm text-red-600 mt-2">
+                Vérifiez que le serveur backend est démarré sur http://localhost:8000
+              </p>
+            </div>
+          )}
+
           <button
             onClick={startSession}
             disabled={isThinking}
             className="px-10 py-5 bg-indigo-600 text-white text-lg font-semibold rounded-2xl shadow-2xl hover:bg-indigo-700 transition-all flex items-center gap-3 mx-auto"
           >
             {isThinking ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6" />}
-            Démarrer une nouvelle session
+            Démarrer avec la version {useV2 ? '2' : '1'}
           </button>
 
           {historySessions.length > 0 && (
@@ -403,6 +527,11 @@ export default function QAAgentInterface() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <Folder className="w-4 h-4 text-gray-400" />
+                          <span className={`text-xs px-2 py-0.5 rounded ${
+                            session.version === 'v2' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                          }`}>
+                            {session.version?.toUpperCase() || 'V1'}
+                          </span>
                           <p className="text-sm font-medium text-gray-900 truncate">{session.title}</p>
                         </div>
                         <p className="text-xs text-gray-500 line-clamp-1 mb-2">{session.preview}</p>
@@ -439,6 +568,25 @@ export default function QAAgentInterface() {
                     {selectedHistorySession ? `Session historique • ${selectedHistorySession.title}` : "Nouvelle session"}
                   </p>
                 </div>
+                <button
+                  onClick={() => switchVersion(!useV2)}
+                  className={`px-3 py-1.5 rounded-lg flex items-center gap-2 text-sm font-medium transition ${
+                    useV2 
+                      ? 'bg-green-100 text-green-800 border border-green-200' 
+                      : 'bg-blue-100 text-blue-800 border border-blue-200'
+                  }`}
+                >
+                  {useV2 ? (
+                    <>
+                      <Sparkles className="w-4 h-4" /> Version 2 
+                    </>
+                  ) : (
+                    <>
+                      <Cpu className="w-4 h-4" /> Version 1 
+                    </>
+                  )}
+                  <span className="text-xs opacity-70">Cliquer pour changer</span>
+                </button>
               </div>
               <div className="flex items-center gap-4">
                 <button
@@ -457,7 +605,7 @@ export default function QAAgentInterface() {
               </div>
             </div>
 
-            {/* Tabs */}
+            {/* Tabs - Selenium masqué pour v2 */}
             <div className="flex mt-4 bg-gray-100 rounded-lg p-1 w-fit overflow-x-auto">
               <button
                 onClick={() => setActiveTab("chat")}
@@ -483,15 +631,20 @@ export default function QAAgentInterface() {
                   <span className="bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded-full">{testCases.length}</span>
                 )}
               </button>
-              <button
-                onClick={() => setActiveTab("selenium")}
-                className={`px-5 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition shrink-0 ${
-                  activeTab === "selenium" ? "bg-white shadow-sm text-indigo-700 border border-gray-200" : "text-gray-600 hover:text-gray-900"
-                }`}
-              >
-                <Code2 className="w-4 h-4" /> Selenium
-                {seleniumCode && <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">✓</span>}
-              </button>
+              
+              {/* Onglet Selenium seulement pour v1 */}
+              {!useV2 && (
+                <button
+                  onClick={() => setActiveTab("selenium")}
+                  className={`px-5 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition shrink-0 ${
+                    activeTab === "selenium" ? "bg-white shadow-sm text-indigo-700 border border-gray-200" : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <Code2 className="w-4 h-4" /> Selenium
+                  {seleniumCode && <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">✓</span>}
+                </button>
+              )}
+              
               <button
                 onClick={() => setActiveTab("results")}
                 className={`px-5 py-2 rounded-md flex items-center gap-2 text-sm font-medium transition shrink-0 ${
@@ -518,6 +671,15 @@ export default function QAAgentInterface() {
                 )}
               </button>
             </div>
+
+            {error && (
+              <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-700">{error}</p>
+                <p className="text-xs text-red-600 mt-1">
+                  Vérifiez que le serveur backend est démarré sur http://localhost:8000
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Contenu principal */}
@@ -558,7 +720,11 @@ export default function QAAgentInterface() {
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
                       disabled={isThinking}
-                      placeholder="Exemple: run qa test pour https://practice.expandtesting.com/login"
+                      placeholder={
+                        useV2
+                          ? "Exemple: Teste le login sur https://practice.expandtesting.com/login"
+                          : "Exemple: Génère des tests pour https://practice.expandtesting.com/login"
+                      }
                       className="flex-1 px-4 py-3 bg-gray-100 border border-gray-300 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition text-sm placeholder-gray-500 disabled:bg-gray-200"
                     />
                     <button
@@ -569,6 +735,19 @@ export default function QAAgentInterface() {
                       {isThinking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                       <span className="hidden sm:inline">Envoyer</span>
                     </button>
+                  </div>
+                  <div className="mt-2 text-xs text-gray-500 flex items-center gap-2">
+                    {useV2 ? (
+                      <>
+                        <Sparkles className="w-3 h-3 text-green-600" />
+                        <span>Mode v2: Exécution directe via MCP • Endpoint: /api/qa-agent-v2</span>
+                      </>
+                    ) : (
+                      <>
+                        <Cpu className="w-3 h-3 text-blue-600" />
+                        <span>Mode v1: Génération de code Selenium • Endpoint: /api/qa-agent</span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -638,8 +817,8 @@ export default function QAAgentInterface() {
               </div>
             )}
 
-            {/* Selenium Tab */}
-            {activeTab === "selenium" && (
+            {/* Selenium Tab - seulement pour v1 */}
+            {activeTab === "selenium" && !useV2 && (
               <div className="h-full flex flex-col">
                 {seleniumCode ? (
                   <>
@@ -715,6 +894,8 @@ export default function QAAgentInterface() {
                           <span>Ctrl+S → sauvegarder</span>
                           <span className="text-gray-500">|</span>
                           <span>Esc → annuler</span>
+                          <span className="text-gray-500">|</span>
+                          <span>Ctrl+R → exécuter</span>
                         </div>
                       </div>
                     )}
@@ -732,6 +913,32 @@ export default function QAAgentInterface() {
               </div>
             )}
 
+            {/* Message pour v2 quand on essaie d'accéder à Selenium */}
+            {activeTab === "selenium" && useV2 && (
+              <div className="h-full flex flex-col items-center justify-center p-8">
+                <Code2 className="w-16 h-16 text-gray-300 mb-4" />
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">Non disponible en version 2</h3>
+                <p className="text-gray-500 text-center mb-6">
+                  La version 2 utilise MCP pour exécuter directement les tests dans le navigateur.<br />
+                  Il n'y a donc pas de code Selenium à afficher ou modifier.
+                </p>
+                <div className="flex gap-3">
+                  <button 
+                    onClick={() => setActiveTab("chat")}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+                  >
+                    Retour au Chat
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab("results")}
+                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+                  >
+                    Voir les Résultats
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Résultats Tab */}
             {activeTab === "results" && (
               <div className="h-full overflow-y-auto">
@@ -739,14 +946,21 @@ export default function QAAgentInterface() {
                   <div className="flex flex-col items-center justify-center h-full text-gray-400 p-8">
                     <BarChart3 className="w-12 h-12 mb-3 opacity-30" />
                     <p className="text-base font-medium">Aucun résultat de test</p>
-                    <p className="text-sm mt-1 text-center mb-4">Exécutez des tests Selenium pour voir les résultats</p>
+                    <p className="text-sm mt-1 text-center mb-4">
+                      {useV2 
+                        ? "Exécutez des tests via le chat pour voir les résultats"
+                        : "Exécutez des tests Selenium pour voir les résultats"
+                      }
+                    </p>
                     <div className="flex gap-3">
-                      <button onClick={() => setActiveTab("selenium")} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
-                        Aller aux Tests
+                      <button onClick={() => setActiveTab("chat")} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                        Aller au Chat
                       </button>
-                      <button onClick={() => setActiveTab("chat")} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium hover:bg-gray-300 transition">
-                        Demander des Tests
-                      </button>
+                      {!useV2 && (
+                        <button onClick={() => setActiveTab("selenium")} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium hover:bg-gray-300 transition">
+                          Voir le Code
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -845,7 +1059,7 @@ export default function QAAgentInterface() {
                       ))}
                     </div>
 
-                    {/* RÉSUMÉ CORRIGÉ ET CLAIR */}
+                    {/* Résumé */}
                     {stats.totalCount > 0 && (
                       <div className="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-xl">
                         <div className="flex items-center justify-between">
@@ -917,6 +1131,11 @@ export default function QAAgentInterface() {
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
                               <Folder className="w-4 h-4 text-gray-400" />
+                              <span className={`text-xs px-2 py-0.5 rounded ${
+                                session.version === 'v2' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                              }`}>
+                                {session.version?.toUpperCase() || 'V1'}
+                              </span>
                               <h3 className="font-semibold text-gray-900 truncate">{session.title}</h3>
                             </div>
                             <p className="text-sm text-gray-600 mb-2 line-clamp-1">{session.preview}</p>
@@ -925,7 +1144,7 @@ export default function QAAgentInterface() {
                                 <Clock className="w-3 h-3" /> {session.lastActivity}
                               </span>
                               <div className="flex items-center gap-1">
-                                {session.testCasesCount > 0 && (
+                                {session.testCasesCount && session.testCasesCount > 0 && (
                                   <span className="text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{session.testCasesCount} tests</span>
                                 )}
                                 {session.hasTestResults && (
@@ -953,15 +1172,16 @@ export default function QAAgentInterface() {
           {/* Footer */}
           <div className="border-t border-gray-200 bg-gray-50 px-4 py-2">
             <div className="flex items-center justify-between text-xs text-gray-500">
-              <div>
-                {sessionId && (
-                  <span className="font-mono bg-gray-200 px-1.5 py-0.5 rounded">
-                    Session: {sessionId.substring(0, 8)}...
-                  </span>
-                )}
+              <div className="flex items-center gap-2">
+               
+                <span className={`px-1.5 py-0.5 rounded ${
+                  useV2 ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                }`}>
+                  Version: {useV2 ? '2' : '1'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                {activeTab === "selenium" && seleniumCode && !isEditingCode && (
+                {activeTab === "selenium" && seleniumCode && !isEditingCode && !useV2 && (
                   <button onClick={startEditingCode} className="text-xs text-indigo-600 hover:text-indigo-800 font-medium">
                     Modifier le code
                   </button>

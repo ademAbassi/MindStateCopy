@@ -11,7 +11,7 @@ import { IconX } from "@tabler/icons-react";
 import { FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy } from "react-icons/fa";
 import { getAgents, sendMessage, getAgentsByUser } from "../../api/agents";
 import { getConversationMessages, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
+import { getLLMs, getDefaultLLM,getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { uploadWorkspaceFile, downloadWorkspaceFile } from "../../api/workspaces";
 import { createAgent } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -431,7 +431,16 @@ interface ChatInterfaceProps {
     workspaceId?: string | null,
     workspaceName?: string;                    // fallback (ancien)
     workspaceNameFromParent?: string;          // ← NEW: vrai nom passé par le parent
-    onConversationDeleted?: () => void;        // ← NEW: pour rafraîchir la liste parent
+    onConversationDeleted?: () => void;
+    headerSlot?: React.ReactNode | boolean;      // ← NEW: boolean to hide header, ReactNode to replace it
+    initialWebSearch?: boolean;
+    initialCodeIntegrator?: boolean;
+    initialFile?: File | null;
+    initialModelId?: string;
+    hideHeader?: boolean;
+    onPromptHandled?: () => void;
+    initialWorkspaceFiles?: boolean;
+    onAddAgentClick?: () => void;
 }
 
 /*charting libs */
@@ -614,7 +623,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                             cx="50%"
                             cy="50%"
                             labelLine={false}
-                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            label={({ name, percent }) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
                             outerRadius={80}
                             fill="#8884d8"
                             dataKey="value"
@@ -887,8 +896,16 @@ export default function ChatInterface({
     workspaceId,
     workspaceName = "Pas d'espace selectionné", // valeur par défaut
     workspaceNameFromParent,                   // ← nouveau prop
-    onConversationDeleted,                    // ← nouveau callback
-}: ChatInterfaceProps) {
+    onConversationDeleted,
+    headerSlot,              // ← nouveau callback
+    initialWebSearch = false,
+    initialCodeIntegrator = false,
+    initialFile = null,
+    initialModelId,
+    hideHeader = false,
+    onPromptHandled,
+    initialWorkspaceFiles = false
+}: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
     const { userId, isAuthenticated } = useKeycloakUser();
 
@@ -910,13 +927,14 @@ export default function ChatInterface({
     const mediaStreamRef = useRef<MediaStream | null>(null);
     const animationFrameRef = useRef<number | null>(null);
     const [llms, setLlms] = useState<LLM[]>([]);
-    const [selectedLLM, setSelectedLLM] = useState<string | null>("gpt-4o-mini");
+    const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "gpt-4o-mini");
 
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isAssistantTyping, setIsAssistantTyping] = useState(false);
+    const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
@@ -930,19 +948,21 @@ export default function ChatInterface({
     );
 
     // File upload states - Updated for workspace upload
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [selectedFile, setSelectedFile] = useState<File | null>(initialFile);
     const [isUploading, setIsUploading] = useState(false);
 
     // Plus menu and options states
     const [showPlusMenu, setShowPlusMenu] = useState(false);
-    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(false);
-    const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(false);
-    const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(false);
+    const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
+    const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
+    const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
-
+    const [agentLocked, setAgentLocked] = useState(false);
+    const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
+    const lastPromptRef = useRef<string>("");
     // Check speech recognition support
     useEffect(() => {
         const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1070,21 +1090,51 @@ export default function ChatInterface({
             setInterimText(interimTranscript);
         };
 
+        let isRetrying = false;
+        let retryCount = 0;
+        const maxRetries = 2;
+
         recognition.onerror = (event: any) => {
             console.error("Speech recognition error:", event.error);
+
+            if (event.error === 'network' && retryCount < maxRetries) {
+                retryCount++;
+                isRetrying = true;
+                console.log(`Retrying speech recognition due to network error (attempt ${retryCount})...`);
+                setTimeout(() => {
+                    if (isRecording) { // Only retry if the user hasn't cancelled
+                        try {
+                            recognition.start();
+                            isRetrying = false;
+                        } catch (e) {
+                            console.error("Retry failed:", e);
+                            isRetrying = false;
+                            stopRecording();
+                            setError("Erreur de connexion aux services de reconnaissance vocale.");
+                        }
+                    }
+                }, 1000);
+                return;
+            }
+
             if (event.error === 'not-allowed') {
                 setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
+            } else if (event.error === 'network') {
+                setError("Erreur réseau persistante : la reconnaissance vocale nécessite une connexion internet stable.");
             } else if (event.error !== 'aborted') {
-                setError("Erreur de reconnaissance vocale. Veuillez réessayer.");
+                setError(`Erreur de reconnaissance vocale : ${event.error}. Veuillez réessayer.`);
             }
             stopRecording();
         };
 
         recognition.onend = () => {
-            if (isRecording && recognitionRef.current) {
+            if (isRecording && !isRetrying && recognitionRef.current) {
                 try {
                     recognition.start();
-                } catch (e) { }
+                } catch (e) {
+                    console.error("Restart failed:", e);
+                    stopRecording();
+                }
             }
         };
 
@@ -1169,13 +1219,26 @@ export default function ChatInterface({
     /* ----------------------- Load conversation messages ----------------------- */
     useEffect(() => {
         const load = async () => {
-            if (!conversationId || !userId) {
-                setMessages([]);
+            // Priority to activeConversationId (local state) over prop
+            const targetId = activeConversationId || conversationId;
+
+            if (!targetId || !userId) {
+                // Only clear if we really want to reset (e.g. explicitly new chat)
+                // But avoid clearing if we have partial inputs or if just initializing.
+                // For now, let's avoiding wiping if we are in the middle of sending (handled below)
+                // or if we simply don't have an ID yet.
+                // If the parent passes null, we might be in a "new chat" state.
+                setAgentLocked(false);
+                setSelectedAgent(null);
+                setIsLoadingMessages(false);
                 return;
             }
 
+            if (isSending) return; // Don't interrupt optimistic updates
+
+            setIsLoadingMessages(true);
             try {
-                const data = await getConversationMessages(conversationId, userId);
+                const data = await getConversationMessages(targetId, userId);
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
@@ -1186,17 +1249,42 @@ export default function ChatInterface({
 
                 setMessages(mapped);
 
-                if (!activeConversationId) {
-                    setActiveConversationId(conversationId);
+                if (data.agent_id) {
+                    const agId = String(data.agent_id);
+                    setConversationAgentMap(prev => ({ ...prev, [targetId]: agId }));
+                    setSelectedAgent(agId);
+                    setAgentLocked(true);
+                }
+
+                if (!activeConversationId && targetId) {
+                    setActiveConversationId(targetId);
                 }
             } catch (err) {
                 console.error('[ChatInterface] Failed to load conversation messages:', err);
                 setError("Impossible de charger cette conversation.");
+            } finally {
+                setIsLoadingMessages(false);
             }
         };
 
         load();
-    }, [conversationId, userId, activeConversationId]);
+    }, [conversationId, userId, activeConversationId, isSending]);
+
+    useEffect(() => {
+        if (!activeConversationId) {
+            setAgentLocked(false);
+            return;
+        }
+        const locked = conversationAgentMap[activeConversationId];
+        if (locked) {
+            setSelectedAgent(locked);
+            setAgentLocked(true);
+        } else {
+            setAgentLocked(false);
+            // optionally also clear selectedAgent when switching to a conversation that has none:
+            setSelectedAgent(null);
+        }
+    }, [activeConversationId, conversationAgentMap]);
 
     /* ---------------------------- Load Agents ---------------------------- */
     useEffect(() => {
@@ -1213,9 +1301,14 @@ export default function ChatInterface({
                 const list = normalizeAgents(raw);
                 setAgents(list);
 
-                // only auto-select if we have no agent yet
-                if (!initialAgentId && !selectedAgent && list.length > 0) {
-                    setSelectedAgent(String(list[0].id));
+                if (selectedAgent) {
+                    const found = list.find(a => String(a.id) === String(selectedAgent));
+                    if (found && found.name) {
+                        // preserve lock state — only mirror the resolved name into input
+                        if (agentLocked) {
+                            setInput(`@${found.name} `);
+                        }
+                    }
                 }
             } catch {
                 setError("Erreur de chargement des agents.");
@@ -1241,17 +1334,19 @@ export default function ChatInterface({
 
     /* ---------------------- Load default LLM ---------------------- */
     useEffect(() => {
+        if (initialModelId || !userId) return; // Don't override if prop provided
+
         const load = async () => {
             try {
-                const def: DefaultLLMResponse = await getDefaultLLM();
-                setSelectedLLM(def.id || "gpt-4o-mini");
+                const res = await getUserEffectiveDefault(userId);
+                setSelectedLLM(res.model || "gpt-4o-mini");
             } catch {
                 setSelectedLLM("gpt-4o-mini");
             }
         };
 
         load();
-    }, []);
+    }, [initialModelId]);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
@@ -1415,7 +1510,7 @@ export default function ChatInterface({
             margin: 10,
             filename: `conversation-${activeConversationId || "chat"}.pdf`,
             image: {
-                type: "jpeg",
+                type: "jpeg" as const,
                 quality: 0.98, // Increased for better quality
             },
             html2canvas: {
@@ -1430,7 +1525,7 @@ export default function ChatInterface({
             jsPDF: {
                 unit: "mm",
                 format: "a4",
-                orientation: "portrait",
+                orientation: "portrait" as const,
             },
             pagebreak: {
                 mode: "css",
@@ -1457,9 +1552,10 @@ export default function ChatInterface({
 
     /* ------------------------ Auto send initial prompt ------------------------ */
     useEffect(() => {
-        // CHANGED: let handleSend decide about agent/workspace
         if (initialPrompt) {
-            handleSend(initialPrompt);
+            handleSend(initialPrompt).then(() => {
+                onPromptHandled?.();
+            });
         }
     }, [initialPrompt]);
 
@@ -1489,17 +1585,115 @@ export default function ChatInterface({
 
 
     /* ------------------------ @Mention Functionality ------------------------ */
+    const getAgentNameById = (id?: string | null) => {
+        if (!id) return null;
+        const ag = agents.find(a => String(a.id) === String(id));
+        return ag?.name || `Agent ${id}`;
+    };
+
+    // helper to escape a string for RegExp
+    const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    // call this to remove the visual selection and remove the mention from textarea
+    const removeSelectedAgent = () => {
+        if (agentLocked) {
+            return;
+        }
+
+        if (!selectedAgent) return;
+        const name = getAgentNameById(selectedAgent);
+        if (name) {
+            const pattern = new RegExp(`@${escapeRegExp(name)}\\s?`, 'g');
+            setInput(prev => prev.replace(pattern, ''));
+        }
+        setSelectedAgent(null);
+        setShowAgentDropdown(false);
+        inputRef.current?.focus();
+    };
+    // updated selectAgent: ensures only one selection and removes any previous mention
+    const selectAgent = (agent: Agent) => {
+        const rawName = agent.name || `Agent ${agent.id}`;
+        // Normalize: remove any leading @ in the agent name (defensive)
+        const agentName = rawName.replace(/^@+/, '').trim();
+
+        // Remove any previously inserted agent mention (if exists)
+        if (selectedAgent) {
+            const prevName = getAgentNameById(selectedAgent) || `Agent ${selectedAgent}`;
+            const prevPattern = new RegExp(`@${escapeRegExp(prevName)}\\s?`, 'g');
+            setInput(prev => prev.replace(prevPattern, ''));
+        }
+
+        // Insert mention where user typed '@' (mentionStartIndex), otherwise append at end
+        setInput(prev => {
+            if (mentionStartIndex >= 0) {
+                const before = prev.slice(0, mentionStartIndex); // up to the '@'
+                const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1)); // after '@search'
+                // Insert exactly one '@' + name + space
+                return `${before}@${agentName} ${after}`.replace(/\s{2,}/g, ' ').trimStart();
+            }
+            // fallback append at the end
+            return `${prev.trimEnd()} @${agentName} `.trimStart();
+        });
+
+        setSelectedAgent(String(agent.id));
+        setShowAgentDropdown(false);
+        setMentionSearch('');
+        // keep focus on input
+        inputRef.current?.focus();
+    };
+
+    const getLockedAgentMention = () => {
+        if (!selectedAgent) return null;
+        const name = getAgentNameById(selectedAgent);
+        return name ? `@${name}` : null;
+    };
+
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const value = e.target.value;
         const cursorPos = e.target.selectionStart || 0;
 
-        setInput(value);
+        // If agent is locked, protect the locked mention at the start
+        if (agentLocked && selectedAgent) {
+            const lockedMention = getLockedAgentMention(); // e.g. "@AgentName"
+            const prev = input; // previous state
 
-        // Detect @ symbol
+            if (lockedMention) {
+                // 1) If user removed or changed the beginning, restore previous or enforce mention
+                if (!value.startsWith(lockedMention)) {
+                    const restore = prev && prev.startsWith(lockedMention) ? prev : `${lockedMention} `;
+                    setInput(restore);
+
+                    // restore caret to after the mention
+                    window.requestAnimationFrame(() => {
+                        const pos = restore.length;
+                        inputRef.current?.setSelectionRange(pos, pos);
+                    });
+                    return;
+                }
+                // 2) Prevent editing inside the mention itself
+                const mentionEnd = lockedMention.length;
+                // if caret is inside mention and attempt to edit (cursor at or before mentionEnd)
+                if (cursorPos <= mentionEnd) {
+                    // ensure beginning equals the locked mention
+                    if (value.slice(0, mentionEnd) !== lockedMention) {
+                        const restore = prev && prev.startsWith(lockedMention) ? prev : `${lockedMention} `;
+                        setInput(restore);
+                        window.requestAnimationFrame(() => {
+                            inputRef.current?.setSelectionRange(mentionEnd + 1, mentionEnd + 1);
+                        });
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Normal update
+        setInput(value);
         const textBeforeCursor = value.slice(0, cursorPos);
         const lastAtIndex = textBeforeCursor.lastIndexOf("@");
 
-        if (lastAtIndex !== -1) {
+
+        if (lastAtIndex !== -1 && !agentLocked) {
             const afterAt = textBeforeCursor.slice(lastAtIndex + 1);
 
             // Only show dropdown if there's no space after @
@@ -1515,19 +1709,6 @@ export default function ChatInterface({
         }
     };
 
-    const selectAgent = (agent: Agent) => {
-        const before = input.slice(0, mentionStartIndex);
-        const after = input.slice(mentionStartIndex + mentionSearch.length + 1);
-        const agentName = agent.name || `Agent ${agent.id}`;
-
-        setInput(`${before}@${agentName} ${after}`);
-        setSelectedAgent(String(agent.id));
-        setShowAgentDropdown(false);
-        setMentionSearch("");
-
-        inputRef.current?.focus();
-    };
-
     const filteredAgents = agents.filter((agent) =>
         (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch)
     );
@@ -1535,8 +1716,15 @@ export default function ChatInterface({
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
         const textToSend = promptOverride ?? input;
+        console.log("🔴 handleSend called");
+        console.log("🔴 promptOverride:", promptOverride);
+        console.log("🔴 input:", input);
+        console.log("🔴 textToSend:", textToSend);
         if (!textToSend.trim()) return;
-
+        if (promptOverride && promptOverride === lastPromptRef.current) {
+            console.log("⚪ Ignoring duplicate initialPrompt send:", promptOverride);
+            return;
+        }
         if (!userId) {
             setError("Utilisateur non authentifié.");
             return;
@@ -1547,7 +1735,7 @@ export default function ChatInterface({
         }
 
         // NEW: choose agent id to send
-        const agentIdToUse = selectedAgent ?? "0";
+        const agentIdToUse = String(selectedAgent || "0");
 
         // NEW: workspace can be null/empty → backend auto-creates workspace
         const workspaceIdToUse = effectiveWorkspaceId ?? null;
@@ -1565,7 +1753,13 @@ export default function ChatInterface({
 
         // Optimistically add the user's message
         setMessages((prev) => [...prev, userMessage]);
-        setInput("");
+        if (selectedAgent) {
+            // keep the mention in the input after send so the chip stays visible
+            const name = getAgentNameById(selectedAgent) || '';
+            setInput(name ? `@${name} ` : "");
+        } else {
+            setInput("");
+        }
 
         // Store file data for the API call before clearing UI state
         const fileToSend = selectedFile; // raw File or null
@@ -1596,14 +1790,24 @@ export default function ChatInterface({
                 enableWorkspaceFiles,
                 null  // No file info needed - backend handles everything
             );
+            if (res.agent_id) {
+                const agentIdStr = String(res.agent_id);
+                setSelectedAgent(agentIdStr);
+                setAgentLocked(true);
 
+                // associate with conversation (if backend returned one)
+                const convId = res.conversation_id || activeConversationId;
+                if (convId) {
+                    setConversationAgentMap(prev => ({ ...prev, [String(convId)]: agentIdStr }));
+                }
+            }
             // NEW: if backend auto-created these, update local state
             if (!effectiveWorkspaceId && res.workspace_id) {
                 setEffectiveWorkspaceId(String(res.workspace_id));
             }
-            if (!selectedAgent && res.agent_id) {
-                setSelectedAgent(String(res.agent_id));
-            }
+            // if (!selectedAgent && res.agent_id) {
+            //     setSelectedAgent(String(res.agent_id));
+            // }
 
             if (!activeConversationId && res.conversation_id) {
                 setActiveConversationId(res.conversation_id);
@@ -1629,6 +1833,47 @@ export default function ChatInterface({
         }
     };
 
+
+    const hasSentInitialRef = useRef(false);
+
+    useEffect(() => {
+        console.log("🟡 ChatInterface useEffect triggered");
+        console.log("🟡 initialPrompt:", initialPrompt);
+        console.log("🟡 lastPromptRef.current:", lastPromptRef.current);
+        console.log("🟡 hasSentInitialRef.current:", hasSentInitialRef.current);
+        console.log("🟡 userId:", userId);
+        console.log("🟡 selectedLLM:", selectedLLM);
+
+        if (
+            initialPrompt &&
+            initialPrompt !== lastPromptRef.current &&
+            !hasSentInitialRef.current &&
+            userId &&
+            selectedLLM
+        ) {
+            console.log("🟡 ChatInterface - WILL SEND MESSAGE");
+            hasSentInitialRef.current = true;
+            lastPromptRef.current = initialPrompt;
+
+            const timer = setTimeout(() => {
+                console.log("🟡 ChatInterface - SENDING MESSAGE NOW");
+                handleSend(initialPrompt);
+
+                if (onPromptHandled) {
+                    console.log("🟡 ChatInterface - calling onPromptHandled");
+                    onPromptHandled();
+                }
+            }, 100);
+
+            return () => clearTimeout(timer);
+        }
+
+        if (!initialPrompt && lastPromptRef.current) {
+            console.log("🟡 ChatInterface - RESETTING refs");
+            hasSentInitialRef.current = false;
+            lastPromptRef.current = "";
+        }
+    }, [initialPrompt, userId, selectedLLM]);
 
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Enter (without Shift)
@@ -1673,62 +1918,74 @@ export default function ChatInterface({
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
                     {/* New Header Design */}
-                    <div className="chat-header-new">
-                        <div className="header-left">
-                            <span className="header-workspace-name">{displayedWorkspaceName} :</span>
-                            <span className="header-conversation-subject">{getConversationSubject()}</span>
-                        </div>
-                        <div className="header-right">
-                            {/* LLM Selector */}
-                            {/* LLM Selector */}
+                    {/* New Header Design */}
+                    {typeof headerSlot === 'boolean' && headerSlot === true ? (
+                        null // Hide header if headerSlot is true (meaning "use external header/no header")
+                    ) : React.isValidElement(headerSlot) ? (
+                        headerSlot // Render custom header component
+                    ) : !hideHeader ? (
+                        <div className="chat-header-new">
+                            <div className="header-left">
+                                <span className="header-workspace-name">{displayedWorkspaceName} :</span>
+                                <span className="header-conversation-subject">{getConversationSubject()}</span>
+                            </div>
+                            <div className="header-right">
+                                {/* LLM Selector */}
+                                {/* LLM Selector */}
 
 
-                            {/* Three dots menu */}
-                            <div className="header-menu" ref={headerMenuRef}>
-                                <button
-                                    className="header-menu-btn"
-                                    onClick={() => setShowHeaderMenu(!showHeaderMenu)}
-                                >
-                                    <ThreeDotsIcon />
-                                </button>
-                                {showHeaderMenu && (
-                                    <div className="header-menu-dropdown">
-                                        <div
-                                            className="header-menu-item"
-                                            onClick={() => {
-                                                handleDownloadPDF();
-                                                setShowHeaderMenu(false);
-                                            }}
-                                        >
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                                <polyline points="7 10 12 15 17 10"></polyline>
-                                                <line x1="12" y1="15" x2="12" y2="3"></line>
-                                            </svg>
-                                            <span>Télécharger</span>
+                                {/* Three dots menu */}
+                                <div className="header-menu" ref={headerMenuRef}>
+                                    <button
+                                        className="header-menu-btn"
+                                        onClick={() => setShowHeaderMenu(!showHeaderMenu)}
+                                    >
+                                        <ThreeDotsIcon />
+                                    </button>
+                                    {showHeaderMenu && (
+                                        <div className="header-menu-dropdown">
+                                            <div
+                                                className="header-menu-item"
+                                                onClick={() => {
+                                                    handleDownloadPDF();
+                                                    setShowHeaderMenu(false);
+                                                }}
+                                            >
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                                </svg>
+                                                <span>Télécharger</span>
+                                            </div>
+                                            <div
+                                                className="header-menu-item delete"
+                                                onClick={handleDeleteConversation}
+                                            >
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                                                </svg>
+                                                <span>Supprimer</span>
+                                            </div>
                                         </div>
-                                        <div
-                                            className="header-menu-item delete"
-                                            onClick={handleDeleteConversation}
-                                        >
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="3 6 5 6 21 6"></polyline>
-                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                <line x1="10" y1="11" x2="10" y2="17"></line>
-                                                <line x1="14" y1="11" x2="14" y2="17"></line>
-                                            </svg>
-                                            <span>Supprimer</span>
-                                        </div>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    ) : null}
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
-                            {messages.length === 0 ? (
+                            {isLoadingMessages ? (
+                                <div className="loading-messages-container">
+                                    <div className="loading-spinner-modern"></div>
+                                    <p>Chargement de la conversation...</p>
+                                </div>
+                            ) : messages.length === 0 ? (
                                 <div className="empty-state-modern">
                                     <img
                                         src={NoMessages}
@@ -1975,7 +2232,29 @@ export default function ChatInterface({
                                         ))}
                                     </div>
                                 )}
+                                {selectedAgent && (
+                                    <div className="selected-agent-chip">
+                                        <span className="agent-avatar-chip">
+                                            {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
+                                        </span>
 
+                                        <span className="agent-name-chip">
+                                            {getAgentNameById(selectedAgent)}
+                                        </span>
+
+                                        {/* ❌ Remove button only if agent is NOT locked */}
+                                        {!agentLocked && (
+                                            <button
+                                                type="button"
+                                                className="agent-remove-btn"
+                                                onClick={removeSelectedAgent}
+                                                aria-label="Supprimer l'agent sélectionné"
+                                            >
+                                                <FaTimes />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                                 <textarea
                                     ref={inputRef}
                                     placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
