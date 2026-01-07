@@ -1,0 +1,216 @@
+import { apiClient } from "../client/apiClient";
+
+// ============================================
+// V2 API Types (matching backend schemas)
+// ============================================
+
+export interface ChatRequestV2 {
+    message: string;
+    user_id: string;
+}
+
+export interface ChatResponseV2 {
+    conversation_id: string;
+    response: string;
+    stage: string;
+    filename?: string;
+}
+
+export interface ConversationResponse {
+    id: string;
+    user_id: string;
+    title: string;
+    stage: string;
+    document_type?: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ConversationListResponse {
+    conversations: ConversationResponse[];
+    total: number;
+    limit: number;
+    offset: number;
+}
+
+export interface MessageV2 {
+    role: "user" | "assistant";
+    content: string;
+}
+
+export interface HistoryResponseV2 {
+    conversation_id: string;
+    messages: MessageV2[];
+}
+
+// Internal message type for UI
+export interface LegalMessage {
+    role: "user" | "assistant";
+    content: string;
+    timestamp: Date;
+    files?: Array<{ name: string; url: string; type: string }>;
+}
+
+// ============================================
+// API Base URL
+// ============================================
+
+const API_BASE_V2 = "/api/legal-agent/v2";
+
+// ============================================
+// Helper Functions
+// ============================================
+
+/**
+ * Extract file information from agent response
+ */
+export const extractFilesFromResponse = (
+    content: string,
+    filename?: string
+): Array<{ name: string; url: string; type: string }> => {
+    const files: Array<{ name: string; url: string; type: string }> = [];
+
+    // If backend returned a filename, create download link
+    if (filename) {
+        files.push({
+            name: filename,
+            url: `/api/legal-agent/download/${encodeURIComponent(filename)}`,
+            type: filename.split(".").pop()?.toLowerCase() || "docx",
+        });
+    }
+
+    // Also check for filenames in content (pattern: Document 'filename.docx')
+    const filenameRegex = /Document\s*['"]([^'"]+\.docx)['"]/gi;
+    let match;
+    while ((match = filenameRegex.exec(content)) !== null) {
+        const name = match[1];
+        if (!files.some((f) => f.name === name)) {
+            files.push({
+                name,
+                url: `/api/legal-agent/download/${encodeURIComponent(name)}`,
+                type: "docx",
+            });
+        }
+    }
+
+    // Check for direct URLs in content
+    const urlRegex = /(https?:\/\/[^\s]+\.(docx|pdf|txt))/gi;
+    const urls = content.match(urlRegex) || [];
+    urls.forEach((url) => {
+        const name = decodeURIComponent(url.split("/").pop() || "document.docx").split("?")[0];
+        if (!files.some((f) => f.url === url || f.name === name)) {
+            files.push({
+                name,
+                url,
+                type: name.split(".").pop()?.toLowerCase() || "docx",
+            });
+        }
+    });
+
+    return files;
+};
+
+/**
+ * Clean message content for display
+ */
+export const cleanMessageContent = (content: string): string => {
+    if (!content) return "";
+    let cleaned = content;
+
+    // Remove technical messages
+    const blockedPatterns = [
+        /DOCUMENT_TYPE:.*$/gim,
+        /DOCUMENT_DETAILS:.*$/gim,
+        /LEGAL_CONTEXT:.*$/gim,
+        /DRAFT_CONTENT:.*$/gim,
+        /READY_FOR_WEBSEARCH/gi,
+        /READY_TO_DRAFT/gi,
+        /DRAFT_READY/gi,
+        /APPROVED/gi,
+    ];
+    blockedPatterns.forEach((r) => (cleaned = cleaned.replace(r, "")));
+
+    // Clean up multiple newlines
+    cleaned = cleaned.replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+
+    return cleaned || "Votre document a été traité avec succès.";
+};
+
+// ============================================
+// V2 API Service Class
+// ============================================
+
+class LegalAgentServiceV2 {
+    /**
+     * Start a new conversation
+     */
+    async startChat(message: string, userId: string): Promise<ChatResponseV2> {
+        const response = await apiClient.post(`${API_BASE_V2}/chat`, {
+            message,
+            user_id: userId,
+        });
+        return response.data;
+    }
+
+    /**
+     * Continue an existing conversation
+     */
+    async continueChat(
+        conversationId: string,
+        message: string,
+        userId: string
+    ): Promise<ChatResponseV2> {
+        const response = await apiClient.post(
+            `${API_BASE_V2}/chat/${conversationId}`,
+            {
+                message,
+                user_id: userId,
+            }
+        );
+        return response.data;
+    }
+
+    /**
+     * List all conversations for a user
+     */
+    async listConversations(
+        userId: string,
+        limit: number = 50,
+        offset: number = 0
+    ): Promise<ConversationListResponse> {
+        const response = await apiClient.get(`${API_BASE_V2}/conversations`, {
+            params: { user_id: userId, limit, offset },
+        });
+        return response.data;
+    }
+
+    /**
+     * Get messages for a conversation
+     */
+    async getMessages(conversationId: string, userId: string): Promise<HistoryResponseV2> {
+        const response = await apiClient.get(
+            `${API_BASE_V2}/conversations/${conversationId}/messages`,
+            { params: { user_id: userId } }
+        );
+        return response.data;
+    }
+
+    /**
+     * Delete a conversation
+     */
+    async deleteConversation(conversationId: string, userId: string): Promise<void> {
+        await apiClient.delete(`${API_BASE_V2}/conversations/${conversationId}`, {
+            params: { user_id: userId }
+        });
+    }
+
+    /**
+     * Download a document (redirects to MinIO presigned URL)
+     */
+    async downloadDocument(filename: string): Promise<void> {
+        const url = `/api/legal-agent/download/${encodeURIComponent(filename)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+    }
+}
+
+export const legalAgentServiceV2 = new LegalAgentServiceV2();
