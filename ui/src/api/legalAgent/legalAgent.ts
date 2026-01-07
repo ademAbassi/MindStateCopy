@@ -1,4 +1,4 @@
-import { apiClient } from "./client/apiClient";
+import { apiClient } from "../client/apiClient";
 
 export interface LegalAgentSession {
     session_id: string;

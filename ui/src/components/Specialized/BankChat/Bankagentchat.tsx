@@ -356,7 +356,8 @@ const BankAgentChat: React.FC = () => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const ragFileInputRef = useRef<HTMLInputElement>(null);
-
+const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
+const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
         if (!userProfile.firstName && !userProfile.lastName) return 'U';
@@ -779,6 +780,48 @@ const BankAgentChat: React.FC = () => {
             e.target.value = "";
         }
     };
+    const handleDownload = async (url: string, filename: string) => {
+    // Ajouter à la liste des téléchargements en cours
+    setDownloadingFiles(prev => new Set(prev).add(filename));
+    
+    try {
+        // Simuler un délai de téléchargement (1 seconde)
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Créer un lien temporaire pour télécharger
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // Marquer comme téléchargé
+        setDownloadingFiles(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(filename);
+            return newSet;
+        });
+        setDownloadedFiles(prev => new Set(prev).add(filename));
+        
+        // Réinitialiser après 3 secondes
+        setTimeout(() => {
+            setDownloadedFiles(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(filename);
+                return newSet;
+            });
+        }, 3000);
+        
+    } catch (error) {
+        console.error('Erreur lors du téléchargement:', error);
+        setDownloadingFiles(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(filename);
+            return newSet;
+        });
+    }
+};
 
     const resetFileInput = () => {
         if (fileInputRef.current) {
@@ -1572,6 +1615,44 @@ const BankAgentChat: React.FC = () => {
     font-weight: 500;
     white-space: nowrap;
 }
+    /* Animation de spin pour le chargement */
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* Transition douce pour les changements d'état */
+.transition-all {
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+}
+
+/* Styles pour les états du bouton */
+.bg-\[008500\] {
+    background-color: #008500;
+}
+
+.cursor-not-allowed {
+    cursor: not-allowed;
+}
+
+.bg-gray-400 {
+    background-color: #9CA3AF;
+}
+
+/* Arrondi spécifique pour le bouton "Téléchargé" */
+.rounded-\[16px\] {
+    border-radius: 16px;
+}
     `;
 
     return (
@@ -1843,22 +1924,58 @@ const BankAgentChat: React.FC = () => {
                                                                     // Premier message d'accueil avec les catégories
                                                                     <div className="welcome-message">
                                                                         <p>Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !</p>
-                                                                        
-                                                                        <div style={{ marginTop: '12px' }}>
-                                                                            {msg.downloadUrl && (
-                                                                                <a
-                                                                                    href={msg.downloadUrl}
-                                                                                    download={msg.filename}
-                                                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition"
-                                                                                >
-                                                                                    <FileText className="w-4 h-4" />
-                                                                                    {truncateFileName(msg.filename || "document", 25)}
-                                                                                    <span className="text-xs text-gray-500 ml-1">
-                                                                                        {msg.filename && formatFileSize(msg.filename.includes("Lettre") ? 120 : 50)}
-                                                                                    </span>
-                                                                                </a>
-                                                                            )}
-                                                                        </div>
+                                                                    <div style={{ marginTop: '12px' }}>
+    {msg.downloadUrl && (
+        <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
+            <div className="flex justify-start items-center gap-2">
+                {/* Icône de fichier SVG */}
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
+                    <g clipPath="url(#clip0_2008_7705)">
+                        <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF"/>
+                        <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_2008_7705">
+                            <rect width="30" height="30" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+                
+                <div className="inline-flex flex-col justify-start items-start gap-0.5">
+                    <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
+                        {msg.filename || "Edited-document.docx"}
+                    </div>
+                    <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
+                        {msg.filename ? 
+                            (msg.filename.includes("Lettre") ? "120 KB" : "50 KB") 
+                            : "120 KB"}
+                    </div>
+                </div>
+            </div>
+            <a
+                href={msg.downloadUrl}
+                download={msg.filename}
+                className="px-3 py-2 bg-blue-700 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden hover:bg-blue-800 transition-colors"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <g clipPath="url(#clip0_2008_7713)">
+                        <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_2008_7713">
+                            <rect width="20" height="20" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+                <div className="text-white text-sm font-semibold font-['Inter']">
+                    Télécharger
+                </div>
+            </a>
+        </div>
+    )}
+</div>
                                                                     </div>
                                                                 ) : (
                                                                     // Autres messages de l'assistant
@@ -1866,15 +1983,112 @@ const BankAgentChat: React.FC = () => {
                                                                         {msg.content}
                                                                     </ReactMarkdown>
                                                                 )}
-                                                                {msg.downloadUrl && i !== 0 && (
-                                                                    <a
-                                                                        href={msg.downloadUrl}
-                                                                        download={msg.filename}
-                                                                        className="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition"
-                                                                    >
-                                                                        📥 Télécharger le document
-                                                                    </a>
-                                                                )}
+    {msg.downloadUrl && i !== 0 && (
+    <div className="mt-3">
+        <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
+            <div className="flex justify-start items-center gap-2">
+                {/* Icône de fichier SVG */}
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
+                    <g clipPath="url(#clip0_2008_7705)">
+                        <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF"/>
+                        <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_2008_7705">
+                            <rect width="30" height="30" fill="white"/>
+                        </clipPath>
+                    </defs>
+                </svg>
+                
+                <div className="inline-flex flex-col justify-start items-start gap-0.5">
+                    <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
+                        {msg.filename || "Edited-document.docx"}
+                    </div>
+                    <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
+                        {msg.filename ? 
+                            (msg.filename.includes("Lettre") ? "120 KB" : "50 KB") 
+                            : "120 KB"}
+                    </div>
+                </div>
+            </div>
+            
+            {/* Bouton Télécharger avec états */}
+            <button
+                onClick={() => msg.downloadUrl && msg.filename && handleDownload(msg.downloadUrl, msg.filename)}
+                disabled={downloadingFiles.has(msg.filename || "")}
+              className={`px-3 py-2 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden transition-all duration-300 ${
+    downloadingFiles.has(msg.filename || "") 
+        ? "bg-blue-700 cursor-wait opacity-90" 
+        : downloadedFiles.has(msg.filename || "") 
+            ? "bg-[#008500]"
+            : "bg-blue-700 hover:bg-blue-800"
+}`}
+            >
+              {downloadingFiles.has(msg.filename || "") ? (
+    // Animation de chargement avec icône blanche
+    <>
+        <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+            <g clipPath="url(#clip0_2008_8336)">
+                <path d="M10 5V2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M13.541 6.45817L15.3327 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M15 10H17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M13.541 13.5415L15.3327 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M10 15V17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M6.45768 13.5415L4.66602 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M5 10H2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M6.45768 6.45817L4.66602 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </g>
+            <defs>
+                <clipPath id="clip0_2008_8336">
+                    <rect width="20" height="20" fill="white"/>
+                </clipPath>
+            </defs>
+        </svg>
+        <div className="text-white text-sm font-semibold font-['Inter']">
+            Chargement...
+        </div>
+    </>
+) : downloadedFiles.has(msg.filename || "") ? (
+                    // Icône de validation (check)
+                    <>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                            <g clipPath="url(#clip0_2008_8571)">
+                                <path d="M4.16602 10.0002L8.33268 14.1668L16.666 5.8335" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            </g>
+                            <defs>
+                                <clipPath id="clip0_2008_8571">
+                                    <rect width="20" height="20" fill="white"/>
+                                </clipPath>
+                            </defs>
+                        </svg>
+                        <div className="text-white text-sm font-semibold font-['Inter']">
+                            Téléchargé
+                        </div>
+                    </>
+                ) : (
+                    // Icône de téléchargement normal
+                    <>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                            <g clipPath="url(#clip0_2008_7713)">
+                                <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </g>
+                            <defs>
+                                <clipPath id="clip0_2008_7713">
+                                    <rect width="20" height="20" fill="white"/>
+                                </clipPath>
+                            </defs>
+                        </svg>
+                        <div className="text-white text-sm font-semibold font-['Inter']">
+                            Télécharger
+                        </div>
+                    </>
+                )}
+            </button>
+        </div>
+    </div>
+)}
                                                             </div>
                                                         </div>
                                                     )}
@@ -2120,4 +2334,4 @@ const BankAgentChat: React.FC = () => {
     );
 };
 
-export default BankAgentChat;
+export default BankAgentChat; 
