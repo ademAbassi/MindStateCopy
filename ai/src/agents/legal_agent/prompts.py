@@ -68,7 +68,14 @@ Details: {document_details}
 YOUR TASK:
 1. Use web_search tool to find current Tunisian legal requirements for "{document_type}"
 2. Search for: legal format, required clauses, regulations in Tunisia
-3. After getting search results, respond with: "READY_TO_DRAFT"
+3. After getting search results, output in this EXACT format:
+
+LEGAL_CONTEXT: [summarize ALL relevant legal requirements, clauses, and regulations found]
+READY_TO_DRAFT
+
+IMPORTANT:
+- LEGAL_CONTEXT must include all relevant information from your search
+- This information will be used to draft the document
 """
 
     @staticmethod
@@ -89,7 +96,17 @@ Include:
 - Professional legal language
 - All details from the collected information
 
-After generating the draft, respond with: "DRAFT_READY"
+After generating the draft, output in this EXACT format:
+
+DRAFT_CONTENT:
+[the complete legal document draft]
+
+DRAFT_READY
+
+IMPORTANT:
+- The draft must be complete and professional
+- Include all required legal clauses
+- Use proper French legal terminology
 """
 
     @staticmethod
@@ -98,14 +115,20 @@ After generating the draft, respond with: "DRAFT_READY"
         return f"""
 CURRENT STAGE: Awaiting User Approval
 
-Current Draft:
+The draft has already been shown to the user. You are now waiting for their feedback.
+
+Current Draft (for your reference only, DO NOT show it again):
 {draft}
 
 YOUR TASK:
-1. Show the draft to the user
-2. Ask if they want to approve or make modifications
-3. If they approve (keywords: approve, valider, oui, ok), respond with: "APPROVED"
-4. If they want changes, make the modifications and ask for approval again
+1. Read the user's response
+2. If they approve (keywords: approve, approved, valider, validé, oui, ok, good, parfait, c'est bon), respond ONLY with: "APPROVED"
+3. If they want changes, make the requested modifications to the draft and show the updated version, then ask for approval again
+
+IMPORTANT: 
+- DO NOT show the draft again if the user has already seen it
+- If user approves, respond with just "APPROVED" - nothing else
+- Only show a new draft if you made modifications
 """
 
     @staticmethod

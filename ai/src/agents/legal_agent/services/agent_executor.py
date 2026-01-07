@@ -25,6 +25,30 @@ def extract_document_details(output: str) -> Optional[str]:
     return None
 
 
+def extract_legal_context(output: str) -> Optional[str]:
+    """Extract LEGAL_CONTEXT from structured output."""
+    # Try structured format first
+    match = re.search(r'LEGAL_CONTEXT:\s*(.+?)(?=\nREADY_TO_DRAFT|\bREADY_TO_DRAFT\b)', output, re.IGNORECASE | re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    return None
+
+
+def extract_draft_content(output: str) -> Optional[str]:
+    """Extract DRAFT_CONTENT from structured output."""
+    # Try structured format first
+    match = re.search(r'DRAFT_CONTENT:\s*(.+?)(?=\nDRAFT_READY|\bDRAFT_READY\b)', output, re.IGNORECASE | re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    
+    # Fallback: if no DRAFT_CONTENT label, extract everything before DRAFT_READY
+    match = re.search(r'^(.+?)(?=\nDRAFT_READY|\bDRAFT_READY\b)', output, re.IGNORECASE | re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    
+    return None
+
+
 class AgentExecutor:
     """Handles agent execution and workflow orchestration"""
     
@@ -134,23 +158,29 @@ class AgentExecutor:
             )
         
         elif marker == WorkflowMarker.READY_TO_DRAFT:
-            # Extract legal context from output
-            legal_context = output.replace(marker.value, "").strip()
+            # Extract legal context from structured output
+            legal_context = extract_legal_context(output)
+            
+            log.info(f"[EXECUTOR] Extracted legal_context length: {len(legal_context) if legal_context else 0}")
+            
             update_state(
                 self.conversation_id,
                 self.db,
                 stage=WorkflowStage.DRAFT,
-                legal_context=legal_context
+                legal_context=legal_context or state.legal_context or ""
             )
         
         elif marker == WorkflowMarker.DRAFT_READY:
-            # Extract draft and prepare for approval
-            draft = output.replace(marker.value, "").strip()
+            # Extract draft from structured output
+            draft = extract_draft_content(output)
+            
+            log.info(f"[EXECUTOR] Extracted draft length: {len(draft) if draft else 0}")
+            
             update_state(
                 self.conversation_id,
                 self.db,
                 stage=WorkflowStage.AWAIT_APPROVAL,
-                draft=draft
+                draft=draft or state.draft or ""
             )
         
         elif marker == WorkflowMarker.APPROVED:
