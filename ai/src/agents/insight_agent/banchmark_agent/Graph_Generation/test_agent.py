@@ -1,8 +1,12 @@
-from file_groq import agent
+from Graph_Generation.file import agent
 
-def run_groq_test():
-    print("--- Starting Groq Altair Gallery Agent Test ---")
-    query = "I want to create an Ai agent as a services startup , show me top ai startup companies in this field"
+def run_altair_test():
+    print("--- Starting Altair Gallery Agent Test ---")
+    
+    # This query tests both Altair tools: 
+    # 1. list_altair_examples to find the link
+    # 2. get_altair_chart_code to extract the code
+    query = "show me the  % of the world population by country"
     
     print(f"User Request: {query}\n")
     
@@ -16,9 +20,10 @@ def run_groq_test():
             if "output" in result:
                 print(result["output"])
             elif "messages" in result:
-                # Print human query and then full AI response
+                # LangGraph style: print the last few messages or response
                 for msg in result["messages"]:
                     if hasattr(msg, 'role') and msg.role == 'ai' or (not hasattr(msg, 'role') and "AIMessage" in str(type(msg))):
+                        role = "AI"
                         content = msg.content if hasattr(msg, 'content') else str(msg)
                         print(f"\n{content}\n")
                     elif hasattr(msg, 'type') and msg.type == 'ai':
@@ -31,8 +36,8 @@ def run_groq_test():
     except Exception as e:
         print(f"\n[ERROR] Failed to run agent: {e}")
         print("\nTroubleshooting:")
-        print("1. Ensure API keys are correct in .env")
-        print("2. Ensure requirements are installed")
+        print("1. Ensure OPENAI_API_KEY is correct in file.py")
+        print("2. Ensure requirements are installed: pip install requests beautifulsoup4 langchain-openai")
 
 if __name__ == "__main__":
-    run_groq_test()
+    run_altair_test()
