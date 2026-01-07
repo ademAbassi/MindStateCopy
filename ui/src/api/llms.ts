@@ -38,8 +38,8 @@ export const getLLMs = async (): Promise<LLMListResponse> => {
 };
 
 export const getDefaultLLM = async (
-    scope: Scope = "global",
-    scope_id: string = "global"
+    scope: Scope,
+    scope_id: string
 ): Promise<DefaultLLMResponse> => {
     const res = await apiClient.get("/llms/default", {
         params: { scope, scope_id },
@@ -52,6 +52,22 @@ export const getDefaultLLM = async (
         name: model
     };
 };
+
+export interface EffectiveLLMResponse {
+  model: string;      // e.g. "gpt-5-mini"
+  source: string;     // "user" | "workspace" | "client" | "global" | "fallback"
+  scope?: string;
+  scope_id?: string;
+}
+
+export const getUserEffectiveDefault = async (userId: string): Promise<EffectiveLLMResponse> => {
+  const res = await apiClient.get("/llms/default/effective", {
+    params: { user_id: userId },
+  });
+  // example response: { model: "gpt-5-mini", source: "workspace", scope: "workspace", scope_id: "..." }
+  return res.data as EffectiveLLMResponse;
+};
+
 
 export const setDefaultLLM = async (
     payload: DefaultModelPayload
