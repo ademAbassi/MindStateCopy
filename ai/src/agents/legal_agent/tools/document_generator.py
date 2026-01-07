@@ -1,5 +1,6 @@
 # ai/src/agents/legal_agent/tools/document_generator.py
 import os
+import re
 import tempfile
 from datetime import datetime
 
@@ -17,6 +18,16 @@ from ai.src.clients.object.minio_storage import (
     MINIO_BUCKET
 )
 
+
+def sanitize_text(text: str) -> str:
+    """
+    Remove XML-incompatible characters from text.
+    DOCX uses XML internally and doesn't accept NULL bytes or control characters.
+    """
+    # Remove NULL bytes and control characters (except newline, tab, carriage return)
+    # Control characters are in ranges: 0x00-0x08, 0x0B-0x0C, 0x0E-0x1F
+    cleaned = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', text)
+    return cleaned
 
 
 class DocumentSaverInput(BaseModel):
@@ -43,6 +54,11 @@ def save_document_func(
     """Save a legal document as DOCX file to MinIO storage."""
     try:
         log.info(f"[SAVE_DOC_TOOL] Saving document to MinIO: {document_title}")
+
+        # Sanitize inputs to remove XML-incompatible characters
+        document_content = sanitize_text(document_content)
+        document_title = sanitize_text(document_title)
+        document_type = sanitize_text(document_type)
 
         # Generate filename with timestamp
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
