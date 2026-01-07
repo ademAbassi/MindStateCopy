@@ -11,7 +11,7 @@ import { IconX } from "@tabler/icons-react";
 import { FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy } from "react-icons/fa";
 import { getAgents, sendMessage, getAgentsByUser } from "../../api/agents";
 import { getConversationMessages, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
+import { getLLMs, getDefaultLLM,getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { uploadWorkspaceFile, downloadWorkspaceFile } from "../../api/workspaces";
 import { createAgent } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -1334,12 +1334,12 @@ export default function ChatInterface({
 
     /* ---------------------- Load default LLM ---------------------- */
     useEffect(() => {
-        if (initialModelId) return; // Don't override if prop provided
+        if (initialModelId || !userId) return; // Don't override if prop provided
 
         const load = async () => {
             try {
-                const def: DefaultLLMResponse = await getDefaultLLM();
-                setSelectedLLM(def.id || "gpt-4o-mini");
+                const res = await getUserEffectiveDefault(userId);
+                setSelectedLLM(res.model || "gpt-4o-mini");
             } catch {
                 setSelectedLLM("gpt-4o-mini");
             }

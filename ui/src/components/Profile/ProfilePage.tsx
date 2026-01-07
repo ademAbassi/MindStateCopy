@@ -3,7 +3,7 @@ import "./profile.css";
 // API helpers
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
-import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
+import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault} from "../../api/llms";
 import { User, Workspace, LLM } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
@@ -83,7 +83,7 @@ export default function ProfilePage() {
             const [data, llmsData, defaultLLMData] = await Promise.all([
                 getUser(userId),
                 getLLMs(),
-                getDefaultLLM("global", "global")
+                getUserEffectiveDefault(userId)
             ]);
 
             console.log("Loaded profile data:", data);
@@ -96,7 +96,7 @@ export default function ProfilePage() {
 
             // Set dynamic LLM data
             setAvailableLLMs(llmsData.llms);
-            setDefaultModel(defaultLLMData.id);
+            setDefaultModel(defaultLLMData.model);
 
             setDefaultWorkspaceId(data.default_workspace_id ?? "");
 
@@ -155,8 +155,8 @@ export default function ProfilePage() {
 
             // 3) Update default LLM
             await setDefaultLLM({
-                scope: "global",
-                scope_id: "global",
+                scope: "user",
+                scope_id: userId,
                 model: defaultModel
             });
 

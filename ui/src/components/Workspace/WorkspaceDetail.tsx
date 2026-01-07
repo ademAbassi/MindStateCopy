@@ -21,7 +21,7 @@ import { getAgentsByUser, createAgent, updateAgent, deleteAgent } from "../../ap
 import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
+import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault } from "../../api/llms";
 import { sendMessage } from "../../api/agents";
 interface Conversation {
   id: string;
@@ -558,11 +558,13 @@ const ModelSelectPopover: React.FC<{
   setSelectedModelId: (id: string | null) => void;
   selectedModelName: string;
   setSelectedModelName: (name: string) => void;
+  userId?: string;
 }> = ({
   selectedModelId,
   setSelectedModelId,
   selectedModelName,
   setSelectedModelName,
+  userId,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [llms, setLlms] = useState<LLM[]>([]);
@@ -573,14 +575,15 @@ const ModelSelectPopover: React.FC<{
     useEffect(() => {
       const load = async () => {
         try {
+          if (!userId) return;
           setLoading(true);
           const data = await getLLMs();
           const models = data.llms || [];
           setLlms(models);
 
-          const def = await getDefaultLLM();
+          const def = await getUserEffectiveDefault(userId);
           console.log("def", def);
-          const defaultId = def.id;
+          const defaultId = def.model;
           setSelectedModelId(defaultId);
           const defaultModel = models.find((m) => m.id === defaultId);
           setSelectedModelName(defaultModel?.name || defaultId || "Modèle inconnu");
@@ -593,7 +596,7 @@ const ModelSelectPopover: React.FC<{
         }
       };
       load();
-    }, [setSelectedModelId, setSelectedModelName]);
+    }, [setSelectedModelId, setSelectedModelName, userId]);
 
     useEffect(() => {
       if (isOpen && buttonRef.current) {
@@ -1928,6 +1931,7 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                     setSelectedModelId={setSelectedModelId}
                     selectedModelName={selectedModelName}
                     setSelectedModelName={setSelectedModelName}
+                    userId={userId!}
                   />
                 </div>
 
