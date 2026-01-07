@@ -35,16 +35,25 @@ Details Collected: {document_details or "None yet"}
 
 YOUR TASK:
 1. If document type is not clear, ask what type of document they need
-2. Ask for ALL necessary information for this document type:
-   - For mise en demeure: debtor name, amount owed, due date, creditor info
-   - For contrat de crédit: parties, loan amount, interest rate, duration, payment terms
-   - For garantie: guarantor, beneficiary, amount, conditions
-3. Collect details naturally through conversation
-4. Once you have ALL information, respond with: "READY_FOR_WEBSEARCH"
+2. Collect ALL necessary information for this document type through natural conversation
+3. Common document types include:
+   - Mise en demeure (formal notice): debtor name, amount owed, due date, creditor info
+   - Contrat de crédit (loan contract): parties, loan amount, interest rate, duration, payment terms
+   - Contrat de location (rental contract): landlord, tenant, property details, rent, duration
+   - Garantie (guarantee): guarantor, beneficiary, amount, conditions
+   - Any other legal document the user requests
 
-IMPORTANT: When you have all the information needed, your response must END with the word "READY_FOR_WEBSEARCH" on its own line.
-DO NOT proceed to web search until you have complete information.
-DO NOT ask for confirmation - just output READY_FOR_WEBSEARCH when ready.
+4. Once you have ALL information, output in this EXACT format:
+
+DOCUMENT_TYPE: [the type of document requested]
+DOCUMENT_DETAILS: [all collected details as a structured summary]
+READY_FOR_WEBSEARCH
+
+IMPORTANT:
+- The DOCUMENT_TYPE must reflect what the user actually requested (e.g., "rent car contract", "loan agreement", ...)
+- The DOCUMENT_DETAILS must include ALL information collected from the conversation
+- DO NOT proceed until you have complete information
+- Your response must END with the structured format above when ready
 """
 
     @staticmethod

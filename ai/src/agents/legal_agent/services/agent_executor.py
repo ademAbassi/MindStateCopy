@@ -1,11 +1,28 @@
 # ai/src/agents/legal_agent/services/agent_executor.py
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+import re
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
+from .state_store import ConversationState, update_state
 from ..utils.logger import log
 from ..workflow import WorkflowManager, WorkflowMarker, WorkflowStage
-from .state_store import ConversationState, update_state
+
+
+def extract_document_type(output: str) -> Optional[str]:
+    """Extract DOCUMENT_TYPE from structured output."""
+    match = re.search(r'DOCUMENT_TYPE:\s*(.+?)(?:\n|DOCUMENT_DETAILS)', output, re.IGNORECASE | re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    return None
+
+
+def extract_document_details(output: str) -> Optional[str]:
+    """Extract DOCUMENT_DETAILS from structured output."""
+    match = re.search(r'DOCUMENT_DETAILS:\s*(.+?)(?:\nREADY_FOR_WEBSEARCH|READY_FOR_WEBSEARCH)', output, re.IGNORECASE | re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    return None
 
 
 class AgentExecutor:
@@ -102,12 +119,18 @@ class AgentExecutor:
         """Update state based on detected workflow marker (writes to database)."""
         
         if marker == WorkflowMarker.READY_FOR_WEBSEARCH:
-            # Extract collected details - use the current details or empty
+            # Extract document type and details from structured output
+            document_type = extract_document_type(output)
+            document_details = extract_document_details(output)
+            
+            log.info(f"[EXECUTOR] Extracted - Type: {document_type}, Details length: {len(document_details) if document_details else 0}")
+            
             update_state(
                 self.conversation_id,
                 self.db,
                 stage=WorkflowStage.SEARCH,
-                document_type=state.document_type or "mise en demeure"
+                document_type=document_type or state.document_type or "legal document",
+                document_details=document_details or state.document_details or ""
             )
         
         elif marker == WorkflowMarker.READY_TO_DRAFT:
@@ -132,6 +155,7 @@ class AgentExecutor:
         
         elif marker == WorkflowMarker.APPROVED:
             update_state(self.conversation_id, self.db, stage=WorkflowStage.SAVE)
+
 
     @staticmethod
     def _get_auto_trigger_message(stage: WorkflowStage) -> str:

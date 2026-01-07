@@ -36,7 +36,7 @@ def save_document_func(
 ) -> str:
     """ Save a legal document as DOCX file """
     try:
-        log.info(f"Saving document: {document_title}")
+        log.info(f"[SAVE_DOC_TOOL] Saving document: {document_title}")
 
         # Create output directory if it doesn't exist
         os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -71,13 +71,13 @@ def save_document_func(
         # Save document
         doc.save(filepath)
 
-        log.info(f"Document saved successfully: {filepath}")
+        log.info(f"[SAVE_DOC_TOOL] Document saved successfully: {filepath}")
 
         # Build download URL - FIXED: now matches the actual API route
         return f"The Document {filename} saved successfully!"
 
     except Exception as e:
-        log.exception(f"Failed to save document: {e}")
+        log.exception(f"[SAVE_DOC_TOOL] Failed to save document: {e}")
         return f"Error saving document: {str(e)}"
 
 
