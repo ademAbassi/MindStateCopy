@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
 from ai.src.generic_agents.api.schema.llms import DefaultModelIn
-from ai.src.platform_core.db.models import DefaultModelSetting
+from ai.src.platform_core.db.models import DefaultModelSetting, UserModel
 
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
@@ -19,6 +19,7 @@ AVAILABLE_MODELS = [
     "gpt-5.2"
 ]
 
+HARDCODED_FALLBACK = "gpt-4o-mini" 
 
 @router.get("")
 def list_models():
@@ -29,8 +30,8 @@ def list_models():
 def get_default_model(scope: str = "global", scope_id: str = "global", db: Session = Depends(get_db)):
     record = db.execute(
         select(DefaultModelSetting).where(
-            DefaultModelSetting.scope == scope,
-            DefaultModelSetting.scope_id == scope_id,
+            DefaultModelSetting.scope == "global",
+            DefaultModelSetting.scope_id == "global",
         )
     ).scalar_one_or_none()
     model = record.model if record else "gpt-4o-mini"
@@ -61,3 +62,63 @@ def set_default_model(payload: DefaultModelIn, db: Session = Depends(get_db)):
 
     db.commit()
     return {"ok": True, "applied": payload.dict()}
+
+
+@router.get("/default/effective")
+def get_effective_default_for_user(user_id: str, db: Session = Depends(get_db)):
+    """
+    Resolve effective LLM for a user with priority:
+    user -> user's default workspace -> user's client -> global -> HARDCODED_FALLBACK
+    Returns model and source information.
+    """
+    if not user_id:
+        raise HTTPException(status_code=400, detail="user_id is required")
+
+    # 1) load user (to know client's id and default_workspace_id)
+    user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # helper to look up a scope row
+    def lookup(scope: str, scope_id: str):
+        return db.execute(
+            select(DefaultModelSetting).where(
+                DefaultModelSetting.scope == scope,
+                DefaultModelSetting.scope_id == scope_id,
+            )
+        ).scalar_one_or_none()
+
+    # 2) user override
+    rec = lookup("user", user_id)
+    if rec:
+        return {"model": rec.model, "source": "user", "scope": "user", "scope_id": user_id}
+
+    # 3) workspace override (only the user's default workspace)
+    # if user.default_workspace_id:
+    #     rec = lookup("workspace", user.default_workspace_id)
+    #     if rec:
+    #         return {
+    #             "model": rec.model,
+    #             "source": "workspace",
+    #             "scope": "workspace",
+    #             "scope_id": user.default_workspace_id,
+    #         }
+
+    # 4) client override
+    # if user.client_id:
+    #     rec = lookup("client", user.client_id)
+    #     if rec:
+    #         return {
+    #             "model": rec.model,
+    #             "source": "client",
+    #             "scope": "client",
+    #             "scope_id": user.client_id,
+    #         }
+
+    # 5) global override
+    rec = lookup("global", "global")
+    if rec:
+        return {"model": rec.model, "source": "global", "scope": "global", "scope_id": "global"}
+
+    # 6) fallback
+    return {"model": HARDCODED_FALLBACK, "source": "fallback", "scope": None, "scope_id": None}

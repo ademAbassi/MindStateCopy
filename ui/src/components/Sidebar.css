@@ -545,7 +545,7 @@
   align-items: center;
   gap: 8px;
   border-radius: 12px;
-  border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
+  border: none;
   background: var(--shades-neutrals-black-1, #FFF);
   color: var(--text-primary);
   font-weight: 600;

@@ -144,103 +144,86 @@ def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
 
 def extract_test_results_v2(response: str) -> Optional[List[Dict[str, Any]]]:
     """
-    Extract test execution results from v2 agent response.
-    
-    The v2 agent outputs JSON blocks with markers like:
-    --- EXECUTION RESULTS JSON ---
-    { "test_results": [...] }
-    --- END EXECUTION RESULTS JSON ---
-    
     Args:
         response: The agent's text response
-        
+
     Returns:
-        List of test result dictionaries if found, None otherwise
+        List with single test result dictionary or None
     """
     try:
-        # Method 1: Look for "--- EXECUTION RESULTS JSON ---" marker
-        if "--- EXECUTION RESULTS JSON ---" in response:
-            log.info("🔍 Found EXECUTION RESULTS JSON marker")
-            parts = response.split("--- EXECUTION RESULTS JSON ---")
-            if len(parts) > 1:
-                json_section = parts[1]
-                
-                # Find end marker
-                if "--- END EXECUTION RESULTS JSON ---" in json_section:
-                    json_str = json_section.split("--- END EXECUTION RESULTS JSON ---")[0].strip()
-                else:
-                    json_str = json_section.strip()
-                
-                # Remove code block wrapper if present
-                if json_str.startswith("```json"):
-                    json_str = json_str[7:]
-                    if "```" in json_str:
-                        json_str = json_str[:json_str.find("```")]
-                    json_str = json_str.strip()
-                elif json_str.startswith("```"):
-                    json_str = json_str[3:]
-                    if "```" in json_str:
-                        json_str = json_str[:json_str.find("```")]
-                    json_str = json_str.strip()
-                
-                # Parse JSON
-                try:
-                    data = json.loads(json_str)
-                    if "test_results" in data and isinstance(data["test_results"], list):
-                        log.info(f"✅ Extracted {len(data['test_results'])} test results from EXECUTION RESULTS JSON")
-                        return data["test_results"]
-                except json.JSONDecodeError as e:
-                    log.warning(f"⚠️ Failed to parse EXECUTION RESULTS JSON: {e}")
-        
-        # Method 2: Parse markdown format (fallback)
-        log.debug("Attempting fallback: Markdown result parsing")
-        test_results = []
-        
-        # Look for test execution sections with status
-        status_pattern = r'##\s+\[([TC]\w+)\]\s+(.+?)\n.*?Status:\s+(✅|❌)?\s*(PASSED|FAILED)'
-        matches = re.findall(status_pattern, response, re.IGNORECASE | re.DOTALL)
-        
-        for test_id, title, emoji, status in matches:
-            # Extract section for this result
-            result_start = response.find(f'## [{test_id}]')
-            next_result = re.search(r'\n##\s+\[TC', response[result_start + 10:])
-            result_section = response[result_start:result_start + 10 + next_result.start()] if next_result else response[result_start:]
-            
-            # Extract output log
-            output = None
-            output_match = re.search(r'Output Log:\s*\n((?:\s+\u003e.+\n?)+)', result_section)
-            if output_match:
-                output_lines = output_match.group(1).strip().split('\n')
-                output = '\n'.join([line.strip().lstrip('>').strip() for line in output_lines])
-            
-            # Extract exception/error
-            exception = None
-            error_match = re.search(r'Exception:\s+(.+?)(?:\n|$)', result_section)
-            if error_match:
-                exception = error_match.group(1).strip()
-            
-            test_result = {
-                "test_id": test_id,
-                "status": status.upper(),
-                "success": status.upper() == "PASSED",
-                "output": output,
-                "errors": None,
-                "exception": exception,
-                "screenshot_path": None
-            }
-            test_results.append(test_result)
-        
-        if test_results:
-            log.info(f"✅ Extracted {len(test_results)} test results from markdown format")
-            return test_results
-        
-        log.debug("No test results found in v2 response")
-        return None
-        
-    except Exception as e:
-        log.error(f"Error extracting test results from v2 response: {e}", exc_info=True)
-        return None
+        # Check if this is a test execution report
+        if "Test Execution Report" not in response:
+            log.debug("No test execution report found")
+            return None
 
+        # Extract test ID if present (optional - format: [TC001])
+        test_id_match = re.search(r'\[([TC]\w+)\]', response)
+        test_id = test_id_match.group(1) if test_id_match else "TEST_001"
+
+        # Extract title from "Test Execution Report: [TC001] Title" or "Test Execution Report: Title"
+        title_match = re.search(r'Test Execution Report:\s*(?:\[[TC]\w+\]\s*)?(.+?)(?:\n|$)', response)
+        title = title_match.group(1).strip() if title_match else "Test Execution"
+
+        # Determine status (passed or failed)
+        status = "unknown"
+        if re.search(r'Test Result:.*?✅.*?PASSED', response, re.IGNORECASE):
+            status = "passed"
+        elif re.search(r'Test Result:.*?❌.*?FAILED', response, re.IGNORECASE):
+            status = "failed"
+
+        # Extract all steps - handles BOTH formats:
+        # Format 1: "   - Result: ..." (current format with dash)
+        # Format 2: "   Result: ..." (old format without dash)
+        steps = []
+        step_pattern = r'(✅|❌)\s+Step\s+(\d+):\s+(.+?)(?:\n\s*-?\s*Result:\s*(.+?))?(?=\n(?:✅|❌|\*?\*?Test Result|$))'
+
+        for step_match in re.finditer(step_pattern, response, re.DOTALL):
+            emoji = step_match.group(1)
+            step_num = int(step_match.group(2))
+            action = step_match.group(3).strip()
+            result = step_match.group(4).strip() if step_match.group(4) else ""
+
+            steps.append({
+                "step_number": step_num,
+                "action": action,
+                "status": "passed" if emoji == "✅" else "failed",
+                "result": result
+            })
+
+        if not steps:
+            log.debug("No steps found in report")
+            return None
+
+        # Count passed/failed steps
+        passed_steps = sum(1 for s in steps if s["status"] == "passed")
+        failed_steps = sum(1 for s in steps if s["status"] == "failed")
+
+        # Extract final message (text after "Test Result: ✅ PASSED - ")
+        message = ""
+        message_match = re.search(r'\*?\*?Test Result:.*?(?:✅|❌).*?(?:PASSED|FAILED)\s*-?\s*(.+?)(?:\n|$)', response,
+                                  re.DOTALL)
+        if message_match:
+            message = message_match.group(1).strip()
+
+        # Build result object
+        test_result = {
+            "test_id": test_id,
+            "title": title,
+            "status": status,
+            "executed_steps": steps,
+            "total_steps": len(steps),
+            "passed_steps": passed_steps,
+            "failed_steps": failed_steps,
+            "message": message,
+            "error": message if status == "failed" else None
+        }
+
+        log.info(f"✅ Extracted test result: {test_id} - {status}")
+        return [test_result]
+
+    except Exception as e:
+        log.error(f"Error extracting test results: {e}", exc_info=True)
+        return None
 
 def update_session_state_v2(
         session_data: Dict[str, Any],

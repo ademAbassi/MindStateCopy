@@ -21,7 +21,7 @@ import { getAgentsByUser, createAgent, updateAgent, deleteAgent } from "../../ap
 import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM } from "../../api/llms";
+import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault } from "../../api/llms";
 import { sendMessage } from "../../api/agents";
 interface Conversation {
   id: string;
@@ -558,11 +558,13 @@ const ModelSelectPopover: React.FC<{
   setSelectedModelId: (id: string | null) => void;
   selectedModelName: string;
   setSelectedModelName: (name: string) => void;
+  userId?: string;
 }> = ({
   selectedModelId,
   setSelectedModelId,
   selectedModelName,
   setSelectedModelName,
+  userId,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [llms, setLlms] = useState<LLM[]>([]);
@@ -573,14 +575,15 @@ const ModelSelectPopover: React.FC<{
     useEffect(() => {
       const load = async () => {
         try {
+          if (!userId) return;
           setLoading(true);
           const data = await getLLMs();
           const models = data.llms || [];
           setLlms(models);
 
-          const def = await getDefaultLLM();
+          const def = await getUserEffectiveDefault(userId);
           console.log("def", def);
-          const defaultId = def.id;
+          const defaultId = def.model;
           setSelectedModelId(defaultId);
           const defaultModel = models.find((m) => m.id === defaultId);
           setSelectedModelName(defaultModel?.name || defaultId || "Modèle inconnu");
@@ -593,7 +596,7 @@ const ModelSelectPopover: React.FC<{
         }
       };
       load();
-    }, [setSelectedModelId, setSelectedModelName]);
+    }, [setSelectedModelId, setSelectedModelName, userId]);
 
     useEffect(() => {
       if (isOpen && buttonRef.current) {
@@ -1247,7 +1250,7 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   const [loadingConversations, setLoadingConversations] = useState<boolean>(true);
   const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
 
-
+  const [isFocused, setIsFocused] = useState(false);
   const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [showMentionPopover, setShowMentionPopover] = useState(false);
@@ -1280,6 +1283,9 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   const [isUploading, setIsUploading] = useState(false);
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [showAgentDropdown, setShowAgentDropdown] = useState(false);
+  const [mentionSearch, setMentionSearch] = useState("");
+  const [mentionStartIndex, setMentionStartIndex] = useState(-1);
+  const [agentLocked, setAgentLocked] = useState(false);
   const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
 
   // Expose methods to parent component via ref
@@ -1508,51 +1514,132 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
 
   const handleWorkspaceUpdated = (u: Workspace) => setWorkspace(u);
 
+  /* ------------------------ @Mention Functionality ------------------------ */
+  const getAgentNameById = (id?: string | null) => {
+    if (!id) return null;
+    const ag = agents.find(a => String(a.id) === String(id));
+    return ag?.name || `Agent ${id}`;
+  };
+
+  // helper to escape a string for RegExp
+  const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // call this to remove the visual selection and remove the mention from textarea
+  const removeSelectedAgent = () => {
+    if (agentLocked) {
+      return;
+    }
+
+    if (!selectedAgentId) return;
+    const name = getAgentNameById(selectedAgentId);
+    if (name) {
+      const pattern = new RegExp(`@${escapeRegExp(name)}\\s?`, 'g');
+      setMessage(prev => prev.replace(pattern, ''));
+    }
+    setSelectedAgentId(null);
+    setShowAgentDropdown(false);
+    textareaRef.current?.focus();
+  };
+
+  const selectAgent = (agent: Agent) => {
+    const rawName = agent.name || `Agent ${agent.id}`;
+    // Normalize: remove any leading @ in the agent name (defensive)
+    const agentName = rawName.replace(/^@+/, '').trim();
+
+    // Remove any previously inserted agent mention (if exists)
+    if (selectedAgentId) {
+      const prevName = getAgentNameById(selectedAgentId) || `Agent ${selectedAgentId}`;
+      const prevPattern = new RegExp(`@${escapeRegExp(prevName)}\\s?`, 'g');
+      setMessage(prev => prev.replace(prevPattern, ''));
+    }
+
+    // Insert mention where user typed '@' (mentionStartIndex), otherwise append at end
+    setMessage(prev => {
+      if (mentionStartIndex >= 0) {
+        const before = prev.slice(0, mentionStartIndex); // up to the '@'
+        const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1)); // after '@search'
+        // Insert exactly one '@' + name + space
+        return `${before}@${agentName} ${after}`.replace(/\s{2,}/g, ' ').trimStart();
+      }
+      // fallback append at the end
+      return `${prev.trimEnd()} @${agentName} `.trimStart();
+    });
+
+    setSelectedAgentId(String(agent.id));
+    setShowAgentDropdown(false);
+    setMentionSearch('');
+    // keep focus on input
+    textareaRef.current?.focus();
+  };
+
+  const getLockedAgentMention = () => {
+    if (!selectedAgentId) return null;
+    const name = getAgentNameById(selectedAgentId);
+    return name ? `@${name}` : null;
+  };
+
   const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
+    const cursorPos = e.target.selectionStart || 0;
+
+    // If agent is locked, protect the locked mention at the start
+    if (agentLocked && selectedAgentId) {
+      const lockedMention = getLockedAgentMention(); // e.g. "@AgentName"
+      const prev = message; // previous state
+
+      if (lockedMention) {
+        // 1) If user removed or changed the beginning, restore previous or enforce mention
+        if (!value.startsWith(lockedMention)) {
+          const restore = prev && prev.startsWith(lockedMention) ? prev : `${lockedMention} `;
+          setMessage(restore);
+
+          // restore caret to after the mention
+          window.requestAnimationFrame(() => {
+            const pos = restore.length;
+            textareaRef.current?.setSelectionRange(pos, pos);
+          });
+          return;
+        }
+        // 2) Prevent editing inside the mention itself
+        const mentionEnd = lockedMention.length;
+        // if caret is inside mention and attempt to edit (cursor at or before mentionEnd)
+        if (cursorPos <= mentionEnd) {
+          // ensure beginning equals the locked mention
+          if (value.slice(0, mentionEnd) !== lockedMention) {
+            const restore = prev && prev.startsWith(lockedMention) ? prev : `${lockedMention} `;
+            setMessage(restore);
+            window.requestAnimationFrame(() => {
+              textareaRef.current?.setSelectionRange(mentionEnd + 1, mentionEnd + 1);
+            });
+            return;
+          }
+        }
+      }
+    }
+
+    // Normal update
     setMessage(value);
+    const textBeforeCursor = value.slice(0, cursorPos);
+    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
 
-    // Detect @ symbol for mentions
-    const cursor = e.target.selectionStart || 0;
-    const textBefore = value.substring(0, cursor);
-    const lastAt = textBefore.lastIndexOf("@");
+    if (lastAtIndex !== -1 && !agentLocked) {
+      const afterAt = textBeforeCursor.slice(lastAtIndex + 1);
 
-    if (lastAt !== -1) {
-      const afterAt = textBefore.substring(lastAt + 1);
       // Only show dropdown if there's no space after @
       if (!afterAt.includes(" ")) {
-        const search = afterAt.toLowerCase();
-        const filtered = agents.filter(a =>
-          (a.name || `Agent ${a.id}`).toLowerCase().includes(search)
+        setMentionSearch(afterAt.toLowerCase());
+        setMentionStartIndex(lastAtIndex);
+        setShowAgentDropdown(true);
+
+        const filtered = agents.filter((agent) =>
+          (agent.name || `Agent ${agent.id}`).toLowerCase().includes(afterAt.toLowerCase())
         );
         setFilteredAgents(filtered);
-        setShowAgentDropdown(filtered.length > 0);
       } else {
         setShowAgentDropdown(false);
       }
     } else {
       setShowAgentDropdown(false);
-    }
-  };
-
-  const handleMentionSelect = (agent: Agent) => {
-    const agentName = agent.name || `Agent ${agent.id}`;
-    const cursorPos = textareaRef.current?.selectionStart || 0;
-    const textBefore = message.substring(0, cursorPos);
-    const textAfter = message.substring(cursorPos);
-    const lastAt = textBefore.lastIndexOf("@");
-
-    if (lastAt !== -1) {
-      const newMessage = message.substring(0, lastAt) + `@${agentName} ` + textAfter;
-      setMessage(newMessage);
-      setShowAgentDropdown(false);
-      setSelectedAgentId(String(agent.id));
-
-      setTimeout(() => {
-        textareaRef.current?.focus();
-        const newPos = lastAt + agentName.length + 2;
-        textareaRef.current?.setSelectionRange(newPos, newPos);
-      }, 0);
     }
   };
   const handleSendMessage = async () => {
@@ -1561,13 +1648,18 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
     const userMessage = message.trim();
     console.log("🔵 WorkspaceDetail - handleSendMessage called with:", userMessage);
 
-    setMessage("");
+    if (selectedAgentId) {
+      const name = getAgentNameById(selectedAgentId) || '';
+      setMessage(name ? `@${name} ` : "");
+    } else {
+      setMessage("");
+    }
 
     if (onStartChat) {
       console.log("🔵 WorkspaceDetail - calling onStartChat");
       onStartChat(
         userMessage,
-        selectedAgentId || (agents.length > 0 ? String(agents[0].id) : null),
+        selectedAgentId,
         selectedModelId,
         chatFile,
         webSearch,
@@ -1613,122 +1705,185 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
             }}
           >
 
-            {/* @Mention Dropdown */}
-            {showAgentDropdown && filteredAgents.length > 0 && (
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '100%',
-                  left: 24,
-                  marginBottom: '8px',
-                  background: 'white',
-                  border: '1px solid #E5E7EB',
-                  borderRadius: '12px',
-                  boxShadow: '0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06)',
-                  width: '240px',
-                  maxHeight: '200px',
-                  overflowY: 'auto',
-                  zIndex: 50,
-                  padding: '4px'
-                }}
-              >
-                {filteredAgents.map((agent) => (
-                  <div
-                    key={String(agent.id)}
-                    onClick={() => handleMentionSelect(agent)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '8px 12px',
-                      cursor: 'pointer',
-                      borderRadius: '8px',
-                      transition: 'background-color 0.2s',
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLElement).style.backgroundColor = '#F3F4F6';
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-                    }}
-                  >
-                    <span
+            {/* Zone de texte - grandit vers le haut */}
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
+              {showAgentDropdown && filteredAgents.length > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: '100%',
+                    left: 24,
+                    marginBottom: '8px',
+                    background: 'white',
+                    border: '1px solid #E5E7EB',
+                    borderRadius: '12px',
+                    boxShadow: '0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06)',
+                    width: '240px',
+                    maxHeight: '200px',
+                    overflowY: 'auto',
+                    zIndex: 50,
+                    padding: '4px'
+                  }}
+                >
+                  {filteredAgents.map((agent) => (
+                    <div
+                      key={String(agent.id)}
+                      onClick={() => selectAgent(agent)}
                       style={{
-                        width: '24px',
-                        height: '24px',
-                        borderRadius: '50%',
-                        backgroundColor: '#7C3AED',
-                        color: 'white',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 12px',
+                        cursor: 'pointer',
+                        borderRadius: '8px',
+                        transition: 'background-color 0.2s',
+                      }}
+                      onMouseEnter={(e) => {
+                        (e.currentTarget as HTMLElement).style.backgroundColor = '#F3F4F6';
+                      }}
+                      onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '24px',
+                          height: '24px',
+                          borderRadius: '50%',
+                          backgroundColor: '#7C3AED',
+                          color: 'white',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '10px',
+                          fontWeight: 'bold',
+                          flexShrink: 0
+                        }}
+                      >
+                        {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          color: '#374151',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}
+                      >
+                        {agent.name || `Agent ${agent.id}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {selectedAgentId && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(124, 58, 237, 0.1)',
+                  padding: '4px 8px',
+                  borderRadius: '8px',
+                  gap: '8px',
+                  marginBottom: '8px',
+                  alignSelf: 'flex-start',
+                  border: '1px solid rgba(124, 58, 237, 0.2)'
+                }}>
+                  <span style={{
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: '50%',
+                    background: '#7C3AED',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '10px',
+                    fontWeight: 'bold'
+                  }}>
+                    {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
+                  </span>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
+                    {getAgentNameById(selectedAgentId)}
+                  </span>
+                  {!agentLocked && (
+                    <button
+                      onClick={removeSelectedAgent}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: '2px',
+                        cursor: 'pointer',
+                        color: '#7C3AED',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '10px',
-                        fontWeight: 'bold',
-                        flexShrink: 0
+                        borderRadius: '50%',
+                        transition: 'background 0.2s'
                       }}
                     >
-                      {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: 500,
-                        color: '#374151',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis'
-                      }}
-                    >
-                      {agent.name || `Agent ${agent.id}`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+                      <FaTimes size={12} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {message.trim() === '' && !isFocused && (
+                <div
+                  onClick={() => textareaRef.current?.focus()}
+                  style={{
+                    position: 'absolute',
+                    top: selectedAgentId ? 48 : 12, // adjusts if agent badge exists
+                    left: 0,
+                    right: 0,
+                    pointerEvents: 'auto',
+                    cursor: 'text',
+                    color: '#8C8C8C',
+                    fontSize: 16,
+                    fontFamily: 'Inter',
+                    fontWeight: '400',
+                    lineHeight: '19.2px',
+                  }}
+                >
+                  Décrivez la mission de votre agent ou mentionnez-le avec{' '}
+                  <span style={{ color: '#BB8DFE' }}>@agent</span>
+                </div>
+              )}
 
-            {/* Placeholder - visible seulement si vide */}
-            {message.trim() === '' && (
-              <div style={{
-                color: '#8C8C8C',
-                fontSize: 16,
-                fontFamily: 'Inter',
-                fontWeight: '400',
-                lineHeight: '19.20px',
-                marginBottom: 8, // ← réduit l'espace sous le placeholder
-              }}>
-                Décrivez la mission de votre agent ou mentionnez-le avec <span style={{ color: '#BB8DFE' }}>@agent</span>
-              </div>
-            )}
+              <textarea
+                ref={textareaRef}
+                value={message}
+                onChange={handleMessageChange}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (message.trim()) handleSendMessage();
+                  }
+                }}
+                placeholder="" // keep empty
+                style={{
+                  alignSelf: 'stretch',
+                  minHeight: 80,
+                  maxHeight: 300,
+                  padding: '8px 0',
+                  background: 'transparent',
+                  border: 'none',
+                  resize: 'none',
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  color: '#262626',
+                  outline: 'none',
+                  marginBottom: 4,
+                  position: 'relative',
+                  zIndex: 1,
+                }}
+                rows={3}
+              />
 
-            {/* Zone de texte - grandit vers le haut */}
-            <textarea
-              ref={textareaRef}
-              value={message}
-              onChange={handleMessageChange}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (message.trim()) handleSendMessage();
-                }
-              }}
-
-              placeholder=""
-              style={{
-                alignSelf: 'stretch',
-                minHeight: 80,
-                maxHeight: 300,
-                padding: '8px 0', // réduit le padding vertical
-                background: 'transparent',
-                border: 'none',
-                resize: 'none',
-                fontSize: 16,
-                fontFamily: 'Inter',
-                color: '#262626',
-                outline: 'none',
-                marginBottom: 4, // petit espace avant le hint
-              }}
-              rows={3}
-            />
+            </div>
 
             {/* Hint + icônes - tout en bas, plus compact */}
             <div style={{
@@ -1776,6 +1931,7 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                     setSelectedModelId={setSelectedModelId}
                     selectedModelName={selectedModelName}
                     setSelectedModelName={setSelectedModelName}
+                    userId={userId!}
                   />
                 </div>
 

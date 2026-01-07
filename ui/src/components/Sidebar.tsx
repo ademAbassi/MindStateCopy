@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import keycloak from "../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import "./Sidebar.css";
+import lastFavImage from '../assets/lastfav.png';
 
 // <-- NEW imports
 import { getUser } from "../api/users";
@@ -249,11 +250,11 @@ const Sidebar: React.FC = () => {
             onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
           >
             <div className="w-12 h-12 inline-flex flex-col justify-center items-center gap-3 overflow-hidden">
-              <img
-                src="/lastfav.png"
-                alt="MindState AI"
-                className="w-12 h-12 object-contain"
-              />
+             <img
+  src={lastFavImage}
+  alt="MindState AI"
+  className="w-12 h-12 object-contain"
+/>
             </div>
           </div>
         ) : (
