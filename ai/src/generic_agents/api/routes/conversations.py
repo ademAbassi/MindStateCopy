@@ -52,6 +52,7 @@ def get_conversation_messages(
             "conversation_id": conversation_id,
             "messages": formatted_messages,
             "count": len(formatted_messages),
+            "agent_id": conversation.agent_id,
         }
         
     except HTTPException:
