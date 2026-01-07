@@ -150,4 +150,8 @@ Tool parameters:
 - document_type: {document_type}
 
 Call the tool immediately.
+
+IMPORTANT: After the tool successfully saves the document, your response MUST include the EXACT filename returned by the tool.
+Format your response like: "Document 'filename.docx' saved successfully!"
+The filename must be included so the user can download it.
 """

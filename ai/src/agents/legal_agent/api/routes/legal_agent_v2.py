@@ -1,5 +1,6 @@
 # ai/src/agents/legal_agent/api/routes/legal_agent_v2.py
 from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from ..schemas.legal_agent import (ChatRequestV2, ChatResponseV2, ConversationResponse, ConversationListResponse,
@@ -11,6 +12,7 @@ from ...services.chat_service import (create_conversation, get_conversation, lis
 from ...services.conversation_service import get_conversation_messages, delete_conversation_messages
 from ...utils.logger import log
 
+from ai.src.clients.object.minio_storage import get_presigned_url, object_exists, MINIO_BUCKET
 from ai.src.data.db import get_db
 
 
@@ -155,3 +157,35 @@ def remove_conversation(
     
     return None
 
+
+@router.get("/download/{filename}")
+async def download_document(filename: str):
+    """
+    Download a generated legal document from MinIO.
+    Returns a redirect to a presigned download URL.
+    """
+
+    try:
+        # Object path in MinIO
+        object_name = f"legal-agent/generated-docs/{filename}"
+
+        # Check if file exists in MinIO
+        if not object_exists(object_name, MINIO_BUCKET):
+            log.warning(f"[DOWNLOAD] File not found in MinIO: {object_name}")
+            raise HTTPException(status_code=404, detail="File not found")
+
+        # Generate presigned URL (valid for 1 hour)
+        download_url = get_presigned_url(
+            object_name=object_name,
+            expires=3600,
+            bucket_name=MINIO_BUCKET
+        )
+
+        log.info(f"[DOWNLOAD] Generated presigned URL for: {filename}")
+
+        # Redirect to presigned URL
+        return RedirectResponse(url=download_url)
+
+    except Exception as e:
+        log.exception(f"[DOWNLOAD] Failed to generate download URL: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

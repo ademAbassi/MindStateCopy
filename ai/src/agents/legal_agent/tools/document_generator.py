@@ -1,5 +1,6 @@
-# ai/src/agents/legal_agent/tools/document_saver.py
+# ai/src/agents/legal_agent/tools/document_generator.py
 import os
+import tempfile
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -10,7 +11,12 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 from ..utils.logger import log
 
-OUTPUT_DIR = os.getenv("LEGAL_DOCS_OUTPUT_DIR", "./outputs")
+from ai.src.clients.object.minio_storage import (
+    upload_file,
+    get_presigned_url,
+    MINIO_BUCKET
+)
+
 
 
 class DocumentSaverInput(BaseModel):
@@ -34,18 +40,17 @@ def save_document_func(
         document_title: str,
         document_type: str
 ) -> str:
-    """ Save a legal document as DOCX file """
+    """Save a legal document as DOCX file to MinIO storage."""
     try:
-        log.info(f"[SAVE_DOC_TOOL] Saving document: {document_title}")
-
-        # Create output directory if it doesn't exist
-        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        log.info(f"[SAVE_DOC_TOOL] Saving document to MinIO: {document_title}")
 
         # Generate filename with timestamp
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_title = document_title.replace(" ", "_").replace("/", "-")
         filename = f"{safe_title}_{timestamp}.docx"
-        filepath = os.path.join(OUTPUT_DIR, filename)
+        
+        # Object path in MinIO
+        object_name = f"legal-agent/generated-docs/{filename}"
 
         # Create DOCX document
         doc = Document()
@@ -68,13 +73,26 @@ def save_document_func(
                 p = doc.add_paragraph(paragraph.strip())
                 p.style.font.size = Pt(12)
 
-        # Save document
-        doc.save(filepath)
+        # Save to temp file then upload to MinIO
+        with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp_file:
+            temp_path = tmp_file.name
+            doc.save(temp_path)
+        
+        try:
+            # Upload to MinIO
+            upload_file(
+                file_path=temp_path,
+                object_name=object_name,
+                bucket_name=MINIO_BUCKET
+            )
+            log.info(f"[SAVE_DOC_TOOL] Document uploaded to MinIO: {object_name}")
 
-        log.info(f"[SAVE_DOC_TOOL] Document saved successfully: {filepath}")
+        finally:
+            # Clean up temp file
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
 
-        # Build download URL - FIXED: now matches the actual API route
-        return f"The Document {filename} saved successfully!"
+        return f"Document '{filename}' saved successfully!"
 
     except Exception as e:
         log.exception(f"[SAVE_DOC_TOOL] Failed to save document: {e}")
@@ -91,3 +109,4 @@ save_legal_document_tool = StructuredTool.from_function(
     func=save_document_func,
     args_schema=DocumentSaverInput
 )
+

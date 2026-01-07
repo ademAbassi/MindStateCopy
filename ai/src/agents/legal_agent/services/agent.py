@@ -139,11 +139,12 @@ async def run_agent_with_db(
         chat_history.add_ai_message(output)
         log.info(f"[AGENT] Saved messages to history for conversation: {conversation_id}")
 
-        # Extract filename if present in output
+        # Extract filename if present in output (format: "Document 'filename.docx' saved successfully!")
         filename = None
-        match = re.search(r'/download/([^\s"]+\.docx)', output)
+        match = re.search(r"Document\s*['\"]([^'\"]+\.docx)['\"]", output, re.IGNORECASE)
         if match:
             filename = match.group(1)
+            log.info(f"[AGENT] Extracted filename from output: {filename}")
 
         return {
             "response": output,
