@@ -11,7 +11,7 @@ class FlightSearchInput(BaseModel):
     adults: int = Field(default=1, description="Number of adult passengers")
     return_date: Optional[str] = Field(default=None, description="Return date in YYYY-MM-DD format (optional)")
 
-def search_flowers_wrapper(origin: str, destination: str, departure_date: str, adults: int = 1, return_date: Optional[str] = None):
+def search_flights_wrapper(origin: str, destination: str, departure_date: str, adults: int = 1, return_date: Optional[str] = None):
     return AmadeusService.search_flight_offers(
         origin=origin,
         destination=destination,
@@ -23,6 +23,6 @@ def search_flowers_wrapper(origin: str, destination: str, departure_date: str, a
 flight_search_tool = StructuredTool(
     name="search_flights",
     description="Search for flight offers between two airports on specific dates.",
-    func=search_flowers_wrapper,
+    func=search_flights_wrapper,
     args_schema=FlightSearchInput
 )

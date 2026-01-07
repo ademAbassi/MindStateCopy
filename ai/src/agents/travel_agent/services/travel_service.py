@@ -1,13 +1,12 @@
 # ai/src/agents/travel_agent/services/travel_service.py
-from datetime import datetime
-from typing import List, Tuple, Optional
-from uuid import uuid4
+from typing import List, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
-
-from ..db.models import TravelConversation, TravelChatHistory
+from langchain_core.messages import HumanMessage
+from ..db.models import TravelConversation
 from ..services.agent import create_travel_agent, run_agent, get_chat_history
 from ..utils.logger import log
+
 
 def create_conversation(user_id: str, title: str, db: Session) -> TravelConversation:
     """Create a new conversation entry."""
@@ -61,42 +60,43 @@ def run_travel_agent_with_history(
     db: Session
 ) -> str:
     """
-    Main orchestration:
-    1. Update DB (last updated)
-    2. Get History
-    3. Run Agent
+    Run agent with full conversation history.
+    
+    Args:
+        conversation_id: Conversation ID (used as session_id for history)
+        message: User message
+        db: Database session
+    
+    Returns:
+        AI response message
     """
-    log.info(f"[SERVICE] Running agent for conversation {conversation_id}")
+    log.info(f"[SERVICE] Running agent for conversation: {conversation_id}")
     
-    # 1. Update conversation timestamp
-    # We do a quick update on the conversation to mark activity
-    db.query(TravelConversation).filter(
-        TravelConversation.id == conversation_id
-    ).update({"updated_at": datetime.utcnow()})
-    db.commit()
+    # Get chat history from database
+    chat_history = get_chat_history(conversation_id)
     
-    # 2. Get LangChain History
-    history = get_chat_history(conversation_id)
+    # Load previous messages and add current
     
-    # 3. Add User Message
-    history.add_user_message(message)
+    previous_messages = chat_history.messages
+    current_user_message = HumanMessage(content=message)
+    all_messages = previous_messages + [current_user_message]
+    log.info(f"[SERVICE] Invoking agent with {len(all_messages)} messages")
     
-    # 4. Create & Run Agent
-    # In a real app, we might cache the agent instance, but here we create fresh
-    agent_executor = create_travel_agent()
+    # Create fresh agent and run
+    agent = create_travel_agent()
+    result = agent.invoke({"messages": all_messages})
     
-    # Run with full history
-    # Note: agent_executor handles history if configured, 
-    # but here we pass messages manually or rely on memory.
-    # Simple pattern: pass 'messages' from history
-    messages = history.messages
+    # Extract AI response
+    ai_message = result["messages"][-1].content if result.get("messages") else "No response"
+    log.info(f"[SERVICE] Agent completed, response length: {len(ai_message)} chars")
     
-    response_text = run_agent(agent_executor, messages)
+    # Save to history
+    chat_history.add_user_message(message)
+    chat_history.add_ai_message(ai_message)
+    log.info(f"[SERVICE] Saved messages to history")
     
-    # 5. Add AI Message to history
-    history.add_ai_message(response_text)
-    
-    return response_text
+    return ai_message
+
 
 def get_session_history_messages(conversation_id: str, db: Session):
     """Retrieve raw messages from history table for API response"""
