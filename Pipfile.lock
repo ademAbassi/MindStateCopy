@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "e109cc1ae6de23d8a8c20361c11f63b51aa40becc9e16139126744ed07aada4f"
+            "sha256": "c7ae2f4f26095be2c61ce641f6e6719a47a09df1f1529f817e5e0ed3a5bef079"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1608,6 +1608,15 @@
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
             "version": "==1.1.1"
         },
+        "langchain-mcp-adapters": {
+            "hashes": [
+                "sha256:58e64c44e8df29ca7eb3b656cf8c9931ef64386534d7ca261982e3bdc63f3176",
+                "sha256:9f96ad4c64230f6757297fec06fde19d772c99dbdfbca987f7b7cfd51ff77240"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.10'",
+            "version": "==0.2.1"
+        },
         "langchain-openai": {
             "hashes": [
                 "sha256:c42d04a67a85cee1d994afe400800d2b09ebf714721345f0b651eb06a02c3948",
@@ -2000,6 +2009,14 @@
             ],
             "markers": "python_version >= '3.9'",
             "version": "==0.2.1"
+        },
+        "mcp": {
+            "hashes": [
+                "sha256:56310361ebf0364e2d438e5b45f7668cbb124e158bb358333cd06e49e83a6802",
+                "sha256:b37c38144a666add0862614cc79ec276e97d72aa8ca26d622818d4e278b9721a"
+            ],
+            "markers": "python_version >= '3.10'",
+            "version": "==1.25.0"
         },
         "mercantile": {
             "hashes": [
@@ -3250,6 +3267,17 @@
             "markers": "python_version >= '3.8'",
             "version": "==2.19.2"
         },
+        "pyjwt": {
+            "extras": [
+                "crypto"
+            ],
+            "hashes": [
+                "sha256:3cc5772eb20009233caf06e9d8a0577824723b44e6648ee0a2aedb6cf9381953",
+                "sha256:dcdd193e30abefd5debf142f9adfcdd2b58004e644f25406ffaebd50bd98dacb"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==2.10.1"
+        },
         "pymupdf": {
             "hashes": [
                 "sha256:07085718dfdae5ab83b05eb5eb397f863bcc538fe05135318a01ea353e7a1353",
@@ -3941,6 +3969,14 @@
             "index": "pypi",
             "markers": "python_version >= '3.7'",
             "version": "==2.0.45"
+        },
+        "sse-starlette": {
+            "hashes": [
+                "sha256:55eff034207a83a0eb86de9a68099bd0157838f0b8b999a1b742005c71e33618",
+                "sha256:cd800dd349f4521b317b9391d3796fa97b71748a4da9b9e00aafab32dda375c8"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==3.1.2"
         },
         "stack-data": {
             "hashes": [
