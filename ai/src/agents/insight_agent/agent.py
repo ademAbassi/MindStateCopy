@@ -38,22 +38,22 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-llm = ChatOpenAI(
-        model="gpt-4o",
-       temperature=0.0,
-       streaming=True,
-       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-       max_tokens=2000,
-       timeout=30   )
+#llm = ChatOpenAI(
+#        model="gpt-4o",
+#       temperature=0.0,
+#       streaming=True,
+#       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+#      max_tokens=2000,
+#       timeout=30   )
 
-#llm = ChatGroq(
-#    model="openai/gpt-oss-120b",
-#    temperature=0,
-#    max_tokens=None,
-#    timeout=None,
-#    max_retries=2,
-#    api_key= os.getenv("GROQ_API_KEY")
-#)
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0,
+    max_tokens=None,
+    timeout=None,
+    max_retries=2,
+    api_key= os.getenv("GROQ_API_KEY")
+)
 
 SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
 Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
@@ -546,183 +546,214 @@ Threats:
 
     return f"✅ SWOT dynamically generated and opened in your browser for: {query}"
 
+
 @tool
-def generate_full_report(query: str) -> str:
+def generate_full_report(user_query: str) -> dict:
     """
-    Generate a fully structured PDF Benchmark Report in English,
-    based entirely on web research, including visualizations from metrics,
-    and open it directly in the browser without saving locally.
+    Autonomous, robust market & competitive benchmark report generator.
+    Single-tool, production-safe, never empty.
     """
-    import io
-    import pandas as pd
-    import matplotlib.pyplot as plt
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
-    from reportlab.lib.styles import getSampleStyleSheet
-    from reportlab.lib.pagesizes import letter
-    from datetime import date
-    import tempfile
-    import webbrowser
-    import json
 
-    TODAY = date.today().isoformat()
+    # =====================================================
+    # 1️⃣ PLANNING — QUERY → TITLE + SEARCH QUESTIONS
+    # =====================================================
 
-    # -------------------------------
-    # 1️⃣ Web research
-    # -------------------------------
-    web_content = web_search.run(query)
+    planning_prompt = f"""
+You are a senior market research planner.
 
-    # -------------------------------
-    # 2️⃣ Extract numeric data via LLM
-    # -------------------------------
-    extraction_prompt = f"""
-You are a senior market analyst.
+From the USER QUERY below, generate:
+1. A professional report title
+2. 4–6 web search questions
+3. The target market or industry
 
-From the following web research about "{query}", extract ONLY verifiable numeric data:
+USER QUERY:
+{user_query}
 
-1. Companies mentioned
-2. Metrics: Valuation (USD million), Funding (USD million), Users (million), Market Share (%)
-3. Trends & growth drivers
-4. Risks & challenges
-
-Return strictly as JSON:
+RETURN STRICT JSON:
 {{
-    "companies": [...],
-    "metrics": {{
-        "Valuation": [...],
-        "Funding": [...],
-        "Users": [...],
-        "MarketShare": [...]
-    }},
-    "trends": [...],
-    "risks": [...]
+  "report_title": "string",
+  "industry": "string",
+  "search_questions": ["string", "..."]
+}}
+"""
+
+    plan = json.loads(llm.invoke(planning_prompt).content)
+
+    report_title = plan.get("report_title", f"Market & Competitive Benchmark Report – {TODAY}")
+    search_questions = plan.get("search_questions", [user_query])
+
+    # =====================================================
+    # 2️⃣ WEB SEARCH — TAVILY (CORRECT API)
+    # =====================================================
+
+    tavily = TavilySearch(
+        search_depth="advanced",
+        include_raw_content=True,
+        max_results=15
+    )
+
+    web_text_chunks = []
+
+    for q in search_questions:
+        try:
+            response = tavily.invoke({"query": q})
+        except Exception as e:
+            log.error(f"Tavily error for '{q}': {e}")
+            continue
+
+        # --- Normalize Tavily output ---
+        if isinstance(response, dict) and "results" in response:
+            for res in response["results"]:
+                if isinstance(res, dict):
+                    content = res.get("raw_content") or res.get("content")
+                    if content:
+                        web_text_chunks.append(content)
+
+        elif isinstance(response, list):
+            for res in response:
+                if isinstance(res, dict):
+                    content = res.get("raw_content") or res.get("content")
+                    if content:
+                        web_text_chunks.append(content)
+
+        elif isinstance(response, str):
+            web_text_chunks.append(response)
+
+    web_text = "\n\n".join(web_text_chunks).strip()[:120000]
+
+    if not web_text:
+        web_text = "Limited publicly available web data was found for this query."
+
+    # =====================================================
+    # 3️⃣ FACTUAL EXTRACTION — GUARANTEED NON-EMPTY
+    # =====================================================
+
+    extraction_prompt = f"""
+You are a factual market intelligence extraction engine.
+
+TASK:
+Extract ALL factual and numeric information from the web data.
+
+RULES:
+- Identify companies automatically
+- Extract ANY numeric metrics mentioned
+- NEVER say "no data"
+- NEVER analyze or summarize
+- Keep partial values
+- Return strict JSON only
+
+FORMAT:
+{{
+  "companies": [
+    {{
+      "name": "string",
+      "metrics": {{
+        "valuation_usd": number|string|null,
+        "funding_usd": number|string|null,
+        "revenue_usd": number|string|null,
+        "users_millions": number|string|null,
+        "market_share_percent": number|string|null
+      }}
+    }}
+  ],
+  "facts": ["verbatim fact"]
 }}
 
 WEB DATA:
-{web_content}
+{web_text}
 """
-    numeric_data_json = llm.invoke(extraction_prompt).content
+
+    extracted = json.loads(llm.invoke(extraction_prompt).content)
+
+    if not extracted.get("companies"):
+        extracted["companies"] = [{
+            "name": "Market Overview",
+            "metrics": {
+                "valuation_usd": None,
+                "funding_usd": None,
+                "revenue_usd": None,
+                "users_millions": None,
+                "market_share_percent": None
+            }
+        }]
+
+    # =====================================================
+    # 4️⃣ ANALYSIS & REPORT WRITING
+    # =====================================================
+
+    analysis_prompt = f"""
+You are a senior strategy consultant.
+
+Using ONLY the extracted data, write:
+- Executive Summary
+- Market Overview
+- Competitive Landscape
+- Strategic Insights
+
+RULES:
+- Do not invent data
+- Base reasoning strictly on facts
+- If metrics are partial, provide qualitative insights
+
+DATA:
+{json.dumps(extracted, indent=2)}
+"""
+
+    analysis_text = llm.invoke(analysis_prompt).content
+
+    # =====================================================
+    # 5️⃣ GRAPH GENERATION (SAFE)
+    # =====================================================
+
+    chart_rows = []
+
+    for c in extracted.get("companies", []):
+        m = c.get("metrics", {})
+        chart_rows.append({
+            "Company": c.get("name"),
+            "Funding": parse_number(m.get("funding_usd")),
+            "Valuation": parse_number(m.get("valuation_usd"))
+        })
+
+    df = pd.DataFrame(chart_rows).dropna(how="all", subset=["Funding", "Valuation"])
+
+    charts = {}
+    if len(df) >= 2:
+        charts["funding_chart"] = (
+            alt.Chart(df)
+            .mark_bar()
+            .encode(x="Company:N", y="Funding:Q")
+            .properties(title="Funding Comparison")
+            .to_dict()
+        )
+
+        charts["valuation_chart"] = (
+            alt.Chart(df)
+            .mark_bar()
+            .encode(x="Company:N", y="Valuation:Q")
+            .properties(title="Valuation Comparison")
+            .to_dict()
+        )
+
+    # =====================================================
+    # 6️⃣ FINAL OUTPUT
+    # =====================================================
+
+    return {
+        "title": report_title,
+        "date": TODAY,
+        "query": user_query,
+        "analysis": analysis_text,
+        "companies": extracted.get("companies", []),
+        "facts": extracted.get("facts", []),
+        "charts": charts
+    }
+
+def parse_number(value):
     try:
-        numeric_data = json.loads(numeric_data_json)
+        return float(str(value).replace(",", "").replace("$", ""))
     except:
-        numeric_data = {"companies": [], "metrics": {}, "trends": [], "risks": []}
-
-    # -------------------------------
-    # 3️⃣ Generate charts using matplotlib
-    # -------------------------------
-    graph_images = []
-
-    def create_plot(labels, values, title, kind="bar", color="skyblue"):
-        buf = io.BytesIO()
-        plt.figure(figsize=(6,4))
-        if kind == "bar":
-            plt.bar(labels, values, color=color)
-            plt.ylabel(title)
-        elif kind == "line":
-            plt.plot(labels, values, marker='o', color=color)
-            plt.ylabel(title)
-        elif kind == "pie":
-            plt.pie(values, labels=labels, autopct='%1.1f%%', startangle=140, colors=plt.cm.Pastel1.colors)
-        plt.title(title)
-        plt.tight_layout()
-        plt.savefig(buf, format="PNG")
-        plt.close()
-        buf.seek(0)
-        return buf
-
-    companies = numeric_data.get("companies", [])
-
-    if companies:
-        metrics = numeric_data.get("metrics", {})
-        if metrics.get("Valuation"):
-            graph_images.append(("Valuation (M USD)", create_plot(companies, metrics["Valuation"], "Valuation (M USD)", kind="bar")))
-        if metrics.get("Funding"):
-            graph_images.append(("Funding (M USD)", create_plot(companies, metrics["Funding"], "Funding (M USD)", kind="bar", color="#F2C14E")))
-        if metrics.get("Users"):
-            graph_images.append(("Users (M)", create_plot(companies, metrics["Users"], "Users (M)", kind="bar", color="#3D348B")))
-        if metrics.get("MarketShare"):
-            graph_images.append(("Market Share (%)", create_plot(companies, metrics["MarketShare"], "Market Share (%)", kind="pie")))
-
-    # -------------------------------
-    # 4️⃣ Build PDF
-    # -------------------------------
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter)
-    styles = getSampleStyleSheet()
-    story = []
-
-    # Generate a concise title from the query
-    report_title = f"{query.split('-')[0].strip()} – 2025 AI Competitor Benchmark"
-
-    # Title
-    story.append(Paragraph(f"<b>{report_title}</b>", styles["Title"]))
-    story.append(Paragraph(f"Date: {TODAY}", styles["Normal"]))
-    story.append(Spacer(1,12))
-
-    # Executive Summary
-    summary_text = llm.invoke(f"Write a concise, professional executive summary in English for '{query}' based entirely on the following web content: {web_content}").content
-    story.append(Paragraph("<b>Executive Summary</b>", styles["Heading2"]))
-    story.append(Paragraph(summary_text, styles["Normal"]))
-    story.append(Spacer(1,12))
-
-    # Market Overview
-    story.append(Paragraph("<b>Market Overview</b>", styles["Heading2"]))
-    story.append(Paragraph(web_content[:2000]+"...", styles["Normal"]))
-    story.append(Spacer(1,12))
-
-    # Competitive Landscape
-    story.append(Paragraph("<b>Competitive Landscape</b>", styles["Heading2"]))
-    if companies:
-        for c in companies:
-            story.append(Paragraph(f"- {c}", styles["Normal"]))
-    else:
-        story.append(Paragraph("No verified competitor data found.", styles["Normal"]))
-    story.append(Spacer(1,12))
-
-    # Key Metrics & Visualizations
-    story.append(Paragraph("<b>Key Metrics & Visualizations</b>", styles["Heading2"]))
-    for title, img_buf in graph_images:
-        story.append(Paragraph(title, styles["Heading3"]))
-        story.append(Image(img_buf, width=400, height=250))
-        story.append(Spacer(1,12))
-
-    # Trends & Growth Drivers
-    story.append(Paragraph("<b>Trends & Growth Drivers</b>", styles["Heading2"]))
-    trends = numeric_data.get("trends", [])
-    if trends:
-        for t in trends:
-            story.append(Paragraph(f"- {t}", styles["Normal"]))
-    else:
-        story.append(Paragraph("No verified trend data found.", styles["Normal"]))
-    story.append(Spacer(1,12))
-
-    # Risks & Challenges
-    story.append(Paragraph("<b>Risks & Challenges</b>", styles["Heading2"]))
-    risks = numeric_data.get("risks", [])
-    if risks:
-        for r in risks:
-            story.append(Paragraph(f"- {r}", styles["Normal"]))
-    else:
-        story.append(Paragraph("No verified risk data found.", styles["Normal"]))
-    story.append(Spacer(1,12))
-
-    # Strategic Insights & Conclusion
-    conclusion_text = llm.invoke(f"Write a strategic conclusion in English for '{query}' based on all extracted metrics and trends").content
-    story.append(Paragraph("<b>Strategic Insights & Conclusion</b>", styles["Heading2"]))
-    story.append(Paragraph(conclusion_text, styles["Normal"]))
-
-    doc.build(story)
-
-    # -------------------------------
-    # 5️⃣ Open in browser
-    # -------------------------------
-    buffer.seek(0)
-    tmp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf")
-    tmp_file.write(buffer.read())
-    tmp_file.close()
-
-    webbrowser.open(f"file://{tmp_file.name}")
-
-    return f"✅ PDF Benchmark Report generated and opened in your browser at http://localhost:8000/ai/insight/report"
+        return None
 
 
 def _render_message_chunk(token: AIMessageChunk, emit=None) -> None:
@@ -732,7 +763,6 @@ def _render_message_chunk(token: AIMessageChunk, emit=None) -> None:
     if token.text and emit:
         emit(token.text)
 
-from langchain_core.messages import HumanMessage
 
 def decide_tools(question: str):
     """
