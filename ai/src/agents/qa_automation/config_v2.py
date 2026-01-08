@@ -1,4 +1,3 @@
-#ai/src/agents/qa_automation/config_v2.py
 """
 Configuration for QA Automation v2 - MCP-Based
 
@@ -16,13 +15,23 @@ class ConfigV2:
     MODEL_QA_V2 = "gpt-4o"
 
     # MCP Server Parameters for Chrome DevTools
-    # Based on official chrome-devtools-mcp documentation
+    # Docker-compatible configuration based on official examples
     MCP_SERVER_PARAMS = StdioServerParameters(
         command="npx",
-        args=["-y", "chrome-devtools-mcp@latest", "--isolated"],
+        args=[
+            "-y",
+            "chrome-devtools-mcp@latest",
+            "--executablePath=/opt/google/chrome/chrome",
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
+            "--headless=false",
+            "--isolated"
+        ],
         env={
-            "PUPPETEER_EXECUTABLE_PATH": "/usr/bin/chromium",
-            "PUPPETEER_SKIP_CHROMIUM_DOWNLOAD": "true"
+            # Additional environment variables
+            "PUPPETEER_EXECUTABLE_PATH": "/opt/google/chrome/chrome",
+            # Inherit other environment variables
+            **os.environ
         }
     )
 
