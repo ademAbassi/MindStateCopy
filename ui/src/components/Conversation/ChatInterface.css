@@ -400,8 +400,11 @@
 }
 
 .message-text-modern {
-    font-size: 0.95rem;
-    line-height: 1.5;
+    font-size: 16px;
+    line-height: 28px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;          /* Regular */
+    color: #262626; 
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;
@@ -418,18 +421,35 @@
     }
 }
 
+.message-assistant-modern .message-text-modern {
+    /* collapse consecutive blank lines while preserving single line breaks */
+    white-space: pre-line;
+}
+
+.message-assistant-modern .message-text-modern strong {
+    font-weight: 600;          /* AJOUTER: semi-bold pour les textes gras */
+    color: #262626;
+}
 /* Markdown Styling */
 .message-assistant-modern .message-text-modern h1,
 .message-assistant-modern .message-text-modern h2,
 .message-assistant-modern .message-text-modern h3,
 .message-assistant-modern .message-text-modern h4 {
     font-weight: 600;
-    margin: 0.5rem 0 0.25rem;
-    color: #111827;
+    margin-block-start: 0;
+    margin-block-end: 0.4rem; /* ~6-8px */
+    line-height: 28px; 
+    color: #262626;
 }
 
 .message-assistant-modern .message-text-modern p {
-    margin: 0.25rem 0;
+   margin-block-start: 0;
+    margin-block-end: 0rem; 
+
+}
+
+.message-assistant-modern .message-text-modern p:last-child {
+    margin-bottom: 0;          /* AJOUTER: pas de marge pour dernier paragraphe */
 }
 
 .message-assistant-modern .message-text-modern code {
@@ -463,9 +483,11 @@
 
 .message-assistant-modern .message-text-modern ul,
 .message-assistant-modern .message-text-modern ol {
-    margin: 0.25rem 0;
+    margin: 24px 0;            /* CHANGER: actuellement 0.25rem, mettre 24px */
     padding-left: 1.5rem;
-    display: block;
+    display: flex;             /* AJOUTER */
+    flex-direction: column;    /* AJOUTER */
+    gap: 16px;                 /* AJOUTER: espacement entre items */
 }
 
 .message-assistant-modern .message-text-modern ul {
@@ -479,9 +501,9 @@
 }
 
 .message-assistant-modern .message-text-modern li {
-    margin: 0.15rem 0;
+    margin: 0;
     display: list-item;
-    line-height: 1.5;
+    line-height: 28px;
     padding-left: 0.25rem;
     white-space: normal;
 }
