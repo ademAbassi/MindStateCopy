@@ -2201,7 +2201,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
 
                     {/* Panel documents */}
                     {showDocuments && (
-                        <div className="absolute top-0 right-0 w-1/2 h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
+    <div className="absolute top-0 right-0 w-[480px] h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
                             <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg" style={{ height: '100%' }}>
                                 {/* Header Documents */}
                                 <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
@@ -2210,7 +2210,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                             <div className="text-xl font-semibold text-[#262626]">
                                                 Documents de l'agent
                                             </div>
-                                            <InfoIcon />
+                                           
                                         </div>
                                         <button
                                             onClick={() => setShowDocuments(false)}
@@ -2224,34 +2224,66 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                 {/* Contenu Documents */}
                                 <div className="flex-1 px-6 flex flex-col min-h-0">
                                     {/* Zone de drop */}
-                                    <div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
-                                        <div
-                                            className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
-                                            onClick={() => ragFileInputRef.current?.click()}
-                                        >
-                                            <UploadIcon />
+                                 
+<div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
 
-                                            <div className="text-center">
-                                                <div className="text-[16px] font-normal text-[#595959] mb-1">
-                                                    Glissez vos fichiers ici ou cliquez pour parcourir
-                                                </div>
-                                            </div>
-                                        </div>
+   <div className="mb-6 p-4 bg-[#EBF3FD] rounded-[12px]">
+    <div className="flex items-start gap-3">
+        {/* Icône info bleue - AGRANDIE */}
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 32 32" fill="none">
+            <g clipPath="url(#clip0_2054_12725)">
+                <path d="M15.9998 2.6665C23.3638 2.6665 29.3332 8.63584 29.3332 15.9998C29.3359 19.5005 27.9619 22.8618 25.5077 25.358C23.0535 27.8543 19.716 29.2853 16.2159 29.342C12.7157 29.3987 9.33362 28.0766 6.79983 25.6612C4.26605 23.2457 2.78382 19.9307 2.67317 16.4318L2.6665 15.9998L2.67184 15.6265C2.86917 8.43584 8.75984 2.6665 15.9998 2.6665ZM15.9998 14.6665H14.6665L14.5105 14.6758C14.1864 14.7144 13.8878 14.8704 13.6711 15.1145C13.4543 15.3585 13.3347 15.6735 13.3347 15.9998C13.3347 16.3262 13.4543 16.6412 13.6711 16.8852C13.8878 17.1292 14.1864 17.2853 14.5105 17.3238L14.6665 17.3332V21.3332L14.6758 21.4892C14.7109 21.7868 14.8453 22.0639 15.0572 22.2758C15.2691 22.4877 15.5462 22.6221 15.8438 22.6572L15.9998 22.6665H17.3332L17.4892 22.6572C17.7868 22.6221 18.0639 22.4877 18.2758 22.2758C18.4877 22.0639 18.6221 21.7868 18.6572 21.4892L18.6665 21.3332L18.6572 21.1772C18.6253 20.9051 18.5104 20.6495 18.3282 20.4451C18.1459 20.2406 17.9051 20.0973 17.6385 20.0345L17.4892 20.0078L17.3332 19.9998V15.9998L17.3238 15.8438C17.2887 15.5462 17.1544 15.2691 16.9425 15.0572C16.7306 14.8453 16.4535 14.7109 16.1558 14.6758L15.9998 14.6665ZM16.0132 10.6665L15.8438 10.6758C15.5198 10.7144 15.2211 10.8704 15.0044 11.1145C14.7877 11.3585 14.668 11.6735 14.668 11.9998C14.668 12.3262 14.7877 12.6412 15.0044 12.8852C15.2211 13.1292 15.5198 13.2853 15.8438 13.3238L15.9998 13.3332L16.1692 13.3238C16.4932 13.2853 16.7919 13.1292 17.0086 12.8852C17.2253 12.6412 17.345 12.3262 17.345 11.9998C17.345 11.6735 17.2253 11.3585 17.0086 11.1145C16.7919 10.8704 16.4932 10.7144 16.1692 10.6758L16.0132 10.6665Z" fill="#0761BB"/>
+            </g>
+            <defs>
+                <clipPath id="clip0_2054_12725">
+                    <rect width="32" height="32" fill="white"/>
+                </clipPath>
+            </defs>
+        </svg>
+        
+        <div>
+            <h3 className="text-[16px] font-semibold text-[#0761BB] mb-1">
+                À propos de l'analyse sécurisée (RAG)
+            </h3>
+            <p className="text-[14px] font-medium text-[#0761BB] leading-5">
+                L'agent analyse vos documents pour enrichir sa base de connaissances et garantir des réponses précises, basées exclusivement sur vos fichiers.
+            </p>
+        </div>
+    </div>
+</div>
+   
 
-                                        <input
-                                            ref={ragFileInputRef}
-                                            type="file"
-                                            className="hidden"
-                                            accept=".pdf"
-                                            onChange={handleRagFileUpload}
-                                        />
+   
+    <div
+        className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
+        onClick={() => ragFileInputRef.current?.click()}
+    >
+        <UploadIcon />
 
-                                        <div className="mt-6">
-                                            <div className="text-[16px] font-normal text-[#8C8C8C]">
-                                                {ragDocuments.length} documents
-                                            </div>
-                                        </div>
-                                    </div>
+      <div className="text-center">
+    <div className="text-[16px] font-normal text-[#595959] mb-1">
+        Glissez vos fichiers ici ou cliquez pour parcourir
+    </div>
+    <div className="text-[16px] font-normal text-[#8C8C8C]">
+        Format .DOCX uniquement
+    </div>
+</div>
+    </div>
+
+    <input
+        ref={ragFileInputRef}
+        type="file"
+        className="hidden"
+        accept=".pdf"
+        onChange={handleRagFileUpload}
+    />
+
+   <div className="mt-6 flex justify-end">
+    <div className="text-[16px] font-normal text-[#8C8C8C]">
+        {ragDocuments.length} document{ragDocuments.length !== 1 ? 's' : ''}
+    </div>
+</div>
+</div>
 
                                     {/* Liste des documents */}
                                     <div className="flex-1 overflow-y-auto py-6 min-h-0">
@@ -2290,19 +2322,15 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                                             </div>
                                                         </div>
 
-                                                    <button
+           <button
     onClick={() => handleDeleteRagDocument(doc.filename)}
     className="p-2 hover:bg-red-50 transition-all duration-200 flex-shrink-0"
     title="Supprimer le document"
     style={{ 
         border: '0.7px solid #D9D9D9',
         borderRadius: '8px',
-        background: '#FFF',
-        opacity: 0,
-        transition: 'opacity 0.2s ease'
+        background: '#FFF'
     }}
-    onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
-    onMouseLeave={(e) => e.currentTarget.style.opacity = '0'}
 >
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
         <g clipPath="url(#clip0_2054_12752)">
