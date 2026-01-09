@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     
     OPENAI_API_KEY_GOVFLOW: str
-    model_name: str = "gpt-4.1-mini"
+    model_name: str = "gpt-4o-mini"
     DATABASE_URL: str
 
 
