@@ -8,7 +8,7 @@ import os
 
 load_dotenv()
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_QA_AGENT_V2")
 MODEL_QA_V2 = "gpt-4o"
 
 

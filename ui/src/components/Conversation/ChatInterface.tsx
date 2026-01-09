@@ -1004,6 +1004,7 @@ export default function ChatInterface({
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isAssistantTyping, setIsAssistantTyping] = useState(false);
+    const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
@@ -1873,6 +1874,8 @@ export default function ChatInterface({
 
         setIsSending(true);
         setIsAssistantTyping(true);
+        // don't mark streaming true yet — show typing indicator first
+        setIsStreaming(false);
         setError(null);
 
         // Reset textarea height after sending
@@ -1881,13 +1884,8 @@ export default function ChatInterface({
         }
 
         try {
-            // Add placeholder message for streaming
-            setMessages((prev) => [
-                ...prev,
-                { from: "assistant", text: "" },
-            ]);
-
             let streamedText = "";
+            let receivedAnyChunk = false;
 
             const res = await sendMessage(
                 agentIdToUse,
@@ -1902,16 +1900,60 @@ export default function ChatInterface({
                 enableWorkspaceFiles,
                 null,  // No file info needed
                 true,  // streaming enabled
-                (chunk) => {
+                 (chunk) => {
                     // Update message progressively as chunks arrive
                     streamedText += chunk;
-                    setMessages((prev) => {
-                        const updated = [...prev];
-                        updated[updated.length - 1] = { from: "assistant", text: streamedText };
-                        return updated;
-                    });
+                    if (!receivedAnyChunk) {
+                        // first chunk: mark streaming and append a new assistant message
+                        receivedAnyChunk = true;
+                        setIsStreaming(true);
+                        setMessages((prev) => [...prev, { from: 'assistant', text: streamedText }]);
+                    } else {
+                        setMessages((prev) => {
+                            const updated = [...prev];
+                            // update last assistant message
+                            if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
+                                updated[updated.length - 1] = { from: 'assistant', text: streamedText };
+                            } else {
+                                updated.push({ from: 'assistant', text: streamedText });
+                            }
+                            return updated;
+                        });
+                    }
                 }
             );
+
+            // If the streaming produced no chunks, try to use any final content from the response
+            const finalFromResponse = (res && (res.content || res.text || res.message)) || "";
+            const finalText = streamedText.trim() || String(finalFromResponse || "").trim();
+
+            setMessages((prev) => {
+                const updated = [...prev];
+                if (receivedAnyChunk) {
+                    // streaming occurred: update last assistant message or remove if empty
+                    if (finalText) {
+                        if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
+                            updated[updated.length - 1] = { from: 'assistant', text: finalText };
+                        } else {
+                            updated.push({ from: 'assistant', text: finalText });
+                        }
+                        return updated;
+                    }
+
+                    // no final text: remove last empty assistant message
+                    if (updated.length > 0 && updated[updated.length - 1].from === 'assistant' && !updated[updated.length - 1].text) {
+                        updated.pop();
+                    }
+                    return updated;
+                }
+
+                // no streaming happened: if finalText exists append assistant message
+                if (finalText) {
+                    return [...prev, { from: 'assistant', text: finalText }];
+                }
+
+                return prev;
+            });
 
             if (res.agent_id) {
                 const agentIdStr = String(res.agent_id);
@@ -1937,10 +1979,19 @@ export default function ChatInterface({
                 onSendFromDashboard(agentIdToUse, textToSend);
             }
         } catch (err: any) {
+            // Remove any assistant placeholder left behind on error
+            setMessages((prev) => {
+                const trimmed = [...prev];
+                if (trimmed.length > 0 && trimmed[trimmed.length - 1].from === 'assistant' && !trimmed[trimmed.length - 1].text) {
+                    trimmed.pop();
+                }
+                return trimmed;
+            });
             setError(err?.message || "Erreur lors de l'envoi du message.");
         } finally {
             setIsSending(false);
             setIsAssistantTyping(false);
+            setIsStreaming(false);
         }
     };
 
@@ -2236,7 +2287,7 @@ export default function ChatInterface({
                                         </div>
                                     ))}
 
-                                    {isAssistantTyping && (
+                                    {isAssistantTyping && !isStreaming && (
                                         <div className="message-row-modern message-row-assistant-modern">
                                             <div className="message-bubble-modern message-assistant-modern">
                                                 <div className="typing-indicator-modern">
@@ -2254,438 +2305,416 @@ export default function ChatInterface({
                         </div>
                     </div>
 
-                    {/* New Input Section */}
-                    <div className="input-section-new">
-                        {error && (
-                            <div className="error-banner-modern">
-                                <span className="error-icon-modern">⚠️</span>
-                                <span className="error-text-modern">{error}</span>
-                            </div>
-                        )}
+                    {/* New Input Box — refactored (Option B) */}
+<div className="input-box-new">
+  {error && (
+    <div className="error-banner-modern">
+      <span className="error-icon-modern">⚠️</span>
+      <span className="error-text-modern">{error}</span>
+    </div>
+  )}
 
-                        {/* Speech Recording Overlay */}
-                        {isRecording && (
-                            <div className="speech-recording-overlay">
-                                <div className="speech-recording-container">
-                                    {/* Header */}
-                                    <div className="speech-recording-header">
-                                        <div className="speech-recording-indicator">
-                                            <span className="recording-dot"></span>
-                                            <span className="recording-text">Enregistrement en cours...</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Visualizer */}
-                                    <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
-
-                                    {/* Text Preview */}
-                                    <div className="speech-text-preview">
-                                        {speechText || interimText ? (
-                                            <>
-                                                <span className="speech-final-text">{speechText}</span>
-                                                <span className="speech-interim-text">{interimText}</span>
-                                            </>
-                                        ) : (
-                                            <span className="speech-placeholder">Parlez maintenant...</span>
-                                        )}
-                                    </div>
-
-                                    {/* Action Buttons */}
-                                    <div className="speech-actions">
-                                        <button
-                                            className="speech-cancel-btn"
-                                            onClick={cancelSpeechRecording}
-                                            type="button"
-                                        >
-                                            <FaTimes />
-                                            <span>Annuler</span>
-                                        </button>
-                                        <button
-                                            className="speech-confirm-btn"
-                                            onClick={confirmSpeechText}
-                                            type="button"
-                                            disabled={!speechText && !interimText}
-                                        >
-                                            <FaCheck />
-                                            <span>Confirmer</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Input Box */}
-                        <div className="input-box-new">
-                            {/* File Preview - moved under input controls (rendered after send controls) */}
-
-                            {/* Textarea */}
-                            <div className="input-textarea-wrapper">
-                                {/* @Mention Dropdown */}
-                                {showAgentDropdown && filteredAgents.length > 0 && (
-                                    <div className="agent-dropdown-modern">
-                                        {filteredAgents.map((agent) => (
-                                            <div
-                                                key={String(agent.id)}
-                                                className="agent-dropdown-item-modern"
-                                                onClick={() =>
-                                                    selectAgent(agent)
-                                                }
-                                            >
-                                                <span className="agent-avatar-modern">
-                                                    {(
-                                                        agent.name ||
-                                                        `Agent ${agent.id}`
-                                                    )[0].toUpperCase()}
-                                                </span>
-                                                <span className="agent-name-modern">
-                                                    {agent.name ||
-                                                        `Agent ${agent.id}`}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                                {selectedAgent && (
-                                    <div className="selected-agent-chip">
-                                        <span className="agent-avatar-chip">
-                                            {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
-                                        </span>
-
-                                        <span className="agent-name-chip">
-                                            {getAgentNameById(selectedAgent)}
-                                        </span>
-
-                                        {/* ❌ Remove button only if agent is NOT locked */}
-                                        {!agentLocked && (
-                                            <button
-                                                type="button"
-                                                className="agent-remove-btn"
-                                                onClick={removeSelectedAgent}
-                                                aria-label="Supprimer l'agent sélectionné"
-                                            >
-                                                <FaTimes />
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                                <textarea
-                                    ref={inputRef}
-                                    placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
-                                    value={input}
-                                    onChange={handleInputChange}
-                                    onKeyDown={handleInputKeyDown}
-                                    onInput={handleTextareaInput}
-                                    className="message-input-new"
-                                    disabled={isSending || isRecording}
-                                    rows={1}
-                                />
-                            </div>
-
-                            {/* Bottom Controls */}
-                            <div className="input-bottom-controls">
-                                <div className="input-left-controls">
-                                    {/* Plus Button with Menu */}
-                                    <div className="plus-menu-wrapper" ref={plusMenuRef}>
-                                        <button
-                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
-                                            onClick={() => setShowPlusMenu(!showPlusMenu)}
-                                            type="button"
-                                        >
-                                            <PlusIcon />
-                                        </button>
-
-                                        {showPlusMenu && (
-                                            <div className="plus-menu-dropdown">
-                                                <div
-                                                    className="plus-menu-item"
-                                                    onClick={() => {
-                                                        setIsAgentModalOpen(true);
-                                                        setShowPlusMenu(false);
-                                                    }}
-                                                >
-                                                    <CreateAgentIcon />
-                                                    <span>Créer un agent</span>
-                                                </div>
-                                                <div
-                                                    className="plus-menu-item"
-                                                    onClick={handleFileUploadClick}
-                                                >
-                                                    <AddFilesIcon />
-                                                    <span>Ajouter fichiers/images</span>
-                                                </div>
-                                                <div
-                                                    className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
-                                                    onClick={() => {
-                                                        setWebSearchEnabled(!webSearchEnabled);
-                                                    }}
-                                                >
-                                                    <WebSearchIcon active={webSearchEnabled} />
-                                                    <span>Recherche Web</span>
-                                                </div>
-                                                <div
-                                                    className={`plus-menu-item ${codeIntegratorEnabled ? "active" : ""}`}
-                                                    onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
-                                                >
-                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                        <path
-                                                            d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
-                                                            stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                            strokeWidth="1.5"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                        />
-                                                        <path
-                                                            d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
-                                                            stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                            strokeWidth="1.5"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                        />
-                                                        <path
-                                                            d="M11.6663 3.33301L8.33301 16.6663"
-                                                            stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                            strokeWidth="1.5"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                        />
-                                                    </svg>
-                                                    <span>Code Interpreter</span>
-                                                </div>
-                                                <div
-                                                    className={`plus-menu-item ${enableWorkspaceFiles ? "active" : ""}`}
-                                                    onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
-                                                >
-                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                        <path
-                                                            d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
-                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                            strokeWidth="1.5"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                        />
-                                                        <path
-                                                            d="M13.3337 8.33301H6.66699"
-                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                            strokeWidth="1.5"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                        />
-                                                        <path
-                                                            d="M13.3337 11.667H6.66699"
-                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                            strokeWidth="1.5"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                        />
-                                                    </svg>
-                                                    <span>Workspace Files</span>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* JUSTE l'icône étoile et le nom du modèle en texte */}
-                                    <div className="model-display-area" ref={llmDropdownRef}>
-                                        <div
-                                            className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
-                                            onClick={() => setShowLLMDropdown(!showLLMDropdown)}
-                                        >
-                                            <svg
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                width="20"
-                                                height="20"
-                                                viewBox="0 0 20 20"
-                                                fill="none"
-                                                className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
-                                            >
-                                                <g clipPath="url(#clip0_1387_6776)">
-                                                    <path
-                                                        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
-                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
-                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </g>
-                                                <defs>
-                                                    <clipPath id="clip0_1387_6776">
-                                                        <rect width="20" height="20" fill="white" />
-                                                    </clipPath>
-                                                </defs>
-                                            </svg>
-
-                                            {/* Le nom du modèle s'affiche juste à côté de l'icône */}
-                                            {selectedLLM && (
-                                                <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-                                                    {getSelectedLLMName()}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {showLLMDropdown && (
-                                            <div className="model-dropdown-list">
-                                                {llms.length > 0 ? (
-                                                    llms.map((llm) => (
-                                                        <div
-                                                            key={llm.id}
-                                                            className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                                                            onClick={() => handleLLMChange(llm.id)}
-                                                        >
-                                                            {llm.name || llm.id}
-                                                        </div>
-                                                    ))
-                                                ) : (
-                                                    <div className="model-dropdown-item disabled">
-                                                        Aucun modèle disponible
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Microphone Button */}
-                                    {speechSupported && (
-                                        <button
-                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                            onClick={isRecording ? stopRecording : startRecording}
-                                            disabled={isSending}
-                                            type="button"
-                                            title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-                                        >
-                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                        </button>
-                                    )}
-                                </div>
-
-                                {/* Send Button */}
-                                <button
-                                    type="button"
-                                    onClick={() => handleSend()}
-                                    disabled={!input.trim() || isSending}
-                                    className="send-btn-new"
-                                >
-                                    {isSending ? (
-                                        <div className="spinner-new"></div>
-                                    ) : (
-                                        <SendIcon />
-                                    )}
-                                </button>
-                            </div>
-
-                            {/* File preview displayed under the input controls */}
-                            {/* File preview displayed under the input controls */}
-{(selectedFile || isUploading) && (
-  <div
-    style={{
-      paddingLeft: 12,
-      paddingRight: 12,
-      paddingTop: 8,
-      paddingBottom: 8,
-      background: "white",
-      borderRadius: 12,
-      outline: "1px #F0F0F0 solid",
-      outlineOffset: "-1px",
-      display: "inline-flex",
-      alignItems: "center",
-      gap: 12,
-      marginTop: 12,
-    }}
-  >
-    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-        }}
-      >
-        {renderFileIcon(selectedFile)}
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <div
-          style={{
-            width: 220,
-            color: "#454545",
-            fontSize: 14,
-            fontFamily:
-              'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-            fontWeight: 500,
-            wordWrap: "break-word",
-          }}
-        >
-          {selectedFile?.name}
+  {/* Speech Recording Overlay */}
+  {isRecording && (
+    <div className="speech-recording-overlay">
+      <div className="speech-recording-container">
+        {/* Header */}
+        <div className="speech-recording-header">
+          <div className="speech-recording-indicator">
+            <span className="recording-dot"></span>
+            <span className="recording-text">Enregistrement en cours...</span>
+          </div>
         </div>
 
-        <div
-          style={{
-            color: "#8C8C8C",
-            fontSize: 12,
-            fontFamily: "Inter, sans-serif",
-            fontWeight: 500,
-          }}
-        >
-          {selectedFile
-            ? formatFileSize(selectedFile.size)
-            : isUploading
-            ? "Téléversement..."
-            : ""}
+        {/* Visualizer */}
+        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+
+        {/* Text Preview */}
+        <div className="speech-text-preview">
+          {speechText || interimText ? (
+            <>
+              <span className="speech-final-text">{speechText}</span>
+              <span className="speech-interim-text">{interimText}</span>
+            </>
+          ) : (
+            <span className="speech-placeholder">Parlez maintenant...</span>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="speech-actions">
+          <button
+            className="speech-cancel-btn"
+            onClick={cancelSpeechRecording}
+            type="button"
+          >
+            <FaTimes />
+            <span>Annuler</span>
+          </button>
+          <button
+            className="speech-confirm-btn"
+            onClick={confirmSpeechText}
+            type="button"
+            disabled={!speechText && !interimText}
+          >
+            <FaCheck />
+            <span>Confirmer</span>
+          </button>
         </div>
       </div>
     </div>
+  )}
 
-    {/* Cancel button - only show if file is selected and not uploading */}
-    {selectedFile && !isUploading && (
-      <button
-        type="button"
-        onClick={removeFile}
-        style={{
-          marginLeft: "auto",
-          padding: 4,
-          background: "transparent",
-          border: "none",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#8C8C8C",
-          transition: "color 0.2s",
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
-        title="Annuler le fichier"
-      >
-        <FaTimes size={16} />
-      </button>
+  {/* Textarea / Input area */}
+  <div className="input-textarea-wrapper">
+    {/* @Mention Dropdown */}
+    {showAgentDropdown && filteredAgents.length > 0 && (
+      <div className="agent-dropdown-modern">
+        {filteredAgents.map((agent) => (
+          <div
+            key={String(agent.id)}
+            className="agent-dropdown-item-modern"
+            onClick={() => selectAgent(agent)}
+          >
+            <span className="agent-avatar-modern">
+              {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+            </span>
+            <span className="agent-name-modern">
+              {agent.name || `Agent ${agent.id}`}
+            </span>
+          </div>
+        ))}
+      </div>
     )}
+
+    {selectedAgent && (
+      <div className="selected-agent-chip">
+        <span className="agent-avatar-chip">
+          {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
+        </span>
+
+        <span className="agent-name-chip">
+          {getAgentNameById(selectedAgent)}
+        </span>
+
+        {!agentLocked && (
+          <button
+            type="button"
+            className="agent-remove-btn"
+            onClick={removeSelectedAgent}
+            aria-label="Supprimer l'agent sélectionné"
+          >
+            <FaTimes />
+          </button>
+        )}
+      </div>
+    )}
+
+    <textarea
+      ref={inputRef}
+      placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
+      value={input}
+      onChange={handleInputChange}
+      onKeyDown={handleInputKeyDown}
+      onInput={handleTextareaInput}
+      className="message-input-new"
+      disabled={isSending || isRecording}
+      rows={1}
+    />
   </div>
-)}
 
+  {/* Bottom Controls */}
+  <div className="input-bottom-controls">
+    <div className="input-left-controls">
+      {/* Plus Button with Menu */}
+      <div className="plus-menu-wrapper" ref={plusMenuRef}>
+        <button
+          className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+          onClick={() => setShowPlusMenu(!showPlusMenu)}
+          type="button"
+        >
+          <PlusIcon />
+        </button>
 
-                            {/* Hint Text */}
-                            <div className="input-hint-new">
-                                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-                            </div>
+        {showPlusMenu && (
+          <div className="plus-menu-dropdown">
+            <div
+              className="plus-menu-item"
+              onClick={() => {
+                setIsAgentModalOpen(true);
+                setShowPlusMenu(false);
+              }}
+            >
+              <CreateAgentIcon />
+              <span>Créer un agent</span>
+            </div>
+            <div className="plus-menu-item" onClick={handleFileUploadClick}>
+              <AddFilesIcon />
+              <span>Ajouter fichiers/images</span>
+            </div>
+            <div
+              className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+              onClick={() => {
+                setWebSearchEnabled(!webSearchEnabled);
+              }}
+            >
+              <WebSearchIcon active={webSearchEnabled} />
+              <span>Recherche Web</span>
+            </div>
+            <div
+              className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
+              onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path
+                  d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
+                  stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
+                  stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M11.6663 3.33301L8.33301 16.6663"
+                  stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Code Interpreter</span>
+            </div>
+            <div
+              className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
+              onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path
+                  d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
+                  stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M13.3337 8.33301H6.66699"
+                  stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M13.3337 11.667H6.66699"
+                  stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Workspace Files</span>
+            </div>
+          </div>
+        )}
+      </div>
 
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                onChange={handleFileChange}
-                                style={{ display: "none" }}
-                                accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
-                            />
-                        </div>
-                    </div>
+      {/* Model display */}
+      <div className="model-display-area" ref={llmDropdownRef}>
+        <div
+          className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
+          onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+          >
+            <g clipPath="url(#clip0_1387_6776)">
+              <path
+                d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
+                stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
+                stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+            <defs>
+              <clipPath id="clip0_1387_6776">
+                <rect width="20" height="20" fill="white" />
+              </clipPath>
+            </defs>
+          </svg>
+
+          {selectedLLM && (
+            <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+              {getSelectedLLMName()}
+            </span>
+          )}
+        </div>
+
+        {showLLMDropdown && (
+          <div className="model-dropdown-list">
+            {llms.length > 0 ? (
+              llms.map((llm) => (
+                <div
+                  key={llm.id}
+                  className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                  onClick={() => handleLLMChange(llm.id)}
+                >
+                  {llm.name || llm.id}
+                </div>
+              ))
+            ) : (
+              <div className="model-dropdown-item disabled">Aucun modèle disponible</div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Microphone Button */}
+      {speechSupported && (
+        <button
+          className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+          onClick={isRecording ? stopRecording : startRecording}
+          disabled={isSending}
+          type="button"
+          title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+        >
+          {isRecording ? <FaStop /> : <MicrophoneIcon />}
+        </button>
+      )}
+    </div>
+
+    {/* Send Button */}
+    <button
+      type="button"
+      onClick={() => handleSend()}
+      disabled={!input.trim() || isSending}
+      className="send-btn-new"
+    >
+      {isSending ? <div className="spinner-new"></div> : <SendIcon />}
+    </button>
+  </div>
+
+  {/* File preview displayed under the input controls */}
+  {(selectedFile || isUploading) && (
+    <div
+      style={{
+        paddingLeft: 12,
+        paddingRight: 12,
+        paddingTop: 8,
+        paddingBottom: 8,
+        background: "white",
+        borderRadius: 12,
+        outline: "1px #F0F0F0 solid",
+        outlineOffset: "-1px",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 12,
+        marginTop: 12,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          {renderFileIcon(selectedFile)}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <div
+            style={{
+              width: 220,
+              color: "#454545",
+              fontSize: 14,
+              fontFamily:
+                'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+              fontWeight: 500,
+              wordWrap: "break-word",
+            }}
+          >
+            {selectedFile?.name}
+          </div>
+
+          <div
+            style={{
+              color: "#8C8C8C",
+              fontSize: 12,
+              fontFamily: "Inter, sans-serif",
+              fontWeight: 500,
+            }}
+          >
+            {selectedFile
+              ? formatFileSize(selectedFile.size)
+              : isUploading
+              ? "Téléversement..."
+              : ""}
+          </div>
+        </div>
+      </div>
+
+      {selectedFile && !isUploading && (
+        <button
+          type="button"
+          onClick={removeFile}
+          style={{
+            marginLeft: "auto",
+            padding: 4,
+            background: "transparent",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#8C8C8C",
+            transition: "color 0.2s",
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
+          title="Annuler le fichier"
+        >
+          <FaTimes size={16} />
+        </button>
+      )}
+    </div>
+  )}
+
+  {/* Hint Text */}
+  <div className="input-hint-new">
+    Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+  </div>
+
+  <input
+    type="file"
+    ref={fileInputRef}
+    onChange={handleFileChange}
+    style={{ display: "none" }}
+    accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+  />
+</div>
+
                 </div>
             </div>
 
