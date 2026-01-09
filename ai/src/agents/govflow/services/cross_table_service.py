@@ -326,8 +326,7 @@ class CrossTableService:
             )
         )
        
-        
-        print("sssssssssssssssssssssssssssss", g)
+
         return g
 
 
@@ -626,15 +625,15 @@ class CrossTableService:
             fournisseur_iu = self.company_iu_map.get(fournisseur_ventes_name, fournisseur_ventes_name)
             print(f"[DEBUG] Inferred fournisseur_iu from file name: {fournisseur_iu}")
 
-        print("eeeeeeeeeeeeeeeeeeeeeeedf_ventes:", df_ventes)
+        
         # --- Grouper VENTES par mois
         ventes_mois = self.group_ht_by_month_ventes(df_ventes)
 
         # --- Résultat final mensuel
         global_cross = ventes_mois.copy()
-        print("zzzzzzzzzzzzzzzzzzzzzfournisseur_iu:", global_cross)
+        
         global_cross["client_iu"] = ventes_mois["client_iu"]
-        print("yyyyyyyyyyyyyyyyyyyyyyclient_iu:", global_cross["client_iu"])
+        
         global_cross["fournisseur_iu"] = fournisseur_iu
         global_cross["ht_achat_mois"] = np.nan
         global_cross["factures_achats"] = None
@@ -655,7 +654,7 @@ class CrossTableService:
             print("pdf:", pdf)
             # df_achats = self.load_achats_pdf(str(pdf), save_excel=True)
             df_achats = pd.read_excel(str(pdf))
-            print("dddddddddddddddddddddddf_achats:", df_achats)
+            
 
             # client_achats = os.path.basename(str(pdf)) \
             #     .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
@@ -680,20 +679,17 @@ class CrossTableService:
                 
             
             
-            print("fournisseur_iu:", fournisseur_iu)
+    
             
             df_achats["iu"] = df_achats["iu"].astype(str).str.replace(r'\s+', '', regex=True)
             fournisseur_iu = str(fournisseur_iu).replace(' ', '')
-            print(f"fournisseur_iu type: {type(fournisseur_iu)}")
-            print(f"fournisseur_iu type: {type(df_achats["iu"])}")
-            print(f"df_achats['iu'] unique:", df_achats["iu"].unique())
-            print("achats_filtre:", df_achats[df_achats["iu"] == fournisseur_iu])
+            
 
 
 
             # Filtrer achats faits au fournisseur des ventes
             achats_filtre = df_achats[df_achats["iu"] == fournisseur_iu].copy()
-            print("nnnnnnnnnnnnnnnnnnnnnnn", achats_filtre)
+            
             if achats_filtre.empty:
                 continue
 
@@ -712,8 +708,7 @@ class CrossTableService:
                 mois_key = a["year_month"]
                 ht_a = float(a["ht_achat_mois"])
                 
-                # print("global_cross[client_iu]:", global_cross["client_iu"])
-                print("client_iu:", client_iu)
+                
                 
 
                 mask = (
@@ -760,6 +755,9 @@ class CrossTableService:
 
         # --- Export
         ventes_name = Path(ventes_path).stem
+        # Fix: remove any existing .xlsx from stem to avoid double extension (.xlsx.xlsx)
+        if ventes_name.lower().endswith('.xlsx'):
+            ventes_name = ventes_name[:-5]  # Remove .xlsx
         output_file = f"cross_GLOBAL_MENSUEL_{ventes_name}.xlsx"
         global_cross.to_excel(output_file, index=False)
 
