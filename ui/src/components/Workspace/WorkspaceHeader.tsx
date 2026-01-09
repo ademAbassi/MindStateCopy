@@ -5,7 +5,7 @@ import { Workspace } from "../../types";
 import { IconPencil, IconTrash, IconX } from "@tabler/icons-react";
 import { updateWorkspace, deleteWorkspace, WorkspaceIn } from "../../api/workspaces";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import DeleteWorkspaceModal from "./DeleteWorkspaceModal";
+import DeleteWorkspaceModal from "./Deleteworkspacemodal";
 
 interface WorkspaceHeaderProps {
     workspace: Workspace | null;
