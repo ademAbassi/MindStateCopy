@@ -1,7 +1,8 @@
 # ai/src/agents/bank_chat/api/routes/chat_routes_v2.py
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, UploadFile, File, Form, Depends, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy.orm import Session
@@ -9,7 +10,7 @@ from sqlalchemy import text
 
 from ...services.agent import empty_str_to_none
 from ...services.bank_chat_service import (create_conversation, get_conversation, list_conversations,
-                                           delete_conversation, run_agent_with_history)
+                                           delete_conversation, run_agent_with_history, stream_agent_response)
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
 from ...tools.docx_edit import set_tool_context, clear_tool_context
@@ -31,6 +32,7 @@ async def start_chat(
         File(description="Optional DOCX document to upload"),
         BeforeValidator(empty_str_to_none),
     ] = None,
+    streaming: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
 ):
     """
@@ -39,8 +41,9 @@ async def start_chat(
     - Creates a new BankConversation in the database
     - Runs the agent with the initial message
     - Supports optional file upload
+    - Streaming response when streaming=True
     """
-    log.info(f"[CHAT_ROUTES] Starting new conversation for user: {user_id}")
+    log.info(f"[CHAT_ROUTES] Starting new conversation for user: {user_id}, Streaming: {streaming}")
     
     # Create conversation
     conversation = create_conversation(user_id=user_id, title=message, db=db)
@@ -56,7 +59,20 @@ async def start_chat(
             file_bytes = await file.read()
             filename = file.filename
         
-        # Run agent with history
+        if streaming:
+            log.info(f"[CHAT_ROUTES] Returning streaming response")
+            return StreamingResponse(
+                stream_agent_response(
+                    conversation_id=conversation.id,
+                    message=message,
+                    file_bytes=file_bytes,
+                    filename=filename,
+                    db=db
+                ),
+                media_type="text/plain"
+            )
+        
+        # Run agent with history (non-streaming)
         ai_reply = run_agent_with_history(
             conversation_id=conversation.id,
             message=message,
@@ -87,6 +103,7 @@ async def continue_chat(
         File(description="Optional DOCX document to upload"),
         BeforeValidator(empty_str_to_none),
     ] = None,
+    streaming: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
 ):
     """
@@ -95,8 +112,9 @@ async def continue_chat(
     - Validates conversation ownership
     - Maintains conversation history
     - Supports file upload during conversation
+    - Streaming response when streaming=True
     """
-    log.info(f"[CHAT_ROUTES] Continuing conversation: {conversation_id}")
+    log.info(f"[CHAT_ROUTES] Continuing conversation: {conversation_id}, Streaming: {streaming}")
     
     # Verify conversation exists and user owns it
     conversation = get_conversation(conversation_id, user_id, db)
@@ -112,7 +130,20 @@ async def continue_chat(
             file_bytes = await file.read()
             filename = file.filename
         
-        # Run agent with history
+        if streaming:
+            log.info(f"[CHAT_ROUTES] Returning streaming response")
+            return StreamingResponse(
+                stream_agent_response(
+                    conversation_id=conversation.id,
+                    message=message,
+                    file_bytes=file_bytes,
+                    filename=filename,
+                    db=db
+                ),
+                media_type="text/plain"
+            )
+        
+        # Run agent with history (non-streaming)
         ai_reply = run_agent_with_history(
             conversation_id=conversation.id,
             message=message,
