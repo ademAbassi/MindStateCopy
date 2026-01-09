@@ -7,6 +7,7 @@ import { KeycloakTokenParsed } from "keycloak-js";
 import { FaTimes } from "react-icons/fa";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { getUser } from "../../api/users"; 
 import {
   listWorkspaces,
   listWorkspaceFiles,
@@ -407,6 +408,7 @@ const ToolsMenuPopover: React.FC<{
       setButtonRect(buttonRef.current.getBoundingClientRect());
     }
   }, [isOpen]);
+  
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
@@ -1329,6 +1331,20 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       })
       .finally(() => setLoadingConversations(false));
   }, [workspaceId, userId]);
+  useEffect(() => {
+  if (!userId || !isAuthenticated) return;
+
+  const loadUserProfile = async () => {
+    try {
+      const profileData = await getUser(userId);
+      setUserProfile(profileData);
+    } catch (err) {
+      console.error("Erreur chargement profil pour avatar:", err);
+    }
+  };
+
+  loadUserProfile();
+}, [userId, isAuthenticated]);
 
   // delete a conversation
   const handleDeleteConversation = async (id: string) => {
@@ -1668,12 +1684,20 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       );
     }
   };
-  const getFirstName = () => {
-    if (!userProfile) return "A";
-    if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
-    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
-    return "A";
-  };
+ const getInitials = () => {
+  if (!userProfile) return "A";
+
+  const first = userProfile.first_name || userProfile.given_name || "";
+  const last = userProfile.last_name || userProfile.family_name || "";
+
+  if (first && last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+  if (first) return first.charAt(0).toUpperCase();
+  if (last) return last.charAt(0).toUpperCase();
+  if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+  if (userProfile.email) return userProfile.email.charAt(0).toUpperCase();
+
+  return "A";
+};
   return (
     <div style={{ width: "100%", minHeight: "100vh", padding: 24, background: "#fff", fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
@@ -2008,9 +2032,9 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
             {activeTab === "history" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
-                  <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
-                    Historique <span style={{ color: "#D6D3D1" }}>({conversations.length})</span>
-                  </div>
+                 <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
+  Historique
+</div>
                 </div>
 
                 {loadingConversations ? (
@@ -2057,21 +2081,55 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                           }}
                         >
                           {/* Avatar */}
-                          <div className="user-avatar">
-                            <span
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                width: "100%",
-                                height: "100%",
-                                fontSize: 16,
-                                fontWeight: "bold",
-                              }}
-                            >
-                              {getFirstName()}
-                            </span>
-                          </div>
+                       <div 
+  className="user-avatar" 
+  style={{ 
+    width: 40, 
+    height: 40, 
+    borderRadius: "50%", 
+    overflow: "hidden", 
+    position: "relative",
+    backgroundColor: "#7C3AED"  // fond violet par défaut (fallback)
+  }}
+>
+  {/* Photo de profil si elle existe */}
+  {userProfile?.profile_image_url && (
+    <img
+      src={userProfile.profile_image_url}
+      alt="Photo de profil"
+      style={{
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        position: "absolute",
+        top: 0,
+        left: 0,
+      }}
+      onError={(e) => {
+        // Si l’image ne charge pas ou lien cassé → on la cache
+        e.currentTarget.style.display = "none";
+      }}
+    />
+  )}
+
+  {/* Initiales – toujours présentes, mais masquées si photo valide */}
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "white",
+      fontSize: 16,
+      fontWeight: "bold",
+      // Masque les initiales uniquement si une image est présente ET visible
+      visibility: userProfile?.profile_image_url ? "hidden" : "visible",
+    }}
+  >
+    {getInitials()}
+  </div>
+</div>
 
                           {/* Content */}
                           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
