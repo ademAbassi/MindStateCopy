@@ -16,11 +16,15 @@ import matplotlib
 matplotlib.use('Agg') # Use non-interactive backend
 import matplotlib.pyplot as plt
 from bs4 import BeautifulSoup
-from langchain.messages import AIMessage, AIMessageChunk, AnyMessage, ToolMessage
-
+from langchain.messages import AIMessage, AIMessageChunk, AnyMessage, ToolMessage, HumanMessage
+import tempfile
+import webbrowser
 from langchain_groq import ChatGroq
-
 from datetime import date
+from io import BytesIO
+import uuid
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet
 
 TODAY = date.today().isoformat()
 
@@ -80,6 +84,10 @@ RESPONSIBILITIES:
 list **between 3 and 5 bullets**, each starting with a dash "-". 
 If no data is available, write "No verifiable data found."
 Do not include extra text outside the bullets.
+    - If the user requests a full analysis, deep research, or a complete report:
+→ Call generate_full_report
+→ Summarize findings in chat
+→ Include the returned download link at the end
 
 3. DATA INTEGRITY & TRACEABILITY
    - Extract ALL relevant numeric data points found during research.
@@ -430,11 +438,6 @@ chart = alt.Chart(countries).mark_geoshape().encode(
         return f"Interactive chart successfully created and saved as '{output_file}'. It should be automatically opened in your default web browser."
     except Exception as e:
         return f"Error executing Altair code: {str(e)}"
-import tempfile
-import webbrowser
-import os
-import tempfile
-import webbrowser
 
 
 @tool
@@ -485,10 +488,10 @@ Threats:
         elif "weakness" in lline:
             current_section = "Weaknesses"
             continue
-        elif "opportunit" in lline:
+        elif "opportunities" in lline:
             current_section = "Opportunities"
             continue
-        elif "threat" in lline:
+        elif "threats" in lline:
             current_section = "Threats"
             continue
         elif line.startswith("-") and current_section:
@@ -500,6 +503,21 @@ Threats:
             sections[k] = ["No verifiable data found."] * 5
         else:
             sections[k] = sections[k][:5]  # ensure max 5 bullets
+    # Enforce minimum bullets per quadrant (HARD GUARANTEE)
+    for k in sections:
+        if len(sections[k]) < 2:
+            base = (
+                sections[k][0]
+                if sections[k]
+                else "Limited publicly disclosed data creates strategic uncertainty"
+            )
+            while len(sections[k]) < 2:
+                sections[k].append(
+                    f"{base} (impact amplified by limited transparency)"
+                )
+
+        # Cap at 5 bullets max
+        sections[k] = sections[k][:5]
 
     # 5️⃣ Load HTML template
     template_file = os.path.join(os.path.dirname(__file__), "swot.html")
@@ -529,94 +547,242 @@ Threats:
     return f"✅ SWOT dynamically generated and opened in your browser for: {query}"
 
 
-tavily_search = TavilySearch(max_results=7, search_depth="advanced")
-
-
-tools = [list_altair_examples, get_altair_chart_code, scrape_website, run_altair_code, web_search, generate_swot]
-agent = create_agent(model=llm, tools=tools, system_prompt=SYSTEM_PROMPT)
-
-# -----------------------------
-# STREAM HANDLERS
-# -----------------------------
-def _render_message_chunk(token: AIMessageChunk) -> None:
+@tool
+def generate_full_report(user_query: str) -> dict:
     """
-    Render ONLY human-readable streamed text.
-    Tool call chunks are intentionally ignored.
-    """
-    if token.text:
-        print(token.text, end="", flush=True)
-
-
-def _handle_completed_message(message: AnyMessage, state: dict) -> None:
-    """
-    Called when a message (AI or Tool) is finalized.
-    Collects structured outputs in a fully autonomous way.
+    Autonomous, robust market & competitive benchmark report generator.
+    Single-tool, production-safe, never empty.
     """
 
-    # Tool output (SWOT, charts, web scraping, etc.)
-    if isinstance(message, ToolMessage):
-        if message.name == "generate_swot" and message.content:
-            state["swot_generated"] = message.content.strip()
-        elif message.name == "run_altair_code":
-            state["chart_generated"] = True
-        else:
-            if message.content:
-                state["web"].append(message.content.strip())
+    # =====================================================
+    # 1️⃣ PLANNING — QUERY → TITLE + SEARCH QUESTIONS
+    # =====================================================
 
-    # AI output
-    elif isinstance(message, AIMessage):
-        if message.content:
-            state["ai"].append(message.content.strip())
-def run_insight_agent(question: str) -> dict:
-    """
-    Canonical streaming execution of the Insight Agent.
-    Fully autonomous: LLM decides when to call SWOT, charts, etc.
-    """
+    planning_prompt = f"""
+You are a senior market research planner.
 
-    state = {
-        "web": [],
-        "ai": [],
-        "chart_generated": False,
-        "swot_generated": None
-    }
+From the USER QUERY below, generate:
+1. A professional report title
+2. 4–6 web search questions
+3. The target market or industry
 
-    for stream_mode, data in agent.stream(
-        {"messages": [HumanMessage(content=question)]},
-        stream_mode=["messages", "updates"],
-    ):
-        if stream_mode == "messages":
-            token, _metadata = data
-            if isinstance(token, AIMessageChunk):
-                _render_message_chunk(token)
-        elif stream_mode == "updates":
-            # Iterate ALL messages in the update
-            for _source, update in data.items():
-                for msg in update.get("messages", []):
-                    _handle_completed_message(msg, state)
+USER QUERY:
+{user_query}
 
-    print("\n\n--- STREAM END ---\n")
+RETURN STRICT JSON:
+{{
+  "report_title": "string",
+  "industry": "string",
+  "search_questions": ["string", "..."]
+}}
+"""
 
-    # Compose final answer
-    final_answer = ""
+    plan = json.loads(llm.invoke(planning_prompt).content)
 
-    if state["web"]:
-        final_answer += "## 🌐 Web Research Findings\n" + "\n\n".join(state["web"]) + "\n\n"
+    report_title = plan.get("report_title", f"Market & Competitive Benchmark Report – {TODAY}")
+    search_questions = plan.get("search_questions", [user_query])
 
-    if state["ai"]:
-        final_answer += "## 🚀 Benchmark Research Summary\n" + "\n\n".join(state["ai"]) + "\n\n"
+    # =====================================================
+    # 2️⃣ WEB SEARCH — TAVILY (CORRECT API)
+    # =====================================================
 
-    if state["swot_generated"]:
-        final_answer += "## 📝 SWOT Analysis\n" + state["swot_generated"] + "\n\n"
-        final_answer += "✅ SWOT figure saved as 'swot.html'. Open this HTML file to view the 4-quadrant diagram.\n\n"
+    tavily = TavilySearch(
+        search_depth="advanced",
+        include_raw_content=True,
+        max_results=15
+    )
 
-    if state["chart_generated"]:
-        final_answer += (
-            "## 📊 Benchmark Visualization\n"
-            "Interactive Altair dashboard saved as 'interactive_chart.html'."
+    web_text_chunks = []
+
+    for q in search_questions:
+        try:
+            response = tavily.invoke({"query": q})
+        except Exception as e:
+            log.error(f"Tavily error for '{q}': {e}")
+            continue
+
+        # --- Normalize Tavily output ---
+        if isinstance(response, dict) and "results" in response:
+            for res in response["results"]:
+                if isinstance(res, dict):
+                    content = res.get("raw_content") or res.get("content")
+                    if content:
+                        web_text_chunks.append(content)
+
+        elif isinstance(response, list):
+            for res in response:
+                if isinstance(res, dict):
+                    content = res.get("raw_content") or res.get("content")
+                    if content:
+                        web_text_chunks.append(content)
+
+        elif isinstance(response, str):
+            web_text_chunks.append(response)
+
+    web_text = "\n\n".join(web_text_chunks).strip()[:120000]
+
+    if not web_text:
+        web_text = "Limited publicly available web data was found for this query."
+
+    # =====================================================
+    # 3️⃣ FACTUAL EXTRACTION — GUARANTEED NON-EMPTY
+    # =====================================================
+
+    extraction_prompt = f"""
+You are a factual market intelligence extraction engine.
+
+TASK:
+Extract ALL factual and numeric information from the web data.
+
+RULES:
+- Identify companies automatically
+- Extract ANY numeric metrics mentioned
+- NEVER say "no data"
+- NEVER analyze or summarize
+- Keep partial values
+- Return strict JSON only
+
+FORMAT:
+{{
+  "companies": [
+    {{
+      "name": "string",
+      "metrics": {{
+        "valuation_usd": number|string|null,
+        "funding_usd": number|string|null,
+        "revenue_usd": number|string|null,
+        "users_millions": number|string|null,
+        "market_share_percent": number|string|null
+      }}
+    }}
+  ],
+  "facts": ["verbatim fact"]
+}}
+
+WEB DATA:
+{web_text}
+"""
+
+    extracted = json.loads(llm.invoke(extraction_prompt).content)
+
+    if not extracted.get("companies"):
+        extracted["companies"] = [{
+            "name": "Market Overview",
+            "metrics": {
+                "valuation_usd": None,
+                "funding_usd": None,
+                "revenue_usd": None,
+                "users_millions": None,
+                "market_share_percent": None
+            }
+        }]
+
+    # =====================================================
+    # 4️⃣ ANALYSIS & REPORT WRITING
+    # =====================================================
+
+    analysis_prompt = f"""
+You are a senior strategy consultant.
+
+Using ONLY the extracted data, write:
+- Executive Summary
+- Market Overview
+- Competitive Landscape
+- Strategic Insights
+
+RULES:
+- Do not invent data
+- Base reasoning strictly on facts
+- If metrics are partial, provide qualitative insights
+
+DATA:
+{json.dumps(extracted, indent=2)}
+"""
+
+    analysis_text = llm.invoke(analysis_prompt).content
+
+    # =====================================================
+    # 5️⃣ GRAPH GENERATION (SAFE)
+    # =====================================================
+
+    chart_rows = []
+
+    for c in extracted.get("companies", []):
+        m = c.get("metrics", {})
+        chart_rows.append({
+            "Company": c.get("name"),
+            "Funding": parse_number(m.get("funding_usd")),
+            "Valuation": parse_number(m.get("valuation_usd"))
+        })
+
+    df = pd.DataFrame(chart_rows).dropna(how="all", subset=["Funding", "Valuation"])
+
+    charts = {}
+    if len(df) >= 2:
+        charts["funding_chart"] = (
+            alt.Chart(df)
+            .mark_bar()
+            .encode(x="Company:N", y="Funding:Q")
+            .properties(title="Funding Comparison")
+            .to_dict()
         )
 
+        charts["valuation_chart"] = (
+            alt.Chart(df)
+            .mark_bar()
+            .encode(x="Company:N", y="Valuation:Q")
+            .properties(title="Valuation Comparison")
+            .to_dict()
+        )
+
+    # =====================================================
+    # 6️⃣ FINAL OUTPUT
+    # =====================================================
+
     return {
-        "answer": final_answer,
-        "chart_generated": state["chart_generated"],
-        "swot_generated": state["swot_generated"],
+        "title": report_title,
+        "date": TODAY,
+        "query": user_query,
+        "analysis": analysis_text,
+        "companies": extracted.get("companies", []),
+        "facts": extracted.get("facts", []),
+        "charts": charts
     }
+
+def parse_number(value):
+    try:
+        return float(str(value).replace(",", "").replace("$", ""))
+    except:
+        return None
+
+
+
+# Après tous les @tool, avant create_agent
+tools = [
+    web_search,
+    list_altair_examples,
+    get_altair_chart_code,
+    scrape_website,
+    show_graph,
+    run_altair_code,
+    generate_swot,
+    generate_full_report
+]
+
+agent = create_agent(
+    model=llm,
+    tools=tools,
+    system_prompt=SYSTEM_PROMPT,
+)
+
+from ai.src.agents.insight_agent.streaming import streaming
+
+def run_insight_agent(question: str):
+    """
+    Runs the Insight Agent fully autonomously.
+    The agent decides which tools to trigger and executes them.
+    Streaming is handled internally by streaming.py.
+    """
+    messages = [{"role": "user", "content": question}]
+    # Streaming handles tool selection, execution, and incremental output
+    return streaming(agent=agent, messages=messages)
