@@ -16,14 +16,15 @@ from ..utils.logger import log
 from ai.src.data.db import engine
 
 
-def create_bank_agent():
+def create_bank_agent(streaming: bool = False):
     """ Create a fresh bank agent instance with all tools """
-    log.info("[AGENT] Creating bank agent with LLM and tools")
+    log.info(f"[AGENT] Creating bank agent with LLM and tools, streaming={streaming}")
     
     llm = ChatOpenAI(
         model="gpt-4.1-mini",
         api_key=OPENAI_API_KEY,
         temperature=0,
+        streaming=streaming,
     )
 
     # Email + RAG + DOCX tools

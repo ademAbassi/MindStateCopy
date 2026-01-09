@@ -1,7 +1,7 @@
 from asyncio import log
 import base64
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Generator
 import requests
 from ai.src.agents.govflow.config.settings import settings
 import os
@@ -43,6 +43,65 @@ class LLMService:
 
         # On retourne exactement le content comme ton agent initial
         return response.json()["choices"][0]["message"]["content"]
+    
+    def call_stream(self, prompt: str, temperature: float = 0, verbose: bool = True) -> Generator[str, None, None]:
+        """
+        Stream response from OpenAI API, yielding content chunks.
+        Uses SSE format from OpenAI with stream=True.
+        
+        Args:
+            prompt: The prompt to send to the LLM
+            temperature: Sampling temperature
+            verbose: If True, prints each token to console in real-time (like ChatGPT)
+        """
+        import sys
+        
+        payload = {
+            "model": self.model_name,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "stream": True  
+        }
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}"
+        }
+
+        log.info(f"[STREAM] Starting streaming call to {self.model_name}")
+        if verbose:
+            print(f"\n{'='*60}")
+            print(f"[LLM STREAMING] Model: {self.model_name}")
+            print(f"{'='*60}")
+            print("[RESPONSE] ", end="", flush=True)
+        
+            response = requests.post(self.endpoint, json=payload, headers=headers, stream=True)
+            response.raise_for_status()
+
+        for line in response.iter_lines():
+            if line:
+                line = line.decode('utf-8')
+                if line.startswith('data: '):
+                    if line.strip() == 'data: [DONE]':
+                        if verbose:
+                            print(f"\n{'='*60}")
+                            print("[STREAM] Completed")
+                            print(f"{'='*60}\n")
+                        log.info("[STREAM] Stream completed")
+                        break
+                    try:
+                        json_data = json.loads(line[6:])  # Remove 'data: ' prefix
+                        if 'choices' in json_data:
+                            delta = json_data['choices'][0].get('delta', {})
+                            content = delta.get('content', '')
+                            if content:
+                                if verbose:
+                                    # Print each token in real-time to console
+                                    print(content, end="", flush=True)
+                                    sys.stdout.flush()
+                                yield content
+                    except json.JSONDecodeError:
+                        pass
     
     def call_llm(self, prompt: str, temperature: float = 0.0, max_retries: int = 3) -> str:
         """ Call OpenAI API with the given prompt using direct HTTP request with retry logic """

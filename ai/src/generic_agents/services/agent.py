@@ -27,6 +27,7 @@ def create_generic_agent(
     enable_code_interpreter: bool = False,
     enable_file_search: bool = False,
     vector_store_id: Optional[str] = None,
+    streaming: bool = True,
 ):
     """ Create a generic LangChain agent with configurable tools """
     # Initialize LLM
@@ -34,6 +35,7 @@ def create_generic_agent(
         model=model,
         api_key=OPENAI_API_KEY_GENERIC_AGENT,
         temperature=temperature,
+        streaming=streaming,
     )
     
     # Build tools list based on configuration
