@@ -17,6 +17,12 @@ from ai.src.agents.qa_automation.services.agent_v2_service import get_chat_histo
 from ai.src.agents.qa_automation.services.state_extractor_v2 import update_session_state_v2
 from ai.src.data.db import get_db
 
+from ai.src.agents.qa_automation.services.history_service_v2 import delete_session_history_v2
+from ai.src.agents.qa_automation.agent_v2.mcp_agent import initialize_mcp_session_async
+from ai.src.agents.qa_automation.agent_v2.mcp_agent import run_agent_v2_async
+from ai.src.agents.qa_automation.services.history_service_v2 import get_session_history_v2
+from ai.src.agents.qa_automation.agent_v2.mcp_agent import cleanup_mcp_session_async
+
 log = logging.getLogger(__name__)
 
 router_v2 = APIRouter(prefix="/api/qa-agent-v2", tags=["QA Agent v2"])
@@ -43,7 +49,7 @@ async def initialize_session_v2():
 
     try:
         # Import the async version
-        from ai.src.agents.qa_automation.agent_v2.mcp_agent import initialize_mcp_session_async
+
 
         # Initialize MCP session and create agent (async)
         agent = await initialize_mcp_session_async(session_id)
@@ -117,7 +123,7 @@ async def talk_to_agent_v2(
 
     try:
         # Import the async version
-        from ai.src.agents.qa_automation.agent_v2.mcp_agent import run_agent_v2_async
+
 
         # Run agent in the same async context (this is the key fix)
         result = await run_agent_v2_async(session_id, all_messages)
@@ -204,8 +210,8 @@ def get_history_v2(session_id: str, db: Session = Depends(get_db)):
     Returns:
         dict: Conversation history
     """
-    from ai.src.agents.qa_automation.services.history_service import get_session_history
-    return get_session_history(session_id, db)
+
+    return get_session_history_v2(session_id, db)
 
 
 @router_v2.delete("/history/{session_id}")
@@ -220,10 +226,10 @@ async def delete_history_v2(session_id: str, db: Session = Depends(get_db)):
     Returns:
         dict: Deletion status
     """
-    from ai.src.agents.qa_automation.services.history_service import delete_session_history
+
 
     # Cleanup MCP session if it exists (async)
-    from ai.src.agents.qa_automation.agent_v2.mcp_agent import cleanup_mcp_session_async
+
 
     try:
         await cleanup_mcp_session_async(session_id)
@@ -235,14 +241,5 @@ async def delete_history_v2(session_id: str, db: Session = Depends(get_db)):
     if session_id in SESSIONS_V2:
         del SESSIONS_V2[session_id]
 
-    return delete_session_history(session_id, db)
+    return delete_session_history_v2(session_id, db)
 
-
-@router_v2.get("/health")
-def health_check_v2():
-    """Health check endpoint for v2 agent"""
-    return {
-        "status": "healthy",
-        "version": "v2",
-        "active_sessions": len(SESSIONS_V2)
-    }
