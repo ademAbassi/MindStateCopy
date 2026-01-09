@@ -762,6 +762,134 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+
+
+@router.get("/fiscal_ventes")
+async def get_all_fiscal_ventes(db: Session = Depends(get_db)):
+    
+    try:
+        from ai.src.agents.govflow.db.models import FiscalVente
+        
+        # Query all ventes links
+        ventes_links = db.query(MinioFileLink) \
+                         .filter(MinioFileLink.file_type.in_(["ventes", "ventes_normalized"])) \
+                         .order_by(MinioFileLink.document_id, MinioFileLink.file_type) \
+                         .all()
+        
+        if not ventes_links:
+            return []
+        
+        # Group by document_id
+        grouped = {}
+        for link in ventes_links:
+            doc_id = link.document_id
+            
+            if doc_id not in grouped:
+                grouped[doc_id] = {
+                    "document_id": doc_id,
+                    "original_url": None,
+                    "normalized_url": None,
+                    "iu": link.iu,
+                    "created_at": link.created_at.isoformat() if link.created_at else None
+                }
+            
+            # Assign URLs based on file_type
+            if link.file_type == "ventes":
+                grouped[doc_id]["original_url"] = link.minio_url
+            elif link.file_type == "ventes_normalized":
+                grouped[doc_id]["normalized_url"] = link.minio_url
+        
+        # Enrich with company_name from company_iu table
+        result = []
+        for doc_data in grouped.values():
+            iu = doc_data["iu"]
+            company_name = None
+            
+            if iu:
+                # Query company_iu table for company_name
+                company = db.query(CompanyIU).filter(CompanyIU.iu == iu).first()
+                if company:
+                    company_name = company.company_name
+            
+            result.append({
+                "document_id": doc_data["document_id"],
+                "original_url": doc_data["original_url"],
+                "normalized_url": doc_data["normalized_url"],
+                "company_name": company_name,
+                "iu": iu,
+                "created_at": doc_data["created_at"]
+            })
+        
+        return result
+    
+    except Exception as e:
+        log.error(f"[FISCAL VENTES] Error: {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération: {str(e)}")
+
+
+@router.delete("/fiscal_ventes/{document_id}")
+def delete_fiscal_ventes(document_id: int, db: Session = Depends(get_db)):
+    
+    try:
+        from ai.src.agents.govflow.db.models import Document, DocumentAnalysis, FiscalVente, FiscalCrossMensuel, FiscalISMensuel, FiscalISAnnuel
+        
+        # 1. Delete from fiscal_ventes table
+        stmt = delete(FiscalVente).where(FiscalVente.document_id == document_id)
+        result_ventes = db.execute(stmt)
+        
+        # 2. Delete from fiscal_cross_mensuel table
+        stmt_cross = delete(FiscalCrossMensuel).where(FiscalCrossMensuel.document_id == document_id)
+        db.execute(stmt_cross)
+        
+        # 3. Delete from fiscal_is_mensuel table
+        stmt_is_m = delete(FiscalISMensuel).where(FiscalISMensuel.document_id == document_id)
+        db.execute(stmt_is_m)
+        
+        # 4. Delete from fiscal_is_annuel table
+        stmt_is_a = delete(FiscalISAnnuel).where(FiscalISAnnuel.document_id == document_id)
+        db.execute(stmt_is_a)
+        
+        # 5. Get ALL MinIO links for this document
+        links = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id
+        ).all()
+        
+        # 6. Delete files from MinIO storage
+        for link in links:
+            try:
+                parsed = urlparse(link.minio_url)
+                object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
+                delete_file(object_name)
+                log.info(f"Deleted MinIO file: {object_name}")
+            except Exception as e:
+                log.warning(f"Failed to delete MinIO file {link.minio_url}: {e}")
+        
+        # 7. Delete ALL MinIO links from DB (all types for this document)
+        stmt_links = delete(MinioFileLink).where(
+            MinioFileLink.document_id == document_id
+        )
+        result_links = db.execute(stmt_links)
+        
+        # 8. Delete from document_analysis table
+        stmt_analysis = delete(DocumentAnalysis).where(DocumentAnalysis.document_id == document_id)
+        result_analysis = db.execute(stmt_analysis)
+        
+        # 9. Delete from documents table (parent table)
+        stmt_doc = delete(Document).where(Document.id == document_id)
+        result_doc = db.execute(stmt_doc)
+        
+        db.commit()
+        
+        return {
+            "deleted": True,
+            "document_id": document_id
+        }
+    
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error deleting fiscal ventes {document_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/download-achats/{document_id}")
 async def download_achats(document_id: int, db: Session = Depends(get_db)):
     """
