@@ -75,7 +75,7 @@ export interface LLM {
     description?: string;
 }
 
-export type Scope = "agent" | "workspace" | "global";
+export type Scope = "user" | "workspace" | "global";
 
 export interface DefaultModelPayload {
     scope: Scope;

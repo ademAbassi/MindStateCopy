@@ -1,9 +1,9 @@
 # src/agents/bank_chat/tools/rag_tool.py
-
 from pydantic import BaseModel, Field
 from langchain_core.tools import StructuredTool
 
-from ai.src.agents.bank_chat.services.rag_service import RagService
+from ..services.rag_service import RagService
+from ..utils.logger import log
 
 
 class RagQuery(BaseModel):
@@ -21,9 +21,11 @@ def rag_lookup(query: str) -> str:
     Use semantic search over ingested bank PDFs (stored in Qdrant) to
     retrieve relevant chunks and return them as a formatted string.
     """
+    log.info(f"[RAG_TOOL] Searching for: {query[:50]}...")
     results = RagService.search(query)
 
     if not results:
+        log.info("[RAG_TOOL] No results found")
         return "No relevant information found in the internal bank documentation."
 
     formatted_chunks: list[str] = []
@@ -41,6 +43,7 @@ def rag_lookup(query: str) -> str:
         else:
             formatted_chunks.append(f"[{source}]\n{text}")
 
+    log.info(f"[RAG_TOOL] Found {len(formatted_chunks)} relevant chunks")
     return "\n\n---\n\n".join(formatted_chunks)
 
 

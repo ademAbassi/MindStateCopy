@@ -85,7 +85,8 @@ def create_agent_instance(
     conversation_id: str,
     enable_web_search: bool,
     enable_code_interpreter: bool,
-    db: Session
+    db: Session,
+    streaming: bool = True,
 ):
     """
     Create LangChain agent instance with configured tools.
@@ -97,6 +98,7 @@ def create_agent_instance(
         enable_web_search: Enable web search tool
         enable_code_interpreter: Enable code interpreter tool
         db: Database session
+        streaming: Enable token streaming
         
     Returns:
         Configured LangChain agent instance
@@ -105,7 +107,7 @@ def create_agent_instance(
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}")
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
     
     agent_instance = create_generic_agent(
         model=model,
@@ -115,6 +117,7 @@ def create_agent_instance(
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
+        streaming=streaming,
     )
     
     return agent_instance
@@ -154,3 +157,51 @@ def run_agent_with_history(
     chat_history.add_ai_message(ai_reply)
     
     return ai_reply
+
+
+async def stream_agent_response(
+    agent_instance,
+    conversation_id: str,
+    message: str
+):
+    """
+    Async generator that streams agent response tokens.
+    Saves user message before streaming, AI response after.
+    
+    Args:
+        agent_instance: Configured LangChain agent with streaming=True
+        conversation_id: ID of the conversation
+        message: User message
+        
+    Yields:
+        Response tokens as strings
+    """
+    # Get chat history
+    chat_history = get_chat_history(conversation_id)
+    
+    # Add user message BEFORE streaming
+    chat_history.add_user_message(message)
+    
+    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
+    messages = chat_history.messages
+
+    # Accumulate full response for DB save
+    full_response = ""
+    
+    # Stream tokens using astream_events
+    async for event in agent_instance.astream_events(
+        {"messages": messages},
+        version="v2"
+    ):
+        # Look for LLM stream events with token content
+        if event["event"] == "on_chat_model_stream":
+            chunk = event["data"].get("chunk")
+            if chunk and hasattr(chunk, "content") and chunk.content:
+                full_response += chunk.content
+                yield chunk.content
+    
+    # Save AI response to history AFTER streaming completes
+    if full_response:
+        chat_history.add_ai_message(full_response)
+        log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
+

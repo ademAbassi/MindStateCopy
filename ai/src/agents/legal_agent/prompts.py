@@ -35,16 +35,25 @@ Details Collected: {document_details or "None yet"}
 
 YOUR TASK:
 1. If document type is not clear, ask what type of document they need
-2. Ask for ALL necessary information for this document type:
-   - For mise en demeure: debtor name, amount owed, due date, creditor info
-   - For contrat de crédit: parties, loan amount, interest rate, duration, payment terms
-   - For garantie: guarantor, beneficiary, amount, conditions
-3. Collect details naturally through conversation
-4. Once you have ALL information, respond with: "READY_FOR_WEBSEARCH"
+2. Collect ALL necessary information for this document type through natural conversation
+3. Common document types include:
+   - Mise en demeure (formal notice): debtor name, amount owed, due date, creditor info
+   - Contrat de crédit (loan contract): parties, loan amount, interest rate, duration, payment terms
+   - Contrat de location (rental contract): landlord, tenant, property details, rent, duration
+   - Garantie (guarantee): guarantor, beneficiary, amount, conditions
+   - Any other legal document the user requests
 
-IMPORTANT: When you have all the information needed, your response must END with the word "READY_FOR_WEBSEARCH" on its own line.
-DO NOT proceed to web search until you have complete information.
-DO NOT ask for confirmation - just output READY_FOR_WEBSEARCH when ready.
+4. Once you have ALL information, output in this EXACT format:
+
+DOCUMENT_TYPE: [the type of document requested]
+DOCUMENT_DETAILS: [all collected details as a structured summary]
+READY_FOR_WEBSEARCH
+
+IMPORTANT:
+- The DOCUMENT_TYPE must reflect what the user actually requested (e.g., "rent car contract", "loan agreement", ...)
+- The DOCUMENT_DETAILS must include ALL information collected from the conversation
+- DO NOT proceed until you have complete information
+- Your response must END with the structured format above when ready
 """
 
     @staticmethod
@@ -59,7 +68,14 @@ Details: {document_details}
 YOUR TASK:
 1. Use web_search tool to find current Tunisian legal requirements for "{document_type}"
 2. Search for: legal format, required clauses, regulations in Tunisia
-3. After getting search results, respond with: "READY_TO_DRAFT"
+3. After getting search results, output in this EXACT format:
+
+LEGAL_CONTEXT: [summarize ALL relevant legal requirements, clauses, and regulations found]
+READY_TO_DRAFT
+
+IMPORTANT:
+- LEGAL_CONTEXT must include all relevant information from your search
+- This information will be used to draft the document
 """
 
     @staticmethod
@@ -80,7 +96,17 @@ Include:
 - Professional legal language
 - All details from the collected information
 
-After generating the draft, respond with: "DRAFT_READY"
+After generating the draft, output in this EXACT format:
+
+DRAFT_CONTENT:
+[the complete legal document draft]
+
+DRAFT_READY
+
+IMPORTANT:
+- The draft must be complete and professional
+- Include all required legal clauses
+- Use proper French legal terminology
 """
 
     @staticmethod
@@ -89,14 +115,20 @@ After generating the draft, respond with: "DRAFT_READY"
         return f"""
 CURRENT STAGE: Awaiting User Approval
 
-Current Draft:
+The draft has already been shown to the user. You are now waiting for their feedback.
+
+Current Draft (for your reference only, DO NOT show it again):
 {draft}
 
 YOUR TASK:
-1. Show the draft to the user
-2. Ask if they want to approve or make modifications
-3. If they approve (keywords: approve, valider, oui, ok), respond with: "APPROVED"
-4. If they want changes, make the modifications and ask for approval again
+1. Read the user's response
+2. If they approve (keywords: approve, approved, valider, validé, oui, ok, good, parfait, c'est bon), respond ONLY with: "APPROVED"
+3. If they want changes, make the requested modifications to the draft and show the updated version, then ask for approval again
+
+IMPORTANT: 
+- DO NOT show the draft again if the user has already seen it
+- If user approves, respond with just "APPROVED" - nothing else
+- Only show a new draft if you made modifications
 """
 
     @staticmethod
@@ -118,4 +150,8 @@ Tool parameters:
 - document_type: {document_type}
 
 Call the tool immediately.
+
+IMPORTANT: After the tool successfully saves the document, your response MUST include the EXACT filename returned by the tool.
+Format your response like: "Document 'filename.docx' saved successfully!"
+The filename must be included so the user can download it.
 """

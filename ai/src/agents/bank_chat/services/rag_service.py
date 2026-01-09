@@ -1,24 +1,20 @@
 # ai\src\agents\bank_chat\services\rag_service.py
-
-
-import os
 from dotenv import load_dotenv
+import os
 from openai import OpenAI
+
+from ..utils.logger import log
 
 from ai.src.clients.vector.qdrant_storage import search_vector
 
+
 load_dotenv()
 
-# --------------------------------------------------------
-# Load environment variables safely
-# --------------------------------------------------------
 RAW_MODEL = os.getenv("EMBEDDING_MODEL")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 
 # Enforce correct embedding model
 EMBEDDING_MODEL = RAW_MODEL if RAW_MODEL else "text-embedding-3-small"
-
-
 
 _client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -33,14 +29,12 @@ class RagService:
         Includes heavy debugging to detect incorrect vector sizes.
         """
 
-        print("\n Embedding query:", query)
+        log.info(f"[RAG_SERVICE] Embedding query: {query[:50]}...")
 
         response = _client.embeddings.create(
             model=EMBEDDING_MODEL,
             input=query,
         )
-
-
 
         # Detect multi-output (should never happen for short queries)
         if len(response.data) != 1:
@@ -61,7 +55,7 @@ class RagService:
 
         return emb
 
-    # --------------------------------------------------------
+
     @classmethod
     def search(cls, query: str, limit: int = 5) -> list[dict]:
         """
@@ -69,12 +63,11 @@ class RagService:
         1. Embed query
         2. Perform vector search
         """
-        print("\n Performing RAG search for query:", query)
+        log.info(f"[RAG_SERVICE] Performing RAG search for query: {query[:50]}...")
 
         query_vec = cls._embed_query(query)
 
-        # Now query Qdrant
         results = search_vector(query_vec, limit=limit)
+        log.info(f"[RAG_SERVICE] Retrieved {len(results)} results from Qdrant")
 
-        print(f"    Retrieved {len(results)} results from Qdrant.")
         return results
