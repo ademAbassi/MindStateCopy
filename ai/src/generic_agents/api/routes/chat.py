@@ -1,5 +1,6 @@
 # ai/src/generic_agents/api/routes/chat.py
 from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import Optional
 
@@ -26,6 +27,7 @@ async def start_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    streaming: Optional[bool] = Form(True),
     db: Session = Depends(get_db),
 ):
     """
@@ -36,9 +38,10 @@ async def start_chat(
     - LangChain agent with configurable tools
     - Supports file upload (to conversation vector store)
     - Toggle workspace files access
+    - Streaming response when streaming=True
     """
     try:
-        log.info(f"[CHAT] Starting new conversation - Agent: {agent_id}, User: {user_id}")
+        log.info(f"[CHAT] Starting new conversation - Agent: {agent_id}, User: {user_id}, Streaming: {streaming}")
         
         # 1. Ensure workspace exists
         workspace_id = workspace_id if workspace_id else None
@@ -86,25 +89,37 @@ async def start_chat(
             conversation_id=conversation.id,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
-            db=db
+            db=db,
+            streaming=streaming,
         )
         
-        # 7. Run agent with history
-        ai_reply = chat_service_v2.run_agent_with_history(
-            agent_instance=agent_instance,
-            conversation_id=conversation.id,
-            message=message
-        )
-        
-        log.info(f"[CHAT] Conversation completed successfully")
-        
-        return {
-            "conversation_id": conversation.id,
-            "reply": ai_reply,
-            "agent_id": agent.id,
-            "workspace_id": workspace.id,
-            "enable_workspace_files": enable_workspace_files,
-        }
+        # 7. Run agent - streaming or regular
+        if streaming:
+            log.info(f"[CHAT] Returning streaming response")
+            return StreamingResponse(
+                chat_service_v2.stream_agent_response(
+                    agent_instance=agent_instance,
+                    conversation_id=conversation.id,
+                    message=message
+                ),
+                media_type="text/plain"
+            )
+        else:
+            ai_reply = chat_service_v2.run_agent_with_history(
+                agent_instance=agent_instance,
+                conversation_id=conversation.id,
+                message=message
+            )
+            
+            log.info(f"[CHAT] Conversation completed successfully")
+            
+            return {
+                "conversation_id": conversation.id,
+                "reply": ai_reply,
+                "agent_id": agent.id,
+                "workspace_id": workspace.id,
+                "enable_workspace_files": enable_workspace_files,
+            }
         
     except Exception as e:
         log.info(f"[CHAT] Failed to start conversation: {str(e)}")
@@ -123,6 +138,7 @@ async def continue_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    streaming: Optional[bool] = Form(True),
     db: Session = Depends(get_db),
 ):
     """
@@ -132,9 +148,10 @@ async def continue_chat(
     - Maintains conversation history via SQLChatMessageHistory
     - Supports file upload during conversation
     - Toggle sync on enable_workspace_files change
+    - Streaming response when streaming=True
     """
     try:
-        log.info(f"[CHAT] Continuing conversation: {conversation_id}")
+        log.info(f"[CHAT] Continuing conversation: {conversation_id}, Streaming: {streaming}")
         
         # 1. Get existing conversation
         conversation = db.get(Conversation, conversation_id)
@@ -172,25 +189,37 @@ async def continue_chat(
             conversation_id=conversation.id,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
-            db=db
+            db=db,
+            streaming=streaming,
         )
         
-        # 7. Run agent with history
-        ai_reply = chat_service_v2.run_agent_with_history(
-            agent_instance=agent_instance,
-            conversation_id=conversation.id,
-            message=message
-        )
-        
-        log.info(f"[CHAT] Conversation continued successfully")
-        
-        return {
-            "conversation_id": conversation.id,
-            "reply": ai_reply,
-            "agent_id": agent.id,
-            "workspace_id": conversation.workspace_id,
-            "enable_workspace_files": enable_workspace_files,
-        }
+        # 7. Run agent - streaming or regular
+        if streaming:
+            log.info(f"[CHAT] Returning streaming response")
+            return StreamingResponse(
+                chat_service_v2.stream_agent_response(
+                    agent_instance=agent_instance,
+                    conversation_id=conversation.id,
+                    message=message
+                ),
+                media_type="text/plain"
+            )
+        else:
+            ai_reply = chat_service_v2.run_agent_with_history(
+                agent_instance=agent_instance,
+                conversation_id=conversation.id,
+                message=message
+            )
+
+            log.info(f"[CHAT] Conversation continued successfully")
+
+            return {
+                "conversation_id": conversation.id,
+                "reply": ai_reply,
+                "agent_id": agent.id,
+                "workspace_id": conversation.workspace_id,
+                "enable_workspace_files": enable_workspace_files,
+            }
         
     except HTTPException:
         raise

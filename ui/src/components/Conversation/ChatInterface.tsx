@@ -1881,6 +1881,14 @@ export default function ChatInterface({
         }
 
         try {
+            // Add placeholder message for streaming
+            setMessages((prev) => [
+                ...prev,
+                { from: "assistant", text: "" },
+            ]);
+
+            let streamedText = "";
+
             const res = await sendMessage(
                 agentIdToUse,
                 userId,
@@ -1888,43 +1896,42 @@ export default function ChatInterface({
                 selectedLLM,
                 activeConversationId,
                 workspaceIdToUse,
-                fileToSend,  // Backend will handle upload to conversation VS
+                fileToSend,
                 webSearchEnabled,
                 codeIntegratorEnabled,
                 enableWorkspaceFiles,
-                null  // No file info needed - backend handles everything
+                null,  // No file info needed
+                true,  // streaming enabled
+                (chunk) => {
+                    // Update message progressively as chunks arrive
+                    streamedText += chunk;
+                    setMessages((prev) => {
+                        const updated = [...prev];
+                        updated[updated.length - 1] = { from: "assistant", text: streamedText };
+                        return updated;
+                    });
+                }
             );
+
             if (res.agent_id) {
                 const agentIdStr = String(res.agent_id);
                 setSelectedAgent(agentIdStr);
                 setAgentLocked(true);
 
-                // associate with conversation (if backend returned one)
                 const convId = res.conversation_id || activeConversationId;
                 if (convId) {
                     setConversationAgentMap(prev => ({ ...prev, [String(convId)]: agentIdStr }));
                 }
             }
-            // NEW: if backend auto-created these, update local state
+
             if (!effectiveWorkspaceId && res.workspace_id) {
                 setEffectiveWorkspaceId(String(res.workspace_id));
             }
-            // if (!selectedAgent && res.agent_id) {
-            //     setSelectedAgent(String(res.agent_id));
-            // }
 
             if (!activeConversationId && res.conversation_id) {
                 setActiveConversationId(res.conversation_id);
                 onConversationCreated?.(res.conversation_id);
             }
-
-            const aiResponse =
-                res.reply || res.message || "L'agent n'a pas fourni de réponse.";
-
-            setMessages((prev) => [
-                ...prev,
-                { from: "assistant", text: aiResponse },
-            ]);
 
             if (onSendFromDashboard && promptOverride) {
                 onSendFromDashboard(agentIdToUse, textToSend);
@@ -2124,9 +2131,9 @@ export default function ChatInterface({
         ? "message-user-modern"
         : "message-assistant-modern"
         }`}
-    style={msg.file ? { 
-        display: 'flex', 
-        flexDirection: 'column', 
+    style={msg.file ? {
+        display: 'flex',
+        flexDirection: 'column',
         alignItems: msg.from === "user" ? 'flex-end' : 'flex-start',
         gap: '12px'
     } : undefined}
