@@ -10,7 +10,7 @@ from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.clients.object.minio_storage import list_objects, download_file
 import tempfile
 from ai.src.agents.govflow.db.db_utils import get_iu_for_minio_object, load_company_iu_mapping
-
+from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
 class _MinioServiceLocal:
                 def list_objects(self, prefix: str, suffix: str = None):
                     objs = list_objects(prefix=prefix)
@@ -635,6 +635,12 @@ class CrossTableService:
         global_cross["client_iu"] = ventes_mois["client_iu"]
         
         global_cross["fournisseur_iu"] = fournisseur_iu
+        
+        # AJOUT: Rechercher le nom du fournisseur à partir de l'IU
+        
+        fournisseur_name = get_company_name_by_iu(str(fournisseur_iu)) or fournisseur_ventes_name
+        global_cross["fournisseur"] = fournisseur_name
+        
         global_cross["ht_achat_mois"] = np.nan
         global_cross["factures_achats"] = None
         global_cross["statut"] = "ACHAT NON DÉCLARÉ"
@@ -726,14 +732,19 @@ class CrossTableService:
                     tol = 0.01
                     global_cross.loc[idx, "statut"] = "MATCH" if abs(ht_v - ht_a) <= tol else "NON MATCH"
                 else:
-                    # achat déclaré sans vente ce mois-là
+                
+                    # AJOUT: Récupérer le nom du client depuis l'IU
+                    client_name = get_company_name_by_iu(str(client_iu)) or f"IU: {client_iu}"
+                    
                     global_cross = pd.concat([global_cross, pd.DataFrame([{
                         "client_iu": client_iu,
+                        "client": client_name,
                         "year_month": mois_key,
                         "ht_vente_mois": 0.0,
                         "tva_collectee": 0.0,
                         "factures_ventes": None,
                         "fournisseur_iu": fournisseur_iu,
+                        "fournisseur": fournisseur_name,
                         "ht_achat_mois": ht_a,
                         "factures_achats": a["factures_achats"],
                         "statut": "VENTE NON DÉCLARÉE"

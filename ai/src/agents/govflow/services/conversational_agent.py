@@ -1897,6 +1897,7 @@ Return only the message, no JSON.
                         # Le fichier a déjà été supprimé par le cleanup automatique
                         print(f"[INFO] Fichier déjà supprimé : {temp_file}")
 
+                
                 return return_dict
     
     
@@ -2103,26 +2104,30 @@ Return only the message, no JSON.
         """
         import shutil
         
-        # Définir le chemin du dossier à nettoyer
-        cleanup_dir = "uploads/govflow"
+        # Liste des dossiers à nettoyer
+        cleanup_dirs = [
+            "uploads/govflow",
+            "ai/src/agents/govflow/data/achats"
+        ]
         
-        # Vérification de sécurité: le dossier doit exister
-        if not os.path.exists(cleanup_dir):
-            print(f"[CLEANUP] Directory already cleaned or doesn't exist: {cleanup_dir}")
-            return
-        
-        try:
-            # Compter les fichiers avant suppression pour le log
-            file_count = sum(len(files) for _, _, files in os.walk(cleanup_dir))
+        for cleanup_dir in cleanup_dirs:
+            if not os.path.exists(cleanup_dir):
+                print(f"[CLEANUP] Directory already cleaned or doesn't exist: {cleanup_dir}")
+                continue
             
-            # Supprimer tout le dossier et son contenu
-            shutil.rmtree(cleanup_dir)
-            print(f"[CLEANUP] ✓ Successfully deleted entire directory: {cleanup_dir}")
-            print(f"[CLEANUP] Removed {file_count} file(s) from local storage")
-            print(f"[CLEANUP] All files are preserved in MinIO and database")
-        except PermissionError as e:
-            print(f"[CLEANUP] ✗ Permission denied when deleting {cleanup_dir}: {e}")
-            print(f"[CLEANUP] Some files may be locked by another process")
-        except Exception as e:
-            print(f"[CLEANUP] ✗ Error deleting directory {cleanup_dir}: {e}")
+            try:
+                # Compter les fichiers avant suppression pour le log
+                file_count = sum(len(files) for _, _, files in os.walk(cleanup_dir))
+                
+                # Supprimer tout le dossier et son contenu
+                shutil.rmtree(cleanup_dir)
+                print(f"[CLEANUP] ✓ Successfully deleted directory: {cleanup_dir}")
+                print(f"[CLEANUP] Removed {file_count} file(s) from local storage")
+            except PermissionError as e:
+                print(f"[CLEANUP] ✗ Permission denied when deleting {cleanup_dir}: {e}")
+                print(f"[CLEANUP] Some files may be locked by another process")
+            except Exception as e:
+                print(f"[CLEANUP] ✗ Error deleting directory {cleanup_dir}: {e}")
+        
+        print(f"[CLEANUP] All files are preserved in MinIO and database")
 

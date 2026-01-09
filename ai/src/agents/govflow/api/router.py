@@ -22,6 +22,7 @@ from ai.src.clients.object.minio_storage import delete_file,  MINIO_BUCKET
 from sqlalchemy import delete
 from urllib.parse import urlparse, unquote
 from fastapi.responses import StreamingResponse
+import shutil
 
 
 router = APIRouter(prefix="/govflow", tags=["GovFlow"])
@@ -164,6 +165,15 @@ async def analyze_with_task(
         except Exception as e:
             log.error(f"[STREAM ERROR] {e}")
             yield f"data: {json.dumps({'type': 'error', 'message': str(e)}, ensure_ascii=False)}\n\n"
+        finally:
+            
+            achats_dir = "ai/src/agents/govflow/data/achats"
+            if os.path.exists(achats_dir):
+                try:
+                    shutil.rmtree(achats_dir)
+                    log.info(f"[CLEANUP] Deleted achats folder: {achats_dir}")
+                except Exception as e:
+                    log.warning(f"[CLEANUP] Failed to delete achats folder: {e}")
 
     return StreamingResponse(
         event_generator(),
