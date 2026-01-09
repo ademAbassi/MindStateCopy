@@ -2084,30 +2084,32 @@ export default function ChatInterface({
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
+                            {messages.length === 0 && (
+            <div className="gradient-background-blur">
+                <div className="blur-circle-pink"></div>
+                <div className="blur-circle-blue"></div>
+            </div>
+        )}
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
                                     <div className="loading-spinner-modern"></div>
                                     <p>Chargement de la conversation...</p>
                                 </div>
-                            ) : messages.length === 0 ? (
-                                <div className="empty-state-modern">
-                                    <img
-                                        src={NoMessages}
-                                        alt="Aucun message"
-                                        className="empty-image-modern"
-                                    />
-
-                                    <h3 className="empty-title-modern">
-                                        Lancez votre premier Agent !
-                                    </h3>
-
-                                    <p className="empty-subtitle-modern">
-                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
-                                    </p>
-                                </div>
-
-
-                            ) : (
+                            ) :messages.length === 0 ? (
+            <div className="empty-state-modern">
+                <img
+                    src={NoMessages}
+                    alt="Aucun message"
+                    className="empty-image-modern"
+                />
+                <h3 className="empty-title-modern">
+                    Lancez votre premier Agent !
+                </h3>
+                <p className="empty-subtitle-modern">
+                    Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
+                </p>
+            </div>
+        ) : (
                                 <>
                                     {messages.map((msg, idx) => (
                                         <div
