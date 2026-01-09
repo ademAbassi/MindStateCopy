@@ -1,5 +1,6 @@
 // src/api/bankAgent/bankAgentApiV2.ts
 import { apiClient } from "../client/apiClient";
+import keycloak from "../../auth/keycloak";
 
 /* ============================================
    BANK AGENT V2 – DATABASE-PERSISTED CONVERSATIONS
@@ -13,24 +14,68 @@ const V2_BASE = "/api/bank-agent/v2";
 export const startConversation = async (
     userId: string,
     message: string,
-    file?: File | null
+    file?: File | null,
+    streaming?: boolean,
+    onStreamChunk?: (chunk: string) => void
 ) => {
     const form = new FormData();
     form.append("user_id", userId);
     form.append("message", message);
+    form.append("streaming", String(streaming ?? false));
     if (file) form.append("file", file);
 
     try {
-        const response = await apiClient.post(
-            `${V2_BASE}/chat`,
-            form,
-            {
-                responseType: "blob",
-                headers: { "Content-Type": "multipart/form-data" },
-            }
-        );
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {};
 
-        return parseAgentResponse(response);
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            }
+
+            const response = await fetch(`${baseURL}${V2_BASE}/chat`, {
+                method: "POST",
+                body: form,
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+                if (text) {
+                    fullResponse += text;
+                    onStreamChunk(text);
+                }
+            }
+
+            return { response: fullResponse, streaming: true };
+        } else {
+            // Original axios behavior
+            const response = await apiClient.post(
+                `${V2_BASE}/chat`,
+                form,
+                {
+                    responseType: "blob",
+                    headers: { "Content-Type": "multipart/form-data" },
+                }
+            );
+            return parseAgentResponse(response);
+        }
     } catch (err: any) {
         console.error("[V2] Start conversation error:", err);
         throw err;
@@ -44,24 +89,68 @@ export const continueConversation = async (
     conversationId: string,
     userId: string,
     message: string,
-    file?: File | null
+    file?: File | null,
+    streaming?: boolean,
+    onStreamChunk?: (chunk: string) => void
 ) => {
     const form = new FormData();
     form.append("user_id", userId);
     form.append("message", message);
+    form.append("streaming", String(streaming ?? false));
     if (file) form.append("file", file);
 
     try {
-        const response = await apiClient.post(
-            `${V2_BASE}/chat/${conversationId}`,
-            form,
-            {
-                responseType: "blob",
-                headers: { "Content-Type": "multipart/form-data" },
-            }
-        );
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {};
 
-        return parseAgentResponse(response);
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            }
+
+            const response = await fetch(`${baseURL}${V2_BASE}/chat/${conversationId}`, {
+                method: "POST",
+                body: form,
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+                if (text) {
+                    fullResponse += text;
+                    onStreamChunk(text);
+                }
+            }
+
+            return { response: fullResponse, streaming: true };
+        } else {
+            // Original axios behavior
+            const response = await apiClient.post(
+                `${V2_BASE}/chat/${conversationId}`,
+                form,
+                {
+                    responseType: "blob",
+                    headers: { "Content-Type": "multipart/form-data" },
+                }
+            );
+            return parseAgentResponse(response);
+        }
     } catch (err: any) {
         console.error("[V2] Continue conversation error:", err);
         throw err;

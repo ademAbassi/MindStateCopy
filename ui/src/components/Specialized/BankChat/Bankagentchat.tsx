@@ -71,9 +71,9 @@ const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; i
             boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
         }}>
             {profileImage ? (
-                <img 
-                    src={profileImage} 
-                    alt="Profile" 
+                <img
+                    src={profileImage}
+                    alt="Profile"
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
             ) : (
@@ -97,18 +97,18 @@ const AgentAvatar = () => (
     }}>
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
             <g clipPath="url(#clip0_1966_1783)">
-                <path d="M3 21H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M3 10H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M5 6L12 3L19 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M4 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M20 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M8 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M12 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M16 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M3 21H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M3 10H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M5 6L12 3L19 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M4 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M20 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M8 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M12 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </g>
             <defs>
                 <clipPath id="clip0_1966_1783">
-                    <rect width="24" height="24" fill="white"/>
+                    <rect width="24" height="24" fill="white" />
                 </clipPath>
             </defs>
         </svg>
@@ -289,11 +289,11 @@ const FileIcon = () => (
 const XIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
         <g clipPath="url(#clip0_1920_8992)">
-            <path d="M12 2C17.523 2 22 6.477 22 12C22 17.523 17.523 22 12 22C6.477 22 2 17.523 2 12C2 6.477 6.477 2 12 2ZM15.6 7.2C15.4949 7.12121 15.3754 7.06388 15.2482 7.03129C15.121 6.99869 14.9886 6.99148 14.8586 7.01005C14.7286 7.02862 14.6035 7.07262 14.4905 7.13953C14.3775 7.20643 14.2788 7.29494 14.2 7.4L12 10.333L9.8 7.4C9.72121 7.29494 9.62249 7.20643 9.50949 7.13953C9.39649 7.07262 9.27142 7.02862 9.14142 7.01005C9.01142 6.99148 8.87903 6.99869 8.75182 7.03129C8.62461 7.06388 8.50506 7.12121 8.4 7.2C8.29494 7.27879 8.20643 7.37751 8.13953 7.49051C8.07262 7.60351 8.02862 7.72858 8.01005 7.85858C7.99148 7.98858 7.99869 8.12097 8.03129 8.24818C8.06388 8.37539 8.12121 8.49494 8.2 8.6L10.75 12L8.2 15.4C8.04087 15.6122 7.97254 15.8789 8.01005 16.1414C8.04756 16.404 8.18783 16.6409 8.4 16.8C8.61217 16.9591 8.87887 17.0275 9.14142 16.99C9.40397 16.9524 9.64087 16.8122 9.8 16.6L12 13.667L14.2 16.6C14.3591 16.8122 14.596 16.9524 14.8586 16.99C15.1211 17.0275 15.3878 16.9591 15.6 16.8C15.8122 16.6409 15.9524 16.404 15.9899 16.1414C16.0275 15.8789 15.9591 15.6122 15.8 15.4L13.25 12L15.8 8.6C15.8788 8.49494 15.9361 8.37539 15.9687 8.24818C16.0013 8.12097 16.0085 7.98858 15.9899 7.85858C15.9714 7.72858 15.9274 7.60351 15.8605 7.49051C15.7936 7.37751 15.7051 7.27879 15.6 7.2Z" fill="#262626"/>
+            <path d="M12 2C17.523 2 22 6.477 22 12C22 17.523 17.523 22 12 22C6.477 22 2 17.523 2 12C2 6.477 6.477 2 12 2ZM15.6 7.2C15.4949 7.12121 15.3754 7.06388 15.2482 7.03129C15.121 6.99869 14.9886 6.99148 14.8586 7.01005C14.7286 7.02862 14.6035 7.07262 14.4905 7.13953C14.3775 7.20643 14.2788 7.29494 14.2 7.4L12 10.333L9.8 7.4C9.72121 7.29494 9.62249 7.20643 9.50949 7.13953C9.39649 7.07262 9.27142 7.02862 9.14142 7.01005C9.01142 6.99148 8.87903 6.99869 8.75182 7.03129C8.62461 7.06388 8.50506 7.12121 8.4 7.2C8.29494 7.27879 8.20643 7.37751 8.13953 7.49051C8.07262 7.60351 8.02862 7.72858 8.01005 7.85858C7.99148 7.98858 7.99869 8.12097 8.03129 8.24818C8.06388 8.37539 8.12121 8.49494 8.2 8.6L10.75 12L8.2 15.4C8.04087 15.6122 7.97254 15.8789 8.01005 16.1414C8.04756 16.404 8.18783 16.6409 8.4 16.8C8.61217 16.9591 8.87887 17.0275 9.14142 16.99C9.40397 16.9524 9.64087 16.8122 9.8 16.6L12 13.667L14.2 16.6C14.3591 16.8122 14.596 16.9524 14.8586 16.99C15.1211 17.0275 15.3878 16.9591 15.6 16.8C15.8122 16.6409 15.9524 16.404 15.9899 16.1414C16.0275 15.8789 15.9591 15.6122 15.8 15.4L13.25 12L15.8 8.6C15.8788 8.49494 15.9361 8.37539 15.9687 8.24818C16.0013 8.12097 16.0085 7.98858 15.9899 7.85858C15.9714 7.72858 15.9274 7.60351 15.8605 7.49051C15.7936 7.37751 15.7051 7.27879 15.6 7.2Z" fill="#262626" />
         </g>
         <defs>
             <clipPath id="clip0_1920_8992">
-                <rect width="24" height="24" fill="white"/>
+                <rect width="24" height="24" fill="white" />
             </clipPath>
         </defs>
     </svg>
@@ -303,12 +303,12 @@ const XIcon = () => (
 const FileUploadIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
         <g clipPath="url(#clip0_1920_8985)">
-            <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF"/>
-            <path d="M23.75 8.74978H18.75L18.7488 3.74854L23.75 8.74978Z" fill="#BFBFBF"/>
+            <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
+            <path d="M23.75 8.74978H18.75L18.7488 3.74854L23.75 8.74978Z" fill="#BFBFBF" />
         </g>
         <defs>
             <clipPath id="clip0_1920_8985">
-                <rect width="30" height="30" fill="white"/>
+                <rect width="30" height="30" fill="white" />
             </clipPath>
         </defs>
     </svg>
@@ -356,8 +356,8 @@ const BankAgentChat: React.FC = () => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const ragFileInputRef = useRef<HTMLInputElement>(null);
-const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
-const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+    const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
+    const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
         if (!userProfile.firstName && !userProfile.lastName) return 'U';
@@ -395,7 +395,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                 console.error("Erreur chargement profil:", err);
             }
         };
-        
+
         loadUserProfile();
     }, [userId]);
 
@@ -568,40 +568,40 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
         }
     };
     const deleteAllConversations = async () => {
-    if (!userId) return;
-    
-    try {
-        // Supprimer toutes les conversations une par une
-        for (const session of sessions) {
-            try {
-                await deleteConversation(session.id, userId);
-            } catch (e) {
-                console.warn(`Erreur suppression conversation ${session.id}:`, e);
-            }
-        }
-        
-        // Vider la liste locale
-        setSessions([]);
-        
-        // Si la conversation actuelle fait partie de celles supprimées
-        if (conversationId && sessions.some(s => s.id === conversationId)) {
-            setConversationId(null);
-            setMessages([
-                {
-                    role: "assistant",
-                    content: "Bonjour ! Je suis votre Agent Bancaire.",
-                    timestamp: new Date(),
+        if (!userId) return;
+
+        try {
+            // Supprimer toutes les conversations une par une
+            for (const session of sessions) {
+                try {
+                    await deleteConversation(session.id, userId);
+                } catch (e) {
+                    console.warn(`Erreur suppression conversation ${session.id}:`, e);
                 }
-            ]);
+            }
+
+            // Vider la liste locale
+            setSessions([]);
+
+            // Si la conversation actuelle fait partie de celles supprimées
+            if (conversationId && sessions.some(s => s.id === conversationId)) {
+                setConversationId(null);
+                setMessages([
+                    {
+                        role: "assistant",
+                        content: "Bonjour ! Je suis votre Agent Bancaire.",
+                        timestamp: new Date(),
+                    }
+                ]);
+            }
+
+            showNotification("success", "Toutes les conversations ont été supprimées");
+            setShowHistoryMenu(false);
+        } catch (error) {
+            console.error("Erreur suppression toutes conversations:", error);
+            showNotification("error", "Erreur lors de la suppression");
         }
-        
-        showNotification("success", "Toutes les conversations ont été supprimées");
-        setShowHistoryMenu(false);
-    } catch (error) {
-        console.error("Erreur suppression toutes conversations:", error);
-        showNotification("error", "Erreur lors de la suppression");
-    }
-};
+    };
 
     const sendMessage = async () => {
         if ((!input.trim() && !file) || uploading || thinking) return;
@@ -622,41 +622,58 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
         const fileToSend = file;
         setFile(null);
 
+        // Add placeholder message for streaming
+        setMessages(prev => [...prev, {
+            role: "assistant",
+            content: "",
+            timestamp: new Date(),
+        }]);
+
+        let streamedText = "";
+
         try {
             let result;
 
+            // Streaming callback that updates the last message progressively
+            const onStreamChunk = (chunk: string) => {
+                streamedText += chunk;
+                setMessages(prev => {
+                    const updated = [...prev];
+                    updated[updated.length - 1] = {
+                        role: "assistant",
+                        content: streamedText,
+                        timestamp: new Date(),
+                    };
+                    return updated;
+                });
+            };
+
             // V2: Use startConversation for new, continueConversation for existing
             if (!conversationId) {
-                result = await startConversation(userId, userMsg, fileToSend);
-                // Set the conversation ID from the response
+                result = await startConversation(userId, userMsg, fileToSend, true, onStreamChunk);
+                // Set the conversation ID from the response (if available)
                 if (result.conversation_id) {
                     setConversationId(result.conversation_id);
                 }
             } else {
-                result = await continueConversation(conversationId, userId, userMsg, fileToSend);
+                result = await continueConversation(conversationId, userId, userMsg, fileToSend, true, onStreamChunk);
             }
 
+            // Handle file download case (non-streaming response)
             if (result.file) {
                 const url = window.URL.createObjectURL(result.file);
-                setMessages(prev => [
-                    ...prev,
-                    {
+                // Replace the placeholder with file message
+                setMessages(prev => {
+                    const updated = [...prev];
+                    updated[updated.length - 1] = {
                         role: "assistant",
                         content: result.response || "Votre document modifié est prêt.",
                         downloadUrl: url,
                         filename: result.filename || "document.docx",
                         timestamp: new Date(),
-                    }
-                ]);
-            } else {
-                setMessages(prev => [
-                    ...prev,
-                    {
-                        role: "assistant",
-                        content: result.response || "Message reçu avec succès.",
-                        timestamp: new Date(),
-                    }
-                ]);
+                    };
+                    return updated;
+                });
             }
 
             // Refresh conversation list from server
@@ -676,14 +693,16 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
 
         } catch (error: any) {
             const errorMsg = error.message || "Service temporairement indisponible. Veuillez réessayer.";
-            setMessages(prev => [
-                ...prev,
-                {
+            // Replace placeholder with error message
+            setMessages(prev => {
+                const updated = [...prev];
+                updated[updated.length - 1] = {
                     role: "assistant",
                     content: `❌ Erreur\n\n${errorMsg}`,
                     timestamp: new Date(),
-                }
-            ]);
+                };
+                return updated;
+            });
         } finally {
             setThinking(false);
         }
@@ -781,47 +800,47 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
         }
     };
     const handleDownload = async (url: string, filename: string) => {
-    // Ajouter à la liste des téléchargements en cours
-    setDownloadingFiles(prev => new Set(prev).add(filename));
-    
-    try {
-        // Simuler un délai de téléchargement (1 seconde)
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Créer un lien temporaire pour télécharger
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        // Marquer comme téléchargé
-        setDownloadingFiles(prev => {
-            const newSet = new Set(prev);
-            newSet.delete(filename);
-            return newSet;
-        });
-        setDownloadedFiles(prev => new Set(prev).add(filename));
-        
-        // Réinitialiser après 3 secondes
-        setTimeout(() => {
-            setDownloadedFiles(prev => {
+        // Ajouter à la liste des téléchargements en cours
+        setDownloadingFiles(prev => new Set(prev).add(filename));
+
+        try {
+            // Simuler un délai de téléchargement (1 seconde)
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            // Créer un lien temporaire pour télécharger
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Marquer comme téléchargé
+            setDownloadingFiles(prev => {
                 const newSet = new Set(prev);
                 newSet.delete(filename);
                 return newSet;
             });
-        }, 3000);
-        
-    } catch (error) {
-        console.error('Erreur lors du téléchargement:', error);
-        setDownloadingFiles(prev => {
-            const newSet = new Set(prev);
-            newSet.delete(filename);
-            return newSet;
-        });
-    }
-};
+            setDownloadedFiles(prev => new Set(prev).add(filename));
+
+            // Réinitialiser après 3 secondes
+            setTimeout(() => {
+                setDownloadedFiles(prev => {
+                    const newSet = new Set(prev);
+                    newSet.delete(filename);
+                    return newSet;
+                });
+            }, 3000);
+
+        } catch (error) {
+            console.error('Erreur lors du téléchargement:', error);
+            setDownloadingFiles(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(filename);
+                return newSet;
+            });
+        }
+    };
 
     const resetFileInput = () => {
         if (fileInputRef.current) {
@@ -844,7 +863,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
     // Fonction pour afficher le fichier attaché dans les messages (APRÈS envoi)
     const renderFileInMessage = (fileName: string, fileSize: number) => {
         const truncatedName = truncateFileName(fileName, 25);
-        
+
         return (
             <div className="file-message-container">
                 <div className="file-icon-new">
@@ -1664,7 +1683,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                 <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
                     ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
                     : "bg-red-50/95 border-red-300 text-red-800"
-                }`}>
+                    }`}>
                     {notification.type === "success" ? (
                         <CheckCircle className="w-5 h-5 flex-shrink-0" />
                     ) : (
@@ -1720,45 +1739,45 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                 {/* SIDEBAR HISTORIQUE */}
                 <div className="conversations-sidebar-new">
                     {/* Header */}
-                   {/* Header */}
-{/* Header */}
-<div className="sidebar-header">
-    <h2 className="sidebar-title">Historique</h2>
-    <div className="relative">
-        <button 
-            className="p-1 hover:bg-gray-100 rounded transition-colors"
-            onClick={() => setShowHistoryMenu(!showHistoryMenu)}
-        >
-            <ThreeDotsIcon />
-        </button>
-        
-        {/* Menu déroulant - AJOUTEZ CE BLOC */}
-        {showHistoryMenu && (
-            <div className="history-menu">
-                <button
-                    onClick={deleteAllConversations}
-                    className="menu-delete-btn"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <g clipPath="url(#clip0_1703_10495)">
-                            <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </g>
-                        <defs>
-                            <clipPath id="clip0_1703_10495">
-                                <rect width="20" height="20" fill="white"/>
-                            </clipPath>
-                        </defs>
-                    </svg>
-                    <span className="delete-text">Supprimer toutes les conversations</span>
-                </button>
-            </div>
-        )}
-    </div>
-</div>
+                    {/* Header */}
+                    {/* Header */}
+                    <div className="sidebar-header">
+                        <h2 className="sidebar-title">Historique</h2>
+                        <div className="relative">
+                            <button
+                                className="p-1 hover:bg-gray-100 rounded transition-colors"
+                                onClick={() => setShowHistoryMenu(!showHistoryMenu)}
+                            >
+                                <ThreeDotsIcon />
+                            </button>
+
+                            {/* Menu déroulant - AJOUTEZ CE BLOC */}
+                            {showHistoryMenu && (
+                                <div className="history-menu">
+                                    <button
+                                        onClick={deleteAllConversations}
+                                        className="menu-delete-btn"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                            <g clipPath="url(#clip0_1703_10495)">
+                                                <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                            </g>
+                                            <defs>
+                                                <clipPath id="clip0_1703_10495">
+                                                    <rect width="20" height="20" fill="white" />
+                                                </clipPath>
+                                            </defs>
+                                        </svg>
+                                        <span className="delete-text">Supprimer toutes les conversations</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
 
                     {/* Content */}
                     <div className="sidebar-content">
@@ -1889,9 +1908,9 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                                 <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
                                                     {msg.role === "user" ? (
                                                         userProfile.profileImage ? (
-                                                            <img 
-                                                                src={userProfile.profileImage} 
-                                                                alt="Profile" 
+                                                            <img
+                                                                src={userProfile.profileImage}
+                                                                alt="Profile"
                                                                 className="avatar-image-in-message"
                                                             />
                                                         ) : (
@@ -1903,7 +1922,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                                         <AgentAvatar />
                                                     )}
                                                 </div>
-                                                
+
                                                 {/* Message */}
                                                 <div className="message-bubble-container">
                                                     {msg.role === "user" ? (
@@ -1924,58 +1943,58 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                                                     // Premier message d'accueil avec les catégories
                                                                     <div className="welcome-message">
                                                                         <p>Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !</p>
-                                                                    <div style={{ marginTop: '12px' }}>
-    {msg.downloadUrl && (
-        <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
-            <div className="flex justify-start items-center gap-2">
-                {/* Icône de fichier SVG */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
-                    <g clipPath="url(#clip0_2008_7705)">
-                        <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF"/>
-                        <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF"/>
-                    </g>
-                    <defs>
-                        <clipPath id="clip0_2008_7705">
-                            <rect width="30" height="30" fill="white"/>
-                        </clipPath>
-                    </defs>
-                </svg>
-                
-                <div className="inline-flex flex-col justify-start items-start gap-0.5">
-                    <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
-                        {msg.filename || "Edited-document.docx"}
-                    </div>
-                    <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
-                        {msg.filename ? 
-                            (msg.filename.includes("Lettre") ? "120 KB" : "50 KB") 
-                            : "120 KB"}
-                    </div>
-                </div>
-            </div>
-            <a
-                href={msg.downloadUrl}
-                download={msg.filename}
-                className="px-3 py-2 bg-blue-700 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden hover:bg-blue-800 transition-colors"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
-                    <g clipPath="url(#clip0_2008_7713)">
-                        <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </g>
-                    <defs>
-                        <clipPath id="clip0_2008_7713">
-                            <rect width="20" height="20" fill="white"/>
-                        </clipPath>
-                    </defs>
-                </svg>
-                <div className="text-white text-sm font-semibold font-['Inter']">
-                    Télécharger
-                </div>
-            </a>
-        </div>
-    )}
-</div>
+                                                                        <div style={{ marginTop: '12px' }}>
+                                                                            {msg.downloadUrl && (
+                                                                                <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
+                                                                                    <div className="flex justify-start items-center gap-2">
+                                                                                        {/* Icône de fichier SVG */}
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_7705)">
+                                                                                                <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
+                                                                                                <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_7705">
+                                                                                                    <rect width="30" height="30" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+
+                                                                                        <div className="inline-flex flex-col justify-start items-start gap-0.5">
+                                                                                            <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
+                                                                                                {msg.filename || "Edited-document.docx"}
+                                                                                            </div>
+                                                                                            <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
+                                                                                                {msg.filename ?
+                                                                                                    (msg.filename.includes("Lettre") ? "120 KB" : "50 KB")
+                                                                                                    : "120 KB"}
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <a
+                                                                                        href={msg.downloadUrl}
+                                                                                        download={msg.filename}
+                                                                                        className="px-3 py-2 bg-blue-700 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden hover:bg-blue-800 transition-colors"
+                                                                                    >
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_7713)">
+                                                                                                <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_7713">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            Télécharger
+                                                                                        </div>
+                                                                                    </a>
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
                                                                     </div>
                                                                 ) : (
                                                                     // Autres messages de l'assistant
@@ -1983,112 +2002,111 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                                                         {msg.content}
                                                                     </ReactMarkdown>
                                                                 )}
-    {msg.downloadUrl && i !== 0 && (
-    <div className="mt-3">
-        <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
-            <div className="flex justify-start items-center gap-2">
-                {/* Icône de fichier SVG */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
-                    <g clipPath="url(#clip0_2008_7705)">
-                        <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF"/>
-                        <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF"/>
-                    </g>
-                    <defs>
-                        <clipPath id="clip0_2008_7705">
-                            <rect width="30" height="30" fill="white"/>
-                        </clipPath>
-                    </defs>
-                </svg>
-                
-                <div className="inline-flex flex-col justify-start items-start gap-0.5">
-                    <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
-                        {msg.filename || "Edited-document.docx"}
-                    </div>
-                    <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
-                        {msg.filename ? 
-                            (msg.filename.includes("Lettre") ? "120 KB" : "50 KB") 
-                            : "120 KB"}
-                    </div>
-                </div>
-            </div>
-            
-            {/* Bouton Télécharger avec états */}
-            <button
-                onClick={() => msg.downloadUrl && msg.filename && handleDownload(msg.downloadUrl, msg.filename)}
-                disabled={downloadingFiles.has(msg.filename || "")}
-              className={`px-3 py-2 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden transition-all duration-300 ${
-    downloadingFiles.has(msg.filename || "") 
-        ? "bg-blue-700 cursor-wait opacity-90" 
-        : downloadedFiles.has(msg.filename || "") 
-            ? "bg-[#008500]"
-            : "bg-blue-700 hover:bg-blue-800"
-}`}
-            >
-              {downloadingFiles.has(msg.filename || "") ? (
-    // Animation de chargement avec icône blanche
-    <>
-        <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
-            <g clipPath="url(#clip0_2008_8336)">
-                <path d="M10 5V2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M13.541 6.45817L15.3327 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M15 10H17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M13.541 13.5415L15.3327 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M10 15V17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M6.45768 13.5415L4.66602 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M5 10H2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M6.45768 6.45817L4.66602 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </g>
-            <defs>
-                <clipPath id="clip0_2008_8336">
-                    <rect width="20" height="20" fill="white"/>
-                </clipPath>
-            </defs>
-        </svg>
-        <div className="text-white text-sm font-semibold font-['Inter']">
-            Chargement...
-        </div>
-    </>
-) : downloadedFiles.has(msg.filename || "") ? (
-                    // Icône de validation (check)
-                    <>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
-                            <g clipPath="url(#clip0_2008_8571)">
-                                <path d="M4.16602 10.0002L8.33268 14.1668L16.666 5.8335" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            </g>
-                            <defs>
-                                <clipPath id="clip0_2008_8571">
-                                    <rect width="20" height="20" fill="white"/>
-                                </clipPath>
-                            </defs>
-                        </svg>
-                        <div className="text-white text-sm font-semibold font-['Inter']">
-                            Téléchargé
-                        </div>
-                    </>
-                ) : (
-                    // Icône de téléchargement normal
-                    <>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
-                            <g clipPath="url(#clip0_2008_7713)">
-                                <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </g>
-                            <defs>
-                                <clipPath id="clip0_2008_7713">
-                                    <rect width="20" height="20" fill="white"/>
-                                </clipPath>
-                            </defs>
-                        </svg>
-                        <div className="text-white text-sm font-semibold font-['Inter']">
-                            Télécharger
-                        </div>
-                    </>
-                )}
-            </button>
-        </div>
-    </div>
-)}
+                                                                {msg.downloadUrl && i !== 0 && (
+                                                                    <div className="mt-3">
+                                                                        <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
+                                                                            <div className="flex justify-start items-center gap-2">
+                                                                                {/* Icône de fichier SVG */}
+                                                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
+                                                                                    <g clipPath="url(#clip0_2008_7705)">
+                                                                                        <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
+                                                                                        <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF" />
+                                                                                    </g>
+                                                                                    <defs>
+                                                                                        <clipPath id="clip0_2008_7705">
+                                                                                            <rect width="30" height="30" fill="white" />
+                                                                                        </clipPath>
+                                                                                    </defs>
+                                                                                </svg>
+
+                                                                                <div className="inline-flex flex-col justify-start items-start gap-0.5">
+                                                                                    <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
+                                                                                        {msg.filename || "Edited-document.docx"}
+                                                                                    </div>
+                                                                                    <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
+                                                                                        {msg.filename ?
+                                                                                            (msg.filename.includes("Lettre") ? "120 KB" : "50 KB")
+                                                                                            : "120 KB"}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            {/* Bouton Télécharger avec états */}
+                                                                            <button
+                                                                                onClick={() => msg.downloadUrl && msg.filename && handleDownload(msg.downloadUrl, msg.filename)}
+                                                                                disabled={downloadingFiles.has(msg.filename || "")}
+                                                                                className={`px-3 py-2 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden transition-all duration-300 ${downloadingFiles.has(msg.filename || "")
+                                                                                        ? "bg-blue-700 cursor-wait opacity-90"
+                                                                                        : downloadedFiles.has(msg.filename || "")
+                                                                                            ? "bg-[#008500]"
+                                                                                            : "bg-blue-700 hover:bg-blue-800"
+                                                                                    }`}
+                                                                            >
+                                                                                {downloadingFiles.has(msg.filename || "") ? (
+                                                                                    // Animation de chargement avec icône blanche
+                                                                                    <>
+                                                                                        <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_8336)">
+                                                                                                <path d="M10 5V2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M13.541 6.45817L15.3327 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M15 10H17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M13.541 13.5415L15.3327 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M10 15V17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M6.45768 13.5415L4.66602 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M5 10H2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M6.45768 6.45817L4.66602 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_8336">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            Chargement...
+                                                                                        </div>
+                                                                                    </>
+                                                                                ) : downloadedFiles.has(msg.filename || "") ? (
+                                                                                    // Icône de validation (check)
+                                                                                    <>
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_8571)">
+                                                                                                <path d="M4.16602 10.0002L8.33268 14.1668L16.666 5.8335" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_8571">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            Téléchargé
+                                                                                        </div>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    // Icône de téléchargement normal
+                                                                                    <>
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_7713)">
+                                                                                                <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_7713">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            Télécharger
+                                                                                        </div>
+                                                                                    </>
+                                                                                )}
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     )}
@@ -2128,80 +2146,80 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                         </div>
 
                         {/* INPUT */}
-                  
-                            <div className="message-input-container">
-                                <div className="input-content">
-                                    <div className="input-left-section">
-                                        <button
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="file-attach-button"
-                                            title="Attacher un fichier"
-                                        >
-                                            <Paperclip className="w-5 h-5 text-[#595959]" />
-                                        </button>
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            className="hidden"
-                                            accept=".doc,.docx"
-                                            onChange={handleFileChange}
-                                        />
 
-                                        <textarea
-                                            ref={textareaRef}
-                                            value={input}
-                                            onChange={handleInputChange}
-                                            onKeyPress={handleKeyPress}
-                                            placeholder="Poser votre question bancaire ici..."
-                                            className="message-textarea"
-                                            rows={1}
-                                        />
-                                    </div>
-
+                        <div className="message-input-container">
+                            <div className="input-content">
+                                <div className="input-left-section">
                                     <button
-                                        onClick={sendMessage}
-                                        disabled={uploading || thinking || (!input.trim() && !file)}
-                                        className="send-button"
-                                        title="Envoyer le message"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="file-attach-button"
+                                        title="Attacher un fichier"
                                     >
-                                        {uploading || thinking ? (
-                                            <Loader2 className="w-5 h-5 animate-spin text-white" />
-                                        ) : (
-                                            <Send className="w-5 h-5 text-white" />
-                                        )}
+                                        <Paperclip className="w-5 h-5 text-[#595959]" />
                                     </button>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        className="hidden"
+                                        accept=".doc,.docx"
+                                        onChange={handleFileChange}
+                                    />
+
+                                    <textarea
+                                        ref={textareaRef}
+                                        value={input}
+                                        onChange={handleInputChange}
+                                        onKeyPress={handleKeyPress}
+                                        placeholder="Poser votre question bancaire ici..."
+                                        className="message-textarea"
+                                        rows={1}
+                                    />
                                 </div>
-                                
-                                {/* Afficher le fichier attaché dans l'input AVANT envoi */}
-                                {file && (
-                                    <div className="attached-file-preview">
-                                        <div className="file-preview-container">
-                                            <div className="file-icon-new">
-                                                <FileUploadIcon />
-                                            </div>
-                                            <div className="file-details-new">
-                                                <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
-                                                <div className="file-size-new">{formatFileSize(file.size / 1024)}</div>
-                                            </div>
-                                            <button 
-                                                className="file-remove-btn-new"
-                                                onClick={resetFileInput}
-                                                title="Supprimer le fichier"
-                                            >
-                                                <XIcon />
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
-                                
-                                <div className="input-hint"></div>
+
+                                <button
+                                    onClick={sendMessage}
+                                    disabled={uploading || thinking || (!input.trim() && !file)}
+                                    className="send-button"
+                                    title="Envoyer le message"
+                                >
+                                    {uploading || thinking ? (
+                                        <Loader2 className="w-5 h-5 animate-spin text-white" />
+                                    ) : (
+                                        <Send className="w-5 h-5 text-white" />
+                                    )}
+                                </button>
                             </div>
-                 
+
+                            {/* Afficher le fichier attaché dans l'input AVANT envoi */}
+                            {file && (
+                                <div className="attached-file-preview">
+                                    <div className="file-preview-container">
+                                        <div className="file-icon-new">
+                                            <FileUploadIcon />
+                                        </div>
+                                        <div className="file-details-new">
+                                            <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
+                                            <div className="file-size-new">{formatFileSize(file.size / 1024)}</div>
+                                        </div>
+                                        <button
+                                            className="file-remove-btn-new"
+                                            onClick={resetFileInput}
+                                            title="Supprimer le fichier"
+                                        >
+                                            <XIcon />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="input-hint"></div>
+                        </div>
+
                     </div>
 
                     {/* Panel documents */}
                     {showDocuments && (
-    <div className="absolute top-0 right-0 w-[480px] h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
+                        <div className="absolute top-0 right-0 w-[480px] h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
                             <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg" style={{ height: '100%' }}>
                                 {/* Header Documents */}
                                 <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
@@ -2210,7 +2228,7 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                             <div className="text-xl font-semibold text-[#262626]">
                                                 Documents de l'agent
                                             </div>
-                                           
+
                                         </div>
                                         <button
                                             onClick={() => setShowDocuments(false)}
@@ -2224,66 +2242,66 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                 {/* Contenu Documents */}
                                 <div className="flex-1 px-6 flex flex-col min-h-0">
                                     {/* Zone de drop */}
-                                 
-<div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
 
-   <div className="mb-6 p-4 bg-[#EBF3FD] rounded-[12px]">
-    <div className="flex items-start gap-3">
-        {/* Icône info bleue - AGRANDIE */}
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 32 32" fill="none">
-            <g clipPath="url(#clip0_2054_12725)">
-                <path d="M15.9998 2.6665C23.3638 2.6665 29.3332 8.63584 29.3332 15.9998C29.3359 19.5005 27.9619 22.8618 25.5077 25.358C23.0535 27.8543 19.716 29.2853 16.2159 29.342C12.7157 29.3987 9.33362 28.0766 6.79983 25.6612C4.26605 23.2457 2.78382 19.9307 2.67317 16.4318L2.6665 15.9998L2.67184 15.6265C2.86917 8.43584 8.75984 2.6665 15.9998 2.6665ZM15.9998 14.6665H14.6665L14.5105 14.6758C14.1864 14.7144 13.8878 14.8704 13.6711 15.1145C13.4543 15.3585 13.3347 15.6735 13.3347 15.9998C13.3347 16.3262 13.4543 16.6412 13.6711 16.8852C13.8878 17.1292 14.1864 17.2853 14.5105 17.3238L14.6665 17.3332V21.3332L14.6758 21.4892C14.7109 21.7868 14.8453 22.0639 15.0572 22.2758C15.2691 22.4877 15.5462 22.6221 15.8438 22.6572L15.9998 22.6665H17.3332L17.4892 22.6572C17.7868 22.6221 18.0639 22.4877 18.2758 22.2758C18.4877 22.0639 18.6221 21.7868 18.6572 21.4892L18.6665 21.3332L18.6572 21.1772C18.6253 20.9051 18.5104 20.6495 18.3282 20.4451C18.1459 20.2406 17.9051 20.0973 17.6385 20.0345L17.4892 20.0078L17.3332 19.9998V15.9998L17.3238 15.8438C17.2887 15.5462 17.1544 15.2691 16.9425 15.0572C16.7306 14.8453 16.4535 14.7109 16.1558 14.6758L15.9998 14.6665ZM16.0132 10.6665L15.8438 10.6758C15.5198 10.7144 15.2211 10.8704 15.0044 11.1145C14.7877 11.3585 14.668 11.6735 14.668 11.9998C14.668 12.3262 14.7877 12.6412 15.0044 12.8852C15.2211 13.1292 15.5198 13.2853 15.8438 13.3238L15.9998 13.3332L16.1692 13.3238C16.4932 13.2853 16.7919 13.1292 17.0086 12.8852C17.2253 12.6412 17.345 12.3262 17.345 11.9998C17.345 11.6735 17.2253 11.3585 17.0086 11.1145C16.7919 10.8704 16.4932 10.7144 16.1692 10.6758L16.0132 10.6665Z" fill="#0761BB"/>
-            </g>
-            <defs>
-                <clipPath id="clip0_2054_12725">
-                    <rect width="32" height="32" fill="white"/>
-                </clipPath>
-            </defs>
-        </svg>
-        
-        <div>
-            <h3 className="text-[16px] font-semibold text-[#0761BB] mb-1">
-                À propos de l'analyse sécurisée (RAG)
-            </h3>
-            <p className="text-[14px] font-medium text-[#0761BB] leading-5">
-                L'agent analyse vos documents pour enrichir sa base de connaissances et garantir des réponses précises, basées exclusivement sur vos fichiers.
-            </p>
-        </div>
-    </div>
-</div>
-   
+                                    <div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
 
-   
-    <div
-        className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
-        onClick={() => ragFileInputRef.current?.click()}
-    >
-        <UploadIcon />
+                                        <div className="mb-6 p-4 bg-[#EBF3FD] rounded-[12px]">
+                                            <div className="flex items-start gap-3">
+                                                {/* Icône info bleue - AGRANDIE */}
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 32 32" fill="none">
+                                                    <g clipPath="url(#clip0_2054_12725)">
+                                                        <path d="M15.9998 2.6665C23.3638 2.6665 29.3332 8.63584 29.3332 15.9998C29.3359 19.5005 27.9619 22.8618 25.5077 25.358C23.0535 27.8543 19.716 29.2853 16.2159 29.342C12.7157 29.3987 9.33362 28.0766 6.79983 25.6612C4.26605 23.2457 2.78382 19.9307 2.67317 16.4318L2.6665 15.9998L2.67184 15.6265C2.86917 8.43584 8.75984 2.6665 15.9998 2.6665ZM15.9998 14.6665H14.6665L14.5105 14.6758C14.1864 14.7144 13.8878 14.8704 13.6711 15.1145C13.4543 15.3585 13.3347 15.6735 13.3347 15.9998C13.3347 16.3262 13.4543 16.6412 13.6711 16.8852C13.8878 17.1292 14.1864 17.2853 14.5105 17.3238L14.6665 17.3332V21.3332L14.6758 21.4892C14.7109 21.7868 14.8453 22.0639 15.0572 22.2758C15.2691 22.4877 15.5462 22.6221 15.8438 22.6572L15.9998 22.6665H17.3332L17.4892 22.6572C17.7868 22.6221 18.0639 22.4877 18.2758 22.2758C18.4877 22.0639 18.6221 21.7868 18.6572 21.4892L18.6665 21.3332L18.6572 21.1772C18.6253 20.9051 18.5104 20.6495 18.3282 20.4451C18.1459 20.2406 17.9051 20.0973 17.6385 20.0345L17.4892 20.0078L17.3332 19.9998V15.9998L17.3238 15.8438C17.2887 15.5462 17.1544 15.2691 16.9425 15.0572C16.7306 14.8453 16.4535 14.7109 16.1558 14.6758L15.9998 14.6665ZM16.0132 10.6665L15.8438 10.6758C15.5198 10.7144 15.2211 10.8704 15.0044 11.1145C14.7877 11.3585 14.668 11.6735 14.668 11.9998C14.668 12.3262 14.7877 12.6412 15.0044 12.8852C15.2211 13.1292 15.5198 13.2853 15.8438 13.3238L15.9998 13.3332L16.1692 13.3238C16.4932 13.2853 16.7919 13.1292 17.0086 12.8852C17.2253 12.6412 17.345 12.3262 17.345 11.9998C17.345 11.6735 17.2253 11.3585 17.0086 11.1145C16.7919 10.8704 16.4932 10.7144 16.1692 10.6758L16.0132 10.6665Z" fill="#0761BB" />
+                                                    </g>
+                                                    <defs>
+                                                        <clipPath id="clip0_2054_12725">
+                                                            <rect width="32" height="32" fill="white" />
+                                                        </clipPath>
+                                                    </defs>
+                                                </svg>
 
-      <div className="text-center">
-    <div className="text-[16px] font-normal text-[#595959] mb-1">
-        Glissez vos fichiers ici ou cliquez pour parcourir
-    </div>
-    <div className="text-[16px] font-normal text-[#8C8C8C]">
-        Format .DOCX uniquement
-    </div>
-</div>
-    </div>
+                                                <div>
+                                                    <h3 className="text-[16px] font-semibold text-[#0761BB] mb-1">
+                                                        À propos de l'analyse sécurisée (RAG)
+                                                    </h3>
+                                                    <p className="text-[14px] font-medium text-[#0761BB] leading-5">
+                                                        L'agent analyse vos documents pour enrichir sa base de connaissances et garantir des réponses précises, basées exclusivement sur vos fichiers.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
 
-    <input
-        ref={ragFileInputRef}
-        type="file"
-        className="hidden"
-        accept=".pdf"
-        onChange={handleRagFileUpload}
-    />
 
-   <div className="mt-6 flex justify-end">
-    <div className="text-[16px] font-normal text-[#8C8C8C]">
-        {ragDocuments.length} document{ragDocuments.length !== 1 ? 's' : ''}
-    </div>
-</div>
-</div>
+
+                                        <div
+                                            className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
+                                            onClick={() => ragFileInputRef.current?.click()}
+                                        >
+                                            <UploadIcon />
+
+                                            <div className="text-center">
+                                                <div className="text-[16px] font-normal text-[#595959] mb-1">
+                                                    Glissez vos fichiers ici ou cliquez pour parcourir
+                                                </div>
+                                                <div className="text-[16px] font-normal text-[#8C8C8C]">
+                                                    Format .DOCX uniquement
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <input
+                                            ref={ragFileInputRef}
+                                            type="file"
+                                            className="hidden"
+                                            accept=".pdf"
+                                            onChange={handleRagFileUpload}
+                                        />
+
+                                        <div className="mt-6 flex justify-end">
+                                            <div className="text-[16px] font-normal text-[#8C8C8C]">
+                                                {ragDocuments.length} document{ragDocuments.length !== 1 ? 's' : ''}
+                                            </div>
+                                        </div>
+                                    </div>
 
                                     {/* Liste des documents */}
                                     <div className="flex-1 overflow-y-auto py-6 min-h-0">
@@ -2322,31 +2340,31 @@ const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
                                                             </div>
                                                         </div>
 
-           <button
-    onClick={() => handleDeleteRagDocument(doc.filename)}
-    className="p-2 hover:bg-red-50 transition-all duration-200 flex-shrink-0"
-    title="Supprimer le document"
-    style={{ 
-        border: '0.7px solid #D9D9D9',
-        borderRadius: '8px',
-        background: '#FFF'
-    }}
->
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <g clipPath="url(#clip0_2054_12752)">
-            <path d="M3.3335 5.8335H16.6668" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M8.3335 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M11.6665 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M4.1665 5.8335L4.99984 15.8335C4.99984 16.2755 5.17543 16.6994 5.48799 17.012C5.80055 17.3246 6.22448 17.5002 6.6665 17.5002H13.3332C13.7752 17.5002 14.1991 17.3246 14.5117 17.012C14.8242 16.6994 14.9998 16.2755 14.9998 15.8335L15.8332 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </g>
-        <defs>
-            <clipPath id="clip0_2054_12752">
-                <rect width="20" height="20" fill="white"/>
-            </clipPath>
-        </defs>
-    </svg>
-</button>
+                                                        <button
+                                                            onClick={() => handleDeleteRagDocument(doc.filename)}
+                                                            className="p-2 hover:bg-red-50 transition-all duration-200 flex-shrink-0"
+                                                            title="Supprimer le document"
+                                                            style={{
+                                                                border: '0.7px solid #D9D9D9',
+                                                                borderRadius: '8px',
+                                                                background: '#FFF'
+                                                            }}
+                                                        >
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                                <g clipPath="url(#clip0_2054_12752)">
+                                                                    <path d="M3.3335 5.8335H16.6668" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M8.3335 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M11.6665 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M4.1665 5.8335L4.99984 15.8335C4.99984 16.2755 5.17543 16.6994 5.48799 17.012C5.80055 17.3246 6.22448 17.5002 6.6665 17.5002H13.3332C13.7752 17.5002 14.1991 17.3246 14.5117 17.012C14.8242 16.6994 14.9998 16.2755 14.9998 15.8335L15.8332 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                </g>
+                                                                <defs>
+                                                                    <clipPath id="clip0_2054_12752">
+                                                                        <rect width="20" height="20" fill="white" />
+                                                                    </clipPath>
+                                                                </defs>
+                                                            </svg>
+                                                        </button>
                                                     </div>
                                                 ))}
                                             </div>
