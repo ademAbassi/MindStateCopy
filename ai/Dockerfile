@@ -1,17 +1,18 @@
 FROM python:3.14.0
 
 WORKDIR /app
-RUN mkdir -p /app/ai
 
-# Install system dependencies including Google Chrome, Chromium, Node.js and npm
+# -----------------------------
+# System + Browser Dependencies
+# -----------------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libpq-dev \
-    build-essential \
+    curl \
     wget \
     gnupg \
-    chromium \
-    chromium-driver \
+    ca-certificates \
+    build-essential \
+    gcc \
+    libpq-dev \
     libnss3 \
     libgbm1 \
     libatk-bridge2.0-0 \
@@ -24,32 +25,57 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxdamage1 \
     libxrandr2 \
     fonts-liberation \
-    nodejs \
-    npm \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Google Chrome Stable (for chrome-devtools-mcp)
-RUN wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg \
-    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list \
-    && apt-get update \
-    && apt-get install -y google-chrome-stable \
-    && rm -rf /var/lib/apt/lists/*
+# -----------------------------
+# Install Node.js 22 (REQUIRED by MCP)
+# -----------------------------
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs \
+    && node -v \
+    && npm -v
 
-ENV CHROME_BIN=/usr/bin/chromium
-ENV CHROMEDRIVER_PATH=/usr/bin/chromedriver
+# -----------------------------
+# Install Google Chrome Stable
+# -----------------------------
+RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor \
+      > /usr/share/keyrings/google-chrome.gpg \
+ && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] \
+      http://dl.google.com/linux/chrome/deb/ stable main" \
+      > /etc/apt/sources.list.d/google-chrome.list \
+ && apt-get update \
+ && apt-get install -y google-chrome-stable \
+ && rm -rf /var/lib/apt/lists/*
+
 ENV CHROME_PATH=/opt/google/chrome/chrome
 ENV PUPPETEER_EXECUTABLE_PATH=/opt/google/chrome/chrome
-ENV PLAYWRIGHT_BROWSERS_PATH=/opt/google/chrome
-ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 
+# -----------------------------
+# Python Dependencies
+# -----------------------------
+COPY Pipfile Pipfile.lock /app/
+RUN pip install --upgrade pip setuptools wheel \
+ && pip install pipenv \
+ && pipenv install --deploy --system
+
+# -----------------------------
+# App Code
+# -----------------------------
 COPY ./ai /app/ai
-COPY ./Pipfile /app
-COPY ./Pipfile.lock /app
 
-RUN pip install --upgrade pip setuptools wheel
-RUN pip install --no-cache-dir pipenv
-RUN PIPENV_PIPFILE=/app/Pipfile pipenv lock
-RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --deploy --system
-
+# -----------------------------
+# Start Chrome + API
+# -----------------------------
 EXPOSE 8000
-CMD ["uvicorn", "ai.src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE 9222
+
+CMD google-chrome-stable \
+    --headless=new \
+    --no-sandbox \
+    --disable-setuid-sandbox \
+    --disable-dev-shm-usage \
+    --remote-debugging-address=0.0.0.0 \
+    --remote-debugging-port=9222 \
+    --user-data-dir=/tmp/chrome-profile \
+    & uvicorn ai.src.main:app --host 0.0.0.0 --port 8000
