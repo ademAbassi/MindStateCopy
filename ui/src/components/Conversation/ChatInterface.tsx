@@ -2560,11 +2560,11 @@ export default function ChatInterface({
             </defs>
           </svg>
 
-          {selectedLLM && (
-            <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-              {getSelectedLLMName()}
-            </span>
-          )}
+                    {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
+                        <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+                            {getSelectedLLMName()}
+                        </span>
+                    )}
         </div>
 
         {showLLMDropdown && (
