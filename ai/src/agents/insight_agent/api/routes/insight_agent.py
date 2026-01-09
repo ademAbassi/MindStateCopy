@@ -3,7 +3,6 @@ from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 import asyncio
 import logging
-from ai.src.agents.insight_agent.agent import run_insight_agent
 from fastapi import Request
 from fastapi.responses import StreamingResponse
 import os
@@ -35,31 +34,10 @@ def initialize(db: Session = Depends(get_db)):
     db.commit()
     db.refresh(chat)
     return InitializeResponse(session_id=chat.session_id)
-# =====================================================
-# TALK TO AGENT
-# =====================================================
-def stream_agent(question: str):
-    q = queue.Queue()
+from ai.src.agents.insight_agent.streaming import streaming
+from ai.src.agents.insight_agent.agent import run_insight_agent, agent  # Importer 'agent'
 
-    def emit(token: str):
-        q.put(token)
-
-    def run():
-        try:
-            run_insight_agent(question, emit=emit)
-        finally:
-            q.put(None)  # END SIGNAL
-
-    threading.Thread(target=run, daemon=True).start()
-
-    while True:
-        item = q.get()
-        if item is None:
-            break
-        yield f"data: {item}\n\n"
-
-
-@router.post("/talk", response_model=TalkResponse)
+@router.post("/talk")
 async def talk(
     http_request: Request,
     request: TalkRequest,
@@ -68,22 +46,17 @@ async def talk(
     accept = http_request.headers.get("accept", "")
     wants_stream = "text/event-stream" in accept
 
-    # =====================================================
-    # STREAMING MODE (SSE)
-    # =====================================================
+    # MODE STREAMING SSE
     if wants_stream:
         return StreamingResponse(
-            stream_agent(request.question),
+            streaming(
+                agent=agent,  # Utiliser l'agent LangChain
+                messages=[{"role": "user", "content": request.question}]
+            ),
             media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-            },
         )
 
-    # =====================================================
-    # CLASSIC MODE (JSON)
-    # =====================================================
+    # MODE JSON CLASSIQUE
     chat = db.query(InsightChat).filter(
         InsightChat.session_id == request.session_id
     ).first()
@@ -91,9 +64,10 @@ async def talk(
     if not chat:
         raise HTTPException(status_code=404, detail="Session not found")
 
+    # Exécution sans streaming
     result = await asyncio.get_event_loop().run_in_executor(
         None,
-        lambda: run_insight_agent(request.question)
+        lambda: run_insight_agent(request.question, emit=None)
     )
 
     chat.msgs.append({
@@ -103,24 +77,3 @@ async def talk(
     db.commit()
 
     return TalkResponse(answer=result)
-
-from fastapi.responses import StreamingResponse
-
-@router.get("/report")
-def download_latest_report():
-    file_path = os.path.join(os.getcwd(), "reports", "latest_report.pdf")
-
-    if not os.path.exists(file_path):
-        raise HTTPException(
-            status_code=404,
-            detail="No report generated yet"
-        )
-
-    return StreamingResponse(
-        open(file_path, "rb"),
-        media_type="application/pdf",
-        headers={
-            # inline = ouvre dans le navigateur
-            "Content-Disposition": "inline; filename=benchmark_report.pdf"
-        }
-    )

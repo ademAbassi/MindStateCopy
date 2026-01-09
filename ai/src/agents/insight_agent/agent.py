@@ -756,13 +756,6 @@ def parse_number(value):
         return None
 
 
-def _render_message_chunk(token: AIMessageChunk, emit=None) -> None:
-    """
-    Emit ONLY human-readable streamed text.
-    """
-    if token.text and emit:
-        emit(token.text)
-
 
 def decide_tools(question: str):
     """
@@ -790,36 +783,67 @@ def decide_tools(question: str):
 
     return tools_to_run
 
+# Après tous les @tool, avant create_agent
+tools = [
+    web_search,
+    list_altair_examples,
+    get_altair_chart_code,
+    scrape_website,
+    show_graph,
+    run_altair_code,
+    generate_swot,
+    generate_full_report
+]
 
-def run_insight_agent(question: str):
+agent = create_agent(
+    model=llm,
+    tools=tools,
+    system_prompt=SYSTEM_PROMPT,
+)
+
+
+def run_insight_agent(question: str, emit=None):
+    """
+    Runs the Insight Agent with optional streaming callback.
+    If 'emit' is provided, returns None (streaming handled by generator).
+    Otherwise, returns the complete result as string.
+    """
+
+    # MODE STREAMING : déléguer au generator
+    if emit:
+        # Le streaming sera géré par streaming() dans l'endpoint
+        return None
+
+    # MODE NON-STREAMING : exécution complète
     tools_to_run = decide_tools(question)
     results = []
 
     for tool in tools_to_run:
         if tool == "generate_full_report":
-            # Correct usage
             output = generate_full_report.run(question)
             if isinstance(output, dict):
-                report_text = output.get("text", "")
-                download_link = output.get("download_link", "")
+                report_text = output.get("analysis", "")
                 results.append(report_text)
-                if download_link:
-                    results.append(f"Download full report: {download_link}")
             else:
                 results.append(str(output))
 
         elif tool == "generate_swot":
-            swot_html, swot_summary = generate_swot.run(question)
-            results.append("## SWOT Analysis")
-            results.append(swot_summary)
-            results.append(f"SWOT visualization saved as: {swot_html}")
+            swot_result = generate_swot.run(question)
+            results.append(swot_result)
 
         elif tool == "run_altair_code":
             chart_path = run_altair_code.run(question)
             results.append(f"Interactive chart generated: {chart_path}")
 
     if not results:
-        results.append("No specialized tool detected. Answering directly:")
-        results.append(llm(question))  # simple string call
+        # Utiliser l'agent LangChain directement
+        response = agent.invoke({"messages": [{"role": "user", "content": question}]})
+        # Extraire le contenu de la réponse
+        if hasattr(response, "messages") and response.messages:
+            last_msg = response.messages[-1]
+            if hasattr(last_msg, "content"):
+                results.append(last_msg.content)
+        else:
+            results.append(str(response))
 
     return "\n\n".join(results)
