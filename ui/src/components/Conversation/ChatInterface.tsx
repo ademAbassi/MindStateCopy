@@ -2,16 +2,19 @@ import React, {
     useEffect,
     useRef,
     useState,
+    useCallback,
     KeyboardEvent,
     ChangeEvent,
 } from "react";
+import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaPaperclip, FaTimes, FaMicrophone, FaCheck, FaStop, FaCopy } from "react-icons/fa";
 import { getAgents, sendMessage, getAgentsByUser } from "../../api/agents";
 import { getConversationMessages, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
+import { getLLMs, getDefaultLLM,getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
+import { getUser } from "../../api/users";
 import { uploadWorkspaceFile, downloadWorkspaceFile } from "../../api/workspaces";
 import { createAgent } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -35,6 +38,53 @@ import {
     Legend,
     ResponsiveContainer,
 } from "recharts";
+
+type UntitledFileType =
+  | "file"
+  | "pdf"
+  | "doc"
+  | "spreadsheet"
+  | "image"
+  | "video"
+  | "audio"
+  | "zip"
+  | "code"
+  | "text";
+
+const mapToUntitledType = (file: File): UntitledFileType => {
+  const ext = file.name.split(".").pop()?.toLowerCase();
+
+  switch (ext) {
+    case "pdf":
+      return "pdf";
+    case "doc":
+    case "docx":
+      return "doc";
+    case "xls":
+    case "xlsx":
+      return "spreadsheet";
+    case "png":
+    case "jpg":
+    case "jpeg":
+    case "gif":
+      return "image";
+    case "mp4":
+      return "video";
+    case "mp3":
+      return "audio";
+    case "zip":
+    case "rar":
+      return "zip";
+    case "js":
+    case "ts":
+    case "json":
+      return "code";
+    case "txt":
+      return "text";
+    default:
+      return "file"; // 🔐 SAFE fallback
+  }
+};
 
 //agent config modal
 // ──────────────────────────────
@@ -737,55 +787,75 @@ interface FileAttachmentCardProps {
 }
 
 const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspaceId, isUserMessage }) => {
-    const [downloading, setDownloading] = useState(false);
-
-    const handleDownload = async () => {
-        if (!workspaceId || downloading) return;
-
-        setDownloading(true);
-        try {
-            await downloadWorkspaceFile(workspaceId, file.id, file.filename);
-        } catch (err: any) {
-            console.error('Download error:', err);
-            alert(err.message || 'Erreur lors du téléchargement du fichier.');
-        } finally {
-            setDownloading(false);
-        }
-    };
-
-    const icon = getFileIcon(file.content_type, file.filename);
-    const typeLabel = getFileTypeLabel(file.content_type, file.filename);
-    const sizeLabel = formatFileSize(file.size);
+    // Create a temporary File object for the icon
+    const tempFile = new File([], file.filename, { type: file.content_type });
 
     return (
-        <button
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading || !workspaceId}
-            className={`file-attachment-card ${isUserMessage ? 'file-attachment-user' : 'file-attachment-assistant'}`}
-            title={`Télécharger ${file.filename}`}
+        <div
+            style={{
+                paddingLeft: 12,
+                paddingRight: 12,
+                paddingTop: 8,
+                paddingBottom: 8,
+                background: "white",
+                borderRadius: 12,
+                outline: "1px #F0F0F0 solid",
+                outlineOffset: "-1px",
+                justifyContent: "flex-start",
+                alignItems: "center",
+                gap: 12,
+                display: "inline-flex",
+            }}
         >
-            <div className="file-attachment-icon">
-                {downloading ? (
-                    <div className="file-download-spinner"></div>
-                ) : (
-                    <span>{icon}</span>
-                )}
+            <div style={{ justifyContent: "flex-start", alignItems: "center", gap: 4, display: "flex" }}>
+                <div
+                    style={{
+                        width: 36,
+                        height: 36,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                    }}
+                >
+                    <FileIcon type={mapToUntitledType(tempFile)} size={28} />
+                </div>
+                <div
+                    style={{
+                        flexDirection: "column",
+                        justifyContent: "flex-start",
+                        alignItems: "flex-start",
+                        gap: 4,
+                        display: "inline-flex",
+                    }}
+                >
+                    <div
+                        style={{
+                            width: 220,
+                            color: "#454545",
+                            fontSize: 14,
+                            fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+                            fontWeight: 500,
+                            wordWrap: "break-word",
+                        }}
+                    >
+                        {file.filename}
+                    </div>
+                    <div
+                        style={{
+                            alignSelf: "stretch",
+                            color: "#8C8C8C",
+                            fontSize: 12,
+                            fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+                            fontWeight: 500,
+                            wordWrap: "break-word",
+                        }}
+                    >
+                        {formatFileSize(file.size)}
+                    </div>
+                </div>
             </div>
-            <div className="file-attachment-info">
-                <span className="file-attachment-name">{file.filename}</span>
-                <span className="file-attachment-meta">
-                    {typeLabel}{sizeLabel ? ` • ${sizeLabel}` : ''}
-                </span>
-            </div>
-            <div className="file-attachment-download-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-            </div>
-        </button>
+        </div>
     );
 };
 
@@ -950,6 +1020,40 @@ export default function ChatInterface({
     // File upload states - Updated for workspace upload
     const [selectedFile, setSelectedFile] = useState<File | null>(initialFile);
     const [isUploading, setIsUploading] = useState(false);
+
+    // Profile image for the current user (used in user message bubbles)
+    const [profileImage, setProfileImage] = useState<string | null>(null);
+
+    const fetchUserProfile = useCallback(async () => {
+        if (!isAuthenticated || !userId) return;
+        try {
+            const data = await getUser(userId);
+            setProfileImage((data as any).profile_image_url || null);
+        } catch (err) {
+            console.error("ChatInterface: failed to fetch user profile", err);
+        }
+    }, [userId, isAuthenticated]);
+
+    useEffect(() => {
+        fetchUserProfile();
+    }, [fetchUserProfile]);
+
+    // Try to dynamically import file-icons component for nicer icons
+
+   const renderFileIcon = (file?: File | null) => {
+  if (!file) {
+    return <span style={{ fontSize: 20 }}>📎</span>;
+  }
+
+  return (
+    <FileIcon
+      type={mapToUntitledType(file)}
+      size={28}
+    />
+  );
+};
+
+
 
     // Plus menu and options states
     const [showPlusMenu, setShowPlusMenu] = useState(false);
@@ -1987,30 +2091,32 @@ export default function ChatInterface({
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
+                            {messages.length === 0 && (
+            <div className="gradient-background-blur">
+                <div className="blur-circle-pink"></div>
+                <div className="blur-circle-blue"></div>
+            </div>
+        )}
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
                                     <div className="loading-spinner-modern"></div>
                                     <p>Chargement de la conversation...</p>
                                 </div>
-                            ) : messages.length === 0 ? (
-                                <div className="empty-state-modern">
-                                    <img
-                                        src={NoMessages}
-                                        alt="Aucun message"
-                                        className="empty-image-modern"
-                                    />
-
-                                    <h3 className="empty-title-modern">
-                                        Lancez votre premier Agent !
-                                    </h3>
-
-                                    <p className="empty-subtitle-modern">
-                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
-                                    </p>
-                                </div>
-
-
-                            ) : (
+                            ) :messages.length === 0 ? (
+            <div className="empty-state-modern">
+                <img
+                    src={NoMessages}
+                    alt="Aucun message"
+                    className="empty-image-modern"
+                />
+                <h3 className="empty-title-modern">
+                    Lancez votre premier Agent !
+                </h3>
+                <p className="empty-subtitle-modern">
+                    Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
+                </p>
+            </div>
+        ) : (
                                 <>
                                     {messages.map((msg, idx) => (
                                         <div
@@ -2021,23 +2127,29 @@ export default function ChatInterface({
                                                 }`}
                                         >
                                             <div
-                                                className={`message-bubble-modern ${msg.from === "user"
-                                                    ? "message-user-modern"
-                                                    : "message-assistant-modern"
-                                                    }`}
-                                            >
+    className={`message-bubble-modern ${msg.from === "user"
+        ? "message-user-modern"
+        : "message-assistant-modern"
+        }`}
+    style={msg.file ? {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: msg.from === "user" ? 'flex-end' : 'flex-start',
+        gap: '12px'
+    } : undefined}
+>
                                                 {/* File attachment display */}
                                                 {msg.file && (
-                                                    <div className="message-file-attachment">
-                                                        <FileAttachmentCard
-                                                            file={msg.file}
-                                                            workspaceId={effectiveWorkspaceId}
-                                                            isUserMessage={msg.from === "user"}
-                                                        />
-                                                    </div>
-                                                )}
+        <div className="message-file-attachment">
+            <FileAttachmentCard
+                file={msg.file}
+                workspaceId={effectiveWorkspaceId}
+                isUserMessage={msg.from === "user"}
+            />
+        </div>
+    )}
 
-                                                <div className="message-text-modern">
+                                                 <div className="message-text-modern" style={msg.file ? { width: '100%' } : undefined}>
                                                     {msg.from === "assistant" ? (
                                                         (() => {
                                                             const chartInfo = detectChartData(msg.text);
@@ -2098,7 +2210,26 @@ export default function ChatInterface({
                                                             );
                                                         })()
                                                     ) : (
-                                                        msg.text
+                                                        <div style={{alignSelf: 'stretch', height: 65, flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-end', gap: 8, display: 'inline-flex'}}>
+                                                            <div style={{justifyContent: 'flex-end', alignItems: 'flex-start', gap: 8, display: 'inline-flex'}}>
+                                                                <div style={{flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'inline-flex'}}>
+                                                                    <div style={{paddingLeft: 16, paddingRight: 16, paddingTop: 12, paddingBottom: 12, background: '#F5F5F5', borderRadius: 16, justifyContent: 'center', alignItems: 'center', gap: 10, display: 'inline-flex'}}>
+                                                                        <div style={{color: '#454545', fontSize: 16, fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial', fontWeight: 500, lineHeight: '20px', wordWrap: 'break-word'}}>
+                                                                            {msg.text}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <div style={{justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+                                                                    {profileImage ? (
+                                                                        <img src={profileImage} alt="Profile" style={{width: 40, height: 40, position: 'relative', borderRadius: 1000}} />
+                                                                    ) : (
+                                                                        <div style={{width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 1000, background: '#E5E7EB', color: '#374151', fontWeight: 600}}>
+                                                                            {(userId || 'U')[0].toUpperCase()}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </div>
                                                     )}
                                                 </div>
                                             </div>
@@ -2185,32 +2316,7 @@ export default function ChatInterface({
 
                         {/* Input Box */}
                         <div className="input-box-new">
-                            {/* File Preview */}
-                            {(selectedFile || isUploading) && (
-                                <div className="file-preview-new">
-                                    <div className="file-preview-content">
-                                        <span className="file-preview-icon">
-                                            {selectedFile ? getFileIcon(selectedFile.type, selectedFile.name) : '📎'}
-                                        </span>
-                                        <div className="file-preview-info">
-                                            <span className="file-name-new">
-                                                {selectedFile?.name || 'Fichier'}
-                                            </span>
-                                            {isUploading && (
-                                                <span className="file-upload-status">Téléversement...</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={removeFile}
-                                        className="file-remove-new"
-                                        type="button"
-                                        disabled={isUploading}
-                                    >
-                                        <FaTimes />
-                                    </button>
-                                </div>
-                            )}
+                            {/* File Preview - moved under input controls (rendered after send controls) */}
 
                             {/* Textarea */}
                             <div className="input-textarea-wrapper">
@@ -2472,6 +2578,99 @@ export default function ChatInterface({
                                     )}
                                 </button>
                             </div>
+
+                            {/* File preview displayed under the input controls */}
+                            {/* File preview displayed under the input controls */}
+{(selectedFile || isUploading) && (
+  <div
+    style={{
+      paddingLeft: 12,
+      paddingRight: 12,
+      paddingTop: 8,
+      paddingBottom: 8,
+      background: "white",
+      borderRadius: 12,
+      outline: "1px #F0F0F0 solid",
+      outlineOffset: "-1px",
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 12,
+      marginTop: 12,
+    }}
+  >
+    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      <div
+        style={{
+          width: 36,
+          height: 36,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        {renderFileIcon(selectedFile)}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div
+          style={{
+            width: 220,
+            color: "#454545",
+            fontSize: 14,
+            fontFamily:
+              'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+            fontWeight: 500,
+            wordWrap: "break-word",
+          }}
+        >
+          {selectedFile?.name}
+        </div>
+
+        <div
+          style={{
+            color: "#8C8C8C",
+            fontSize: 12,
+            fontFamily: "Inter, sans-serif",
+            fontWeight: 500,
+          }}
+        >
+          {selectedFile
+            ? formatFileSize(selectedFile.size)
+            : isUploading
+            ? "Téléversement..."
+            : ""}
+        </div>
+      </div>
+    </div>
+
+    {/* Cancel button - only show if file is selected and not uploading */}
+    {selectedFile && !isUploading && (
+      <button
+        type="button"
+        onClick={removeFile}
+        style={{
+          marginLeft: "auto",
+          padding: 4,
+          background: "transparent",
+          border: "none",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#8C8C8C",
+          transition: "color 0.2s",
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
+        onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
+        title="Annuler le fichier"
+      >
+        <FaTimes size={16} />
+      </button>
+    )}
+  </div>
+)}
+
 
                             {/* Hint Text */}
                             <div className="input-hint-new">

@@ -19,8 +19,11 @@ class ConfigV2:
     # Based on official chrome-devtools-mcp documentation
     MCP_SERVER_PARAMS = StdioServerParameters(
         command="npx",
-        args=["-y", "chrome-devtools-mcp@latest", "--channel=stable", "--isolated"],
-        env=None
+        args=["-y", "chrome-devtools-mcp@latest", "--isolated"],
+        env={
+            "PUPPETEER_EXECUTABLE_PATH": "/usr/bin/chromium",
+            "PUPPETEER_SKIP_CHROMIUM_DOWNLOAD": "true"
+        }
     )
 
 
