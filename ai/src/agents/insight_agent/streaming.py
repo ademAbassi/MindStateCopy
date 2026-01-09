@@ -1,33 +1,26 @@
 # ai/src/agents/insight_agent/streaming.py
-
-from typing import Generator, Callable, Optional
+from typing import Generator
 from langchain.messages import AIMessageChunk
 
-
-def streaming(
-        agent,
-        messages: list,
-        emit_callback: Optional[Callable[[str], None]] = None
-) -> Generator[str, None, None]:
+def streaming(agent, messages: list) -> Generator[str, None, None]:
     """
+    Streams the agent's response token by token, including autonomous tool usage.
+
     Args:
-        agent: LangChain agent with stream() method
-        messages: List of messages to send, e.g., [{"role": "user", "content": "Hello"}]
-        emit_callback: Optional callback for non-SSE streaming (e.g., WebSocket)
+        agent: LangChain agent (with tools attached)
+        messages: list of messages to send, e.g., [{"role": "user", "content": "Hello"}]
 
     Yields:
-        Strings formatted as `data: ...\n\n` for StreamingResponse.
-        Only yields AI text responses, no tool notifications.
+        SSE-formatted strings: "data: <chunk>\n\n"
     """
 
+    # Fully autonomous agent execution + streaming
     for stream_mode, data in agent.stream(
             {"messages": messages},
             stream_mode=["messages", "updates"],
     ):
+        # Only send the user-facing text chunks
         if stream_mode == "messages":
-            token, metadata = data
+            token, _metadata = data
             if isinstance(token, AIMessageChunk) and token.text:
-                chunk = f"data: {token.text}\n\n"
-                if emit_callback:
-                    emit_callback(token.text)
-                yield chunk
+                yield f"data: {token.text}\n\n"

@@ -38,22 +38,22 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-#llm = ChatOpenAI(
-#        model="gpt-4o",
-#       temperature=0.0,
-#       streaming=True,
-#       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-#      max_tokens=2000,
-#       timeout=30   )
+llm = ChatOpenAI(
+        model="gpt-4o",
+       temperature=0.0,
+       streaming=True,
+       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+       max_tokens=2000,
+       timeout=30   )
 
-llm = ChatGroq(
-    model="openai/gpt-oss-120b",
-    temperature=0,
-    max_tokens=None,
-    timeout=None,
-    max_retries=2,
-    api_key= os.getenv("GROQ_API_KEY")
-)
+#llm = ChatGroq(
+#    model="openai/gpt-oss-120b",
+#    temperature=0,
+#    max_tokens=None,
+#    timeout=None,
+#    max_retries=2,
+#    api_key= os.getenv("GROQ_API_KEY")
+#)
 
 SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
 Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
@@ -757,32 +757,6 @@ def parse_number(value):
 
 
 
-def decide_tools(question: str):
-    """
-    Analyse la question et décide quels outils déclencher.
-    Retourne une liste d'outils à exécuter.
-    """
-    q_lower = question.lower()
-
-    tools_to_run = []
-
-    # Détection SWOT
-    if any(x in q_lower for x in ["swot", "strengths", "weaknesses", "opportunities", "threats"]):
-        tools_to_run.append("generate_swot")
-
-    # Détection visualisation
-    if any(x in q_lower for x in [
-        "chart", "charts", "graph", "visualization", "dashboard",
-        "trend", "comparison", "growth", "market share"
-    ]):
-        tools_to_run.append("run_altair_code")
-
-    # Détection rapport complet / full analysis
-    if any(x in q_lower for x in ["full analysis", "complete report", "deep research", "benchmark report"]):
-        tools_to_run.append("generate_full_report")
-
-    return tools_to_run
-
 # Après tous les @tool, avant create_agent
 tools = [
     web_search,
@@ -801,49 +775,14 @@ agent = create_agent(
     system_prompt=SYSTEM_PROMPT,
 )
 
+from ai.src.agents.insight_agent.streaming import streaming
 
-def run_insight_agent(question: str, emit=None):
+def run_insight_agent(question: str):
     """
-    Runs the Insight Agent with optional streaming callback.
-    If 'emit' is provided, returns None (streaming handled by generator).
-    Otherwise, returns the complete result as string.
+    Runs the Insight Agent fully autonomously.
+    The agent decides which tools to trigger and executes them.
+    Streaming is handled internally by streaming.py.
     """
-
-    # MODE STREAMING : déléguer au generator
-    if emit:
-        # Le streaming sera géré par streaming() dans l'endpoint
-        return None
-
-    # MODE NON-STREAMING : exécution complète
-    tools_to_run = decide_tools(question)
-    results = []
-
-    for tool in tools_to_run:
-        if tool == "generate_full_report":
-            output = generate_full_report.run(question)
-            if isinstance(output, dict):
-                report_text = output.get("analysis", "")
-                results.append(report_text)
-            else:
-                results.append(str(output))
-
-        elif tool == "generate_swot":
-            swot_result = generate_swot.run(question)
-            results.append(swot_result)
-
-        elif tool == "run_altair_code":
-            chart_path = run_altair_code.run(question)
-            results.append(f"Interactive chart generated: {chart_path}")
-
-    if not results:
-        # Utiliser l'agent LangChain directement
-        response = agent.invoke({"messages": [{"role": "user", "content": question}]})
-        # Extraire le contenu de la réponse
-        if hasattr(response, "messages") and response.messages:
-            last_msg = response.messages[-1]
-            if hasattr(last_msg, "content"):
-                results.append(last_msg.content)
-        else:
-            results.append(str(response))
-
-    return "\n\n".join(results)
+    messages = [{"role": "user", "content": question}]
+    # Streaming handles tool selection, execution, and incremental output
+    return streaming(agent=agent, messages=messages)

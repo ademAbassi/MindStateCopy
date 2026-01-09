@@ -46,6 +46,7 @@ async def talk(
     accept = http_request.headers.get("accept", "")
     wants_stream = "text/event-stream" in accept
 
+
     # MODE STREAMING SSE
     if wants_stream:
         return StreamingResponse(
