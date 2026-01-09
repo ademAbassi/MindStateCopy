@@ -1004,6 +1004,7 @@ export default function ChatInterface({
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isAssistantTyping, setIsAssistantTyping] = useState(false);
+    const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
@@ -1873,6 +1874,8 @@ export default function ChatInterface({
 
         setIsSending(true);
         setIsAssistantTyping(true);
+        // don't mark streaming true yet — show typing indicator first
+        setIsStreaming(false);
         setError(null);
 
         // Reset textarea height after sending
@@ -1881,13 +1884,8 @@ export default function ChatInterface({
         }
 
         try {
-            // Add placeholder message for streaming
-            setMessages((prev) => [
-                ...prev,
-                { from: "assistant", text: "" },
-            ]);
-
             let streamedText = "";
+            let receivedAnyChunk = false;
 
             const res = await sendMessage(
                 agentIdToUse,
@@ -1902,16 +1900,60 @@ export default function ChatInterface({
                 enableWorkspaceFiles,
                 null,  // No file info needed
                 true,  // streaming enabled
-                (chunk) => {
+                 (chunk) => {
                     // Update message progressively as chunks arrive
                     streamedText += chunk;
-                    setMessages((prev) => {
-                        const updated = [...prev];
-                        updated[updated.length - 1] = { from: "assistant", text: streamedText };
-                        return updated;
-                    });
+                    if (!receivedAnyChunk) {
+                        // first chunk: mark streaming and append a new assistant message
+                        receivedAnyChunk = true;
+                        setIsStreaming(true);
+                        setMessages((prev) => [...prev, { from: 'assistant', text: streamedText }]);
+                    } else {
+                        setMessages((prev) => {
+                            const updated = [...prev];
+                            // update last assistant message
+                            if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
+                                updated[updated.length - 1] = { from: 'assistant', text: streamedText };
+                            } else {
+                                updated.push({ from: 'assistant', text: streamedText });
+                            }
+                            return updated;
+                        });
+                    }
                 }
             );
+
+            // If the streaming produced no chunks, try to use any final content from the response
+            const finalFromResponse = (res && (res.content || res.text || res.message)) || "";
+            const finalText = streamedText.trim() || String(finalFromResponse || "").trim();
+
+            setMessages((prev) => {
+                const updated = [...prev];
+                if (receivedAnyChunk) {
+                    // streaming occurred: update last assistant message or remove if empty
+                    if (finalText) {
+                        if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
+                            updated[updated.length - 1] = { from: 'assistant', text: finalText };
+                        } else {
+                            updated.push({ from: 'assistant', text: finalText });
+                        }
+                        return updated;
+                    }
+
+                    // no final text: remove last empty assistant message
+                    if (updated.length > 0 && updated[updated.length - 1].from === 'assistant' && !updated[updated.length - 1].text) {
+                        updated.pop();
+                    }
+                    return updated;
+                }
+
+                // no streaming happened: if finalText exists append assistant message
+                if (finalText) {
+                    return [...prev, { from: 'assistant', text: finalText }];
+                }
+
+                return prev;
+            });
 
             if (res.agent_id) {
                 const agentIdStr = String(res.agent_id);
@@ -1937,10 +1979,19 @@ export default function ChatInterface({
                 onSendFromDashboard(agentIdToUse, textToSend);
             }
         } catch (err: any) {
+            // Remove any assistant placeholder left behind on error
+            setMessages((prev) => {
+                const trimmed = [...prev];
+                if (trimmed.length > 0 && trimmed[trimmed.length - 1].from === 'assistant' && !trimmed[trimmed.length - 1].text) {
+                    trimmed.pop();
+                }
+                return trimmed;
+            });
             setError(err?.message || "Erreur lors de l'envoi du message.");
         } finally {
             setIsSending(false);
             setIsAssistantTyping(false);
+            setIsStreaming(false);
         }
     };
 
@@ -2236,7 +2287,7 @@ export default function ChatInterface({
                                         </div>
                                     ))}
 
-                                    {isAssistantTyping && (
+                                    {isAssistantTyping && !isStreaming && (
                                         <div className="message-row-modern message-row-assistant-modern">
                                             <div className="message-bubble-modern message-assistant-modern">
                                                 <div className="typing-indicator-modern">
