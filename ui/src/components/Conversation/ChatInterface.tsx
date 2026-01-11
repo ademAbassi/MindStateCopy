@@ -2161,7 +2161,7 @@ export default function ChatInterface({
                     className="empty-image-modern"
                 />
                 <h3 className="empty-title-modern">
-                    Lancez votre premier Agent !
+                    Démarrons ! Quel sujet souhaitez-vous aborder ?
                 </h3>
                 <p className="empty-subtitle-modern">
                     Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
