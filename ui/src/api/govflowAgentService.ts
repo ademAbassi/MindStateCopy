@@ -149,6 +149,19 @@ export const deleteFiscalAchat = async (documentId: number) => {
   return res.data;
 };
 
+/* ---------- Fiscal / Ventes endpoints ---------- */
+
+/** Get all fiscal ventes (returns List[FiscalVenteResponse]) */
+export const getAllFiscalVentes = async (): Promise<FiscalAchatItem[]> => {
+  const res = await apiClient.get<FiscalAchatItem[]>(`${BASE}/fiscal_ventes`);
+  return res.data;
+};
+
+/** Delete a fiscal vente document by document_id */
+export const deleteFiscalVente = async (documentId: number) => {
+  const res = await apiClient.delete(`${BASE}/fiscal_ventes/${documentId}`);
+  return res.data;
+};
 /* ---------- Sessions, Tasks & History endpoints ---------- */
 
 /** Initialize a session: returns { session_id: string } */
