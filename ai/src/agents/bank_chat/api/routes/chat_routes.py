@@ -69,7 +69,8 @@ async def start_chat(
                     filename=filename,
                     db=db
                 ),
-                media_type="text/plain"
+                media_type="text/plain",
+                headers={"X-Conversation-Id": conversation.id}
             )
         
         # Run agent with history (non-streaming)
@@ -140,7 +141,8 @@ async def continue_chat(
                     filename=filename,
                     db=db
                 ),
-                media_type="text/plain"
+                media_type="text/plain",
+                headers={"X-Conversation-Id": conversation.id}
             )
         
         # Run agent with history (non-streaming)
