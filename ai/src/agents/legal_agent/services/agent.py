@@ -25,14 +25,15 @@ load_dotenv()
 OPENAI_API_KEY_LEGAL_AGENT = os.getenv("OPENAI_API_KEY_LEGAL_AGENT")
 
 
-def create_legal_agent():
+def create_legal_agent(streaming: bool = False):
     """Create a fresh legal agent instance (no caching)."""
-    log.info("[AGENT] Creating legal agent with LLM and tools")
+    log.info(f"[AGENT] Creating legal agent with LLM and tools, streaming={streaming}")
 
     # Initialize LLM
     llm = ChatOpenAI(
         model="gpt-4.1-mini",
-        api_key=OPENAI_API_KEY_LEGAL_AGENT
+        api_key=OPENAI_API_KEY_LEGAL_AGENT,
+        streaming=streaming,
     )
 
     # Register tools

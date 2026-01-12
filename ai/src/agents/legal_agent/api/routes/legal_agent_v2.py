@@ -1,13 +1,13 @@
 # ai/src/agents/legal_agent/api/routes/legal_agent_v2.py
 from fastapi import APIRouter, HTTPException, Depends, Query
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from ..schemas.legal_agent import (ChatRequestV2, ChatResponseV2, ConversationResponse, ConversationListResponse,
                                    MessageV2, HistoryResponseV2)
 
 from ...services.chat_service import (create_conversation, get_conversation, list_conversations,
-                                      delete_conversation, run_agent_with_history)
+                                      delete_conversation, run_agent_with_history, stream_agent_response)
 
 from ...services.conversation_service import get_conversation_messages, delete_conversation_messages
 from ...utils.logger import log
@@ -26,8 +26,9 @@ async def start_chat(request: ChatRequestV2, db: Session = Depends(get_db)):
     
     - Creates a new LegalConversation in the database
     - Runs the agent with the initial message
+    - Streaming response when streaming=True
     """
-    log.info(f"[LEGAL_ROUTES_V2] Starting new conversation for user: {request.user_id}")
+    log.info(f"[LEGAL_ROUTES_V2] Starting new conversation for user: {request.user_id}, Streaming: {request.streaming}")
     
     # Create conversation
     conversation = create_conversation(
@@ -36,7 +37,18 @@ async def start_chat(request: ChatRequestV2, db: Session = Depends(get_db)):
         db=db
     )
     
-    # Run agent with history
+    if request.streaming:
+        log.info(f"[LEGAL_ROUTES_V2] Returning streaming response")
+        return StreamingResponse(
+            stream_agent_response(
+                conversation_id=conversation.id,
+                message=request.message,
+                db=db
+            ),
+            media_type="text/plain"
+        )
+    
+    # Run agent with history (non-streaming)
     result = await run_agent_with_history(
         conversation_id=conversation.id,
         message=request.message,
@@ -65,13 +77,25 @@ async def continue_chat(
     
     - Validates conversation ownership
     - Maintains conversation history and workflow state
+    - Streaming response when streaming=True
     """
-    log.info(f"[LEGAL_ROUTES_V2] Continuing conversation: {conversation_id}")
+    log.info(f"[LEGAL_ROUTES_V2] Continuing conversation: {conversation_id}, Streaming: {request.streaming}")
     
     # Verify conversation exists and user owns it
     get_conversation(conversation_id, request.user_id, db)
     
-    # Run agent with history
+    if request.streaming:
+        log.info(f"[LEGAL_ROUTES_V2] Returning streaming response")
+        return StreamingResponse(
+            stream_agent_response(
+                conversation_id=conversation_id,
+                message=request.message,
+                db=db
+            ),
+            media_type="text/plain"
+        )
+    
+    # Run agent with history (non-streaming)
     result = await run_agent_with_history(
         conversation_id=conversation_id,
         message=request.message,
