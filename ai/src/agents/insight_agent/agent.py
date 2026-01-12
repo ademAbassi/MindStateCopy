@@ -568,928 +568,264 @@ from io import BytesIO
 @tool
 def generate_full_report(user_query: str) -> str:
     """
-    Generates a comprehensive, professional PDF report with:
-    - Deep web research
-    - Professional formatting with colors
-    - Bold, colored section headers
-    - Multiple charts and visualizations
-    - Detailed analysis
-    - Tables and comparisons
+    Generates a comprehensive PDF report with interactive charts.
+    Uses web research and existing visualization tools.
     """
 
-    # ===================== 1️⃣ TITLE REFORMULATION =====================
-    title_prompt = f"""
-Convert this user query into a professional report title (max 10 words):
-Query: {user_query}
-
-Return ONLY the title, nothing else.
-"""
+    # ===================== 1️⃣ TITLE & MARKET CONTEXT =====================
+    title_prompt = f"Convert this to a professional report title (max 10 words): {user_query}"
     report_title = llm.invoke(title_prompt).content.strip()
-    # Add market context to improve search quality
-    market_context_prompt = f"""
-    Identify the specific market/industry from this query: {user_query}
-    Return ONLY the market name (e.g., "AI code assistants", "food delivery apps", "cloud storage").
-    """
-    market_name = llm.invoke(market_context_prompt).content.strip()
 
-    # Then modify planning_prompt to include market_name in search queries
+    market_prompt = f"Extract ONLY the market name from: {user_query} (e.g., 'AI assistants', 'cloud storage')"
+    market_name = llm.invoke(market_prompt).content.strip()
 
-    # ===================== 2️⃣ ENHANCED SEARCH PLANNING =====================
+    # ===================== 2️⃣ SEARCH PLANNING =====================
     planning_prompt = f"""
-    You are a senior research analyst specializing in the {market_name} market.
+Generate 15-20 specific search queries for: {market_name}
 
-    From the query below, generate 15-20 precise, diverse web search questions covering:
+Include queries about:
+- Market size, growth rates, projections (2024-2027)
+- Top 10+ competitors with funding, revenue, valuation
+- Regional distribution and market share
+- Technology trends and innovations
 
-    FINANCIAL METRICS (include "{market_name}" in queries):
-    - "{market_name} market size 2024" with growth rates and percentages
-    - "Top {market_name} companies revenue 2024"
-    - "{market_name} startup funding rounds 2024 valuations"
-    - "{market_name} company profitability margins"
-    - "{market_name} historical financial performance 2020-2024"
-
-    COMPETITIVE INTELLIGENCE:
-    - "Top 10 {market_name} competitors market share"
-    - "{market_name} competitive landscape analysis 2024"
-    - "{market_name} company acquisitions 2024"
-    - "{market_name} pricing strategies comparison"
-    - "Leading {market_name} companies business models"
-
-    MARKET DYNAMICS:
-    - "{market_name} year-over-year growth 2022 2023 2024"
-    - "{market_name} regional market distribution"
-    - "{market_name} customer statistics user base"
-    - "{market_name} market forecast 2025-2028"
-    - "{market_name} technology trends innovation"
-
-    STRATEGIC ANALYSIS:
-    - "{market_name} strategic partnerships 2024"
-    - "{market_name} product roadmap upcoming features"
-    - "{market_name} customer segments use cases"
-    - "{market_name} barriers to entry competition"
-    - "{market_name} regulatory environment compliance"
-
-    SPECIFIC DATA QUERIES:
-    - "{market_name} Crunchbase company data"
-    - "{market_name} venture capital investments 2024"
-    - "{market_name} IPO valuations public companies"
-    - "{market_name} employee headcount top companies"
-    - "{market_name} enterprise vs SMB market split"
-
-    ORIGINAL QUERY:
-    {user_query}
-
-    Generate 15-20 search queries that are:
-    1. Specific to {market_name}
-    2. Include year references (2024, 2023, etc.)
-    3. Target concrete data (numbers, percentages, rankings)
-    4. Use data source keywords (Crunchbase, funding, revenue, valuation)
-
-    Return JSON ONLY:
-    {{
-      "search_queries": [
-        "{market_name} market size 2024 statistics",
-        "top {market_name} companies funding rounds",
-        "..."
-      ]
-    }}
-    """
+Return JSON: {{"search_queries": ["query1", "query2", ...]}}
+"""
     try:
         plan = json.loads(llm.invoke(planning_prompt).content)
         search_queries = plan["search_queries"]
-    except Exception:
-        # Fallback with market-specific queries
+    except:
         search_queries = [
             f"{market_name} market size 2024",
-            f"top {market_name} companies revenue",
+            f"top {market_name} companies revenue funding",
             f"{market_name} competitive landscape",
-            f"{market_name} funding valuations",
-            f"{market_name} market trends 2024",
             user_query
         ]
 
-    # ===================== 3️⃣ DEEP WEB SEARCH =====================
-    # Add more specific search parameters
-    tavily = TavilySearch(
-        search_depth="advanced",
-        include_raw_content=True,
-        max_results=20,  # Increase from 15
-        include_domains=["crunchbase.com", "pitchbook.com", "techcrunch.com",
-                         "bloomberg.com", "reuters.com", "forbes.com",
-                         "statista.com", "gartner.com", "forrester.com",
-                         "venturebeat.com", "businessinsider.com"]  # More reliable sources
-    )
-
+    # ===================== 3️⃣ WEB RESEARCH =====================
+    tavily = TavilySearch(search_depth="advanced", include_raw_content=True, max_results=20)
     raw_web_texts = []
 
-    print(f"🔍 Searching for: {market_name}")
-    print(f"📊 Running {len(search_queries)} targeted searches...")
-
-    for i, q in enumerate(search_queries, 1):
+    print(f"🔍 Researching: {market_name}")
+    for i, query in enumerate(search_queries[:15], 1):
         try:
-            print(f"  [{i}/{len(search_queries)}] {q}")
-            r = tavily.invoke({"query": q})
-            if isinstance(r, dict) and "results" in r:
-                for res in r["results"]:
+            print(f"  [{i}/15] {query}")
+            result = tavily.invoke({"query": query})
+            if isinstance(result, dict) and "results" in result:
+                for res in result["results"]:
                     if res.get("raw_content"):
                         raw_web_texts.append(res["raw_content"])
         except Exception as e:
-            print(f"  ⚠️ Search failed: {e}")
-            pass
+            print(f"  ⚠️ {e}")
 
-    web_corpus = "\n\n".join(raw_web_texts)[:]  # Increased limit
-
-    print(f"✅ Collected {len(raw_web_texts)} documents ({len(web_corpus)} characters)")
-
+    web_corpus = "\n\n".join(raw_web_texts)[:100000]
     if not web_corpus.strip():
-        return f"❌ No reliable public data was found for '{market_name}' market."
+        return f"❌ No data found for '{market_name}'"
 
-    # ===================== 4️⃣ ENHANCED STRUCTURED EXTRACTION =====================
+    # ===================== 4️⃣ DATA EXTRACTION =====================
     extraction_prompt = f"""
-    Extract ALL verifiable numeric information from the text below.
-    Be EXTREMELY thorough - extract every number, percentage, date, and metric.
+Extract ALL numeric data. Return JSON:
+{{
+  "companies": [{{"name": "...", "funding_usd": number, "revenue_usd": number, "valuation_usd": number, "market_share_percent": number}}],
+  "market_metrics": {{"total_market_size_usd": number, "growth_rate_percent": number, "projected_size_2025": number, "projected_size_2026": number, "projected_size_2027": number}},
+  "timeline_data": [{{"year": number, "value": number}}],
+  "regional_breakdown": [{{"region": "...", "market_size_usd": number}}],
+  "key_facts": ["..."]
+}}
 
-    Return JSON in this exact format:
-
-    {{
-      "companies": [
-        {{
-          "name": "...",
-          "funding_usd": number | null,
-          "valuation_usd": number | null,
-          "revenue_usd": number | null,
-          "revenue_year": number | null,
-          "market_share_percent": number | null,
-          "year_founded": number | null,
-          "employee_count": number | null,
-          "growth_rate_percent": number | null,
-          "customers_count": number | null,
-          "headquarters": "..." | null,
-          "key_products": ["..."],
-          "competitive_advantage": "..." | null,
-          "recent_funding_round": "..." | null
-        }}
-      ],
-      "market_metrics": {{
-        "total_market_size_usd": number | null,
-        "growth_rate_percent": number | null,
-        "year": number | null,
-        "projected_size_2025": number | null,
-        "projected_size_2026": number | null,
-        "projected_size_2027": number | null,
-        "cagr_percent": number | null
-      }},
-      "key_facts": ["..."],
-      "numeric_insights": [
-        {{"label": "...", "value": number, "unit": "...", "year": number | null}}
-      ],
-      "comparison_data": [
-        {{
-          "metric": "...",
-          "companies": [{{"name": "...", "value": number, "year": number | null}}]
-        }}
-      ],
-      "timeline_data": [
-        {{"year": number, "event": "...", "value": number | null, "metric": "..."}}
-      ],
-      "regional_breakdown": [
-        {{"region": "...", "market_size_usd": number | null, "growth_rate": number | null}}
-      ],
-      "industry_trends": ["..."],
-      "strategic_insights": ["..."]
-    }}
-
-    Extract EVERYTHING. Do not skip any numbers.
-
-    TEXT:
-    {web_corpus}
-    """
+Extract EVERYTHING. If company ranked #1, estimate 25% market share. TEXT: {web_corpus}
+"""
     try:
         extracted = json.loads(llm.invoke(extraction_prompt).content)
-    except Exception:
-        extracted = {
-            "companies": [],
-            "key_facts": [],
-            "numeric_insights": [],
-            "market_metrics": {},
-            "timeline_data": [],
-            "comparison_data": [],
-            "regional_breakdown": [],
-            "industry_trends": [],
-            "strategic_insights": []
-        }
+    except:
+        extracted = {"companies": [], "market_metrics": {}, "timeline_data": [], "regional_breakdown": [],
+                     "key_facts": []}
 
-    # ===================== 5️⃣ ULTRA-DETAILED ANALYTICAL REPORT =====================
+    # ===================== 5️⃣ GENERATE ANALYSIS =====================
     analysis_prompt = f"""
-    Write an ULTRA-COMPREHENSIVE, HIGHLY DETAILED professional benchmark report based ONLY on the data below.
+Write detailed report with ** for headers:
 
-    Each section should be 5-8 PARAGRAPHS with extensive data points, analysis, and insights.
+**Executive Summary** (3-4 paragraphs with numbers)
+**Market Overview** (4-5 paragraphs with market size, growth, regional data)
+**Competitive Analysis** (5-6 paragraphs analyzing ALL companies)
+**Key Players** (3-4 paragraphs PER company)
+**Market Trends** (4-5 paragraphs with 2025-2027 outlook)
+**Recommendations** (10-15 bullet points with data)
 
-    Structure:
-
-    **Executive Summary**
-    - Comprehensive market overview with ALL available numbers
-    - Detailed overview of top 8-10 competitors with ALL metrics
-    - Deep analysis of market trends and dynamics
-    - Critical insights backed by specific data
-    - Strategic recommendations with justifications
-    - Risk assessment and opportunities
-    (Minimum 6 paragraphs with extensive detail)
-
-    **Market Overview & Dynamics**
-    - Total addressable market (TAM) with multiple data sources
-    - Historical growth trends (multiple years with specific percentages)
-    - Detailed regional breakdown with ALL geographic data
-    - Market maturity analysis and stage assessment
-    - Market drivers and inhibitors with data
-    - Projected growth scenarios (2025-2027) with numbers
-    - Comparative analysis with adjacent markets
-    (Minimum 7 paragraphs with extensive analysis)
-
-    **Competitive Landscape Analysis**
-    - Comprehensive analysis of ALL competitors found (8-15 companies)
-    - Detailed comparison: funding, valuation, revenue, market share
-    - Competitive positioning matrix with strategic groups
-    - Technology and product differentiation analysis
-    - Business model comparison and analysis
-    - Competitive advantages and moats for each player
-    - Market concentration and fragmentation analysis
-    (Minimum 8 paragraphs with deep competitive intelligence)
-
-    **Detailed Key Players Analysis**
-    For EACH major competitor (ALL companies with data):
-    - Complete company profile with founding story
-    - Comprehensive financial metrics (ALL available data)
-    - Market position and strategic positioning
-    - Detailed product/service portfolio analysis
-    - Technology stack and innovation approach
-    - Customer base and market segments
-    - Growth trajectory and historical performance
-    - Strengths, weaknesses, opportunities, threats
-    - Recent developments, partnerships, acquisitions
-    - Future outlook and strategic direction
-    (Minimum 5-7 paragraphs PER company)
-
-    **Financial Benchmarks & Metrics**
-    - Comprehensive funding comparison across ALL competitors
-    - Revenue analysis and multiples for ALL companies
-    - Valuation trends and analysis (with comparisons)
-    - Profitability metrics where available
-    - Investment patterns and investor analysis
-    - Financial health indicators
-    - Revenue growth rates and trajectories
-    - Burn rate and runway analysis where applicable
-    (Minimum 6 paragraphs with extensive financial analysis)
-
-    **Strategic Insights & Recommendations**
-    - 15-20 detailed, actionable bullet points
-    - Each backed by multiple specific data points
-    - Include numbers, percentages, year-over-year comparisons
-    - Strategic implications for each insight
-    - Prioritized by impact and feasibility
-    - Risk assessment for each recommendation
-
-    **Market Trends & Future Outlook**
-    - Comprehensive analysis of emerging patterns (with data)
-    - Technology trends and innovation analysis
-    - Customer behavior and preference shifts
-    - Regulatory and policy impacts
-    - Growth opportunities with market sizing
-    - Potential risks and mitigation strategies
-    - Scenario analysis (bullish, base, bearish)
-    - Future outlook (2025-2027) with detailed projections
-    (Minimum 7 paragraphs with forward-looking analysis)
-
-    **Regional & Geographic Analysis**
-    - Detailed breakdown by region (with ALL data)
-    - Growth rates and market penetration by geography
-    - Competitive dynamics in each region
-    - Regional opportunities and challenges
-    - Cross-regional comparisons and insights
-    (Minimum 5 paragraphs if data available)
-
-    **Technology & Innovation Analysis**
-    - Technology stack comparison across competitors
-    - Innovation approaches and R&D investment
-    - Patent analysis and IP positioning
-    - Emerging technologies and their impact
-    - Technology adoption trends
-    (Minimum 4 paragraphs if data available)
-
-    **Conclusion & Strategic Recommendations**
-    - Comprehensive summary of ALL key findings
-    - Prioritized strategic recommendations (8-12 items)
-    - Implementation roadmap suggestions
-    - Success metrics and KPIs
-    - Risk mitigation strategies
-    - Future predictions with confidence levels
-    (Minimum 6 paragraphs with actionable conclusions)
-
-    CRITICAL RULES:
-    - Use SPECIFIC NUMBERS, PERCENTAGES, and DATA in EVERY paragraph
-    - NO generic statements - everything must be data-driven
-    - Include year references for ALL metrics
-    - Compare and contrast extensively
-    - Provide context and analysis, not just data
-    - Each section should tell a complete story
-
-    DATA:
-    {json.dumps(extracted, indent=2)}
-    """
+Use SPECIFIC NUMBERS everywhere. Data: {json.dumps(extracted, indent=2)}
+"""
     analysis_text = llm.invoke(analysis_prompt).content
 
-    # ===================== 6️⃣ CUSTOM STYLES FOR PDF =====================
-    styles = getSampleStyleSheet()
+    # ===================== 6️⃣ GENERATE CHARTS USING EXISTING TOOL =====================
+    chart_files = []
+    companies = extracted.get("companies", [])
 
-    # Custom Title Style
-    title_style = ParagraphStyle(
-        'CustomTitle',
-        parent=styles['Title'],
-        fontSize=28,
-        textColor=colors.HexColor('#1a237e'),  # Dark blue
-        spaceAfter=30,
-        alignment=TA_CENTER,
-        fontName='Helvetica-Bold'
-    )
+    # Chart 1: Funding
+    funding_data = [{"name": c["name"], "funding": c.get("funding_usd", 0) / 1e6} for c in companies if
+                    c.get("funding_usd")]
+    if len(funding_data) >= 2:
+        chart_code = f"""
+import altair as alt
+import pandas as pd
+data = pd.DataFrame({funding_data})
+chart = alt.Chart(data).mark_bar().encode(
+    x=alt.X('funding:Q', title='Funding (M USD)'),
+    y=alt.Y('name:N', sort='-x'),
+    color=alt.Color('funding:Q', scale=alt.Scale(scheme='viridis')),
+    tooltip=['name', alt.Tooltip('funding:Q', format=',.0f')]
+).properties(width=800, height=400, title='Company Funding Comparison').interactive()
+"""
+        result = run_altair_code.invoke(chart_code)
+        if "successfully" in result.lower():
+            chart_files.append(('Funding Comparison', 'interactive_chart.html'))
+            os.rename('interactive_chart.html', 'chart_1_funding.html')
 
-    # Custom Heading 1 Style
-    heading1_style = ParagraphStyle(
-        'CustomHeading1',
-        parent=styles['Heading1'],
-        fontSize=18,
-        textColor=colors.HexColor('#2E86AB'),  # Blue
-        spaceAfter=16,
-        spaceBefore=24,
-        fontName='Helvetica-Bold',
-        borderWidth=2,
-        borderColor=colors.HexColor('#2E86AB'),
-        borderPadding=8,
-        backColor=colors.HexColor('#E3F2FD')  # Light blue background
-    )
+    # Chart 2: Revenue
+    revenue_data = [{"name": c["name"], "revenue": c.get("revenue_usd", 0) / 1e6} for c in companies if
+                    c.get("revenue_usd")]
+    if len(revenue_data) >= 2:
+        chart_code = f"""
+import altair as alt
+import pandas as pd
+data = pd.DataFrame({revenue_data})
+chart = alt.Chart(data).mark_bar().encode(
+    x=alt.X('revenue:Q', title='Revenue (M USD)'),
+    y=alt.Y('name:N', sort='-x'),
+    color=alt.Color('revenue:Q', scale=alt.Scale(scheme='plasma')),
+    tooltip=['name', alt.Tooltip('revenue:Q', format=',.0f')]
+).properties(width=800, height=400, title='Company Revenue Comparison').interactive()
+"""
+        result = run_altair_code.invoke(chart_code)
+        if "successfully" in result.lower():
+            chart_files.append(('Revenue Comparison', 'interactive_chart.html'))
+            os.rename('interactive_chart.html', 'chart_2_revenue.html')
 
-    # Custom Heading 2 Style
-    heading2_style = ParagraphStyle(
-        'CustomHeading2',
-        parent=styles['Heading2'],
-        fontSize=14,
-        textColor=colors.HexColor('#A23B72'),  # Purple
-        spaceAfter=12,
-        spaceBefore=16,
-        fontName='Helvetica-Bold',
-        leftIndent=10
-    )
+    # Chart 3: Market Share
+    share_data = [{"name": c["name"], "share": c.get("market_share_percent", 0)} for c in companies if
+                  c.get("market_share_percent")]
+    if len(share_data) >= 2:
+        chart_code = f"""
+import altair as alt
+import pandas as pd
+data = pd.DataFrame({share_data})
+chart = alt.Chart(data).mark_arc().encode(
+    theta='share:Q',
+    color=alt.Color('name:N', scale=alt.Scale(scheme='category20')),
+    tooltip=['name', alt.Tooltip('share:Q', format='.1f')]
+).properties(width=500, height=400, title='Market Share Distribution').interactive()
+"""
+        result = run_altair_code.invoke(chart_code)
+        if "successfully" in result.lower():
+            chart_files.append(('Market Share', 'interactive_chart.html'))
+            os.rename('interactive_chart.html', 'chart_3_market_share.html')
 
-    # Custom Body Style
-    body_style = ParagraphStyle(
-        'CustomBody',
-        parent=styles['BodyText'],
-        fontSize=11,
-        alignment=TA_JUSTIFY,
-        spaceAfter=12,
-        leading=16
-    )
-
-    # Custom Bullet Style
-    bullet_style = ParagraphStyle(
-        'CustomBullet',
-        parent=styles['BodyText'],
-        fontSize=10,
-        leftIndent=20,
-        bulletIndent=10,
-        spaceAfter=8
-    )
-
-    # ===================== 7️⃣ COMPREHENSIVE CHART GENERATION =====================
-    chart_images = []
-
-    # Chart 1: Company Financial Comparison (Multiple Metrics)
-    companies_data = extracted.get("companies", [])
-    if companies_data:
-        # Funding Comparison
-        funding_data = [(c["name"], c.get("funding_usd", 0) / 1_000_000)
-                        for c in companies_data if c.get("funding_usd")]
-        if funding_data and len(funding_data) >= 2:
-            img_buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(12, 7))
-            names, values = zip(*sorted(funding_data, key=lambda x: x[1], reverse=True))
-            colors_bar = plt.cm.viridis(range(len(names)))
-            bars = ax.barh(names, values, color=colors_bar)
-            ax.set_xlabel('Funding (Millions USD)', fontsize=13, fontweight='bold')
-            ax.set_title('Total Funding Comparison', fontsize=16, fontweight='bold', pad=20)
-            ax.grid(axis='x', alpha=0.3, linestyle='--')
-            for i, bar in enumerate(bars):
-                width = bar.get_width()
-                ax.text(width, bar.get_y() + bar.get_height() / 2,
-                        f'${width:,.0f}M', ha='left', va='center', fontsize=10, fontweight='bold')
-            plt.tight_layout()
-            plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-            plt.close()
-            img_buffer.seek(0)
-            chart_images.append(("Funding Comparison", img_buffer))
-
-        # Valuation Comparison
-        valuation_data = [(c["name"], c.get("valuation_usd", 0) / 1_000_000)
-                          for c in companies_data if c.get("valuation_usd")]
-        if valuation_data and len(valuation_data) >= 2:
-            img_buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(12, 7))
-            names, values = zip(*sorted(valuation_data, key=lambda x: x[1], reverse=True))
-            colors_bar = plt.cm.plasma(range(len(names)))
-            bars = ax.bar(range(len(names)), values, color=colors_bar, edgecolor='black', linewidth=1.5)
-            ax.set_xticks(range(len(names)))
-            ax.set_xticklabels(names, rotation=45, ha='right')
-            ax.set_ylabel('Valuation (Millions USD)', fontsize=13, fontweight='bold')
-            ax.set_title('Company Valuation Comparison', fontsize=16, fontweight='bold', pad=20)
-            ax.grid(axis='y', alpha=0.3, linestyle='--')
-            for bar in bars:
-                height = bar.get_height()
-                ax.text(bar.get_x() + bar.get_width() / 2, height,
-                        f'${height:,.0f}M', ha='center', va='bottom', fontsize=9, fontweight='bold')
-            plt.tight_layout()
-            plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-            plt.close()
-            img_buffer.seek(0)
-            chart_images.append(("Valuation Comparison", img_buffer))
-
-        # Revenue Comparison
-        revenue_data = [(c["name"], c.get("revenue_usd", 0) / 1_000_000)
-                        for c in companies_data if c.get("revenue_usd")]
-        if revenue_data and len(revenue_data) >= 2:
-            img_buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(12, 7))
-            names, values = zip(*sorted(revenue_data, key=lambda x: x[1], reverse=True))
-            colors_bar = plt.cm.coolwarm(range(len(names)))
-            bars = ax.barh(names, values, color=colors_bar, edgecolor='black', linewidth=1.5)
-            ax.set_xlabel('Revenue (Millions USD)', fontsize=13, fontweight='bold')
-            ax.set_title('Annual Revenue Comparison', fontsize=16, fontweight='bold', pad=20)
-            ax.grid(axis='x', alpha=0.3, linestyle='--')
-            for bar in bars:
-                width = bar.get_width()
-                ax.text(width, bar.get_y() + bar.get_height() / 2,
-                        f'${width:,.0f}M', ha='left', va='center', fontsize=10, fontweight='bold')
-            plt.tight_layout()
-            plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-            plt.close()
-            img_buffer.seek(0)
-            chart_images.append(("Revenue Comparison", img_buffer))
-
-        # Market Share Pie Chart
-        market_share_data = [(c["name"], c.get("market_share_percent", 0))
-                             for c in companies_data if c.get("market_share_percent")]
-        if market_share_data and len(market_share_data) >= 2:
-            img_buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(10, 10))
-            names, values = zip(*market_share_data)
-            colors_pie = plt.cm.Set3(range(len(names)))
-            wedges, texts, autotexts = ax.pie(values, labels=names, autopct='%1.1f%%',
-                                              startangle=90, colors=colors_pie,
-                                              textprops={'fontsize': 11, 'fontweight': 'bold'})
-            ax.set_title('Market Share Distribution', fontsize=16, fontweight='bold', pad=20)
-            plt.setp(autotexts, size=10, weight="bold", color="white")
-            plt.tight_layout()
-            plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-            plt.close()
-            img_buffer.seek(0)
-            chart_images.append(("Market Share Distribution", img_buffer))
-
-        # Multi-metric Comparison (Radar Chart Style)
-        metrics_available = []
-        if any(c.get("funding_usd") for c in companies_data): metrics_available.append("Funding")
-        if any(c.get("revenue_usd") for c in companies_data): metrics_available.append("Revenue")
-        if any(c.get("valuation_usd") for c in companies_data): metrics_available.append("Valuation")
-        if any(c.get("employee_count") for c in companies_data): metrics_available.append("Employees")
-
-        if len(metrics_available) >= 3 and len(companies_data) >= 3:
-            img_buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(14, 8))
-
-            top_companies = sorted(companies_data,
-                                   key=lambda x: x.get("revenue_usd", 0) or x.get("valuation_usd", 0),
-                                   reverse=True)[:5]
-
-            x = range(len(top_companies))
-            width = 0.2
-
-            colors_multi = ['#2E86AB', '#A23B72', '#F18F01', '#C73E1D', '#6A994E']
-
-            for i, metric in enumerate(metrics_available[:4]):
-                if metric == "Funding":
-                    values = [c.get("funding_usd", 0) / 1_000_000 for c in top_companies]
-                elif metric == "Revenue":
-                    values = [c.get("revenue_usd", 0) / 1_000_000 for c in top_companies]
-                elif metric == "Valuation":
-                    values = [c.get("valuation_usd", 0) / 1_000_000 for c in top_companies]
-                else:
-                    values = [c.get("employee_count", 0) / 1000 for c in top_companies]
-
-                offset = width * (i - len(metrics_available) / 2)
-                ax.bar([p + offset for p in x], values, width, label=metric, color=colors_multi[i])
-
-            ax.set_xlabel('Companies', fontsize=13, fontweight='bold')
-            ax.set_ylabel('Value (Millions USD / Thousands Employees)', fontsize=13, fontweight='bold')
-            ax.set_title('Multi-Metric Company Comparison', fontsize=16, fontweight='bold', pad=20)
-            ax.set_xticks(x)
-            ax.set_xticklabels([c["name"] for c in top_companies], rotation=45, ha='right')
-            ax.legend(fontsize=11)
-            ax.grid(axis='y', alpha=0.3, linestyle='--')
-            plt.tight_layout()
-            plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-            plt.close()
-            img_buffer.seek(0)
-            chart_images.append(("Multi-Metric Comparison", img_buffer))
-
-    # Chart 2: Timeline/Market Evolution
+    # Chart 4: Timeline
     timeline = extracted.get("timeline_data", [])
-    if timeline and len(timeline) >= 2:
-        img_buffer = BytesIO()
-        fig, ax = plt.subplots(figsize=(14, 8))
-        years = [t["year"] for t in sorted(timeline, key=lambda x: x["year"])]
-        values = [t.get("value", 0) for t in sorted(timeline, key=lambda x: x["year"])]
+    if len(timeline) >= 2:
+        timeline_data = [{"year": t["year"], "value": t.get("value", 0)} for t in
+                         sorted(timeline, key=lambda x: x["year"])]
+        chart_code = f"""
+import altair as alt
+import pandas as pd
+data = pd.DataFrame({timeline_data})
+chart = alt.Chart(data).mark_line(point=True).encode(
+    x='year:O', y=alt.Y('value:Q', title='Market Size'),
+    tooltip=['year', alt.Tooltip('value:Q', format=',.0f')]
+).properties(width=800, height=400, title='Market Evolution Over Time').interactive()
+"""
+        result = run_altair_code.invoke(chart_code)
+        if "successfully" in result.lower():
+            chart_files.append(('Market Evolution', 'interactive_chart.html'))
+            os.rename('interactive_chart.html', 'chart_4_timeline.html')
 
-        ax.plot(years, values, marker='o', linewidth=3, markersize=10,
-                color='#2E86AB', markerfacecolor='#F18F01', markeredgewidth=2)
-        ax.fill_between(years, values, alpha=0.3, color='#2E86AB')
-
-        for i, (year, value) in enumerate(zip(years, values)):
-            ax.annotate(f'${value:,.0f}M', xy=(year, value),
-                        xytext=(0, 10), textcoords='offset points',
-                        ha='center', fontsize=10, fontweight='bold',
-                        bbox=dict(boxstyle='round,pad=0.5', facecolor='yellow', alpha=0.7))
-
-        ax.set_xlabel('Year', fontsize=13, fontweight='bold')
-        ax.set_ylabel('Market Size (Millions USD)', fontsize=13, fontweight='bold')
-        ax.set_title('Market Evolution Over Time', fontsize=16, fontweight='bold', pad=20)
-        ax.grid(True, alpha=0.3, linestyle='--')
-        plt.tight_layout()
-        plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-        plt.close()
-        img_buffer.seek(0)
-        chart_images.append(("Market Evolution", img_buffer))
-
-    # Chart 3: Regional Breakdown
+    # Chart 5: Regional
     regional = extracted.get("regional_breakdown", [])
-    if regional and len(regional) >= 2:
-        img_buffer = BytesIO()
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 7))
+    if len(regional) >= 2:
+        regional_data = [{"region": r["region"], "size": r.get("market_size_usd", 0) / 1e6} for r in regional]
+        chart_code = f"""
+import altair as alt
+import pandas as pd
+data = pd.DataFrame({regional_data})
+chart = alt.Chart(data).mark_bar().encode(
+    x=alt.X('size:Q', title='Market Size (M USD)'),
+    y=alt.Y('region:N', sort='-x'),
+    color=alt.Color('size:Q', scale=alt.Scale(scheme='viridis')),
+    tooltip=['region', alt.Tooltip('size:Q', format=',.0f')]
+).properties(width=800, height=400, title='Regional Market Distribution').interactive()
+"""
+        result = run_altair_code.invoke(chart_code)
+        if "successfully" in result.lower():
+            chart_files.append(('Regional Analysis', 'interactive_chart.html'))
+            os.rename('interactive_chart.html', 'chart_5_regional.html')
 
-        # Regional Market Size
-        regions = [r["region"] for r in regional]
-        sizes = [r.get("market_size_usd", 0) / 1_000_000 for r in regional]
-        colors_region = plt.cm.tab10(range(len(regions)))
+    print(f"✅ Generated {len(chart_files)} charts")
 
-        bars = ax1.barh(regions, sizes, color=colors_region, edgecolor='black', linewidth=1.5)
-        ax1.set_xlabel('Market Size (Millions USD)', fontsize=12, fontweight='bold')
-        ax1.set_title('Regional Market Size Distribution', fontsize=14, fontweight='bold')
-        ax1.grid(axis='x', alpha=0.3, linestyle='--')
+    # ===================== 7️⃣ CREATE PDF =====================
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle('Title', parent=styles['Title'], fontSize=24, textColor=colors.HexColor('#1a237e'),
+                                 alignment=TA_CENTER, spaceAfter=30)
+    h1_style = ParagraphStyle('H1', parent=styles['Heading1'], fontSize=16, textColor=colors.HexColor('#2E86AB'),
+                              spaceAfter=12, spaceBefore=20, backColor=colors.HexColor('#E3F2FD'), borderPadding=6)
+    body_style = ParagraphStyle('Body', parent=styles['BodyText'], fontSize=10, alignment=TA_JUSTIFY, spaceAfter=10)
 
-        for bar in bars:
-            width = bar.get_width()
-            ax1.text(width, bar.get_y() + bar.get_height() / 2,
-                     f'${width:,.0f}M', ha='left', va='center', fontsize=10, fontweight='bold')
-
-        # Regional Growth Rates
-        growth_rates = [r.get("growth_rate", 0) for r in regional]
-        bars2 = ax2.bar(regions, growth_rates, color=colors_region, edgecolor='black', linewidth=1.5)
-        ax2.set_ylabel('Growth Rate (%)', fontsize=12, fontweight='bold')
-        ax2.set_title('Regional Growth Rates', fontsize=14, fontweight='bold')
-        ax2.set_xticklabels(regions, rotation=45, ha='right')
-        ax2.grid(axis='y', alpha=0.3, linestyle='--')
-
-        for bar in bars2:
-            height = bar.get_height()
-            ax2.text(bar.get_x() + bar.get_width() / 2, height,
-                     f'{height:.1f}%', ha='center', va='bottom', fontsize=10, fontweight='bold')
-
-        plt.tight_layout()
-        plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-        plt.close()
-        img_buffer.seek(0)
-        chart_images.append(("Regional Analysis", img_buffer))
-
-    # Chart 4: Growth Projections
-    market_metrics = extracted.get("market_metrics", {})
-    projections = []
-    if market_metrics.get("projected_size_2025"):
-        projections.append((2025, market_metrics["projected_size_2025"]))
-    if market_metrics.get("projected_size_2026"):
-        projections.append((2026, market_metrics["projected_size_2026"]))
-    if market_metrics.get("projected_size_2027"):
-        projections.append((2027, market_metrics["projected_size_2027"]))
-
-    if len(projections) >= 2:
-        img_buffer = BytesIO()
-        fig, ax = plt.subplots(figsize=(12, 7))
-        years_proj, sizes_proj = zip(*projections)
-
-        ax.plot(years_proj, sizes_proj, marker='s', linewidth=3, markersize=12,
-                color='#A23B72', markerfacecolor='#F18F01', markeredgewidth=2,
-                linestyle='--', label='Projected Growth')
-
-        for year, size in projections:
-            ax.annotate(f'${size / 1e9:.1f}B', xy=(year, size),
-                        xytext=(0, 15), textcoords='offset points',
-                        ha='center', fontsize=11, fontweight='bold',
-                        bbox=dict(boxstyle='round,pad=0.5', facecolor='lightgreen', alpha=0.8))
-
-        ax.set_xlabel('Year', fontsize=13, fontweight='bold')
-        ax.set_ylabel('Projected Market Size (USD)', fontsize=13, fontweight='bold')
-        ax.set_title('Market Size Projections (2025-2027)', fontsize=16, fontweight='bold', pad=20)
-        ax.legend(fontsize=12)
-        ax.grid(True, alpha=0.3, linestyle='--')
-        plt.tight_layout()
-        plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-        plt.close()
-        img_buffer.seek(0)
-        chart_images.append(("Market Projections", img_buffer))
-
-    # Chart 5: Comparison Data (Side-by-side)
-    comparison_data = extracted.get("comparison_data", [])
-    for comparison in comparison_data[:4]:  # Up to 4 comparison charts
-        if len(comparison.get("companies", [])) >= 2:
-            img_buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(12, 7))
-            companies = [c["name"] for c in comparison["companies"]]
-            values = [c["value"] for c in comparison["companies"]]
-            colors_comp = plt.cm.tab20(range(len(companies)))
-
-            bars = ax.barh(companies, values, color=colors_comp, edgecolor='black', linewidth=1.5)
-            ax.set_title(f"{comparison['metric']} - Competitive Comparison",
-                         fontsize=16, fontweight='bold', pad=20)
-            ax.set_xlabel('Value', fontsize=13, fontweight='bold')
-            ax.grid(axis='x', alpha=0.3, linestyle='--')
-
-            for bar in bars:
-                width = bar.get_width()
-                ax.text(width, bar.get_y() + bar.get_height() / 2,
-                        f'{width:,.0f}', ha='left', va='center',
-                        fontsize=10, fontweight='bold')
-
-            plt.tight_layout()
-            plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-            plt.close()
-            img_buffer.seek(0)
-            chart_images.append((comparison['metric'], img_buffer))
-
-    # Chart 6: Key Insights Dashboard
-    insights = extracted.get("numeric_insights", [])
-    if insights and len(insights) >= 4:
-        insights = insights[:10]  # Top 10 insights
-        img_buffer = BytesIO()
-        fig, ax = plt.subplots(figsize=(14, 9))
-
-        labels = [ins["label"][:50] + "..." if len(ins["label"]) > 50 else ins["label"]
-                  for ins in insights]
-        values = [ins["value"] for ins in insights]
-        colors_insights = plt.cm.Spectral(range(len(insights)))
-
-        bars = ax.barh(labels, values, color=colors_insights, edgecolor='black', linewidth=1.5)
-        ax.set_title('Key Metrics & Strategic Insights', fontsize=16, fontweight='bold', pad=20)
-        ax.set_xlabel('Value', fontsize=13, fontweight='bold')
-        ax.grid(axis='x', alpha=0.3, linestyle='--')
-
-        for bar in bars:
-            width = bar.get_width()
-            ax.text(width, bar.get_y() + bar.get_height() / 2,
-                    f'{width:,.0f}', ha='left', va='center',
-                    fontsize=9, fontweight='bold')
-
-        plt.tight_layout()
-        plt.savefig(img_buffer, format="png", dpi=200, bbox_inches='tight')
-        plt.close()
-        img_buffer.seek(0)
-        chart_images.append(("Key Insights Dashboard", img_buffer))
-
-    # ===================== 8️⃣ PDF GENERATION WITH PROFESSIONAL FORMATTING =====================
     pdf_path = "generated_report.pdf"
-    doc = SimpleDocTemplate(pdf_path, pagesize=letter,
-                            topMargin=0.75 * inch, bottomMargin=0.75 * inch,
-                            leftMargin=0.75 * inch, rightMargin=0.75 * inch)
+    doc = SimpleDocTemplate(pdf_path, pagesize=letter, topMargin=0.75 * inch, bottomMargin=0.75 * inch)
     story = []
 
-    # ===== COVER PAGE =====
+    # Cover
     story.append(Spacer(1, 2 * inch))
     story.append(Paragraph(report_title, title_style))
-    story.append(Spacer(1, 0.3 * inch))
-
-    subtitle_style = ParagraphStyle(
-        'Subtitle',
-        parent=styles['Normal'],
-        fontSize=14,
-        textColor=colors.HexColor('#555555'),
-        alignment=TA_CENTER,
-        spaceAfter=20
-    )
-    story.append(Paragraph("Comprehensive Market Analysis & Competitive Benchmark", subtitle_style))
     story.append(Spacer(1, 0.5 * inch))
-
-    date_style = ParagraphStyle(
-        'DateStyle',
-        parent=styles['Normal'],
-        fontSize=12,
-        textColor=colors.HexColor('#777777'),
-        alignment=TA_CENTER
-    )
-    story.append(Paragraph(f"<b>Report Date:</b> {TODAY}", date_style))
-    story.append(Spacer(1, 0.3 * inch))
-
+    story.append(Paragraph(f"Report Date: {TODAY}", body_style))
     story.append(PageBreak())
 
-    # ===== TABLE OF CONTENTS =====
-    story.append(Paragraph("Table of Contents", heading1_style))
-    story.append(Spacer(1, 0.2 * inch))
-
-    toc_items = [
-        "Executive Summary",
-        "Market Overview & Dynamics",
-        "Competitive Landscape Analysis",
-        "Detailed Key Players Analysis",
-        "Financial Benchmarks & Metrics",
-        "Strategic Insights & Recommendations",
-        "Market Trends & Future Outlook",
-        "Data Visualizations",
-        "Key Facts & Figures",
-        "Conclusion"
-    ]
-
-    for i, item in enumerate(toc_items, 1):
-        story.append(Paragraph(f"{i}. {item}", body_style))
-        story.append(Spacer(1, 8))
-
-    story.append(PageBreak())
-
-    # ===== MAIN CONTENT =====
-    # Parse analysis text and format with custom styles
+    # Content
     sections = analysis_text.split("**")
-
     for i, section in enumerate(sections):
         section = section.strip()
-        if not section:
-            continue
+        if not section: continue
+        if i % 2 == 1:
+            story.append(Paragraph(section, h1_style))
+        else:
+            for para in section.split('\n\n'):
+                if para.strip():
+                    story.append(Paragraph(para.strip(), body_style))
 
-        # Check if this is a header (odd index in split result)
-        if i % 2 == 1:  # This is a header
-            # Determine header level
-            if any(keyword in section.lower() for keyword in
-                   ['executive summary', 'market overview', 'competitive landscape',
-                    'key players', 'financial benchmarks', 'strategic insights',
-                    'market trends', 'conclusion']):
-                story.append(Paragraph(section, heading1_style))
-            else:
-                story.append(Paragraph(section, heading2_style))
-            story.append(Spacer(1, 0.1 * inch))
-        else:  # This is body text
-            # Split into paragraphs
-            paragraphs = section.split('\n\n')
-            for para in paragraphs:
-                para = para.strip()
-                if para:
-                    # Check if it's a bullet point
-                    if para.startswith('-') or para.startswith('•'):
-                        story.append(Paragraph(para, bullet_style))
-                    else:
-                        story.append(Paragraph(para, body_style))
-                    story.append(Spacer(1, 0.1 * inch))
-
-    # ===== DATA VISUALIZATIONS SECTION =====
-    if chart_images:
+    # Charts
+    if chart_files:
         story.append(PageBreak())
-        story.append(Paragraph("Data Visualizations & Charts", heading1_style))
-        story.append(Spacer(1, 0.3 * inch))
+        story.append(Paragraph("Interactive Visualizations", h1_style))
+        story.append(Paragraph(f"{len(chart_files)} interactive charts generated:", body_style))
+        for name, _ in chart_files:
+            story.append(Paragraph(f"• {name}", body_style))
 
-        for chart_title, img_buffer in chart_images:
-            story.append(Paragraph(chart_title, heading2_style))
-            story.append(Spacer(1, 0.15 * inch))
-
-            try:
-                img_buffer.seek(0)  # Reset buffer position
-                img = Image(img_buffer, width=6.5 * inch, height=4.3 * inch)
-                img.hAlign = 'CENTER'
-                story.append(img)
-            except Exception as e:
-                print(f"Chart error for {chart_title}: {e}")
-                story.append(Paragraph(f"[Chart: {chart_title} - Error loading]", body_style))
-
-    # ===== KEY FACTS SECTION =====
+    # Key Facts
     if extracted.get("key_facts"):
         story.append(PageBreak())
-        story.append(Paragraph("Key Facts & Figures", heading1_style))
-        story.append(Spacer(1, 0.2 * inch))
+        story.append(Paragraph("Key Facts", h1_style))
+        for fact in extracted["key_facts"][:15]:
+            story.append(Paragraph(f"• {fact}", body_style))
 
-        for i, fact in enumerate(extracted["key_facts"], 1):
-            fact_style = ParagraphStyle(
-                'FactStyle',
-                parent=body_style,
-                leftIndent=20,
-                bulletText='→',
-                bulletFontSize=12,
-                bulletColor=colors.HexColor('#2E86AB')
-            )
-            story.append(Paragraph(f"<b>{i}.</b> {fact}", fact_style))
-            story.append(Spacer(1, 0.08 * inch))
-
-    # ===== COMPANY DATA TABLE =====
-    if companies_data and len(companies_data) >= 2:
-        story.append(PageBreak())
-        story.append(Paragraph("Detailed Company Comparison Table", heading1_style))
-        story.append(Spacer(1, 0.2 * inch))
-
-        # Prepare table data
-        table_data = [['Company', 'Funding\n(M USD)', 'Valuation\n(M USD)',
-                       'Revenue\n(M USD)', 'Market\nShare %', 'Employees']]
-
-        for company in companies_data[:10]:  # Top 10 companies
-            row = [
-                company.get("name", "N/A"),
-                f"${company.get('funding_usd', 0) / 1e6:,.0f}" if company.get('funding_usd') else "N/A",
-                f"${company.get('valuation_usd', 0) / 1e6:,.0f}" if company.get('valuation_usd') else "N/A",
-                f"${company.get('revenue_usd', 0) / 1e6:,.0f}" if company.get('revenue_usd') else "N/A",
-                f"{company.get('market_share_percent', 0):.1f}%" if company.get('market_share_percent') else "N/A",
-                f"{company.get('employee_count', 0):,}" if company.get('employee_count') else "N/A"
-            ]
-            table_data.append(row)
-
-        # Create table
-        table = Table(table_data, colWidths=[1.5 * inch, 1 * inch, 1 * inch, 1 * inch, 0.8 * inch, 0.9 * inch])
-        table.setStyle(TableStyle([
-            # Header styling
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#2E86AB')),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-            ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 10),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-
-            # Body styling
-            ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
-            ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
-            ('ALIGN', (1, 1), (-1, -1), 'RIGHT'),
-            ('ALIGN', (0, 1), (0, -1), 'LEFT'),
-            ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 1), (-1, -1), 9),
-            ('TOPPADDING', (0, 1), (-1, -1), 6),
-            ('BOTTOMPADDING', (0, 1), (-1, -1), 6),
-
-            # Grid
-            ('GRID', (0, 0), (-1, -1), 1, colors.black),
-            ('LINEBELOW', (0, 0), (-1, 0), 2, colors.black),
-
-            # Alternating row colors
-            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.lightgrey]),
-        ]))
-
-        story.append(table)
-        story.append(Spacer(1, 0.3 * inch))
-
-    # ===== FINAL PAGE =====
-    story.append(PageBreak())
-    story.append(Spacer(1, 2 * inch))
-
-    final_note_style = ParagraphStyle(
-        'FinalNote',
-        parent=styles['Normal'],
-        fontSize=11,
-        textColor=colors.HexColor('#555555'),
-        alignment=TA_CENTER,
-        leading=16
-    )
-
-    story.append(Paragraph(
-        "<b>End of Report</b><br/><br/>"
-        "This comprehensive analysis was generated using advanced web research<br/>"
-        "and data extraction techniques. All data points are sourced from<br/>"
-        "publicly available information as of the report date.",
-        final_note_style
-    ))
-
-    # Build PDF
     doc.build(story)
 
-    # ===================== 9️⃣ OPEN IN BROWSER =====================
-    abs_path = os.path.abspath(pdf_path)
-    webbrowser.open(f"file:///{abs_path}")
+    # Open files
+    webbrowser.open(f"file:///{os.path.abspath(pdf_path)}")
+    if chart_files:
+        webbrowser.open(f"file:///{os.path.abspath('chart_1_funding.html')}")
 
     return f"""
-✅ **ULTRA-COMPREHENSIVE REPORT GENERATED SUCCESSFULLY!**
+✅ **REPORT GENERATED!**
 
-📊 **Report Statistics:**
-- Total Companies Analyzed: {len(companies_data)}
-- Visualizations Created: {len(chart_images)}
-- Key Facts Extracted: {len(extracted.get('key_facts', []))}
-- Data Points: {len(extracted.get('numeric_insights', []))}
+📊 **Statistics:**
+- Companies: {len(companies)}
+- Charts: {len(chart_files)}
+- Facts: {len(extracted.get('key_facts', []))}
 
-📥 **Download Link:**
-http://localhost:8000/ai/insight/generated_report.pdf
+📂 **Files:**
+- PDF: generated_report.pdf
+- Charts: {', '.join([f[1].replace('interactive_chart.html', f'chart_{i + 1}_{f[0].lower().replace(" ", "_")}.html') for i, f in enumerate(chart_files)])}
 
-🎨 **Features Included:**
-✓ Professional formatting with colors
-✓ Bold, colored section headers
-✓ {len(chart_images)} detailed charts and visualizations
-✓ Comprehensive competitive analysis
-✓ Financial benchmarking tables
-✓ Regional breakdowns
-✓ Market projections
-✓ Strategic recommendations
-
-The report has been automatically opened in your browser!
+The report has been opened in your browser!
 """
 # Après tous les @tool, avant create_agent
 tools = [
