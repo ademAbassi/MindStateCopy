@@ -177,6 +177,9 @@ class LegalAgentServiceV2 {
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
+            // Read conversation ID from header
+            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
+
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -197,10 +200,9 @@ class LegalAgentServiceV2 {
             }
 
             return {
-                conversation_id: "", // Not returned in streaming mode
+                conversation_id: streamConversationId,
                 response: fullResponse,
-                stage: "streaming",
-                streaming: true
+                stage: "",
             } as ChatResponseV2;
         }
 
@@ -247,6 +249,9 @@ class LegalAgentServiceV2 {
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
+            // Read conversation ID from header (should match path param)
+            const streamConversationId = response.headers.get("X-Conversation-Id") || conversationId;
+
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -267,10 +272,9 @@ class LegalAgentServiceV2 {
             }
 
             return {
-                conversation_id: conversationId,
+                conversation_id: streamConversationId,
                 response: fullResponse,
-                stage: "streaming",
-                streaming: true
+                stage: "",
             } as ChatResponseV2;
         }
 

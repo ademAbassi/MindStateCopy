@@ -45,7 +45,8 @@ async def start_chat(request: ChatRequestV2, db: Session = Depends(get_db)):
                 message=request.message,
                 db=db
             ),
-            media_type="text/plain"
+            media_type="text/plain",
+            headers={"X-Conversation-Id": conversation.id}
         )
     
     # Run agent with history (non-streaming)
@@ -92,7 +93,8 @@ async def continue_chat(
                 message=request.message,
                 db=db
             ),
-            media_type="text/plain"
+            media_type="text/plain",
+            headers={"X-Conversation-Id": conversation_id}
         )
     
     # Run agent with history (non-streaming)
