@@ -1,7 +1,7 @@
 // src/layouts/GovFlowLayout.tsx
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Building2, ShoppingCart, MessageSquare } from "lucide-react";
+import { Building2, ShoppingCart, MessageSquare, CreditCard } from "lucide-react";
 
 const GovFlowLayout: React.FC = () => {
     const location = useLocation();
@@ -18,6 +18,12 @@ const GovFlowLayout: React.FC = () => {
             label: "Achats",
             icon: ShoppingCart,
             description: "Factures et achats fiscaux"
+        },
+        {
+            path: "/govflow/ventes",
+            label: "Ventes",
+            icon: CreditCard,
+            description: "Factures et ventes fiscaux"
         },
         {
             path: "/govflow/chat",

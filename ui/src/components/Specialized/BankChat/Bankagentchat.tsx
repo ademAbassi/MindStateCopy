@@ -2115,7 +2115,7 @@ const BankAgentChat: React.FC = () => {
                                         </div>
                                     ))}
 
-                                    {(thinking || uploading) && (
+                                 {/* {(thinking || uploading) && (
                                         <div className="thinking-indicator">
                                             <div className="message-content assistant-message">
                                                 <div className="message-avatar">
@@ -2140,7 +2140,7 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    )}
+                                    )}que le streaming reste here */}
                                 </div>
                             )}
                         </div>

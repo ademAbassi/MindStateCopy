@@ -591,6 +591,16 @@ const AgentsList: React.FC = () => {
                 />
             )}
 
+            {/* AJOUT DU TITRE "Catalogue des agents" ici */}
+            <div className="w-full">
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                    {currentLanguage === 'Français' ? 'Catalogue des agents' :
+                     currentLanguage === 'English' ? 'Agents Catalog' :
+                     currentLanguage === 'Espagnol' ? 'Catálogo de agentes' :
+                     currentLanguage === 'Deutsch' ? 'Agentenkatalog' : 'Catalogue des agents'}
+                </h1>
+            </div>
+
             {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 

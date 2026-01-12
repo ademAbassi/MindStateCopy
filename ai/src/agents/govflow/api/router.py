@@ -21,6 +21,8 @@ from ai.src.clients.object.minio_storage import get_presigned_url
 from ai.src.clients.object.minio_storage import delete_file,  MINIO_BUCKET
 from sqlalchemy import delete
 from urllib.parse import urlparse, unquote
+from fastapi.responses import StreamingResponse
+import shutil
 
 
 router = APIRouter(prefix="/govflow", tags=["GovFlow"])
@@ -37,9 +39,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.post("/initialize")
 def initialize_session():
-    
     session_id = str(uuid.uuid4())
-    # agent = GovFlowAgentService()
     agent = GovFlowAgentService(session_id=session_id)
     SESSIONS[session_id] = agent
     return {"session_id": session_id}
@@ -86,7 +86,11 @@ async def upload_company_iu(file: UploadFile = File(...)):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-@router.post("/task/{session_id}", response_model=TaskResponse, response_model_exclude_none=True)
+
+
+
+
+@router.post("/task/{session_id}")
 async def analyze_with_task(
     session_id: str,
     user_query: str = Form(...),
@@ -96,20 +100,28 @@ async def analyze_with_task(
         File(description="Document optionnel à analyser"),
         BeforeValidator(empty_str_to_none)] = None,
     db: Session = Depends(get_db)):
+   
     
-    # CRITICAL FIX: Restaurer la session depuis la DB si elle n'existe pas en mémoire
+    # Restore session from DB if not in memory
     if session_id not in SESSIONS:
-        # Vérifier si la session existe dans l'historique DB
         sql = text("SELECT COUNT(*) FROM govflow_history WHERE session_id = :sid")
         result = db.execute(sql, {"sid": session_id}).scalar()
         
         if result and result > 0:
-            # Session existe en DB, la recréer en mémoire
             log.info(f"[SESSION RESTORE] Restoring session {session_id} from database")
-            agent = GovFlowAgentService(session_id=session_id, user_id=user_id)  #  Pass user_id
+            agent = GovFlowAgentService(session_id=session_id, user_id=user_id)
+            
+            # Restore last tax control result from history
+            from ai.src.agents.govflow.db.db_utils import restore_last_tax_control_result
+            tax_result, company_name, tax_report = restore_last_tax_control_result(session_id)
+            if tax_result:
+                agent.last_tax_control_result = tax_result
+                agent.last_company_name = company_name
+                agent.last_tax_control_report = tax_report
+                log.info(f"[SESSION RESTORE] Restored tax control result for company: {company_name}")
+            
             SESSIONS[session_id] = agent
         else:
-            # Aucune session trouvée ni en mémoire ni en DB
             raise HTTPException(
                 status_code=401, 
                 detail="Token inactif. Veuillez initialiser une nouvelle session avec /initialize"
@@ -117,73 +129,113 @@ async def analyze_with_task(
 
     agent = SESSIONS[session_id]
     
-    #  Update user_id if provided and agent exists
     if user_id:
         agent.user_id = user_id
-        log.info(f"[USER_ID] Updated user_id={user_id} for session {session_id}") 
-    try:
-        file_path = None
-        message_content = user_query  
-        if file:
+        log.info(f"[USER_ID] Updated user_id={user_id} for session {session_id}")
+    
+    # Handle file upload
+    file_path = None
+    if file:
+        ext = file.filename.split(".")[-1].lower()
+        if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+            raise HTTPException(status_code=400, detail="Format non supporté")
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
+        # Fix: clean double extensions like .xlsx.xlsx -> .xlsx
+        clean_filename = file.filename
+        if clean_filename.lower().endswith('.xlsx.xlsx'):
+            clean_filename = clean_filename[:-5] 
+        elif clean_filename.lower().endswith('.xls.xls'):
+            clean_filename = clean_filename[:-4]
+        file_path = os.path.join(UPLOAD_DIR, clean_filename)
+        with open(file_path, "wb") as f:
+            f.write(await file.read())
+
+
+    async def event_generator():
+        """Async generator that yields SSE events"""
+        try:
+            if not file_path:
+                # Conversation only - stream from LLM
+                for event in agent.run_conversation_only_stream(user_query):
+                    yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+            else:
+                # File upload - use STREAMING analysis
+                for event in agent.analyze_document_task_stream(file_path, user_query):
+                    yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        except Exception as e:
+            log.error(f"[STREAM ERROR] {e}")
+            yield f"data: {json.dumps({'type': 'error', 'message': str(e)}, ensure_ascii=False)}\n\n"
+        finally:
             
-            ext = file.filename.split(".")[-1].lower()
-            if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
-                raise HTTPException(status_code=400, detail="Format non supporté")
+            achats_dir = "ai/src/agents/govflow/data/achats"
+            if os.path.exists(achats_dir):
+                try:
+                    shutil.rmtree(achats_dir)
+                    log.info(f"[CLEANUP] Deleted achats folder: {achats_dir}")
+                except Exception as e:
+                    log.warning(f"[CLEANUP] Failed to delete achats folder: {e}")
 
-            # S'assurer que le dossier existe (peut avoir été nettoyé après un contrôle fiscal)
-            os.makedirs(UPLOAD_DIR, exist_ok=True)
-            file_path = os.path.join(UPLOAD_DIR, file.filename)
-            with open(file_path, "wb") as f:
-                f.write(await file.read())
-        
-        
-        #  Exécution de la tâche avec l'agent persistant 
-        result = agent.analyze_document_task(file_path, user_query) if file_path else agent.run_conversation_only(user_query) 
-        print("result",result )
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"
+        }
+    )
 
-        if not result:
-            raise HTTPException(status_code=500, detail="Échec de l'analyse")
 
-        analysis_data = result.get("analysis_data") or result  # compatibilité avec les deux formats
-        
-        #  Extraction de la réponse naturelle 
-        if isinstance(analysis_data, dict):
-            ai_response = analysis_data.get("result") or str(analysis_data)
-            task = analysis_data.get("task", "other")
-            raw = analysis_data.get("raw")
-            
-        else:
-            ai_response = str(analysis_data)
-            task = "other"
-            raw = None
-        
-        # Only include raw field for specific tasks
-        if task not in ["tax_control_task", "company_confirmation"]:
-            raw = None
-        
-        #  Réponse finale - format unifié pour toutes les tâches
-        return TaskResponse(
-            result=ai_response,
-            task=task,
-            raw=raw
-        )
+# ORIGINAL JSON ENDPOINT (non-streaming) - DISABLED
+# @router.post("/task/{session_id}", response_model=TaskResponse, response_model_exclude_none=True)
+# async def analyze_with_task(
+#     session_id: str,
+#     user_query: str = Form(...),
+#     user_id: str = Form(None),  
+#     file: Annotated[
+#         UploadFile | SkipJsonSchema[None],
+#         File(description="Document optionnel à analyser"),
+#         BeforeValidator(empty_str_to_none)] = None,
+#     db: Session = Depends(get_db)):
+#     
+#     if session_id not in SESSIONS:
+#         sql = text("SELECT COUNT(*) FROM govflow_history WHERE session_id = :sid")
+#         result = db.execute(sql, {"sid": session_id}).scalar()
+#         if result and result > 0:
+#             agent = GovFlowAgentService(session_id=session_id, user_id=user_id)
+#             SESSIONS[session_id] = agent
+#         else:
+#             raise HTTPException(status_code=401, detail="Token inactif")
+#
+#     agent = SESSIONS[session_id]
+#     if user_id:
+#         agent.user_id = user_id
+#     
+#     file_path = None
+#     if file:
+#         ext = file.filename.split(".")[-1].lower()
+#         if ext not in ["pdf","xlsx", "xls", "txt", "docx", "csv"]:
+#             raise HTTPException(status_code=400, detail="Format non supporté")
+#         os.makedirs(UPLOAD_DIR, exist_ok=True)
+#         file_path = os.path.join(UPLOAD_DIR, file.filename)
+#         with open(file_path, "wb") as f:
+#             f.write(await file.read())
+#     
+#     result = agent.analyze_document_task(file_path, user_query) if file_path else agent.run_conversation_only(user_query)
+#     analysis_data = result.get("analysis_data") or result
+#     if isinstance(analysis_data, dict):
+#         ai_response = analysis_data.get("result") or str(analysis_data)
+#         task = analysis_data.get("task", "other")
+#         raw = analysis_data.get("raw")
+#     else:
+#         ai_response = str(analysis_data)
+#         task = "other"
+#         raw = None
+#     if task not in ["tax_control_task", "company_confirmation"]:
+#         raw = None
+#     return TaskResponse(result=ai_response, task=task, raw=raw)
 
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.error(f"Erreur dans /task/{session_id} : {e}")
-        raise HTTPException(status_code=500, detail=f"Erreur interne : {str(e)}")
-    finally:
-        # Suppression du fichier input local après traitement (réussite ou échec)
-        # Note: Le fichier peut déjà avoir été supprimé par le cleanup automatique
-        if file_path:
-            try:
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-                    print(f"[INFO] Fichier input supprimé : {file_path}")
-            except (FileNotFoundError, OSError) as e:
-                # Le dossier/fichier a déjà été supprimé par le cleanup automatique
-                print(f"[INFO] Fichier déjà supprimé par le cleanup automatique : {file_path}")
+
 
 ROLE_MAP = {
     "human": "user",
@@ -709,6 +761,134 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
         log.error(f"Error deleting fiscal achat {document_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+
+
+@router.get("/fiscal_ventes")
+async def get_all_fiscal_ventes(db: Session = Depends(get_db)):
+    
+    try:
+        from ai.src.agents.govflow.db.models import FiscalVente
+        
+        # Query all ventes links
+        ventes_links = db.query(MinioFileLink) \
+                         .filter(MinioFileLink.file_type.in_(["ventes", "ventes_normalized"])) \
+                         .order_by(MinioFileLink.document_id, MinioFileLink.file_type) \
+                         .all()
+        
+        if not ventes_links:
+            return []
+        
+        # Group by document_id
+        grouped = {}
+        for link in ventes_links:
+            doc_id = link.document_id
+            
+            if doc_id not in grouped:
+                grouped[doc_id] = {
+                    "document_id": doc_id,
+                    "original_url": None,
+                    "normalized_url": None,
+                    "iu": link.iu,
+                    "created_at": link.created_at.isoformat() if link.created_at else None
+                }
+            
+            # Assign URLs based on file_type
+            if link.file_type == "ventes":
+                grouped[doc_id]["original_url"] = link.minio_url
+            elif link.file_type == "ventes_normalized":
+                grouped[doc_id]["normalized_url"] = link.minio_url
+        
+        # Enrich with company_name from company_iu table
+        result = []
+        for doc_data in grouped.values():
+            iu = doc_data["iu"]
+            company_name = None
+            
+            if iu:
+                # Query company_iu table for company_name
+                company = db.query(CompanyIU).filter(CompanyIU.iu == iu).first()
+                if company:
+                    company_name = company.company_name
+            
+            result.append({
+                "document_id": doc_data["document_id"],
+                "original_url": doc_data["original_url"],
+                "normalized_url": doc_data["normalized_url"],
+                "company_name": company_name,
+                "iu": iu,
+                "created_at": doc_data["created_at"]
+            })
+        
+        return result
+    
+    except Exception as e:
+        log.error(f"[FISCAL VENTES] Error: {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la récupération: {str(e)}")
+
+
+@router.delete("/fiscal_ventes/{document_id}")
+def delete_fiscal_ventes(document_id: int, db: Session = Depends(get_db)):
+    
+    try:
+        from ai.src.agents.govflow.db.models import Document, DocumentAnalysis, FiscalVente, FiscalCrossMensuel, FiscalISMensuel, FiscalISAnnuel
+        
+        # 1. Delete from fiscal_ventes table
+        stmt = delete(FiscalVente).where(FiscalVente.document_id == document_id)
+        result_ventes = db.execute(stmt)
+        
+        # 2. Delete from fiscal_cross_mensuel table
+        stmt_cross = delete(FiscalCrossMensuel).where(FiscalCrossMensuel.document_id == document_id)
+        db.execute(stmt_cross)
+        
+        # 3. Delete from fiscal_is_mensuel table
+        stmt_is_m = delete(FiscalISMensuel).where(FiscalISMensuel.document_id == document_id)
+        db.execute(stmt_is_m)
+        
+        # 4. Delete from fiscal_is_annuel table
+        stmt_is_a = delete(FiscalISAnnuel).where(FiscalISAnnuel.document_id == document_id)
+        db.execute(stmt_is_a)
+        
+        # 5. Get ALL MinIO links for this document
+        links = db.query(MinioFileLink).filter(
+            MinioFileLink.document_id == document_id
+        ).all()
+        
+        # 6. Delete files from MinIO storage
+        for link in links:
+            try:
+                parsed = urlparse(link.minio_url)
+                object_name = unquote(parsed.path.lstrip(f'/{MINIO_BUCKET}/'))
+                delete_file(object_name)
+                log.info(f"Deleted MinIO file: {object_name}")
+            except Exception as e:
+                log.warning(f"Failed to delete MinIO file {link.minio_url}: {e}")
+        
+        # 7. Delete ALL MinIO links from DB (all types for this document)
+        stmt_links = delete(MinioFileLink).where(
+            MinioFileLink.document_id == document_id
+        )
+        result_links = db.execute(stmt_links)
+        
+        # 8. Delete from document_analysis table
+        stmt_analysis = delete(DocumentAnalysis).where(DocumentAnalysis.document_id == document_id)
+        result_analysis = db.execute(stmt_analysis)
+        
+        # 9. Delete from documents table (parent table)
+        stmt_doc = delete(Document).where(Document.id == document_id)
+        result_doc = db.execute(stmt_doc)
+        
+        db.commit()
+        
+        return {
+            "deleted": True,
+            "document_id": document_id
+        }
+    
+    except Exception as e:
+        db.rollback()
+        log.error(f"Error deleting fiscal ventes {document_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/download-achats/{document_id}")
 async def download_achats(document_id: int, db: Session = Depends(get_db)):

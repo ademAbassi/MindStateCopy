@@ -30,6 +30,7 @@ import GovFlowLayout from "./components/Specialized/GovFlow/GovFlowLayout";
 import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies";
 import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
+import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
@@ -247,6 +248,9 @@ const AnimatedRoutes: React.FC = () => {
 
                             {/* /govflow/achats */}
                             <Route path="achats" element={<GovFlowAchats />} />
+
+                            {/* /govflow/ventes */}
+                            <Route path="ventes" element={<GovFlowVentes />} />
 
                             {/* /govflow/chat */}
                             <Route path="chat" element={<GovFlowChat />} />

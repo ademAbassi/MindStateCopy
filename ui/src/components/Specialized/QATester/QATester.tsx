@@ -227,6 +227,7 @@ export default function QAAgentInterface() {
     setMessages(prev => [...prev, { role: "user", content: userMsg }]);
     setIsThinking(true);
     setError(null);
+    
     try {
       const service = getService();
       const res = await service.talk(sessionId, userMsg);
@@ -237,25 +238,91 @@ export default function QAAgentInterface() {
 
       setMessages(prev => [...prev, { role: "assistant", content: cleanResponse }]);
 
-      if (res.test_cases && res.test_cases.length > 0) {
-        const newTestCases = res.test_cases.map((tc: any) => ({
-          ...tc,
-          checked: false,
-          steps: Array.isArray(tc.steps) ? tc.steps : [],
-          expected_result: tc.expected_result || "Test réussi",
-          priority: tc.priority || "Medium"
-        }));
-        setTestCases(newTestCases);
-      }
-
-      if (res.selenium_code) {
-        setSeleniumCode(res.selenium_code);
-        setEditedCode(res.selenium_code);
-      }
-
+      // DEBUG: Log pour voir ce que retourne le backend
+      console.log("=== BACKEND RESPONSE ===");
+      console.log("Response:", cleanResponse.substring(0, 200));
+      console.log("Test cases from backend:", res.test_cases?.length || 0);
+      console.log("Test results from backend:", res.test_results?.length || 0);
       if (res.test_results && res.test_results.length > 0) {
-        setTestResults(res.test_results);
+        console.log("First result status:", res.test_results[0]?.status);
+      }
+
+      if (useV2) {
+        // V2: Gérer les résultats MCP
+        let v2Results: TestResult[] = [];
+        
+        if (res.test_results && res.test_results.length > 0) {
+          // Utiliser les résultats du backend s'ils existent
+          v2Results = res.test_results;
+          console.log("Using backend results for v2");
+        } else {
+          // Créer des résultats à partir de la réponse
+          console.log("Creating v2 results from response");
+          const responseLower = cleanResponse.toLowerCase();
+          let status: 'success' | 'failure' | 'error' = 'success';
+          
+          // Déterminer le statut basé sur le contenu de la réponse
+          if (responseLower.includes('succès') || 
+              responseLower.includes('chargé') ||
+              responseLower.includes('réussi') ||
+              responseLower.includes('ok') ||
+              responseLower.includes('terminé') ||
+              responseLower.includes('completed')) {
+            status = 'success';
+          } else if (responseLower.includes('erreur') ||
+                    responseLower.includes('échec') ||
+                    responseLower.includes('failed') ||
+                    responseLower.includes('échoué') ||
+                    responseLower.includes('fail')) {
+            status = 'failure';
+          } else if (responseLower.includes('exception') ||
+                    responseLower.includes('timeout') ||
+                    responseLower.includes('crash') ||
+                    responseLower.includes('error')) {
+            status = 'error';
+          }
+          
+          v2Results = [{
+            status: status,
+            message: cleanResponse.substring(0, 300) + (cleanResponse.length > 300 ? '...' : ''),
+            details: {
+              rawResponse: cleanResponse,
+              userInput: userMsg,
+              executionType: 'mcp_browser',
+              timestamp: new Date().toISOString(),
+              version: 'v2',
+              detectedStatus: status
+            },
+            execution_time: undefined
+          }];
+        }
+        
+        console.log("Final v2 results:", v2Results);
+        setTestResults(v2Results);
         setActiveTab("results");
+        
+      } else {
+        // V1: Logique existante
+        if (res.test_cases && res.test_cases.length > 0) {
+          const newTestCases = res.test_cases.map((tc: any) => ({
+            ...tc,
+            checked: false,
+            steps: Array.isArray(tc.steps) ? tc.steps : [],
+            expected_result: tc.expected_result || "Test réussi",
+            priority: tc.priority || "Medium"
+          }));
+          setTestCases(newTestCases);
+        }
+
+        if (res.selenium_code) {
+          setSeleniumCode(res.selenium_code);
+          setEditedCode(res.selenium_code);
+        }
+
+        if (res.test_results && res.test_results.length > 0) {
+          setTestResults(res.test_results);
+          setActiveTab("results");
+        }
       }
 
       await saveCurrentSession(service);
@@ -362,13 +429,61 @@ export default function QAAgentInterface() {
   };
 
   const getResultsStats = () => {
-    const successCount = testResults.filter(r => r.status === 'success').length;
-    const failureCount = testResults.filter(r => r.status === 'failure').length;
-    const errorCount = testResults.filter(r => r.status === 'error').length;
+    console.log("=== DEBUG: Analyzing test results ===");
+    console.log("Raw testResults:", testResults);
+    
+    // Normaliser les statuts pour s'assurer qu'ils sont en minuscules
+    const normalizedResults = testResults.map(result => {
+      const status = (result.status || '').toString().toLowerCase().trim();
+      let normalizedStatus = 'unknown';
+      
+      // Normaliser différents formats de statuts
+      if (status.includes('success') || status.includes('pass') || status.includes('succeed') || 
+          status.includes('succès') || status.includes('réussi') || status.includes('completed') ||
+          status === 'ok' || status === 'true' || status === '1') {
+        normalizedStatus = 'success';
+      } else if (status.includes('fail') || status.includes('failed') || 
+                status.includes('échec') || status.includes('échoué') ||
+                status === 'false' || status === '0') {
+        normalizedStatus = 'failure';
+      } else if (status.includes('error') || status.includes('exception') || 
+                status.includes('erreur') || status.includes('timeout') ||
+                status.includes('crash')) {
+        normalizedStatus = 'error';
+      } else if (status === 'success' || status === 'failure' || status === 'error') {
+        normalizedStatus = status;
+      }
+      
+      console.log(`Original status: "${result.status}" -> Normalized: "${normalizedStatus}"`);
+      
+      return {
+        ...result,
+        normalizedStatus
+      };
+    });
+    
+    // Compter avec statuts normalisés
+    const successCount = normalizedResults.filter(r => r.normalizedStatus === 'success').length;
+    const failureCount = normalizedResults.filter(r => r.normalizedStatus === 'failure').length;
+    const errorCount = normalizedResults.filter(r => r.normalizedStatus === 'error').length;
     const totalCount = testResults.length;
+    
+    console.log("Final counts:", { 
+      successCount, 
+      failureCount, 
+      errorCount, 
+      totalCount 
+    });
+    
     const successRate = totalCount > 0 ? (successCount / totalCount) * 100 : 0;
-
-    return { successCount, failureCount, errorCount, totalCount, successRate };
+    
+    return { 
+      successCount, 
+      failureCount, 
+      errorCount, 
+      totalCount, 
+      successRate
+    };
   };
 
   const switchVersion = async (newUseV2: boolean) => {
@@ -939,7 +1054,7 @@ export default function QAAgentInterface() {
               </div>
             )}
 
-            {/* Résultats Tab */}
+            {/* Résultats Tab - VERSION CORRIGÉE */}
             {activeTab === "results" && (
               <div className="h-full overflow-y-auto">
                 {testResults.length === 0 ? (
@@ -965,120 +1080,196 @@ export default function QAAgentInterface() {
                   </div>
                 ) : (
                   <div className="p-6">
-                    {/* Statistiques */}
+                    {/* Statistiques - Format comme dans l'image */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                      <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="w-6 h-6 text-green-500" />
-                          <div>
-                            <p className="text-sm text-green-700 font-medium">Succès</p>
-                            <p className="text-2xl font-bold text-green-800">{stats.successCount}</p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                        <div className="flex items-center gap-2">
-                          <AlertCircle className="w-6 h-6 text-red-500" />
-                          <div>
-                            <p className="text-sm text-red-700 font-medium">Échecs</p>
-                            <p className="text-2xl font-bold text-red-800">{stats.failureCount}</p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className="w-6 h-6 text-yellow-500" />
-                          <div>
-                            <p className="text-sm text-yellow-700 font-medium">Erreurs</p>
-                            <p className="text-2xl font-bold text-yellow-800">{stats.errorCount}</p>
-                          </div>
-                        </div>
-                      </div>
+                      {/* Total */}
                       <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                        <div className="flex items-center gap-2">
-                          <BarChart3 className="w-6 h-6 text-blue-500" />
+                        <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-sm text-blue-700 font-medium">Total</p>
+                            <p className="text-sm text-blue-700 font-medium mb-1">Total</p>
                             <p className="text-2xl font-bold text-blue-800">{stats.totalCount}</p>
                           </div>
+                          <BarChart3 className="w-6 h-6 text-blue-500 opacity-70" />
+                        </div>
+                      </div>
+                      
+                      {/* Échecs */}
+                      <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm text-red-700 font-medium mb-1">Échecs</p>
+                            <p className="text-2xl font-bold text-red-800">{stats.failureCount}</p>
+                          </div>
+                          <AlertCircle className="w-6 h-6 text-red-500 opacity-70" />
+                        </div>
+                      </div>
+                      
+                      {/* Erreurs */}
+                      <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm text-yellow-700 font-medium mb-1">Erreurs</p>
+                            <p className="text-2xl font-bold text-yellow-800">{stats.errorCount}</p>
+                          </div>
+                          <AlertTriangle className="w-6 h-6 text-yellow-500 opacity-70" />
+                        </div>
+                      </div>
+                      
+                      {/* Succès */}
+                      <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm text-green-700 font-medium mb-1">Succès</p>
+                            <p className="text-2xl font-bold text-green-800">{stats.successCount}</p>
+                          </div>
+                          <CheckCircle className="w-6 h-6 text-green-500 opacity-70" />
                         </div>
                       </div>
                     </div>
 
-                    {/* Détails */}
-                    <div className="space-y-3">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Détails des résultats</h3>
-                      {testResults.map((result, index) => (
-                        <div
-                          key={index}
-                          className={`border rounded-xl p-4 ${
-                            result.status === 'success' ? 'bg-green-50 border-green-200' :
-                            result.status === 'failure' ? 'bg-red-50 border-red-200' :
-                            'bg-yellow-50 border-yellow-200'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className={`w-3 h-3 rounded-full ${
-                                result.status === 'success' ? 'bg-green-500' :
-                                result.status === 'failure' ? 'bg-red-500' :
-                                'bg-yellow-500'
-                              }`} />
-                              <span className={`font-medium ${
-                                result.status === 'success' ? 'text-green-700' :
-                                result.status === 'failure' ? 'text-red-700' :
-                                'text-yellow-700'
-                              }`}>
-                                {result.status === 'success' ? '✅ Succès' :
-                                 result.status === 'failure' ? '❌ Échec' : '⚠️ Erreur'}
-                              </span>
+                    {/* Détails des résultats - Titre */}
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Détails des résultats</h3>
+                    
+                    {/* Liste des résultats */}
+                    <div className="space-y-3 mb-6">
+                      {testResults.map((result, index) => {
+                        // Déterminer la couleur basée sur le statut normalisé
+                        const status = (result.status || '').toString().toLowerCase();
+                        let statusColor = 'gray';
+                        let statusText = 'Inconnu';
+                        let icon = '❓';
+                        
+                        if (status.includes('success') || status.includes('pass') || status.includes('succès') || status.includes('réussi')) {
+                          statusColor = 'green';
+                          statusText = '✅ Succès';
+                          icon = '✅';
+                        } else if (status.includes('fail') || status.includes('échec') || status.includes('échoué')) {
+                          statusColor = 'red';
+                          statusText = '❌ Échec';
+                          icon = '❌';
+                        } else if (status.includes('error') || status.includes('erreur') || status.includes('exception')) {
+                          statusColor = 'yellow';
+                          statusText = '⚠️ Erreur';
+                          icon = '⚠️';
+                        }
+                        
+                        return (
+                          <div
+                            key={index}
+                            className={`border rounded-xl p-4 ${
+                              statusColor === 'green' ? 'bg-green-50 border-green-200' :
+                              statusColor === 'red' ? 'bg-red-50 border-red-200' :
+                              statusColor === 'yellow' ? 'bg-yellow-50 border-yellow-200' :
+                              'bg-gray-50 border-gray-200'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-3 h-3 rounded-full ${
+                                  statusColor === 'green' ? 'bg-green-500' :
+                                  statusColor === 'red' ? 'bg-red-500' :
+                                  statusColor === 'yellow' ? 'bg-yellow-500' :
+                                  'bg-gray-500'
+                                }`} />
+                                <span className={`font-medium ${
+                                  statusColor === 'green' ? 'text-green-700' :
+                                  statusColor === 'red' ? 'text-red-700' :
+                                  statusColor === 'yellow' ? 'text-yellow-700' :
+                                  'text-gray-700'
+                                }`}>
+                                  {statusText}
+                                </span>
+                              </div>
+                              <span className="text-xs font-mono text-gray-500">Test #{index + 1}</span>
                             </div>
-                            <span className="text-xs font-mono text-gray-500">Test #{index + 1}</span>
+                            <p className="text-sm text-gray-700 mt-2">{result.message}</p>
+                            {result.details && (
+                              <button
+                                onClick={() => setExpandedResult(expandedResult === index ? null : index)}
+                                className="mt-3 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1"
+                              >
+                                {expandedResult === index ? (
+                                  <> <EyeOff className="w-3 h-3" /> Masquer les détails </>
+                                ) : (
+                                  <> <Eye className="w-3 h-3" /> Voir les détails </>
+                                )}
+                              </button>
+                            )}
+                            {expandedResult === index && result.details && (
+                              <div className="mt-3 pt-3 border-t border-gray-200">
+                                <pre className="text-xs bg-white p-3 rounded-lg border overflow-x-auto">
+                                  {JSON.stringify(result.details, null, 2)}
+                                </pre>
+                              </div>
+                            )}
                           </div>
-                          <p className="text-sm text-gray-700 mt-2">{result.message}</p>
-                          {result.details && (
-                            <button
-                              onClick={() => setExpandedResult(expandedResult === index ? null : index)}
-                              className="mt-3 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1"
-                            >
-                              {expandedResult === index ? (
-                                <> <EyeOff className="w-3 h-3" /> Masquer les détails </>
-                              ) : (
-                                <> <Eye className="w-3 h-3" /> Voir les détails </>
-                              )}
-                            </button>
-                          )}
-                          {expandedResult === index && result.details && (
-                            <div className="mt-3 pt-3 border-t border-gray-200">
-                              <pre className="text-xs bg-white p-3 rounded-lg border overflow-x-auto">
-                                {JSON.stringify(result.details, null, 2)}
-                              </pre>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
-                    {/* Résumé */}
+                    {/* Résumé - VERSION CORRIGÉE */}
                     {stats.totalCount > 0 && (
                       <div className="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-xl">
                         <div className="flex items-center justify-between">
                           <div>
                             <h4 className="font-semibold text-gray-900 mb-1">Résumé</h4>
                             <p className="text-sm text-gray-600">
-                              {[
-                                stats.successCount > 0 && `${stats.successCount} réussite${stats.successCount > 1 ? 's' : ''}`,
-                                stats.failureCount > 0 && `${stats.failureCount} échec${stats.failureCount > 1 ? 's' : ''} fonctionnel${stats.failureCount > 1 ? 's' : ''}`,
-                                stats.errorCount > 0 && `${stats.errorCount} erreur${stats.errorCount > 1 ? 's' : ''} technique${stats.errorCount > 1 ? 's' : ''}`
-                              ].filter(Boolean).join(', ')} {' '}
-                              sur {stats.totalCount} test{stats.totalCount > 1 ? 's' : ''}
-                              {stats.errorCount === 0 && stats.failureCount === 0 && ` • Taux de succès : 100%`}
-                              {stats.errorCount === 0 && stats.failureCount > 0 && ` • Taux de succès fonctionnel : ${stats.successRate.toFixed(1)}%`}
+                              {(() => {
+                                // Si aucun test n'a de statut reconnu
+                                if (stats.successCount === 0 && stats.failureCount === 0 && stats.errorCount === 0) {
+                                  return `sur ${stats.totalCount} test${stats.totalCount > 1 ? 's' : ''} • Aucun test exécuté`;
+                                }
+                                
+                                // Construire la liste des résultats
+                                const parts = [];
+                                if (stats.successCount > 0) {
+                                  parts.push(`${stats.successCount} réussite${stats.successCount > 1 ? 's' : ''}`);
+                                }
+                                if (stats.failureCount > 0) {
+                                  parts.push(`${stats.failureCount} échec${stats.failureCount > 1 ? 's' : ''}`);
+                                }
+                                if (stats.errorCount > 0) {
+                                  parts.push(`${stats.errorCount} erreur${stats.errorCount > 1 ? 's' : ''}`);
+                                }
+                                
+                                let resultText = "";
+                                if (parts.length > 0) {
+                                  resultText = `${parts.join(', ')} sur ${stats.totalCount} test${stats.totalCount > 1 ? 's' : ''}`;
+                                } else {
+                                  resultText = `sur ${stats.totalCount} test${stats.totalCount > 1 ? 's' : ''}`;
+                                }
+                                
+                                // Ajouter le taux de succès si pertinent
+                                if (stats.successCount > 0 || stats.failureCount > 0) {
+                                  const successRate = stats.successRate;
+                                  if (successRate === 100) {
+                                    resultText += ` • Taux de succès : 100%`;
+                                  } else if (successRate > 0) {
+                                    resultText += ` • Taux de succès : ${successRate.toFixed(1)}%`;
+                                  }
+                                }
+                                
+                                return resultText;
+                              })()}
                             </p>
                           </div>
-                          {stats.successCount === stats.totalCount && stats.errorCount === 0 && (
+                          
+                          {/* Badges conditionnels */}
+                          {stats.successCount === stats.totalCount && stats.totalCount > 0 && (
                             <span className="px-3 py-1 bg-green-100 text-green-800 text-sm font-medium rounded-full">
                               ✅ Tous les tests réussis
+                            </span>
+                          )}
+                          
+                          {stats.successCount === 0 && stats.failureCount === 0 && stats.errorCount === 0 && stats.totalCount > 0 && (
+                            <span className="px-3 py-1 bg-yellow-100 text-yellow-800 text-sm font-medium rounded-full">
+                              ⏳ Tests en attente
+                            </span>
+                          )}
+                          
+                          {stats.failureCount > 0 && stats.successCount === 0 && (
+                            <span className="px-3 py-1 bg-red-100 text-red-800 text-sm font-medium rounded-full">
+                              ❌ Tests échoués
                             </span>
                           )}
                         </div>
@@ -1173,7 +1364,6 @@ export default function QAAgentInterface() {
           <div className="border-t border-gray-200 bg-gray-50 px-4 py-2">
             <div className="flex items-center justify-between text-xs text-gray-500">
               <div className="flex items-center gap-2">
-               
                 <span className={`px-1.5 py-0.5 rounded ${
                   useV2 ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
                 }`}>

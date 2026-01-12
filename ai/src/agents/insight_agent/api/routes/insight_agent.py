@@ -1,10 +1,13 @@
 # ai/src/agents/insight_agent/api/routes/insight_agent.py
-
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 import asyncio
 import logging
-
+from fastapi import Request
+from fastapi.responses import StreamingResponse
+import os
+import threading
+import queue
 from ai.src.data.db import get_db
 from ai.src.agents.insight_agent.db.models import InsightChat
 from ai.src.agents.insight_agent.api.schemas.schemas import (
@@ -12,13 +15,15 @@ from ai.src.agents.insight_agent.api.schemas.schemas import (
     TalkRequest,
     TalkResponse,
 )
-from ai.src.agents.insight_agent.agent import agent
+from typing import Dict
+from io import BytesIO
+
+REPORT_STORE: Dict[str, BytesIO] = {}
+
 
 log = logging.getLogger("insight_agent")
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
-
-
 # =====================================================
 # INIT SESSION
 # =====================================================
@@ -29,14 +34,30 @@ def initialize(db: Session = Depends(get_db)):
     db.commit()
     db.refresh(chat)
     return InitializeResponse(session_id=chat.session_id)
+from ai.src.agents.insight_agent.streaming import streaming
+from ai.src.agents.insight_agent.agent import run_insight_agent, agent  # Importer 'agent'
+
+@router.post("/talk")
+async def talk(
+    http_request: Request,
+    request: TalkRequest,
+    db: Session = Depends(get_db),
+):
+    accept = http_request.headers.get("accept", "")
+    wants_stream = "text/event-stream" in accept
 
 
-# =====================================================
-# TALK TO AGENT
-# =====================================================
-@router.post("/talk", response_model=TalkResponse)
-async def talk(request: TalkRequest, db: Session = Depends(get_db)):
+    # MODE STREAMING SSE
+    if wants_stream:
+        return StreamingResponse(
+            streaming(
+                agent=agent,  # Utiliser l'agent LangChain
+                messages=[{"role": "user", "content": request.question}]
+            ),
+            media_type="text/event-stream",
+        )
 
+    # MODE JSON CLASSIQUE
     chat = db.query(InsightChat).filter(
         InsightChat.session_id == request.session_id
     ).first()
@@ -44,35 +65,16 @@ async def talk(request: TalkRequest, db: Session = Depends(get_db)):
     if not chat:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    loop = asyncio.get_event_loop()
-
-    # Invocation réelle de l’agent autonome
-    result = await loop.run_in_executor(
+    # Exécution sans streaming
+    result = await asyncio.get_event_loop().run_in_executor(
         None,
-        lambda: agent.invoke({
-            "messages": [
-                {"role": "user", "content": request.question}
-            ]
-        })
+        lambda: run_insight_agent(request.question, emit=None)
     )
 
-    # Extraction du texte final
-    if isinstance(result, dict):
-        if "output" in result:
-            answer = result["output"]
-        elif "messages" in result and result["messages"]:
-            answer = result["messages"][-1].content
-        else:
-            raise HTTPException(500, "Unexpected agent output format")
-    else:
-        answer = str(result)
-
-    # Persistance texte uniquement
     chat.msgs.append({
         "question": request.question,
-        "answer": answer,
+        "answer": result,
     })
     db.commit()
 
-    return TalkResponse(answer=answer)
-
+    return TalkResponse(answer=result)
