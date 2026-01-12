@@ -1,5 +1,4 @@
 # ai/src/agents/insight_agent/agent.py
-
 import os
 import json
 import logging
@@ -25,7 +24,8 @@ from io import BytesIO
 import uuid
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet
-
+from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
 TODAY = date.today().isoformat()
 
 load_dotenv(
@@ -546,217 +546,229 @@ Threats:
 
     return f"✅ SWOT dynamically generated and opened in your browser for: {query}"
 
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import inch
+from io import BytesIO
+
 
 @tool
-def generate_full_report(user_query: str) -> dict:
+def generate_full_report(user_query: str) -> str:
     """
-    Autonomous, robust market & competitive benchmark report generator.
-    Single-tool, production-safe, never empty.
+    Generates a comprehensive PDF report with deep web research,
+    reformulated title, date, organized content, and embedded charts.
+    Opens automatically in browser and returns download link.
     """
 
-    # =====================================================
-    # 1️⃣ PLANNING — QUERY → TITLE + SEARCH QUESTIONS
-    # =====================================================
+    # ===================== 1️⃣ TITLE REFORMULATION =====================
+    title_prompt = f"""
+Convert this user query into a professional report title (max 10 words):
+Query: {user_query}
 
+Return ONLY the title, nothing else.
+"""
+    report_title = llm.invoke(title_prompt).content.strip()
+
+    # ===================== 2️⃣ SEARCH PLANNING =====================
     planning_prompt = f"""
-You are a senior market research planner.
+You are a senior research analyst.
 
-From the USER QUERY below, generate:
-1. A professional report title
-2. 4–6 web search questions
-3. The target market or industry
+From the query below, generate:
+- 6 to 8 precise web search questions
+focused on competitors, funding, valuation, market position, strategy, and numeric data.
 
-USER QUERY:
+QUERY:
 {user_query}
 
-RETURN STRICT JSON:
+Return JSON ONLY:
 {{
-  "report_title": "string",
-  "industry": "string",
-  "search_questions": ["string", "..."]
+  "search_queries": ["...", "..."]
 }}
 """
+    try:
+        plan = json.loads(llm.invoke(planning_prompt).content)
+        search_queries = plan["search_queries"]
+    except Exception:
+        search_queries = [user_query]
 
-    plan = json.loads(llm.invoke(planning_prompt).content)
-
-    report_title = plan.get("report_title", f"Market & Competitive Benchmark Report – {TODAY}")
-    search_questions = plan.get("search_questions", [user_query])
-
-    # =====================================================
-    # 2️⃣ WEB SEARCH — TAVILY (CORRECT API)
-    # =====================================================
-
+    # ===================== 3️⃣ DEEP WEB SEARCH =====================
     tavily = TavilySearch(
         search_depth="advanced",
         include_raw_content=True,
-        max_results=15
+        max_results=10
     )
 
-    web_text_chunks = []
+    raw_web_texts = []
 
-    for q in search_questions:
+    for q in search_queries:
         try:
-            response = tavily.invoke({"query": q})
-        except Exception as e:
-            log.error(f"Tavily error for '{q}': {e}")
-            continue
+            r = tavily.invoke({"query": q})
+            if isinstance(r, dict) and "results" in r:
+                for res in r["results"]:
+                    if res.get("raw_content"):
+                        raw_web_texts.append(res["raw_content"])
+        except Exception:
+            pass
 
-        # --- Normalize Tavily output ---
-        if isinstance(response, dict) and "results" in response:
-            for res in response["results"]:
-                if isinstance(res, dict):
-                    content = res.get("raw_content") or res.get("content")
-                    if content:
-                        web_text_chunks.append(content)
+    web_corpus = "\n\n".join(raw_web_texts)[:80000]
 
-        elif isinstance(response, list):
-            for res in response:
-                if isinstance(res, dict):
-                    content = res.get("raw_content") or res.get("content")
-                    if content:
-                        web_text_chunks.append(content)
+    if not web_corpus.strip():
+        return "❌ No reliable public data was found for this query."
 
-        elif isinstance(response, str):
-            web_text_chunks.append(response)
-
-    web_text = "\n\n".join(web_text_chunks).strip()[:120000]
-
-    if not web_text:
-        web_text = "Limited publicly available web data was found for this query."
-
-    # =====================================================
-    # 3️⃣ FACTUAL EXTRACTION — GUARANTEED NON-EMPTY
-    # =====================================================
-
+    # ===================== 4️⃣ STRUCTURED EXTRACTION =====================
     extraction_prompt = f"""
-You are a factual market intelligence extraction engine.
+Extract ONLY verifiable information from the text below.
 
-TASK:
-Extract ALL factual and numeric information from the web data.
-
-RULES:
-- Identify companies automatically
-- Extract ANY numeric metrics mentioned
-- NEVER say "no data"
-- NEVER analyze or summarize
-- Keep partial values
-- Return strict JSON only
+Return JSON in this exact format.
+Do NOT invent values. Use null if unknown.
 
 FORMAT:
 {{
   "companies": [
     {{
-      "name": "string",
-      "metrics": {{
-        "valuation_usd": number|string|null,
-        "funding_usd": number|string|null,
-        "revenue_usd": number|string|null,
-        "users_millions": number|string|null,
-        "market_share_percent": number|string|null
-      }}
+      "name": "...",
+      "funding_usd": number | null,
+      "valuation_usd": number | null,
+      "revenue_usd": number | null,
+      "market_share_percent": number | null
     }}
   ],
-  "facts": ["verbatim fact"]
+  "key_facts": ["..."],
+  "numeric_insights": [
+    {{"label": "...", "value": number, "unit": "..."}}
+  ]
 }}
 
-WEB DATA:
-{web_text}
+TEXT:
+{web_corpus}
 """
 
-    extracted = json.loads(llm.invoke(extraction_prompt).content)
+    try:
+        extracted = json.loads(llm.invoke(extraction_prompt).content)
+    except Exception:
+        extracted = {"companies": [], "key_facts": [], "numeric_insights": []}
 
-    if not extracted.get("companies"):
-        extracted["companies"] = [{
-            "name": "Market Overview",
-            "metrics": {
-                "valuation_usd": None,
-                "funding_usd": None,
-                "revenue_usd": None,
-                "users_millions": None,
-                "market_share_percent": None
-            }
-        }]
-
-    # =====================================================
-    # 4️⃣ ANALYSIS & REPORT WRITING
-    # =====================================================
-
+    # ===================== 5️⃣ ANALYTICAL REPORT =====================
     analysis_prompt = f"""
-You are a senior strategy consultant.
+Write a professional benchmark report based ONLY on the data below.
 
-Using ONLY the extracted data, write:
-- Executive Summary
-- Market Overview
-- Competitive Landscape
-- Strategic Insights
-
-RULES:
-- Do not invent data
-- Base reasoning strictly on facts
-- If metrics are partial, provide qualitative insights
+Include:
+- Executive Summary (2-3 paragraphs)
+- Market Overview (2-3 paragraphs)
+- Competitive Landscape (2-3 paragraphs)
+- Strategic Insights (5-7 bullet points)
+- Conclusion (1-2 paragraphs)
 
 DATA:
 {json.dumps(extracted, indent=2)}
 """
-
     analysis_text = llm.invoke(analysis_prompt).content
 
-    # =====================================================
-    # 5️⃣ GRAPH GENERATION (SAFE)
-    # =====================================================
+    # ===================== 6️⃣ CHART GENERATION =====================
+    chart_images = []
 
-    chart_rows = []
-
+    # Company charts
+    rows = []
     for c in extracted.get("companies", []):
-        m = c.get("metrics", {})
-        chart_rows.append({
-            "Company": c.get("name"),
-            "Funding": parse_number(m.get("funding_usd")),
-            "Valuation": parse_number(m.get("valuation_usd"))
-        })
+        if c.get("funding_usd") or c.get("valuation_usd") or c.get("revenue_usd"):
+            rows.append({
+                "Company": c["name"],
+                "Funding (USD)": c.get("funding_usd"),
+                "Valuation (USD)": c.get("valuation_usd"),
+                "Revenue (USD)": c.get("revenue_usd"),
+            })
 
-    df = pd.DataFrame(chart_rows).dropna(how="all", subset=["Funding", "Valuation"])
+    df = pd.DataFrame(rows)
 
-    charts = {}
-    if len(df) >= 2:
-        charts["funding_chart"] = (
-            alt.Chart(df)
-            .mark_bar()
-            .encode(x="Company:N", y="Funding:Q")
-            .properties(title="Funding Comparison")
-            .to_dict()
-        )
+    if not df.empty:
+        for col in ["Funding (USD)", "Valuation (USD)", "Revenue (USD)"]:
+            if df[col].notna().any():
+                img_buffer = BytesIO()
+                fig, ax = plt.subplots(figsize=(7, 5))
+                df_clean = df[df[col].notna()]
+                df_clean.plot(kind="bar", x="Company", y=col, ax=ax, legend=False, color='#2E86AB')
+                ax.set_title(col, fontsize=14, fontweight='bold')
+                ax.set_ylabel("USD", fontsize=12)
+                ax.set_xlabel("")
+                plt.xticks(rotation=45, ha='right')
+                plt.tight_layout()
+                plt.savefig(img_buffer, format="png", dpi=150)
+                plt.close()
+                img_buffer.seek(0)
+                chart_images.append(img_buffer)
 
-        charts["valuation_chart"] = (
-            alt.Chart(df)
-            .mark_bar()
-            .encode(x="Company:N", y="Valuation:Q")
-            .properties(title="Valuation Comparison")
-            .to_dict()
-        )
+    # Numeric insights charts
+    if extracted.get("numeric_insights"):
+        insights = extracted["numeric_insights"][:6]  # Max 6 insights
+        if insights:
+            img_buffer = BytesIO()
+            fig, ax = plt.subplots(figsize=(7, 5))
+            labels = [ins["label"] for ins in insights]
+            values = [ins["value"] for ins in insights]
+            ax.barh(labels, values, color='#A23B72')
+            ax.set_title("Key Numeric Insights", fontsize=14, fontweight='bold')
+            plt.tight_layout()
+            plt.savefig(img_buffer, format="png", dpi=150)
+            plt.close()
+            img_buffer.seek(0)
+            chart_images.append(img_buffer)
 
-    # =====================================================
-    # 6️⃣ FINAL OUTPUT
-    # =====================================================
+    # ===================== 7️⃣ PDF GENERATION =====================
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib import colors
 
-    return {
-        "title": report_title,
-        "date": TODAY,
-        "query": user_query,
-        "analysis": analysis_text,
-        "companies": extracted.get("companies", []),
-        "facts": extracted.get("facts", []),
-        "charts": charts
-    }
+    pdf_path = "generated_report.pdf"
+    doc = SimpleDocTemplate(pdf_path, pagesize=letter)
+    styles = getSampleStyleSheet()
+    story = []
+
+    # Title
+    story.append(Paragraph(report_title, styles["Title"]))
+    story.append(Spacer(1, 12))
+
+    # Date
+    story.append(Paragraph(f"<b>Date:</b> {TODAY}", styles["Normal"]))
+    story.append(Spacer(1, 24))
+
+    # Content sections
+    for block in analysis_text.split("\n\n"):
+        clean_block = block.strip()
+        if clean_block:
+            story.append(Paragraph(clean_block.replace("\n", "<br/>"), styles["BodyText"]))
+            story.append(Spacer(1, 12))
+
+    # Key Facts
+    if extracted.get("key_facts"):
+        story.append(Spacer(1, 20))
+        story.append(Paragraph("<b>Key Facts</b>", styles["Heading2"]))
+        story.append(Spacer(1, 8))
+        for fact in extracted["key_facts"]:
+            story.append(Paragraph(f"• {fact}", styles["BodyText"]))
+            story.append(Spacer(1, 6))
+
+    # Charts
+    if chart_images:
+        story.append(Spacer(1, 24))
+        story.append(Paragraph("<b>Data Visualizations</b>", styles["Heading2"]))
+        story.append(Spacer(1, 12))
+        for img in chart_images:
+            story.append(Image(img, width=6.5 * inch, height=4.3 * inch))
+            story.append(Spacer(1, 16))
+
+    doc.build(story)
+
+    # ===================== 8️⃣ OPEN IN BROWSER =====================
+    abs_path = os.path.abspath(pdf_path)
+    webbrowser.open(f"file:///{abs_path}")
+
+    return f"✅ Report generated successfully!\n\n📥 Download: http://localhost:8000/ai/insight/generated_report.pdf"
 
 def parse_number(value):
+    """Helper function to parse numeric values safely"""
     try:
         return float(str(value).replace(",", "").replace("$", ""))
     except:
         return None
-
-
-
 # Après tous les @tool, avant create_agent
 tools = [
     web_search,
@@ -777,7 +789,7 @@ agent = create_agent(
 
 from ai.src.agents.insight_agent.streaming import streaming
 
-def run_insight_agent(question: str):
+def run_insight_agent(question: str,emit=None):
     """
     Runs the Insight Agent fully autonomously.
     The agent decides which tools to trigger and executes them.

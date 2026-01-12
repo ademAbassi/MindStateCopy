@@ -1,4 +1,3 @@
-# ai/src/agents/insight_agent/api/routes/insight_agent.py
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 import asyncio
@@ -17,13 +16,17 @@ from ai.src.agents.insight_agent.api.schemas.schemas import (
 )
 from typing import Dict
 from io import BytesIO
+from fastapi.responses import Response
+from base64 import b64decode
+LATEST_REPORT_PDF: bytes | None = None
 
 REPORT_STORE: Dict[str, BytesIO] = {}
-
 
 log = logging.getLogger("insight_agent")
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
+
+
 # =====================================================
 # INIT SESSION
 # =====================================================
@@ -34,18 +37,20 @@ def initialize(db: Session = Depends(get_db)):
     db.commit()
     db.refresh(chat)
     return InitializeResponse(session_id=chat.session_id)
+
+
 from ai.src.agents.insight_agent.streaming import streaming
 from ai.src.agents.insight_agent.agent import run_insight_agent, agent  # Importer 'agent'
 
+
 @router.post("/talk")
 async def talk(
-    http_request: Request,
-    request: TalkRequest,
-    db: Session = Depends(get_db),
+        http_request: Request,
+        request: TalkRequest,
+        db: Session = Depends(get_db),
 ):
     accept = http_request.headers.get("accept", "")
     wants_stream = "text/event-stream" in accept
-
 
     # MODE STREAMING SSE
     if wants_stream:
@@ -65,16 +70,74 @@ async def talk(
     if not chat:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    # Exécution sans streaming
+    # Exécution sans streaming - consume the generator to get full text
+    def get_full_response():
+        """Consume the streaming generator and collect full response"""
+        response_chunks = []
+        try:
+            for chunk in streaming(
+                    agent=agent,
+                    messages=[{"role": "user", "content": request.question}]
+            ):
+                # Remove SSE formatting ("data: " prefix and "\n\n" suffix)
+                clean_chunk = chunk.replace("data: ", "").replace("\n\n", "")
+                if clean_chunk:  # Only add non-empty chunks
+                    response_chunks.append(clean_chunk)
+        except Exception as e:
+            log.error(f"Error during streaming execution: {e}")
+            raise
+
+        return "".join(response_chunks)
+
+    # Run in executor to avoid blocking
     result = await asyncio.get_event_loop().run_in_executor(
         None,
-        lambda: run_insight_agent(request.question, emit=None)
+        get_full_response
     )
 
+    # Store in database
     chat.msgs.append({
         "question": request.question,
         "answer": result,
     })
     db.commit()
 
-    return TalkResponse(answer=result)
+    # 🔥 PDF DETECTION
+    if "http://localhost:8000/ai/insight/generated_report.pdf" in result:
+        # Store session and query for the report endpoint
+        REPORT_STORE[request.session_id] = {
+            "query": request.question,
+            "generated": True
+        }
+
+        return TalkResponse(answer=result)
+
+
+@router.get("/generated_report.pdf")
+def get_generated_report(
+        session_id: str,
+        query: str,
+        db: Session = Depends(get_db)
+):
+    """Serves the generated PDF report"""
+
+    # Verify session exists
+    if session_id not in REPORT_STORE:
+        raise HTTPException(status_code=404, detail="Session not found or report not generated")
+
+    # Check if report file exists
+    pdf_path = "generated_report.pdf"
+    if not os.path.exists(pdf_path):
+        raise HTTPException(status_code=404, detail="Report file not found")
+
+    # Read and serve the PDF
+    with open(pdf_path, "rb") as f:
+        pdf_content = f.read()
+
+    return Response(
+        content=pdf_content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="report_{session_id}.pdf"'
+        }
+    )
