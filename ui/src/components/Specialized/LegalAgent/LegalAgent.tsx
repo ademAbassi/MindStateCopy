@@ -112,6 +112,7 @@ export default function LegalAgentChat() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -185,50 +186,90 @@ export default function LegalAgentChat() {
     const text = input.trim();
     setInput("");
     setIsTyping(true);
+    setIsStreaming(false);
 
     // Add user message immediately
     const userMsg: LegalMessage = { role: "user", content: text, timestamp: new Date() };
     setMessages((prev) => [...prev, userMsg]);
 
+    // Add placeholder message for streaming
+    setMessages((prev) => [...prev, { role: "assistant", content: "", timestamp: new Date() }]);
+
+    let streamedText = "";
+    let receivedAnyChunk = false;
+
     try {
       let response;
 
+      // Streaming callback that updates the last message progressively
+      const onStreamChunk = (chunk: string) => {
+        streamedText += chunk;
+        if (!receivedAnyChunk) {
+          receivedAnyChunk = true;
+          setIsStreaming(true);
+        }
+        setMessages((prev) => {
+          const updated = [...prev];
+          if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
+            updated[updated.length - 1] = {
+              role: "assistant",
+              content: streamedText,
+              timestamp: new Date(),
+            };
+          }
+          return updated;
+        });
+      };
+
       if (!conversationId) {
-        // Start new conversation
-        response = await legalAgentServiceV2.startChat(text, userId);
-        setConversationId(response.conversation_id);
-        setSelectedConversation(response.conversation_id);
+        // Start new conversation with streaming
+        response = await legalAgentServiceV2.startChat(text, userId, true, onStreamChunk);
+        if (response.conversation_id) {
+          setConversationId(response.conversation_id);
+          setSelectedConversation(response.conversation_id);
+        }
         // Reload conversations to show new one in sidebar
         await loadConversations();
       } else {
-        // Continue existing conversation
-        response = await legalAgentServiceV2.continueChat(conversationId, text, userId);
+        // Continue existing conversation with streaming
+        response = await legalAgentServiceV2.continueChat(conversationId, text, userId, true, onStreamChunk);
       }
 
-      // Extract files from response
-      const files = extractFilesFromResponse(response.response, response.filename);
+      // Extract files from final response
+      const files = extractFilesFromResponse(streamedText || response.response, response.filename);
 
-      // Add assistant response
-      const assistantMsg: LegalMessage = {
-        role: "assistant",
-        content: cleanMessageContent(response.response),
-        timestamp: new Date(),
-        files: files.length > 0 ? files : undefined,
-      };
-
-      setMessages((prev) => [...prev, assistantMsg]);
+      // Update final message with files if any
+      if (files.length > 0) {
+        setMessages((prev) => {
+          const updated = [...prev];
+          if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
+            updated[updated.length - 1] = {
+              role: "assistant",
+              content: cleanMessageContent(streamedText || response.response),
+              timestamp: new Date(),
+              files: files,
+            };
+          }
+          return updated;
+        });
+      }
     } catch (error) {
       console.error("Failed to send message:", error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "Désolé, je rencontre un problème temporaire. Veuillez réessayer.",
-          timestamp: new Date(),
-        },
-      ]);
+      // Replace placeholder with error message
+      setMessages((prev) => {
+        const updated = [...prev];
+        if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
+          updated[updated.length - 1] = {
+            role: "assistant",
+            content: "Désolé, je rencontre un problème temporaire. Veuillez réessayer.",
+            timestamp: new Date(),
+          };
+        }
+        return updated;
+      });
     } finally {
       setIsTyping(false);
+      setIsStreaming(false);
     }
   };
 
@@ -474,7 +515,7 @@ export default function LegalAgentChat() {
                 </div>
               ))}
 
-              {isTyping && (
+              {isTyping && !isStreaming && (
                 <div className="flex justify-start">
                   <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
                     <div className="flex items-center gap-4">

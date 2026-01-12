@@ -98,6 +98,9 @@ export async function sendMessage(
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
+            // Read conversation ID from header
+            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
+
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -117,8 +120,8 @@ export async function sendMessage(
                 }
             }
 
-            // Return a compatible response structure
-            return { reply: fullResponse, streaming: true };
+            // Return a compatible response structure with conversation_id
+            return { reply: fullResponse, conversation_id: streamConversationId };
         } else {
             // Original axios behavior
             const response = await apiClient.post(

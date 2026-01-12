@@ -102,7 +102,8 @@ async def start_chat(
                     conversation_id=conversation.id,
                     message=message
                 ),
-                media_type="text/plain"
+                media_type="text/plain",
+                headers={"X-Conversation-Id": conversation.id}
             )
         else:
             ai_reply = chat_service_v2.run_agent_with_history(
@@ -202,7 +203,8 @@ async def continue_chat(
                     conversation_id=conversation.id,
                     message=message
                 ),
-                media_type="text/plain"
+                media_type="text/plain",
+                headers={"X-Conversation-Id": conversation.id}
             )
         else:
             ai_reply = chat_service_v2.run_agent_with_history(

@@ -41,7 +41,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True, 
-    expose_headers=["Authorization"],        
+    expose_headers=["Authorization", "X-Conversation-Id"],        
     allow_methods=["*"],
     allow_headers=["*"],
 )

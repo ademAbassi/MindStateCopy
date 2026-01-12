@@ -1,4 +1,5 @@
 import { apiClient } from "../client/apiClient";
+import keycloak from "../../auth/keycloak";
 
 // ============================================
 // V2 API Types (matching backend schemas)
@@ -7,6 +8,7 @@ import { apiClient } from "../client/apiClient";
 export interface ChatRequestV2 {
     message: string;
     user_id: string;
+    streaming?: boolean;
 }
 
 export interface ChatResponseV2 {
@@ -144,7 +146,67 @@ class LegalAgentServiceV2 {
     /**
      * Start a new conversation
      */
-    async startChat(message: string, userId: string): Promise<ChatResponseV2> {
+    async startChat(
+        message: string,
+        userId: string,
+        streaming?: boolean,
+        onStreamChunk?: (chunk: string) => void
+    ): Promise<ChatResponseV2> {
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {
+                "Content-Type": "application/json",
+            };
+
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            }
+
+            const response = await fetch(`${baseURL}${API_BASE_V2}/chat`, {
+                method: "POST",
+                body: JSON.stringify({
+                    message,
+                    user_id: userId,
+                    streaming: true,
+                }),
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            // Read conversation ID from header
+            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+                if (text) {
+                    fullResponse += text;
+                    onStreamChunk(text);
+                }
+            }
+
+            return {
+                conversation_id: streamConversationId,
+                response: fullResponse,
+                stage: "",
+            } as ChatResponseV2;
+        }
+
+        // Original axios behavior
         const response = await apiClient.post(`${API_BASE_V2}/chat`, {
             message,
             user_id: userId,
@@ -158,8 +220,65 @@ class LegalAgentServiceV2 {
     async continueChat(
         conversationId: string,
         message: string,
-        userId: string
+        userId: string,
+        streaming?: boolean,
+        onStreamChunk?: (chunk: string) => void
     ): Promise<ChatResponseV2> {
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {
+                "Content-Type": "application/json",
+            };
+
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            }
+
+            const response = await fetch(`${baseURL}${API_BASE_V2}/chat/${conversationId}`, {
+                method: "POST",
+                body: JSON.stringify({
+                    message,
+                    user_id: userId,
+                    streaming: true,
+                }),
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            // Read conversation ID from header (should match path param)
+            const streamConversationId = response.headers.get("X-Conversation-Id") || conversationId;
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+                if (text) {
+                    fullResponse += text;
+                    onStreamChunk(text);
+                }
+            }
+
+            return {
+                conversation_id: streamConversationId,
+                response: fullResponse,
+                stage: "",
+            } as ChatResponseV2;
+        }
+
+        // Original axios behavior
         const response = await apiClient.post(
             `${API_BASE_V2}/chat/${conversationId}`,
             {
