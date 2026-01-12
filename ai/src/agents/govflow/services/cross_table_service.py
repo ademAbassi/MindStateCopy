@@ -10,7 +10,7 @@ from ai.src.agents.govflow.services.llm_service import llm_service
 from ai.src.clients.object.minio_storage import list_objects, download_file
 import tempfile
 from ai.src.agents.govflow.db.db_utils import get_iu_for_minio_object, load_company_iu_mapping
-
+from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
 class _MinioServiceLocal:
                 def list_objects(self, prefix: str, suffix: str = None):
                     objs = list_objects(prefix=prefix)
@@ -326,8 +326,7 @@ class CrossTableService:
             )
         )
        
-        
-        print("sssssssssssssssssssssssssssss", g)
+
         return g
 
 
@@ -626,16 +625,22 @@ class CrossTableService:
             fournisseur_iu = self.company_iu_map.get(fournisseur_ventes_name, fournisseur_ventes_name)
             print(f"[DEBUG] Inferred fournisseur_iu from file name: {fournisseur_iu}")
 
-        print("eeeeeeeeeeeeeeeeeeeeeeedf_ventes:", df_ventes)
+        
         # --- Grouper VENTES par mois
         ventes_mois = self.group_ht_by_month_ventes(df_ventes)
 
         # --- Résultat final mensuel
         global_cross = ventes_mois.copy()
-        print("zzzzzzzzzzzzzzzzzzzzzfournisseur_iu:", global_cross)
+        
         global_cross["client_iu"] = ventes_mois["client_iu"]
-        print("yyyyyyyyyyyyyyyyyyyyyyclient_iu:", global_cross["client_iu"])
+        
         global_cross["fournisseur_iu"] = fournisseur_iu
+        
+        # AJOUT: Rechercher le nom du fournisseur à partir de l'IU
+        
+        fournisseur_name = get_company_name_by_iu(str(fournisseur_iu)) or fournisseur_ventes_name
+        global_cross["fournisseur"] = fournisseur_name
+        
         global_cross["ht_achat_mois"] = np.nan
         global_cross["factures_achats"] = None
         global_cross["statut"] = "ACHAT NON DÉCLARÉ"
@@ -655,7 +660,7 @@ class CrossTableService:
             print("pdf:", pdf)
             # df_achats = self.load_achats_pdf(str(pdf), save_excel=True)
             df_achats = pd.read_excel(str(pdf))
-            print("dddddddddddddddddddddddf_achats:", df_achats)
+            
 
             # client_achats = os.path.basename(str(pdf)) \
             #     .replace("_ACHATS", "").replace(".xlsx", "").replace(".pdf", "")
@@ -680,20 +685,17 @@ class CrossTableService:
                 
             
             
-            print("fournisseur_iu:", fournisseur_iu)
+    
             
             df_achats["iu"] = df_achats["iu"].astype(str).str.replace(r'\s+', '', regex=True)
             fournisseur_iu = str(fournisseur_iu).replace(' ', '')
-            print(f"fournisseur_iu type: {type(fournisseur_iu)}")
-            print(f"fournisseur_iu type: {type(df_achats["iu"])}")
-            print(f"df_achats['iu'] unique:", df_achats["iu"].unique())
-            print("achats_filtre:", df_achats[df_achats["iu"] == fournisseur_iu])
+            
 
 
 
             # Filtrer achats faits au fournisseur des ventes
             achats_filtre = df_achats[df_achats["iu"] == fournisseur_iu].copy()
-            print("nnnnnnnnnnnnnnnnnnnnnnn", achats_filtre)
+            
             if achats_filtre.empty:
                 continue
 
@@ -712,8 +714,7 @@ class CrossTableService:
                 mois_key = a["year_month"]
                 ht_a = float(a["ht_achat_mois"])
                 
-                # print("global_cross[client_iu]:", global_cross["client_iu"])
-                print("client_iu:", client_iu)
+                
                 
 
                 mask = (
@@ -731,14 +732,19 @@ class CrossTableService:
                     tol = 0.01
                     global_cross.loc[idx, "statut"] = "MATCH" if abs(ht_v - ht_a) <= tol else "NON MATCH"
                 else:
-                    # achat déclaré sans vente ce mois-là
+                
+                    # AJOUT: Récupérer le nom du client depuis l'IU
+                    client_name = get_company_name_by_iu(str(client_iu)) or f"IU: {client_iu}"
+                    
                     global_cross = pd.concat([global_cross, pd.DataFrame([{
                         "client_iu": client_iu,
+                        "client": client_name,
                         "year_month": mois_key,
                         "ht_vente_mois": 0.0,
                         "tva_collectee": 0.0,
                         "factures_ventes": None,
                         "fournisseur_iu": fournisseur_iu,
+                        "fournisseur": fournisseur_name,
                         "ht_achat_mois": ht_a,
                         "factures_achats": a["factures_achats"],
                         "statut": "VENTE NON DÉCLARÉE"
@@ -760,6 +766,9 @@ class CrossTableService:
 
         # --- Export
         ventes_name = Path(ventes_path).stem
+        # Fix: remove any existing .xlsx from stem to avoid double extension (.xlsx.xlsx)
+        if ventes_name.lower().endswith('.xlsx'):
+            ventes_name = ventes_name[:-5]  # Remove .xlsx
         output_file = f"cross_GLOBAL_MENSUEL_{ventes_name}.xlsx"
         global_cross.to_excel(output_file, index=False)
 
