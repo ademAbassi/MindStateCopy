@@ -44,9 +44,9 @@ class HistoryResponse(BaseModel):
 
 @router.post("/initialize", response_model=StartSessionResponse)
 async def upload_and_start_session(
-        file: UploadFile = File(...),
-        sheet_name: str = Form("Sheet1"),
-        db: Session = Depends(get_db)
+    file: UploadFile = File(...),
+    sheet_name: str = Form("Sheet1"),
+    db: Session = Depends(get_db)
 ):
     if not file.filename:
         raise HTTPException(400, "No file selected")
@@ -106,9 +106,9 @@ async def upload_and_start_session(
 
 @router.post("/ask", response_model=AskResponse)
 def ask_question(
-        session_id: str = Form(...),
-        user_query: str = Form(...),
-        sheet_name: str = Form("Sheet1")
+    session_id: str = Form(...),
+    user_query: str = Form(...),
+    sheet_name: str = Form("Sheet1")
 ):
     session = session_manager.get_session(session_id)
     if not session:
@@ -172,53 +172,111 @@ def get_finance_bot_history(session_id: str, db: Session = Depends(get_db)):
         rows = db.execute(sql, {"sid": session_id}).fetchall()
 
         if not rows:
-            raise HTTPException(404, "No history found for this session.")
+            raise HTTPException(404, detail="Aucun historique trouvé pour cette session.")
 
         messages = []
+
         for (raw_json,) in rows:
             try:
                 msg = json.loads(raw_json)
-            except Exception:
+            except json.JSONDecodeError:
+                log.warning(f"JSON invalide dans l'historique session {session_id}")
                 continue
 
-            msg_type = msg.get("type", "human")
-            data = msg.get("data", {})
-            content = data.get("content", "")
-            additional = data.get("additional_kwargs", {}) or {}
+            # Extraction prudente des champs
+            msg_type   = msg.get("type", "unknown")
+            data       = msg.get("data", {}) or {}
+            content    = data.get("content", "")
+            add_kwargs = data.get("additional_kwargs", {}) or {}
+            metadata   = msg.get("metadata", {}) or {}
 
-            # Normalize content
-            if isinstance(content, list):
-                content = " ".join([b.get("text", "") for b in content if isinstance(b, dict)])
+            # Gestion des différents formats possibles de content
+            if isinstance(content, str):
+                display_content = content
+            elif isinstance(content, list):
+                display_content = " ".join(
+                    item.get("text", str(item)) for item in content
+                    if isinstance(item, dict)
+                ).strip()
             elif isinstance(content, dict):
-                content = content.get("text", str(content))
+                display_content = content.get("text", str(content))
+            else:
+                display_content = str(content) if content is not None else ""
 
-            role = "user" if "human" in msg_type.lower() else "assistant"
+            # Détermination du rôle
+            if "human" in msg_type.lower() or msg_type == "human":
+                role = "user"
+            elif "ai" in msg_type.lower() or msg_type in ("ai", "assistant"):
+                role = "assistant"
+            elif msg_type in ("tool", "function"):
+                role = "tool"
+            else:
+                role = "assistant"  # fallback raisonnable
 
+            # Message de base
             mapped = {
                 "role": role,
-                "content": str(content),
-                "task": additional.get("task"),
+                "content": display_content or "[Contenu non disponible]",
+                "task": None,
                 "kpis": None,
                 "pdf_url": None
             }
 
-            # Enrich assistant messages
-            if role == "assistant":
-                result_blob = additional.get("result") or additional
-                if isinstance(result_blob, dict):
-                    task = result_blob.get("task")
-                    result = result_blob.get("result", {})
-                    mapped["task"] = task
-                    mapped["content"] = result.get("summary") or result.get("response") or mapped["content"]
+            # Enrichissement pour les messages assistant/tool
+            if role in ("assistant", "tool"):
+                custom_result = None
+
+                # Plusieurs endroits possibles où les données custom peuvent être stockées
+                if isinstance(add_kwargs.get("result"), dict):
+                    custom_result = add_kwargs["result"]
+                elif "task" in add_kwargs:
+                    custom_result = add_kwargs
+                elif isinstance(metadata.get("result"), dict):
+                    custom_result = metadata["result"]
+
+                if isinstance(custom_result, dict):
+                    task = custom_result.get("task")
+                    if task:
+                        mapped["task"] = task
+
+                    inner = custom_result.get("result", {}) or custom_result
+
+                    # Meilleur texte possible
+                    better_text = (
+                        inner.get("summary")
+                        or inner.get("response")
+                        or inner.get("text")
+                        or display_content
+                    )
+                    if better_text and better_text.strip():
+                        mapped["content"] = better_text
+
+                    # Champs structurés selon la tâche
                     if task == "analyse_transactions":
-                        mapped["kpis"] = result.get("kpis_json")
-                    if task == "generate_daily_report":
-                        mapped["pdf_url"] = result.get("pdf_url")
+                        kpis_data = (
+                            inner.get("kpis_json")
+                            or inner.get("kpis")
+                            or custom_result.get("kpis_json")
+                        )
+                        if isinstance(kpis_data, dict):
+                            mapped["kpis"] = kpis_data
+
+                    elif task == "generate_daily_report":
+                        pdf = (
+                            inner.get("pdf_url")
+                            or custom_result.get("pdf_url")
+                            or custom_result.get("url")
+                        )
+                        if pdf:
+                            mapped["pdf_url"] = pdf
 
             messages.append(Message(**mapped))
 
         return HistoryResponse(session_id=session_id, messages=messages)
 
     except Exception as e:
-        log.error(f"History error: {e}")
-        raise HTTPException(500, f"Failed to fetch history: {str(e)}")
+        log.exception(f"Erreur endpoint history - session {session_id}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Impossible de charger l'historique : {str(e)}"
+        )
