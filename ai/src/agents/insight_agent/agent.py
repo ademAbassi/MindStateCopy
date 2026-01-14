@@ -8,6 +8,7 @@ import pandas as pd
 import altair as alt
 from langchain_openai import ChatOpenAI
 from langchain.tools import tool
+import re
 from langchain_tavily import TavilySearch
 from langchain.agents import create_agent
 from langchain.messages import HumanMessage
@@ -22,22 +23,7 @@ from langchain_groq import ChatGroq
 from datetime import date
 from io import BytesIO
 import uuid
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, PageBreak, Table, TableStyle
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_JUSTIFY
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter
-from io import BytesIO
-import matplotlib.pyplot as plt
-import pandas as pd
-import json
-from datetime import date
-import os
-import webbrowser
-from reportlab.lib.pagesizes import letter
+import html
 from reportlab.lib import colors
 TODAY = date.today().isoformat()
 
@@ -51,22 +37,21 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-llm = ChatOpenAI(
-        model="gpt-4o",
-       temperature=0.0,
-       streaming=True,
-       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-       max_tokens=2000,
-       timeout=30   )
+#llm = ChatOpenAI(
+#        model="gpt-4o",
+#       temperature=0.0,
+#       streaming=True,
+#       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+#       timeout=30   )
 
-#llm = ChatGroq(
-#    model="openai/gpt-oss-120b",
-#    temperature=0,
-#    max_tokens=None,
-#    timeout=None,
-#    max_retries=2,
-#    api_key= os.getenv("GROQ_API_KEY")
-#)
+llm = ChatGroq(
+    model="llama-3.3-70b-versatile",
+    temperature=0,
+    max_tokens=None,
+    timeout=None,
+    max_retries=2,
+    api_key= os.getenv("GROQ_API_KEY")
+)
 
 SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
 Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
@@ -97,10 +82,8 @@ RESPONSIBILITIES:
 list **between 3 and 5 bullets**, each starting with a dash "-". 
 If no data is available, write "No verifiable data found."
 Do not include extra text outside the bullets.
-    - If the user requests a full analysis, deep research, or a complete report:
-→ Call generate_full_report
-→ Summarize findings in chat
-→ Include the returned download link at the end
+    - Use 'generate_full_report'if the user requests a full analysis, deep research, or a complete report: 
+→ Produce a high-quality report with charts, tables, and analysis with reliable information from the web searches.
 
 3. DATA INTEGRITY & TRACEABILITY
    - Extract ALL relevant numeric data points found during research.
@@ -216,7 +199,7 @@ def web_search(query: str) -> str:
                     continue
                 url = res.get("url", "Unknown URL")
                 content = res.get("raw_content") or res.get("content", "")
-                raw_text += f"\n--- SOURCE: {url} ---\n{content[:1500]}\n"
+                raw_text += f"\n--- SOURCE: {url} ---\n{content[:3000]}\n"
         elif "content" in response:
             raw_text = response["content"]
 
@@ -559,10 +542,6 @@ Threats:
 
     return f"✅ SWOT dynamically generated and opened in your browser for: {query}"
 
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.units import inch
-from io import BytesIO
 
 
 @tool
@@ -576,30 +555,44 @@ def generate_full_report(user_query: str) -> str:
     title_prompt = f"Convert this to a professional report title (max 10 words): {user_query}"
     report_title = llm.invoke(title_prompt).content.strip()
 
-    market_prompt = f"Extract ONLY the market name from: {user_query} (e.g., 'AI assistants', 'cloud storage')"
+    market_prompt = f"Extract the SPECIFIC topic/niche from: {user_query} (e.g., 'Generative AI LLMs' instead of 'AI', 'Electric Trucks' instead of 'Vehicles')"
     market_name = llm.invoke(market_prompt).content.strip()
 
     # ===================== 2️⃣ SEARCH PLANNING =====================
+    # ===================== 2️⃣ SEARCH PLANNING =====================
     planning_prompt = f"""
-Generate 15-20 specific search queries for: {market_name}
+Generate 20 HIGHLY SPECIFIC search queries for this request: "{user_query}"
 
-Include queries about:
-- Market size, growth rates, projections (2024-2027)
-- Top 10+ competitors with funding, revenue, valuation
-- Regional distribution and market share
-- Technology trends and innovations
+CRITICAL INSTRUCTIONS:
+1. **Target Specific Companies**: If the user mentions a known entity (e.g., OpenAI, Tesla), your queries MUST name its direct rivals (e.g., 'OpenAI vs Anthropic revenue 2024', 'Tesla vs BYD market share 2025').
+2. **Avoid Generic Queries**: Do NOT ask for "Global Market Size" unless the user asked for it. Focus on the specific niche.
+3. **Get Hard Numbers**: Ask for "revenue", "valuation", "funding", "pricing", "users" specifically.
+4. **Use Recent Years**: explicit "2024" or "2025" in every query.
+
+
 
 Return JSON: {{"search_queries": ["query1", "query2", ...]}}
 """
     try:
-        plan = json.loads(llm.invoke(planning_prompt).content)
+        content = llm.invoke(planning_prompt).content.strip()
+        # Clean markdown code blocks if present
+        if "```" in content:
+            content = content.replace("```json", "").replace("```", "")
+        plan = json.loads(content)
         search_queries = plan["search_queries"]
-    except:
+    except Exception as e:
+        print(f"⚠️ Planning failed: {e}. Using defaults.")
         search_queries = [
-            f"{market_name} market size 2024",
-            f"top {market_name} companies revenue funding",
-            f"{market_name} competitive landscape",
-            user_query
+            f"{user_query} market statistics 2024",
+            f"{user_query} competitors revenue and funding",
+            f"{user_query} industry growth report",
+            f"top companies in {market_name} market share",
+            f"{user_query} trends and forecast 2025",
+            f"{user_query} analysis report",
+            f"{user_query} latest news and data",
+            f"{user_query} market size stats",
+            f"{user_query} overview",
+            f"{market_name} global market data"
         ]
 
     # ===================== 3️⃣ WEB RESEARCH =====================
@@ -607,9 +600,10 @@ Return JSON: {{"search_queries": ["query1", "query2", ...]}}
     raw_web_texts = []
 
     print(f"🔍 Researching: {market_name}")
-    for i, query in enumerate(search_queries[:15], 1):
+    # Use more queries to ensure we get data
+    for i, query in enumerate(search_queries[:10], 1):
         try:
-            print(f"  [{i}/15] {query}")
+            print(f"  [{i}/10] {query}")
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
                 for res in result["results"]:
@@ -618,41 +612,114 @@ Return JSON: {{"search_queries": ["query1", "query2", ...]}}
         except Exception as e:
             print(f"  ⚠️ {e}")
 
-    web_corpus = "\n\n".join(raw_web_texts)[:100000]
+    web_corpus = "\n\n".join(raw_web_texts)[:15000]
     if not web_corpus.strip():
         return f"❌ No data found for '{market_name}'"
 
     # ===================== 4️⃣ DATA EXTRACTION =====================
     extraction_prompt = f"""
-Extract ALL numeric data. Return JSON:
+Analyze the provided text and extract specific structured data. 
+Valid JSON is REQUIRED.
+
+TARGETS:
+1. Companies: Look for names like Anthropic, Cohere, Google DeepMind, OpenAI, Mistral, Meta, etc.
+2. Metrics: Revenue ($), Funding ($), Valuation ($), Market Share (%).
+3. Years: prefer 2024/2025 data.
+
+TEXT:
+{web_corpus}
+
+RETURN JSON STRUCTURE:
 {{
-  "companies": [{{"name": "...", "funding_usd": number, "revenue_usd": number, "valuation_usd": number, "market_share_percent": number}}],
-  "market_metrics": {{"total_market_size_usd": number, "growth_rate_percent": number, "projected_size_2025": number, "projected_size_2026": number, "projected_size_2027": number}},
-  "timeline_data": [{{"year": number, "value": number}}],
-  "regional_breakdown": [{{"region": "...", "market_size_usd": number}}],
-  "key_facts": ["..."]
+  "companies": [
+    {{"name": "Company Name", "funding_usd": 123000000, "revenue_usd": 500000000, "valuation_usd": 1000000000, "market_share_percent": 15.5}}
+  ],
+  "market_metrics": {{"total_market_size_usd": 5000000000, "growth_rate_percent": 12.5, "projected_size_2027": 8000000000}},
+  "timeline_data": [{{"year": 2023, "value": 100}}, {{"year": 2024, "value": 120}}],
+  "regional_breakdown": [{{"region": "North America", "market_size_usd": 2000000000}}],
+  "key_facts": ["fact 1", "fact 2"]
 }}
 
-Extract EVERYTHING. If company ranked #1, estimate 25% market share. TEXT: {web_corpus}
+IMPORTANT: 
+- **AGGRESSIVELY HUNT FOR NUMBERS**: If text says "valuation of $300 billion", you MUST return 300000000000.
+- If text says "$13 billion revenue", return 13000000000.
+- If text says "800 million users", extract it.
+- **NEVER return 0** if *any* estimate exists in the text. Use the most recent year found.
+- **ESTIMATE** if exact numbers aren't found but ranges are given.
+
+OUTPUT FORMAT:
+Return ONLY valid JSON. No markdown formatting, no "Here is the JSON", no backticks. Start with {{ and end with }}.
 """
     try:
-        extracted = json.loads(llm.invoke(extraction_prompt).content)
-    except:
+        content = llm.invoke(extraction_prompt).content.strip()
+        # Robust parsing: find the first { and last }
+        start_idx = content.find('{')
+        end_idx = content.rfind('}') + 1
+        if start_idx != -1 and end_idx != -1:
+            json_str = content[start_idx:end_idx]
+            extracted = json.loads(json_str)
+        else:
+             # Fallback: try removing backticks if regex failed (though find should catch it)
+             if "```" in content:
+                content = content.replace("```json", "").replace("```", "")
+             extracted = json.loads(content)
+
+        print(f"DEBUG: Extracted Data: {json.dumps(extracted, indent=2)}")
+    except Exception as e:
+        print(f"⚠️ Extraction failed: {e}")
         extracted = {"companies": [], "market_metrics": {}, "timeline_data": [], "regional_breakdown": [],
                      "key_facts": []}
 
     # ===================== 5️⃣ GENERATE ANALYSIS =====================
     analysis_prompt = f"""
-Write detailed report with ** for headers:
+Write a COMPREHENSIVE, IN-DEPTH Market Analysis Report for: "{user_query}"
 
-**Executive Summary** (3-4 paragraphs with numbers)
-**Market Overview** (4-5 paragraphs with market size, growth, regional data)
-**Competitive Analysis** (5-6 paragraphs analyzing ALL companies)
-**Key Players** (3-4 paragraphs PER company)
-**Market Trends** (4-5 paragraphs with 2025-2027 outlook)
-**Recommendations** (10-15 bullet points with data)
+GOAL: Provide a "Big 4" consulting style report (like McKinsey/Deloitte).
+The report must be extremely detailed, strictly relevant to the query, and dense with data.
 
-Use SPECIFIC NUMBERS everywhere. Data: {json.dumps(extracted, indent=2)}
+SOURCES (Use these facts strictly):
+{web_corpus[:]}
+
+DATA SUMMARY:
+{json.dumps(extracted, indent=2)}
+
+INSTRUCTIONS (Be Verbose and Detailed):
+
+1. **Executive Summary**
+   - Write 4-5 full paragraphs.
+   - Synthesize the entire landscape.
+   - Include total market value, CAGR, and top 3 dominators with their hard stats.
+
+2. **Market Overview & Dynamics**
+   - Write 5-6 paragraphs.
+   - Detai market drivers, restraints, and opportunities.
+   - Analyze the specific niche asked in "{user_query}".
+   - Provide regional dominance nuances (North America vs APAC vs EU).
+
+3. **In-Depth Competitive Analysis**
+   - Write 6+ paragraphs.
+   - Compare companies HEAD-TO-HEAD (e.g., "Company X vs Company Y").
+   - Analyze their Technology Stacks, Pricing Models, and Go-to-Market strategies.
+   - Use the extracted financial data to contrast their scale.
+
+4. **Key Players Deep-Dive**
+   - For EACH top player (minimum 3), write a dedicated subsection.
+   - Include: Recent Developments, Strategic Partnerships, Product Portfolio, and Financial Health.
+   - Do NOT just list them; analyze their specific threat level to each other.
+
+5. **Future Trends & Outlook**
+   - Write 5 paragraphs on "What's Next" for 2025-2027.
+   - Focus on Emerging Technologies and Regulatory impacts relevant to "{user_query}".
+
+6. **Strategic Recommendations**
+   - Provide 10+ actionable, highly specific recommendations.
+   - Justify each recommendation with data from the research.
+
+RULES:
+- **NO FLUFF**: Every sentence must add value or data.
+- **NO GENERALITIES**: Do not say "The market is growing"; say "The market is growing at 12% CAGR driven by..."
+- **STRICT RELEVANCE**: If the user asked for "OpenAI Competitors", every section must tie back to OpenAI's position.
+- Format with **Header** for sections.
 """
     analysis_text = llm.invoke(analysis_prompt).content
 
@@ -661,159 +728,309 @@ Use SPECIFIC NUMBERS everywhere. Data: {json.dumps(extracted, indent=2)}
     companies = extracted.get("companies", [])
 
     # Chart 1: Funding
-    funding_data = [{"name": c["name"], "funding": c.get("funding_usd", 0) / 1e6} for c in companies if
-                    c.get("funding_usd")]
-    if len(funding_data) >= 2:
-        chart_code = f"""
-import altair as alt
-import pandas as pd
-data = pd.DataFrame({funding_data})
-chart = alt.Chart(data).mark_bar().encode(
-    x=alt.X('funding:Q', title='Funding (M USD)'),
-    y=alt.Y('name:N', sort='-x'),
-    color=alt.Color('funding:Q', scale=alt.Scale(scheme='viridis')),
-    tooltip=['name', alt.Tooltip('funding:Q', format=',.0f')]
-).properties(width=800, height=400, title='Company Funding Comparison').interactive()
-"""
-        result = run_altair_code.invoke(chart_code)
-        if "successfully" in result.lower():
-            chart_files.append(('Funding Comparison', 'interactive_chart.html'))
-            os.rename('interactive_chart.html', 'chart_1_funding.html')
+    funding_data = [{"name": c["name"], "funding": c.get("funding_usd", 0) / 1e6} for c in companies if c.get("funding_usd")]
+    print(f"DEBUG: Funding Data Count: {len(funding_data)}")
+    if len(funding_data) >= 1:
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(funding_data)
+            plt.barh(df['name'], df['funding'], color='skyblue')
+            plt.title('Company Funding Comparison')
+            plt.xlabel('Funding (M USD)')
+            plt.tight_layout()
+            plt.savefig('chart_1_funding.png')
+            plt.close()
+
+            # Insight
+            top_fund = max(funding_data, key=lambda x: x['funding'])
+            total_fund = sum(d['funding'] for d in funding_data)
+            insight = (
+                f"<b>Observation:</b> {top_fund['name']} has secured the highest funding at ${top_fund['funding']:.1f}M, "
+                f"representing {(top_fund['funding']/total_fund)*100:.0f}% of the total funding pool tracked.<br>"
+                f"<b>Interpretation:</b> The significant capital inflow suggests strong investor confidence and a resource advantage for R&D scaling.<br>"
+                f"<b>Conclusion:</b> This financial runway positions {top_fund['name']} to lead in expensive capability development."
+            )
+            chart_files.append(('Funding Comparison', 'chart_1_funding.png', insight))
+        except Exception as e:
+            print(f"Error generating funding chart: {e}")
+
+            print(f"Error generating funding chart: {e}")
 
     # Chart 2: Revenue
-    revenue_data = [{"name": c["name"], "revenue": c.get("revenue_usd", 0) / 1e6} for c in companies if
-                    c.get("revenue_usd")]
-    if len(revenue_data) >= 2:
-        chart_code = f"""
-import altair as alt
-import pandas as pd
-data = pd.DataFrame({revenue_data})
-chart = alt.Chart(data).mark_bar().encode(
-    x=alt.X('revenue:Q', title='Revenue (M USD)'),
-    y=alt.Y('name:N', sort='-x'),
-    color=alt.Color('revenue:Q', scale=alt.Scale(scheme='plasma')),
-    tooltip=['name', alt.Tooltip('revenue:Q', format=',.0f')]
-).properties(width=800, height=400, title='Company Revenue Comparison').interactive()
-"""
-        result = run_altair_code.invoke(chart_code)
-        if "successfully" in result.lower():
-            chart_files.append(('Revenue Comparison', 'interactive_chart.html'))
-            os.rename('interactive_chart.html', 'chart_2_revenue.html')
+    revenue_data = [{"name": c["name"], "revenue": c.get("revenue_usd", 0) / 1e6} for c in companies if c.get("revenue_usd")]
+    print(f"DEBUG: Revenue Data Count: {len(revenue_data)}")
+    if len(revenue_data) >= 1:
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(revenue_data)
+            plt.barh(df['name'], df['revenue'], color='salmon')
+            plt.title('Company Revenue Comparison')
+            plt.xlabel('Revenue (M USD)')
+            plt.tight_layout()
+            plt.savefig('chart_2_revenue.png')
+            plt.close()
+
+            # Insight
+            top_rev = max(revenue_data, key=lambda x: x['revenue'])
+            avg_rev = sum(d['revenue'] for d in revenue_data) / len(revenue_data)
+            insight = (
+                f"<b>Observation:</b> {top_rev['name']} reports the highest revenue at ${top_rev['revenue']:.1f}M, "
+                f"surpassing the group average of ${avg_rev:.1f}M.<br>"
+                f"<b>Interpretation:</b> The revenue gap indicates superior commercialization and market adoption relative to peers.<br>"
+                f"<b>Conclusion:</b> {top_rev['name']} has successfully transitioned from development to monetization excellence."
+            )
+            chart_files.append(('Revenue Comparison', 'chart_2_revenue.png', insight))
+        except Exception as e:
+            print(f"Error generating revenue chart: {e}")
 
     # Chart 3: Market Share
-    share_data = [{"name": c["name"], "share": c.get("market_share_percent", 0)} for c in companies if
-                  c.get("market_share_percent")]
-    if len(share_data) >= 2:
-        chart_code = f"""
-import altair as alt
-import pandas as pd
-data = pd.DataFrame({share_data})
-chart = alt.Chart(data).mark_arc().encode(
-    theta='share:Q',
-    color=alt.Color('name:N', scale=alt.Scale(scheme='category20')),
-    tooltip=['name', alt.Tooltip('share:Q', format='.1f')]
-).properties(width=500, height=400, title='Market Share Distribution').interactive()
-"""
-        result = run_altair_code.invoke(chart_code)
-        if "successfully" in result.lower():
-            chart_files.append(('Market Share', 'interactive_chart.html'))
-            os.rename('interactive_chart.html', 'chart_3_market_share.html')
+    share_data = [{"name": c["name"], "share": c.get("market_share_percent", 0)} for c in companies if c.get("market_share_percent")]
+    print(f"DEBUG: Share Data Count: {len(share_data)}")
+    if len(share_data) >= 1:
+        try:
+            plt.figure(figsize=(6, 4))
+            df = pd.DataFrame(share_data)
+            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90)
+            plt.title('Market Share Distribution')
+            plt.axis('equal')
+            plt.tight_layout()
+            plt.savefig('chart_3_market_share.png')
+            plt.close()
+
+            # Insight
+            top_share = max(share_data, key=lambda x: x['share'])
+            top_3_share = sum(sorted([d['share'] for d in share_data], reverse=True)[:3])
+            insight = (
+                f"<b>Observation:</b> {top_share['name']} holds the dominant share at {top_share['share']}%. "
+                f"The top 3 players combined control {top_3_share}% of the market.<br>"
+                f"<b>Interpretation:</b> The market is highly consolidated, with clear leaders dictating standards and pricing.<br>"
+                f"<b>Conclusion:</b> New entrants must target niche segments or disrupt via innovation to gain ground."
+            )
+            chart_files.append(('Market Share', 'chart_3_market_share.png', insight))
+        except Exception as e:
+            print(f"Error generating share chart: {e}")
 
     # Chart 4: Timeline
     timeline = extracted.get("timeline_data", [])
+    print(f"DEBUG: Timeline Data Count: {len(timeline)}")
     if len(timeline) >= 2:
-        timeline_data = [{"year": t["year"], "value": t.get("value", 0)} for t in
-                         sorted(timeline, key=lambda x: x["year"])]
-        chart_code = f"""
-import altair as alt
-import pandas as pd
-data = pd.DataFrame({timeline_data})
-chart = alt.Chart(data).mark_line(point=True).encode(
-    x='year:O', y=alt.Y('value:Q', title='Market Size'),
-    tooltip=['year', alt.Tooltip('value:Q', format=',.0f')]
-).properties(width=800, height=400, title='Market Evolution Over Time').interactive()
-"""
-        result = run_altair_code.invoke(chart_code)
-        if "successfully" in result.lower():
-            chart_files.append(('Market Evolution', 'interactive_chart.html'))
-            os.rename('interactive_chart.html', 'chart_4_timeline.html')
+        try:
+            timeline_data = [{"year": t["year"], "value": t.get("value", 0)} for t in sorted(timeline, key=lambda x: x["year"])]
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(timeline_data)
+            plt.plot(df['year'], df['value'], marker='o', linestyle='-')
+            plt.title('Market Evolution Over Time')
+            plt.ylabel('Market Size')
+            plt.grid(True)
+            plt.tight_layout()
+            plt.savefig('chart_4_timeline.png')
+            plt.close()
+
+            # Insight
+            start_val = timeline_data[0]['value']
+            end_val = timeline_data[-1]['value']
+            growth = ((end_val - start_val) / start_val) * 100 if start_val else 0
+            trend = "growth" if end_val > start_val else "decline"
+            insight = (
+                f"<b>Observation:</b> The market evolved from {start_val} in {timeline_data[0]['year']} "
+                f"to {end_val} in {timeline_data[-1]['year']}, a change of {growth:.1f}%.<br>"
+                f"<b>Interpretation:</b> This steady {trend} trajectory reflects increasing adoption and expanding use cases.<br>"
+                f"<b>Conclusion:</b> Stakeholders should plan for continued expansion and resource allocation to capture this growth."
+            )
+            chart_files.append(('Market Evolution', 'chart_4_timeline.png', insight))
+        except Exception as e:
+            print(f"Error generating timeline chart: {e}")
 
     # Chart 5: Regional
     regional = extracted.get("regional_breakdown", [])
+    print(f"DEBUG: Regional Data Count: {len(regional)}")
     if len(regional) >= 2:
-        regional_data = [{"region": r["region"], "size": r.get("market_size_usd", 0) / 1e6} for r in regional]
-        chart_code = f"""
-import altair as alt
-import pandas as pd
-data = pd.DataFrame({regional_data})
-chart = alt.Chart(data).mark_bar().encode(
-    x=alt.X('size:Q', title='Market Size (M USD)'),
-    y=alt.Y('region:N', sort='-x'),
-    color=alt.Color('size:Q', scale=alt.Scale(scheme='viridis')),
-    tooltip=['region', alt.Tooltip('size:Q', format=',.0f')]
-).properties(width=800, height=400, title='Regional Market Distribution').interactive()
-"""
-        result = run_altair_code.invoke(chart_code)
-        if "successfully" in result.lower():
-            chart_files.append(('Regional Analysis', 'interactive_chart.html'))
-            os.rename('interactive_chart.html', 'chart_5_regional.html')
+        try:
+            regional_data = [{"region": r["region"], "size": r.get("market_size_usd", 0) / 1e6} for r in regional]
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(regional_data)
+            plt.barh(df['region'], df['size'], color='teal')
+            plt.title('Regional Market Distribution')
+            plt.xlabel('Market Size (M USD)')
+            plt.tight_layout()
+            plt.savefig('chart_5_regional.png')
+            plt.close()
+
+            # Insight
+            top_reg = max(regional_data, key=lambda x: x['size'])
+            insight = (
+                f"<b>Observation:</b> {top_reg['region']} represents the largest market segment at ${top_reg['size']:.1f}M.<br>"
+                f"<b>Interpretation:</b> This regional dominance highlights specific economic or technological adoption drivers in that area.<br>"
+                f"<b>Conclusion:</b> Global strategies must prioritize {top_reg['region']} for immediate revenue impact."
+            )
+            chart_files.append(('Regional Analysis', 'chart_5_regional.png', insight))
+        except Exception as e:
+            print(f"Error generating regional chart: {e}")
+
+    # Chart 6: Valuation
+    valuation_data = [{"name": c["name"], "valuation": c.get("valuation_usd", 0) / 1e9} for c in companies if c.get("valuation_usd")]
+    print(f"DEBUG: Valuation Data Count: {len(valuation_data)}")
+    if len(valuation_data) >= 1:
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(valuation_data)
+            plt.barh(df['name'], df['valuation'], color='purple')
+            plt.title('Company Valuation Comparison')
+            plt.xlabel('Valuation (B USD)')
+            plt.tight_layout()
+            plt.savefig('chart_6_valuation.png')
+            plt.close()
+
+            # Insight
+            top_val = max(valuation_data, key=lambda x: x['valuation'])
+            insight = (
+                f"<b>Observation:</b> {top_val['name']} commands the highest valuation at ${top_val['valuation']:.1f}B.<br>"
+                f"<b>Interpretation:</b> Investors are pricing in massive future potential, possibly expecting this player to define the category.<br>"
+                f"<b>Conclusion:</b> {top_val['name']} is the current benchmark for market value and expectations."
+            )
+            chart_files.append(('Valuation Comparison', 'chart_6_valuation.png', insight))
+        except Exception as e:
+            print(f"Error generating valuation chart: {e}")
 
     print(f"✅ Generated {len(chart_files)} charts")
 
-    # ===================== 7️⃣ CREATE PDF =====================
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle('Title', parent=styles['Title'], fontSize=24, textColor=colors.HexColor('#1a237e'),
-                                 alignment=TA_CENTER, spaceAfter=30)
-    h1_style = ParagraphStyle('H1', parent=styles['Heading1'], fontSize=16, textColor=colors.HexColor('#2E86AB'),
-                              spaceAfter=12, spaceBefore=20, backColor=colors.HexColor('#E3F2FD'), borderPadding=6)
-    body_style = ParagraphStyle('Body', parent=styles['BodyText'], fontSize=10, alignment=TA_JUSTIFY, spaceAfter=10)
+    # ===================== 7️⃣ CREATE HTML REPORT =====================
+    print(f"✅ Generating HTML report...")
 
-    pdf_path = "generated_report.pdf"
-    doc = SimpleDocTemplate(pdf_path, pagesize=letter, topMargin=0.75 * inch, bottomMargin=0.75 * inch)
-    story = []
+    # Map charts to sections
+    chart_map = {
+        "Competitive": ["Funding Comparison", "Revenue Comparison", "Market Share"],
+        "Player": ["Valuation Comparison"],
+        "Overview": ["Market Evolution", "Regional Analysis"],
+        "Technology": ["Market Evolution"],
+        "Trends": ["Market Evolution", "Regional Analysis"],
+        "Future": ["Market Evolution"],
+        "Recommendations": ["Valuation Comparison"]
+    }
 
-    # Cover
-    story.append(Spacer(1, 2 * inch))
-    story.append(Paragraph(report_title, title_style))
-    story.append(Spacer(1, 0.5 * inch))
-    story.append(Paragraph(f"Report Date: {TODAY}", body_style))
-    story.append(PageBreak())
+    # helper to format sections and inject charts
+    def format_to_html(text, chart_files):
+        html_parts = []
+        sections = text.split("**")
 
-    # Content
-    sections = analysis_text.split("**")
-    for i, section in enumerate(sections):
-        section = section.strip()
-        if not section: continue
-        if i % 2 == 1:
-            story.append(Paragraph(section, h1_style))
-        else:
-            for para in section.split('\n\n'):
-                if para.strip():
-                    story.append(Paragraph(para.strip(), body_style))
+        # Create dictionary of available charts
+        chart_dict = {title: (fname, insight) for title, fname, insight in chart_files}
 
-    # Charts
-    if chart_files:
-        story.append(PageBreak())
-        story.append(Paragraph("Interactive Visualizations", h1_style))
-        story.append(Paragraph(f"{len(chart_files)} interactive charts generated:", body_style))
-        for name, _ in chart_files:
-            story.append(Paragraph(f"• {name}", body_style))
+        for i, section in enumerate(sections):
+            section = section.strip()
+            if not section: continue
 
-    # Key Facts
-    if extracted.get("key_facts"):
-        story.append(PageBreak())
-        story.append(Paragraph("Key Facts", h1_style))
-        for fact in extracted["key_facts"][:15]:
-            story.append(Paragraph(f"• {fact}", body_style))
+            if i % 2 == 1: # Header
+                html_parts.append(f'<div class="section"><h2>{section}</h2><div class="content">')
+            else: # Content
+                # improved markdown formatting
+                content_html = section.replace("\n\n", "<p>").replace("\n", "<br>")
 
-    doc.build(story)
+                # Bold
+                content_html = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', content_html)
 
-    # Open files
-    webbrowser.open(f"file:///{os.path.abspath(pdf_path)}")
-    if chart_files:
-        webbrowser.open(f"file:///{os.path.abspath('chart_1_funding.html')}")
+                # Headers within content (Handle ### first)
+                content_html = re.sub(r'### (.*?)(<br>|$)', r'<h3>\1</h3>', content_html)
+                content_html = re.sub(r'## (.*?)(<br>|$)', r'<h2>\1</h2>', content_html)
+                 # Handle stray hashtags that might be bullet points or just noise
+                content_html = content_html.replace("# ", "")
 
-    return f"""
+                if "- " in content_html:
+                    lines = content_html.split("<br>")
+                    new_lines = []
+                    in_list = False
+                    for line in lines:
+                        if line.strip().startswith("-"):
+                            if not in_list: new_lines.append("<ul>"); in_list=True
+                            new_lines.append(f"<li>{line.strip()[1:].strip()}</li>")
+                        else:
+                            if in_list: new_lines.append("</ul>"); in_list=False
+                            new_lines.append(line)
+                    if in_list: new_lines.append("</ul>")
+                    content_html = "".join(new_lines)
+
+                html_parts.append(content_html)
+
+                # INJECT CHARTS
+                last_header = sections[i-1].strip() if i > 0 else ""
+                injected_any = False
+                for key, titles in chart_map.items():
+                    if key.lower() in last_header.lower():
+                        html_parts.append('<div class="grid-container">')
+                        for t in titles:
+                            if t in chart_dict:
+                                fname, insight = chart_dict[t]
+                                fname = os.path.basename(fname)
+                                html_parts.append(f'''
+                                <div class="chart-card">
+                                    <h3>{t}</h3>
+                                    <img src="{fname}" alt="{t}" style="max-width:100%; height:auto;">
+                                    <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
+                                        {insight}
+                                    </div>
+                                </div>
+                                ''')
+                                # Remove to avoid double placement
+                                del chart_dict[t]
+                        html_parts.append('</div>')
+
+                html_parts.append('</div></div>')
+
+        # Append remaining charts at the end
+        if chart_dict:
+            html_parts.append('<div class="section"><h2>Additional Visualizations</h2><div class="grid-container">')
+            for t, (fname, insight) in chart_dict.items():
+                fname = os.path.basename(fname)
+                html_parts.append(f'''
+                <div class="chart-card">
+                    <h3>{t}</h3>
+                    <img src="{fname}" alt="{t}" style="max-width:100%; height:auto;">
+                    <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
+                        {insight}
+                    </div>
+                </div>
+                ''')
+            html_parts.append('</div></div>')
+
+        return "\n".join(html_parts)
+
+    content_html = format_to_html(analysis_text, chart_files)
+
+    # Prepare data metrics HTML
+    metrics_html = ""
+    if "market_metrics" in extracted:
+         mm = extracted["market_metrics"]
+         if "total_market_size_usd" in mm and mm["total_market_size_usd"] is not None and mm["total_market_size_usd"] > 0:
+             val = mm["total_market_size_usd"]
+             metrics_html += f'<div class="metric-card"><div class="key-stat">${val/1e9:.1f}B</div><div class="stat-label">Market Size</div></div>'
+         if "growth_rate_percent" in mm and mm["growth_rate_percent"] is not None and mm["growth_rate_percent"] > 0:
+             val = mm["growth_rate_percent"]
+             metrics_html += f'<div class="metric-card"><div class="key-stat">{val}%</div><div class="stat-label">Growth Rate</div></div>'
+         if "projected_size_2027" in mm and mm["projected_size_2027"] is not None and mm["projected_size_2027"] > 0:
+             val = mm["projected_size_2027"]
+             metrics_html += f'<div class="metric-card"><div class="key-stat">${val/1e9:.1f}B</div><div class="stat-label">2027 Projected</div></div>'
+
+    # Load Template
+    template_path = os.path.join(os.path.dirname(__file__), "report_template.html")
+    try:
+        with open(template_path, "r", encoding="utf-8") as f:
+            template = f.read()
+
+        final_html = template.replace("{{REPORT_TITLE}}", report_title)\
+                             .replace("{{MARKET_NAME}}", market_name)\
+                             .replace("{{DATE}}", TODAY)\
+                             .replace("{{METRICS_HTML}}", metrics_html)\
+                             .replace("{{METRICS_HTML}}", metrics_html)\
+                             .replace("{{CHARTS_HTML}}", "")\
+                             .replace("{{CONTENT_HTML}}", content_html)
+
+        output_file = "generated_report.html"
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(final_html)
+
+        webbrowser.open(f"file:///{os.path.abspath(output_file)}")
+
+        return f"""
 ✅ **REPORT GENERATED!**
 
 📊 **Statistics:**
@@ -822,11 +1039,13 @@ chart = alt.Chart(data).mark_bar().encode(
 - Facts: {len(extracted.get('key_facts', []))}
 
 📂 **Files:**
-- PDF: generated_report.pdf
-- Charts: {', '.join([f[1].replace('interactive_chart.html', f'chart_{i + 1}_{f[0].lower().replace(" ", "_")}.html') for i, f in enumerate(chart_files)])}
+- Report: {output_file}
+- Charts: {', '.join([f[1] for f in chart_files])}
 
 The report has been opened in your browser!
 """
+    except Exception as e:
+        return f"Error building HTML report: {e}"
 # Après tous les @tool, avant create_agent
 tools = [
     web_search,
