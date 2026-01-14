@@ -4,16 +4,10 @@ import {
   uploadMultipleAchats,
   getAllCompanyIU,
   getAllFiscalAchats,
-  deleteFiscalAchat
+  deleteFiscalAchat,
+  FiscalAchatItem,
+  CompanyIUResponse
 } from '../../../api/govflowAgentService';
-
-// Type definitions
-interface CompanyIUResponse {
-  id: number;
-  company_name: string;
-  iu: string;
-  created_at: string;
-}
 
 interface UploadResult {
   file: string;
@@ -27,15 +21,6 @@ interface UploadResponse {
   status: string;
   uploaded_count: number;
   results: UploadResult[];
-}
-
-interface FiscalAchatItem {
-  document_id: number;
-  original_url: string;
-  normalized_url?: string | null;
-  company_name?: string | null;
-  iu?: string | null;
-  created_at: string;
 }
 
 interface Toast {

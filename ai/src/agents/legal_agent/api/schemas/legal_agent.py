@@ -37,6 +37,7 @@ class ChatRequestV2(BaseModel):
     """Request to chat in a conversation"""
     user_id: str
     message: str
+    streaming: Optional[bool] = False
 
 
 class ChatResponseV2(BaseModel):

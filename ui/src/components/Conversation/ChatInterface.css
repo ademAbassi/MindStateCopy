@@ -678,13 +678,16 @@
 /* ========== New Input Box ========== */
 .input-box-new {
     padding: 24px;
-    background: white;
+    background: #F5F5F5; /* unfocused state */
     border-radius: 12px;
-    border: 1px solid #F0F0F0;
+    border: 1px solid transparent;
     display: flex;
     flex-direction: column;
     gap: 12px;
     position: relative;
+    box-sizing: border-box;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    border-radius: 12px;
 }
 
 /* File Preview New */
@@ -785,6 +788,13 @@
 .message-input-new:disabled {
     color: #BFBFBF;
     cursor: not-allowed;
+}
+
+/* When any child inside the input box is focused, show normal white background and purple border */
+.input-box-new:focus-within {
+    background: white;
+    border-color: var(--primary-purple);
+    box-shadow: 0 0 0 4px rgba(122,28,236,0.06);
 }
 
 /* Bottom Controls */

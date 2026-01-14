@@ -2161,7 +2161,7 @@ export default function ChatInterface({
                     className="empty-image-modern"
                 />
                 <h3 className="empty-title-modern">
-                    Lancez votre premier Agent !
+                    Démarrons ! Quel sujet souhaitez-vous aborder ?
                 </h3>
                 <p className="empty-subtitle-modern">
                     Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
@@ -2560,11 +2560,11 @@ export default function ChatInterface({
             </defs>
           </svg>
 
-          {selectedLLM && (
-            <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-              {getSelectedLLMName()}
-            </span>
-          )}
+                    {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
+                        <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+                            {getSelectedLLMName()}
+                        </span>
+                    )}
         </div>
 
         {showLLMDropdown && (
