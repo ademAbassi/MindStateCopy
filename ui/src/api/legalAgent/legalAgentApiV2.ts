@@ -76,7 +76,7 @@ export const extractFilesFromResponse = (
     if (filename) {
         files.push({
             name: filename,
-            url: `/api/legal-agent/download/${encodeURIComponent(filename)}`,
+            url: `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`,
             type: filename.split(".").pop()?.toLowerCase() || "docx",
         });
     }
@@ -89,7 +89,7 @@ export const extractFilesFromResponse = (
         if (!files.some((f) => f.name === name)) {
             files.push({
                 name,
-                url: `/api/legal-agent/download/${encodeURIComponent(name)}`,
+                url: `/api/legal-agent/v2/download/${encodeURIComponent(name)}`,
                 type: "docx",
             });
         }
@@ -136,6 +136,41 @@ export const cleanMessageContent = (content: string): string => {
     cleaned = cleaned.replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
 
     return cleaned || "Votre document a été traité avec succès.";
+};
+
+// ============================================
+// Stream Metadata Parser
+// ============================================
+
+interface StreamMetadata {
+    filename?: string | null;
+    conversation_id?: string;
+    status?: string;
+}
+
+/**
+ * Parse [[FINAL]] metadata from streamed response
+ * Returns the cleaned content and extracted metadata
+ */
+const parseStreamWithMetadata = (content: string): { cleanContent: string; metadata: StreamMetadata } => {
+    const marker = "[[FINAL]]";
+    const markerIndex = content.indexOf(marker);
+
+    if (markerIndex === -1) {
+        return { cleanContent: content, metadata: {} };
+    }
+
+    const cleanContent = content.substring(0, markerIndex).trim();
+    const metaJson = content.substring(markerIndex + marker.length);
+
+    let metadata: StreamMetadata = {};
+    try {
+        metadata = JSON.parse(metaJson);
+    } catch (e) {
+        console.warn("Failed to parse stream metadata:", e);
+    }
+
+    return { cleanContent, metadata };
 };
 
 // ============================================
@@ -193,16 +228,29 @@ class LegalAgentServiceV2 {
                 if (done) break;
 
                 const text = decoder.decode(value, { stream: true });
-                if (text) {
-                    fullResponse += text;
+
+                // Always accumulate full response (including [[FINAL]]) for parsing
+                fullResponse += text;
+
+                // Only show content part to UI (hide [[FINAL]] metadata)
+                if (text.includes("[[FINAL]]")) {
+                    const [contentPart] = text.split("[[FINAL]]");
+                    if (contentPart) {
+                        onStreamChunk(contentPart);
+                    }
+                } else if (text) {
                     onStreamChunk(text);
                 }
             }
 
+            // Parse final metadata from accumulated response
+            const { cleanContent, metadata } = parseStreamWithMetadata(fullResponse);
+
             return {
-                conversation_id: streamConversationId,
-                response: fullResponse,
+                conversation_id: streamConversationId || metadata.conversation_id || "",
+                response: cleanContent,
                 stage: "",
+                filename: metadata.filename || undefined,
             } as ChatResponseV2;
         }
 
@@ -265,16 +313,29 @@ class LegalAgentServiceV2 {
                 if (done) break;
 
                 const text = decoder.decode(value, { stream: true });
-                if (text) {
-                    fullResponse += text;
+
+                // Always accumulate full response (including [[FINAL]]) for parsing
+                fullResponse += text;
+
+                // Only show content part to UI (hide [[FINAL]] metadata)
+                if (text.includes("[[FINAL]]")) {
+                    const [contentPart] = text.split("[[FINAL]]");
+                    if (contentPart) {
+                        onStreamChunk(contentPart);
+                    }
+                } else if (text) {
                     onStreamChunk(text);
                 }
             }
 
+            // Parse final metadata from accumulated response
+            const { cleanContent, metadata } = parseStreamWithMetadata(fullResponse);
+
             return {
-                conversation_id: streamConversationId,
-                response: fullResponse,
+                conversation_id: streamConversationId || metadata.conversation_id || "",
+                response: cleanContent,
                 stage: "",
+                filename: metadata.filename || undefined,
             } as ChatResponseV2;
         }
 
@@ -327,7 +388,7 @@ class LegalAgentServiceV2 {
      * Download a document (redirects to MinIO presigned URL)
      */
     async downloadDocument(filename: string): Promise<void> {
-        const url = `/api/legal-agent/download/${encodeURIComponent(filename)}`;
+        const url = `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`;
         window.open(url, "_blank", "noopener,noreferrer");
     }
 }

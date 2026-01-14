@@ -1,4 +1,6 @@
 # ai/src/agents/legal_agent/services/chat_service.py
+import json
+import re
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from typing import Tuple, List
@@ -111,6 +113,11 @@ async def stream_agent_response(
     
     Note: Due to the legal agent's workflow nature (stages, transitions),
     streaming is simplified - we stream tokens but still run full workflow.
+    
+    At the end of streaming, yields a [[FINAL]] metadata chunk with:
+    - filename: extracted from save_legal_document tool (if called)
+    - conversation_id: for frontend reference
+    - status: "completed"
     """
     
     log.info(f"[CHAT_SERVICE] Streaming agent for conversation: {conversation_id}")
@@ -137,21 +144,48 @@ async def stream_agent_response(
     # Create streaming agent
     agent = create_legal_agent(streaming=True)
     
-    # Accumulate full response
+    # Accumulate full response and track metadata
     full_response = ""
+    extracted_filename = None
     
-    # Stream tokens
+    # Stream tokens and capture tool events
     async for event in agent.astream_events(
         {"messages": messages},
         version="v2"
     ):
+        # Stream text chunks to frontend
         if event["event"] == "on_chat_model_stream":
             chunk = event["data"].get("chunk")
             if chunk and hasattr(chunk, "content") and chunk.content:
                 full_response += chunk.content
                 yield chunk.content
+        
+        # Capture filename from save_legal_document tool result
+        elif event["event"] == "on_tool_end":
+            tool_name = event.get("name", "")
+            if tool_name == "save_legal_document":
+                tool_output = event["data"].get("output", "")
+                # tool_output might be a ToolMessage object or string
+                if hasattr(tool_output, "content"):
+                    tool_output = tool_output.content
+                elif not isinstance(tool_output, str):
+                    tool_output = str(tool_output)
+                # Extract filename from: "Document 'filename.docx' saved successfully!"
+                match = re.search(r"Document\s*['\"]([^'\"]+\.docx)['\"]", tool_output, re.IGNORECASE)
+                if match:
+                    extracted_filename = match.group(1)
+                    log.info(f"[CHAT_SERVICE] Captured filename from tool: {extracted_filename}")
     
     # Save AI response after streaming
     if full_response:
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars")
+    
+    # Yield final metadata chunk
+    final_metadata = {
+        "filename": extracted_filename,
+        "conversation_id": conversation_id,
+        "status": "completed"
+    }
+    yield "\n\n[[FINAL]]" + json.dumps(final_metadata)
+    log.info(f"[CHAT_SERVICE] Sent final metadata: {final_metadata}")
