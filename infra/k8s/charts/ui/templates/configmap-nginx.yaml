@@ -7,6 +7,7 @@ data:
   default.conf.template: |
     server {
       listen 80;
+      server_name ai.mindstate.tech;
 
       root /usr/share/nginx/html;
       include /etc/nginx/mime.types;
@@ -17,21 +18,21 @@ data:
         try_files $uri $uri/ /index.html;
       }
 
-      # === FIX MIXED CONTENT INLINE (exécuté immédiatement, zéro round-trip) ===
+      # === FIX MIXED CONTENT INLINE ===
       sub_filter_once on;
       sub_filter_types text/html;
       sub_filter '</head>' '<script>(function(){ "use strict"; const INSECURE="http://ai.mindstate.tech"; const SECURE="https://ai.mindstate.tech"; const {fetch:oFetch}=window; window.fetch=async(...a)=>{let[r,o]=a; const u=r instanceof Request?r.url:String(r); if(u.startsWith(INSECURE)){ const newUrl=SECURE+u.slice(INSECURE.length); r=new Request(newUrl,{method:r.method||"GET",headers:r.headers,body:r.body,mode:r.mode|| "cors",credentials:r.credentials,cache:r.cache,redirect:r.redirect,referrer:r.referrer,integrity:r.integrity}); } return oFetch(r,o); }; const OriginalXHR=window.XMLHttpRequest; window.XMLHttpRequest=class extends OriginalXHR{open(t,e,...n){if(typeof e==="string"&&e.startsWith(INSECURE))e=SECURE+e.slice(INSECURE.length);return super.open(t,e,...n)};}; })();</script></head>';
 
-      # === PROXY VERS BACKEND ===
+      # === PROXY TO BACKEND ===
       location /ai/ {
         client_max_body_size 200m;
         client_body_buffer_size 16m;
-        proxy_pass http://ai.mindstate-ai.svc.cluster.local:8000;   # pas de trailing / → on garde le /ai/ (c’est ce que ton backend attend)
+        proxy_pass http://ai.mindstate-ai.svc.cluster.local:8000;
 
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;   # forcé
+        proxy_set_header X-Forwarded-Proto https;
         proxy_set_header X-Forwarded-Port 443;
         proxy_set_header Authorization $http_authorization;
         proxy_request_buffering off;
@@ -40,18 +41,19 @@ data:
         proxy_read_timeout 3600;
         proxy_send_timeout 3600;
 
-        # === FIX LES REDIRECTS 307/301 QUI VIENDRAIENT EN HTTP ===
+        # Fix redirects
         proxy_redirect http:// https://;
 
-        # Si tu veux être ultra précis (seulement ton domaine) :
-        # proxy_redirect http://ai.mindstate.tech/ https://ai.mindstate.tech/;
-
-
-        # === LES 3 LIGNES MAGIQUES (c’est tout !) ===
+        # === URL REWRITING IN RESPONSES ===
         sub_filter_once off;
-        sub_filter_types *;   # réécrit dans JSON, HTML, texte, tout
+        sub_filter_types *;
+        
+        # Rewrite MinIO URLs in API responses
         sub_filter 'http://minio.mindstate-ai.svc.cluster.local:9000/mindstate/' 'https://s3.mindstate.tech/mindstate/';
-        sub_filter 'http://minio.mindstate-ai.svc.cluster.local:9000'            'https://s3.mindstate.tech';
-        sub_filter 'http://minio:9000'                                           'https://s3.mindstate.tech';
+        sub_filter 'http://minio:9000/mindstate/' 'https://s3.mindstate.tech/mindstate/';
       }
+      
+      # === CRITICAL: PROXY FOR MINIO DOWNLOADS ===
+      # This handles actual file downloads when user clicks the link
+     
     }
