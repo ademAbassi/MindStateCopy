@@ -25,8 +25,6 @@ import {
 // Helper Functions
 // ============================================
 
-
-
 const getFileIcon = (filename: string, type?: string) => {
   const ext = type || filename.toLowerCase().split(".").pop();
   const iconClass = "w-4 h-4 text-black";
@@ -113,6 +111,7 @@ export default function LegalAgentChat() {
   const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -187,13 +186,19 @@ export default function LegalAgentChat() {
     setInput("");
     setIsTyping(true);
     setIsStreaming(false);
+    setStreamingText("");
 
     // Add user message immediately
     const userMsg: LegalMessage = { role: "user", content: text, timestamp: new Date() };
     setMessages((prev) => [...prev, userMsg]);
 
     // Add placeholder message for streaming
-    setMessages((prev) => [...prev, { role: "assistant", content: "", timestamp: new Date() }]);
+    const placeholderMsg: LegalMessage = { 
+      role: "assistant", 
+      content: "", 
+      timestamp: new Date() 
+    };
+    setMessages((prev) => [...prev, placeholderMsg]);
 
     let streamedText = "";
     let receivedAnyChunk = false;
@@ -385,6 +390,17 @@ export default function LegalAgentChat() {
           background: rgba(0, 0, 0, 0.4);
           border-radius: 4px;
         }
+        .break-words {
+          overflow-wrap: break-word;
+          word-wrap: break-word;
+          word-break: break-word;
+        }
+        .truncate-text {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
       `}</style>
 
       <div className="h-screen bg-gray-100 p-6 flex gap-8">
@@ -419,9 +435,11 @@ export default function LegalAgentChat() {
                 </button>
                 <div className="flex items-start gap-3 pr-10">
                   <FileText className="text-indigo-600 mt-1" size={18} />
-                  <div>
-                    <p className="font-medium text-gray-900 truncate">{conv.title}</p>
-                    <p className="text-xs text-gray-500 mt-1">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-gray-900 truncate break-words">
+                      {conv.title}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1 truncate">
                       {conv.document_type || conv.stage}
                     </p>
                     <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
@@ -456,13 +474,13 @@ export default function LegalAgentChat() {
                   className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-2xl px-6 py-4 rounded-2xl shadow-md ${msg.role === "user"
+                    className={`max-w-2xl px-6 py-4 rounded-2xl shadow-md break-words ${msg.role === "user"
                       ? "bg-indigo-600 text-white"
                       : "bg-gray-50 border border-gray-200 text-gray-800"
                       }`}
                   >
                     <div
-                      className="text-sm leading-relaxed whitespace-pre-wrap"
+                      className="text-sm leading-relaxed whitespace-pre-wrap break-words"
                       dangerouslySetInnerHTML={{
                         __html: msg.content.replace(
                           /\*\*(.*?)\*\*/g,
@@ -485,10 +503,10 @@ export default function LegalAgentChat() {
                               key={idx}
                               className="flex items-center justify-between p-3 bg-gray-100 rounded-xl border border-gray-300 hover:bg-gray-200 transition-all"
                             >
-                              <div className="flex items-center gap-3 min-w-0">
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
                                 {getFileIcon(f.name, f.type)}
-                                <div className="min-w-0">
-                                  <div className="font-medium text-black text-sm truncate">
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-medium text-black text-sm truncate break-words">
                                     {f.name}
                                   </div>
                                   <div className="text-xs text-gray-600">
@@ -498,7 +516,7 @@ export default function LegalAgentChat() {
                               </div>
                               <button
                                 onClick={() => downloadDocument(f.name)}
-                                className="p-2 text-gray-700 hover:bg-gray-300 rounded-lg transition"
+                                className="p-2 text-gray-700 hover:bg-gray-300 rounded-lg transition flex-shrink-0 ml-2"
                               >
                                 {isDownloading[f.name] ? (
                                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -514,27 +532,6 @@ export default function LegalAgentChat() {
                   </div>
                 </div>
               ))}
-
-              {isTyping && !isStreaming && (
-                <div className="flex justify-start">
-                  <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
-                    <div className="flex items-center gap-4">
-                      <div className="flex space-x-2">
-                        {[0, 150, 300].map((d) => (
-                          <div
-                            key={d}
-                            className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce"
-                            style={{ animationDelay: `${d}ms` }}
-                          />
-                        ))}
-                      </div>
-                      <span className="text-gray-600">
-                        L'assistant rédige votre document...
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               <div ref={messagesEndRef} />
             </div>
@@ -552,16 +549,18 @@ export default function LegalAgentChat() {
 
               {file && (
                 <div className="mb-4 p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     {getFileIcon(file.name)}
-                    <div>
-                      <p className="font-medium text-gray-900">{file.name}</p>
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900 truncate break-words">
+                        {file.name}
+                      </p>
                       <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
                     </div>
                   </div>
                   <button
                     onClick={resetFileInput}
-                    className="p-2 hover:bg-red-50 rounded-lg transition"
+                    className="p-2 hover:bg-red-50 rounded-lg transition flex-shrink-0 ml-2"
                   >
                     <X className="w-5 h-5 text-red-500" />
                   </button>
@@ -578,7 +577,7 @@ export default function LegalAgentChat() {
                   }}
                   onKeyDown={handleKeyPress}
                   placeholder="Décrivez le document juridique dont vous avez besoin..."
-                  className="flex-1 py-5 pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500"
+                  className="flex-1 py-5 pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 break-words"
                   rows={1}
                   style={{ minHeight: "60px", maxHeight: "160px" }}
                 />
