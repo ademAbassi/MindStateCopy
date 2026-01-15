@@ -40,7 +40,8 @@ def initialize(db: Session = Depends(get_db)):
 
 
 from ai.src.agents.insight_agent.streaming import streaming
-from ai.src.agents.insight_agent.agent import run_insight_agent, agent, CHARTS_DIR  # Import CHARTS_DIR
+from ai.src.agents.insight_agent.agent import run_insight_agent, agent, LATEST_REPORTS, CHARTS_DIR, BASE_URL
+import ai.src.agents.insight_agent.agent as agent_mod
 
 
 @router.post("/talk")
@@ -49,6 +50,8 @@ async def talk(
         request: TalkRequest,
         db: Session = Depends(get_db),
 ):
+    # Update the dynamic base URL for the agent to know where to open the browser
+    agent_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     accept = http_request.headers.get("accept", "")
     wants_stream = "text/event-stream" in accept
 
@@ -115,19 +118,30 @@ async def talk(
 
 @router.get("/generated_report.pdf")
 def get_generated_report(
-        session_id: str,
-        query: str,
+        session_id: str = None,
+        query: str = "latest",
         db: Session = Depends(get_db)
 ):
     """Serves the generated PDF report"""
 
-    # Verify session exists
-    if session_id not in REPORT_STORE:
-        raise HTTPException(status_code=404, detail="Session not found or report not generated")
+    # 1. Try serving from In-Memory store first (Zero-Disk)
+    # We check this FIRST to allow direct browser loading via "query=latest"
+    if query == "latest" and "latest" in LATEST_REPORTS:
+        return Response(content=LATEST_REPORTS["latest"], media_type="text/html")
+        
+    if "latest" in LATEST_REPORTS and not session_id:
+        # Fallback for direct links
+        return Response(content=LATEST_REPORTS["latest"], media_type="text/html")
 
-    # Check if report file exists
-    # Support both PDF and HTML (though serving HTML as PDF might be weird, 
-    # but the tool currently logic suggests it might want either)
+    if query in LATEST_REPORTS:
+        return Response(content=LATEST_REPORTS[query], media_type="text/html")
+
+    # 2. Verify session for older/disk-based reports
+    if session_id and session_id not in REPORT_STORE:
+         # Log but don't strictly block if we have a query for disk
+         log.warning(f"Session {session_id} not in REPORT_STORE, checking disk...")
+
+    # 2. Fallback to Disk (e.g. for SWOT or older reports)
     report_file = "generated_report.pdf" if "pdf" in query.lower() else "generated_report.html"
     report_path = os.path.join(CHARTS_DIR, report_file)
     
@@ -144,10 +158,4 @@ def get_generated_report(
         content = f.read()
 
     media_type = "application/pdf" if report_file.endswith(".pdf") else "text/html"
-    return Response(
-        content=content,
-        media_type=media_type,
-        headers={
-            "Content-Disposition": f'inline; filename="{report_file}"'
-        }
-    )
+    return Response(content=content, media_type=media_type)

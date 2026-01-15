@@ -21,11 +21,17 @@ import tempfile
 import webbrowser
 from langchain_groq import ChatGroq
 from datetime import date
+import base64
 from io import BytesIO
-import uuid
-import html
 from reportlab.lib import colors
 TODAY = date.today().isoformat()
+
+# In-memory store for generated reports (cleared on restart)
+# Maps query or session_id -> HTML/PDF bytes
+LATEST_REPORTS = {}
+
+# Dynamically updated by the API to handle dynamic ports
+BASE_URL = "http://localhost:8000"
 
 load_dotenv(
     dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env")
@@ -459,6 +465,16 @@ Threats:
 
 
 
+def fig_to_base64(fig):
+    """Converts a Matplotlib figure to a Base64 string for HTML embedding."""
+    buf = BytesIO()
+    fig.savefig(buf, format='png', bbox_inches='tight')
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close(fig)
+    return f"data:image/png;base64,{img_str}"
+
+
 @tool
 def generate_full_report(user_query: str) -> str:
     """
@@ -659,8 +675,8 @@ RULES:
             plt.title('Company Funding Comparison')
             plt.xlabel('Funding (M USD)')
             plt.tight_layout()
-            plt.savefig(os.path.join(CHARTS_DIR, 'chart_1_funding.png'))
-            plt.close()
+            chart_b64 = fig_to_base64(plt.gcf())
+            # plt.close() is handled by fig_to_base64
 
             # Insight
             top_fund = max(funding_data, key=lambda x: x['funding'])
@@ -671,7 +687,7 @@ RULES:
                 f"<b>Interpretation:</b> The significant capital inflow suggests strong investor confidence and a resource advantage for R&D scaling.<br>"
                 f"<b>Conclusion:</b> This financial runway positions {top_fund['name']} to lead in expensive capability development."
             )
-            chart_files.append(('Funding Comparison', os.path.join(CHARTS_DIR, 'chart_1_funding.png'), insight))
+            chart_files.append(('Funding Comparison', chart_b64, insight))
         except Exception as e:
             print(f"Error generating funding chart: {e}")
 
@@ -685,8 +701,7 @@ RULES:
             plt.title('Company Revenue Comparison')
             plt.xlabel('Revenue (M USD)')
             plt.tight_layout()
-            plt.savefig(os.path.join(CHARTS_DIR, 'chart_2_revenue.png'))
-            plt.close()
+            chart_b64 = fig_to_base64(plt.gcf())
 
             # Insight
             top_rev = max(revenue_data, key=lambda x: x['revenue'])
@@ -697,7 +712,7 @@ RULES:
                 f"<b>Interpretation:</b> The revenue gap indicates superior commercialization and market adoption relative to peers.<br>"
                 f"<b>Conclusion:</b> {top_rev['name']} has successfully transitioned from development to monetization excellence."
             )
-            chart_files.append(('Revenue Comparison', os.path.join(CHARTS_DIR, 'chart_2_revenue.png'), insight))
+            chart_files.append(('Revenue Comparison', chart_b64, insight))
         except Exception as e:
             print(f"Error generating revenue chart: {e}")
 
@@ -710,8 +725,7 @@ RULES:
             plt.title('Market Share Distribution')
             plt.axis('equal')
             plt.tight_layout()
-            plt.savefig(os.path.join(CHARTS_DIR, 'chart_3_market_share.png'))
-            plt.close()
+            chart_b64 = fig_to_base64(plt.gcf())
 
             # Insight
             top_share = max(share_data, key=lambda x: x['share'])
@@ -722,7 +736,7 @@ RULES:
                 f"<b>Interpretation:</b> The market is highly consolidated, with clear leaders dictating standards and pricing.<br>"
                 f"<b>Conclusion:</b> New entrants must target niche segments or disrupt via innovation to gain ground."
             )
-            chart_files.append(('Market Share', os.path.join(CHARTS_DIR, 'chart_3_market_share.png'), insight))
+            chart_files.append(('Market Share', chart_b64, insight))
         except Exception as e:
             print(f"Error generating share chart: {e}")
 
@@ -737,8 +751,7 @@ RULES:
             plt.ylabel('Market Size')
             plt.grid(True)
             plt.tight_layout()
-            plt.savefig(os.path.join(CHARTS_DIR, 'chart_4_timeline.png'))
-            plt.close()
+            chart_b64 = fig_to_base64(plt.gcf())
 
             # Insight
             start_val = timeline_data[0]['value']
@@ -751,7 +764,7 @@ RULES:
                 f"<b>Interpretation:</b> This steady {trend} trajectory reflects increasing adoption and expanding use cases.<br>"
                 f"<b>Conclusion:</b> Stakeholders should plan for continued expansion and resource allocation to capture this growth."
             )
-            chart_files.append(('Market Evolution', os.path.join(CHARTS_DIR, 'chart_4_timeline.png'), insight))
+            chart_files.append(('Market Evolution', chart_b64, insight))
         except Exception as e:
             print(f"Error generating timeline chart: {e}")
 
@@ -765,8 +778,7 @@ RULES:
             plt.title('Regional Market Distribution')
             plt.xlabel('Market Size (M USD)')
             plt.tight_layout()
-            plt.savefig(os.path.join(CHARTS_DIR, 'chart_5_regional.png'))
-            plt.close()
+            chart_b64 = fig_to_base64(plt.gcf())
 
             # Insight
             top_reg = max(regional_data, key=lambda x: x['size'])
@@ -775,7 +787,7 @@ RULES:
                 f"<b>Interpretation:</b> This regional dominance highlights specific economic or technological adoption drivers in that area.<br>"
                 f"<b>Conclusion:</b> Global strategies must prioritize {top_reg['region']} for immediate revenue impact."
             )
-            chart_files.append(('Regional Analysis', os.path.join(CHARTS_DIR, 'chart_5_regional.png'), insight))
+            chart_files.append(('Regional Analysis', chart_b64, insight))
         except Exception as e:
             print(f"Error generating regional chart: {e}")
 
@@ -788,8 +800,7 @@ RULES:
             plt.title('Company Valuation Comparison')
             plt.xlabel('Valuation (B USD)')
             plt.tight_layout()
-            plt.savefig(os.path.join(CHARTS_DIR, 'chart_6_valuation.png'))
-            plt.close()
+            chart_b64 = fig_to_base64(plt.gcf())
 
             # Insight
             top_val = max(valuation_data, key=lambda x: x['valuation'])
@@ -798,7 +809,7 @@ RULES:
                 f"<b>Interpretation:</b> Investors are pricing in massive future potential, possibly expecting this player to define the category.<br>"
                 f"<b>Conclusion:</b> {top_val['name']} is the current benchmark for market value and expectations."
             )
-            chart_files.append(('Valuation Comparison', os.path.join(CHARTS_DIR, 'chart_6_valuation.png'), insight))
+            chart_files.append(('Valuation Comparison', chart_b64, insight))
         except Exception as e:
             print(f"Error generating valuation chart: {e}")
 
@@ -898,12 +909,12 @@ RULES:
                     html_parts.append('<div class="grid-container">')
                     for t in titles:
                         if t in chart_dict:
-                            fname, insight = chart_dict[t]
-                            fname = os.path.basename(fname)
+                            fname_or_b64, insight = chart_dict[t]
+                            # Use directly since it's now Base64
                             html_parts.append(f'''
                             <div class="chart-card">
                                 <h3>{t}</h3>
-                                <img src="{fname}" alt="{t}" style="max-width:100%; height:auto;">
+                                <img src="{fname_or_b64}" alt="{t}" style="max-width:100%; height:auto;">
                                 <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
                                     {insight}
                                 </div>
@@ -917,12 +928,11 @@ RULES:
         # Append remaining charts if any
         if chart_dict:
             html_parts.append('<div class="section"><h2>Data Gallery</h2><div class="grid-container">')
-            for t, (fname, insight) in chart_dict.items():
-                fname = os.path.basename(fname)
+            for t, (fname_or_b64, insight) in chart_dict.items():
                 html_parts.append(f'''
                 <div class="chart-card">
                     <h3>{t}</h3>
-                    <img src="{fname}" alt="{t}" style="max-width:100%; height:auto;">
+                    <img src="{fname_or_b64}" alt="{t}" style="max-width:100%; height:auto;">
                     <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
                         {insight}
                     </div>
@@ -962,13 +972,19 @@ RULES:
                              .replace("{{CHARTS_HTML}}", "")\
                              .replace("{{CONTENT_HTML}}", content_html)
 
-        output_file = os.path.join(CHARTS_DIR, "generated_report.html")
-        with open(output_file, "w", encoding="utf-8") as f:
-            f.write(final_html)
+        # Store in-memory for API access
+        # Using BOTH the user_query and a fixed key for consistency
+        LATEST_REPORTS["latest"] = final_html
+        LATEST_REPORTS[user_query] = final_html
 
-        webbrowser.open(f"file:///{os.path.abspath(output_file)}")
+        # Auto-open the report via the API URL
+        report_url = f"{BASE_URL}/ai/insight/generated_report.pdf?query=latest"
+        try:
+            webbrowser.open(report_url)
+        except Exception as e:
+            print(f"Error opening browser: {e}")
 
-        return f"✅ **The report is ready and has been loaded.** (Title: {report_title})"
+        return f"✅ **The report is ready and has been loaded.** (Title: {report_title})\n\n[Open Report]({report_url})"
     except Exception as e:
         return f"Error building HTML report: {e}"
 # Après tous les @tool, avant create_agent
