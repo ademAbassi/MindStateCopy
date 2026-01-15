@@ -44,6 +44,9 @@ export const startConversation = async (
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
+            // Read conversation ID from header
+            const conversationId = response.headers.get("X-Conversation-Id") || "";
+
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -63,7 +66,7 @@ export const startConversation = async (
                 }
             }
 
-            return { response: fullResponse, streaming: true };
+            return { response: fullResponse, conversation_id: conversationId };
         } else {
             // Original axios behavior
             const response = await apiClient.post(
@@ -119,6 +122,9 @@ export const continueConversation = async (
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
+            // Read conversation ID from header (should match path param)
+            const streamConversationId = response.headers.get("X-Conversation-Id") || conversationId;
+
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -138,7 +144,7 @@ export const continueConversation = async (
                 }
             }
 
-            return { response: fullResponse, streaming: true };
+            return { response: fullResponse, conversation_id: streamConversationId };
         } else {
             // Original axios behavior
             const response = await apiClient.post(
