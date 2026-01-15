@@ -40,6 +40,16 @@ class Prompt:
             - Fiscal control reports
             - RNC, RFI calculations
             
+            **RECOGNITION RULES for ACHATS/VENTES (multi-language):**
+            A document is ACHATS (purchases) if it contains:
+            - Columns for: invoice/facture, date, SUPPLIER/FOURNISSEUR, tax ID/IU, amounts (HT/TTC/TVA)
+            - May also have: payment mode/mode
+            
+            A document is VENTES (sales) if it contains:
+            - Columns for: invoice/facture, date, CLIENT/CUSTOMER, tax ID/IU, amounts (HT/TTC/TVA)
+            
+            → If the document matches ACHATS or VENTES patterns = **Fiscal & Accounting**
+            
 
             **HR** - Use for:
             - CVs, resumes
