@@ -103,14 +103,14 @@ async def talk(
     db.commit()
 
     # 🔥 PDF DETECTION
-    if "http://localhost:8000/ai/insight/generated_report.pdf" in result:
+    if "generated_report.html" in result or "generated_report.pdf" in result:
         # Store session and query for the report endpoint
         REPORT_STORE[request.session_id] = {
             "query": request.question,
             "generated": True
         }
 
-        return TalkResponse(answer=result)
+    return TalkResponse(answer=result)
 
 
 @router.get("/generated_report.pdf")

@@ -37,21 +37,21 @@ log = logging.getLogger("insight_agent")
 # =====================================================
 # LLM
 # =====================================================
-#llm = ChatOpenAI(
-#        model="gpt-4o",
-#       temperature=0.0,
-#       streaming=True,
-#       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-#       timeout=30   )
+llm = ChatOpenAI(
+        model="gpt-4o",
+       temperature=0.0,
+       streaming=True,
+       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+       timeout=30   )
 
-llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
-    temperature=0,
-    max_tokens=None,
-    timeout=None,
-    max_retries=2,
-    api_key= os.getenv("GROQ_API_KEY")
-)
+#llm = ChatGroq(
+#    model="llama-3.3-70b-versatile",
+#    temperature=0,
+#    max_tokens=None,
+#    timeout=None,
+#    max_retries=2,
+#    api_key= os.getenv("GROQ_API_KEY")
+#)
 
 SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
 Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
@@ -163,6 +163,7 @@ STRICT RULES:
 - Never answer from prior knowledge alone.
 - Never fabricate data.
 - Be explicit when information is missing or unverifiable.
+- After generating a report or SWOT, always confirm to the user: "The report is ready. You can find it below."
 """
 
 
@@ -685,14 +686,14 @@ DATA SUMMARY:
 
 INSTRUCTIONS (Be Verbose and Detailed):
 
-1. **Executive Summary**
+1. **Introduction**
    - Write 4-5 full paragraphs.
    - Synthesize the entire landscape.
    - Include total market value, CAGR, and top 3 dominators with their hard stats.
 
 2. **Market Overview & Dynamics**
    - Write 5-6 paragraphs.
-   - Detai market drivers, restraints, and opportunities.
+   - Detail market drivers, restraints, and opportunities.
    - Analyze the specific niche asked in "{user_query}".
    - Provide regional dominance nuances (North America vs APAC vs EU).
 
@@ -712,14 +713,23 @@ INSTRUCTIONS (Be Verbose and Detailed):
    - Focus on Emerging Technologies and Regulatory impacts relevant to "{user_query}".
 
 6. **Strategic Recommendations**
-   - Provide 10+ actionable, highly specific recommendations.
+   - Provide 10 actionable and highly specific recommendations.
+   - Format them as a single numbered list (1., 2., 3., ...).
+   - Each recommendation must be a standalone block with its numbering.
    - Justify each recommendation with data from the research.
+
+7. **Summary**
+   - Provide a concise summary of the key findings in 3 paragraphs.
+
+8. **Conclusion**
+   - Provide a final concluding thought on the market's trajectory and potential.
 
 RULES:
 - **NO FLUFF**: Every sentence must add value or data.
 - **NO GENERALITIES**: Do not say "The market is growing"; say "The market is growing at 12% CAGR driven by..."
 - **STRICT RELEVANCE**: If the user asked for "OpenAI Competitors", every section must tie back to OpenAI's position.
-- Format with **Header** for sections.
+- Format EACH main section using this specific marker: [SECTION: Section Name]
+- Do NOT use Markdown headers like # or ## for main section titles.
 """
     analysis_text = llm.invoke(analysis_prompt).content
 
@@ -905,80 +915,113 @@ RULES:
         "Technology": ["Market Evolution"],
         "Trends": ["Market Evolution", "Regional Analysis"],
         "Future": ["Market Evolution"],
-        "Recommendations": ["Valuation Comparison"]
+        "Strategic Recommendations": ["Valuation Comparison"],
+        "Introduction": ["Market Evolution"]
     }
 
     # helper to format sections and inject charts
     def format_to_html(text, chart_files):
         html_parts = []
-        sections = text.split("**")
-
+        
+        # Split by [SECTION: Section Name] marker
+        sections_raw = re.split(r'\[SECTION:\s*(.*?)\]', text)
+        
         # Create dictionary of available charts
         chart_dict = {title: (fname, insight) for title, fname, insight in chart_files}
 
-        for i, section in enumerate(sections):
-            section = section.strip()
-            if not section: continue
+        # sections_raw will have: [intro_text_before_marker, "Introduction", "intro_content", "Market Overview", "overview_content", ...]
+        # We skip the first element if it's empty pre-marker fluff
+        start_idx = 1 if len(sections_raw) > 1 else 0
+        
+        for i in range(start_idx, len(sections_raw), 2):
+            if i + 1 >= len(sections_raw): break
+            
+            header = sections_raw[i].strip()
+            content = sections_raw[i+1].strip()
+            
+            # Clean header: remove any stray # or *
+            header = re.sub(r'[#\*]', '', header).strip()
+            
+            html_parts.append(f'<div class="section"><h2>{header}</h2><div class="content">')
+            
+            # FORMAT CONTENT
+            content_html = content.replace("\n\n", "<p>").replace("\n", "<br>")
 
-            if i % 2 == 1: # Header
-                html_parts.append(f'<div class="section"><h2>{section}</h2><div class="content">')
-            else: # Content
-                # improved markdown formatting
-                content_html = section.replace("\n\n", "<p>").replace("\n", "<br>")
+            # Clean up stray # markers from content headers
+            content_html = re.sub(r'#+\s*(.*?)(<br>|$)', r'<h3>\1</h3>', content_html)
+            
+            # Bold within content (Safer regex)
+            # content_html = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', content_html)
 
-                # Bold
-                content_html = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', content_html)
+            if "- " in content_html or re.search(r'\d+\. ', content_html):
+                lines = content_html.split("<br>")
+                new_lines = []
+                in_bullet_list = False
+                in_numbered_list = False
+                
+                for j, line in enumerate(lines):
+                    clean_line = line.strip()
+                    if clean_line.startswith("-"):
+                        if in_numbered_list:
+                            new_lines.append("</ol>")
+                            in_numbered_list = False
+                        if not in_bullet_list:
+                            new_lines.append("<ul>")
+                            in_bullet_list = True
+                        new_lines.append(f"<li>{clean_line[1:].strip()}</li>")
+                    elif re.match(r'^\d+\.\s', clean_line):
+                        if in_bullet_list:
+                            new_lines.append("</ul>")
+                            in_bullet_list = False
+                        if not in_numbered_list:
+                            new_lines.append("<ol>")
+                            in_numbered_list = True
+                        match = re.match(r'^\d+\.\s+(.*)', clean_line)
+                        item_content = match.group(1) if match else clean_line
+                        new_lines.append(f"<li>{item_content}</li>")
+                    else:
+                        if in_bullet_list:
+                            new_lines.append("</ul>")
+                            in_bullet_list = False
+                        if in_numbered_list:
+                            new_lines.append("</ol>")
+                            in_numbered_list = False
+                        new_lines.append(line)
+                        if j < len(lines) - 1:
+                            new_lines.append("<br>")
+                            
+                if in_bullet_list: new_lines.append("</ul>")
+                if in_numbered_list: new_lines.append("</ol>")
+                content_html = "".join(new_lines)
 
-                # Headers within content (Handle ### first)
-                content_html = re.sub(r'### (.*?)(<br>|$)', r'<h3>\1</h3>', content_html)
-                content_html = re.sub(r'## (.*?)(<br>|$)', r'<h2>\1</h2>', content_html)
-                 # Handle stray hashtags that might be bullet points or just noise
-                content_html = content_html.replace("# ", "")
+            html_parts.append(content_html)
 
-                if "- " in content_html:
-                    lines = content_html.split("<br>")
-                    new_lines = []
-                    in_list = False
-                    for line in lines:
-                        if line.strip().startswith("-"):
-                            if not in_list: new_lines.append("<ul>"); in_list=True
-                            new_lines.append(f"<li>{line.strip()[1:].strip()}</li>")
-                        else:
-                            if in_list: new_lines.append("</ul>"); in_list=False
-                            new_lines.append(line)
-                    if in_list: new_lines.append("</ul>")
-                    content_html = "".join(new_lines)
-
-                html_parts.append(content_html)
-
-                # INJECT CHARTS
-                last_header = sections[i-1].strip() if i > 0 else ""
-                injected_any = False
-                for key, titles in chart_map.items():
-                    if key.lower() in last_header.lower():
-                        html_parts.append('<div class="grid-container">')
-                        for t in titles:
-                            if t in chart_dict:
-                                fname, insight = chart_dict[t]
-                                fname = os.path.basename(fname)
-                                html_parts.append(f'''
-                                <div class="chart-card">
-                                    <h3>{t}</h3>
-                                    <img src="{fname}" alt="{t}" style="max-width:100%; height:auto;">
-                                    <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
-                                        {insight}
-                                    </div>
+            # INJECT CHARTS (Match header to chart map)
+            injected_any = False
+            for key, titles in chart_map.items():
+                if key.lower() in header.lower():
+                    html_parts.append('<div class="grid-container">')
+                    for t in titles:
+                        if t in chart_dict:
+                            fname, insight = chart_dict[t]
+                            fname = os.path.basename(fname)
+                            html_parts.append(f'''
+                            <div class="chart-card">
+                                <h3>{t}</h3>
+                                <img src="{fname}" alt="{t}" style="max-width:100%; height:auto;">
+                                <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
+                                    {insight}
                                 </div>
-                                ''')
-                                # Remove to avoid double placement
-                                del chart_dict[t]
-                        html_parts.append('</div>')
+                            </div>
+                            ''')
+                            del chart_dict[t]
+                    html_parts.append('</div>')
 
-                html_parts.append('</div></div>')
+            html_parts.append('</div></div>')
 
-        # Append remaining charts at the end
+        # Append remaining charts if any
         if chart_dict:
-            html_parts.append('<div class="section"><h2>Additional Visualizations</h2><div class="grid-container">')
+            html_parts.append('<div class="section"><h2>Data Gallery</h2><div class="grid-container">')
             for t, (fname, insight) in chart_dict.items():
                 fname = os.path.basename(fname)
                 html_parts.append(f'''
@@ -1031,7 +1074,7 @@ RULES:
         webbrowser.open(f"file:///{os.path.abspath(output_file)}")
 
         return f"""
-✅ **REPORT GENERATED!**
+✅ **The report is ready!**
 
 📊 **Statistics:**
 - Companies: {len(companies)}
