@@ -21,18 +21,7 @@ SESSIONS_V2 = {}
 
 @router.post("/initialize")
 async def initialize_session_v2():
-    """
-    Initialize a new QA agent v2 session (MCP-based) and return the session ID.
-
-    This endpoint creates a new v2 agent instance that uses Chrome DevTools MCP
-    for direct browser control with OpenAI.
-
-    Returns:
-        dict: Session information including session_id and version
-
-    Raises:
-        HTTPException: If initialization fails (e.g., npx not found)
-    """
+    """ Initialize a new QA agent v2 session (MCP-based) and return the session ID """
     session_id = str(uuid4())
 
     try:
@@ -48,7 +37,7 @@ async def initialize_session_v2():
             "version": "v2"
         }
 
-        log.info(f"Initialized v2 session: {session_id}")
+        log.info(f"[QA_ROUTES_V2] Session initialized - session_id: {session_id}")
 
         return {
             "session_id": session_id,
@@ -59,7 +48,7 @@ async def initialize_session_v2():
     except RuntimeError as e:
         # MCP initialization failed
         error_message = str(e)
-        log.error(f"Failed to initialize session: {error_message}")
+        log.error(f"[QA_ROUTES_V2] MCP initialization failed - error: {error_message}")
         raise HTTPException(
             status_code=500,
             detail={
@@ -69,7 +58,7 @@ async def initialize_session_v2():
             }
         )
     except Exception as e:
-        log.error(f"Unexpected error during initialization: {e}", exc_info=True)
+        log.error(f"[QA_ROUTES_V2] Unexpected initialization error - error: {e}")
         raise HTTPException(
             status_code=500,
             detail={
@@ -84,19 +73,11 @@ async def talk_to_agent_v2(
         session_id: str,
         user_input: str = Form(...),
 ):
-    """
-    Send a message to the QA agent v2 and receive a response.
-
-    Args:
-        session_id: The session ID from initialization
-        user_input: The user's message
-
-    Returns:
-        dict: Response containing session_id, response text, test_cases, test_results, and version
-    """
-    log.info(f"Received message from v2 session {session_id}: {user_input[:50]}...")
+    """ Send a message to the QA agent v2 and receive a response """
+    log.info(f"[QA_ROUTES_V2] Talk request - session_id: {session_id}, input_length: {len(user_input)}")
 
     if session_id not in SESSIONS_V2:
+        log.warning(f"[QA_ROUTES_V2] Invalid session - session_id: {session_id}")
         raise HTTPException(status_code=404, detail="Invalid session_id")
 
     # Get chat history from database (v2 specific)
@@ -123,7 +104,7 @@ async def talk_to_agent_v2(
             # Fallback if result structure is different
             assistant_message = str(result)
 
-        log.info(f"Agent v2 execution completed for session {session_id}")
+        log.info(f"[QA_ROUTES_V2] Agent completed - session_id: {session_id}, response_length: {len(assistant_message)}")
 
         # Update session state with extracted data
         SESSIONS_V2[session_id] = update_session_state_v2(
@@ -145,7 +126,7 @@ async def talk_to_agent_v2(
 
     except ValueError as e:
         # Session not found error
-        log.error(f"Session error: {e}")
+        log.error(f"[QA_ROUTES_V2] Session not found - session_id: {session_id}")
         raise HTTPException(
             status_code=404,
             detail={
@@ -158,7 +139,7 @@ async def talk_to_agent_v2(
     except RuntimeError as e:
         # MCP-specific errors
         error_message = str(e)
-        log.error(f"MCP Runtime error in v2 agent: {error_message}", exc_info=True)
+        log.error(f"[QA_ROUTES_V2] MCP tool error - session_id: {session_id}, error: {error_message}")
         raise HTTPException(
             status_code=500,
             detail={
@@ -172,7 +153,7 @@ async def talk_to_agent_v2(
         # Capture full error with traceback
         import traceback
         full_error = traceback.format_exc()
-        log.error(f"Error in v2 agent execution: {e}\n{full_error}")
+        log.error(f"[QA_ROUTES_V2] Execution failed - session_id: {session_id}, error: {e}")
 
         raise HTTPException(
             status_code=500,
@@ -188,42 +169,19 @@ async def talk_to_agent_v2(
 
 @router.get("/history/{session_id}")
 def get_history_v2(session_id: str, db: Session = Depends(get_db)):
-    """
-    Retrieve conversation history for a v2 agent session
-
-    Args:
-        session_id: The session ID
-        db: Database session
-
-    Returns:
-        dict: Conversation history
-    """
+    """ Retrieve conversation history for a v2 agent session """
 
     return get_session_history_v2(session_id, db)
 
 
 @router.delete("/history/{session_id}")
 async def delete_history_v2(session_id: str, db: Session = Depends(get_db)):
-    """
-    Delete conversation history for a v2 agent session
-
-    Args:
-        session_id: The session ID
-        db: Database session
-
-    Returns:
-        dict: Deletion status
-    """
-
-
-    # Cleanup MCP session if it exists (async)
-
-
+    """ Delete conversation history for a v2 agent session """
     try:
         await cleanup_mcp_session_async(session_id)
-        log.info(f"Cleaned up MCP session for {session_id}")
+        log.info(f"[QA_ROUTES_V2] MCP session cleaned up - session_id: {session_id}")
     except Exception as e:
-        log.warning(f"Failed to cleanup MCP session: {e}")
+        log.warning(f"[QA_ROUTES_V2] MCP cleanup failed - session_id: {session_id}, error: {e}")
 
     # Remove from memory
     if session_id in SESSIONS_V2:

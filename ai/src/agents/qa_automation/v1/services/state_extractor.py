@@ -3,7 +3,7 @@ import json
 import re
 from typing import Optional, Dict, List, Any
 
-from ai.src.agents.qa_automation.v1.utils.logger import log
+from ..utils.logger import log
 
 
 def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
@@ -16,17 +16,18 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
     Returns:
         List of test case dictionaries if found, None otherwise
     """
+    log.debug("[STATE_EXTRACTOR] extract_test_cases called")
     try:
         # Method 1: Look for "RAW JSON" section that tools output
         if "--- RAW JSON (for downstream tools) ---" in response:
-            log.info("🔍 Found RAW JSON marker in response - attempting extraction")
+            log.info("[STATE_EXTRACTOR] Found RAW JSON marker - attempting extraction")
             # Extract JSON after this marker
             parts = response.split("--- RAW JSON (for downstream tools) ---")
             if len(parts) > 1:
                 json_str = parts[1].strip()
                 log.debug(f"Extracted content after marker, length: {len(json_str)} chars")
                 
-                # Remove markdown code block if present (agent might wrap it)
+                # Remove Markdown code block if present (agent might wrap it)
                 if json_str.startswith("```json"):
                     json_str = json_str[7:]  # Remove ```json
                     if "```" in json_str:
@@ -67,7 +68,7 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
 
                     # Check if it has test_cases field
                     if "test_cases" in data and isinstance(data["test_cases"], list):
-                        log.info(f"✅ Extracted {len(data['test_cases'])} test cases from RAW JSON")
+                        log.info(f"[STATE_EXTRACTOR] Extracted {len(data['test_cases'])} test cases from RAW JSON")
                         return data["test_cases"]
                     else:
                         log.warning(f"⚠️ RAW JSON found but no test_cases field. Available keys: {list(data.keys())}")
@@ -85,7 +86,7 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
             try:
                 data = json.loads(block)
                 if "test_cases" in data and isinstance(data["test_cases"], list):
-                    log.info(f"✅ Extracted {len(data['test_cases'])} test cases from JSON block #{idx+1}")
+                    log.info(f"[STATE_EXTRACTOR] Extracted {len(data['test_cases'])} test cases from JSON block #{idx+1}")
                     return data["test_cases"]
             except json.JSONDecodeError as e:
                 log.debug(f"JSON block #{idx+1} parse failed: {e}")
@@ -151,7 +152,7 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
                 test_cases.append(test_case)
 
             if test_cases:
-                log.info(f"✅ Extracted {len(test_cases)} test cases from markdown format")
+                log.info(f"[STATE_EXTRACTOR] Extracted {len(test_cases)} test cases from markdown format")
                 # Log details about what was extracted
                 for tc in test_cases:
                     log.debug(
@@ -162,7 +163,7 @@ def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:
         return None
 
     except Exception as e:
-        log.error(f"Error extracting test cases: {e}", exc_info=True)
+        log.error(f"[STATE_EXTRACTOR] Error extracting test cases - error: {e}")
         return None
 
 
@@ -203,7 +204,7 @@ def extract_selenium_code(response: str) -> Optional[str]:
                     data = json.loads(json_str)
                     # Check if it has code field
                     if "code" in data and isinstance(data["code"], str) and data["code"].strip():
-                        log.info("✅ Extracted Selenium code from RAW JSON")
+                        log.info("[STATE_EXTRACTOR] Extracted Selenium code from RAW JSON")
                         return data["code"]
                 except json.JSONDecodeError as e:
                     log.debug(f"Could not parse RAW JSON for selenium code: {e}")
@@ -218,7 +219,7 @@ def extract_selenium_code(response: str) -> Optional[str]:
                 # Find end marker
                 if "--- END CODE ---" in code_section:
                     code = code_section.split("--- END CODE ---")[0].strip()
-                    log.info("✅ Extracted Selenium code from GENERATED CODE section")
+                    log.info("[STATE_EXTRACTOR] Extracted Selenium code from GENERATED CODE section")
                     return code
 
         # Method 3: Look for Python code blocks
@@ -227,14 +228,14 @@ def extract_selenium_code(response: str) -> Optional[str]:
         for code in code_blocks:
             # Check if it looks like Selenium code
             if any(keyword in code for keyword in ["selenium", "webdriver", "WebDriver", "driver.find", "driver.get"]):
-                log.info("✅ Extracted Selenium code from python code block")
+                log.info("[STATE_EXTRACTOR] Extracted Selenium code from python code block")
                 return code.strip()
 
         log.debug("No Selenium code found in response")
         return None
 
     except Exception as e:
-        log.error(f"Error extracting Selenium code: {e}", exc_info=True)
+        log.error(f"[STATE_EXTRACTOR] Error extracting Selenium code - error: {e}")
         return None
 
 
@@ -248,6 +249,7 @@ def extract_test_results(response: str) -> Optional[List[Dict[str, Any]]]:
     Returns:
         List of test result dictionaries if found, None otherwise
     """
+    log.debug("[STATE_EXTRACTOR] extract_test_results called")
     try:
         test_results = []
         
@@ -261,7 +263,7 @@ def extract_test_results(response: str) -> Optional[List[Dict[str, Any]]]:
         
         # Process successful tests
         for test_id in success_matches:
-            log.debug(f"Found successful test execution: {test_id}")
+            log.debug(f"[STATE_EXTRACTOR] Found successful test execution: {test_id}")
             
             # Extract the test result section
             section_start = response.find(f"Test Execution Completed: {test_id}")
@@ -418,7 +420,7 @@ def extract_test_results(response: str) -> Optional[List[Dict[str, Any]]]:
             test_results.append(result)
         
         if test_results:
-            log.info(f"✅ Extracted {len(test_results)} test results")
+            log.info(f"[STATE_EXTRACTOR] Extracted {len(test_results)} test results")
             for tr in test_results:
                 log.debug(f"  - {tr['test_id']}: {tr['status']} (success={tr['success']})")
             return test_results
@@ -427,7 +429,7 @@ def extract_test_results(response: str) -> Optional[List[Dict[str, Any]]]:
         return None
         
     except Exception as e:
-        log.error(f"Error extracting test results: {e}", exc_info=True)
+        log.error(f"[STATE_EXTRACTOR] Error extracting test results - error: {e}")
         return None
 
 
@@ -457,31 +459,31 @@ def update_session_state(
         extracted_test_cases = extract_test_cases(response)
         if extracted_test_cases is not None:
             session_data["test_cases"] = extracted_test_cases
-            log.info(f"Updated session with {len(extracted_test_cases)} test cases from response")
+            log.info(f"[STATE_EXTRACTOR] Updated session with {len(extracted_test_cases)} test cases")
         
         # Extract Selenium code from response
         extracted_selenium_code = extract_selenium_code(response)
         if extracted_selenium_code is not None:
             session_data["selenium_code"] = extracted_selenium_code
-            log.info("Updated session with Selenium code from response")
+            log.info("[STATE_EXTRACTOR] Updated session with Selenium code")
         
         # Extract test results from response
         extracted_test_results = extract_test_results(response)
         if extracted_test_results is not None:
             session_data["test_results"] = extracted_test_results
-            log.info(f"Updated session with {len(extracted_test_results)} test results from response")
+            log.info(f"[STATE_EXTRACTOR] Updated session with {len(extracted_test_results)} test results")
     
     # Direct updates override extracted values
     if test_cases is not None:
         session_data["test_cases"] = test_cases
-        log.info(f"Updated session with {len(test_cases)} test cases (direct)")
+        log.info(f"[STATE_EXTRACTOR] Direct update: {len(test_cases)} test cases")
     
     if selenium_code is not None:
         session_data["selenium_code"] = selenium_code
-        log.info("Updated session with Selenium code (direct)")
+        log.info("[STATE_EXTRACTOR] Direct update: Selenium code")
     
     if test_results is not None:
         session_data["test_results"] = test_results
-        log.info(f"Updated session with {len(test_results)} test results (direct)")
+        log.info(f"[STATE_EXTRACTOR] Direct update: {len(test_results)} test results")
     
     return session_data

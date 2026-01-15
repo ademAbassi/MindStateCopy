@@ -3,6 +3,7 @@ from langchain.agents import create_agent
 
 from .openai_client import llm
 from .prompts import SYSTEM_PROMPT
+from ..utils.logger import log
 
 from ..tools.test_case_generator_tool import test_case_generator_tool
 from ..tools.selenium_code_generator_tool import selenium_code_generator_tool
@@ -25,8 +26,12 @@ def create_qa_agent():
         system_prompt=SYSTEM_PROMPT
     )
 
+    log.info("[LLM_AGENT] Agent created successfully")
     return agent
 
 
 def run_agent(agent, messages):
-    return agent.invoke({"messages": messages})
+    log.debug(f"[LLM_AGENT] Invoking agent - message_count: {len(messages)}")
+    result = agent.invoke({"messages": messages})
+    log.debug("[LLM_AGENT] Agent invocation complete")
+    return result

@@ -1,9 +1,10 @@
 # ai/src/agents/qa_automation/v2/services/state_extractor.py
 import json
 import re
+
 from typing import Optional, Dict, List, Any
 
-from ai.src.agents.qa_automation.v2.utils.logger import log
+from ..utils.logger import log
 
 
 def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
@@ -24,7 +25,7 @@ def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
     try:
         # Method 1: Look for "--- TEST CASES JSON ---" marker
         if "--- TEST CASES JSON ---" in response:
-            log.info("🔍 Found TEST CASES JSON marker in response")
+            log.info("[STATE_EXTRACTOR_V2] Found TEST CASES JSON marker")
             parts = response.split("--- TEST CASES JSON ---")
             if len(parts) > 1:
                 json_section = parts[1]
@@ -36,7 +37,7 @@ def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
                     # Try to extract until next section or end
                     json_str = json_section.strip()
                 
-                log.debug(f"Extracted JSON section, length: {len(json_str)} chars")
+                log.debug(f"[STATE_EXTRACTOR_V2] Extracted JSON section, length: {len(json_str)} chars")
                 
                 # Remove code block wrapper if present
                 if json_str.startswith("```json"):
@@ -54,7 +55,7 @@ def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
                 try:
                     data = json.loads(json_str)
                     if "test_cases" in data and isinstance(data["test_cases"], list):
-                        log.info(f"✅ Extracted {len(data['test_cases'])} test cases from TEST CASES JSON")
+                        log.info(f"[STATE_EXTRACTOR_V2] Extracted {len(data['test_cases'])} test cases")
                         return data["test_cases"]
                     else:
                         log.warning(f"⚠️ TEST CASES JSON found but no test_cases field")
@@ -68,7 +69,7 @@ def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
             try:
                 data = json.loads(block)
                 if "test_cases" in data and isinstance(data["test_cases"], list):
-                    log.info(f"✅ Extracted {len(data['test_cases'])} test cases from JSON block #{idx+1}")
+                    log.info(f"[STATE_EXTRACTOR_V2] Extracted {len(data['test_cases'])} test cases from JSON block #{idx+1}")
                     return data["test_cases"]
             except json.JSONDecodeError:
                 continue
@@ -123,14 +124,14 @@ def extract_test_cases_v2(response: str) -> Optional[List[Dict[str, Any]]]:
                 test_cases.append(test_case)
             
             if test_cases:
-                log.info(f"✅ Extracted {len(test_cases)} test cases from markdown format")
+                log.info(f"[STATE_EXTRACTOR_V2] Extracted {len(test_cases)} test cases from markdown")
                 return test_cases
         
         log.debug("No test cases found in v2 response")
         return None
         
     except Exception as e:
-        log.error(f"Error extracting test cases from v2 response: {e}", exc_info=True)
+        log.error(f"[STATE_EXTRACTOR_V2] Error extracting test cases - error: {e}")
         return None
 
 
@@ -142,10 +143,11 @@ def extract_test_results_v2(response: str) -> Optional[List[Dict[str, Any]]]:
     Returns:
         List with single test result dictionary or None
     """
+    log.debug("[STATE_EXTRACTOR_V2] extract_test_results_v2 called")
     try:
         # Check if this is a test execution report
         if "Test Execution Report" not in response:
-            log.debug("No test execution report found")
+            log.debug("[STATE_EXTRACTOR_V2] No test execution report found")
             return None
 
         # Extract test ID if present (optional - format: [TC001])
@@ -210,11 +212,11 @@ def extract_test_results_v2(response: str) -> Optional[List[Dict[str, Any]]]:
             "error": message if status == "failed" else None
         }
 
-        log.info(f"✅ Extracted test result: {test_id} - {status}")
+        log.info(f"[STATE_EXTRACTOR_V2] Extracted test result - test_id: {test_id}, status: {status}")
         return [test_result]
 
     except Exception as e:
-        log.error(f"Error extracting test results: {e}", exc_info=True)
+        log.error(f"[STATE_EXTRACTOR_V2] Error extracting test results - error: {e}")
         return None
 
 def update_session_state_v2(
@@ -236,12 +238,12 @@ def update_session_state_v2(
         extracted_test_cases = extract_test_cases_v2(response)
         if extracted_test_cases is not None:
             session_data["test_cases"] = extracted_test_cases
-            log.info(f"Updated v2 session with {len(extracted_test_cases)} test cases")
+            log.info(f"[STATE_EXTRACTOR_V2] Updated session with {len(extracted_test_cases)} test cases")
         
         # Extract test results from response
         extracted_test_results = extract_test_results_v2(response)
         if extracted_test_results is not None:
             session_data["test_results"] = extracted_test_results
-            log.info(f"Updated v2 session with {len(extracted_test_results)} test results")
+            log.info(f"[STATE_EXTRACTOR_V2] Updated session with {len(extracted_test_results)} test results")
     
     return session_data

@@ -1,13 +1,11 @@
-"""
-Results formatter tool that formats test execution results into readable reports.
-"""
-
-from langchain_core.tools import StructuredTool
-from pydantic import BaseModel, Field
-from typing import List, Dict, Any, Optional
-from datetime import datetime
+# ai/src/agents/qa_automation/v1/tools/results_formatter_tool.py
 import json
 import re
+
+from datetime import datetime
+from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, Field
+from typing import Dict, Any
 
 
 class ResultsFormatterInput(BaseModel):

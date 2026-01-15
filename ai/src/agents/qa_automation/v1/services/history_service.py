@@ -4,9 +4,9 @@ import json
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ai.src.agents.qa_automation.v1.api.schemas.qa_agent import HistoryResponse, Message
-from ai.src.agents.qa_automation.v1.db.models import QAChatHistory
-from ai.src.agents.qa_automation.v1.utils.logger import log
+from ..api.schemas.qa_agent import HistoryResponse, Message
+from ..db.models import QAChatHistory
+from ..utils.logger import log
 
 
 # Role mapping for message types
@@ -51,7 +51,7 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
 
             messages.append(Message(**mapped))
 
-        log.info(f"Retrieved {len(messages)} messages for session: {session_id}")
+        log.info(f"[HISTORY_SERVICE] Retrieved {len(messages)} messages - session_id: {session_id}")
         
         return HistoryResponse(
             session_id=session_id,
@@ -61,7 +61,7 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
     except HTTPException:
         raise
     except Exception as e:
-        log.exception(f"Failed to retrieve history: {e}")
+        log.error(f"[HISTORY_SERVICE] Failed to retrieve - session_id: {session_id}, error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -80,7 +80,7 @@ def delete_session_history(session_id: str, db: Session) -> dict:
         if deleted_count == 0:
             raise HTTPException(status_code=404, detail="No history found for this session.")
         
-        log.info(f"Deleted {deleted_count} messages for session: {session_id}")
+        log.info(f"[HISTORY_SERVICE] Deleted {deleted_count} messages - session_id: {session_id}")
         
         return {
             "message": "History deleted successfully",
@@ -91,7 +91,7 @@ def delete_session_history(session_id: str, db: Session) -> dict:
     except HTTPException:
         raise
     except Exception as e:
-        log.exception(f"Failed to delete history: {e}")
+        log.error(f"[HISTORY_SERVICE] Failed to delete - session_id: {session_id}, error: {e}")
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -110,11 +110,11 @@ def add_message_to_history(session_id: str, message: dict, db: Session):
         db.commit()
         db.refresh(entry)
 
-        log.info(f"Message added to history for session {session_id}")
+        log.debug(f"[HISTORY_SERVICE] Message added - session_id: {session_id}")
 
         return entry
 
     except Exception as e:
         db.rollback()
-        log.exception(f"Failed to save message: {e}")
+        log.error(f"[HISTORY_SERVICE] Failed to save message - session_id: {session_id}, error: {e}")
         raise HTTPException(status_code=500, detail="Failed to save message.")

@@ -41,13 +41,13 @@ async def initialize_mcp_session_async(session_id: str):
     if session_id in _mcp_sessions:
         return _mcp_sessions[session_id]["agent"]
 
-    log.info(f"Initializing MCP session: {session_id}")
+    log.info(f"[MCP_AGENT] Initializing MCP session - session_id: {session_id}")
 
     session, client_context, session_context = await _create_mcp_session()
 
     # Load MCP tools (without wrapper)
     mcp_tools = await load_mcp_tools(session)
-    log.info(f"Loaded {len(mcp_tools)} MCP tools")
+    log.info(f"[MCP_AGENT] Loaded {len(mcp_tools)} MCP tools")
 
     llm = get_openai_llm()
 
@@ -65,7 +65,7 @@ async def initialize_mcp_session_async(session_id: str):
         "session_context": session_context,
     }
 
-    log.info(f"✅ Agent initialized successfully")
+    log.info("[MCP_AGENT] Agent initialized successfully")
     return agent
 
 
@@ -86,9 +86,9 @@ async def run_agent_v2_async(session_id: str, messages):
     agent = _mcp_sessions[session_id]["agent"]
 
     try:
-        log.info(f"Running agent for session {session_id}")
+        log.info(f"[MCP_AGENT] Running agent - session_id: {session_id}")
         response = await agent.ainvoke({"messages": messages})
-        log.info(f"✅ Agent execution completed successfully")
+        log.info("[MCP_AGENT] Agent execution completed successfully")
         return response
 
     except Exception as e:
@@ -96,7 +96,7 @@ async def run_agent_v2_async(session_id: str, messages):
 
         # Handle snapshot-related errors
         if any(keyword in error_msg for keyword in ["snapshot", "stale", "uid", "element not found"]):
-            log.warning(f"⚠️ Snapshot/element error detected: {error_msg[:200]}")
+            log.warning(f"[MCP_AGENT] Snapshot/element error detected - error: {error_msg[:200]}")
 
             # Add clear recovery instructions
             recovery_message = {
@@ -120,13 +120,13 @@ async def run_agent_v2_async(session_id: str, messages):
 
             try:
                 response = await agent.ainvoke({"messages": messages_with_recovery})
-                log.info(f"✅ Successfully recovered from error")
+                log.info("[MCP_AGENT] Successfully recovered from error")
                 return response
             except Exception as retry_error:
-                log.error(f"❌ Recovery failed: {retry_error}")
+                log.error(f"[MCP_AGENT] Recovery failed - error: {retry_error}")
                 raise retry_error
         else:
-            log.error(f"❌ Non-recoverable error: {e}")
+            log.error(f"[MCP_AGENT] Non-recoverable error - error: {e}")
             raise e
 
 
@@ -138,7 +138,7 @@ async def cleanup_mcp_session_async(session_id: str):
         session_id: Session identifier to clean up
     """
     if session_id not in _mcp_sessions:
-        log.warning(f"Attempted to cleanup non-existent session: {session_id}")
+        log.warning(f"[MCP_AGENT] Cleanup attempted on non-existent session - session_id: {session_id}")
         return
 
     session_info = _mcp_sessions.pop(session_id)
@@ -146,9 +146,9 @@ async def cleanup_mcp_session_async(session_id: str):
     try:
         await session_info["session_context"].__aexit__(None, None, None)
         await session_info["client_context"].__aexit__(None, None, None)
-        log.info(f"✅ MCP session {session_id} closed successfully")
+        log.info(f"[MCP_AGENT] Session closed successfully - session_id: {session_id}")
     except Exception as e:
-        log.error(f"❌ Error closing MCP session {session_id}: {e}")
+        log.error(f"[MCP_AGENT] Error closing session - session_id: {session_id}, error: {e}")
 
 
 # Sync wrappers for backward compatibility

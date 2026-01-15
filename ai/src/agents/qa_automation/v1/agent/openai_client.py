@@ -9,7 +9,6 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_QA_AGENT")
 MODEL_QA = "gpt-4.1-mini"
 
 
-
 llm = ChatOpenAI(
     model=MODEL_QA,
     api_key=OPENAI_API_KEY,

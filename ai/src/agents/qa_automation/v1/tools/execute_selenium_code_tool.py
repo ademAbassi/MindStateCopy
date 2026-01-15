@@ -1,18 +1,15 @@
 #ai/src/agents/qa_automation/v1/tools/execute_selenium_code_tool.py
-"""
-Tool to execute generated Selenium Python code and return results.
-"""
+import json
+import os
+import sys
+import traceback
 
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from typing import Dict, Any
-import sys
 from io import StringIO
-import traceback
-import os
-import json
 
-from ai.src.agents.qa_automation.v1.utils.logger import log
+from ..utils.logger import log
 
 
 class ExecuteSeleniumCodeInput(BaseModel):
@@ -21,11 +18,8 @@ class ExecuteSeleniumCodeInput(BaseModel):
 
 
 def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]:
-    """
-    Execute Python/Selenium code and capture results.
-
-    """
-    log.info(f"Start: Executing Selenium code for test case {test_id}")
+    """ Execute Python/Selenium code and capture results """
+    log.info(f"[EXECUTOR] Starting code execution - test_id: {test_id}")
 
     # Capture stdout and stderr
     stdout_capture = StringIO()
@@ -56,10 +50,10 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
 
         result = None
         if test_func:
-            log.info(f"Found test function: {test_func.__name__}")
+            log.debug(f"[EXECUTOR] Found test function: {test_func.__name__}")
             result = test_func()
         else:
-            log.warning(f"No test function found for test case {test_id}")
+            log.warning(f"[EXECUTOR] No test function found - test_id: {test_id}")
 
         # Restore stdout/stderr
         sys.stdout = old_stdout
@@ -98,7 +92,7 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
                     failure_reason = "Errors detected in stderr"
 
         if test_failed:
-            log.error(f"Test {test_id} FAILED: {failure_reason}")
+            log.error(f"[EXECUTOR] Test failed - test_id: {test_id}, reason: {failure_reason}")
             return {
                 "success": False,
                 "test_id": test_id,
@@ -109,7 +103,7 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
                 "failure_reason": failure_reason
             }
 
-        log.info(f"Complete: Selenium code execution successful for test case {test_id}")
+        log.info(f"[EXECUTOR] Test passed - test_id: {test_id}")
 
         return {
             "success": True,
@@ -128,7 +122,7 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
         output = stdout_capture.getvalue()
         errors = stderr_capture.getvalue()
 
-        log.warning(f"Selenium code called sys.exit({e.code}) for test case {test_id}")
+        log.warning(f"[EXECUTOR] SystemExit called - test_id: {test_id}, exit_code: {e.code}")
 
         return {
             "success": e.code == 0 or e.code is None,
@@ -152,10 +146,10 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
 
         # Check for ChromeDriver-specific errors
         if "status code 127" in error_msg or "ChromeDriver" in error_msg:
-            log.error(f"ChromeDriver environment error for test case {test_id}: {error_msg}")
+            log.error(f"[EXECUTOR] ChromeDriver environment error - test_id: {test_id}, error: {error_msg}")
             error_msg = f"ChromeDriver environment issue: {error_msg}. This usually means Chrome/ChromeDriver is not properly installed in the Docker container."
         else:
-            log.error(f"Error executing Selenium code for test case {test_id}: {error_msg}")
+            log.error(f"[EXECUTOR] Execution failed - test_id: {test_id}, error: {error_msg}")
 
         return {
             "success": False,
@@ -170,7 +164,9 @@ def execute_selenium_code(code: str, test_id: str = "unknown") -> Dict[str, Any]
 
 def execute_selenium_code_handler(code: str, test_id: str = "unknown") -> str:
     """Handler for the execute selenium code tool"""
+    log.debug(f"[EXECUTOR] Handler invoked - test_id: {test_id}")
     result = execute_selenium_code(code=code, test_id=test_id)
+    log.info(f"[EXECUTOR] Handler completed - test_id: {test_id}, success: {result['success']}")
 
     if result["success"]:
         output_lines = [

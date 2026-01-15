@@ -1,11 +1,12 @@
 # ai/src/agents/qa_automation/v1/tools/test_case_generator_tool.py
+import json
+
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any
-import json
 
-from ..utils.logger import log
 from ..agent.openai_client import llm
+from ..utils.logger import log
 
 
 class TestCaseGeneratorInput(BaseModel):
@@ -27,54 +28,59 @@ class GeneratedTestCase(BaseModel):
 
 def generate_test_cases(html_content: str, url: str, max_test_cases: int = 3) -> Dict[str, Any]:
     """ Analyze HTML content and generate semantic test cases using LLM """
+    log.debug(f"[TEST_GENERATOR] Starting generation - url: {url}, max_cases: {max_test_cases}")
     content = None
     try:
         # Use the actual max_test_cases parameter
-        prompt = f"""Analyze the HTML content and generate {max_test_cases} comprehensive test cases for {url}.
-
-HTML Content (first 8000 chars):
-{html_content[:8000]}
-
-Generate {max_test_cases} diverse test cases covering:
-1. Primary happy path scenarios (valid inputs, successful flows)
-2. Critical negative test cases (invalid inputs, error handling)
-3. Edge cases and boundary conditions
-
-For each test case, identify specific HTML element attributes (id, name, class, type) to use as selectors.
-
-Return ONLY valid JSON with this exact structure:
-{{
-  "page_analysis": {{
-    "main_purpose": "description of page purpose",
-    "key_elements": ["list of important interactive elements"],
-    "forms_count": number,
-    "inputs_count": number,
-    "buttons_count": number
-  }},
-  "test_cases": [
-    {{
-      "test_id": "TC001",
-      "title": "Clear, descriptive title",
-      "description": "Brief explanation of what is being tested",
-      "steps": [
-        "Step 1 with specific selector info (e.g., 'Enter username in field with id=username')",
-        "Step 2...",
-        "..."
-      ],
-      "expected_result": "What should happen when test passes",
-      "priority": "high|medium|low",
-      "tags": ["relevant", "tags"]
-    }},
-    // ... more test cases up to {max_test_cases}
-  ]
-}}
-
-Ensure test_id follows pattern: TC001, TC002, TC003, etc.
-Return only the JSON object, no additional text."""
+        prompt = f"""
+            Analyze the HTML content and generate {max_test_cases} comprehensive test cases for {url}.
+            
+            HTML Content (first 8000 chars):
+            {html_content[:8000]}
+            
+            Generate {max_test_cases} diverse test cases covering:
+            1. Primary happy path scenarios (valid inputs, successful flows)
+            2. Critical negative test cases (invalid inputs, error handling)
+            3. Edge cases and boundary conditions
+            
+            For each test case, identify specific HTML element attributes (id, name, class, type) to use as selectors.
+            
+            Return ONLY valid JSON with this exact structure:
+            {{
+              "page_analysis": {{
+                "main_purpose": "description of page purpose",
+                "key_elements": ["list of important interactive elements"],
+                "forms_count": number,
+                "inputs_count": number,
+                "buttons_count": number
+              }},
+              "test_cases": [
+                {{
+                  "test_id": "TC001",
+                  "title": "Clear, descriptive title",
+                  "description": "Brief explanation of what is being tested",
+                  "steps": [
+                    "Step 1 with specific selector info (e.g., 'Enter username in field with id=username')",
+                    "Step 2...",
+                    "..."
+                  ],
+                  "expected_result": "What should happen when test passes",
+                  "priority": "high|medium|low",
+                  "tags": ["relevant", "tags"]
+                }},
+                // ... more test cases up to {max_test_cases}
+              ]
+            }}
+            
+            Ensure test_id follows pattern: TC001, TC002, TC003, etc.
+            Return only the JSON object, no additional text.
+        """
 
         # Call LLM
+        log.debug("[TEST_GENERATOR] Calling LLM for test case generation")
         response = llm.invoke(prompt)
         content = response.content
+        log.debug(f"[TEST_GENERATOR] LLM response received - length: {len(content)}")
 
         # Parse JSON response
         if "```json" in content:
@@ -91,6 +97,7 @@ Return only the JSON object, no additional text."""
                 "raw_response": content
             }
 
+        log.info(f"[TEST_GENERATOR] Generated {len(result['test_cases'])} test cases for {url}")
         return {
             "success": True,
             "url": url,
@@ -100,11 +107,13 @@ Return only the JSON object, no additional text."""
         }
 
     except json.JSONDecodeError as e:
+        log.warning(f"[TEST_GENERATOR] JSON parse failed - error: {str(e)}")
         return {
             "error": f"Failed to parse LLM response as JSON: {str(e)}",
             "raw_response": content if content else "No response"
         }
     except Exception as e:
+        log.error(f"[TEST_GENERATOR] Generation failed - error: {str(e)}")
         return {
             "error": f"Error generating test cases: {str(e)}",
             "details": str(type(e).__name__)
@@ -113,7 +122,7 @@ Return only the JSON object, no additional text."""
 
 def test_case_generator_handler(html_content: str, url: str, max_test_cases: int = 3) -> str:
     """ Handler for the test case generator tool """
-    log.info(f"Start: Analyzing HTML and generating up to {max_test_cases} test cases for {url}")
+    log.info(f"[TEST_GENERATOR] Handler invoked - url: {url}, max_cases: {max_test_cases}")
 
     result = generate_test_cases(
         html_content=html_content,
@@ -121,7 +130,7 @@ def test_case_generator_handler(html_content: str, url: str, max_test_cases: int
         max_test_cases=max_test_cases
     )
 
-    log.info(f"Complete: Generated {result.get('total_test_cases', 0)} test cases. Returning to agent.")
+    log.info(f"[TEST_GENERATOR] Completed - generated: {result.get('total_test_cases', 0)} test cases")
 
     # Format output as readable string
     if result.get("error"):

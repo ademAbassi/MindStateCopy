@@ -71,12 +71,12 @@ def clean_dom_for_llm(html: str) -> str:
         # Get clean HTML
         clean_html = soup.prettify()
         
-        log.info(f"DOM cleaned: {len(html)} bytes → {len(clean_html)} bytes ({100 - int(len(clean_html)/len(html)*100)}% reduction)")
+        log.info(f"[WEB_SCRAPER] DOM cleaned - original: {len(html)} bytes, cleaned: {len(clean_html)} bytes, reduction: {100 - int(len(clean_html)/len(html)*100)}%")
         
         return clean_html
         
     except Exception as e:
-        log.error(f"Error cleaning DOM: {e}")
+        log.error(f"[WEB_SCRAPER] DOM cleaning failed - error: {e}")
         # Return original HTML if cleaning fails
         return html
 
@@ -100,7 +100,7 @@ def fetch_html_rendered(url: str) -> str:
     """
     driver = None
     try:
-        log.info(f"Fetching rendered HTML from {url} using Selenium...")
+        log.info(f"[WEB_SCRAPER] Fetching rendered HTML - url: {url}")
         
         # Create headless Chrome driver
         chrome_options = Config.get_chrome_options()
@@ -112,7 +112,7 @@ def fetch_html_rendered(url: str) -> str:
         driver.implicitly_wait(30)
         
         # Navigate to URL
-        log.info(f"Navigating to {url}...")
+        log.debug(f"[WEB_SCRAPER] Navigating to URL - url: {url}")
         driver.get(url)
         
         # Wait for page to be ready (DOMContentLoaded)
@@ -120,9 +120,9 @@ def fetch_html_rendered(url: str) -> str:
             WebDriverWait(driver, 30).until(
                 lambda d: d.execute_script('return document.readyState') == 'complete'
             )
-            log.info("Page loaded completely")
+            log.debug("[WEB_SCRAPER] Page loaded completely")
         except TimeoutException:
-            log.warning("Page load timeout, proceeding with current state")
+            log.warning("[WEB_SCRAPER] Page load timeout, proceeding with current state")
         
         # Additional wait for dynamic content (AJAX, React, Vue, etc.)
         import time
@@ -130,23 +130,23 @@ def fetch_html_rendered(url: str) -> str:
         
         # Get fully rendered HTML
         raw_html = driver.page_source
-        log.info(f"Retrieved {len(raw_html)} bytes of rendered HTML")
+        log.debug(f"[WEB_SCRAPER] Retrieved {len(raw_html)} bytes of raw HTML")
         
         # Clean DOM for LLM
         clean_html = clean_dom_for_llm(raw_html)
         
-        log.info(f"Successfully fetched and cleaned HTML from {url}")
+        log.info(f"[WEB_SCRAPER] Successfully fetched and cleaned HTML - url: {url}")
         return clean_html
         
     except Exception as e:
         error_msg = f"ERROR fetching HTML with Selenium: {str(e)}"
-        log.error(error_msg)
+        log.error(f"[WEB_SCRAPER] Fetch failed - url: {url}, error: {str(e)}")
         return error_msg
         
     finally:
         if driver:
             driver.quit()
-            log.info("Browser closed")
+            log.debug("[WEB_SCRAPER] Browser closed")
 
 
 # Tool definition
