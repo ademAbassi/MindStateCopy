@@ -37,14 +37,6 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_PASSWORD
-            - name: MINIO_SERVER_URL
-              value: "https://s3.mindstate.tech"
-            - name: MINIO_BROWSER_REDIRECT_URL
-              value: "https://minio.mindstate.tech"
-            - name: MINIO_DOMAIN
-              value: "s3.mindstate.tech"
-            - name: MINIO_PUBLIC_IPS
-              value: "s3.mindstate.tech"
           ports:
             - containerPort: 9000
               name: s3
@@ -65,7 +57,7 @@ spec:
               echo "Configuring secure bucket + forcing console login..."
               mc alias set local http://localhost:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"
               mc mb --ignore-existing local/mindstate
-              mc anonymous set public local/mindstate || true
+              mc anonymous set download local/mindstate || true
 
               echo "SUCCESS: Bucket private + Console REQUIRES LOGIN forever"
               exit 0
@@ -80,10 +72,6 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_PASSWORD
-            - name: MINIO_SERVER_URL
-              value: "https://s3.mindstate.tech"
-            - name: MINIO_BROWSER_REDIRECT_URL
-              value: "https://minio.mindstate.tech"
 
       volumes:
         - name: data
