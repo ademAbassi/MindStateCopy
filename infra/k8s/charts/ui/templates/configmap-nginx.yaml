@@ -63,8 +63,8 @@ data:
         proxy_pass http://minio.mindstate-ai.svc.cluster.local:9000;
         
         # CRITICAL: Use the Host that matches the signature
-        # If backend generates URLs with minio:9000, use that
-        proxy_set_header Host minio:9000;
+        # If backend generates URLs with s3.mindstate.tech, use that
+        proxy_set_header Host s3.mindstate.tech;
         
         # Alternative: If backend generates with full internal host
         # proxy_set_header Host minio.mindstate-ai.svc.cluster.local:9000;
