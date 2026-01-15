@@ -37,6 +37,10 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_PASSWORD
+            - name: MINIO_SERVER_URL
+              value: "https://s3.mindstate.tech"
+            - name: MINIO_BROWSER_REDIRECT_URL
+              value: "https://minio.mindstate.tech"
           ports:
             - containerPort: 9000
               name: s3
@@ -72,6 +76,10 @@ spec:
                 secretKeyRef:
                   name: minio-secret
                   key: MINIO_ROOT_PASSWORD
+            - name: MINIO_SERVER_URL
+              value: "https://s3.mindstate.tech"
+            - name: MINIO_BROWSER_REDIRECT_URL
+              value: "https://minio.mindstate.tech"
 
       volumes:
         - name: data
