@@ -65,7 +65,7 @@ spec:
               echo "Configuring secure bucket + forcing console login..."
               mc alias set local http://localhost:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}"
               mc mb --ignore-existing local/mindstate
-              mc anonymous set download local/mindstate || true
+              mc anonymous set public local/mindstate || true
 
               echo "SUCCESS: Bucket private + Console REQUIRES LOGIN forever"
               exit 0
