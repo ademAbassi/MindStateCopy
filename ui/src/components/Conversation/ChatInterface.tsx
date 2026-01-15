@@ -500,22 +500,55 @@ const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6
 
 // Function to detect if text contains chart data
 const detectChartData = (text: string): { type: string; data: any[] } | null => {
+    // Detect chart type from text keywords (used both for tables and for JSON blocks)
+    const lowerText = text.toLowerCase();
+    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
+    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
+    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
+
     // Try to parse JSON first
     try {
         const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
             const parsed = JSON.parse(jsonMatch[1]);
+            // Support two common formats from the assistant:
+            // 1) A raw array of objects:  [{...}, {...}]
+            // 2) An object with explicit type and data: { type: 'line'|'pie'|'bar', data: [...] }
             if (Array.isArray(parsed) && parsed.length > 0) {
-                return { type: 'auto', data: parsed };
+                // If user explicitly mentioned the chart type in the surrounding text, respect it.
+                if (hasBarKeywords) return { type: 'bar', data: parsed };
+                if (hasPieKeywords) return { type: 'pie', data: parsed };
+                if (hasLineKeywords) return { type: 'line', data: parsed };
+
+                // Heuristic fallback when assistant didn't specify type and user didn't mention it:
+                const keys = Object.keys(parsed[0] || {});
+                const valueKeys = keys.slice(1);
+
+                // If there is only one numeric series and few rows, prefer pie; otherwise use line.
+                if (valueKeys.length === 1) {
+                    const rows = parsed.length;
+                    const preferPie = rows > 0 && rows <= 8;
+                    return { type: preferPie ? 'pie' : 'line', data: parsed };
+                }
+
+                // Multiple series → line chart
+                return { type: 'line', data: parsed };
+            }
+
+            if (parsed && typeof parsed === 'object' && Array.isArray((parsed as any).data) && (parsed as any).data.length > 0) {
+                const explicitType = (parsed as any).type;
+                // Normalize explicit type to known values; fall back to 'auto' so other logic can decide
+                if (explicitType === 'line' || explicitType === 'pie' || explicitType === 'bar') {
+                    return { type: explicitType, data: (parsed as any).data };
+                }
+                // If assistant didn't provide explicit type, prefer any user-specified keyword in message
+                if (hasBarKeywords) return { type: 'bar', data: (parsed as any).data };
+                if (hasPieKeywords) return { type: 'pie', data: (parsed as any).data };
+                if (hasLineKeywords) return { type: 'line', data: (parsed as any).data };
+                return { type: 'auto', data: (parsed as any).data };
             }
         }
-    } catch { }
-
-    // Detect chart type from text keywords
-    const lowerText = text.toLowerCase();
-    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
-    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
-    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
+    } catch (e) { }
 
     // Try to extract data from markdown table
     const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
@@ -666,15 +699,15 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
 
         return (
             <div className="chart-container-modern">
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={380}>
                     <PieChart>
                         <Pie
                             data={pieData}
                             cx="50%"
-                            cy="50%"
+                            cy="45%"
                             labelLine={false}
                             label={({ name, percent }) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
-                            outerRadius={80}
+                            outerRadius={100}
                             fill="#8884d8"
                             dataKey="value"
                         >
@@ -683,7 +716,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                             ))}
                         </Pie>
                         <Tooltip />
-                        <Legend />
+                        
                     </PieChart>
                 </ResponsiveContainer>
             </div>
@@ -694,10 +727,18 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     if (type === 'line') {
         return (
             <div className="chart-container-modern">
-                <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={data}>
+                <ResponsiveContainer width="100%" height={380}>
+                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                        <XAxis dataKey={nameKey} stroke="#6b7280" />
+                        <XAxis
+                            dataKey={nameKey}
+                            stroke="#6b7280"
+                            angle={0}
+                            textAnchor="middle"
+                            interval={0}
+                            tick={{ fontSize: 12 }}
+                            height={60}
+                        />
                         <YAxis stroke="#6b7280" />
                         <Tooltip
                             contentStyle={{
@@ -726,10 +767,18 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     // Bar chart (default)
     return (
         <div className="chart-container-modern">
-            <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={data}>
+            <ResponsiveContainer width="100%" height={380}>
+                <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }} barCategoryGap="20%">
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey={nameKey} stroke="#6b7280" />
+                    <XAxis
+                        dataKey={nameKey}
+                        stroke="#6b7280"
+                        angle={0}
+                        textAnchor="middle"
+                        interval={0}
+                        tick={{ fontSize: 12 }}
+                        height={60}
+                    />
                     <YAxis stroke="#6b7280" />
                     <Tooltip
                         contentStyle={{
