@@ -1,16 +1,9 @@
 # ai/src/agents/qa_automation/v1/services/state_extractor.py
-"""
-State extraction service for QA automation agent.
-
-Parses agent responses to extract structured data like test cases and Selenium code.
-"""
-
 import json
 import re
 from typing import Optional, Dict, List, Any
-import logging
 
-log = logging.getLogger(__name__)
+from ai.src.agents.qa_automation.v1.utils.logger import log
 
 
 def extract_test_cases(response: str) -> Optional[List[Dict[str, Any]]]:

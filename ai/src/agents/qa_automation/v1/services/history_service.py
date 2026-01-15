@@ -1,14 +1,13 @@
 # ai/src/agents/qa_automation/v1/services/history_service.py
 import json
-import logging
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from ai.src.agents.qa_automation.v1.api.schemas.qa_agent import HistoryResponse, Message
 from ai.src.agents.qa_automation.v1.db.models import QAChatHistory
+from ai.src.agents.qa_automation.v1.utils.logger import log
 
-log = logging.getLogger(__name__)
 
 # Role mapping for message types
 ROLE_MAP = {

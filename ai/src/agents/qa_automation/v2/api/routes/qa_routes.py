@@ -1,22 +1,17 @@
 # ai/src/agents/qa_automation/v2/api/routes/qa_routes.py
-import logging
-from uuid import uuid4
-
 from fastapi import APIRouter, Form, HTTPException, Depends
 from langchain_core.messages import HumanMessage
 from sqlalchemy.orm import Session
+from uuid import uuid4
 
-from ai.src.agents.qa_automation.v2.services.agent_service import get_chat_history_v2
-from ai.src.agents.qa_automation.v2.services.state_extractor import update_session_state_v2
+from ...agent.mcp_agent import cleanup_mcp_session_async, initialize_mcp_session_async, run_agent_v2_async
+from ...services.agent_service import get_chat_history_v2
+from ...services.state_extractor import update_session_state_v2
+from ...services.history_service import delete_session_history_v2, get_session_history_v2
+from ...utils.logger import log
+
 from ai.src.data.db import get_db
 
-from ai.src.agents.qa_automation.v2.services.history_service import delete_session_history_v2
-from ai.src.agents.qa_automation.v2.agent.mcp_agent import initialize_mcp_session_async
-from ai.src.agents.qa_automation.v2.agent.mcp_agent import run_agent_v2_async
-from ai.src.agents.qa_automation.v2.services.history_service import get_session_history_v2
-from ai.src.agents.qa_automation.v2.agent.mcp_agent import cleanup_mcp_session_async
-
-log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/qa-agent-v2", tags=["QA Agent v2"])
 

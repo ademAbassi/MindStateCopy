@@ -1,16 +1,5 @@
 # ai/src/agents/qa_automation/v2/agent/mcp_agent.py
-
-"""
-QA Agent v2 - MCP-Based Implementation with Improved Snapshot Handling
-
-This implementation removes the snapshot manager and relies on:
-1. Clear system prompt instructions
-2. Automatic snapshot refresh after navigation/clicks
-3. Better error recovery
-"""
-
 import asyncio
-import logging
 from typing import Dict, Any
 
 from langchain.agents import create_agent
@@ -21,8 +10,8 @@ from mcp.client.stdio import stdio_client
 from .openai_client import get_openai_llm
 from .prompts import SYSTEM_PROMPT_V2
 from ..config import config_v2
+from ..utils.logger import log
 
-log = logging.getLogger(__name__)
 
 _mcp_sessions: Dict[str, Dict[str, Any]] = {}
 
