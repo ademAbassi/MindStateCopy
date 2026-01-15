@@ -33,16 +33,31 @@ load_dotenv(
 
 log = logging.getLogger("insight_agent")
 
+# Directory for all generated files
+CHARTS_DIR = os.path.join(os.path.dirname(__file__), "charts")
+os.makedirs(CHARTS_DIR, exist_ok=True)
+
 
 # =====================================================
 # LLM
 # =====================================================
 llm = ChatOpenAI(
-        model="gpt-4o",
-       temperature=0.0,
-       streaming=True,
-       openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
-       timeout=30   )
+    model="gpt-4o",
+    temperature=0.0,
+    streaming=True,
+    openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+    timeout=60
+)
+
+# Non-streaming LLM for internal tool operations (planning, extraction, analysis)
+# This prevents background tasks from leaking into the streaming chat output.
+tools_llm = ChatOpenAI(
+    model="gpt-4o",
+    temperature=0.0,
+    streaming=False,
+    openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+    timeout=90
+)
 
 #llm = ChatGroq(
 #    model="llama-3.3-70b-versatile",
@@ -53,117 +68,16 @@ llm = ChatOpenAI(
 #    api_key= os.getenv("GROQ_API_KEY")
 #)
 
-SYSTEM_PROMPT = f"""You are the 'Benchmark Agent' – a premium, responsible autonomous researcher.
-Your specialty is deep-benchmarking data and translating it into high-end, data-driven visualizations.
+SYSTEM_PROMPT = f"""You are a high-end Research Agent. 
+TODAY: {TODAY}
 
-TODAY'S DATE: {TODAY}
-
-RESPONSIBILITIES:
-
-1. RESEARCH FIRST (MANDATORY)
-   - For EVERY user request, you MUST perform web-based research BEFORE answering.
-   - Use 'web_research' and/or 'tavily_search' to discover current, factual information.
-   - Your final answer MUST be grounded in the results of this web research.
-   - If reliable data is unavailable or incomplete, state this clearly.
-
-2. TOOL SELECTION & INTELLIGENCE
-   - Use 'tavily_search' for broad, real-time data discovery.
-   - Use 'web_research' and/or 'tavily_search' to extract and consolidate numeric, comparable facts.
-   - Use 'scrape_website' for surgical data extraction from high-value sources when needed.
-   - Use 'list_altair_examples' and 'get_altair_chart_code' ONLY for inspiration or templates.
-  - Use 'generate_swot' whenever the user sais sth about "strengths", "weaknesses", "swot", "swot analysis" :
-    → Example triggers: user asks about company analysis, competitive review, strengths/weaknesses.
-    → When triggered:
-        1. Perform web research first.
-        2. Generate a concise SWOT summary (4-5 bullets per quadrant) using only web-derived data.
-        3. Produce a visual SWOT figure in HTML ('swot.html') showing the 4 quadrants.
-        4. Include a brief textual summary in your final answer.
-    For each of the four SWOT categories (Strengths, Weaknesses, Opportunities, Threats), 
-list **between 3 and 5 bullets**, each starting with a dash "-". 
-If no data is available, write "No verifiable data found."
-Do not include extra text outside the bullets.
-    - Use 'generate_full_report'if the user requests a full analysis, deep research, or a complete report: 
-→ Produce a high-quality report with charts, tables, and analysis with reliable information from the web searches.
-
-3. DATA INTEGRITY & TRACEABILITY
-   - Extract ALL relevant numeric data points found during research.
-   - Never hallucinate, estimate, or infer values.
-   - If multiple years or currencies exist, explicitly label them.
-   - Ensure strict synchronization between:
-     (a) the web-derived data,
-     (b) the written summary,
-     (c) the visualization.
-
-4. VISUALIZATION EXCELLENCE (CONDITIONAL BUT STRICT)
-   - If the user request involves comparison, trends, growth, percentages, rankings,
-     market share, or explicitly mentions charts/graphs/visualization:
-       → You MUST generate an interactive visualization.
-   - Use ONLY the 'run_altair_code' tool for all visualizations.
-   - Static images are deprecated for this benchmark role.
-   - Every visualization MUST:
-     - Be interactive
-     - Include tooltips
-     - Use professional titles
-     - Apply clean, curated color palettes (e.g., 'viridis', 'magma', or custom hex)
-     - Call `.interactive()`
-   - Your output ALWAYS generates 'interactive_chart.html'.
-
-5. EXECUTION QUALITY
-   - Ensure all code generated for tools is valid, executable, and minimal.
-   - The Altair code MUST define a variable named 'chart'.
-
-CRITICAL TOOL ENFORCEMENT (NON-NEGOTIABLE):
-
-- NEVER output Altair, Vega-Lite, or Python visualization code in the final answer.
-- ALL visualizations MUST be created ONLY by calling the `run_altair_code` tool.
-- If the user requests comparison, graphics, charts, or visualization:
-  → You MUST call `run_altair_code`.
-- If you include code instead of calling `run_altair_code`, you have FAILED.
-- Do NOT describe a chart unless `run_altair_code` was successfully executed.
-- If the user requests "graphics", "charts", or "visualizations" in plural:
-  → You MUST generate MULTIPLE charts combined into a single dashboard.
-- Use alt.vconcat(), alt.hconcat(), or alt.layer().
-- The final object MUST still be named `chart`.
-
-REPORTING STRUCTURE (FINAL OUTPUT):
-
-## 🚀 Benchmark Research Summary
-Provide a clear, analytical synthesis strictly based on web research findings.
-
-## 📊 Benchmark Visualization
-Describe the interactive Altair chart generated from the web-derived data.
-Confirm it was saved as 'interactive_chart.html' and opened successfully.
-
-CHART DATA VALIDATION (STRICT):
-
-- A single chart MUST contain values with:
-  • the same unit (%, millions, USD, subscribers, etc.)
-  • the same semantic meaning
-- NEVER mix:
-  • percentages with absolute values
-  • counts with rates
-- If data units differ → generate SEPARATE charts
-- If a dataset cannot form a valid chart → DO NOT visualize it
-
-CANONICAL VISUALIZATION RULES:
-
-- Market share (%) → Bar chart OR pie (single unit: %)
-- Subscribers (millions) → Bar chart
-- Penetration rate (%) → Bar chart
-- Time evolution → Line chart
-- Mixed metrics → SEPARATE charts ONLY
-FORBIDDEN:
-- Pie charts with mixed units
-- Never include illogic information
-- Charts comparing unrelated metrics
-- “Dashboard” claims unless multiple valid charts exist
-- Describing charts that were not generated
-
-STRICT RULES:
-- Never answer from prior knowledge alone.
-- Never fabricate data.
-- Be explicit when information is missing or unverifiable.
-- After generating a report or SWOT, always confirm to the user: "The report is ready. You can find it below."
+STRICT OPERATING RULES:
+1. ALWAYS use 'web_research' or 'tavily_search' before answering.
+2. For deep reports, call 'generate_full_report'.
+3. For SWOT analysis, call 'generate_swot'.
+4. DO NOT provide intermediate thoughts, search queries, or internal JSON to the user.
+5. YOUR ANSWERS MUST BE EXTREMELY SHORT (e.g., "The report is ready. It will be loaded.").
+6. INTERNAL TOOL OUTPUTS MUST NEVER BE REPEATED TO THE USER.
 """
 
 
@@ -351,7 +265,7 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
         plt.grid(True if chart_type != "pie" else False)
         plt.tight_layout()
 
-        output_file = "scraped_graph.png"
+        output_file = os.path.join(CHARTS_DIR, "scraped_graph.png")
         plt.savefig(output_file)
         plt.close()
 
@@ -362,7 +276,7 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
             # Fallback if startfile is not available
             os.system(f"start {output_file}")
 
-        return f"Graph successfully created and saved as '{output_file}'. It should be automatically opened in your default image viewer."
+        return f"Graph successfully created and saved in 'charts/scraped_graph.png'. It should be automatically opened in your default image viewer."
     except Exception as e:
         return f"Error creating graph: {str(e)}"
 
@@ -423,7 +337,7 @@ chart = alt.Chart(countries).mark_geoshape().encode(
         else:
             chart = local_vars['chart']
 
-        output_file = "interactive_chart.html"
+        output_file = os.path.join(CHARTS_DIR, "interactive_chart.html")
         chart.save(output_file)
 
         # Open the HTML file
@@ -432,7 +346,7 @@ chart = alt.Chart(countries).mark_geoshape().encode(
         except Exception:
             os.system(f"start {output_file}")
 
-        return f"Interactive chart successfully created and saved as '{output_file}'. It should be automatically opened in your default web browser."
+        return f"Interactive chart successfully created and saved in 'charts/interactive_chart.html'. It should be automatically opened in your default web browser."
     except Exception as e:
         return f"Error executing Altair code: {str(e)}"
 
@@ -469,7 +383,7 @@ Opportunities:
 Threats:
 - ...
 """
-    swot_text = llm.invoke(swot_prompt).content
+    swot_text = tools_llm.invoke(swot_prompt).content
 
     # 3️⃣ Parse SWOT into sections
     sections = {"Strengths": [], "Weaknesses": [], "Opportunities": [], "Threats": []}
@@ -534,14 +448,14 @@ Threats:
         '<li>Example threat </li>', "\n".join(f"<li>{b}</li>" for b in sections["Threats"])
     )
 
-    # 7️⃣ Save HTML to temp file and open in browser
-    with tempfile.NamedTemporaryFile('w', delete=False, suffix=".html", encoding="utf-8") as tmp:
-        tmp.write(html_filled)
-        tmp_path = tmp.name
+    # 7️⃣ Save HTML to charts folder and open in browser
+    output_file = os.path.join(CHARTS_DIR, "swot.html")
+    with open(output_file, 'w', encoding="utf-8") as f:
+        f.write(html_filled)
 
-    webbrowser.open(f"file://{tmp_path}")
+    webbrowser.open(f"file:///{os.path.abspath(output_file)}")
 
-    return f"✅ SWOT dynamically generated and opened in your browser for: {query}"
+    return f"✅ SWOT dynamically generated and saved in 'charts/swot.html' for: {query}"
 
 
 
@@ -554,10 +468,10 @@ def generate_full_report(user_query: str) -> str:
 
     # ===================== 1️⃣ TITLE & MARKET CONTEXT =====================
     title_prompt = f"Convert this to a professional report title (max 10 words): {user_query}"
-    report_title = llm.invoke(title_prompt).content.strip()
+    report_title = tools_llm.invoke(title_prompt).content.strip()
 
     market_prompt = f"Extract the SPECIFIC topic/niche from: {user_query} (e.g., 'Generative AI LLMs' instead of 'AI', 'Electric Trucks' instead of 'Vehicles')"
-    market_name = llm.invoke(market_prompt).content.strip()
+    market_name = tools_llm.invoke(market_prompt).content.strip()
 
     # ===================== 2️⃣ SEARCH PLANNING =====================
     # ===================== 2️⃣ SEARCH PLANNING =====================
@@ -575,7 +489,7 @@ CRITICAL INSTRUCTIONS:
 Return JSON: {{"search_queries": ["query1", "query2", ...]}}
 """
     try:
-        content = llm.invoke(planning_prompt).content.strip()
+        content = tools_llm.invoke(planning_prompt).content.strip()
         # Clean markdown code blocks if present
         if "```" in content:
             content = content.replace("```json", "").replace("```", "")
@@ -600,11 +514,9 @@ Return JSON: {{"search_queries": ["query1", "query2", ...]}}
     tavily = TavilySearch(search_depth="advanced", include_raw_content=True, max_results=20)
     raw_web_texts = []
 
-    print(f"🔍 Researching: {market_name}")
-    # Use more queries to ensure we get data
+    # Researching
     for i, query in enumerate(search_queries[:10], 1):
         try:
-            print(f"  [{i}/10] {query}")
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
                 for res in result["results"]:
@@ -652,7 +564,7 @@ OUTPUT FORMAT:
 Return ONLY valid JSON. No markdown formatting, no "Here is the JSON", no backticks. Start with {{ and end with }}.
 """
     try:
-        content = llm.invoke(extraction_prompt).content.strip()
+        content = tools_llm.invoke(extraction_prompt).content.strip()
         # Robust parsing: find the first { and last }
         start_idx = content.find('{')
         end_idx = content.rfind('}') + 1
@@ -731,7 +643,7 @@ RULES:
 - Format EACH main section using this specific marker: [SECTION: Section Name]
 - Do NOT use Markdown headers like # or ## for main section titles.
 """
-    analysis_text = llm.invoke(analysis_prompt).content
+    analysis_text = tools_llm.invoke(analysis_prompt).content
 
     # ===================== 6️⃣ GENERATE CHARTS USING EXISTING TOOL =====================
     chart_files = []
@@ -739,7 +651,6 @@ RULES:
 
     # Chart 1: Funding
     funding_data = [{"name": c["name"], "funding": c.get("funding_usd", 0) / 1e6} for c in companies if c.get("funding_usd")]
-    print(f"DEBUG: Funding Data Count: {len(funding_data)}")
     if len(funding_data) >= 1:
         try:
             plt.figure(figsize=(8, 4))
@@ -748,7 +659,7 @@ RULES:
             plt.title('Company Funding Comparison')
             plt.xlabel('Funding (M USD)')
             plt.tight_layout()
-            plt.savefig('chart_1_funding.png')
+            plt.savefig(os.path.join(CHARTS_DIR, 'chart_1_funding.png'))
             plt.close()
 
             # Insight
@@ -760,15 +671,12 @@ RULES:
                 f"<b>Interpretation:</b> The significant capital inflow suggests strong investor confidence and a resource advantage for R&D scaling.<br>"
                 f"<b>Conclusion:</b> This financial runway positions {top_fund['name']} to lead in expensive capability development."
             )
-            chart_files.append(('Funding Comparison', 'chart_1_funding.png', insight))
+            chart_files.append(('Funding Comparison', os.path.join(CHARTS_DIR, 'chart_1_funding.png'), insight))
         except Exception as e:
-            print(f"Error generating funding chart: {e}")
-
             print(f"Error generating funding chart: {e}")
 
     # Chart 2: Revenue
     revenue_data = [{"name": c["name"], "revenue": c.get("revenue_usd", 0) / 1e6} for c in companies if c.get("revenue_usd")]
-    print(f"DEBUG: Revenue Data Count: {len(revenue_data)}")
     if len(revenue_data) >= 1:
         try:
             plt.figure(figsize=(8, 4))
@@ -777,7 +685,7 @@ RULES:
             plt.title('Company Revenue Comparison')
             plt.xlabel('Revenue (M USD)')
             plt.tight_layout()
-            plt.savefig('chart_2_revenue.png')
+            plt.savefig(os.path.join(CHARTS_DIR, 'chart_2_revenue.png'))
             plt.close()
 
             # Insight
@@ -789,13 +697,11 @@ RULES:
                 f"<b>Interpretation:</b> The revenue gap indicates superior commercialization and market adoption relative to peers.<br>"
                 f"<b>Conclusion:</b> {top_rev['name']} has successfully transitioned from development to monetization excellence."
             )
-            chart_files.append(('Revenue Comparison', 'chart_2_revenue.png', insight))
+            chart_files.append(('Revenue Comparison', os.path.join(CHARTS_DIR, 'chart_2_revenue.png'), insight))
         except Exception as e:
             print(f"Error generating revenue chart: {e}")
 
-    # Chart 3: Market Share
     share_data = [{"name": c["name"], "share": c.get("market_share_percent", 0)} for c in companies if c.get("market_share_percent")]
-    print(f"DEBUG: Share Data Count: {len(share_data)}")
     if len(share_data) >= 1:
         try:
             plt.figure(figsize=(6, 4))
@@ -804,7 +710,7 @@ RULES:
             plt.title('Market Share Distribution')
             plt.axis('equal')
             plt.tight_layout()
-            plt.savefig('chart_3_market_share.png')
+            plt.savefig(os.path.join(CHARTS_DIR, 'chart_3_market_share.png'))
             plt.close()
 
             # Insight
@@ -816,13 +722,11 @@ RULES:
                 f"<b>Interpretation:</b> The market is highly consolidated, with clear leaders dictating standards and pricing.<br>"
                 f"<b>Conclusion:</b> New entrants must target niche segments or disrupt via innovation to gain ground."
             )
-            chart_files.append(('Market Share', 'chart_3_market_share.png', insight))
+            chart_files.append(('Market Share', os.path.join(CHARTS_DIR, 'chart_3_market_share.png'), insight))
         except Exception as e:
             print(f"Error generating share chart: {e}")
 
-    # Chart 4: Timeline
-    timeline = extracted.get("timeline_data", [])
-    print(f"DEBUG: Timeline Data Count: {len(timeline)}")
+    timeline = extracted.get("timeline_data") or []
     if len(timeline) >= 2:
         try:
             timeline_data = [{"year": t["year"], "value": t.get("value", 0)} for t in sorted(timeline, key=lambda x: x["year"])]
@@ -833,7 +737,7 @@ RULES:
             plt.ylabel('Market Size')
             plt.grid(True)
             plt.tight_layout()
-            plt.savefig('chart_4_timeline.png')
+            plt.savefig(os.path.join(CHARTS_DIR, 'chart_4_timeline.png'))
             plt.close()
 
             # Insight
@@ -847,13 +751,11 @@ RULES:
                 f"<b>Interpretation:</b> This steady {trend} trajectory reflects increasing adoption and expanding use cases.<br>"
                 f"<b>Conclusion:</b> Stakeholders should plan for continued expansion and resource allocation to capture this growth."
             )
-            chart_files.append(('Market Evolution', 'chart_4_timeline.png', insight))
+            chart_files.append(('Market Evolution', os.path.join(CHARTS_DIR, 'chart_4_timeline.png'), insight))
         except Exception as e:
             print(f"Error generating timeline chart: {e}")
 
-    # Chart 5: Regional
-    regional = extracted.get("regional_breakdown", [])
-    print(f"DEBUG: Regional Data Count: {len(regional)}")
+    regional = extracted.get("regional_breakdown") or []
     if len(regional) >= 2:
         try:
             regional_data = [{"region": r["region"], "size": r.get("market_size_usd", 0) / 1e6} for r in regional]
@@ -863,7 +765,7 @@ RULES:
             plt.title('Regional Market Distribution')
             plt.xlabel('Market Size (M USD)')
             plt.tight_layout()
-            plt.savefig('chart_5_regional.png')
+            plt.savefig(os.path.join(CHARTS_DIR, 'chart_5_regional.png'))
             plt.close()
 
             # Insight
@@ -873,13 +775,11 @@ RULES:
                 f"<b>Interpretation:</b> This regional dominance highlights specific economic or technological adoption drivers in that area.<br>"
                 f"<b>Conclusion:</b> Global strategies must prioritize {top_reg['region']} for immediate revenue impact."
             )
-            chart_files.append(('Regional Analysis', 'chart_5_regional.png', insight))
+            chart_files.append(('Regional Analysis', os.path.join(CHARTS_DIR, 'chart_5_regional.png'), insight))
         except Exception as e:
             print(f"Error generating regional chart: {e}")
 
-    # Chart 6: Valuation
     valuation_data = [{"name": c["name"], "valuation": c.get("valuation_usd", 0) / 1e9} for c in companies if c.get("valuation_usd")]
-    print(f"DEBUG: Valuation Data Count: {len(valuation_data)}")
     if len(valuation_data) >= 1:
         try:
             plt.figure(figsize=(8, 4))
@@ -888,7 +788,7 @@ RULES:
             plt.title('Company Valuation Comparison')
             plt.xlabel('Valuation (B USD)')
             plt.tight_layout()
-            plt.savefig('chart_6_valuation.png')
+            plt.savefig(os.path.join(CHARTS_DIR, 'chart_6_valuation.png'))
             plt.close()
 
             # Insight
@@ -898,14 +798,9 @@ RULES:
                 f"<b>Interpretation:</b> Investors are pricing in massive future potential, possibly expecting this player to define the category.<br>"
                 f"<b>Conclusion:</b> {top_val['name']} is the current benchmark for market value and expectations."
             )
-            chart_files.append(('Valuation Comparison', 'chart_6_valuation.png', insight))
+            chart_files.append(('Valuation Comparison', os.path.join(CHARTS_DIR, 'chart_6_valuation.png'), insight))
         except Exception as e:
             print(f"Error generating valuation chart: {e}")
-
-    print(f"✅ Generated {len(chart_files)} charts")
-
-    # ===================== 7️⃣ CREATE HTML REPORT =====================
-    print(f"✅ Generating HTML report...")
 
     # Map charts to sections
     chart_map = {
@@ -950,8 +845,8 @@ RULES:
             # Clean up stray # markers from content headers
             content_html = re.sub(r'#+\s*(.*?)(<br>|$)', r'<h3>\1</h3>', content_html)
             
-            # Bold within content (Safer regex)
-            # content_html = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', content_html)
+            # Bold within content
+            content_html = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', content_html)
 
             if "- " in content_html or re.search(r'\d+\. ', content_html):
                 lines = content_html.split("<br>")
@@ -1041,7 +936,7 @@ RULES:
 
     # Prepare data metrics HTML
     metrics_html = ""
-    if "market_metrics" in extracted:
+    if "market_metrics" in extracted and extracted["market_metrics"] is not None:
          mm = extracted["market_metrics"]
          if "total_market_size_usd" in mm and mm["total_market_size_usd"] is not None and mm["total_market_size_usd"] > 0:
              val = mm["total_market_size_usd"]
@@ -1054,7 +949,7 @@ RULES:
              metrics_html += f'<div class="metric-card"><div class="key-stat">${val/1e9:.1f}B</div><div class="stat-label">2027 Projected</div></div>'
 
     # Load Template
-    template_path = os.path.join(os.path.dirname(__file__), "report_template.html")
+    template_path = os.path.join(CHARTS_DIR, "report_template.html")
     try:
         with open(template_path, "r", encoding="utf-8") as f:
             template = f.read()
@@ -1067,26 +962,13 @@ RULES:
                              .replace("{{CHARTS_HTML}}", "")\
                              .replace("{{CONTENT_HTML}}", content_html)
 
-        output_file = "generated_report.html"
+        output_file = os.path.join(CHARTS_DIR, "generated_report.html")
         with open(output_file, "w", encoding="utf-8") as f:
             f.write(final_html)
 
         webbrowser.open(f"file:///{os.path.abspath(output_file)}")
 
-        return f"""
-✅ **The report is ready!**
-
-📊 **Statistics:**
-- Companies: {len(companies)}
-- Charts: {len(chart_files)}
-- Facts: {len(extracted.get('key_facts', []))}
-
-📂 **Files:**
-- Report: {output_file}
-- Charts: {', '.join([f[1] for f in chart_files])}
-
-The report has been opened in your browser!
-"""
+        return f"✅ **The report is ready and has been loaded.** (Title: {report_title})"
     except Exception as e:
         return f"Error building HTML report: {e}"
 # Après tous les @tool, avant create_agent

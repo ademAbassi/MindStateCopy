@@ -40,7 +40,7 @@ def initialize(db: Session = Depends(get_db)):
 
 
 from ai.src.agents.insight_agent.streaming import streaming
-from ai.src.agents.insight_agent.agent import run_insight_agent, agent  # Importer 'agent'
+from ai.src.agents.insight_agent.agent import run_insight_agent, agent, CHARTS_DIR  # Import CHARTS_DIR
 
 
 @router.post("/talk")
@@ -126,18 +126,28 @@ def get_generated_report(
         raise HTTPException(status_code=404, detail="Session not found or report not generated")
 
     # Check if report file exists
-    pdf_path = "generated_report.pdf"
-    if not os.path.exists(pdf_path):
-        raise HTTPException(status_code=404, detail="Report file not found")
+    # Support both PDF and HTML (though serving HTML as PDF might be weird, 
+    # but the tool currently logic suggests it might want either)
+    report_file = "generated_report.pdf" if "pdf" in query.lower() else "generated_report.html"
+    report_path = os.path.join(CHARTS_DIR, report_file)
+    
+    # Fallback if PDF is requested but not found
+    if report_file == "generated_report.pdf" and not os.path.exists(report_path):
+        report_file = "generated_report.html"
+        report_path = os.path.join(CHARTS_DIR, report_file)
 
-    # Read and serve the PDF
-    with open(pdf_path, "rb") as f:
-        pdf_content = f.read()
+    if not os.path.exists(report_path):
+        raise HTTPException(status_code=404, detail=f"Report file not found at {report_path}")
 
+    # Read and serve
+    with open(report_path, "rb") as f:
+        content = f.read()
+
+    media_type = "application/pdf" if report_file.endswith(".pdf") else "text/html"
     return Response(
-        content=pdf_content,
-        media_type="application/pdf",
+        content=content,
+        media_type=media_type,
         headers={
-            "Content-Disposition": f'inline; filename="report_{session_id}.pdf"'
+            "Content-Disposition": f'inline; filename="{report_file}"'
         }
     )
