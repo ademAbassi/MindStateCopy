@@ -384,13 +384,54 @@ class LegalAgentServiceV2 {
         });
     }
 
-    /**
-     * Download a document (redirects to MinIO presigned URL)
-     */
-    async downloadDocument(filename: string): Promise<void> {
-        const url = `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`;
-        window.open(url, "_blank", "noopener,noreferrer");
+async downloadDocument(filename: string): Promise<void> {
+    try {
+        const token = keycloak.token;
+        if (!token) {
+            throw new Error("Non authentifié");
+        }
+        
+        
+        const baseURL = apiClient.defaults.baseURL || "";
+        const url = `${baseURL}${API_BASE_V2}/download/${encodeURIComponent(filename)}`;
+        
+        console.log("Download URL:", url);
+        
+        const response = await apiClient.get(
+            `${API_BASE_V2}/download/${encodeURIComponent(filename)}`,
+            {
+                responseType: 'blob' // Important pour les fichiers
+            }
+        );
+        
+        const blob = new Blob([response.data], { 
+            type: response.headers['content-type'] || 'application/octet-stream'
+        });
+        
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        
+        // Nettoyer
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(link);
+        
+    } catch (error) {
+        console.error("Download failed:", error);
+        
+        try {
+            const fallbackUrl = `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`;
+            console.log("Trying fallback:", fallbackUrl);
+            window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+        } catch (fallbackError) {
+            console.error("Fallback also failed:", fallbackError);
+            alert("Impossible de télécharger le document. Veuillez réessayer.");
+        }
     }
+}
 }
 
 export const legalAgentServiceV2 = new LegalAgentServiceV2();
