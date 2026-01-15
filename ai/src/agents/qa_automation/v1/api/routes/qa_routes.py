@@ -7,10 +7,11 @@ from langchain_core.messages import HumanMessage
 from sqlalchemy.orm import Session
 from uuid import uuid4
 
-from ...services.agent import create_qa_agent, run_agent, get_chat_history
+from ...api.schemas.qa_agent import HistoryResponse, TalkResponse
+from ...agent.llm_agent import create_qa_agent, run_agent
+from ...services.agent import get_chat_history
 from ...services.history_service import get_session_history, delete_session_history
 from ...services.state_extractor import update_session_state
-from ...api.schemas.qa_agent import HistoryResponse, TalkResponse
 from ...utils.logger import log
 
 from ai.src.data.db import get_db

@@ -84,7 +84,7 @@ async def initialize_session_v2():
         )
 
 
-@router_v2.post("/talk/{session_id}")
+@router.post("/talk/{session_id}")
 async def talk_to_agent_v2(
         session_id: str,
         user_input: str = Form(...),
@@ -191,7 +191,7 @@ async def talk_to_agent_v2(
         )
 
 
-@router_v2.get("/history/{session_id}")
+@router.get("/history/{session_id}")
 def get_history_v2(session_id: str, db: Session = Depends(get_db)):
     """
     Retrieve conversation history for a v2 agent session
@@ -207,7 +207,7 @@ def get_history_v2(session_id: str, db: Session = Depends(get_db)):
     return get_session_history_v2(session_id, db)
 
 
-@router_v2.delete("/history/{session_id}")
+@router.delete("/history/{session_id}")
 async def delete_history_v2(session_id: str, db: Session = Depends(get_db)):
     """
     Delete conversation history for a v2 agent session
