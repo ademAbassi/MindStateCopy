@@ -299,7 +299,7 @@ export default function QAAgentInterface() {
         
         console.log("Final v2 results:", v2Results);
         setTestResults(v2Results);
-        setActiveTab("results");
+      
         
       } else {
         // V1: Logique existante
@@ -855,12 +855,12 @@ export default function QAAgentInterface() {
                     {useV2 ? (
                       <>
                         <Sparkles className="w-3 h-3 text-green-600" />
-                        <span>Mode v2: Exécution directe via MCP • Endpoint: /api/qa-agent-v2</span>
+                        <span>Mode v2: Exécution directe via MCP  </span>
                       </>
                     ) : (
                       <>
                         <Cpu className="w-3 h-3 text-blue-600" />
-                        <span>Mode v1: Génération de code Selenium • Endpoint: /api/qa-agent</span>
+                        <span>Mode v1: Génération de code Selenium</span>
                       </>
                     )}
                   </div>
