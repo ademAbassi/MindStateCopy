@@ -10,8 +10,8 @@ from .agents.legal_agent.api.routes import legal_agent, legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
-from .agents.qa_automation.api.routes.qa_routes import router as qa_router
-from .agents.qa_automation.api.routes.qa_routes_v2 import router_v2 as qa_router_v2
+from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
+from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
