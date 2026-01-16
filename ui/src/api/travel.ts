@@ -1,17 +1,7 @@
 import { apiClient } from "./client/apiClient";
 import keycloak from "../auth/keycloak";
 
-// ============================================
-// V2 API Types (matching backend schemas)
-// ============================================
-
-export interface ChatRequestV2 {
-    message: string;
-    user_id: string;
-    streaming?: boolean;
-}
-
-export interface ChatResponseV2 {
+export interface ChatResponse {
     conversation_id: string;
     response: string;
     stage: string;
@@ -35,14 +25,14 @@ export interface ConversationListResponse {
     offset: number;
 }
 
-export interface MessageV2 {
+export interface Message {
     role: "user" | "assistant";
     content: string;
 }
 
-export interface HistoryResponseV2 {
+export interface HistoryResponse {
     conversation_id: string;
-    messages: MessageV2[];
+    messages: Message[];
 }
 
 // Internal message type for UI
@@ -57,7 +47,7 @@ export interface LegalMessage {
 // API Base URL
 // ============================================
 
-const API_BASE_V2 = "/api/legal-agent/v2";
+const API_BASE = "/api/travel";
 
 // ============================================
 // Helper Functions
@@ -76,7 +66,7 @@ export const extractFilesFromResponse = (
     if (filename) {
         files.push({
             name: filename,
-            url: `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`,
+            url: `${API_BASE}/download/${encodeURIComponent(filename)}`,
             type: filename.split(".").pop()?.toLowerCase() || "docx",
         });
     }
@@ -89,7 +79,7 @@ export const extractFilesFromResponse = (
         if (!files.some((f) => f.name === name)) {
             files.push({
                 name,
-                url: `/api/legal-agent/v2/download/${encodeURIComponent(name)}`,
+                url: `${API_BASE}/download/${encodeURIComponent(name)}`,
                 type: "docx",
             });
         }
@@ -177,7 +167,7 @@ const parseStreamWithMetadata = (content: string): { cleanContent: string; metad
 // V2 API Service Class
 // ============================================
 
-class LegalAgentServiceV2 {
+class TravelAgentService {
     /**
      * Start a new conversation
      */
@@ -186,7 +176,7 @@ class LegalAgentServiceV2 {
         userId: string,
         streaming?: boolean,
         onStreamChunk?: (chunk: string) => void
-    ): Promise<ChatResponseV2> {
+    ): Promise<ChatResponse> {
         if (streaming && onStreamChunk) {
             // Use fetch for streaming with auth headers
             const baseURL = apiClient.defaults.baseURL || "";
@@ -198,7 +188,7 @@ class LegalAgentServiceV2 {
                 headers["Authorization"] = `Bearer ${keycloak.token}`;
             }
 
-            const response = await fetch(`${baseURL}${API_BASE_V2}/chat`, {
+            const response = await fetch(`${baseURL}${API_BASE}/chat`, {
                 method: "POST",
                 body: JSON.stringify({
                     message,
@@ -251,11 +241,11 @@ class LegalAgentServiceV2 {
                 response: cleanContent,
                 stage: "",
                 filename: metadata.filename || undefined,
-            } as ChatResponseV2;
+            } as ChatResponse;
         }
 
         // Original axios behavior
-        const response = await apiClient.post(`${API_BASE_V2}/chat`, {
+        const response = await apiClient.post(`${API_BASE}/chat`, {
             message,
             user_id: userId,
         });
@@ -271,7 +261,7 @@ class LegalAgentServiceV2 {
         userId: string,
         streaming?: boolean,
         onStreamChunk?: (chunk: string) => void
-    ): Promise<ChatResponseV2> {
+    ): Promise<ChatResponse> {
         if (streaming && onStreamChunk) {
             // Use fetch for streaming with auth headers
             const baseURL = apiClient.defaults.baseURL || "";
@@ -283,7 +273,7 @@ class LegalAgentServiceV2 {
                 headers["Authorization"] = `Bearer ${keycloak.token}`;
             }
 
-            const response = await fetch(`${baseURL}${API_BASE_V2}/chat/${conversationId}`, {
+            const response = await fetch(`${baseURL}${API_BASE}/chat/${conversationId}`, {
                 method: "POST",
                 body: JSON.stringify({
                     message,
@@ -336,12 +326,12 @@ class LegalAgentServiceV2 {
                 response: cleanContent,
                 stage: "",
                 filename: metadata.filename || undefined,
-            } as ChatResponseV2;
+            } as ChatResponse;
         }
 
         // Original axios behavior
         const response = await apiClient.post(
-            `${API_BASE_V2}/chat/${conversationId}`,
+            `${API_BASE}/chat/${conversationId}`,
             {
                 message,
                 user_id: userId,
@@ -358,7 +348,7 @@ class LegalAgentServiceV2 {
         limit: number = 50,
         offset: number = 0
     ): Promise<ConversationListResponse> {
-        const response = await apiClient.get(`${API_BASE_V2}/conversations`, {
+        const response = await apiClient.get(`${API_BASE}/conversations`, {
             params: { user_id: userId, limit, offset },
         });
         return response.data;
@@ -367,9 +357,9 @@ class LegalAgentServiceV2 {
     /**
      * Get messages for a conversation
      */
-    async getMessages(conversationId: string, userId: string): Promise<HistoryResponseV2> {
+    async getMessages(conversationId: string, userId: string): Promise<HistoryResponse> {
         const response = await apiClient.get(
-            `${API_BASE_V2}/conversations/${conversationId}/messages`,
+            `${API_BASE}/conversations/${conversationId}/messages`,
             { params: { user_id: userId } }
         );
         return response.data;
@@ -379,7 +369,7 @@ class LegalAgentServiceV2 {
      * Delete a conversation
      */
     async deleteConversation(conversationId: string, userId: string): Promise<void> {
-        await apiClient.delete(`${API_BASE_V2}/conversations/${conversationId}`, {
+        await apiClient.delete(`${API_BASE}/conversations/${conversationId}`, {
             params: { user_id: userId }
         });
     }
@@ -393,12 +383,12 @@ async downloadDocument(filename: string): Promise<void> {
         
         
         const baseURL = apiClient.defaults.baseURL || "";
-        const url = `${baseURL}${API_BASE_V2}/download/${encodeURIComponent(filename)}`;
+        const url = `${baseURL}${API_BASE}/download/${encodeURIComponent(filename)}`;
         
         console.log("Download URL:", url);
         
         const response = await apiClient.get(
-            `${API_BASE_V2}/download/${encodeURIComponent(filename)}`,
+            `${API_BASE}/download/${encodeURIComponent(filename)}`,
             {
                 responseType: 'blob' // Important pour les fichiers
             }
@@ -423,7 +413,7 @@ async downloadDocument(filename: string): Promise<void> {
         console.error("Download failed:", error);
         
         try {
-            const fallbackUrl = `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`;
+            const fallbackUrl = `${API_BASE}/download/${encodeURIComponent(filename)}`;
             console.log("Trying fallback:", fallbackUrl);
             window.open(fallbackUrl, "_blank", "noopener,noreferrer");
         } catch (fallbackError) {
@@ -434,4 +424,4 @@ async downloadDocument(filename: string): Promise<void> {
 }
 }
 
-export const legalAgentServiceV2 = new LegalAgentServiceV2();
+export const travelAgentService = new TravelAgentService();

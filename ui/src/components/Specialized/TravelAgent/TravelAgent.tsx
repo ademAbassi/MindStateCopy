@@ -17,10 +17,14 @@ import {
   cleanMessageContent,
   ConversationResponse,
   extractFilesFromResponse,
-  legalAgentServiceV2,
+  travelAgentService,
   LegalMessage,
-} from "../../../api/legalAgent/legalAgentApiV2";
+} from "../../../api/travel";
+
 import TravelMap from "./TravelMap";
+import {extractLocationCandidates} from "./extractLocationCandidates";
+import {geocodeCity} from "./geocodeCity";
+
 
 // ============================================
 // Helper Functions
@@ -88,7 +92,7 @@ const formatDateShort = (dateString: string) => {
 // Main Component
 // ============================================
 
-export default function LegalAgentChat() {
+export default function TravelAgentChat() {
     // Auth
     const {userId, isAuthenticated} = useKeycloakUser();
 
@@ -119,6 +123,35 @@ export default function LegalAgentChat() {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const [mapLocations, setMapLocations] = useState<
+        { city: string; lat: number; lng: number }[]
+    >([]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function resolveCities() {
+            const text = messages.map(m => m.content).join(" ");
+            const candidates = extractLocationCandidates(text);
+
+            const resolved = [];
+
+            for (const name of candidates) {
+                const geo = await geocodeCity(name);
+                if (geo) resolved.push(geo);
+            }
+
+            if (!cancelled && resolved.length) {
+                setMapLocations(resolved);
+            }
+        }
+
+        resolveCities();
+        return () => {
+            cancelled = true;
+        };
+    }, [messages]);
+
     // Scroll to bottom on new messages
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
@@ -138,7 +171,7 @@ export default function LegalAgentChat() {
     const loadConversations = useCallback(async () => {
         if (!userId) return;
         try {
-            const response = await legalAgentServiceV2.listConversations(userId);
+            const response = await travelAgentService.listConversations(userId);
             setBookings(response.conversations);
         } catch (error) {
             console.error("Failed to load bookings : ", error);
@@ -155,7 +188,7 @@ export default function LegalAgentChat() {
         setIsLoading(true);
 
         try {
-            const history = await legalAgentServiceV2.getMessages(id, userId!);
+            const history = await travelAgentService.getMessages(id, userId!);
             const formatted: LegalMessage[] = history.messages.map((m) => ({
                 role: m.role,
                 content: cleanMessageContent(m.content),
@@ -229,7 +262,7 @@ export default function LegalAgentChat() {
 
             if (!bookingId) {
                 // Start new conversation with streaming
-                response = await legalAgentServiceV2.startChat(text, userId, true, onStreamChunk);
+                response = await travelAgentService.startChat(text, userId, true, onStreamChunk);
                 if (response.conversation_id) {
                     setBookingId(response.conversation_id);
                     setSelectedBooking(response.conversation_id);
@@ -238,7 +271,7 @@ export default function LegalAgentChat() {
                 await loadConversations();
             } else {
                 // Continue existing conversation with streaming
-                response = await legalAgentServiceV2.continueChat(bookingId, text, userId, true, onStreamChunk);
+                response = await travelAgentService.continueChat(bookingId, text, userId, true, onStreamChunk);
             }
 
             // Extract files from final response
@@ -283,7 +316,7 @@ export default function LegalAgentChat() {
         if (!deleteCustomer) return;
 
         try {
-            await legalAgentServiceV2.deleteConversation(deleteCustomer, userId!);
+            await travelAgentService.deleteConversation(deleteCustomer, userId!);
             setBookings((prev) => prev.filter((c) => c.id !== deleteCustomer));
 
             if (selectedBooking === deleteCustomer) {
@@ -299,7 +332,7 @@ export default function LegalAgentChat() {
     const downloadDocument = async (filename: string) => {
         try {
             setIsDownloading((prev) => ({...prev, [filename]: true}));
-            await legalAgentServiceV2.downloadDocument(filename);
+            await travelAgentService.downloadDocument(filename);
         } catch (error) {
             console.error("Download failed:", error);
             alert("Le fichier n'est plus disponible. Veuillez le régénérer.");
@@ -374,7 +407,7 @@ export default function LegalAgentChat() {
         );
     }
 
-    return (
+  return (
         <>
             <style>{`
         * {
@@ -602,17 +635,13 @@ export default function LegalAgentChat() {
                     </div>
                 </div>
 
-              {/* MAP SECTION */}
-              <div className="max-w-3xl mx-auto mt-10">
-                <h3 className="text-sm font-semibold text-gray-700 mb-3">
-                  📍 Origine sur la carte
-                </h3>
-                <TravelMap
-                    lat={36.8065}
-                    lng={10.1815}
-                    label="Tunis"
-                />
-              </div>
+                {/* MAP SECTION */}
+                <div className="max-w-3xl mx-auto mt-10">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3">
+                      🗺️ Itinéraire détecté
+                    </h3>
+                    <TravelMap locations={mapLocations}/>
+                </div>
             </div>
 
             {/* Delete Confirmation Modal */}
