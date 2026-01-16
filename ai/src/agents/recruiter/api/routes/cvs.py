@@ -2,6 +2,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
 from sqlalchemy.orm import Session
 from typing import List
+import os
+import tempfile
+from fastapi.responses import FileResponse
 
 from ...api.schemas.match import CVMatchResponse
 from ...api.schemas.cv import CVSummary, CVDetail, CVListResponse
@@ -63,6 +66,66 @@ def get_cv_by_id(cv_id: int, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to retrieve CV: {str(e)}"
+        )
+
+
+# ========== NOUVELLE ROUTE : Téléchargement de CV ==========
+@router.get("/{cv_id}/download", tags=["CVs"])
+def download_cv(cv_id: int, db: Session = Depends(get_db)):
+    """ Download CV file by ID """
+    try:
+        cv = document_service.get_cv(cv_id, db)
+        
+        if not cv:
+            log.warning(f"CV with id={cv_id} not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"CV with id {cv_id} not found"
+            )
+        
+        if not cv.file_path:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="CV file not found in storage"
+            )
+        
+        # Télécharger le fichier depuis MinIO
+        from ai.src.clients.object.minio_storage import download_file
+        
+        # Créer un fichier temporaire
+        tmp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf")
+        tmp_path = tmp_file.name
+        tmp_file.close()
+        
+        try:
+            # Télécharger depuis MinIO
+            download_file(cv.file_path, tmp_path)
+            
+            # Extraire le nom de fichier
+            filename = cv.file_path.split("/")[-1] if "/" in cv.file_path else cv.file_path
+            
+            # Retourner le fichier
+            return FileResponse(
+                path=tmp_path,
+                filename=filename,
+                media_type='application/pdf',
+                headers={
+                    'Content-Disposition': f'attachment; filename="{filename}"'
+                }
+            )
+        except Exception as e:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+            log.error(f"Error downloading file: {str(e)}")
+            raise e
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Error downloading CV {cv_id}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to download CV: {str(e)}"
         )
 
 
@@ -207,4 +270,3 @@ def delete_cv(cv_id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete CV: {str(e)}"
         )
-
