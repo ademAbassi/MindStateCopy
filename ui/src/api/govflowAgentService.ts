@@ -162,6 +162,57 @@ export const deleteFiscalVente = async (documentId: number) => {
   const res = await apiClient.delete(`${BASE}/fiscal_ventes/${documentId}`);
   return res.data;
 };
+
+/**
+ * Download a fiscal file with authentication.
+ * This function fetches the file through the backend endpoint which generates fresh presigned URLs,
+ * avoiding the 1-hour expiration issue of stored presigned URLs.
+ * 
+ * The apiClient automatically includes the Bearer token for authentication.
+ * 
+ * @param fileType - Type of file (achats, achats_normalized, ventes, ventes_normalized, etc.)
+ * @param minioUrl - The original MinIO URL stored in the database (used to extract filename)
+ * @param customFilename - Optional custom filename for the download
+ */
+export const downloadFiscalFile = async (
+  fileType: string,
+  minioUrl: string,
+  customFilename?: string
+): Promise<void> => {
+  try {
+    // Extract filename from the MinIO URL
+    const urlObj = new URL(minioUrl);
+    const pathname = urlObj.pathname;
+    const filename = decodeURIComponent(pathname.split('/').pop() || 'document.xlsx');
+
+    if (!filename) {
+      throw new Error('Could not extract filename from URL');
+    }
+
+    // Fetch the file using apiClient (includes Bearer token)
+    const response = await apiClient.get(
+      `${BASE}/download/${fileType}/${encodeURIComponent(filename)}`,
+      { responseType: 'blob' }
+    );
+
+    // Create blob URL and trigger download
+    const blob = new Blob([response.data]);
+    const blobUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = customFilename || filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Clean up blob URL
+    URL.revokeObjectURL(blobUrl);
+  } catch (e) {
+    console.error('[downloadFiscalFile] Error downloading file:', e);
+    throw e;
+  }
+};
 /* ---------- Sessions, Tasks & History endpoints ---------- */
 
 /** Initialize a session: returns { session_id: string } */
