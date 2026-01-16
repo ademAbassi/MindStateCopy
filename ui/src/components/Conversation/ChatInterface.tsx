@@ -727,8 +727,8 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     if (type === 'line') {
         return (
             <div className="chart-container-modern">
-                <ResponsiveContainer width="100%" height={380}>
-                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                <ResponsiveContainer width="100%" height={400}>
+                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                         <XAxis
                             dataKey={nameKey}
@@ -747,7 +747,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                                 borderRadius: '8px'
                             }}
                         />
-                        <Legend />
+                        <Legend layout="horizontal" verticalAlign="bottom" height={36} />
                         {valueKeys.map((key, index) => (
                             <Line
                                 key={key}
@@ -787,7 +787,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                             borderRadius: '8px'
                         }}
                     />
-                    <Legend />
+                    <Legend layout="horizontal" />
                     {valueKeys.map((key, index) => (
                         <Bar
                             key={key}

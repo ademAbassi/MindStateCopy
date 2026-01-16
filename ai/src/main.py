@@ -6,12 +6,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from .agents.finance_agent.api.routes.file_route import router as finance_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
-from .agents.legal_agent.api.routes import legal_agent, legal_agent_v2
+from .agents.legal_agent.api.routes import legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
-from .agents.qa_automation.api.routes.qa_routes import router as qa_router
-from .agents.qa_automation.api.routes.qa_routes_v2 import router_v2 as qa_router_v2
+from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
+from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
@@ -109,8 +109,7 @@ log.info("Gov Flow Agent API initialized")
 api_router.include_router(govflow_langchain_router)
 log.info("Gov Flow LangChain Agent API initialized")
 
-# legal agent (v1 + v2)
-api_router.include_router(legal_agent.router)
+# legal agent
 api_router.include_router(legal_agent_v2.router)
 log.info("Legal Agent API initialized (v1 + v2)")
 

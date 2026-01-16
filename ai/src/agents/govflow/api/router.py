@@ -697,11 +697,15 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
     """
     Delete a fiscal ACHAT entry and all related data (CASCADE DELETE).
     
-    Deletes from:
-    - fiscal_achats
-    - minio_file_links (with MinIO file cleanup)
-    - document_analysis
-    - documents
+    Deletes from (in order to respect foreign key constraints):
+    1. fiscal_achats
+    2. fiscal_ventes
+    3. fiscal_cross_mensuel
+    4. fiscal_is_mensuel
+    5. fiscal_is_annuel
+    6. minio_file_links (ALL types, with MinIO file cleanup)
+    7. document_analysis
+    8. documents (parent table - last)
     
     Args:
         document_id: ID of the document to delete
@@ -711,19 +715,37 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
     """
     try:
         # Import models
-        from ai.src.agents.govflow.db.models import Document, DocumentAnalysis
+        from ai.src.agents.govflow.db.models import (
+            Document, DocumentAnalysis, FiscalVente, 
+            FiscalCrossMensuel, FiscalISMensuel, FiscalISAnnuel
+        )
         
         # 1. Delete from fiscal_achats table
-        stmt = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
-        result_achats = db.execute(stmt)
+        stmt_achats = delete(FiscalAchat).where(FiscalAchat.document_id == document_id)
+        db.execute(stmt_achats)
         
-        # 2. Get MinIO links
+        # 2. Delete from fiscal_ventes table (if any)
+        stmt_ventes = delete(FiscalVente).where(FiscalVente.document_id == document_id)
+        db.execute(stmt_ventes)
+        
+        # 3. Delete from fiscal_cross_mensuel table (if any)
+        stmt_cross = delete(FiscalCrossMensuel).where(FiscalCrossMensuel.document_id == document_id)
+        db.execute(stmt_cross)
+        
+        # 4. Delete from fiscal_is_mensuel table (if any)
+        stmt_is_m = delete(FiscalISMensuel).where(FiscalISMensuel.document_id == document_id)
+        db.execute(stmt_is_m)
+        
+        # 5. Delete from fiscal_is_annuel table (if any)
+        stmt_is_a = delete(FiscalISAnnuel).where(FiscalISAnnuel.document_id == document_id)
+        db.execute(stmt_is_a)
+        
+        # 6. Get ALL MinIO links for this document (not just achats)
         links = db.query(MinioFileLink).filter(
-            MinioFileLink.document_id == document_id,
-            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+            MinioFileLink.document_id == document_id
         ).all()
         
-        # 3. Delete files from MinIO storage
+        # 7. Delete files from MinIO storage
         for link in links:
             try:
                 parsed = urlparse(link.minio_url)
@@ -733,27 +755,25 @@ def delete_fiscal_achat(document_id: int, db: Session = Depends(get_db)):
             except Exception as e:
                 log.warning(f"Failed to delete MinIO file {link.minio_url}: {e}")
         
-        # 4. Delete MinIO links from DB
+        # 8. Delete ALL MinIO links from DB (all file types for this document)
         stmt_links = delete(MinioFileLink).where(
-            MinioFileLink.document_id == document_id,
-            MinioFileLink.file_type.in_(["achats", "achats_normalized"])
+            MinioFileLink.document_id == document_id
         )
-        result_links = db.execute(stmt_links)
+        db.execute(stmt_links)
         
-        # 5. Delete from document_analysis table
+        # 9. Delete from document_analysis table
         stmt_analysis = delete(DocumentAnalysis).where(DocumentAnalysis.document_id == document_id)
-        result_analysis = db.execute(stmt_analysis)
+        db.execute(stmt_analysis)
         
-        # 6. Delete from documents table (parent table)
+        # 10. Delete from documents table (parent table - MUST BE LAST)
         stmt_doc = delete(Document).where(Document.id == document_id)
-        result_doc = db.execute(stmt_doc)
+        db.execute(stmt_doc)
         
         db.commit()
         
         return {
             "deleted": True,
             "document_id": document_id
-            
         }
     
     except Exception as e:

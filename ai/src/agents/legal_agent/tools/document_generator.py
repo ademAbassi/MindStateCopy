@@ -2,21 +2,17 @@
 import os
 import re
 import tempfile
-from datetime import datetime
 
-from pydantic import BaseModel, Field
-from langchain_core.tools import StructuredTool
+from datetime import datetime
 from docx import Document
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, Field
 
 from ..utils.logger import log
 
-from ai.src.clients.object.minio_storage import (
-    upload_file,
-    get_presigned_url,
-    MINIO_BUCKET
-)
+from ai.src.clients.object.minio_storage import upload_file, MINIO_BUCKET
 
 
 def sanitize_text(text: str) -> str:
@@ -125,4 +121,3 @@ save_legal_document_tool = StructuredTool.from_function(
     func=save_document_func,
     args_schema=DocumentSaverInput
 )
-
