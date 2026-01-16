@@ -17,8 +17,9 @@ from ai.src.agents.govflow.services.agent import GovFlowAgentService
 from ai.src.data.db import get_db
 from sqlalchemy import text 
 from sqlalchemy.orm import Session
-from ai.src.clients.object.minio_storage import get_presigned_url
+from ai.src.clients.object.minio_storage import get_presigned_url, object_exists
 from ai.src.clients.object.minio_storage import delete_file,  MINIO_BUCKET
+from fastapi.responses import RedirectResponse
 from sqlalchemy import delete
 from urllib.parse import urlparse, unquote
 from fastapi.responses import StreamingResponse
@@ -969,6 +970,68 @@ async def download_achats(document_id: int, db: Session = Depends(get_db)):
 
 
   
+@router.get("/download/{file_type}/{filename:path}")
+async def download_fiscal_file(file_type: str, filename: str):
+    """
+    Download a fiscal document from MinIO.
+    Generates a fresh presigned URL on each request to avoid expiration issues.
+    
+    Args:
+        file_type: Type of file:
+            - achats: Original purchase files
+            - achats_normalized: Normalized purchase files  
+            - ventes: Original sales files
+            - ventes_normalized: Normalized sales files
+            - cross_table: Cross-reference table files
+            - is_mensuel: Monthly IS files
+            - is_annuel: Annual IS files
+        filename: Original filename to download
+    
+    Returns:
+        RedirectResponse to a fresh presigned URL (valid for 1 hour)
+    """
+    try:
+        # Map file_type to MinIO folder path
+        type_to_folder = {
+            "achats": "achats",
+            "achats_normalized": "achats",
+            "ventes": "ventes", 
+            "ventes_normalized": "ventes",
+            "cross_table": "cross_table",
+            "is_mensuel": "is_mensuel",
+            "is_annuel": "is_annuel",
+        }
+        
+        folder = type_to_folder.get(file_type)
+        if not folder:
+            raise HTTPException(status_code=400, detail=f"Invalid file type: {file_type}")
+        
+        # Build object path
+        object_name = f"Fiscal & Accounting/{folder}/{filename}"
+        
+        # Check if file exists in MinIO
+        if not object_exists(object_name, MINIO_BUCKET):
+            log.warning(f"[DOWNLOAD] File not found in MinIO: {object_name}")
+            raise HTTPException(status_code=404, detail=f"File not found: {filename}")
+        
+        # Generate fresh presigned URL (valid for 1 hour)
+        download_url = get_presigned_url(
+            object_name=object_name,
+            expires=3600,
+            bucket_name=MINIO_BUCKET
+        )
+        
+        log.info(f"[DOWNLOAD] Generated presigned URL for: {file_type}/{filename}")
+        
+        # Redirect to presigned URL
+        return RedirectResponse(url=download_url)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.exception(f"[DOWNLOAD] Failed to generate download URL: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # ---------------------- COMPANY IU CRUD ENDPOINTS ----------------------
 
 @router.post("/company-iu/", response_model=CompanyIUResponse, status_code=201)
