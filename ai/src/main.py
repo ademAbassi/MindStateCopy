@@ -109,8 +109,7 @@ log.info("Gov Flow Agent API initialized")
 api_router.include_router(govflow_langchain_router)
 log.info("Gov Flow LangChain Agent API initialized")
 
-# legal agent (v1 + v2)
-api_router.include_router(legal_agent.router)
+# legal agent
 api_router.include_router(legal_agent_v2.router)
 log.info("Legal Agent API initialized (v1 + v2)")
 
