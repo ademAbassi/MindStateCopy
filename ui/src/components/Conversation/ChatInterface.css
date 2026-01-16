@@ -1296,7 +1296,24 @@
     border: 1px solid #e5e7eb;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
+.chart-container-modern .recharts-legend-wrapper ul {
+    display: flex !important;
+    flex-direction: row !important; /* enforce horizontal layout for legend */
+    flex-wrap: wrap;           /* allow wrapping instead of strict vertical stacking */
+    gap: 0.75rem;              /* spacing between legend items */
+    align-items: center;
+    justify-content: center;   /* or flex-start / space-between */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
+.chart-container-modern .recharts-legend-item {
+    display: inline-flex !important;
+    align-items: center;
+    margin-right: 1rem;        /* spacing between keys */
+    white-space: nowrap;       /* keep label and icon on same line */
+}
 .chart-container-modern .recharts-wrapper {
     margin: 0 auto;
 }

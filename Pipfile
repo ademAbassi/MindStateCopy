@@ -51,6 +51,7 @@ langchain-groq = "*"
 matplotlib = "*"
 langchain-tavily = "*"
 langchain-mcp-adapters = "*"
+oci-cli = "*"
 
 [dev-packages]
 pytest = "*"
