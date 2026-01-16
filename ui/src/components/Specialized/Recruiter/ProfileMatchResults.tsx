@@ -1,6 +1,6 @@
 import React from 'react';
 import { JDMatchResponse } from './types';
-import { downloadCV } from '../../../api/recruter/cv';
+import { downloadCV } from '../../../api/recruiter/cv';
 import './ProfileMatchResults.css';
 
 interface ProfileMatchResultsProps {

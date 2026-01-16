@@ -221,100 +221,62 @@ const AgentsList: React.FC = () => {
         fetchAgents();
     }, [userId, isAuthenticated, currentLanguage]); // Recharger quand la langue change
 
-    const fetchAgents = async (): Promise<void> => {
+    const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
+        {id: "static-recruiter", agentKey: "recruiter", basePrompt: "", temperature: 0},
+        {id: "static-qatester", agentKey: "qaTester", basePrompt: "", temperature: 0},
+        {id: "static-bankchat", agentKey: "bankChat", basePrompt: "", temperature: 0},
+        {id: "static-smartdocs", agentKey: "smartDocs", basePrompt: "", temperature: 0},
+        {id: "static-legal", agentKey: "legal", basePrompt: "", temperature: 0},
+        {id: "static-finance", agentKey: "finance", basePrompt: "", temperature: 0},
+        {id: "static-govflow", agentKey: "govFlow", basePrompt: "", temperature: 0},
+        {id: "static-travel", agentKey: "travel", basePrompt: "", temperature: 0},
+    ];
+
+    const translateAgent = (agent: AgentConfig): AgentConfig => {
+        switch (agent.agentKey) {
+            case "recruiter":
+                return {...agent, name: t.Recruiter, description: t.recruiterDescription};
+            case "qaTester":
+                return {...agent, name: t.QaTester, description: t.qaTesterDescription};
+            case "bankChat":
+                return {...agent, name: t.BankChat, description: t.bankChatDescription};
+            case "smartDocs":
+                return {...agent, name: t.SmartDocs, description: t.smartDocsDescription};
+            case "legal":
+                return {...agent, name: t.LegalAgent, description: t.legalDescription};
+            case "finance":
+                return {...agent, name: t.FinanceBot, description: t.financeDescription};
+            case "govFlow":
+                return {...agent, name: t.GovFlow, description: t.govFlowDescription};
+            case "travel":
+                return {...agent, name: t.Travel, description: t.travelDescription};
+            default:
+                return agent;
+        }
+    };
+
+    const fetchAgents = async () => {
         if (!userId) return;
         setLoading(true);
         setError(null);
 
-        const legalAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-legal",
-            name: t.LegalAgent,
-            description: t.legalDescription
-        };
-
-        const recruiterAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-recruiter",
-            name: t.Recruiter,
-            description: t.recruiterDescription
-        };
-        const financeAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-finance",
-            name: t.FinanceBot,
-            description: t.financeDescription
-        };
-        const smartDocsAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-smartdocs",
-            name: t.SmartDocs,
-            description: t.smartDocsDescription
-        };
-        const govFlowAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-govflow",
-            name: t.GovFlow,
-            description: t.govFlowDescription
-        };
-
-        const qaTesterAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-qatester",
-            name: t.QaTester,
-            description: t.qaTesterDescription
-        };
-
-        const travelAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-travel",
-            name: t.Travel,
-            description: t.travelDescription
-        };
-
-        const bankChatAgent: AgentConfig = {
-            basePrompt: "",
-            temperature: 0,
-            id: "static-bankchat",
-            name: t.BankChat,
-            description: t.bankChatDescription
-        };
-
-        const specializedAgents = [
-            recruiterAgent,   // 1
-            qaTesterAgent,    // 2
-            bankChatAgent,    // 3
-            smartDocsAgent,   // 4
-            legalAgent,       // 5
-            financeAgent,     // 6
-            govFlowAgent,     // 7
-            travelAgent       // 8
-        ];
-
         try {
             const data = await getAgentsByUser(userId);
-            const agentsArray = Array.isArray(data)
-                ? data
-                : Array.isArray(data?.agents)
-                    ? data.agents
-                    : [];
+            const dynamicAgents = Array.isArray(data?.agents) ? data.agents : [];
+
+            const staticAgentsTranslated = STATIC_AGENTS_BASE.map(a =>
+                translateAgent(a as AgentConfig)
+            );
 
             setAgents([
-                ...specializedAgents,
-                ...agentsArray.map((a: AgentConfig) => ({
+                ...staticAgentsTranslated,
+                ...dynamicAgents.map((a: AgentConfig) => ({
                     ...a,
                     id: String(a.id),
                 })),
             ]);
-        } catch (err) {
-            setAgents(specializedAgents);
+        } catch {
+            setAgents(STATIC_AGENTS_BASE.map(a => translateAgent(a as AgentConfig)));
             setError(t.loadError);
         } finally {
             setLoading(false);
@@ -322,7 +284,7 @@ const AgentsList: React.FC = () => {
     };
 
     // Objets pour les couleurs et icônes avec les nouveaux SVG
-    const AGENT_CONFIGS: Record<string, {
+    const AGENT_CONFIGS: Record<AgentConfig["agentKey"], {
         color: string;
         bgColor: string;
         outlineColor: string;
@@ -330,7 +292,7 @@ const AgentsList: React.FC = () => {
         icon: JSX.Element;
         tagColor: string;
     }> = {
-        Recruiter: {
+        recruiter: {
             color: "purple",
             bgColor: "bg-purple-700",
             outlineColor: "outline-purple-700",
@@ -359,7 +321,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        BankChat: {
+        bankChat: {
             color: "blue",
             bgColor: "bg-blue-700",
             outlineColor: "outline-blue-700",
@@ -393,7 +355,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        QaTester: {
+        qaTester: {
             color: "red",
             bgColor: "bg-red-600",
             outlineColor: "outline-red-600",
@@ -416,7 +378,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        SmartDocs: {
+        smartDocs: {
             color: "indigo",
             bgColor: "bg-indigo-600",
             outlineColor: "outline-indigo-600",
@@ -445,7 +407,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        LegalAgent: {
+        legal: {
             color: "slate",
             bgColor: "bg-slate-800",
             outlineColor: "outline-slate-800",
@@ -475,7 +437,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        FinanceBot: {
+        finance: {
             color: "sky",
             bgColor: "bg-sky-700",
             outlineColor: "outline-sky-700",
@@ -508,7 +470,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        GovFlow: {
+        govFlow: {
             color: "emerald",
             bgColor: "bg-emerald-700",
             outlineColor: "outline-emerald-700",
@@ -539,7 +501,7 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        Travel: {
+        travel: {
             color: "yellow",
             bgColor: "bg-yellow-600",
             outlineColor: "outline-yellow-600",
@@ -559,50 +521,48 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    const getAgentConfig = (agentName: string) => {
-        return AGENT_CONFIGS[agentName] || {
+    const getAgentConfig = (agentKey: AgentConfig["agentKey"]) =>
+        AGENT_CONFIGS[agentKey] ?? {
             color: "gray",
             bgColor: "bg-gray-600",
             outlineColor: "outline-gray-600",
             glowColor: "bg-gray-400",
             tagColor: "bg-gray-600",
-            icon: (
-                <div className="w-8 h-8 relative"></div>
-            ),
+            icon: <div className="w-8 h-8" />,
         };
-    };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
         Recruiter: <Recruiter/>,
     };
 
-    const handleAgentClick = (
-        agentId: string | undefined,
-        agentName: string,
-        workspaceId?: string
-    ): void => {
-        if (agentName === t.LegalAgent) {
-            navigate("/legal");
-        } else if (agentName === t.Recruiter) {
-            navigate("/recruiter");
-        } else if (agentName === t.FinanceBot) {
-            navigate("/finance");
-        } else if (agentName === t.SmartDocs) {
-            navigate("/smartdocs");
-        } else if (agentName === t.GovFlow) {
-            navigate("/govflow");
-        } else if (agentName === t.QaTester) {
-            navigate("/qatester");
-        } else if (agentName === t.BankChat) {
-            navigate("/bank-agent");
-        } else if (agentName === t.Travel) {
-            navigate("/travel");
-        } else if (STATIC_AGENT_COMPONENTS[agentName]) {
-            setSelectedStaticAgent(agentName);
-        } else {
-            navigate("/convers", {
-                state: {agentId, workspaceId, prompt: ""},
-            });
+    const handleAgentClick = (agent: AgentConfig) => {
+        switch (agent.agentKey) {
+            case "legal":
+                navigate("/legal");
+                break;
+            case "recruiter":
+                navigate("/recruiter");
+                break;
+            case "finance":
+                navigate("/finance");
+                break;
+            case "smartDocs":
+                navigate("/smartdocs");
+                break;
+            case "govFlow":
+                navigate("/govflow");
+                break;
+            case "qaTester":
+                navigate("/qatester");
+                break;
+            case "bankChat":
+                navigate("/bank-agent");
+                break;
+            case "travel":
+                navigate("/travel");
+                break;
+            default:
+                navigate("/convers", {state: {agentId: agent.id}});
         }
     };
 
@@ -648,20 +608,30 @@ const AgentsList: React.FC = () => {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
     }
 
-    // Fonction pour obtenir le sous-titre basé sur le nom de l'agent
-    const getAgentSubtitle = (agentName: string) => {
-        if (agentName === t.Recruiter) return t.recruiterSubtitle;
-        if (agentName === t.QaTester) return t.qaTesterSubtitle;
-        if (agentName === t.Travel) return t.travelSubtitle;
-        if (agentName === t.BankChat) return t.bankChatSubtitle;
-        if (agentName === t.SmartDocs) return t.smartDocsSubtitle;
-        if (agentName === t.LegalAgent) return t.legalSubtitle;
-        if (agentName === t.FinanceBot) return t.financeSubtitle;
-        if (agentName === t.GovFlow) return t.govFlowSubtitle;
-        return agentName;
+// Fonction pour obtenir le sous-titre basé sur le nom de l'agent
+    const getAgentSubtitle = (agentKey: AgentConfig["agentKey"]) => {
+        switch (agentKey) {
+            case "recruiter":
+                return t.recruiterSubtitle;
+            case "qaTester":
+                return t.qaTesterSubtitle;
+            case "bankChat":
+                return t.bankChatSubtitle;
+            case "smartDocs":
+                return t.smartDocsSubtitle;
+            case "legal":
+                return t.legalSubtitle;
+            case "finance":
+                return t.financeSubtitle;
+            case "govFlow":
+                return t.govFlowSubtitle;
+            case "travel":
+                return t.travelSubtitle;
+        }
     };
 
-    // Fonction pour grouper les agents par ligne de 3
+
+// Fonction pour grouper les agents par ligne de 3
     const chunkArray = (arr: AgentConfig[], size: number) => {
         const chunks = [];
         for (let i = 0; i < arr.length; i += size) {
@@ -706,14 +676,14 @@ const AgentsList: React.FC = () => {
                         {chunk.map((agent) => {
                             const idString = String(agent.id || "");
                             const isStatic = idString.startsWith("static-");
-                            const config = getAgentConfig(agent.name);
-                            const subtitle = getAgentSubtitle(agent.name);
+                            const config = getAgentConfig(agent.agentKey);
+                            const subtitle = getAgentSubtitle(agent.agentKey);
 
                             return (
                                 <div
                                     key={agent.id || agent.name}
                                     className="w-full md:w-[calc(33.333%-10px)] h-52 relative bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100/50 overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300 flex flex-col"
-                                    onClick={() => handleAgentClick(agent.id, agent.name, agent.workspaceId)}
+                                    onClick={() => handleAgentClick(agent)}
                                 >
                                     {/* Glow effect réduit */}
                                     <div
@@ -754,7 +724,7 @@ const AgentsList: React.FC = () => {
                                                 className="px-3 py-2 bg-neutral-50 rounded-xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 inline-flex justify-center items-center gap-2 overflow-hidden cursor-pointer hover:bg-neutral-100 transition-colors"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    handleAgentClick(agent.id, agent.name, agent.workspaceId);
+                                                    handleAgentClick(agent);
                                                 }}
                                             >
                                                 <div
@@ -798,6 +768,7 @@ const AgentsList: React.FC = () => {
             </div>
         </div>
     );
-};
+}
+
 
 export default AgentsList;
