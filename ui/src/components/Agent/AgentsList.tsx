@@ -547,21 +547,16 @@ const AgentsList: React.FC = () => {
             tagColor: "bg-yellow-600",
             icon: (
                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 32 32" fill="none">
-                    <g clipPath="url(#clip0_1434_3395)">
-                        <path
-                            d="M15.28 27.7947C11.2657 26.5503 7.90217 23.7765 5.91624 20.0726C3.93031 16.3687 3.48144 12.0321 4.66662 8C8.82066 8.19009 12.8855 6.75543 16 4C19.1144 6.75543 23.1793 8.19009 27.3333 8C28.2382 11.0788 28.1964 14.3586 27.2133 17.4133"
-                            stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M20 25.3333L22.6667 28L28 22.6667" stroke="#DC2626" strokeWidth="2.5"
-                              strokeLinecap="round" strokeLinejoin="round"/>
-                    </g>
-                    <defs>
-                        <clipPath id="clip0_1434_3395">
-                            <rect width="32" height="32" fill="white"/>
-                        </clipPath>
-                    </defs>
+                    <path
+                        d="M30 16L18 18V26L14 24V18L2 16V14L14 12V6C14 5.4477 14.4477 5 15 5H17C17.5523 5 18 5.4477 18 6V12L30 14V16Z"
+                        stroke="#DC2626"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
                 </svg>
-            ),
-        },
+            )
+        }
     };
 
     const getAgentConfig = (agentName: string) => {
