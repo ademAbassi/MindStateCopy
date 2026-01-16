@@ -143,6 +143,7 @@ def run_agent_with_history(
 async def stream_agent_response(
     conversation_id: str,
     message: str,
+    user_id: str,  # Added user_id for link generation
     file_bytes: bytes = None,
     filename: str = None,
     db: Session = None
@@ -151,6 +152,9 @@ async def stream_agent_response(
     Async generator that streams agent response tokens.
     
     Handles file upload, saves user message before streaming, AI response after.
+    
+    If the agent creates an edited file, yields a clickable Markdown link at the end:
+    [Download Edited File](/api/bank-agent/v2/chat/{conversation_id}/download?user_id={user_id})
     """
     log.info(f"[BANK_CHAT_SERVICE] Streaming agent for conversation: {conversation_id}")
     
@@ -196,4 +200,42 @@ async def stream_agent_response(
     if full_response:
         chat_history.add_ai_message(full_response)
         log.info(f"[BANK_CHAT_SERVICE] Stream complete, saved {len(full_response)} chars")
+    
+    # Check if an edited file was created by the agent
+    if db:
+        from .chat_files import get_edited_file
+        _, edited_filename = get_edited_file(conversation_id, db)
+        
+        if edited_filename:
+            log.info(f"[BANK_CHAT_SERVICE] Edited file detected: {edited_filename}")
+            # Yield special marker for client to trigger download
+            yield f"\n\n[FILE_EDITED: {edited_filename}]"
+
+
+async def stream_agent_response_wrapper(
+    conversation_id: str,
+    message: str,
+    user_id: str,
+    file_bytes: bytes = None,
+    filename: str = None,
+    db: Session = None
+):
+    """
+    Wrapper to handle context management for streaming.
+    Ensures context is set BEFORE generator starts and cleared AFTER it ends.
+    """
+    from ..tools.docx_edit import set_tool_context, clear_tool_context
+    
+    # Set context for this streaming session
+    set_tool_context(conversation_id, db)
+    
+    try:
+        async for chunk in stream_agent_response(
+            conversation_id, message, user_id, file_bytes, filename, db
+        ):
+            yield chunk
+    finally:
+        # Clear context when stream ends or fails
+        clear_tool_context()
+
 
