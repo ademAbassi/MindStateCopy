@@ -1,41 +1,40 @@
 # ai/src/agents/travel_agent/api/routes/travel_routes.py
 from fastapi import APIRouter, Depends, Form, Query, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
 
 from ai.src.data.db import get_db
-from ..services.travel_service import (
+from ...services.travel_service import (
     create_conversation, 
     get_conversation, 
     list_conversations, 
     run_travel_agent_with_history,
     get_session_history_messages
 )
-from ..api.schemas.travel_agent import (
-    ChatResponse, 
-    ConversationResponse, 
-    ConversationListResponse, 
+from ...api.schemas.travel_agent import (
+    ChatRequest,
+    ChatResponse,
+    ConversationResponse,
+    ConversationListResponse,
     HistoryResponse,
     Message
 )
-from ..utils.logger import log
+from ...utils.logger import log
 
-router = APIRouter(prefix="/api/travel-agent", tags=["Travel Agent"])
+router = APIRouter(prefix="/api/travel", tags=["Travel Agent"])
 
 @router.post("/chat", response_model=ChatResponse)
 async def start_chat(
-    user_id: str = Form(...),
-    message: str = Form(...),
+    payload: ChatRequest,
     db: Session = Depends(get_db),
 ):
     """Start a new travel conversation."""
-    log.info(f"[TRAVEL_ROUTES] Starting new conversation for user: {user_id}")
+    log.info(f"[TRAVEL_ROUTES] Starting new conversation for user: {payload.user_id}")
     
-    conversation = create_conversation(user_id=user_id, title=message, db=db)
+    conversation = create_conversation(user_id=payload.user_id, title=payload.message, db=db)
     
     ai_reply = run_travel_agent_with_history(
         conversation_id=conversation.id,
-        message=message,
+        message=payload.message,
         db=db
     )
     

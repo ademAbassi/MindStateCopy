@@ -1,4 +1,4 @@
-import { apiClient } from "./client/apiClient";
+import {apiClient} from "./client/apiClient";
 import keycloak from "../auth/keycloak";
 
 export interface ChatResponse {
@@ -147,7 +147,7 @@ const parseStreamWithMetadata = (content: string): { cleanContent: string; metad
     const markerIndex = content.indexOf(marker);
 
     if (markerIndex === -1) {
-        return { cleanContent: content, metadata: {} };
+        return {cleanContent: content, metadata: {}};
     }
 
     const cleanContent = content.substring(0, markerIndex).trim();
@@ -160,7 +160,7 @@ const parseStreamWithMetadata = (content: string): { cleanContent: string; metad
         console.warn("Failed to parse stream metadata:", e);
     }
 
-    return { cleanContent, metadata };
+    return {cleanContent, metadata};
 };
 
 // ============================================
@@ -214,10 +214,10 @@ class TravelAgentService {
             let fullResponse = "";
 
             while (true) {
-                const { done, value } = await reader.read();
+                const {done, value} = await reader.read();
                 if (done) break;
 
-                const text = decoder.decode(value, { stream: true });
+                const text = decoder.decode(value, {stream: true});
 
                 // Always accumulate full response (including [[FINAL]]) for parsing
                 fullResponse += text;
@@ -234,7 +234,7 @@ class TravelAgentService {
             }
 
             // Parse final metadata from accumulated response
-            const { cleanContent, metadata } = parseStreamWithMetadata(fullResponse);
+            const {cleanContent, metadata} = parseStreamWithMetadata(fullResponse);
 
             return {
                 conversation_id: streamConversationId || metadata.conversation_id || "",
@@ -299,10 +299,10 @@ class TravelAgentService {
             let fullResponse = "";
 
             while (true) {
-                const { done, value } = await reader.read();
+                const {done, value} = await reader.read();
                 if (done) break;
 
-                const text = decoder.decode(value, { stream: true });
+                const text = decoder.decode(value, {stream: true});
 
                 // Always accumulate full response (including [[FINAL]]) for parsing
                 fullResponse += text;
@@ -319,7 +319,7 @@ class TravelAgentService {
             }
 
             // Parse final metadata from accumulated response
-            const { cleanContent, metadata } = parseStreamWithMetadata(fullResponse);
+            const {cleanContent, metadata} = parseStreamWithMetadata(fullResponse);
 
             return {
                 conversation_id: streamConversationId || metadata.conversation_id || "",
@@ -349,7 +349,7 @@ class TravelAgentService {
         offset: number = 0
     ): Promise<ConversationListResponse> {
         const response = await apiClient.get(`${API_BASE}/conversations`, {
-            params: { user_id: userId, limit, offset },
+            params: {user_id: userId, limit, offset},
         });
         return response.data;
     }
@@ -360,7 +360,7 @@ class TravelAgentService {
     async getMessages(conversationId: string, userId: string): Promise<HistoryResponse> {
         const response = await apiClient.get(
             `${API_BASE}/conversations/${conversationId}/messages`,
-            { params: { user_id: userId } }
+            {params: {user_id: userId}}
         );
         return response.data;
     }
@@ -370,58 +370,58 @@ class TravelAgentService {
      */
     async deleteConversation(conversationId: string, userId: string): Promise<void> {
         await apiClient.delete(`${API_BASE}/conversations/${conversationId}`, {
-            params: { user_id: userId }
+            params: {user_id: userId}
         });
     }
 
-async downloadDocument(filename: string): Promise<void> {
-    try {
-        const token = keycloak.token;
-        if (!token) {
-            throw new Error("Non authentifié");
-        }
-        
-        
-        const baseURL = apiClient.defaults.baseURL || "";
-        const url = `${baseURL}${API_BASE}/download/${encodeURIComponent(filename)}`;
-        
-        console.log("Download URL:", url);
-        
-        const response = await apiClient.get(
-            `${API_BASE}/download/${encodeURIComponent(filename)}`,
-            {
-                responseType: 'blob' // Important pour les fichiers
-            }
-        );
-        
-        const blob = new Blob([response.data], { 
-            type: response.headers['content-type'] || 'application/octet-stream'
-        });
-        
-        const downloadUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        
-        // Nettoyer
-        window.URL.revokeObjectURL(downloadUrl);
-        document.body.removeChild(link);
-        
-    } catch (error) {
-        console.error("Download failed:", error);
-        
+    async downloadDocument(filename: string): Promise<void> {
         try {
-            const fallbackUrl = `${API_BASE}/download/${encodeURIComponent(filename)}`;
-            console.log("Trying fallback:", fallbackUrl);
-            window.open(fallbackUrl, "_blank", "noopener,noreferrer");
-        } catch (fallbackError) {
-            console.error("Fallback also failed:", fallbackError);
-            alert("Impossible de télécharger le document. Veuillez réessayer.");
+            const token = keycloak.token;
+            if (!token) {
+                throw new Error("Non authentifié");
+            }
+
+
+            const baseURL = apiClient.defaults.baseURL || "";
+            const url = `${baseURL}${API_BASE}/download/${encodeURIComponent(filename)}`;
+
+            console.log("Download URL:", url);
+
+            const response = await apiClient.get(
+                `${API_BASE}/download/${encodeURIComponent(filename)}`,
+                {
+                    responseType: 'blob' // Important pour les fichiers
+                }
+            );
+
+            const blob = new Blob([response.data], {
+                type: response.headers['content-type'] || 'application/octet-stream'
+            });
+
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+
+            // Nettoyer
+            window.URL.revokeObjectURL(downloadUrl);
+            document.body.removeChild(link);
+
+        } catch (error) {
+            console.error("Download failed:", error);
+
+            try {
+                const fallbackUrl = `${API_BASE}/download/${encodeURIComponent(filename)}`;
+                console.log("Trying fallback:", fallbackUrl);
+                window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+            } catch (fallbackError) {
+                console.error("Fallback also failed:", fallbackError);
+                alert("Impossible de télécharger le document. Veuillez réessayer.");
+            }
         }
     }
-}
 }
 
 export const travelAgentService = new TravelAgentService();
