@@ -636,11 +636,17 @@ export default function TravelAgentChat() {
                 </div>
 
                 {/* MAP SECTION */}
-                <div className="max-w-3xl mx-auto mt-10">
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3">
-                      🗺️ Itinéraire détecté
-                    </h3>
-                    <TravelMap locations={mapLocations}/>
+                <div className="flex flex-col flex-1 min-h-0">
+                    {/*
+                    <div className="px-8 py-4">
+                        <h3 className="text-sm font-semibold text-gray-700 mb-3">
+                            🗺️ Itinéraire détecté
+                        </h3>
+                    </div>
+                    */}
+                    <div className="flex-1  min-h-0">
+                        <TravelMap locations={mapLocations} />
+                    </div>
                 </div>
             </div>
 

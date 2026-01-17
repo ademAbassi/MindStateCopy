@@ -18,7 +18,7 @@ export default function TravelMap({ locations }: Props) {
             : [{ city: "Tunis", lat: 36.8065, lng: 10.1815 }];
 
     return (
-        <div className="h-80 w-full rounded-2xl overflow-hidden border shadow-md">
+        <div className="h-full w-full rounded-2xl overflow-hidden shadow-2xl">
             <MapContainer
                 center={[safeLocations[0].lat, safeLocations[0].lng]}
                 zoom={6}
