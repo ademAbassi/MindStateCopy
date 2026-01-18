@@ -1,6 +1,15 @@
 import {apiClient} from "./client/apiClient";
 import keycloak from "../auth/keycloak";
 
+export interface Client {
+    id: string;
+    first_name: string;
+    last_name: string;
+    phone?: string;
+    email?: string;
+    created_at: string;
+}
+
 export interface ChatResponse {
     conversation_id: string;
     response: string;
@@ -16,6 +25,8 @@ export interface ConversationResponse {
     document_type?: string;
     created_at: string;
     updated_at: string;
+    client_id?: string;
+
 }
 
 export interface ConversationListResponse {
@@ -52,6 +63,23 @@ const API_BASE = "/api/travel";
 // ============================================
 // Helper Functions
 // ============================================
+
+export const clientService = {
+    list: async () => {
+        const { data } = await apiClient.get(`${API_BASE}/clients`);
+        return data;
+    },
+
+    create: async (payload: {
+        first_name: string;
+        last_name: string;
+        phone?: string;
+        email?: string;
+    }) => {
+        const { data } = await apiClient.post(`${API_BASE}/clients`, payload);
+        return data;
+    },
+};
 
 /**
  * Extract file information from agent response
@@ -175,7 +203,8 @@ class TravelAgentService {
         message: string,
         userId: string,
         streaming?: boolean,
-        onStreamChunk?: (chunk: string) => void
+        onStreamChunk?: (chunk: string) => void,
+        clientId?: string
     ): Promise<ChatResponse> {
         if (streaming && onStreamChunk) {
             // Use fetch for streaming with auth headers
@@ -194,6 +223,7 @@ class TravelAgentService {
                     message,
                     user_id: userId,
                     streaming: true,
+                    client_id: clientId,
                 }),
                 headers,
             });
@@ -260,7 +290,8 @@ class TravelAgentService {
         message: string,
         userId: string,
         streaming?: boolean,
-        onStreamChunk?: (chunk: string) => void
+        onStreamChunk?: (chunk: string) => void,
+        clientId?: string
     ): Promise<ChatResponse> {
         if (streaming && onStreamChunk) {
             // Use fetch for streaming with auth headers
@@ -279,6 +310,7 @@ class TravelAgentService {
                     message,
                     user_id: userId,
                     streaming: true,
+                    client_id: clientId,
                 }),
                 headers,
             });

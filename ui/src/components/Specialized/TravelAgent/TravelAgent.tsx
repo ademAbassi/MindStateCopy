@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import {useKeycloakUser} from "../../../auth/KeycloakProvider";
 import {
-    cleanMessageContent,
+    cleanMessageContent, Client, clientService,
     ConversationResponse,
     extractFilesFromResponse,
     LegalMessage,
@@ -126,6 +126,22 @@ export default function TravelAgentChat() {
     const [mapLocations, setMapLocations] = useState<
         { city: string; lat: number; lng: number }[]
     >([]);
+
+    const [openNewClientModal, setOpenNewClientModal] = useState(false);
+
+    const [newClient, setNewClient] = useState({
+        firstName: "",
+        lastName: "",
+        phone: "",
+        email: "",
+    });
+
+    const [clients, setClients] = useState<Client[]>([]);
+    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+    useEffect(() => {
+        clientService.list().then(setClients);
+    }, []);
 
     useEffect(() => {
 
@@ -297,7 +313,7 @@ export default function TravelAgentChat() {
 
             if (!bookingId) {
                 // Start new conversation with streaming
-                response = await travelAgentService.startChat(text, userId, true, onStreamChunk);
+                response = await travelAgentService.startChat(text, userId, true, onStreamChunk, selectedClient?.id);
                 if (response.conversation_id) {
                     setBookingId(response.conversation_id);
                     setSelectedBooking(response.conversation_id);
@@ -306,7 +322,7 @@ export default function TravelAgentChat() {
                 await loadConversations();
             } else {
                 // Continue existing conversation with streaming
-                response = await travelAgentService.continueChat(bookingId, text, userId, true, onStreamChunk);
+                response = await travelAgentService.continueChat(bookingId, text, userId, true, onStreamChunk, selectedClient?.id);
             }
 
             // Extract files from final response
@@ -393,7 +409,7 @@ export default function TravelAgentChat() {
             {
                 role: "assistant",
                 content:
-                    "Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?",
+                    `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client**${selectedClient?.first_name ? selectedClient.first_name : ""} ${selectedClient?.last_name ? selectedClient.last_name : ""}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`,
                 timestamp: new Date(),
             },
         ]);
@@ -484,7 +500,7 @@ export default function TravelAgentChat() {
                     className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
                     }`}
                 >
-                    <div className="p-5 border-b border-gray-200">
+                    <div className="p-5 border-gray-200">
                         <button
                             onClick={resetToNewConversation}
                             className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md"
@@ -530,6 +546,42 @@ export default function TravelAgentChat() {
                             </p>
                         )}
                     </div>
+
+                    <div className="p-5 border-t border-gray-200">
+                        <button
+                            onClick={() => {
+                                setOpenNewClientModal(true);
+                                // 👉 action à définir
+                                console.log("Nouveau client");
+                            }}
+                            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md">
+                            <Plus size={18}/> Nouveau client
+                        </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                        {clients.map(client => (
+                            <div
+                                key={client.id}
+                                onClick={() => {
+                                    setSelectedClient(client);
+                                    resetToNewConversation();
+                                }}
+                                className={`p-3 rounded-xl cursor-pointer border ${
+                                    selectedClient?.id === client.id
+                                        ? "bg-indigo-50 border-indigo-400"
+                                        : "bg-gray-50 hover:bg-gray-100"
+                                }`}
+                            >
+                                <p className="text-sm font-medium text-gray-900 truncate">
+                                    {client.first_name} {client.last_name}
+                                </p>
+                                <p className="text-xs text-gray-500 truncate">
+                                    {client.phone || client.email}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
                 </div>
 
                 {sidebarOpen && (
@@ -537,6 +589,98 @@ export default function TravelAgentChat() {
                         className="fixed inset-0 bg-black/40 z-20 lg:hidden"
                         onClick={() => setSidebarOpen(false)}
                     />
+                )}
+
+                {openNewClientModal && (
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                        <div className="bg-white rounded-3xl shadow-2xl p-6 max-w-md w-full mx-4">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                                🧑‍💼 Nouveau client
+                            </h3>
+
+                            <div className="space-y-4">
+                                <input
+                                    type="text"
+                                    placeholder="Prénom"
+                                    value={newClient.firstName}
+                                    onChange={(e) =>
+                                        setNewClient({...newClient, firstName: e.target.value})
+                                    }
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+
+                                <input
+                                    type="text"
+                                    placeholder="Nom"
+                                    value={newClient.lastName}
+                                    onChange={(e) =>
+                                        setNewClient({...newClient, lastName: e.target.value})
+                                    }
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+
+                                <input
+                                    type="tel"
+                                    placeholder="Téléphone"
+                                    value={newClient.phone}
+                                    onChange={(e) =>
+                                        setNewClient({...newClient, phone: e.target.value})
+                                    }
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+
+                                <input
+                                    type="email"
+                                    placeholder="Email"
+                                    value={newClient.email}
+                                    onChange={(e) =>
+                                        setNewClient({...newClient, email: e.target.value})
+                                    }
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </div>
+
+                            <div className="flex justify-end gap-3 mt-6">
+                                <button
+                                    onClick={() => setOpenNewClientModal(false)}
+                                    className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
+                                >
+                                    Annuler
+                                </button>
+
+                                <button
+                                    onClick={() => {
+                                        console.log("Créer client:", newClient);
+
+                                        const createClient = async () => {
+                                            const created = await clientService.create({
+                                                first_name: newClient.firstName,
+                                                last_name: newClient.lastName,
+                                                phone: newClient.phone,
+                                                email: newClient.email,
+                                            });
+
+                                            setClients(prev => [created, ...prev]);
+                                            setSelectedClient(created);
+                                            setOpenNewClientModal(false);
+                                            resetToNewConversation();
+                                        };
+
+                                        setOpenNewClientModal(false);
+                                        setNewClient({
+                                            firstName: "",
+                                            lastName: "",
+                                            phone: "",
+                                            email: "",
+                                        });
+                                    }}
+                                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                                >
+                                    Créer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 )}
 
                 {/* CHAT */}
@@ -685,7 +829,7 @@ export default function TravelAgentChat() {
                         </h3>
                     </div>
                     */}
-                    <div className="flex-1  min-h-0">
+                    <div className="flex-1  min-h-0 relative z-0">
                         <TravelMap locations={mapLocations} autoFit/>
                     </div>
                 </div>
