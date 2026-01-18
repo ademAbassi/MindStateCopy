@@ -1,5 +1,6 @@
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import MapAnimator from "./MapAnimator";
+import {MapContainer, TileLayer, Marker, useMap} from "react-leaflet";
+import {useEffect} from "react";
+import L from "leaflet";
 
 interface Location {
     city: string;
@@ -9,40 +10,41 @@ interface Location {
 
 interface Props {
     locations: Location[];
+    autoFit?: boolean;
 }
 
-export default function TravelMap({ locations }: Props) {
-    const safeLocations =
-        locations.length > 0
-            ? locations
-            : [{ city: "Tunis", lat: 36.8065, lng: 10.1815 }];
+function AutoFit({ locations }: { locations: Props["locations"] }) {
+    const map = useMap();
 
+    useEffect(() => {
+        if (!locations.length) return;
+
+        const bounds = L.latLngBounds(
+            locations.map(l => [l.lat, l.lng])
+        );
+
+        map.fitBounds(bounds, { padding: [50, 50] });
+    }, [locations, map]);
+
+    return null;
+}
+
+export default function TravelMap({ locations, autoFit = true }: Props) {
     return (
-        <div className="h-full w-full rounded-2xl overflow-hidden shadow-2xl">
-            <MapContainer
-                center={[safeLocations[0].lat, safeLocations[0].lng]}
-                zoom={6}
-                scrollWheelZoom={false}
-                className="h-full w-full"
-            >
-                {/* Base map */}
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <MapContainer
+            center={[36.8065, 10.1815]}
+            zoom={6}
+            style={{ height: "100%", width: "100%" }}
+        >
+            <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
 
-                {/* 🎬 Animation controller */}
-                <MapAnimator locations={safeLocations} />
+            {locations.map((loc, i) => (
+                <Marker key={i} position={[loc.lat, loc.lng]} />
+            ))}
 
-                {/* Markers */}
-                {safeLocations.map((loc, idx) => (
-                    <Marker key={idx} position={[loc.lat, loc.lng]}>
-                        <Popup>
-                            <strong>{loc.city}</strong>
-                            <br />
-                            {idx === 0 && "✈️ Départ"}
-                            {idx === safeLocations.length - 1 && "🏁 Arrivée"}
-                        </Popup>
-                    </Marker>
-                ))}
-            </MapContainer>
-        </div>
+            {autoFit && <AutoFit locations={locations} />}
+        </MapContainer>
     );
 }

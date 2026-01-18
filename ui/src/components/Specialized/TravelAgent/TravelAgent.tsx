@@ -1,24 +1,24 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {
-  Clock,
-  Download,
-  File,
-  FileIcon,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  Plus,
-  Send,
-  Trash2,
-  X,
+    Clock,
+    Download,
+    File,
+    FileIcon,
+    FileSpreadsheet,
+    FileText,
+    Loader2,
+    Plus,
+    Send,
+    Trash2,
+    X,
 } from "lucide-react";
 import {useKeycloakUser} from "../../../auth/KeycloakProvider";
 import {
-  cleanMessageContent,
-  ConversationResponse,
-  extractFilesFromResponse,
-  travelAgentService,
-  LegalMessage,
+    cleanMessageContent,
+    ConversationResponse,
+    extractFilesFromResponse,
+    LegalMessage,
+    travelAgentService,
 } from "../../../api/travel";
 
 import TravelMap from "./TravelMap";
@@ -128,25 +128,45 @@ export default function TravelAgentChat() {
     >([]);
 
     useEffect(() => {
+
+        if (isStreaming) return; // ⛔ wait for final text
+
         let cancelled = false;
 
         async function resolveCities() {
-            const text = messages.map(m => m.content).join(" ");
-            const candidates = extractLocationCandidates(text);
+            // ✅ only assistant messages
+            const assistantText = messages
+                .filter(m => m.role === "assistant")
+                .map(m => cleanMessageContent(m.content))
+                .join(" ");
 
-            const resolved = [];
+            if (!assistantText.trim()) return;
 
-            for (const name of candidates) {
-                const geo = await geocodeCity(name);
-                if (geo) resolved.push(geo);
+            const candidates = extractLocationCandidates(assistantText);
+
+            if (!candidates.length) {
+                setMapLocations([]);
+                return;
             }
 
-            if (!cancelled && resolved.length) {
+            const resolved: { city: string; lat: number; lng: number }[] = [];
+
+            for (const name of [...new Set(candidates)]) {
+                try {
+                    const geo = await geocodeCity(name);
+                    if (geo) resolved.push(geo);
+                } catch (e) {
+                    console.warn("Geocode failed for:", name);
+                }
+            }
+
+            if (!cancelled) {
                 setMapLocations(resolved);
             }
         }
 
         resolveCities();
+
         return () => {
             cancelled = true;
         };
@@ -213,6 +233,18 @@ export default function TravelAgentChat() {
         }
     };
 
+    const extractResponseText = (raw: string): string => {
+        try {
+            const parsed = JSON.parse(raw);
+            if (typeof parsed === "object" && parsed.response) {
+                return parsed.response;
+            }
+        } catch {
+            // not JSON → normal text chunk
+        }
+        return raw;
+    };
+
     const sendMessage = async () => {
         if (!input.trim() || isLoading || !userId) return;
 
@@ -242,11 +274,14 @@ export default function TravelAgentChat() {
 
             // Streaming callback that updates the last message progressively
             const onStreamChunk = (chunk: string) => {
-                streamedText += chunk;
+                const cleanChunk = extractResponseText(chunk);
+                streamedText += cleanChunk;
+
                 if (!receivedAnyChunk) {
                     receivedAnyChunk = true;
                     setIsStreaming(true);
                 }
+
                 setMessages((prev) => {
                     const updated = [...prev];
                     if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
@@ -275,7 +310,13 @@ export default function TravelAgentChat() {
             }
 
             // Extract files from final response
-            const files = extractFilesFromResponse(streamedText || response.response, response.filename);
+            const finalText =
+                streamedText ||
+                extractResponseText(
+                    typeof response === "string" ? response : JSON.stringify(response)
+                );
+
+            const files = extractFilesFromResponse(finalText);
 
             // Update final message with files if any
             if (files.length > 0) {
@@ -284,7 +325,7 @@ export default function TravelAgentChat() {
                     if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
                         updated[updated.length - 1] = {
                             role: "assistant",
-                            content: cleanMessageContent(streamedText || response.response),
+                            content: cleanMessageContent(finalText),
                             timestamp: new Date(),
                             files: files,
                         };
@@ -407,7 +448,7 @@ export default function TravelAgentChat() {
         );
     }
 
-  return (
+    return (
         <>
             <style>{`
         * {
@@ -645,7 +686,7 @@ export default function TravelAgentChat() {
                     </div>
                     */}
                     <div className="flex-1  min-h-0">
-                        <TravelMap locations={mapLocations} />
+                        <TravelMap locations={mapLocations} autoFit/>
                     </div>
                 </div>
             </div>
