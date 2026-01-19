@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import {useKeycloakUser} from "../../../auth/KeycloakProvider";
 import {
-    cleanMessageContent, Client, clientService,
+    cleanMessageContent,
+    Client, clientService,
     ConversationResponse,
     extractFilesFromResponse,
     LegalMessage,
@@ -147,28 +148,28 @@ export default function TravelAgentChat() {
         clientService.list().then(setClients);
     }, []);
 
-    useEffect(() => {
+    function isValidCity(city: string) {
+        return city.length >= 3 && /^[a-zA-Z\s-]+$/.test(city);
+    }
 
-        //if (isStreaming) return; // ⛔ wait for final text
+    const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+    useEffect(() => {
+        if (isStreaming) return; // ⛔ wait for final text
 
         let cancelled = false;
-
-        console.log("isStreaming");
 
         async function resolveCities() {
             // ✅ only assistant messages
             const assistantText = messages
                 .filter(m => m.role === "assistant")
-                .map(m => cleanMessageContent(m.content))
+                .map(m => m.content)              // ✅ FIX
                 .join(" ");
-
-            console.log("assistantText : ", assistantText);
 
             if (!assistantText.trim()) return;
 
-            const candidates = extractLocationCandidates(assistantText);
-
-            console.log("candidates : ", candidates);
+            const candidates = extractLocationCandidates(assistantText)
+                .filter(isValidCity);             // ✅ validate HERE
 
             if (!candidates.length) {
                 setMapLocations([]);
@@ -178,19 +179,20 @@ export default function TravelAgentChat() {
             const resolved: { city: string; lat: number; lng: number }[] = [];
 
             for (const name of [...new Set(candidates)]) {
+                if (cancelled) return;
+
                 try {
+                    await delay(1200); // ✅ Nominatim-safe
                     const geo = await geocodeCity(name);
                     if (geo) resolved.push(geo);
-                } catch (e) {
+                } catch {
                     console.warn("Geocode failed for:", name);
                 }
             }
 
-            console.log("resolved : ", resolved);
-
-            //if (!cancelled) {
+            if (!cancelled) {
                 setMapLocations(resolved);
-            //}
+            }
         }
 
         resolveCities();
@@ -198,7 +200,7 @@ export default function TravelAgentChat() {
         return () => {
             cancelled = true;
         };
-    }, [messages]);
+    }, [messages, isStreaming]); // ✅ FIX dependency
 
     // Scroll to bottom on new messages
     useEffect(() => {
