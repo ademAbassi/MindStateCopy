@@ -274,9 +274,45 @@ class GovFlowAgentService:
             try:
                 print(f"\n[GovFlowAgent] Upload achats file: {file_path}")
 
+                # PRE-VALIDATION: Reject files with "VENTES" in filename
+                filename_upper = os.path.basename(file_path).upper()
+                if "VENTES" in filename_upper or "VENTE" in filename_upper:
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "status": "error",
+                        "reason": "This file appears to be a VENTES file (filename contains 'VENTES'). Please use /upload-ventes/ instead."
+                    })
+                    print(f"[VALIDATION FAILED] File name contains 'VENTES' - use /upload-ventes/ instead")
+                    continue
                 
-                # NEW LOGIC: Use provided IU or extract from filename
+                # STEP 1: Extract text first
+                step_start = time.time()
+                extracted = self.extractor.extract_text(file_path)
+                raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
+                print(f"[PERF] ✓ Extract text: {time.time() - step_start:.2f}s")
+
+                # STEP 2: Classification - Check if it's a Fiscal & Accounting file
+                step_start = time.time()
+                from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
+                sampled_content = get_sampled_content_for_classification(file_path, str(raw_text), max_rows=5)
+                
+                cls_prompt = Prompt.classify_document(sampled_content)
+                classification = self.llm.call_llm_json(cls_prompt)
+                dept = self._normalize_department(classification.get("relevant_department"))
+                print(f"[PERF] ✓ Classification LLM: {time.time() - step_start:.2f}s")
+
+                # VALIDATION: Reject if not Fiscal & Accounting
+                if dept != "Fiscal & Accounting":
+                    doc_type = classification.get("type_document", "unknown")
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "status": "error",
+                        "reason": f"This file is not a Fiscal & Accounting document. Detected type: '{doc_type}', department: '{dept}'. Only fiscal purchase (achats) documents are accepted."
+                    })
+                    print(f"[VALIDATION FAILED] Not a Fiscal & Accounting file - detected as '{dept}'")
+                    continue
             
+                # STEP 3: Now validate company IU (only for fiscal files)
                 step_start = time.time()
                 final_company_iu = None
                 matched_company = None
@@ -350,78 +386,62 @@ class GovFlowAgentService:
                 
                 print(f"[PERF] ✓ Validate company IU: {time.time() - step_start:.2f}s")
 
-                step_start = time.time()
-                extracted = self.extractor.extract_text(file_path)
-                raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
-                print(f"[PERF] ✓ Extract text: {time.time() - step_start:.2f}s")
-
-                # 1) save_raw_document
+                # STEP 4: Save raw document
                 step_start = time.time()
                 document_id = save_raw_document(file_path, str(raw_text))
                 print(f"[PERF] ✓ Save raw document: {time.time() - step_start:.2f}s")
 
-                # 2) OPTIMISATION: Classification avec échantillonnage
-                step_start = time.time()
-                from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
-                sampled_content = get_sampled_content_for_classification(file_path, str(raw_text), max_rows=5)
-                
-                cls_prompt = Prompt.classify_document(sampled_content)
-                classification = self.llm.call_llm_json(cls_prompt)
-                dept = self._normalize_department(classification.get("relevant_department"))
-                print(f"[PERF] ✓ Classification LLM: {time.time() - step_start:.2f}s")
-
                 normalized_info = None
 
-                # 3) Normalisation fiscale uniquement si Fiscal & Accounting
-                if dept == "Fiscal & Accounting":
+                # STEP 5: Normalisation fiscale (already validated as Fiscal & Accounting)
+                step_start = time.time()
+                # OPTIMISATION: Header-only pour Excel
+                file_type, df_norm = None, None
+                if file_path.lower().endswith(('.xlsx', '.xls')):
+                    print(f"[OPTIMIZATION] Using header-only normalization for Excel file")
+                    from ai.src.agents.govflow.services.header_normalization import normalize_header_only
+                    file_type, df_norm = normalize_header_only(file_path, str(raw_text))
+                else:
+                    # Fallback pour PDF
+                    table_text = extracted if isinstance(extracted, str) else str(raw_text)
+                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+                print(f"[PERF] ✓ Normalization: {time.time() - step_start:.2f}s")
+
+                if file_type != "none" and df_norm is not None and not df_norm.empty:
+                    if file_type != "achats":
+                        results.append({
+                            "file": os.path.basename(file_path),
+                            "document_id": document_id,
+                            "status": "skipped",
+                            "reason": f"Detected fiscal type is '{file_type}', not 'achats'. This endpoint only accepts purchase (achats) documents."
+                        })
+                        print(f"[PERF] File skipped (wrong type)")
+                        continue
+
+                    # Save to achats_normalises
                     step_start = time.time()
-                    # OPTIMISATION: Header-only pour Excel
-                    file_type, df_norm = None, None
-                    if file_path.lower().endswith(('.xlsx', '.xls')):
-                        print(f"[OPTIMIZATION] Using header-only normalization for Excel file")
-                        from ai.src.agents.govflow.services.header_normalization import normalize_header_only
-                        file_type, df_norm = normalize_header_only(file_path, str(raw_text))
-                    else:
-                        # Fallback pour PDF
-                        table_text = extracted if isinstance(extracted, str) else str(raw_text)
-                        file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
-                    print(f"[PERF] ✓ Normalization: {time.time() - step_start:.2f}s")
+                    self._save_fiscal_table_to_db(document_id, "achats", df_norm)
+                    print(f"[PERF] ✓ Save to DB: {time.time() - step_start:.2f}s")
 
-                    if file_type != "none" and df_norm is not None and not df_norm.empty:
-                        if file_type != "achats":
-                            results.append({
-                                "file": os.path.basename(file_path),
-                                "document_id": document_id,
-                                "status": "skipped",
-                                "reason": f"Type fiscal détecté = {file_type}, pas achats."
-                            })
-                            print(f"[PERF] File skipped (wrong type)")
-                            continue
+                    step_start = time.time()
+                    base, _ = os.path.splitext(file_path)
+                    normalized_path = f"{base}__normalized_achats.xlsx"
+                    df_norm.to_excel(normalized_path, index=False)
+                    print(f"[PERF] ✓ Create normalized Excel: {time.time() - step_start:.2f}s")
 
-                        # 3bis) sauvegarde dans achats_normalises
-                        step_start = time.time()
-                        self._save_fiscal_table_to_db(document_id, "achats", df_norm)
-                        print(f"[PERF] ✓ Save to DB: {time.time() - step_start:.2f}s")
-
-                        step_start = time.time()
-                        base, _ = os.path.splitext(file_path)
-                        normalized_path = f"{base}__normalized_achats.xlsx"
-                        df_norm.to_excel(normalized_path, index=False)
-                        print(f"[PERF] ✓ Create normalized Excel: {time.time() - step_start:.2f}s")
-
-                        normalized_info = {
-                            "file_type": "achats",
-                            "normalized_file_path": normalized_path,
-                            "normalized_columns": list(df_norm.columns),
-                            "row_count": int(len(df_norm)),
-                        }
+                    normalized_info = {
+                        "file_type": "achats",
+                        "normalized_file_path": normalized_path,
+                        "normalized_columns": list(df_norm.columns),
+                        "row_count": int(len(df_norm)),
+                    }
 
                 if not normalized_info:
                     results.append({
                         "file": os.path.basename(file_path),
                         "document_id": document_id,
                         "status": "error",
-                        "reason": "Fichier non reconnu comme achats fiscal."
+                        "reason": "File not recognized as fiscal purchase (achats) document."
                     })
                     print(f"[PERF] File not recognized as achats fiscal")
                     continue
@@ -468,6 +488,261 @@ class GovFlowAgentService:
                     "status": "uploaded",
                     # "original_url": up_orig["file_url"],
                     # "normalized_url": up_norm["file_url"],
+                    "row_count": normalized_info["row_count"]
+                })
+                
+                print(f"[PERF] ===== TOTAL for {os.path.basename(file_path)}: {time.time() - file_start:.2f}s =====\n")
+
+            except Exception as e:
+                print(f"[PERF] ERROR after {time.time() - file_start:.2f}s: {e}")
+                results.append({
+                    "file": os.path.basename(file_path),
+                    "status": "error",
+                    "reason": str(e)
+                })
+
+        return {
+            "status": "completed",
+            "uploaded_count": len([r for r in results if r["status"] == "uploaded"]),
+            "results": results
+        }
+    
+    def upload_ventes_files(self, file_paths: List[str], company_iu: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Upload multiple VENTES files:
+        - extract
+        - classify + normalize (LLM)
+        - save DB ventes_normalises
+        - upload original + normalized to MinIO Fiscal & Accounting/ventes
+        
+        Args:
+            file_paths: List of file paths to upload
+            company_iu: (Optional) Company IU. If provided, uses this IU directly 
+                       instead of extracting from filename.
+        """
+        import time
+        results = []
+        ventes_target_folder = "Fiscal & Accounting/ventes"
+
+        for file_path in file_paths:
+            file_start = time.time()
+            print(f"\n[PERF] ===== Processing {os.path.basename(file_path)} =====")
+            
+            try:
+                print(f"\n[GovFlowAgent] Upload ventes file: {file_path}")
+
+                # PRE-VALIDATION: Reject files with "ACHATS" in filename
+                filename_upper = os.path.basename(file_path).upper()
+                if "ACHATS" in filename_upper or "ACHAT" in filename_upper:
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "status": "error",
+                        "reason": "This file appears to be an ACHATS file (filename contains 'ACHATS'). Please use /upload-achats/ instead."
+                    })
+                    print(f"[VALIDATION FAILED] File name contains 'ACHATS' - use /upload-achats/ instead")
+                    continue
+
+                # STEP 1: Extract text first
+                step_start = time.time()
+                extracted = self.extractor.extract_text(file_path)
+                raw_text = json.dumps(extracted, ensure_ascii=False) if isinstance(extracted, dict) else extracted
+                print(f"[PERF] ✓ Extract text: {time.time() - step_start:.2f}s")
+
+                # STEP 2: Classification - Check if it's a Fiscal & Accounting file
+                step_start = time.time()
+                from ai.src.agents.govflow.services.classification_utils import get_sampled_content_for_classification
+                sampled_content = get_sampled_content_for_classification(file_path, str(raw_text), max_rows=5)
+                
+                cls_prompt = Prompt.classify_document(sampled_content)
+                classification = self.llm.call_llm_json(cls_prompt)
+                dept = self._normalize_department(classification.get("relevant_department"))
+                print(f"[PERF] ✓ Classification LLM: {time.time() - step_start:.2f}s")
+
+                # VALIDATION: Reject if not Fiscal & Accounting
+                if dept != "Fiscal & Accounting":
+                    doc_type = classification.get("type_document", "unknown")
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "status": "error",
+                        "reason": f"This file is not a Fiscal & Accounting document. Detected type: '{doc_type}', department: '{dept}'. Only fiscal sales (ventes) documents are accepted."
+                    })
+                    print(f"[VALIDATION FAILED] Not a Fiscal & Accounting file - detected as '{dept}'")
+                    continue
+
+                # STEP 3: Now validate company IU (only for fiscal files)
+                step_start = time.time()
+                final_company_iu = None
+                matched_company = None
+                
+                if company_iu:
+                    # Case 1: IU provided directly by user
+                    from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
+                    company_name_from_iu = get_company_name_by_iu(company_iu)
+                    
+                    if not company_name_from_iu:
+                        results.append({
+                            "file": os.path.basename(file_path),
+                            "status": "error",
+                            "reason": f"Invalid company_iu: {company_iu} not found in database"
+                        })
+                        print(f"[VALIDATION FAILED] Invalid IU {company_iu}")
+                        continue
+                    
+                    final_company_iu = company_iu
+                    matched_company = company_name_from_iu
+                    print(f"[UPLOAD VENTES] Using provided IU: {company_iu} ({matched_company})")
+                
+                else:
+                    # Case 2: Extract company name from filename (old behavior)
+                    company_name = self.tax_service.normalize_company_stem(file_path)
+                    final_company_iu = self.company_iu_map.get(company_name)
+                    matched_company = None
+                    
+                    # If exact match found, get company name
+                    if final_company_iu:
+                        from ai.src.agents.govflow.db.db_utils import get_company_name_by_iu
+                        matched_company = get_company_name_by_iu(final_company_iu)
+                        print(f"[EXACT MATCH] Found company: {matched_company} (IU: {final_company_iu})")
+                    
+                    # FUZZY MATCHING FALLBACK
+                    if not final_company_iu:
+                        from ai.src.agents.govflow.db.db_utils import find_closest_company_matches
+                        matches = find_closest_company_matches(company_name, limit=3)
+                        
+                        if matches and matches[0]["similarity"] >= 0.70:
+                            # Auto-use best match if similarity ≥ 70%
+                            final_company_iu = matches[0]["iu"]
+                            matched_company = matches[0]["company_name"]
+                            print(f"[FUZZY MATCH] Using {matched_company} (IU: {final_company_iu}) "
+                                  f"for '{company_name}' (similarity: {matches[0]['similarity']:.0%})")
+                        else:
+                            # REJECT FILE: Company not found
+                            if matches:
+                                suggestions = " | ".join([
+                                    f"{m['company_name']} (IU: {m['iu']}, {m['similarity']:.0%})"
+                                    for m in matches
+                                ])
+                                error_msg = (
+                                    f"Company IU not found for '{company_name}'. "
+                                    f"Did you mean: {suggestions}? "
+                                    f"→ Provide company_iu parameter OR rename file to exact company name."
+                                )
+                            else:
+                                error_msg = (
+                                    f"Company IU not found for '{company_name}'. "
+                                    f"→ Provide company_iu parameter OR add company to database."
+                                )
+                            
+                            results.append({
+                                "file": os.path.basename(file_path),
+                                "status": "error",
+                                "reason": error_msg
+                            })
+                            print(f"[VALIDATION FAILED] {error_msg}")
+                            continue  # Skip this file entirely
+                
+                print(f"[PERF] ✓ Validate company IU: {time.time() - step_start:.2f}s")
+
+                # STEP 4: Save raw document
+                step_start = time.time()
+                document_id = save_raw_document(file_path, str(raw_text))
+                print(f"[PERF] ✓ Save raw document: {time.time() - step_start:.2f}s")
+
+                normalized_info = None
+
+                # STEP 5: Normalisation fiscale (already validated as Fiscal & Accounting)
+                step_start = time.time()
+                # OPTIMISATION: Header-only pour Excel
+                file_type, df_norm = None, None
+                if file_path.lower().endswith(('.xlsx', '.xls')):
+                    print(f"[OPTIMIZATION] Using header-only normalization for Excel file")
+                    from ai.src.agents.govflow.services.header_normalization import normalize_header_only
+                    file_type, df_norm = normalize_header_only(file_path, str(raw_text))
+                else:
+                    # Fallback pour PDF
+                    table_text = extracted if isinstance(extracted, str) else str(raw_text)
+                    file_type, df_norm = self.tax_service.llm_detect_and_normalize(table_text)
+                print(f"[PERF] ✓ Normalization: {time.time() - step_start:.2f}s")
+
+                if file_type != "none" and df_norm is not None and not df_norm.empty:
+                    if file_type != "ventes":
+                        results.append({
+                            "file": os.path.basename(file_path),
+                            "document_id": document_id,
+                            "status": "skipped",
+                            "reason": f"Detected fiscal type is '{file_type}', not 'ventes'. This endpoint only accepts sales (ventes) documents."
+                        })
+                        print(f"[PERF] File skipped (wrong type)")
+                        continue
+
+                    # Save to ventes_normalises
+                    step_start = time.time()
+                    self._save_fiscal_table_to_db(document_id, "ventes", df_norm)
+                    print(f"[PERF] ✓ Save to DB: {time.time() - step_start:.2f}s")
+
+                    step_start = time.time()
+                    base, _ = os.path.splitext(file_path)
+                    normalized_path = f"{base}__normalized_ventes.xlsx"
+                    df_norm.to_excel(normalized_path, index=False)
+                    print(f"[PERF] ✓ Create normalized Excel: {time.time() - step_start:.2f}s")
+
+                    normalized_info = {
+                        "file_type": "ventes",
+                        "normalized_file_path": normalized_path,
+                        "normalized_columns": list(df_norm.columns),
+                        "row_count": int(len(df_norm)),
+                    }
+
+                if not normalized_info:
+                    results.append({
+                        "file": os.path.basename(file_path),
+                        "document_id": document_id,
+                        "status": "error",
+                        "reason": "File not recognized as fiscal sales (ventes) document."
+                    })
+                    print(f"[PERF] File not recognized as ventes fiscal")
+                    continue
+
+                # 4) Upload original + normalisé vers MinIO
+                step_start = time.time()
+                up_orig = self.file_service.upload_to_storage(
+                    file_path, department=ventes_target_folder
+                )
+                print(f"[PERF] ✓ Upload original to MinIO: {time.time() - step_start:.2f}s")
+
+                step_start = time.time()
+                up_norm = self.file_service.upload_to_storage(
+                    normalized_info["normalized_file_path"],
+                    department=ventes_target_folder
+                )
+                print(f"[PERF] ✓ Upload normalized to MinIO: {time.time() - step_start:.2f}s")
+                
+                # Save MinIO file links
+                save_minio_file_link(document_id, "ventes", up_orig["file_url"], iu=final_company_iu)
+                save_minio_file_link(document_id, "ventes_normalized", up_norm["file_url"], iu=final_company_iu)
+                
+                # Suppression du fichier normalisé local après upload
+                if os.path.exists(normalized_info["normalized_file_path"]):
+                    os.remove(normalized_info["normalized_file_path"])
+                    print(f"[INFO] Fichier normalisé supprimé : {normalized_info['normalized_file_path']}")
+
+                # 5) Préparation du payload pour document_analysis
+                step_start = time.time()
+                analysis_payload = {
+                    "type_document": classification.get("type_document"),
+                    "auteur": classification.get("author"),
+                    "service_concerne": dept,
+                    "resume": None,
+                }
+
+                # 6) Sauvegarde dans document_analysis
+                save_analysis(document_id, analysis_payload)
+                print(f"[PERF] ✓ Save analysis: {time.time() - step_start:.2f}s")
+
+                results.append({
+                    "file": os.path.basename(file_path),
+                    "document_id": document_id,
+                    "status": "uploaded",
                     "row_count": normalized_info["row_count"]
                 })
                 
