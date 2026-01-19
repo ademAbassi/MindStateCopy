@@ -18,12 +18,10 @@ def list_clients(
 
 def create_client(
     db: Session,
-    payload: ClientCreate,
-    user_id: str | None = None,
+    payload: ClientCreate
 ):
     client = Client(
-        **payload.model_dump(),
-        user_id=user_id,
+        **payload.model_dump()
     )
     db.add(client)
     db.commit()
