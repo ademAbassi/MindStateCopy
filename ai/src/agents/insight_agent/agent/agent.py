@@ -31,14 +31,14 @@ def create_insight_agent():
         generate_full_report,
     ]
 
-    aagent = create_agent(
+    agent = create_agent(
         model=streaming_llm,
         tools=tools,
         system_prompt=SYSTEM_PROMPT,
     )
 
     log.info("Insight Agent created with %d tools", len(tools))
-    return aagent
+    return agent
 
 
 def run_insight_agent(question: str, emit=None):
@@ -57,7 +57,7 @@ def run_insight_agent(question: str, emit=None):
 
     log.info("Running Insight Agent for question: %s", question[:100])
     
-    aagent = create_insight_agent()
+    agent = create_insight_agent()
     messages = [{"role": "user", "content": question}]
     
-    return streaming(agent=aagent, messages=messages)
+    return streaming(agent=agent, messages=messages)
