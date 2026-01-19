@@ -189,7 +189,7 @@ async def download_edited_file(
     - Returns the file as a downloadable attachment
     - Clears the file reference after download
     """
-    log.info(f"[CHAT_ROUTES] Downloading edited file for conversation: {conversation_id}")
+    log.info(f"[CHAT_ROUTES] Downloading edited file for conversation: {conversation_id} requested by user: {user_id}")
     
     # Verify conversation ownership
     get_conversation(conversation_id, user_id, db)

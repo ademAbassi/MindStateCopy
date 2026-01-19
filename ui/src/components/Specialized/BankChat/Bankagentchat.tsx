@@ -28,6 +28,7 @@ import {
     uploadRagDocument,
     deleteRagDocument
 } from "../../../api/bankAgent/bankAgentRagApi";
+import { buildApiUrl } from "../../../api/client/apiClient";
 import { getUser } from "../../../api/users"; // IMPORT AJOUTÉ
 
 interface BankAgentSession {
@@ -687,7 +688,7 @@ const BankAgentChat: React.FC = () => {
                     const finalConvId = result.conversation_id || conversationId;
 
                     if (finalConvId) {
-                        const downloadUrl = `/api/bank-agent/v2/chat/${finalConvId}/download?user_id=${userId}`;
+                        const downloadUrl = buildApiUrl(`api/bank-agent/v2/chat/${finalConvId}/download?user_id=${userId}`);
                         // We also clean the response here to be sure, although onStreamChunk does it visually
                         const cleanResponse = result.response.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
 
@@ -836,9 +837,14 @@ const BankAgentChat: React.FC = () => {
         setDownloadedFiles(prev => new Set(prev)); // Clear downloaded state
 
         try {
+            console.log("[HandleDownload] Starting download for:", url);
+            // Add authentication header for Keycloak
             const headers: HeadersInit = {};
             if (keycloak.authenticated && keycloak.token) {
+                console.log("[HandleDownload] Adding Authorization header");
                 headers["Authorization"] = `Bearer ${keycloak.token}`;
+            } else {
+                console.warn("[HandleDownload] No Keycloak token found!", { authenticated: keycloak.authenticated });
             }
 
             const response = await fetch(url, { headers });
@@ -856,14 +862,18 @@ const BankAgentChat: React.FC = () => {
 
             const blob = await response.blob();
             // Double check blob size - if it's tiny it might be an error we missed
-            if (blob.size < 100) {
+            if (blob.size < 5000) {
                 // Try to read as text to see if it makes sense
                 const text = await blob.text();
+                console.error("[HandleDownload] Potential error file received:", text);
                 try {
                     const json = JSON.parse(text);
                     if (json.detail) throw new Error(json.detail);
                 } catch (e) {
-                    // Not json, continue
+                    // Not json, check for HTML
+                    if (text.includes("<!DOCTYPE html>") || text.includes("<html")) {
+                        throw new Error(`Server returned HTML Error (Status: ${response.status})`);
+                    }
                 }
             }
 
