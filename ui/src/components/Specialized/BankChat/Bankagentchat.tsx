@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import keycloak from "../../../auth/keycloak"; // Import Keycloak for auth token
 import {
     startConversation,
     continueConversation,
@@ -27,6 +28,7 @@ import {
     uploadRagDocument,
     deleteRagDocument
 } from "../../../api/bankAgent/bankAgentRagApi";
+import { buildApiUrl } from "../../../api/client/apiClient";
 import { getUser } from "../../../api/users"; // IMPORT AJOUTÉ
 
 interface BankAgentSession {
@@ -639,11 +641,14 @@ const BankAgentChat: React.FC = () => {
             // Streaming callback that updates the last message progressively
             const onStreamChunk = (chunk: string) => {
                 streamedText += chunk;
+                // Remove marker from displayed content
+                const displayContent = streamedText.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
+
                 setMessages(prev => {
                     const updated = [...prev];
                     updated[updated.length - 1] = {
                         role: "assistant",
-                        content: streamedText,
+                        content: displayContent,
                         timestamp: new Date(),
                     };
                     return updated;
@@ -676,6 +681,32 @@ const BankAgentChat: React.FC = () => {
                     };
                     return updated;
                 });
+            } else if (result.response && typeof result.response === 'string') {
+                // Handle streaming file edit marker
+                const match = result.response.match(/\[FILE_EDITED:\s*([^\]]+)\]/);
+                if (match) {
+                    const filename = match[1].trim();
+                    // Ensure we use the valid conversation ID (from result for new convs, or state for existing)
+                    const finalConvId = result.conversation_id || conversationId;
+
+                    if (finalConvId) {
+                        const downloadUrl = buildApiUrl(`api/bank-agent/v2/chat/${finalConvId}/download?user_id=${userId}`);
+                        // We also clean the response here to be sure, although onStreamChunk does it visually
+                        const cleanResponse = result.response.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
+
+                        setMessages(prev => {
+                            const updated = [...prev];
+                            updated[updated.length - 1] = {
+                                role: "assistant",
+                                content: cleanResponse,
+                                downloadUrl: downloadUrl,
+                                filename: filename,
+                                timestamp: new Date(),
+                            };
+                            return updated;
+                        });
+                    }
+                }
             }
 
             // Refresh conversation list from server
@@ -802,44 +833,69 @@ const BankAgentChat: React.FC = () => {
         }
     };
     const handleDownload = async (url: string, filename: string) => {
-        // Ajouter à la liste des téléchargements en cours
+        if (downloadingFiles.has(filename)) return;
+
         setDownloadingFiles(prev => new Set(prev).add(filename));
+        setDownloadedFiles(prev => new Set(prev)); // Clear downloaded state
 
         try {
-            // Simuler un délai de téléchargement (1 seconde)
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            console.log("[HandleDownload] Starting download for:", url);
+            // Add authentication header for Keycloak
+            const headers: HeadersInit = {};
+            if (keycloak.authenticated && keycloak.token) {
+                console.log("[HandleDownload] Adding Authorization header");
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            } else {
+                console.warn("[HandleDownload] No Keycloak token found!", { authenticated: keycloak.authenticated });
+            }
 
-            // Créer un lien temporaire pour télécharger
+            const response = await fetch(url, { headers });
+
+            // Check content type to see if it's JSON (error) or Blob (file)
+            const contentType = response.headers.get("content-type");
+            if (contentType && contentType.includes("application/json")) {
+                const json = await response.json();
+                throw new Error(json.detail || "Download failed");
+            }
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const blob = await response.blob();
+            // Double check blob size - if it's tiny it might be an error we missed
+            if (blob.size < 5000) {
+                // Try to read as text to see if it makes sense
+                const text = await blob.text();
+                console.error("[HandleDownload] Potential error file received:", text);
+                try {
+                    const json = JSON.parse(text);
+                    if (json.detail) throw new Error(json.detail);
+                } catch (e) {
+                    // Not json, check for HTML
+                    if (text.includes("<!DOCTYPE html>") || text.includes("<html")) {
+                        throw new Error(`Server returned HTML Error (Status: ${response.status})`);
+                    }
+                }
+            }
+
+            const fileUrl = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.href = url;
+            link.href = fileUrl;
             link.download = filename;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-
-            // Marquer comme téléchargé
-            setDownloadingFiles(prev => {
-                const newSet = new Set(prev);
-                newSet.delete(filename);
-                return newSet;
-            });
+            window.URL.revokeObjectURL(fileUrl);
             setDownloadedFiles(prev => new Set(prev).add(filename));
-
-            // Réinitialiser après 3 secondes
-            setTimeout(() => {
-                setDownloadedFiles(prev => {
-                    const newSet = new Set(prev);
-                    newSet.delete(filename);
-                    return newSet;
-                });
-            }, 3000);
-
-        } catch (error) {
-            console.error('Erreur lors du téléchargement:', error);
+        } catch (error: any) {
+            console.error("Download error:", error);
+            showNotification("error", `Erreur: ${error.message || "Échec du téléchargement"}`);
+        } finally {
             setDownloadingFiles(prev => {
-                const newSet = new Set(prev);
-                newSet.delete(filename);
-                return newSet;
+                const next = new Set(prev);
+                next.delete(filename);
+                return next;
             });
         }
     };
@@ -2038,10 +2094,10 @@ const BankAgentChat: React.FC = () => {
                                                                                 onClick={() => msg.downloadUrl && msg.filename && handleDownload(msg.downloadUrl, msg.filename)}
                                                                                 disabled={downloadingFiles.has(msg.filename || "")}
                                                                                 className={`px-3 py-2 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden transition-all duration-300 ${downloadingFiles.has(msg.filename || "")
-                                                                                        ? "bg-blue-700 cursor-wait opacity-90"
-                                                                                        : downloadedFiles.has(msg.filename || "")
-                                                                                            ? "bg-[#008500]"
-                                                                                            : "bg-blue-700 hover:bg-blue-800"
+                                                                                    ? "bg-blue-700 cursor-wait opacity-90"
+                                                                                    : downloadedFiles.has(msg.filename || "")
+                                                                                        ? "bg-[#008500]"
+                                                                                        : "bg-blue-700 hover:bg-blue-800"
                                                                                     }`}
                                                                             >
                                                                                 {downloadingFiles.has(msg.filename || "") ? (
@@ -2117,7 +2173,7 @@ const BankAgentChat: React.FC = () => {
                                         </div>
                                     ))}
 
-                                 {/* {(thinking || uploading) && (
+                                    {/* {(thinking || uploading) && (
                                         <div className="thinking-indicator">
                                             <div className="message-content assistant-message">
                                                 <div className="message-avatar">

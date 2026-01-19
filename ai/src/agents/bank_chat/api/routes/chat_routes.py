@@ -1,7 +1,7 @@
 # ai/src/agents/bank_chat/api/routes/chat_routes_v2.py
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, UploadFile, File, Form, Depends, Query
+from fastapi import APIRouter, UploadFile, File, Form, Depends, Query, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from ...services.agent import empty_str_to_none
 from ...services.bank_chat_service import (create_conversation, get_conversation, list_conversations,
-                                           delete_conversation, run_agent_with_history, stream_agent_response)
+                                           delete_conversation, run_agent_with_history, stream_agent_response, stream_agent_response_wrapper)
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
 from ...tools.docx_edit import set_tool_context, clear_tool_context
@@ -49,7 +49,7 @@ async def start_chat(
     conversation = create_conversation(user_id=user_id, title=message, db=db)
     
     # Set tool context for DOCX editing
-    set_tool_context(conversation.id, db)
+    # Note: For streaming, context is handled inside the wrapper
     
     try:
         # Read file if provided
@@ -61,10 +61,12 @@ async def start_chat(
         
         if streaming:
             log.info(f"[CHAT_ROUTES] Returning streaming response")
+            # Context is handled inside the wrapper for streaming
             return StreamingResponse(
-                stream_agent_response(
+                stream_agent_response_wrapper(
                     conversation_id=conversation.id,
                     message=message,
+                    user_id=user_id,
                     file_bytes=file_bytes,
                     filename=filename,
                     db=db
@@ -74,24 +76,28 @@ async def start_chat(
             )
         
         # Run agent with history (non-streaming)
-        ai_reply = run_agent_with_history(
-            conversation_id=conversation.id,
-            message=message,
-            file_bytes=file_bytes,
-            filename=filename,
-            db=db
-        )
-        
-        # Build response (checks for edited file)
-        return build_chat_response(
-            conversation_id=conversation.id,
-            assistant_message=ai_reply,
-            file_received=file is not None,
-            db=db
-        )
-    
-    finally:
-        clear_tool_context()
+        set_tool_context(conversation.id, db)
+        try:
+            ai_reply = run_agent_with_history(
+                conversation_id=conversation.id,
+                message=message,
+                file_bytes=file_bytes,
+                filename=filename,
+                db=db
+            )
+            
+            # Build response (checks for edited file)
+            return build_chat_response(
+                conversation_id=conversation.id,
+                assistant_message=ai_reply,
+                file_received=file is not None,
+                db=db
+            )
+        finally:
+            clear_tool_context()
+    except Exception as e:
+        log.error(f"[CHAT_ROUTES] Error in start_chat: {e}")
+        raise e
 
 
 @router.post("/chat/{conversation_id}", response_model=ChatResponse)
@@ -120,9 +126,6 @@ async def continue_chat(
     # Verify conversation exists and user owns it
     conversation = get_conversation(conversation_id, user_id, db)
     
-    # Set tool context
-    set_tool_context(conversation.id, db)
-    
     try:
         # Read file if provided
         file_bytes = None
@@ -133,10 +136,12 @@ async def continue_chat(
         
         if streaming:
             log.info(f"[CHAT_ROUTES] Returning streaming response")
+            # Context is handled inside the wrapper for streaming
             return StreamingResponse(
-                stream_agent_response(
+                stream_agent_response_wrapper(
                     conversation_id=conversation.id,
                     message=message,
+                    user_id=user_id,
                     file_bytes=file_bytes,
                     filename=filename,
                     db=db
@@ -146,25 +151,63 @@ async def continue_chat(
             )
         
         # Run agent with history (non-streaming)
-        ai_reply = run_agent_with_history(
-            conversation_id=conversation.id,
-            message=message,
-            file_bytes=file_bytes,
-            filename=filename,
-            db=db
-        )
-        
-        # Build response
-        return build_chat_response(
-            conversation_id=conversation.id,
-            assistant_message=ai_reply,
-            file_received=file is not None,
-            db=db
-        )
-    
-    finally:
-        clear_tool_context()
+        set_tool_context(conversation.id, db)
+        try:
+            ai_reply = run_agent_with_history(
+                conversation_id=conversation.id,
+                message=message,
+                file_bytes=file_bytes,
+                filename=filename,
+                db=db
+            )
+            
+            # Build response
+            return build_chat_response(
+                conversation_id=conversation.id,
+                assistant_message=ai_reply,
+                file_received=file is not None,
+                db=db
+            )
+        finally:
+            clear_tool_context()
+    except Exception as e:
+        log.error(f"[CHAT_ROUTES] Error in continue_chat: {e}")
+        raise e
 
+
+
+@router.get("/chat/{conversation_id}/download")
+async def download_edited_file(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Download edited file for a conversation (used after streaming).
+    
+    - Checks if an edited file exists for the conversation
+    - Returns the file as a downloadable attachment
+    - Clears the file reference after download
+    """
+    log.info(f"[CHAT_ROUTES] Downloading edited file for conversation: {conversation_id} requested by user: {user_id}")
+    
+    # Verify conversation ownership
+    get_conversation(conversation_id, user_id, db)
+    
+    # Use existing function to get and return edited file
+    response = build_chat_response(
+        conversation_id=conversation_id,
+        assistant_message="",  # Not used when file exists
+        file_received=False,
+        db=db
+    )
+    
+    # Check if we got a dict (JSON) instead of a Response object
+    if isinstance(response, dict):
+        log.warning(f"[CHAT_ROUTES] No file found for download in conversation {conversation_id}. Return value was dict: {response}")
+        raise HTTPException(status_code=404, detail="File not found or already downloaded")
+        
+    return response
 
 
 @router.get("/conversations", response_model=ConversationListResponse)
