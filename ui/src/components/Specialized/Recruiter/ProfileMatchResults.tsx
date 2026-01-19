@@ -1,6 +1,6 @@
 import React from 'react';
 import { JDMatchResponse } from './types';
-import { downloadCV } from '../../../api/recruter/cv';
+import { downloadCV } from '../../../api/recruiter/cv';
 import './ProfileMatchResults.css';
 
 interface ProfileMatchResultsProps {
@@ -36,7 +36,7 @@ const ProfileMatchResults: React.FC<ProfileMatchResultsProps> = ({ results, onRe
     } catch (error) {
       console.error('Error downloading CV:', error);
       // Fallback: ouvrir dans un nouvel onglet
-      const downloadUrl = `${process.env.REACT_APP_API_URL || ''}/api/cvs/${cvId}/download`;
+      const downloadUrl = `${import.meta.env.VITE_AI_URL || ''}/api/cvs/${cvId}/download`;
       window.open(downloadUrl, '_blank');
     }
   };

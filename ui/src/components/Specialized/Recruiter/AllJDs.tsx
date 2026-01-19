@@ -3,7 +3,7 @@ import {
   getJobDescriptions,
   getJobDescriptionById,
   findProfilesForJD,
-} from '../../../api/recruter/jobDescription';
+} from '../../../api/recruiter/jobDescription';
 import {
   JobDescriptionSummary,
   JobDescriptionDetail,
