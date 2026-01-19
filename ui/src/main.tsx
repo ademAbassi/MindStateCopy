@@ -5,6 +5,8 @@ import App from "./App";
 import keycloak from "./auth/keycloak";
 import { KeycloakProvider } from "./auth/KeycloakProvider";
 import "../index.css";
+import "leaflet/dist/leaflet.css";
+
 
 const queryClient = new QueryClient();
 

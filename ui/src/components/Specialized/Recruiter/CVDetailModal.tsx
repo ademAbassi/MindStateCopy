@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CVDetail } from './types';
-import { deleteCV } from '../../../api/recruter/cv';
+import { deleteCV } from '../../../api/recruiter/cv';
 import './CVDetailModal.css';
 
 interface CVDetailModalProps {

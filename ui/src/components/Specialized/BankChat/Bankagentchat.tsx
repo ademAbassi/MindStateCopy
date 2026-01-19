@@ -351,8 +351,9 @@ const BankAgentChat: React.FC = () => {
     const [userProfile, setUserProfile] = useState<{
         firstName?: string;
         lastName?: string;
-        profileImage?: string;
     }>({});
+    // keep simple string state for image (same pattern as Sidebar)
+    const [profileImage, setProfileImage] = useState<string | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -391,8 +392,9 @@ const BankAgentChat: React.FC = () => {
                 setUserProfile({
                     firstName: data.first_name,
                     lastName: data.last_name,
-                    profileImage: data.profile_image_url
                 });
+                // set a simple image string to keep logic consistent with Sidebar
+                setProfileImage((data as any).profile_image_url || null);
             } catch (err) {
                 console.error("Erreur chargement profil:", err);
             }
@@ -1963,9 +1965,9 @@ const BankAgentChat: React.FC = () => {
                                                 {/* Avatar */}
                                                 <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
                                                     {msg.role === "user" ? (
-                                                        userProfile.profileImage ? (
+                                                        profileImage ? (
                                                             <img
-                                                                src={userProfile.profileImage}
+                                                                src={profileImage}
                                                                 alt="Profile"
                                                                 className="avatar-image-in-message"
                                                             />

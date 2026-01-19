@@ -36,6 +36,7 @@ class ProfileMatchScore(BaseModel):
     cv_id: int
     cv_resource_id: Optional[str] = None
     cv_category: Optional[str] = None
+    cv_file_path: Optional[str] = Field(None, description="Path to CV file for download")
     category_match_score: Optional[float] = None
     matching_competences_principales: Optional[float] = None
     matching_competences_peripheriques: Optional[float] = None

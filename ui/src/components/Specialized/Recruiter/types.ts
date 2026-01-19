@@ -1,3 +1,4 @@
+// C:\Users\Sidaoui Manel\Documents\GitHub\app\ui\src\components\Specialized\Recruiter\types.ts
 export interface CVSummary {
   id: number;
   resource_id: string;
@@ -93,6 +94,7 @@ export interface ProfileMatchScore {
   cv_id: number;
   cv_resource_id?: string;
   cv_category?: string;
+  cv_file_path?: string; 
   category_match_score?: number;
   matching_competences_principales?: string[];
   matching_competences_peripheriques?: string[];
