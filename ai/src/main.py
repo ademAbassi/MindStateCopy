@@ -13,6 +13,7 @@ from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
 from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
+from .agents.travel_agent.api.routes.travel_routes import router as travel_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
@@ -124,6 +125,11 @@ log.info("QA automation Agent v2 API initialized")
 # insight agent
 api_router.include_router(insight_router)
 log.info("Insight Agent initialized")
+
+# travel agent
+api_router.include_router(travel_router)
+log.info("Travel Agent initialized")
+
 
 app.include_router(api_router)
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)

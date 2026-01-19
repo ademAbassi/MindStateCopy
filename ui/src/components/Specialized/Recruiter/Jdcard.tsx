@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { JobDescriptionSummary } from './types';
-import { deleteJobDescription } from '../../../api/recruter/jobDescription';
+import { deleteJobDescription } from '../../../api/recruiter/jobDescription';
 import './JDCard.css';
 
 interface JDCardProps {
