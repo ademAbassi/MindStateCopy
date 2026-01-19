@@ -5,8 +5,25 @@ from uuid import uuid4
 
 from sqlalchemy import Column, Integer, String, DateTime, Text
 from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
 
 from ai.src.data.base import Base
+
+
+class Client(Base):
+    __tablename__ = "travel_clients"
+
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: str(uuid4())
+    )
+
+    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(255))
+
+    # link client to travel agent / user
+    user_id: Mapped[str | None] = mapped_column(String, index=True)
 
 
 class TimestampMixin:

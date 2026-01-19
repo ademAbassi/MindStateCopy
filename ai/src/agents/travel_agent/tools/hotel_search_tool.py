@@ -1,7 +1,7 @@
 # ai/src/agents/travel_agent/tools/hotel_search_tool.py
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
-from ..services.amadeus_service import AmadeusService
+from ..services.amadeus import AmadeusService
 
 class HotelSearchInput(BaseModel):
     city: str = Field(..., description="IATA City Code (e.g. 'PAR' for Paris, 'NYC' for New York)")

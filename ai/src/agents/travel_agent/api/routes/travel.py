@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Form, Query, HTTPException
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ...services.travel_service import (
+from ...services.travel import (
     create_conversation,
     get_conversation,
     list_conversations,
@@ -19,7 +19,30 @@ from ...api.schemas.travel_agent import (
 )
 from ...utils.logger import log
 
+from ...api.schemas.client import ClientCreate, ClientResponse
+from ...services.client import (
+    list_clients,
+    create_client,
+)
+
+
 router = APIRouter(prefix="/api/travel", tags=["Travel Agent"])
+
+
+
+@router.get("/clients", response_model=list[ClientResponse])
+def get_clients(
+    db: Session = Depends(get_db),
+):
+    return list_clients(db)
+
+
+@router.post("/clients", response_model=ClientResponse)
+def add_client(
+    payload: ClientCreate,
+    db: Session = Depends(get_db),
+):
+    return create_client(db, payload)
 
 
 @router.post("/chat", response_model=ChatResponse)
