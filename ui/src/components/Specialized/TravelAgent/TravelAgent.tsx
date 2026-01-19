@@ -96,15 +96,22 @@ export default function TravelAgentChat() {
     // Auth
     const {userId, isAuthenticated} = useKeycloakUser();
 
+    const [clients, setClients] = useState<Client[]>([]);
+
+    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+    const welcome_msg =
+            `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client**${selectedClient?.first_name ? selectedClient.first_name : ""} ${selectedClient?.last_name ? selectedClient.last_name : ""}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`;
+
     // State
     const [messages, setMessages] = useState<LegalMessage[]>([
         {
             role: "assistant",
-            content:
-                "Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?",
+            content:welcome_msg,
             timestamp: new Date(),
         },
     ]);
+
     const [input, setInput] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [bookingId, setBookingId] = useState<string | null>(null);
@@ -135,9 +142,6 @@ export default function TravelAgentChat() {
         phone: "",
         email: "",
     });
-
-    const [clients, setClients] = useState<Client[]>([]);
-    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
     useEffect(() => {
         clientService.list().then(setClients);
@@ -408,8 +412,7 @@ export default function TravelAgentChat() {
         setMessages([
             {
                 role: "assistant",
-                content:
-                    `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client**${selectedClient?.first_name ? selectedClient.first_name : ""} ${selectedClient?.last_name ? selectedClient.last_name : ""}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`,
+                content: welcome_msg,
                 timestamp: new Date(),
             },
         ]);
