@@ -101,7 +101,7 @@ export default function TravelAgentChat() {
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
     const welcome_msg =
-            `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client**${selectedClient?.first_name ? selectedClient.first_name : ""} ${selectedClient?.last_name ? selectedClient.last_name : ""}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`;
+            `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client **${selectedClient?.first_name ? selectedClient.first_name : "?"} ${selectedClient?.last_name ?  selectedClient.last_name : "?"}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`;
 
     // State
     const [messages, setMessages] = useState<LegalMessage[]>([
@@ -149,9 +149,11 @@ export default function TravelAgentChat() {
 
     useEffect(() => {
 
-        if (isStreaming) return; // ⛔ wait for final text
+        //if (isStreaming) return; // ⛔ wait for final text
 
         let cancelled = false;
+
+        console.log("isStreaming");
 
         async function resolveCities() {
             // ✅ only assistant messages
@@ -160,9 +162,13 @@ export default function TravelAgentChat() {
                 .map(m => cleanMessageContent(m.content))
                 .join(" ");
 
+            console.log("assistantText : ", assistantText);
+
             if (!assistantText.trim()) return;
 
             const candidates = extractLocationCandidates(assistantText);
+
+            console.log("candidates : ", candidates);
 
             if (!candidates.length) {
                 setMapLocations([]);
@@ -180,9 +186,11 @@ export default function TravelAgentChat() {
                 }
             }
 
-            if (!cancelled) {
+            console.log("resolved : ", resolved);
+
+            //if (!cancelled) {
                 setMapLocations(resolved);
-            }
+            //}
         }
 
         resolveCities();
@@ -195,6 +203,8 @@ export default function TravelAgentChat() {
     // Scroll to bottom on new messages
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
+
+        console.log("mapLocations : ", mapLocations);
     }, [messages, isTyping]);
 
     // Load bookings on mount
@@ -655,19 +665,19 @@ export default function TravelAgentChat() {
                                     onClick={() => {
                                         console.log("Créer client:", newClient);
 
-                                        const createClient = async () => {
-                                            const created = await clientService.create({
-                                                first_name: newClient.firstName,
-                                                last_name: newClient.lastName,
-                                                phone: newClient.phone,
-                                                email: newClient.email,
-                                            });
-
+                                        clientService.create({
+                                            first_name: newClient.firstName,
+                                            last_name: newClient.lastName,
+                                            phone: newClient.phone,
+                                            email: newClient.email,
+                                            user_id: userId
+                                        }).then((created) => {
                                             setClients(prev => [created, ...prev]);
                                             setSelectedClient(created);
-                                            setOpenNewClientModal(false);
                                             resetToNewConversation();
-                                        };
+                                        }).catch((err) => {
+                                            console.error("Erreur lors de la création du client:", err);
+                                        });
 
                                         setOpenNewClientModal(false);
                                         setNewClient({

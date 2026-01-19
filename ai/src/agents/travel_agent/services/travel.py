@@ -1,4 +1,4 @@
-# ai/src/agents/travel_agent/services/travel_service.py
+# ai/src/agents/travel_agent/services/travel.py
 from typing import List, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import desc

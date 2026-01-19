@@ -1,4 +1,4 @@
-# ai/src/agents/travel_agent/services/amadeus_service.py
+# ai/src/agents/travel_agent/services/amadeus.py
 import requests
 import time
 from typing import Optional, Dict, Any, List
