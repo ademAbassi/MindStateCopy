@@ -8,7 +8,7 @@ from io import BytesIO
 from sqlalchemy.orm import Session
 from xhtml2pdf import pisa
 
-from ...agent import create_insight_agent
+from ...agent.agent import create_insight_agent
 from ...api.schemas.schemas import InitializeResponse, TalkRequest, TalkResponse
 from ...db.models import InsightChat
 from ...services.html_formatter import HTMLFormatter

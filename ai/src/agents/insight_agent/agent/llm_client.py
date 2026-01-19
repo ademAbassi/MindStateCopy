@@ -1,20 +1,18 @@
 # ai/src/agents/insight_agent/agent/llm_client.py
-"""LLM client configuration for the Insight Agent."""
-
 import os
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 
-load_dotenv(
-    dotenv_path=os.path.join(os.path.dirname(__file__), "../../../.env")
-)
+load_dotenv()
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT")
 
 # Streaming LLM for user-facing chat responses
 streaming_llm = ChatOpenAI(
     model="gpt-4o",
     temperature=0.0,
     streaming=True,
-    openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+    api_key=OPENAI_API_KEY,
     timeout=60
 )
 
@@ -24,6 +22,6 @@ tools_llm = ChatOpenAI(
     model="gpt-4o",
     temperature=0.0,
     streaming=False,
-    openai_api_key=os.getenv("OPENAI_API_KEY_MARKET_ANALYSIS_AGENT"),
+    api_key=OPENAI_API_KEY,
     timeout=90
 )

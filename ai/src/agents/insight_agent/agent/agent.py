@@ -1,21 +1,16 @@
 # ai/src/agents/insight_agent/agent/agent.py
-"""Insight Agent orchestration - agent creation and execution."""
-
 from langchain.agents import create_agent
 
-from ai.src.agents.insight_agent.agent.llm_client import streaming_llm
-from ai.src.agents.insight_agent.agent.prompts import SYSTEM_PROMPT
-from ai.src.agents.insight_agent.tools import (
-    web_search,
-    list_altair_examples,
-    get_altair_chart_code,
-    scrape_website,
-    show_graph,
-    run_altair_code,
-    generate_swot,
-    generate_full_report,
-)
-from ai.src.agents.insight_agent.utils.logger import log
+from ..agent.llm_client import streaming_llm
+from ..agent.prompts import SYSTEM_PROMPT
+from ..streaming import streaming
+
+from ..tools.charts import show_graph, run_altair_code
+from ..tools.report import generate_full_report
+from ..tools.scraper import list_altair_examples, get_altair_chart_code, scrape_website
+from ..tools.swot import generate_swot
+from ..tools import web_search
+from ..utils.logger import log
 
 
 def create_insight_agent():
@@ -36,14 +31,14 @@ def create_insight_agent():
         generate_full_report,
     ]
 
-    agent = create_agent(
+    aagent = create_agent(
         model=streaming_llm,
         tools=tools,
         system_prompt=SYSTEM_PROMPT,
     )
 
     log.info("Insight Agent created with %d tools", len(tools))
-    return agent
+    return aagent
 
 
 def run_insight_agent(question: str, emit=None):
@@ -59,15 +54,10 @@ def run_insight_agent(question: str, emit=None):
     Returns:
         Generator yielding SSE-formatted response chunks.
     """
-    from ai.src.agents.insight_agent.streaming import streaming
 
     log.info("Running Insight Agent for question: %s", question[:100])
     
-    agent = create_insight_agent()
+    aagent = create_insight_agent()
     messages = [{"role": "user", "content": question}]
     
-    return streaming(agent=agent, messages=messages)
-
-
-# Create a default agent instance for backward compatibility
-agent = create_insight_agent()
+    return streaming(agent=aagent, messages=messages)
