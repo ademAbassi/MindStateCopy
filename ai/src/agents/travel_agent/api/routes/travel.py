@@ -19,10 +19,10 @@ from ...api.schemas.travel_agent import (
 )
 from ...utils.logger import log
 
-from ...api.schemas.client import ClientCreate, ClientResponse
+from ...api.schemas.client import ClientCreate, ClientResponse, ClientUpdate
 from ...services.client import (
     list_clients,
-    create_client,
+    create_client, delete_client, update_client,
 )
 
 
@@ -43,6 +43,31 @@ def add_client(
     db: Session = Depends(get_db),
 ):
     return create_client(db, payload)
+
+
+@router.put("/clients/{client_id}", response_model=ClientResponse)
+def update_existing_client(
+    client_id: int,
+    payload: ClientUpdate,
+    db: Session = Depends(get_db),
+):
+    db_client = update_client(db, client_id, payload)
+    if not db_client:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Client not found")
+    return db_client
+
+
+@router.delete("/clients/{client_id}", status_code=204)
+def delete_existing_client(
+    client_id: int,
+    db: Session = Depends(get_db),
+):
+    success = delete_client(db, client_id)
+    if not success:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Client not found")
+    return None
 
 
 @router.post("/chat", response_model=ChatResponse)
