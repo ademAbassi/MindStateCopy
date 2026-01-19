@@ -18,6 +18,7 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+import TravelAgent from "./components/Specialized/TravelAgent/TravelAgent";
 import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
@@ -268,6 +269,14 @@ const AnimatedRoutes: React.FC = () => {
                             element={
                                 <PageTransition>
                                     <QATester />
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/travel"
+                            element={
+                                <PageTransition>
+                                    <TravelAgent />
                                 </PageTransition>
                             }
                         />

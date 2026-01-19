@@ -1,7 +1,7 @@
 # ai/src/agents/legal_agent/services/conversation_service.py
 import json
-from typing import List
 
+from typing import List
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 

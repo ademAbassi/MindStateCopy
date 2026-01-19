@@ -1,10 +1,12 @@
 # ai/src/agents/legal_agent/tools/web_search.py
+import os
+
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from openai import OpenAI
-import os
 
 from ..utils.logger import log
+
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_LEGAL_AGENT"))
 

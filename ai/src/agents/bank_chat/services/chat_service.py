@@ -56,6 +56,7 @@ def build_chat_response(
         clear_edited_file(conversation_id, db)
         
         # Return edited file as downloadable response
+        log.info(f"[CHAT_SERVICE] Returning edited file: {filename} ({len(edited_bytes)} bytes)")
         # URL-encode the message to handle Unicode characters in HTTP headers
         return Response(
             content=edited_bytes,

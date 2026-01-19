@@ -52,6 +52,8 @@ matplotlib = "*"
 langchain-tavily = "*"
 langchain-mcp-adapters = "*"
 xhtml2pdf = "*"
+oci-cli = "*"
+utils = "*"
 
 [dev-packages]
 pytest = "*"

@@ -36,6 +36,12 @@ class ConversationListResponse(BaseModel):
     offset: int
 
 
+class ChatRequest(BaseModel):
+    user_id: str
+    message: str
+    streaming: bool = False
+    client_id: str | None = None
+
 class ChatResponse(BaseModel):
     """Response from chat endpoints"""
     conversation_id: str

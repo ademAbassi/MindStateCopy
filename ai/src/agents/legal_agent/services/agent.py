@@ -157,21 +157,3 @@ async def run_agent_with_db(
     except Exception as e:
         log.exception(f"[AGENT] Agent execution failed: {e}")
         return {"error": str(e)}
-
-
-# ============================================================================
-# LEGACY FUNCTIONS (kept for compatibility, will be removed in Phase 4)
-# ============================================================================
-
-def build_agent(user_id: str):
-    """[DEPRECATED] Use create_legal_agent() instead."""
-    log.warning("[AGENT] build_agent() is deprecated, use create_legal_agent()")
-    return create_legal_agent()
-
-
-async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
-    """[DEPRECATED] Use run_agent_with_db() instead."""
-    log.warning("[AGENT] run_agent() is deprecated, use run_agent_with_db()")
-    # This old function won't work without db - kept only for reference
-    return {"error": "This function is deprecated. Use run_agent_with_db() instead."}
-

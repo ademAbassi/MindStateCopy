@@ -1810,56 +1810,7 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       )}
       
       {/* Fichiers du workspace - MÊME DESIGN */}
-      {files.slice(0, chatFile ? 2 : 3).map((file) => (
-        <div
-          key={file.id}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '6px 12px',
-            background: '#fff',
-            borderRadius: 12,
-            border: '0.5px solid #E4E4E7',
-            cursor: 'pointer',
-            maxWidth: '200px',
-            minWidth: '120px',
-            flexShrink: 0,
-            transition: 'border-color 0.2s',
-          }}
-          onClick={() => handleDownloadFile(file)}
-          onMouseEnter={(e) => e.currentTarget.style.borderColor = '#7C3AED'}
-          onMouseLeave={(e) => e.currentTarget.style.borderColor = '#E4E4E7'}
-        >
-          {getFileIcon(file.content_type, file.filename)}
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minWidth: 0,
-          }}>
-            <span style={{
-              color: '#52525B',
-              fontSize: 14,
-              fontWeight: 500,
-              fontFamily: 'Inter',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}>
-              {file.filename}
-            </span>
-            <span style={{
-              color: '#A3A3A3',
-              fontSize: 12,
-              fontFamily: 'Inter',
-              marginTop: 2,
-            }}>
-              {formatFileSize(file.file_size_bytes || file.size_in_bytes || file.size || 0)}
-            </span>
-          </div>
-        </div>
-      ))}
+    
       
       {files.length > (chatFile ? 2 : 3) && (
         <div style={{
