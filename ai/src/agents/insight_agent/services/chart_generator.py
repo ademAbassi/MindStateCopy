@@ -1,0 +1,251 @@
+# ai/src/agents/insight_agent/services/chart_generator.py
+"""Chart generation service for market reports."""
+
+import base64
+from io import BytesIO
+from typing import List, Dict, Tuple, Optional
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from ai.src.agents.insight_agent.utils.logger import log
+
+
+class ChartGenerator:
+    """Generates charts for market analysis reports."""
+
+    @staticmethod
+    def fig_to_base64(fig) -> str:
+        """Converts a Matplotlib figure to a Base64 string for HTML embedding."""
+        buf = BytesIO()
+        fig.savefig(buf, format='png', bbox_inches='tight')
+        buf.seek(0)
+        img_str = base64.b64encode(buf.read()).decode('utf-8')
+        plt.close(fig)
+        return f"data:image/png;base64,{img_str}"
+
+    @classmethod
+    def generate_funding_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate funding comparison chart."""
+        funding_data = [
+            {"name": c["name"], "funding": c.get("funding_usd", 0) / 1e6}
+            for c in companies if c.get("funding_usd")
+        ]
+        
+        if len(funding_data) < 1:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(funding_data)
+            plt.barh(df['name'], df['funding'], color='skyblue')
+            plt.title('Company Funding Comparison')
+            plt.xlabel('Funding (M USD)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            top_fund = max(funding_data, key=lambda x: x['funding'])
+            total_fund = sum(d['funding'] for d in funding_data)
+            insight = (
+                f"<b>Observation:</b> {top_fund['name']} has secured the highest funding at ${top_fund['funding']:.1f}M, "
+                f"representing {(top_fund['funding']/total_fund)*100:.0f}% of the total funding pool tracked.<br>"
+                f"<b>Interpretation:</b> The significant capital inflow suggests strong investor confidence and a resource advantage for R&D scaling.<br>"
+                f"<b>Conclusion:</b> This financial runway positions {top_fund['name']} to lead in expensive capability development."
+            )
+            log.debug("Generated funding comparison chart")
+            return ('Funding Comparison', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating funding chart: {e}")
+            return None
+
+    @classmethod
+    def generate_revenue_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate revenue comparison chart."""
+        revenue_data = [
+            {"name": c["name"], "revenue": c.get("revenue_usd", 0) / 1e6}
+            for c in companies if c.get("revenue_usd")
+        ]
+        
+        if len(revenue_data) < 1:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(revenue_data)
+            plt.barh(df['name'], df['revenue'], color='salmon')
+            plt.title('Company Revenue Comparison')
+            plt.xlabel('Revenue (M USD)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            top_rev = max(revenue_data, key=lambda x: x['revenue'])
+            avg_rev = sum(d['revenue'] for d in revenue_data) / len(revenue_data)
+            insight = (
+                f"<b>Observation:</b> {top_rev['name']} reports the highest revenue at ${top_rev['revenue']:.1f}M, "
+                f"surpassing the group average of ${avg_rev:.1f}M.<br>"
+                f"<b>Interpretation:</b> The revenue gap indicates superior commercialization and market adoption relative to peers.<br>"
+                f"<b>Conclusion:</b> {top_rev['name']} has successfully transitioned from development to monetization excellence."
+            )
+            log.debug("Generated revenue comparison chart")
+            return ('Revenue Comparison', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating revenue chart: {e}")
+            return None
+
+    @classmethod
+    def generate_market_share_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate market share pie chart."""
+        share_data = [
+            {"name": c["name"], "share": c.get("market_share_percent", 0)}
+            for c in companies if c.get("market_share_percent")
+        ]
+        
+        if len(share_data) < 1:
+            return None
+
+        try:
+            plt.figure(figsize=(6, 4))
+            df = pd.DataFrame(share_data)
+            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90)
+            plt.title('Market Share Distribution')
+            plt.axis('equal')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            top_share = max(share_data, key=lambda x: x['share'])
+            top_3_share = sum(sorted([d['share'] for d in share_data], reverse=True)[:3])
+            insight = (
+                f"<b>Observation:</b> {top_share['name']} holds the dominant share at {top_share['share']}%. "
+                f"The top 3 players combined control {top_3_share}% of the market.<br>"
+                f"<b>Interpretation:</b> The market is highly consolidated, with clear leaders dictating standards and pricing.<br>"
+                f"<b>Conclusion:</b> New entrants must target niche segments or disrupt via innovation to gain ground."
+            )
+            log.debug("Generated market share chart")
+            return ('Market Share', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating market share chart: {e}")
+            return None
+
+    @classmethod
+    def generate_timeline_chart(cls, timeline: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate market evolution timeline chart."""
+        if len(timeline) < 2:
+            return None
+
+        try:
+            timeline_data = [
+                {"year": t["year"], "value": t.get("value", 0)}
+                for t in sorted(timeline, key=lambda x: x["year"])
+            ]
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(timeline_data)
+            plt.plot(df['year'], df['value'], marker='o', linestyle='-')
+            plt.title('Market Evolution Over Time')
+            plt.ylabel('Market Size')
+            plt.grid(True)
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            start_val = timeline_data[0]['value']
+            end_val = timeline_data[-1]['value']
+            growth = ((end_val - start_val) / start_val) * 100 if start_val else 0
+            trend = "growth" if end_val > start_val else "decline"
+            insight = (
+                f"<b>Observation:</b> The market evolved from {start_val} in {timeline_data[0]['year']} "
+                f"to {end_val} in {timeline_data[-1]['year']}, a change of {growth:.1f}%.<br>"
+                f"<b>Interpretation:</b> This steady {trend} trajectory reflects increasing adoption and expanding use cases.<br>"
+                f"<b>Conclusion:</b> Stakeholders should plan for continued expansion and resource allocation to capture this growth."
+            )
+            log.debug("Generated timeline chart")
+            return ('Market Evolution', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating timeline chart: {e}")
+            return None
+
+    @classmethod
+    def generate_regional_chart(cls, regional: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate regional market distribution chart."""
+        if len(regional) < 2:
+            return None
+
+        try:
+            regional_data = [
+                {"region": r["region"], "size": r.get("market_size_usd", 0) / 1e6}
+                for r in regional
+            ]
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(regional_data)
+            plt.barh(df['region'], df['size'], color='teal')
+            plt.title('Regional Market Distribution')
+            plt.xlabel('Market Size (M USD)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            top_reg = max(regional_data, key=lambda x: x['size'])
+            insight = (
+                f"<b>Observation:</b> {top_reg['region']} represents the largest market segment at ${top_reg['size']:.1f}M.<br>"
+                f"<b>Interpretation:</b> This regional dominance highlights specific economic or technological adoption drivers in that area.<br>"
+                f"<b>Conclusion:</b> Global strategies must prioritize {top_reg['region']} for immediate revenue impact."
+            )
+            log.debug("Generated regional chart")
+            return ('Regional Analysis', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating regional chart: {e}")
+            return None
+
+    @classmethod
+    def generate_valuation_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate valuation comparison chart."""
+        valuation_data = [
+            {"name": c["name"], "valuation": c.get("valuation_usd", 0) / 1e9}
+            for c in companies if c.get("valuation_usd")
+        ]
+        
+        if len(valuation_data) < 1:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(valuation_data)
+            plt.barh(df['name'], df['valuation'], color='purple')
+            plt.title('Company Valuation Comparison')
+            plt.xlabel('Valuation (B USD)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            top_val = max(valuation_data, key=lambda x: x['valuation'])
+            insight = (
+                f"<b>Observation:</b> {top_val['name']} commands the highest valuation at ${top_val['valuation']:.1f}B.<br>"
+                f"<b>Interpretation:</b> Investors are pricing in massive future potential, possibly expecting this player to define the category.<br>"
+                f"<b>Conclusion:</b> {top_val['name']} is the current benchmark for market value and expectations."
+            )
+            log.debug("Generated valuation chart")
+            return ('Valuation Comparison', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating valuation chart: {e}")
+            return None
+
+    @classmethod
+    def generate_all_charts(cls, extracted_data: Dict) -> List[Tuple[str, str, str]]:
+        """Generate all applicable charts from extracted data."""
+        chart_files = []
+        companies = extracted_data.get("companies", [])
+
+        # Generate each chart type
+        charts = [
+            cls.generate_funding_chart(companies),
+            cls.generate_revenue_chart(companies),
+            cls.generate_market_share_chart(companies),
+            cls.generate_timeline_chart(extracted_data.get("timeline_data") or []),
+            cls.generate_regional_chart(extracted_data.get("regional_breakdown") or []),
+            cls.generate_valuation_chart(companies),
+        ]
+
+        for chart in charts:
+            if chart:
+                chart_files.append(chart)
+
+        log.info(f"Generated {len(chart_files)} charts from extracted data")
+        return chart_files

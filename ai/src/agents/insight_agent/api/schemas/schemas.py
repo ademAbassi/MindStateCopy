@@ -1,25 +1,22 @@
 # ai/src/agents/insight_agent/api/schemas/schemas.py
+"""Pydantic schemas for the Insight Agent API."""
 
-from pydantic import BaseModel, field_validator, Extra
+from pydantic import BaseModel, field_validator, ConfigDict
 
 
 class InitializeResponse(BaseModel):
+    """Response model for session initialization."""
     session_id: str
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True,
-    }
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
 
 
 class TalkRequest(BaseModel):
+    """Request model for chat messages."""
     session_id: str
     question: str
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True,
-    }
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
 
     @field_validator("question")
     @classmethod
@@ -30,12 +27,10 @@ class TalkRequest(BaseModel):
 
 
 class TalkResponse(BaseModel):
+    """Response model for chat messages."""
     answer: str
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True,
-    }
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
 
     @field_validator("answer")
     @classmethod

@@ -1,0 +1,166 @@
+# ai/src/agents/insight_agent/tools/report.py
+"""Full report generation tool."""
+
+import os
+import json
+import webbrowser
+
+from langchain.tools import tool
+from langchain_tavily import TavilySearch
+
+from ai.src.agents.insight_agent.agent.llm_client import tools_llm
+from ai.src.agents.insight_agent.agent.prompts import (
+    TODAY,
+    SEARCH_PLANNING_PROMPT,
+    STRUCTURED_EXTRACTION_PROMPT,
+    ANALYSIS_REPORT_PROMPT,
+    TITLE_PROMPT,
+    MARKET_NAME_PROMPT,
+)
+from ai.src.agents.insight_agent.services.chart_generator import ChartGenerator
+from ai.src.agents.insight_agent.services.html_formatter import HTMLFormatter
+from ai.src.agents.insight_agent.utils.logger import log
+
+# Directories
+TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")
+OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../outputs")
+os.makedirs(OUTPUTS_DIR, exist_ok=True)
+
+# In-memory store for generated reports (cleared on restart)
+LATEST_REPORTS = {}
+
+# Dynamically updated by the API
+BASE_URL = "http://localhost:8000"
+
+
+@tool
+def generate_full_report(user_query: str) -> str:
+    """
+    Generates a comprehensive PDF report with interactive charts.
+    Uses web research and existing visualization tools.
+    """
+    log.info(f"Generating full report for: {user_query}")
+
+    # 1. TITLE & MARKET CONTEXT
+    title_prompt = TITLE_PROMPT.format(user_query=user_query)
+    report_title = tools_llm.invoke(title_prompt).content.strip()
+
+    market_prompt = MARKET_NAME_PROMPT.format(user_query=user_query)
+    market_name = tools_llm.invoke(market_prompt).content.strip()
+    log.debug(f"Report title: {report_title}, Market: {market_name}")
+
+    # 2. SEARCH PLANNING
+    planning_prompt = SEARCH_PLANNING_PROMPT.format(user_query=user_query)
+    try:
+        content = tools_llm.invoke(planning_prompt).content.strip()
+        if "```" in content:
+            content = content.replace("```json", "").replace("```", "")
+        plan = json.loads(content)
+        search_queries = plan["search_queries"]
+        log.debug(f"Generated {len(search_queries)} search queries")
+    except Exception as e:
+        log.warning(f"Planning failed: {e}. Using defaults.")
+        search_queries = [
+            f"{user_query} market statistics 2024",
+            f"{user_query} competitors revenue and funding",
+            f"{user_query} industry growth report",
+            f"top companies in {market_name} market share",
+            f"{user_query} trends and forecast 2025",
+            f"{user_query} analysis report",
+            f"{user_query} latest news and data",
+            f"{user_query} market size stats",
+            f"{user_query} overview",
+            f"{market_name} global market data"
+        ]
+
+    # 3. WEB RESEARCH
+    tavily = TavilySearch(search_depth="advanced", include_raw_content=True, max_results=20)
+    raw_web_texts = []
+
+    for i, query in enumerate(search_queries[:10], 1):
+        log.debug(f"Searching ({i}/10): {query}")
+        try:
+            result = tavily.invoke({"query": query})
+            if isinstance(result, dict) and "results" in result:
+                for res in result["results"]:
+                    if res.get("raw_content"):
+                        raw_web_texts.append(res["raw_content"])
+        except Exception as e:
+            log.warning(f"Search failed for query '{query}': {e}")
+
+    web_corpus = "\n\n".join(raw_web_texts)[:15000]
+    if not web_corpus.strip():
+        log.error(f"No data found for '{market_name}'")
+        return f"❌ No data found for '{market_name}'"
+
+    log.info(f"Collected {len(web_corpus)} characters of web content")
+
+    # 4. DATA EXTRACTION
+    extraction_prompt = STRUCTURED_EXTRACTION_PROMPT.format(web_corpus=web_corpus)
+    try:
+        content = tools_llm.invoke(extraction_prompt).content.strip()
+        start_idx = content.find('{')
+        end_idx = content.rfind('}') + 1
+        if start_idx != -1 and end_idx != -1:
+            json_str = content[start_idx:end_idx]
+            extracted = json.loads(json_str)
+        else:
+            if "```" in content:
+                content = content.replace("```json", "").replace("```", "")
+            extracted = json.loads(content)
+        log.debug(f"Extracted data: {len(extracted.get('companies', []))} companies")
+    except Exception as e:
+        log.warning(f"Extraction failed: {e}")
+        extracted = {
+            "companies": [],
+            "market_metrics": {},
+            "timeline_data": [],
+            "regional_breakdown": [],
+            "key_facts": []
+        }
+
+    # 5. GENERATE ANALYSIS
+    analysis_prompt = ANALYSIS_REPORT_PROMPT.format(
+        user_query=user_query,
+        web_corpus=web_corpus[:8000],
+        extracted_data=json.dumps(extracted, indent=2)
+    )
+    analysis_text = tools_llm.invoke(analysis_prompt).content
+    log.debug(f"Generated analysis: {len(analysis_text)} characters")
+
+    # 6. GENERATE CHARTS
+    chart_files = ChartGenerator.generate_all_charts(extracted)
+
+    # 7. FORMAT HTML
+    content_html = HTMLFormatter.format_to_html(analysis_text, chart_files)
+    metrics_html = HTMLFormatter.generate_metrics_html(extracted)
+
+    # 8. LOAD TEMPLATE AND BUILD REPORT
+    template_path = os.path.join(TEMPLATES_DIR, "report_template.html")
+    try:
+        with open(template_path, "r", encoding="utf-8") as f:
+            template = f.read()
+
+        final_html = template.replace("{{REPORT_TITLE}}", report_title)\
+                             .replace("{{MARKET_NAME}}", market_name)\
+                             .replace("{{DATE}}", TODAY)\
+                             .replace("{{METRICS_HTML}}", metrics_html)\
+                             .replace("{{CHARTS_HTML}}", "")\
+                             .replace("{{CONTENT_HTML}}", content_html)
+
+        # Store in-memory for API access
+        LATEST_REPORTS["latest"] = final_html
+        LATEST_REPORTS[user_query] = final_html
+
+        # Open report via API URL
+        report_url = f"{BASE_URL}/ai/insight/generated_report.pdf?query=latest"
+        try:
+            webbrowser.open(report_url)
+        except Exception as e:
+            log.warning(f"Error opening browser: {e}")
+
+        log.info(f"Report generated successfully: {report_title}")
+        return f"✅ **The report is ready and has been loaded.** (Title: {report_title})\n\n[Open Report]({report_url})"
+    except Exception as e:
+        log.error(f"Error building HTML report: {e}")
+        return f"Error building HTML report: {e}"
