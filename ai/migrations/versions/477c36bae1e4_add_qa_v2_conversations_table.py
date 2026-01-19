@@ -1,7 +1,7 @@
 """add qa_v2_conversations table
 
 Revision ID: 477c36bae1e4
-Revises:  b5faed632a09
+Revises:  40d221c750db
 Create Date: 2026-01-16 14:20:59.251999
 
 """
@@ -14,7 +14,7 @@ from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
 revision: str = '477c36bae1e4'
-down_revision: Union[str, Sequence[str], None] = 'b5faed632a09'
+down_revision: Union[str, Sequence[str], None] = '40d221c750db'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
