@@ -1,15 +1,13 @@
 # ai/src/agents/insight_agent/tools/swot.py
-"""SWOT analysis generation tool."""
-
 import os
 import webbrowser
 
 from langchain.tools import tool
 
-from ai.src.agents.insight_agent.agent.llm_client import tools_llm
-from ai.src.agents.insight_agent.agent.prompts import SWOT_PROMPT
-from ai.src.agents.insight_agent.tools.web_search import web_search
-from ai.src.agents.insight_agent.utils.logger import log
+from ..agent.llm_client import tools_llm
+from ..agent.prompts import SWOT_PROMPT
+from ..tools.web_search import web_search
+from ..utils.logger import log
 
 # Template and output directory
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")
@@ -104,4 +102,4 @@ def generate_swot(query: str) -> str:
     webbrowser.open(f"file:///{os.path.abspath(output_file)}")
 
     log.info(f"SWOT analysis saved to {output_file}")
-    return f"✅ SWOT dynamically generated and saved in 'outputs/swot.html' for: {query}"
+    return f"SWOT dynamically generated and saved in 'outputs/swot.html' for: {query}"

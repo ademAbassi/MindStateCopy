@@ -1,10 +1,8 @@
 # ai/src/agents/insight_agent/streaming.py
-"""Streaming response handler for the Insight Agent."""
-
 from typing import Generator
 from langchain.messages import AIMessageChunk
 
-from ai.src.agents.insight_agent.utils.logger import log
+from ...utils.logger import log
 
 
 def streaming(agent, messages: list) -> Generator[str, None, None]:

@@ -1,12 +1,10 @@
 # ai/src/agents/insight_agent/tools/web_search.py
-"""Web search tool for market research."""
-
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 
-from ai.src.agents.insight_agent.agent.llm_client import streaming_llm
-from ai.src.agents.insight_agent.agent.prompts import DATA_EXTRACTION_PROMPT
-from ai.src.agents.insight_agent.utils.logger import log
+from ..agent.llm_client import streaming_llm
+from ..agent.prompts import DATA_EXTRACTION_PROMPT
+from ..utils.logger import log
 
 
 @tool

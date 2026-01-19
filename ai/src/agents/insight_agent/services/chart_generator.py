@@ -1,14 +1,12 @@
 # ai/src/agents/insight_agent/services/chart_generator.py
-"""Chart generation service for market reports."""
-
 import base64
-from io import BytesIO
-from typing import List, Dict, Tuple, Optional
-
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pandas as pd
+
+from io import BytesIO
+from typing import List, Dict, Tuple, Optional
 
 from ai.src.agents.insight_agent.utils.logger import log
 

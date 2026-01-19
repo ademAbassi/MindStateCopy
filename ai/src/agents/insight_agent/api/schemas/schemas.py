@@ -1,6 +1,4 @@
 # ai/src/agents/insight_agent/api/schemas/schemas.py
-"""Pydantic schemas for the Insight Agent API."""
-
 from pydantic import BaseModel, field_validator, ConfigDict
 
 

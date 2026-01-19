@@ -1,6 +1,4 @@
 # ai/src/agents/insight_agent/tools/report.py
-"""Full report generation tool."""
-
 import os
 import json
 import webbrowser
@@ -8,18 +6,12 @@ import webbrowser
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 
-from ai.src.agents.insight_agent.agent.llm_client import tools_llm
-from ai.src.agents.insight_agent.agent.prompts import (
-    TODAY,
-    SEARCH_PLANNING_PROMPT,
-    STRUCTURED_EXTRACTION_PROMPT,
-    ANALYSIS_REPORT_PROMPT,
-    TITLE_PROMPT,
-    MARKET_NAME_PROMPT,
-)
-from ai.src.agents.insight_agent.services.chart_generator import ChartGenerator
-from ai.src.agents.insight_agent.services.html_formatter import HTMLFormatter
-from ai.src.agents.insight_agent.utils.logger import log
+from ..agent.llm_client import tools_llm
+from ..agent.prompts import (TODAY, SEARCH_PLANNING_PROMPT, STRUCTURED_EXTRACTION_PROMPT, ANALYSIS_REPORT_PROMPT,
+                             TITLE_PROMPT, MARKET_NAME_PROMPT)
+from ..services.chart_generator import ChartGenerator
+from ..services.html_formatter import HTMLFormatter
+from ..utils.logger import log
 
 # Directories
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")

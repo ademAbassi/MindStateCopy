@@ -1,17 +1,15 @@
 # ai/src/agents/insight_agent/tools/charts.py
-"""Chart visualization tools using Matplotlib and Altair."""
-
 import os
 import json
-
 import altair as alt
 import pandas as pd
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
+
 from langchain.tools import tool
 
-from ai.src.agents.insight_agent.utils.logger import log
+from ..utils.logger import log
 
 # Directory for generated chart files
 CHARTS_OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "../outputs")

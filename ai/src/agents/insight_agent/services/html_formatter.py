@@ -1,10 +1,8 @@
 # ai/src/agents/insight_agent/services/html_formatter.py
-"""HTML formatting service for market reports."""
-
 import re
 from typing import List, Dict, Tuple
 
-from ai.src.agents.insight_agent.utils.logger import log
+from ..utils.logger import log
 
 
 class HTMLFormatter:
