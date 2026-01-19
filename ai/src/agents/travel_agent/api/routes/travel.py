@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Form, Query, HTTPException
+from fastapi import APIRouter, Depends, Form, Query, HTTPException, Body
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
@@ -47,7 +47,7 @@ def add_client(
 
 @router.post("/chat", response_model=ChatResponse)
 def start_chat(
-        payload: ChatRequest,
+        payload: ChatRequest = Body(...),
         db: Session = Depends(get_db),
 ):
     """Start a new travel conversation."""

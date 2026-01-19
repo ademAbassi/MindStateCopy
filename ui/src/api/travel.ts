@@ -279,6 +279,8 @@ class TravelAgentService {
         const response = await apiClient.post(`${API_BASE}/chat`, {
             message,
             user_id: userId,
+            streaming: false,
+            client_id: clientId,
         });
         return response.data;
     }
@@ -368,6 +370,8 @@ class TravelAgentService {
             {
                 message,
                 user_id: userId,
+                streaming: false,
+                client_id: clientId,
             }
         );
         return response.data;
