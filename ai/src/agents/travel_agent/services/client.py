@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from ..db.models import Client
-from ..api.schemas.client import ClientCreate
+from ..api.schemas.client import ClientCreate, ClientUpdate
 
 
 def list_clients(
@@ -27,3 +27,28 @@ def create_client(
     db.commit()
     db.refresh(client)
     return client
+
+
+def update_client(db: Session, client_id: int, payload: ClientUpdate):
+    db_client = db.query(Client).filter(Client.id == client_id).first()
+    if not db_client:
+        return None
+
+    # Update only the fields provided in the request
+    update_data = payload.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_client, key, value)
+
+    db.commit()
+    db.refresh(db_client)
+    return db_client
+
+
+def delete_client(db: Session, client_id: int):
+    db_client = db.query(Client).filter(Client.id == client_id).first()
+    if db_client:
+        db.delete(db_client)
+        db.commit()
+        return True
+    return False
+
