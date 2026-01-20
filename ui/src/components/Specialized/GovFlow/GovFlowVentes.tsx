@@ -5,9 +5,24 @@ import {
   deleteFiscalVente,
   downloadFiscalFile,
   FiscalAchatItem,
+  CompanyIUResponse,
+  getAllCompanyIU,
+  uploadMultipleVentes,
 } from '../../../api/govflowAgentService';
 
+interface UploadResult {
+  file: string;
+  document_id?: number;
+  status: string;
+  row_count?: number;
+  reason?: string;
+}
 
+interface UploadResponse {
+  status: string;
+  uploaded_count: number;
+  results: UploadResult[];
+}
 
 interface Toast {
   id: number;
@@ -17,6 +32,8 @@ interface Toast {
 }
 
 const GovFlowVentes: React.FC = () => {
+  const [companies, setCompanies] = useState<CompanyIUResponse[]>([]);
+  const [uploadResults, setUploadResults] = useState<UploadResponse | null>(null);
   const [selectedCompanyIu, setSelectedCompanyIu] = useState<string>('');
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -41,8 +58,20 @@ const GovFlowVentes: React.FC = () => {
   // Fetch companies on mount
   useEffect(() => {
     fetchVentes();
+    fetchCompanies();
   }, []);
+  
+  const fetchCompanies = async () => {
+      try {
+        const data = await getAllCompanyIU();
+        setCompanies(data);
+      } catch (error) {
+        console.error('Error fetching companies:', error);
+        addToast('error', 'Erreur', 'Impossible de charger les entreprises');
+      }
+    };
 
+  
 
   const fetchVentes = async () => {
     setLoading(true);
@@ -58,10 +87,44 @@ const GovFlowVentes: React.FC = () => {
   };
 
 
-
-  const removeFile = (index: number) => {
-    setFiles(files.filter((_, i) => i !== index));
-  };
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files) {
+        setFiles(Array.from(e.target.files));
+        setUploadResults(null);
+      }
+    };
+  
+    const removeFile = (index: number) => {
+      setFiles(files.filter((_, i) => i !== index));
+    };
+  
+    const handleUpload = async () => {
+      if (files.length === 0) { addToast('info', 'Aucun fichier sélectionné', 'Veuillez sélectionner au moins un fichier Excel avant d\'importer.'); return; }
+  
+      setUploading(true);
+      setUploadResults(null);
+  
+      try {
+        const response = await uploadMultipleVentes(
+          files,
+          selectedCompanyIu || undefined
+        );
+        setUploadResults(response);
+  
+        if (response.uploaded_count > 0) {
+          addToast('success', 'Import réussi', `${response.uploaded_count} fichier(s) importé(s) avec succès`);
+          setFiles([]);
+          await fetchVentes();
+        } else {
+          addToast('error', 'Échec de l\'import', 'Aucun fichier n\'a pu être importé');
+        }
+      } catch (error: any) {
+        console.error('Upload error:', error);
+        addToast('error', 'Erreur d\'import', error?.response?.data?.message || 'L\'import a échoué. Veuillez réessayer.');
+      } finally {
+        setUploading(false);
+      }
+    };
 
 
   const handleDelete = async (documentId: number) => {
@@ -208,8 +271,162 @@ const GovFlowVentes: React.FC = () => {
           </div>
         </div>
 
+        {/* Upload Section */}
+                <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/50 p-6 md:p-8">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                      <Upload className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900">Importer des Documents</h2>
+                      <p className="text-sm text-slate-600">Téléchargez vos fichiers Excel d'achats</p>
+                    </div>
+                  </div>
+        
+                  <div className="space-y-5">
+                    {/* Company Selection */}
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Entreprise (Optionnel)
+                      </label>
+                      <div className="relative">
+                        <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <select
+                          value={selectedCompanyIu}
+                          onChange={(e) => setSelectedCompanyIu(e.target.value)}
+                          className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900 font-medium transition-all"
+                        >
+                          <option value="">Détection automatique depuis le nom du fichier</option>
+                          {companies.map(company => (
+                            <option key={company.id} value={company.iu}>
+                              {company.company_name} (IU: {company.iu})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+        
+                    {/* File Input */}
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">
+                        Fichiers Excel (.xlsx, .xls)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="file"
+                          multiple
+                          accept=".xlsx,.xls"
+                          onChange={handleFileChange}
+                          ref={fileInputRef}
+                          style={{ display: 'none' }}
+                        />
+                      </div>
+                    </div>
+        
+                    {/* Selected Files */}
+                    {files.length > 0 && (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                        <p className="text-sm font-semibold text-slate-700 mb-3">
+                          Fichiers sélectionnés ({files.length})
+                        </p>
+                        <div className="space-y-2">
+                          {files.map((file, idx) => (
+                            <div key={idx} className="flex items-center justify-between gap-3 bg-white rounded-lg p-3 border border-slate-200">
+                              <div className="flex items-center gap-3 flex-1 min-w-0">
+                                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                  <FileText className="w-5 h-5 text-blue-600" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-slate-900 truncate">{file.name}</p>
+                                  <p className="text-xs text-slate-500">
+                                    {(file.size / 1024).toFixed(1)} KB
+                                  </p>
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => removeFile(idx)}
+                                className="p-2 hover:bg-red-50 rounded-lg transition-colors"
+                              >
+                                <X className="w-4 h-4 text-red-500" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+        
+                    {/* Upload Button */}
+                    <button
+                      onClick={files.length > 0 ? handleUpload : () => fileInputRef.current?.click()}
+                      disabled={uploading}
+                      className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 disabled:from-slate-300 disabled:to-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 transition-all"
+                    >
+                      {uploading ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Téléchargement en cours...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-5 h-5" />
+                          {files.length > 0 ? 'Importer les Fichiers' : 'Sélectionner des Fichiers'}
+                        </>
+                      )}
+                    </button>
+                  </div>
+        
+                  {/* Upload Results */}
+                  {uploadResults && (
+                    <div className="mt-6 p-5 bg-slate-50 border border-slate-200 rounded-xl">
+                      <div className="flex items-center gap-3 mb-4">
+                        {uploadResults.status === 'completed' && uploadResults.uploaded_count > 0 ? (
+                          <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+                            <CheckCircle className="w-6 h-6 text-emerald-600" />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+                            <AlertCircle className="w-6 h-6 text-red-600" />
+                          </div>
+                        )}
+                        <div>
+                          <h3 className="font-bold text-slate-900">Résultats de l'import</h3>
+                          <p className="text-sm text-slate-600">
+                            {uploadResults.uploaded_count} fichier(s) importé(s) avec succès
+                          </p>
+                        </div>
+                      </div>
+                      <div className="space-y-3">
+                        {uploadResults.results.map((result, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-4 rounded-xl border-2 ${result.status === 'uploaded'
+                              ? 'bg-emerald-50 border-emerald-200'
+                              : 'bg-red-50 border-red-200'
+                              }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <FileText className={`w-5 h-5 mt-0.5 flex-shrink-0 ${result.status === 'uploaded' ? 'text-emerald-600' : 'text-red-600'
+                                }`} />
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-slate-900 truncate">{result.file}</p>
+                                {result.status === 'uploaded' ? (
+                                  <p className="text-sm text-emerald-700 mt-1">
+                                    ✓ Importé avec succès • {result.row_count} lignes • ID: {result.document_id}
+                                  </p>
+                                ) : (
+                                  <p className="text-sm text-red-700 mt-1">{result.reason}</p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
 
-        {/* Achats List */}
+
+        {/* Ventes List */}
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/50 p-6 md:p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center">
