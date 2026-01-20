@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, ArrowUpRight, TrendingUp, AlertCircle, X, ArrowRight, ArrowDown, TrendingDown } from 'lucide-react';
 import './MatchResults.css';
+import { JobDescriptionDetail } from './types';
+import JDDetailModal from './JDDetailModal';
+import { getJobDescriptionById } from '../../../api/recruiter/jobDescription';
 
 interface Match {
   jd_id: number;
@@ -32,7 +35,8 @@ interface MatchResultsProps {
 
 const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
-
+  const [selectedJD, setSelectedJD] = useState<JobDescriptionDetail | null>(null);
+  const [showModal, setShowModal] = useState(false);
   const toggleExpand = (jdId: number) => {
     setExpandedCards(prev => {
       const newSet = new Set(prev);
@@ -97,6 +101,22 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
   const calculateStrokeDashoffset = (score: number): number => {
     const circumference = 2 * Math.PI * 45;
     return circumference - (score * circumference);
+  };
+  
+   const handleViewJD = async (jdId: number) => {
+      try {
+        const jdDetail: JobDescriptionDetail = await getJobDescriptionById(jdId);
+        setSelectedJD(jdDetail);
+        setShowModal(true);
+      } catch (error) {
+        console.error('Error loading JD details:', error);
+      }
+    };
+  
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setSelectedJD(null);
   };
 
   return (
@@ -303,7 +323,7 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
                 </div>
 
                 {/* CTA Button */}
-                <button className="view-offer-btn">
+                <button className="view-offer-btn" onClick={() => handleViewJD(match.jd_id)}>
                   <span>Voir l'offre</span>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                     <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -313,6 +333,10 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
             );
           })}
         </div>
+      )}
+
+      {showModal && selectedJD && (
+        <JDDetailModal jd={selectedJD} onClose={handleCloseModal} />
       )}
     </div>
   );
