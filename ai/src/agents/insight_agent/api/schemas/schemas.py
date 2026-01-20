@@ -61,6 +61,15 @@ class ConversationListResponse(BaseModel):
     offset: int
 
 
+class ChatRequest(BaseModel):
+    """Request for V2 chat endpoints"""
+    user_id: str
+    question: str
+    streaming: bool = False
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ChatResponse(BaseModel):
     """Response from V2 chat endpoints"""
     conversation_id: str

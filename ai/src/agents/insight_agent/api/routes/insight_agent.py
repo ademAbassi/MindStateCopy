@@ -1,19 +1,16 @@
 # ai/src/agents/insight_agent/api/routes/insight_agent.py
-import asyncio
 import os
 
-from fastapi import APIRouter, HTTPException, Depends, Request, Form, Query
-from fastapi.responses import Response
+from fastapi import APIRouter, HTTPException, Depends, Request, Query
+from fastapi.responses import Response, StreamingResponse
 from io import BytesIO
 from sqlalchemy.orm import Session
 from xhtml2pdf import pisa
 
-from ...agent.agent import create_insight_agent
-from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatResponse
+from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
-                                               delete_conversation, get_report)
-from ...streaming import streaming
+                                        delete_conversation, get_report, stream_agent_response, run_agent_non_streaming)
 from ...tools.report import LATEST_REPORTS
 from ...utils.logger import log
 
@@ -29,50 +26,29 @@ router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 
 @router.post("/v2/chat", response_model=ChatResponse)
 async def start_chat(
+    request: ChatRequest,
     http_request: Request,
-    user_id: str = Form(...),
-    question: str = Form(...),
     db: Session = Depends(get_db),
 ):
     """Start a new conversation with persistent storage"""
-    log.info(f"[INSIGHT_V2] Starting new conversation - user_id: {user_id}")
+    log.info(f"[INSIGHT_V2] Starting new chat - user_id: {request.user_id}, streaming: {request.streaming}")
     
     # Update base URL for report generation
     report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     
     # Create conversation in database
-    conversation = create_conversation(user_id=user_id, title=question, db=db)
+    conversation = create_conversation(user_id=request.user_id, title=request.question, db=db)
     
-    # Create agent
-    agent = create_insight_agent()
+    if request.streaming:
+        log.info(f"[INSIGHT_V2] Returning streaming response")
+        return StreamingResponse(
+            stream_agent_response(conversation, request.question, db),
+            media_type="text/plain",
+            headers={"X-Conversation-Id": conversation.id}
+        )
     
-    def get_full_response():
-        response_chunks = []
-        try:
-            for chunk in streaming(
-                agent=agent,
-                messages=[{"role": "user", "content": question}]
-            ):
-                clean_chunk = chunk.replace("data: ", "").replace("\n\n", "")
-                if clean_chunk:
-                    response_chunks.append(clean_chunk)
-        except Exception as e:
-            log.error(f"[INSIGHT_V2] Streaming error: {e}")
-            raise
-        return "".join(response_chunks)
-    
-    # Run agent
-    result = await asyncio.get_event_loop().run_in_executor(
-        None,
-        get_full_response
-    )
-    
-    # Store message in conversation
-    conversation.msgs.append({
-        "question": question,
-        "answer": result,
-    })
-    db.commit()
+    # Non-streaming mode
+    result = await run_agent_non_streaming(conversation, request.question, db)
     
     log.info(f"[INSIGHT_V2] Conversation started - id: {conversation.id}")
     return ChatResponse(conversation_id=conversation.id, answer=result)
@@ -81,63 +57,29 @@ async def start_chat(
 @router.post("/v2/chat/{conversation_id}", response_model=ChatResponse)
 async def continue_chat(
     conversation_id: str,
+    request: ChatRequest,
     http_request: Request,
-    user_id: str = Form(...),
-    question: str = Form(...),
     db: Session = Depends(get_db),
 ):
     """Continue an existing conversation"""
-    log.info(f"[INSIGHT_V2] Continuing conversation - id: {conversation_id}")
+    log.info(f"[INSIGHT_V2] Continuing chat - id: {conversation_id}, streaming: {request.streaming}")
     
     # Update base URL
     report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     
     # Verify ownership and get conversation with history
-    conversation = get_conversation(conversation_id, user_id, db)
-
-    # Build messages from conversation history
-    messages = []
-    for msg in conversation.msgs:
-        # Add user question
-        messages.append({"role": "user", "content": msg.get("question", "")})
-        # Add assistant answer
-        messages.append({"role": "assistant", "content": msg.get("answer", "")})
+    conversation = get_conversation(conversation_id, request.user_id, db)
     
-    # Add the new question
-    messages.append({"role": "user", "content": question})
+    if request.streaming:
+        log.info(f"[INSIGHT_V2] Returning streaming response")
+        return StreamingResponse(
+            stream_agent_response(conversation, request.question, db),
+            media_type="text/plain",
+            headers={"X-Conversation-Id": conversation_id}
+        )
     
-    log.debug(f"[INSIGHT_V2] Passing {len(messages)} messages to agent")
-
-    # Create agent
-    agent = create_insight_agent()
-    breakpoint()
-    def get_full_response():
-        response_chunks = []
-        try:
-            for chunk in streaming(
-                agent=agent,
-                messages=messages  # Pass full history
-            ):
-                clean_chunk = chunk.replace("data: ", "").replace("\n\n", "")
-                if clean_chunk:
-                    response_chunks.append(clean_chunk)
-        except Exception as e:
-            log.error(f"[INSIGHT_V2] Streaming error: {e}")
-            raise
-        return "".join(response_chunks)
-    
-    # Run agent
-    result = await asyncio.get_event_loop().run_in_executor(
-        None,
-        get_full_response
-    )
-    
-    # Append message to conversation
-    conversation.msgs.append({
-        "question": question,
-        "answer": result,
-    })
-    db.commit()
+    # Non-streaming mode
+    result = await run_agent_non_streaming(conversation, request.question, db)
     
     log.info(f"[INSIGHT_V2] Conversation continued - id: {conversation_id}")
     return ChatResponse(conversation_id=conversation.id, answer=result)
