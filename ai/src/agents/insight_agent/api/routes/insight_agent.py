@@ -3,15 +3,13 @@ import asyncio
 import os
 
 from fastapi import APIRouter, HTTPException, Depends, Request, Form, Query
-from fastapi.responses import StreamingResponse, Response
+from fastapi.responses import Response
 from io import BytesIO
 from sqlalchemy.orm import Session
 from xhtml2pdf import pisa
 
 from ...agent.agent import create_insight_agent
-from ...api.schemas.schemas import (InitializeResponse, TalkRequest, TalkResponse, ConversationResponse,
-                                    ConversationListResponse, ChatResponse)
-from ...db.models import InsightChat
+from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatResponse
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
                                                delete_conversation, get_report)
@@ -94,18 +92,31 @@ async def continue_chat(
     # Update base URL
     report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     
-    # Verify ownership
+    # Verify ownership and get conversation with history
     conversation = get_conversation(conversation_id, user_id, db)
+
+    # Build messages from conversation history
+    messages = []
+    for msg in conversation.msgs:
+        # Add user question
+        messages.append({"role": "user", "content": msg.get("question", "")})
+        # Add assistant answer
+        messages.append({"role": "assistant", "content": msg.get("answer", "")})
     
+    # Add the new question
+    messages.append({"role": "user", "content": question})
+    
+    log.debug(f"[INSIGHT_V2] Passing {len(messages)} messages to agent")
+
     # Create agent
     agent = create_insight_agent()
-    
+    breakpoint()
     def get_full_response():
         response_chunks = []
         try:
             for chunk in streaming(
                 agent=agent,
-                messages=[{"role": "user", "content": question}]
+                messages=messages  # Pass full history
             ):
                 clean_chunk = chunk.replace("data: ", "").replace("\n\n", "")
                 if clean_chunk:
