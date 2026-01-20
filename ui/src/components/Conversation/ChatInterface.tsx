@@ -29,6 +29,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import {AgentConfig} from "../../types";
 
 type UntitledFileType =
     | "file"
@@ -78,17 +79,6 @@ const mapToUntitledType = (file: File): UntitledFileType => {
 };
 
 //agent config modal
-// ──────────────────────────────
-// Agent Creation Modal (copié depuis WorkspaceDetail.tsx)
-// ──────────────────────────────
-interface AgentConfig {
-    name: string;
-    description: string;
-    basePrompt: string;
-    temperature: number;
-    clientId: string;
-    workspaceId: string;
-}
 
 interface AgentModalProps {
     isOpen: boolean;
@@ -1441,7 +1431,7 @@ export default function ChatInterface({
     }, [conversationId, userId, activeConversationId, isSending]);
 
     useEffect(() => {
-        if (!activeConversationId) {
+        if (!selectedAgent && !activeConversationId) {
             setAgentLocked(false);
             return;
         }
@@ -1450,9 +1440,14 @@ export default function ChatInterface({
             setSelectedAgent(locked);
             setAgentLocked(true);
         } else {
-            setAgentLocked(false);
-            // optionally also clear selectedAgent when switching to a conversation that has none:
-            setSelectedAgent(null);
+            if (selectedAgent) {
+                setAgentLocked(true);
+                setSelectedAgent(selectedAgent);
+            } else {
+                setAgentLocked(false);
+                // optionally also clear selectedAgent when switching to a conversation that has none:
+                setSelectedAgent(null);
+            }
         }
     }, [activeConversationId, conversationAgentMap]);
 
@@ -1476,7 +1471,7 @@ export default function ChatInterface({
                     if (found && found.name) {
                         // preserve lock state — only mirror the resolved name into input
                         if (agentLocked) {
-                            setInput(`@${found.name} `);
+                            //setInput(`@${found.name} `);
                         }
                     }
                 }
@@ -1814,7 +1809,7 @@ export default function ChatInterface({
     const getLockedAgentMention = () => {
         if (!selectedAgent) return null;
         const name = getAgentNameById(selectedAgent);
-        return name ? `@${name}` : null;
+        return name ? "" : null; // `@${name}`
     };
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -1840,7 +1835,7 @@ export default function ChatInterface({
                     return;
                 }
                 // 2) Prevent editing inside the mention itself
-                const mentionEnd = lockedMention.length;
+                const mentionEnd = 0; //lockedMention.length;
                 // if caret is inside mention and attempt to edit (cursor at or before mentionEnd)
                 if (cursorPos <= mentionEnd) {
                     // ensure beginning equals the locked mention
@@ -1925,7 +1920,7 @@ export default function ChatInterface({
         if (selectedAgent) {
             // keep the mention in the input after send so the chip stays visible
             const name = getAgentNameById(selectedAgent) || '';
-            setInput(name ? `@${name} ` : "");
+            setInput(""); //name ? `@${name} ` :
         } else {
             setInput("");
         }
