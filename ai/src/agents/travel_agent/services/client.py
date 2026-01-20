@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from ..db.models import Client
@@ -29,7 +31,7 @@ def create_client(
     return client
 
 
-def update_client(db: Session, client_id: int, payload: ClientUpdate):
+def update_client(db: Session, client_id: UUID, payload: ClientUpdate):
     db_client = db.query(Client).filter(Client.id == client_id).first()
     if not db_client:
         return None
@@ -44,7 +46,7 @@ def update_client(db: Session, client_id: int, payload: ClientUpdate):
     return db_client
 
 
-def delete_client(db: Session, client_id: int):
+def delete_client(db: Session, client_id: UUID):
     db_client = db.query(Client).filter(Client.id == client_id).first()
     if db_client:
         db.delete(db_client)
