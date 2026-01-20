@@ -2,12 +2,15 @@
 from typing import Optional, Tuple, List, AsyncGenerator
 
 from fastapi import HTTPException
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage
+from langchain_community.chat_message_histories import SQLChatMessageHistory
 from sqlalchemy.orm import Session
 
 from ..agent.agent import create_insight_agent
 from ..db.models import InsightConversation
 from ..utils.logger import log
+
+from ai.src.data.db import engine
 
 
 def create_conversation(user_id: str, title: str, db: Session) -> InsightConversation:
@@ -102,40 +105,35 @@ def get_report(conversation_id: str, db: Session) -> Optional[str]:
     return None
 
 
-def _build_messages_from_history(msgs: list) -> list:
-    """Build LangChain message objects from conversation history"""
-    messages = []
-    for msg in msgs:
-        if msg.get("question"):
-            messages.append(HumanMessage(content=msg["question"]))
-        if msg.get("answer"):
-            messages.append(AIMessage(content=msg["answer"]))
-    return messages
+def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
+    """Get chat history for a conversation from database."""
+    return SQLChatMessageHistory(
+        session_id=conversation_id,
+        connection=engine,
+        table_name="insight_chat"
+    )
 
 
 async def stream_agent_response(
-    conversation: InsightConversation,
+    conversation_id: str,
     question: str,
-    db: Session
 ) -> AsyncGenerator[str, None]:
-    """
-    Async generator that streams agent response tokens.
+    """ Async generator that streams agent response tokens """
+    log.info(f"[CONVERSATION_SERVICE] Streaming for conversation: {conversation_id}")
     
-    Args:
-        conversation: The conversation object with history
-        question: New user question
-        db: Database session for saving
-        
-    Yields:
-        Text chunks as the agent generates them
-    """
-    log.info(f"[CONVERSATION_SERVICE] Streaming for conversation: {conversation.id}")
-    
-    # Build messages from history (returns HumanMessage/AIMessage objects)
-    messages = _build_messages_from_history(conversation.msgs)
+    # Get chat history from database
+    chat_history = get_chat_history(conversation_id)
+
+    # Load existing messages
+    messages = chat_history.messages.copy()
+
+    # Add the new question
     messages.append(HumanMessage(content=question))
-    
+
     log.debug(f"[CONVERSATION_SERVICE] Passing {len(messages)} messages to agent")
+    
+    # Save user message before streaming
+    chat_history.add_user_message(question)
     
     # Create agent
     agent = create_insight_agent()
@@ -154,38 +152,22 @@ async def stream_agent_response(
                 full_response += chunk.content
                 yield chunk.content
     
-    # Save to database after streaming completes
+    # Save AI response after streaming completes
     if full_response:
-        conversation.msgs.append({
-            "question": question,
-            "answer": full_response,
-        })
-        db.commit()
+        chat_history.add_ai_message(full_response)
         log.info(f"[CONVERSATION_SERVICE] Stream complete, saved {len(full_response)} chars")
 
 
 async def run_agent_non_streaming(
-    conversation: InsightConversation,
+    conversation_id: str,
     question: str,
-    db: Session
 ) -> str:
-    """
-    Run agent and collect full response (non-streaming mode).
-    
-    Args:
-        conversation: The conversation object with history
-        question: New user question
-        db: Database session for saving
-        
-    Returns:
-        Full agent response as string
-    """
-    log.info(f"[CONVERSATION_SERVICE] Non-streaming run for conversation: {conversation.id}")
+    """ Run agent and collect full response (non-streaming mode) """
+    log.info(f"[CONVERSATION_SERVICE] Non-streaming run for conversation: {conversation_id}")
     
     # Collect all chunks
     full_response = ""
-    async for chunk in stream_agent_response(conversation, question, db):
+    async for chunk in stream_agent_response(conversation_id, question):
         full_response += chunk
     
     return full_response
-

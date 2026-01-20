@@ -42,13 +42,13 @@ async def start_chat(
     if request.streaming:
         log.info(f"[INSIGHT_V2] Returning streaming response")
         return StreamingResponse(
-            stream_agent_response(conversation, request.question, db),
+            stream_agent_response(conversation.id, request.question),
             media_type="text/plain",
             headers={"X-Conversation-Id": conversation.id}
         )
     
     # Non-streaming mode
-    result = await run_agent_non_streaming(conversation, request.question, db)
+    result = await run_agent_non_streaming(conversation.id, request.question)
     
     log.info(f"[INSIGHT_V2] Conversation started - id: {conversation.id}")
     return ChatResponse(conversation_id=conversation.id, answer=result)
@@ -67,22 +67,22 @@ async def continue_chat(
     # Update base URL
     report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     
-    # Verify ownership and get conversation with history
-    conversation = get_conversation(conversation_id, request.user_id, db)
+    # Verify ownership
+    get_conversation(conversation_id, request.user_id, db)
     
     if request.streaming:
         log.info(f"[INSIGHT_V2] Returning streaming response")
         return StreamingResponse(
-            stream_agent_response(conversation, request.question, db),
+            stream_agent_response(conversation_id, request.question),
             media_type="text/plain",
             headers={"X-Conversation-Id": conversation_id}
         )
     
     # Non-streaming mode
-    result = await run_agent_non_streaming(conversation, request.question, db)
+    result = await run_agent_non_streaming(conversation_id, request.question)
     
     log.info(f"[INSIGHT_V2] Conversation continued - id: {conversation_id}")
-    return ChatResponse(conversation_id=conversation.id, answer=result)
+    return ChatResponse(conversation_id=conversation_id, answer=result)
 
 
 @router.get("/v2/conversations", response_model=ConversationListResponse)
