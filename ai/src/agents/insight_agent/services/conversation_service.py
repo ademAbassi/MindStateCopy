@@ -2,6 +2,7 @@
 from typing import Optional, Tuple, List, AsyncGenerator
 
 from fastapi import HTTPException
+from langchain_core.messages import HumanMessage, AIMessage
 from sqlalchemy.orm import Session
 
 from ..agent.agent import create_insight_agent
@@ -102,13 +103,13 @@ def get_report(conversation_id: str, db: Session) -> Optional[str]:
 
 
 def _build_messages_from_history(msgs: list) -> list:
-    """Build LangChain-style messages from conversation history"""
+    """Build LangChain message objects from conversation history"""
     messages = []
     for msg in msgs:
         if msg.get("question"):
-            messages.append({"role": "user", "content": msg["question"]})
+            messages.append(HumanMessage(content=msg["question"]))
         if msg.get("answer"):
-            messages.append({"role": "assistant", "content": msg["answer"]})
+            messages.append(AIMessage(content=msg["answer"]))
     return messages
 
 
@@ -130,9 +131,9 @@ async def stream_agent_response(
     """
     log.info(f"[CONVERSATION_SERVICE] Streaming for conversation: {conversation.id}")
     
-    # Build messages from history
+    # Build messages from history (returns HumanMessage/AIMessage objects)
     messages = _build_messages_from_history(conversation.msgs)
-    messages.append({"role": "user", "content": question})
+    messages.append(HumanMessage(content=question))
     
     log.debug(f"[CONVERSATION_SERVICE] Passing {len(messages)} messages to agent")
     
