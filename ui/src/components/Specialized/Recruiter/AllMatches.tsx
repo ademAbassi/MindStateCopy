@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { listMatches } from '../../../api/recruter/matches';
-import { getMatchById } from '../../../api/recruter/matches';
+import { listMatches } from '../../../api/recruiter/matches';
+import { getMatchById } from '../../../api/recruiter/matches';
 import { MatchSummary, MatchDetail } from './types';
 import MatchCard from './MatchCard';
 import MatchDetailModal from './MatchDetailModal';

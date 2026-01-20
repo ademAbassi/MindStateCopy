@@ -360,7 +360,7 @@ const ClientsInterface: React.FC = () => {
                     aria-expanded={showLLMList}
                 >
                     <div className="inline-flex flex-col items-start">
-                        <div className="text-xs text-zinc-500">choisir le modéle globale</div>
+                        <div className="text-xs text-zinc-500">Choisir le modèle global</div>
                         <div className="text-sm font-medium text-neutral-800">{availableLLMs.find(m => m.id === defaultModel)?.name || defaultModel || 'Aucun modèle sélectionné'}</div>
                     </div>
                     <div className="text-zinc-400">{showLLMList ? '▴' : '▾'}</div>

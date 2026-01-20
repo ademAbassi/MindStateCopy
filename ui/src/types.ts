@@ -20,6 +20,15 @@ export interface AgentConfig {
     temperature: number;
     clientId?: string;
     workspaceId?: string;
+    agentKey?:
+        | "recruiter"
+        | "qaTester"
+        | "bankChat"
+        | "smartDocs"
+        | "legal"
+        | "finance"
+        | "govFlow"
+        | "travel";
 }
 
 export interface User {

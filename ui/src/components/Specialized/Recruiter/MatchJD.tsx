@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { uploadJDAndMatch, createJDFromTextAndMatch } from '../../../api/recruter/jobDescription';
+import { uploadJDAndMatch, createJDFromTextAndMatch } from '../../../api/recruiter/jobDescription';
 import { JDMatchResponse } from './types';
 import ProfileMatchResults from './ProfileMatchResults';
 import './MatchJD.css';

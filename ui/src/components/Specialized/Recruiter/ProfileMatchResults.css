@@ -418,3 +418,87 @@
     padding: 20px;
   }
 }
+/* Ajoutez ces styles à la fin de votre fichier ProfileMatchResults.css */
+
+/* Style pour le bouton de téléchargement */
+.download-cv-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.download-cv-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  background: linear-gradient(135deg, #5a67d8, #6b46c1);
+}
+
+.download-cv-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.download-cv-btn:disabled {
+  background: #cbd5e0;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.download-cv-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.download-cv-btn:hover:not(:disabled) svg {
+  transform: translateY(1px);
+}
+
+/* Animation de chargement pour le téléchargement */
+@keyframes downloadPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.download-cv-btn.downloading {
+  animation: downloadPulse 1s infinite;
+  background: linear-gradient(135deg, #48bb78, #38a169);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .download-cv-btn {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+  
+  .download-cv-btn span {
+    display: none;
+  }
+  
+  .download-cv-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .download-cv-btn {
+    padding: 4px 8px;
+  }
+  
+  .download-cv-btn svg {
+    width: 12px;
+    height: 12px;
+  }
+}

@@ -2,7 +2,7 @@
 from typing import Optional
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
-from ..services.amadeus_service import AmadeusService
+from ..services.amadeus import AmadeusService
 
 class FlightSearchInput(BaseModel):
     origin: str = Field(..., description="IATA code for origin airport (e.g., 'JFK', 'LHR')")

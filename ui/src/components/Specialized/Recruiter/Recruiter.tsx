@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import Sidebar from './Sidebar';
 import Dashboard from './Dashboard';
 import AllCVs from './Allcvs';
 import MatchCV from './Matchcv';

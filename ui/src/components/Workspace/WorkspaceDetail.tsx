@@ -7,6 +7,7 @@ import { KeycloakTokenParsed } from "keycloak-js";
 import { FaTimes } from "react-icons/fa";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { getUser } from "../../api/users"; 
 import {
   listWorkspaces,
   listWorkspaceFiles,
@@ -407,6 +408,7 @@ const ToolsMenuPopover: React.FC<{
       setButtonRect(buttonRef.current.getBoundingClientRect());
     }
   }, [isOpen]);
+  
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
@@ -1329,6 +1331,20 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       })
       .finally(() => setLoadingConversations(false));
   }, [workspaceId, userId]);
+  useEffect(() => {
+  if (!userId || !isAuthenticated) return;
+
+  const loadUserProfile = async () => {
+    try {
+      const profileData = await getUser(userId);
+      setUserProfile(profileData);
+    } catch (err) {
+      console.error("Erreur chargement profil pour avatar:", err);
+    }
+  };
+
+  loadUserProfile();
+}, [userId, isAuthenticated]);
 
   // delete a conversation
   const handleDeleteConversation = async (id: string) => {
@@ -1668,12 +1684,20 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       );
     }
   };
-  const getFirstName = () => {
-    if (!userProfile) return "A";
-    if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
-    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
-    return "A";
-  };
+ const getInitials = () => {
+  if (!userProfile) return "A";
+
+  const first = userProfile.first_name || userProfile.given_name || "";
+  const last = userProfile.last_name || userProfile.family_name || "";
+
+  if (first && last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+  if (first) return first.charAt(0).toUpperCase();
+  if (last) return last.charAt(0).toUpperCase();
+  if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+  if (userProfile.email) return userProfile.email.charAt(0).toUpperCase();
+
+  return "A";
+};
   return (
     <div style={{ width: "100%", minHeight: "100vh", padding: 24, background: "#fff", fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
@@ -1706,184 +1730,217 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
           >
 
             {/* Zone de texte - grandit vers le haut */}
-            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
-              {showAgentDropdown && filteredAgents.length > 0 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: '100%',
-                    left: 24,
-                    marginBottom: '8px',
-                    background: 'white',
-                    border: '1px solid #E5E7EB',
-                    borderRadius: '12px',
-                    boxShadow: '0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06)',
-                    width: '240px',
-                    maxHeight: '200px',
-                    overflowY: 'auto',
-                    zIndex: 50,
-                    padding: '4px'
-                  }}
-                >
-                  {filteredAgents.map((agent) => (
-                    <div
-                      key={String(agent.id)}
-                      onClick={() => selectAgent(agent)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        borderRadius: '8px',
-                        transition: 'background-color 0.2s',
-                      }}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.backgroundColor = '#F3F4F6';
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: '24px',
-                          height: '24px',
-                          borderRadius: '50%',
-                          backgroundColor: '#7C3AED',
-                          color: 'white',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '10px',
-                          fontWeight: 'bold',
-                          flexShrink: 0
-                        }}
-                      >
-                        {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '14px',
-                          fontWeight: 500,
-                          color: '#374151',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}
-                      >
-                        {agent.name || `Agent ${agent.id}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+  {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
+<div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
+  
+  {/* ==================== FICHIERS ATTACHÉS (EN HAUT) ==================== */}
+  {(chatFile || files.length > 0) && (
+    <div style={{
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: 12, // ← marginBottom pour espace avec le texte
+    }}>
+      {/* Fichier uploadé via chat - MÊME DESIGN QUE VOTRE CAPTURE */}
+      {chatFile && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '6px 12px',
+          background: '#fff',
+          borderRadius: 12,
+          border: '0.5px solid #E4E4E7',
+          maxWidth: '200px',
+          minWidth: '120px',
+          flexShrink: 0,
+        }}>
+          {getFileIcon(chatFile.type, chatFile.name)}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minWidth: 0,
+          }}>
+            <span style={{
+              color: '#52525B',
+              fontSize: 14,
+              fontWeight: 500,
+              fontFamily: 'Inter',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}>
+              {chatFile.name}
+            </span>
+            <span style={{
+              color: '#A3A3A3',
+              fontSize: 12,
+              fontFamily: 'Inter',
+              marginTop: 2,
+            }}>
+              {formatFileSize(chatFile.size)}
+            </span>
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setChatFile(null);
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: '4px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#A3A3A3',
+              flexShrink: 0,
+              marginLeft: 'auto',
+              borderRadius: '50%',
+              transition: 'background-color 0.2s',
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#F5F5F5'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            <FaTimes size={12} />
+          </button>
+        </div>
+      )}
+      
+      {/* Fichiers du workspace - MÊME DESIGN */}
+    
+      
+      {files.length > (chatFile ? 2 : 3) && (
+        <div style={{
+          padding: '6px 12px',
+          background: '#fafafa',
+          borderRadius: 12,
+          border: '0.5px solid #E4E4E7',
+          color: '#A3A3A3',
+          fontSize: 14,
+          fontWeight: 500,
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          +{files.length - (chatFile ? 2 : 3)} autres
+        </div>
+      )}
+    </div>
+  )}
 
-              {selectedAgentId && (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  background: 'rgba(124, 58, 237, 0.1)',
-                  padding: '4px 8px',
-                  borderRadius: '8px',
-                  gap: '8px',
-                  marginBottom: '8px',
-                  alignSelf: 'flex-start',
-                  border: '1px solid rgba(124, 58, 237, 0.2)'
-                }}>
-                  <span style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    background: '#7C3AED',
-                    color: 'white',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '10px',
-                    fontWeight: 'bold'
-                  }}>
-                    {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
-                  </span>
-                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
-                    {getAgentNameById(selectedAgentId)}
-                  </span>
-                  {!agentLocked && (
-                    <button
-                      onClick={removeSelectedAgent}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: '2px',
-                        cursor: 'pointer',
-                        color: '#7C3AED',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: '50%',
-                        transition: 'background 0.2s'
-                      }}
-                    >
-                      <FaTimes size={12} />
-                    </button>
-                  )}
-                </div>
-              )}
-              {message.trim() === '' && !isFocused && (
-                <div
-                  onClick={() => textareaRef.current?.focus()}
-                  style={{
-                    position: 'absolute',
-                    top: selectedAgentId ? 48 : 12, // adjusts if agent badge exists
-                    left: 0,
-                    right: 0,
-                    pointerEvents: 'auto',
-                    cursor: 'text',
-                    color: '#8C8C8C',
-                    fontSize: 16,
-                    fontFamily: 'Inter',
-                    fontWeight: '400',
-                    lineHeight: '19.2px',
-                  }}
-                >
-                  Décrivez la mission de votre agent ou mentionnez-le avec{' '}
-                  <span style={{ color: '#BB8DFE' }}>@agent</span>
-                </div>
-              )}
+  {/* ==================== AGENT BADGE (si sélectionné) ==================== */}
+  {selectedAgentId && (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      background: 'rgba(124, 58, 237, 0.1)',
+      padding: '4px 8px',
+      borderRadius: '8px',
+      gap: '8px',
+      marginBottom: '8px',
+      alignSelf: 'flex-start',
+      border: '1px solid rgba(124, 58, 237, 0.2)'
+    }}>
+      <span style={{
+        width: '20px',
+        height: '20px',
+        borderRadius: '50%',
+        background: '#7C3AED',
+        color: 'white',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '10px',
+        fontWeight: 'bold'
+      }}>
+        {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
+      </span>
+      <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
+        {getAgentNameById(selectedAgentId)}
+      </span>
+      {!agentLocked && (
+        <button
+          onClick={removeSelectedAgent}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: '2px',
+            cursor: 'pointer',
+            color: '#7C3AED',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: '50%',
+            transition: 'background 0.2s'
+          }}
+        >
+          <FaTimes size={12} />
+        </button>
+      )}
+    </div>
+  )}
 
-              <textarea
-                ref={textareaRef}
-                value={message}
-                onChange={handleMessageChange}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    if (message.trim()) handleSendMessage();
-                  }
-                }}
-                placeholder="" // keep empty
-                style={{
-                  alignSelf: 'stretch',
-                  minHeight: 80,
-                  maxHeight: 300,
-                  padding: '8px 0',
-                  background: 'transparent',
-                  border: 'none',
-                  resize: 'none',
-                  fontSize: 16,
-                  fontFamily: 'Inter',
-                  color: '#262626',
-                  outline: 'none',
-                  marginBottom: 4,
-                  position: 'relative',
-                  zIndex: 1,
-                }}
-                rows={3}
-              />
+  {/* ==================== PLACEHOLDER (quand vide) ==================== */}
+{/* ==================== PLACEHOLDER (quand vide ET pas de fichier) ==================== */}
+{message.trim() === '' && !isFocused && !chatFile && (
+  <div
+    onClick={() => textareaRef.current?.focus()}
+    style={{
+      position: 'absolute',
+      top: selectedAgentId ? 48 : 12,
+      left: 0,
+      right: 0,
+      pointerEvents: 'auto',
+      cursor: 'text',
+      color: '#8C8C8C',
+      fontSize: 16,
+      fontFamily: 'Inter',
+      fontWeight: '400',
+      lineHeight: '19.2px',
+    }}
+  >
+    Décrivez la mission de votre agent ou mentionnez-le avec{' '}
+    <span style={{ color: '#BB8DFE' }}>@agent</span>
+  </div>
+)}
 
-            </div>
+  {/* ==================== TEXTAREA (message) EN BAS ==================== */}
+  <textarea
+    ref={textareaRef}
+    value={message}
+    onChange={handleMessageChange}
+    onFocus={() => setIsFocused(true)}
+    onBlur={() => setIsFocused(false)}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        if (message.trim()) handleSendMessage();
+      }
+    }}
+    placeholder=""
+    style={{
+      alignSelf: 'stretch',
+      minHeight: 80,
+      maxHeight: 300,
+      padding: '8px 0',
+      background: 'transparent',
+      border: 'none',
+      resize: 'none',
+      fontSize: 16,
+      fontFamily: 'Inter',
+      color: '#262626',
+      outline: 'none',
+      marginTop: 4, // ← marginTop pour espace avec les fichiers
+      position: 'relative',
+      zIndex: 1,
+    }}
+    rows={3}
+  />
+</div>
 
             {/* Hint + icônes - tout en bas, plus compact */}
             <div style={{
@@ -1920,12 +1977,12 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                     enableWorkspaceFiles={enableWorkspaceFiles}
                     setEnableWorkspaceFiles={setEnableWorkspaceFiles}
                   />
-                  {chatFile && (
-                    <div className="flex items-center gap-2 bg-neutral-100 px-2 py-1 rounded text-xs">
-                      <span>📎 {chatFile.name}</span>
-                      <button onClick={(e) => { e.stopPropagation(); setChatFile(null); }}>×</button>
-                    </div>
-                  )}
+                 {/*{chatFile && (
+  <div className="flex items-center gap-2 bg-neutral-100 px-2 py-1 rounded text-xs">
+    <span>📎 {chatFile.name}</span>
+    <button onClick={(e) => { e.stopPropagation(); setChatFile(null); }}>×</button>
+  </div>
+)}*/}
                   <ModelSelectPopover
                     selectedModelId={selectedModelId}
                     setSelectedModelId={setSelectedModelId}
@@ -2007,11 +2064,11 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
 
             {activeTab === "history" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
-                  <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
-                    Historique <span style={{ color: "#D6D3D1" }}>({conversations.length})</span>
-                  </div>
-                </div>
+                {/*<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px" }}>
+                 <div style={{ fontSize: 20, fontWeight: 500, color: "#262626" }}>
+  Historique
+</div>
+                </div>*/}
 
                 {loadingConversations ? (
                   <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
@@ -2057,21 +2114,55 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                           }}
                         >
                           {/* Avatar */}
-                          <div className="user-avatar">
-                            <span
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                width: "100%",
-                                height: "100%",
-                                fontSize: 16,
-                                fontWeight: "bold",
-                              }}
-                            >
-                              {getFirstName()}
-                            </span>
-                          </div>
+                       <div 
+  className="user-avatar" 
+  style={{ 
+    width: 40, 
+    height: 40, 
+    borderRadius: "50%", 
+    overflow: "hidden", 
+    position: "relative",
+    backgroundColor: "#7C3AED"  // fond violet par défaut (fallback)
+  }}
+>
+  {/* Photo de profil si elle existe */}
+  {userProfile?.profile_image_url && (
+    <img
+      src={userProfile.profile_image_url}
+      alt="Photo de profil"
+      style={{
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        position: "absolute",
+        top: 0,
+        left: 0,
+      }}
+      onError={(e) => {
+        // Si l’image ne charge pas ou lien cassé → on la cache
+        e.currentTarget.style.display = "none";
+      }}
+    />
+  )}
+
+  {/* Initiales – toujours présentes, mais masquées si photo valide */}
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "white",
+      fontSize: 16,
+      fontWeight: "bold",
+      // Masque les initiales uniquement si une image est présente ET visible
+      visibility: userProfile?.profile_image_url ? "hidden" : "visible",
+    }}
+  >
+    {getInitials()}
+  </div>
+</div>
 
                           {/* Content */}
                           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -2247,11 +2338,12 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                 ) : (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                     {agents.map((agent) => (
-                      <div
-                        key={agent.id}
-                        className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2 cursor-pointer hover:shadow-lg transition-shadow"
-                        onClick={() => handleOpenConversation(agent.id)}
-                      >
+                    <div
+  key={agent.id}
+  className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2"
+  style={{ cursor: "default" }}  // ← REMPLACE cursor-pointer par default
+  // onClick={() => handleOpenConversation(agent.id)}  ← SUPPRIME cette ligne
+>
                         <div className="p-2 flex items-start gap-3">
                           {/* Icône Agent (ton SVG avec les deux silhouettes) */}
                           <div className="w-10 h-10 p-2 bg-purple-100 rounded-[20px] flex items-center justify-center flex-shrink-0">

@@ -1,4 +1,5 @@
 import { apiClient } from "../client/apiClient";
+import keycloak from "../../auth/keycloak";
 
 // ============================================
 // V2 API Types (matching backend schemas)
@@ -7,6 +8,7 @@ import { apiClient } from "../client/apiClient";
 export interface ChatRequestV2 {
     message: string;
     user_id: string;
+    streaming?: boolean;
 }
 
 export interface ChatResponseV2 {
@@ -74,7 +76,7 @@ export const extractFilesFromResponse = (
     if (filename) {
         files.push({
             name: filename,
-            url: `/api/legal-agent/download/${encodeURIComponent(filename)}`,
+            url: `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`,
             type: filename.split(".").pop()?.toLowerCase() || "docx",
         });
     }
@@ -87,7 +89,7 @@ export const extractFilesFromResponse = (
         if (!files.some((f) => f.name === name)) {
             files.push({
                 name,
-                url: `/api/legal-agent/download/${encodeURIComponent(name)}`,
+                url: `/api/legal-agent/v2/download/${encodeURIComponent(name)}`,
                 type: "docx",
             });
         }
@@ -137,6 +139,41 @@ export const cleanMessageContent = (content: string): string => {
 };
 
 // ============================================
+// Stream Metadata Parser
+// ============================================
+
+interface StreamMetadata {
+    filename?: string | null;
+    conversation_id?: string;
+    status?: string;
+}
+
+/**
+ * Parse [[FINAL]] metadata from streamed response
+ * Returns the cleaned content and extracted metadata
+ */
+const parseStreamWithMetadata = (content: string): { cleanContent: string; metadata: StreamMetadata } => {
+    const marker = "[[FINAL]]";
+    const markerIndex = content.indexOf(marker);
+
+    if (markerIndex === -1) {
+        return { cleanContent: content, metadata: {} };
+    }
+
+    const cleanContent = content.substring(0, markerIndex).trim();
+    const metaJson = content.substring(markerIndex + marker.length);
+
+    let metadata: StreamMetadata = {};
+    try {
+        metadata = JSON.parse(metaJson);
+    } catch (e) {
+        console.warn("Failed to parse stream metadata:", e);
+    }
+
+    return { cleanContent, metadata };
+};
+
+// ============================================
 // V2 API Service Class
 // ============================================
 
@@ -144,7 +181,80 @@ class LegalAgentServiceV2 {
     /**
      * Start a new conversation
      */
-    async startChat(message: string, userId: string): Promise<ChatResponseV2> {
+    async startChat(
+        message: string,
+        userId: string,
+        streaming?: boolean,
+        onStreamChunk?: (chunk: string) => void
+    ): Promise<ChatResponseV2> {
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {
+                "Content-Type": "application/json",
+            };
+
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            }
+
+            const response = await fetch(`${baseURL}${API_BASE_V2}/chat`, {
+                method: "POST",
+                body: JSON.stringify({
+                    message,
+                    user_id: userId,
+                    streaming: true,
+                }),
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            // Read conversation ID from header
+            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+
+                // Always accumulate full response (including [[FINAL]]) for parsing
+                fullResponse += text;
+
+                // Only show content part to UI (hide [[FINAL]] metadata)
+                if (text.includes("[[FINAL]]")) {
+                    const [contentPart] = text.split("[[FINAL]]");
+                    if (contentPart) {
+                        onStreamChunk(contentPart);
+                    }
+                } else if (text) {
+                    onStreamChunk(text);
+                }
+            }
+
+            // Parse final metadata from accumulated response
+            const { cleanContent, metadata } = parseStreamWithMetadata(fullResponse);
+
+            return {
+                conversation_id: streamConversationId || metadata.conversation_id || "",
+                response: cleanContent,
+                stage: "",
+                filename: metadata.filename || undefined,
+            } as ChatResponseV2;
+        }
+
+        // Original axios behavior
         const response = await apiClient.post(`${API_BASE_V2}/chat`, {
             message,
             user_id: userId,
@@ -158,8 +268,78 @@ class LegalAgentServiceV2 {
     async continueChat(
         conversationId: string,
         message: string,
-        userId: string
+        userId: string,
+        streaming?: boolean,
+        onStreamChunk?: (chunk: string) => void
     ): Promise<ChatResponseV2> {
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {
+                "Content-Type": "application/json",
+            };
+
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            }
+
+            const response = await fetch(`${baseURL}${API_BASE_V2}/chat/${conversationId}`, {
+                method: "POST",
+                body: JSON.stringify({
+                    message,
+                    user_id: userId,
+                    streaming: true,
+                }),
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            // Read conversation ID from header (should match path param)
+            const streamConversationId = response.headers.get("X-Conversation-Id") || conversationId;
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+
+                // Always accumulate full response (including [[FINAL]]) for parsing
+                fullResponse += text;
+
+                // Only show content part to UI (hide [[FINAL]] metadata)
+                if (text.includes("[[FINAL]]")) {
+                    const [contentPart] = text.split("[[FINAL]]");
+                    if (contentPart) {
+                        onStreamChunk(contentPart);
+                    }
+                } else if (text) {
+                    onStreamChunk(text);
+                }
+            }
+
+            // Parse final metadata from accumulated response
+            const { cleanContent, metadata } = parseStreamWithMetadata(fullResponse);
+
+            return {
+                conversation_id: streamConversationId || metadata.conversation_id || "",
+                response: cleanContent,
+                stage: "",
+                filename: metadata.filename || undefined,
+            } as ChatResponseV2;
+        }
+
+        // Original axios behavior
         const response = await apiClient.post(
             `${API_BASE_V2}/chat/${conversationId}`,
             {
@@ -204,13 +384,54 @@ class LegalAgentServiceV2 {
         });
     }
 
-    /**
-     * Download a document (redirects to MinIO presigned URL)
-     */
-    async downloadDocument(filename: string): Promise<void> {
-        const url = `/api/legal-agent/download/${encodeURIComponent(filename)}`;
-        window.open(url, "_blank", "noopener,noreferrer");
+async downloadDocument(filename: string): Promise<void> {
+    try {
+        const token = keycloak.token;
+        if (!token) {
+            throw new Error("Non authentifié");
+        }
+        
+        
+        const baseURL = apiClient.defaults.baseURL || "";
+        const url = `${baseURL}${API_BASE_V2}/download/${encodeURIComponent(filename)}`;
+        
+        console.log("Download URL:", url);
+        
+        const response = await apiClient.get(
+            `${API_BASE_V2}/download/${encodeURIComponent(filename)}`,
+            {
+                responseType: 'blob' // Important pour les fichiers
+            }
+        );
+        
+        const blob = new Blob([response.data], { 
+            type: response.headers['content-type'] || 'application/octet-stream'
+        });
+        
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        
+        // Nettoyer
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(link);
+        
+    } catch (error) {
+        console.error("Download failed:", error);
+        
+        try {
+            const fallbackUrl = `/api/legal-agent/v2/download/${encodeURIComponent(filename)}`;
+            console.log("Trying fallback:", fallbackUrl);
+            window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+        } catch (fallbackError) {
+            console.error("Fallback also failed:", fallbackError);
+            alert("Impossible de télécharger le document. Veuillez réessayer.");
+        }
     }
+}
 }
 
 export const legalAgentServiceV2 = new LegalAgentServiceV2();

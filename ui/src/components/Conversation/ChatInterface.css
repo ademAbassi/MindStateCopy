@@ -244,6 +244,7 @@
     min-height: 0;
     margin: 0;
     height: 0;
+    position: relative;
 }
 
 .messages-container-modern {
@@ -253,6 +254,7 @@
     scroll-behavior: smooth;
     min-height: 0;
     background: white;
+    position: relative;
 }
 
 .messages-container-modern::-webkit-scrollbar {
@@ -281,6 +283,8 @@
     height: 100%;
     text-align: center;
     padding: 3rem;
+    position: relative;
+    z-index: 1;
 }
 
 .empty-icon-new {
@@ -362,14 +366,34 @@
 }
 
 .message-user-modern {
-    background: var(--gradient-pink-purple);
-    color: white;
-    border-bottom-right-radius: 6px;
+    /* Override: keep visual bubble controlled by inner element */
+    background: transparent !important;
+    color: inherit !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     word-wrap: break-word;
     overflow-wrap: break-word;
     hyphens: auto;
-    white-space: pre-wrap;
-    overflow-x: auto;
+    white-space: normal;
+    overflow: visible;
+}
+
+/* For user message bubbles, use flex layout so inner bubble + avatar align horizontally */
+.message-bubble-modern.message-user-modern {
+    background: transparent !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.message-bubble-modern.message-user-modern .message-text-modern {
+    padding: 0;
+    background: transparent;
+    max-width: 100%;
 }
 
 .message-assistant-modern {
@@ -378,10 +402,16 @@
     border-bottom-left-radius: 6px;
     border: 1px solid rgba(0, 0, 0, 0.05);
 }
-
+.react-markdown p {
+  margin: 0 0 0.2rem 0; /* reduce bottom space */
+  line-height: 1.45;
+}
 .message-text-modern {
-    font-size: 0.95rem;
-    line-height: 1.5;
+    font-size: 16px;
+    line-height: 28px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;          /* Regular */
+    color: #262626; 
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;
@@ -391,141 +421,6 @@
     overflow-x: auto;
 }
 
-/* ========== File Attachment in Messages ========== */
-.message-file-attachment {
-    margin-bottom: 0.75rem;
-}
-
-.file-attachment-card {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border: none;
-    width: 100%;
-    text-align: left;
-    font-family: inherit;
-}
-
-.file-attachment-card:hover:not(:disabled) {
-    transform: translateY(-2px);
-}
-
-.file-attachment-card:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
-}
-
-.file-attachment-user {
-    background: rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(8px);
-}
-
-.file-attachment-user:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.3);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.file-attachment-user .file-attachment-name {
-    color: white;
-}
-
-.file-attachment-user .file-attachment-meta {
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.file-attachment-user .file-attachment-download-icon {
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.file-attachment-user:hover .file-attachment-download-icon {
-    color: white;
-}
-
-.file-attachment-assistant {
-    background: white;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-}
-
-.file-attachment-assistant:hover:not(:disabled) {
-    border-color: #A855F7;
-    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.15);
-}
-
-.file-attachment-assistant .file-attachment-name {
-    color: #1f2937;
-}
-
-.file-attachment-assistant .file-attachment-meta {
-    color: #6B7280;
-}
-
-.file-attachment-assistant .file-attachment-download-icon {
-    color: #9CA3AF;
-}
-
-.file-attachment-assistant:hover .file-attachment-download-icon {
-    color: #A855F7;
-}
-
-.file-attachment-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(231, 60, 126, 0.1), rgba(168, 85, 247, 0.1));
-    font-size: 1.25rem;
-    flex-shrink: 0;
-}
-
-.file-attachment-user .file-attachment-icon {
-    background: rgba(255, 255, 255, 0.25);
-}
-
-.file-attachment-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-}
-
-.file-attachment-name {
-    font-size: 0.875rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.file-attachment-meta {
-    font-size: 0.75rem;
-}
-
-.file-attachment-download-icon {
-    flex-shrink: 0;
-    transition: all 0.2s ease;
-}
-
-.file-download-spinner {
-    width: 20px;
-    height: 20px;
-    border: 2px solid rgba(168, 85, 247, 0.2);
-    border-top-color: #A855F7;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-
-.file-attachment-user .file-download-spinner {
-    border-color: rgba(255, 255, 255, 0.3);
-    border-top-color: white;
-}
 
 @keyframes spin {
     to {
@@ -533,18 +428,35 @@
     }
 }
 
+.message-assistant-modern .message-text-modern {
+    /* collapse consecutive blank lines while preserving single line breaks */
+    white-space: pre-line;
+}
+
+.message-assistant-modern .message-text-modern strong {
+    font-weight: 600;          /* AJOUTER: semi-bold pour les textes gras */
+    color: #262626;
+}
 /* Markdown Styling */
 .message-assistant-modern .message-text-modern h1,
 .message-assistant-modern .message-text-modern h2,
 .message-assistant-modern .message-text-modern h3,
 .message-assistant-modern .message-text-modern h4 {
-    font-weight: 600;
-    margin: 0.5rem 0 0.25rem;
-    color: #111827;
+    font-weight: 700;
+    margin-block-start: 0;
+    margin-block-end: 0.4rem; /* ~6-8px */
+    line-height: 28px; 
+    color: #262626;
 }
 
 .message-assistant-modern .message-text-modern p {
-    margin: 0.25rem 0;
+   margin-block-start: 0;
+    margin-block-end: 0rem; 
+
+}
+
+.message-assistant-modern .message-text-modern p:last-child {
+    margin-bottom: 0;          /* AJOUTER: pas de marge pour dernier paragraphe */
 }
 
 .message-assistant-modern .message-text-modern code {
@@ -578,9 +490,11 @@
 
 .message-assistant-modern .message-text-modern ul,
 .message-assistant-modern .message-text-modern ol {
-    margin: 0.25rem 0;
+    margin: 24px 0;            /* CHANGER: actuellement 0.25rem, mettre 24px */
     padding-left: 1.5rem;
-    display: block;
+    display: flex;             /* AJOUTER */
+    flex-direction: column;    /* AJOUTER */
+    gap: 16px;                 /* AJOUTER: espacement entre items */
 }
 
 .message-assistant-modern .message-text-modern ul {
@@ -594,9 +508,9 @@
 }
 
 .message-assistant-modern .message-text-modern li {
-    margin: 0.15rem 0;
+    margin: 0;
     display: list-item;
-    line-height: 1.5;
+    line-height: 28px;
     padding-left: 0.25rem;
     white-space: normal;
 }
@@ -764,12 +678,16 @@
 /* ========== New Input Box ========== */
 .input-box-new {
     padding: 24px;
-    background: white;
+    background: #F5F5F5; /* unfocused state */
     border-radius: 12px;
-    border: 1px solid #F0F0F0;
+    border: 1px solid transparent;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    position: relative;
+    box-sizing: border-box;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    border-radius: 12px;
 }
 
 /* File Preview New */
@@ -870,6 +788,13 @@
 .message-input-new:disabled {
     color: #BFBFBF;
     cursor: not-allowed;
+}
+
+/* When any child inside the input box is focused, show normal white background and purple border */
+.input-box-new:focus-within {
+    background: white;
+    border-color: var(--primary-purple);
+    box-shadow: 0 0 0 4px rgba(122,28,236,0.06);
 }
 
 /* Bottom Controls */
@@ -1371,7 +1296,24 @@
     border: 1px solid #e5e7eb;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
+.chart-container-modern .recharts-legend-wrapper ul {
+    display: flex !important;
+    flex-direction: row !important; /* enforce horizontal layout for legend */
+    flex-wrap: wrap;           /* allow wrapping instead of strict vertical stacking */
+    gap: 0.75rem;              /* spacing between legend items */
+    align-items: center;
+    justify-content: center;   /* or flex-start / space-between */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
+.chart-container-modern .recharts-legend-item {
+    display: inline-flex !important;
+    align-items: center;
+    margin-right: 1rem;        /* spacing between keys */
+    white-space: nowrap;       /* keep label and icon on same line */
+}
 .chart-container-modern .recharts-wrapper {
     margin: 0 auto;
 }
@@ -1923,4 +1865,57 @@
     border-top-color: #7C3AED;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
+}
+
+
+.gradient-background-blur {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 855px;
+    height: 400px;
+    pointer-events: none;
+    z-index: 0;
+    mix-blend-mode: normal;
+}
+
+.blur-circle-pink {
+    position: absolute;
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(
+        circle,
+        rgba(255, 134, 225, 0.55) 0%,
+        rgba(255, 134, 225, 0.35) 45%,
+        rgba(255, 134, 225, 0.15) 60%,
+        transparent 75%
+    );
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.7;
+    top: 50%;
+    left: 10%;
+    transform: translateY(-50%);
+    animation: floatPink 8s ease-in-out infinite;
+    mix-blend-mode: screen;
+}
+
+.blur-circle-blue {
+    position: absolute;
+    width: 400px;
+    height: 250px;
+    background: radial-gradient(
+        circle,
+        rgba(137, 188, 255, 0.55) 0%,
+        rgba(137, 188, 255, 0.35) 45%,
+        rgba(137, 188, 255, 0.15) 60%,
+        transparent 75%
+    );
+    filter: blur(70px);
+    opacity: 0.7;
+    top: 30%;
+    right: 15%;
+    animation: floatBlue 10s ease-in-out infinite;
+    mix-blend-mode: screen;
 }

@@ -92,5 +92,6 @@ def edit_word_document_inplace(file_bytes: bytes, replacements: list[Replacement
     # Save edited document to bytes buffer
     output = BytesIO()
     doc.save(output)
-    log.info(f"[DOCX_EDIT] Document edited successfully")
-    return output.getvalue()
+    out_bytes = output.getvalue()
+    log.info(f"[DOCX_EDIT] Document edited successfully. Input: {len(file_bytes)} bytes, Output: {len(out_bytes)} bytes")
+    return out_bytes

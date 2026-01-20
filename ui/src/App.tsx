@@ -18,6 +18,7 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+import TravelAgent from "./components/Specialized/TravelAgent/TravelAgent";
 import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
@@ -30,6 +31,7 @@ import GovFlowLayout from "./components/Specialized/GovFlow/GovFlowLayout";
 import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies";
 import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
+import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
 // 🔮 Composant qui gère l’animation d’entrée/sortie de page
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
@@ -248,6 +250,9 @@ const AnimatedRoutes: React.FC = () => {
                             {/* /govflow/achats */}
                             <Route path="achats" element={<GovFlowAchats />} />
 
+                            {/* /govflow/ventes */}
+                            <Route path="ventes" element={<GovFlowVentes />} />
+
                             {/* /govflow/chat */}
                             <Route path="chat" element={<GovFlowChat />} />
                         </Route>
@@ -264,6 +269,14 @@ const AnimatedRoutes: React.FC = () => {
                             element={
                                 <PageTransition>
                                     <QATester />
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/travel"
+                            element={
+                                <PageTransition>
+                                    <TravelAgent />
                                 </PageTransition>
                             }
                         />

@@ -138,3 +138,104 @@ def run_agent_with_history(
     log.info(f"[BANK_CHAT_SERVICE] Saved messages to history")
     
     return ai_message
+
+
+async def stream_agent_response(
+    conversation_id: str,
+    message: str,
+    user_id: str,  # Added user_id for link generation
+    file_bytes: bytes = None,
+    filename: str = None,
+    db: Session = None
+):
+    """
+    Async generator that streams agent response tokens.
+    
+    Handles file upload, saves user message before streaming, AI response after.
+    
+    If the agent creates an edited file, yields a clickable Markdown link at the end:
+    [Download Edited File](/api/bank-agent/v2/chat/{conversation_id}/download?user_id={user_id})
+    """
+    log.info(f"[BANK_CHAT_SERVICE] Streaming agent for conversation: {conversation_id}")
+    
+    # Get chat history from database
+    chat_history = get_chat_history(conversation_id)
+    
+    # Build message content
+    message_content = message
+    
+    # Handle file if provided
+    if file_bytes and filename and db:
+        log.info(f"[BANK_CHAT_SERVICE] Processing file for streaming: {filename}")
+        upload_file_to_conversation(file_bytes, filename, conversation_id, db)
+        doc_text = extract_docx_text(file_bytes)
+        message_content = f"{message}\n\n[Document Preview]:\n{doc_text[:1000]}..."
+    
+    # Load previous messages and add current
+    previous_messages = chat_history.messages
+    current_user_message = HumanMessage(content=message_content)
+    all_messages = previous_messages + [current_user_message]
+    
+    # Save user message before streaming
+    chat_history.add_user_message(message)
+    
+    # Create streaming agent
+    agent = create_bank_agent(streaming=True)
+    
+    # Accumulate full response for DB save
+    full_response = ""
+    
+    # Stream tokens using astream_events
+    async for event in agent.astream_events(
+        {"messages": all_messages},
+        version="v2"
+    ):
+        if event["event"] == "on_chat_model_stream":
+            chunk = event["data"].get("chunk")
+            if chunk and hasattr(chunk, "content") and chunk.content:
+                full_response += chunk.content
+                yield chunk.content
+    
+    # Save AI response after streaming completes
+    if full_response:
+        chat_history.add_ai_message(full_response)
+        log.info(f"[BANK_CHAT_SERVICE] Stream complete, saved {len(full_response)} chars")
+    
+    # Check if an edited file was created by the agent
+    if db:
+        from .chat_files import get_edited_file
+        _, edited_filename = get_edited_file(conversation_id, db)
+        
+        if edited_filename:
+            log.info(f"[BANK_CHAT_SERVICE] Edited file detected: {edited_filename}")
+            # Yield special marker for client to trigger download
+            yield f"\n\n[FILE_EDITED: {edited_filename}]"
+
+
+async def stream_agent_response_wrapper(
+    conversation_id: str,
+    message: str,
+    user_id: str,
+    file_bytes: bytes = None,
+    filename: str = None,
+    db: Session = None
+):
+    """
+    Wrapper to handle context management for streaming.
+    Ensures context is set BEFORE generator starts and cleared AFTER it ends.
+    """
+    from ..tools.docx_edit import set_tool_context, clear_tool_context
+    
+    # Set context for this streaming session
+    set_tool_context(conversation_id, db)
+    
+    try:
+        async for chunk in stream_agent_response(
+            conversation_id, message, user_id, file_bytes, filename, db
+        ):
+            yield chunk
+    finally:
+        # Clear context when stream ends or fails
+        clear_tool_context()
+
+

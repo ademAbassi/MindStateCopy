@@ -1,5 +1,5 @@
 // src/client/govflowApi.ts
-import { apiClient } from "./client/apiClient";
+import { apiClient, getAuthToken, buildApiUrl } from "./client/apiClient";
 
 /* ---------- Types (match your FastAPI models) ---------- */
 
@@ -149,6 +149,92 @@ export const deleteFiscalAchat = async (documentId: number) => {
   return res.data;
 };
 
+/* ---------- Fiscal / Ventes endpoints ---------- */
+
+/** Get all fiscal ventes (returns List[FiscalVenteResponse]) */
+export const getAllFiscalVentes = async (): Promise<FiscalAchatItem[]> => {
+  const res = await apiClient.get<FiscalAchatItem[]>(`${BASE}/fiscal_ventes`);
+  return res.data;
+};
+
+/** Delete a fiscal vente document by document_id */
+export const deleteFiscalVente = async (documentId: number) => {
+  const res = await apiClient.delete(`${BASE}/fiscal_ventes/${documentId}`);
+  return res.data;
+};
+
+
+/** Upload multiple ventes files (files: List[UploadFile]) */
+export const uploadMultipleVentes = async (
+  files: File[],
+  companyIu?: string
+) => {
+  const form = new FormData();
+
+  // append files
+  files.forEach((file) => {
+    form.append("files", file); // MUST be "files"
+  });
+
+  // append optional company_iu
+  if (companyIu) {
+    form.append("company_iu", companyIu);
+  }
+
+  const res = await apiClient.post(`${BASE}/upload-ventes/`, form);
+  return res.data;
+};
+
+/**
+ * Download a fiscal file with authentication.
+ * This function fetches the file through the backend endpoint which generates fresh presigned URLs,
+ * avoiding the 1-hour expiration issue of stored presigned URLs.
+ * 
+ * The apiClient automatically includes the Bearer token for authentication.
+ * 
+ * @param fileType - Type of file (achats, achats_normalized, ventes, ventes_normalized, etc.)
+ * @param minioUrl - The original MinIO URL stored in the database (used to extract filename)
+ * @param customFilename - Optional custom filename for the download
+ */
+export const downloadFiscalFile = async (
+  fileType: string,
+  minioUrl: string,
+  customFilename?: string
+): Promise<void> => {
+  try {
+    // Extract filename from the MinIO URL
+    const urlObj = new URL(minioUrl);
+    const pathname = urlObj.pathname;
+    const filename = decodeURIComponent(pathname.split('/').pop() || 'document.xlsx');
+
+    if (!filename) {
+      throw new Error('Could not extract filename from URL');
+    }
+
+    // Fetch the file using apiClient (includes Bearer token)
+    const response = await apiClient.get(
+      `${BASE}/download/${fileType}/${encodeURIComponent(filename)}`,
+      { responseType: 'blob' }
+    );
+
+    // Create blob URL and trigger download
+    const blob = new Blob([response.data]);
+    const blobUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = customFilename || filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Clean up blob URL
+    URL.revokeObjectURL(blobUrl);
+  } catch (e) {
+    console.error('[downloadFiscalFile] Error downloading file:', e);
+    throw e;
+  }
+};
 /* ---------- Sessions, Tasks & History endpoints ---------- */
 
 /** Initialize a session: returns { session_id: string } */
@@ -186,6 +272,91 @@ export const analyzeWithTask = async (
 
   const res = await apiClient.post<TaskResponse>(`${BASE}/task/${encodeURIComponent(sessionId)}`, form);
   return res.data;
+};
+
+// SSE Streaming version of analyzeWithTask
+
+export interface StreamCallbacks {
+  onToken?: (token: string) => void;
+  onDone?: (response: TaskResponse) => void;
+  onError?: (error: string) => void;
+}
+
+export const analyzeWithTaskStream = async (
+  sessionId: string,
+  userQuery: string,
+  callbacks: StreamCallbacks,
+  userId?: string | null,
+  file?: File | null
+): Promise<void> => {
+  const form = new FormData();
+  form.append("user_query", userQuery);
+  if (userId) form.append("user_id", userId);
+  if (file) form.append("file", file);
+  // Build URL same way as apiClient.post(`${BASE}/task/${sessionId}`, ...)
+  const url = buildApiUrl(`${BASE}/task/${encodeURIComponent(sessionId)}`);
+
+  // Get auth token from apiClient (same as Keycloak interceptor uses)
+  const authToken = getAuthToken();
+
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      body: form,
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new Error("No response body");
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+
+        if (line.startsWith("data: ")) {
+          try {
+            const data = JSON.parse(line.slice(6));
+            console.log('[SSE] Parsed data:', data);
+            if (data.type === "token" && callbacks.onToken) {
+              callbacks.onToken(data.content);
+            } else if (data.type === "done" && callbacks.onDone) {
+              console.log('[SSE] Done received, calling onDone');
+              callbacks.onDone({
+                result: data.result,
+                task: data.task,
+                raw: data.raw,
+              });
+            } else if (data.type === "error" && callbacks.onError) {
+              callbacks.onError(data.message);
+            }
+          } catch (e) {
+            console.log('[SSE] JSON parse error:', e);
+            // Skip invalid JSON lines
+          }
+        }
+      }
+    }
+  } catch (error) {
+    if (callbacks.onError) {
+      callbacks.onError(error instanceof Error ? error.message : "Unknown error");
+    }
+  }
 };
 
 /** Get govflow history for a session_id */

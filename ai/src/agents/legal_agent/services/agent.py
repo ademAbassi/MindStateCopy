@@ -25,14 +25,15 @@ load_dotenv()
 OPENAI_API_KEY_LEGAL_AGENT = os.getenv("OPENAI_API_KEY_LEGAL_AGENT")
 
 
-def create_legal_agent():
+def create_legal_agent(streaming: bool = False):
     """Create a fresh legal agent instance (no caching)."""
-    log.info("[AGENT] Creating legal agent with LLM and tools")
+    log.info(f"[AGENT] Creating legal agent with LLM and tools, streaming={streaming}")
 
     # Initialize LLM
     llm = ChatOpenAI(
         model="gpt-4.1-mini",
-        api_key=OPENAI_API_KEY_LEGAL_AGENT
+        api_key=OPENAI_API_KEY_LEGAL_AGENT,
+        streaming=streaming,
     )
 
     # Register tools
@@ -156,21 +157,3 @@ async def run_agent_with_db(
     except Exception as e:
         log.exception(f"[AGENT] Agent execution failed: {e}")
         return {"error": str(e)}
-
-
-# ============================================================================
-# LEGACY FUNCTIONS (kept for compatibility, will be removed in Phase 4)
-# ============================================================================
-
-def build_agent(user_id: str):
-    """[DEPRECATED] Use create_legal_agent() instead."""
-    log.warning("[AGENT] build_agent() is deprecated, use create_legal_agent()")
-    return create_legal_agent()
-
-
-async def run_agent(agent, user_input: str, session_id: str) -> Dict[str, Any]:
-    """[DEPRECATED] Use run_agent_with_db() instead."""
-    log.warning("[AGENT] run_agent() is deprecated, use run_agent_with_db()")
-    # This old function won't work without db - kept only for reference
-    return {"error": "This function is deprecated. Use run_agent_with_db() instead."}
-
