@@ -1431,7 +1431,7 @@ export default function ChatInterface({
     }, [conversationId, userId, activeConversationId, isSending]);
 
     useEffect(() => {
-        if (!activeConversationId) {
+        if (!selectedAgent && !activeConversationId) {
             setAgentLocked(false);
             return;
         }
@@ -1440,9 +1440,14 @@ export default function ChatInterface({
             setSelectedAgent(locked);
             setAgentLocked(true);
         } else {
-            setAgentLocked(false);
-            // optionally also clear selectedAgent when switching to a conversation that has none:
-            setSelectedAgent(null);
+            if (selectedAgent) {
+                setAgentLocked(true);
+                setSelectedAgent(selectedAgent);
+            } else {
+                setAgentLocked(false);
+                // optionally also clear selectedAgent when switching to a conversation that has none:
+                setSelectedAgent(null);
+            }
         }
     }, [activeConversationId, conversationAgentMap]);
 
