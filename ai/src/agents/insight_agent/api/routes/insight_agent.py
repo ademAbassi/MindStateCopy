@@ -2,16 +2,19 @@
 import asyncio
 import os
 
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Request, Form, Query
 from fastapi.responses import StreamingResponse, Response
 from io import BytesIO
 from sqlalchemy.orm import Session
 from xhtml2pdf import pisa
 
 from ...agent.agent import create_insight_agent
-from ...api.schemas.schemas import InitializeResponse, TalkRequest, TalkResponse
+from ...api.schemas.schemas import (InitializeResponse, TalkRequest, TalkResponse, ConversationResponse,
+                                    ConversationListResponse, ChatResponse)
 from ...db.models import InsightChat
 from ...services.html_formatter import HTMLFormatter
+from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
+                                               delete_conversation, get_report)
 from ...streaming import streaming
 from ...tools.report import LATEST_REPORTS
 from ...utils.logger import log
@@ -26,109 +29,180 @@ OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../../outputs")
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 
 
-@router.post("/initialize", response_model=InitializeResponse)
-def initialize(db: Session = Depends(get_db)):
-    """Initialize a new chat session."""
-    log.info("Initializing new insight chat session")
-    
-    chat = InsightChat(msgs=[])
-    db.add(chat)
-    db.commit()
-    db.refresh(chat)
-    
-    log.debug("Created session: %s", chat.session_id)
-    return InitializeResponse(session_id=chat.session_id)
-
-
-@router.post("/talk")
-async def talk(
-        http_request: Request,
-        request: TalkRequest,
-        db: Session = Depends(get_db),
+@router.post("/v2/chat", response_model=ChatResponse)
+async def start_chat(
+    http_request: Request,
+    user_id: str = Form(...),
+    question: str = Form(...),
+    db: Session = Depends(get_db),
 ):
-    """Handle chat messages with streaming or JSON response."""
-    # Update the dynamic base URL for report generation
+    """Start a new conversation with persistent storage"""
+    log.info(f"[INSIGHT_V2] Starting new conversation - user_id: {user_id}")
+    
+    # Update base URL for report generation
     report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     
-    accept = http_request.headers.get("accept", "")
-    wants_stream = "text/event-stream" in accept
-
-    log.info("Processing talk request, streaming=%s", wants_stream)
-
-    # Create fresh agent for each request
+    # Create conversation in database
+    conversation = create_conversation(user_id=user_id, title=question, db=db)
+    
+    # Create agent
     agent = create_insight_agent()
-
-    # STREAMING MODE (SSE)
-    if wants_stream:
-        return StreamingResponse(
-            streaming(
-                agent=agent,
-                messages=[{"role": "user", "content": request.question}]
-            ),
-            media_type="text/event-stream",
-        )
-
-    # JSON MODE (non-streaming)
-    chat = db.query(InsightChat).filter(
-        InsightChat.session_id == request.session_id
-    ).first()
-
-    if not chat:
-        log.warning("Session not found: %s", request.session_id)
-        raise HTTPException(status_code=404, detail="Session not found")
-
+    
     def get_full_response():
-        """Consume the streaming generator and collect full response."""
         response_chunks = []
         try:
             for chunk in streaming(
-                    agent=agent,
-                    messages=[{"role": "user", "content": request.question}]
+                agent=agent,
+                messages=[{"role": "user", "content": question}]
             ):
                 clean_chunk = chunk.replace("data: ", "").replace("\n\n", "")
                 if clean_chunk:
                     response_chunks.append(clean_chunk)
         except Exception as e:
-            log.error("Error during streaming execution: %s", e)
+            log.error(f"[INSIGHT_V2] Streaming error: {e}")
             raise
-
         return "".join(response_chunks)
-
-    # Run in executor to avoid blocking
+    
+    # Run agent
     result = await asyncio.get_event_loop().run_in_executor(
         None,
         get_full_response
     )
-
-    # Store in database
-    chat.msgs.append({
-        "question": request.question,
+    
+    # Store message in conversation
+    conversation.msgs.append({
+        "question": question,
         "answer": result,
     })
     db.commit()
+    
+    log.info(f"[INSIGHT_V2] Conversation started - id: {conversation.id}")
+    return ChatResponse(conversation_id=conversation.id, answer=result)
 
-    log.debug("Stored response for session %s", request.session_id)
-    return TalkResponse(answer=result)
+
+@router.post("/v2/chat/{conversation_id}", response_model=ChatResponse)
+async def continue_chat(
+    conversation_id: str,
+    http_request: Request,
+    user_id: str = Form(...),
+    question: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """Continue an existing conversation"""
+    log.info(f"[INSIGHT_V2] Continuing conversation - id: {conversation_id}")
+    
+    # Update base URL
+    report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
+    
+    # Verify ownership
+    conversation = get_conversation(conversation_id, user_id, db)
+    
+    # Create agent
+    agent = create_insight_agent()
+    
+    def get_full_response():
+        response_chunks = []
+        try:
+            for chunk in streaming(
+                agent=agent,
+                messages=[{"role": "user", "content": question}]
+            ):
+                clean_chunk = chunk.replace("data: ", "").replace("\n\n", "")
+                if clean_chunk:
+                    response_chunks.append(clean_chunk)
+        except Exception as e:
+            log.error(f"[INSIGHT_V2] Streaming error: {e}")
+            raise
+        return "".join(response_chunks)
+    
+    # Run agent
+    result = await asyncio.get_event_loop().run_in_executor(
+        None,
+        get_full_response
+    )
+    
+    # Append message to conversation
+    conversation.msgs.append({
+        "question": question,
+        "answer": result,
+    })
+    db.commit()
+    
+    log.info(f"[INSIGHT_V2] Conversation continued - id: {conversation_id}")
+    return ChatResponse(conversation_id=conversation.id, answer=result)
+
+
+@router.get("/v2/conversations", response_model=ConversationListResponse)
+def get_conversations(
+    user_id: str = Query(...),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """List conversations for a user with pagination"""
+    log.info(f"[INSIGHT_V2] Listing conversations - user_id: {user_id}")
+    
+    conversations, total = list_conversations(user_id, db, limit, offset)
+    
+    return ConversationListResponse(
+        conversations=[
+            ConversationResponse(
+                id=conv.id,
+                user_id=conv.user_id,
+                title=conv.title,
+                created_at=conv.created_at,
+                updated_at=conv.updated_at
+            )
+            for conv in conversations
+        ],
+        total=total,
+        limit=limit,
+        offset=offset
+    )
+
+
+@router.delete("/v2/conversations/{conversation_id}", status_code=204)
+def delete_conversation_endpoint(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Delete a conversation"""
+    log.info(f"[INSIGHT_V2] Deleting conversation - id: {conversation_id}")
+    
+    delete_conversation(conversation_id, user_id, db)
+    
+    return None
+
 
 @router.get("/generated_report.pdf")
 def get_generated_report(
         session_id: str = None,
+        conversation_id: str = None,
         query: str = "latest",
+        db: Session = Depends(get_db),
 ):
     """Serves the generated report as a PDF download."""
     log.info("Serving PDF report, query=%s", query)
 
     html_content = None
 
-    # 1. Try serving from in-memory store first
-    if query == "latest" and "latest" in LATEST_REPORTS:
-        html_content = LATEST_REPORTS["latest"]
-    elif query in LATEST_REPORTS:
-        html_content = LATEST_REPORTS[query]
-    elif "latest" in LATEST_REPORTS and not session_id:
-        html_content = LATEST_REPORTS["latest"]
+    # 1. Try from database first (V2)
+    if conversation_id:
+        html_content = get_report(conversation_id, db)
+        if html_content:
+            log.debug("Loaded report from database - conversation_id: %s", conversation_id)
 
-    # 2. Fallback to disk if not in memory
+    # 2. Try in-memory store (legacy)
+    if not html_content:
+        if query == "latest" and "latest" in LATEST_REPORTS:
+            html_content = LATEST_REPORTS["latest"]
+        elif query in LATEST_REPORTS:
+            html_content = LATEST_REPORTS[query]
+        elif "latest" in LATEST_REPORTS and not session_id:
+            html_content = LATEST_REPORTS["latest"]
+
+    # 3. Fallback to disk
     if not html_content:
         report_path = os.path.join(OUTPUTS_DIR, "generated_report.html")
 
@@ -141,10 +215,10 @@ def get_generated_report(
         log.warning("Report content not found")
         raise HTTPException(status_code=404, detail="Report content not found")
 
-    # 3. Sanitize HTML for PDF conversion
+    # 4. Sanitize HTML for PDF conversion
     sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
 
-    # 4. Convert HTML to PDF
+    # 5. Convert HTML to PDF
     pdf_buffer = BytesIO()
     try:
         pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
@@ -158,11 +232,11 @@ def get_generated_report(
     pdf_content = pdf_buffer.getvalue()
     pdf_buffer.close()
 
-    # 5. Return as PDF with download header
+    # 6. Return as PDF with download header
     headers = {
         "Content-Disposition": 'attachment; filename="report.pdf"'
     }
-    
+
     log.info("Returning PDF report (%d bytes)", len(pdf_content))
     return Response(
         content=pdf_content,
