@@ -1,0 +1,1 @@
+# ai/src/agents/insight_agent/api/schemas/__init__.py
