@@ -163,6 +163,28 @@ export const deleteFiscalVente = async (documentId: number) => {
   return res.data;
 };
 
+
+/** Upload multiple ventes files (files: List[UploadFile]) */
+export const uploadMultipleVentes = async (
+  files: File[],
+  companyIu?: string
+) => {
+  const form = new FormData();
+
+  // append files
+  files.forEach((file) => {
+    form.append("files", file); // MUST be "files"
+  });
+
+  // append optional company_iu
+  if (companyIu) {
+    form.append("company_iu", companyIu);
+  }
+
+  const res = await apiClient.post(`${BASE}/upload-ventes/`, form);
+  return res.data;
+};
+
 /**
  * Download a fiscal file with authentication.
  * This function fetches the file through the backend endpoint which generates fresh presigned URLs,
