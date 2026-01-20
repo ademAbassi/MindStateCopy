@@ -581,6 +581,60 @@ async def upload_multiple_achats(
             if os.path.exists(p):
                 os.remove(p)
                 print(f"[INFO] Fichier input supprimé : {p}")
+
+
+@router.post("/upload-ventes/", response_class=JSONResponse)
+async def upload_multiple_ventes(
+    files: List[UploadFile] = File(...),
+    company_iu: Optional[str] = Form(None)
+):
+    """
+    Upload multiple VENTES files for fiscal control.
+    
+    Args:
+        files: List of files to upload
+        company_iu: (Optional) Company IU (8-digit number). If provided, uses this IU 
+                    directly instead of extracting company name from filename.
+    
+    Returns:
+        JSON response with upload results
+    """
+    saved_paths = []
+    try:
+        for f in files:
+            ext = f.filename.split(".")[-1].lower()
+            if ext not in ["pdf", "xlsx", "xls", "txt", "docx", "csv"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Format non supporté pour {f.filename}"
+                )
+
+            # S'assurer que le dossier existe
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
+            file_path = os.path.join(UPLOAD_DIR, f.filename)
+            with open(file_path, "wb") as out:
+                out.write(await f.read())
+            saved_paths.append(file_path)
+
+        # Initialize agent
+        agent = GovFlowAgentService()
+
+        # Pass company_iu to agent if provided
+        result = agent.upload_ventes_files(saved_paths, company_iu=company_iu)
+        return JSONResponse(content=result)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        # Suppression des fichiers input locaux après traitement
+        for p in saved_paths:
+            if os.path.exists(p):
+                os.remove(p)
+                print(f"[INFO] Fichier input supprimé : {p}")
+
+
 # @router.post("/upload-achats/{session_id}", response_class=JSONResponse)
 # async def upload_multiple_achats(session_id: str, files: List[UploadFile] = File(...)):
     
