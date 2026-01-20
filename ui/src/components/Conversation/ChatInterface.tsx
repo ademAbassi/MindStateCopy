@@ -1690,7 +1690,7 @@ export default function ChatInterface({
             jsPDF: {
                 unit: "mm",
                 format: "a4",
-                orientation: "portrait" as const,
+                orientation: "landscape" as const,
             },
             pagebreak: {
                 mode: "css",
