@@ -9,7 +9,7 @@ from ..tools.charts import show_graph, run_altair_code
 from ..tools.report import generate_full_report
 from ..tools.scraper import list_altair_examples, get_altair_chart_code, scrape_website
 from ..tools.swot import generate_swot
-from ..tools import web_search
+from ..tools.web_search import web_search
 from ..utils.logger import log
 
 

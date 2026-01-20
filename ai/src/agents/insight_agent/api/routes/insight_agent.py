@@ -110,7 +110,6 @@ async def talk(
     log.debug("Stored response for session %s", request.session_id)
     return TalkResponse(answer=result)
 
-
 @router.get("/generated_report.pdf")
 def get_generated_report(
         session_id: str = None,
