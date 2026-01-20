@@ -1466,7 +1466,7 @@ export default function ChatInterface({
                     if (found && found.name) {
                         // preserve lock state — only mirror the resolved name into input
                         if (agentLocked) {
-                            setInput(`@${found.name} `);
+                            //setInput(`@${found.name} `);
                         }
                     }
                 }
@@ -1915,7 +1915,7 @@ export default function ChatInterface({
         if (selectedAgent) {
             // keep the mention in the input after send so the chip stays visible
             const name = getAgentNameById(selectedAgent) || '';
-            setInput(name ? `@${name} ` : "");
+            setInput(""); //name ? `@${name} ` :
         } else {
             setInput("");
         }
