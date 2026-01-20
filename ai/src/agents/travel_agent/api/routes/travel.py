@@ -32,9 +32,10 @@ router = APIRouter(prefix="/api/travel", tags=["Travel Agent"])
 
 @router.get("/clients", response_model=list[ClientResponse])
 def get_clients(
+    user_id: str = Query(..., description="ID of the user to fetch clients for"),
     db: Session = Depends(get_db),
 ):
-    return list_clients(db)
+    return list_clients(db, user_id)
 
 
 @router.post("/clients", response_model=ClientResponse)
@@ -47,7 +48,7 @@ def add_client(
 
 @router.put("/clients/{client_id}", response_model=ClientResponse)
 def update_existing_client(
-    client_id: int,
+    client_id: str,
     payload: ClientUpdate,
     db: Session = Depends(get_db),
 ):
@@ -60,7 +61,7 @@ def update_existing_client(
 
 @router.delete("/clients/{client_id}", status_code=204)
 def delete_existing_client(
-    client_id: int,
+    client_id: str,
     db: Session = Depends(get_db),
 ):
     success = delete_client(db, client_id)

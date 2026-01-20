@@ -15,7 +15,8 @@ import {
 import {useKeycloakUser} from "../../../auth/KeycloakProvider";
 import {
     cleanMessageContent,
-    Client, clientService,
+    Client,
+    clientService,
     ConversationResponse,
     extractFilesFromResponse,
     LegalMessage,
@@ -102,13 +103,13 @@ export default function TravelAgentChat() {
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
     const welcome_msg =
-            `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client **${selectedClient?.first_name ? selectedClient.first_name : "?"} ${selectedClient?.last_name ?  selectedClient.last_name : "?"}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`;
+        `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client **${selectedClient?.first_name ? selectedClient.first_name : "?"} ${selectedClient?.last_name ? selectedClient.last_name : "?"}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`;
 
     // State
     const [messages, setMessages] = useState<LegalMessage[]>([
         {
             role: "assistant",
-            content:welcome_msg,
+            content: welcome_msg,
             timestamp: new Date(),
         },
     ]);
@@ -144,9 +145,24 @@ export default function TravelAgentChat() {
         email: "",
     });
 
+    const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+    const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
+
     useEffect(() => {
-        clientService.list().then(setClients);
-    }, []);
+        if (clientToEdit) {
+            setNewClient({
+                firstName: clientToEdit.first_name,
+                lastName: clientToEdit.last_name,
+                phone: clientToEdit.phone || "",
+                email: clientToEdit.email || "",
+            });
+            setOpenNewClientModal(true);
+        }
+    }, [clientToEdit]);
+
+    useEffect(() => {
+        clientService.list(userId).then(setClients);
+    }, [userId]);
 
     function isValidCity(city: string) {
         return city.length >= 3 && /^[a-zA-Z\s-]+$/.test(city);
@@ -574,20 +590,42 @@ export default function TravelAgentChat() {
                         </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                        {clients.map(client => (
+                    <div className="flex-1 overflow-y-auto p-4 space-y-3">{
+                        clients.map(client => (
                             <div
                                 key={client.id}
                                 onClick={() => {
                                     setSelectedClient(client);
                                     resetToNewConversation();
                                 }}
-                                className={`p-3 rounded-xl cursor-pointer border ${
+                                className={`relative group p-3 rounded-xl cursor-pointer border transition ${
                                     selectedClient?.id === client.id
                                         ? "bg-indigo-50 border-indigo-400"
                                         : "bg-gray-50 hover:bg-gray-100"
                                 }`}
                             >
+                                {/* ACTIONS */}
+                                <div className="absolute right-2 top-2 flex gap-1 opacity-0 group-hover:opacity-100">
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setClientToEdit(client);
+                                        }}
+                                        className="p-1.5 rounded-lg hover:bg-gray-200"
+                                    >
+                                        ✏️
+                                    </button>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setClientToDelete(client);
+                                        }}
+                                        className="p-1.5 rounded-lg hover:bg-red-100"
+                                    >
+                                        <Trash2 size={14} className="text-red-500"/>
+                                    </button>
+                                </div>
+
                                 <p className="text-sm font-medium text-gray-900 truncate">
                                     {client.first_name} {client.last_name}
                                 </p>
@@ -596,6 +634,7 @@ export default function TravelAgentChat() {
                                 </p>
                             </div>
                         ))}
+
                     </div>
                 </div>
 
@@ -610,7 +649,7 @@ export default function TravelAgentChat() {
                     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
                         <div className="bg-white rounded-3xl shadow-2xl p-6 max-w-md w-full mx-4">
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                                🧑‍💼 Nouveau client
+                                {clientToEdit ? "Mettre à jour" : "Créer"} client
                             </h3>
 
                             <div className="space-y-4">
@@ -665,33 +704,74 @@ export default function TravelAgentChat() {
 
                                 <button
                                     onClick={() => {
-                                        console.log("Créer client:", newClient);
-
-                                        clientService.create({
+                                        const payload = {
                                             first_name: newClient.firstName,
                                             last_name: newClient.lastName,
                                             phone: newClient.phone,
                                             email: newClient.email,
-                                            user_id: userId
-                                        }).then((created) => {
-                                            setClients(prev => [created, ...prev]);
-                                            setSelectedClient(created);
-                                            resetToNewConversation();
-                                        }).catch((err) => {
-                                            console.error("Erreur lors de la création du client:", err);
-                                        });
+                                            user_id: userId!,
+                                        };
 
-                                        setOpenNewClientModal(false);
-                                        setNewClient({
-                                            firstName: "",
-                                            lastName: "",
-                                            phone: "",
-                                            email: "",
-                                        });
+                                        const action = clientToEdit
+                                            ? clientService.update(clientToEdit.id, payload)
+                                            : clientService.create(payload);
+
+                                        action
+                                            .then((saved) => {
+                                                setClients(prev =>
+                                                    clientToEdit
+                                                        ? prev.map(c => (c.id === saved.id ? saved : c))
+                                                        : [saved, ...prev]
+                                                );
+                                                setSelectedClient(saved);
+                                            })
+                                            .finally(() => {
+                                                setClientToEdit(null);
+                                                setOpenNewClientModal(false);
+                                                setNewClient({firstName: "", lastName: "", phone: "", email: ""});
+                                            });
                                     }}
+
                                     className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
                                 >
-                                    Créer
+                                    Sauvegarder
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {clientToDelete && (
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                        <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
+                            <h3 className="text-lg font-semibold mb-4">
+                                Supprimer le client ?
+                            </h3>
+                            <p className="text-sm text-gray-600 mb-6">
+                                {clientToDelete.first_name} {clientToDelete.last_name}
+                            </p>
+                            <div className="flex justify-end gap-3">
+                                <button
+                                    onClick={() => setClientToDelete(null)}
+                                    className="px-4 py-2 bg-gray-100 rounded-lg"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        clientService.delete(clientToDelete.id).then(() => {
+                                            setClients(prev =>
+                                                prev.filter(c => c.id !== clientToDelete.id)
+                                            );
+                                            if (selectedClient?.id === clientToDelete.id) {
+                                                setSelectedClient(null);
+                                            }
+                                            setClientToDelete(null);
+                                        });
+                                    }}
+                                    className="px-4 py-2 bg-red-600 text-white rounded-lg"
+                                >
+                                    Supprimer
                                 </button>
                             </div>
                         </div>
