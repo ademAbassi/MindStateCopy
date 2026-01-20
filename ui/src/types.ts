@@ -20,7 +20,7 @@ export interface AgentConfig {
     temperature: number;
     clientId?: string;
     workspaceId?: string;
-    agentKey:
+    agentKey?:
         | "recruiter"
         | "qaTester"
         | "bankChat"
