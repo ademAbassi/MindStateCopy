@@ -29,6 +29,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import {AgentConfig} from "../../types";
 
 type UntitledFileType =
     | "file"
@@ -78,17 +79,6 @@ const mapToUntitledType = (file: File): UntitledFileType => {
 };
 
 //agent config modal
-// ──────────────────────────────
-// Agent Creation Modal (copié depuis WorkspaceDetail.tsx)
-// ──────────────────────────────
-interface AgentConfig {
-    name: string;
-    description: string;
-    basePrompt: string;
-    temperature: number;
-    clientId: string;
-    workspaceId: string;
-}
 
 interface AgentModalProps {
     isOpen: boolean;

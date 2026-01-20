@@ -225,7 +225,7 @@ const ConversationsInterface: React.FC = () => {
 
             if (data && Array.isArray(data.conversations)) {
                 // Sort by updated_at descending
-                const sorted = data.conversations.sort((a, b) => {
+                const sorted = data.conversations.sort((a: { updated_at: any; created_at: any; }, b: { updated_at: any; created_at: any; }) => {
                     const dateA = new Date(a.updated_at || a.created_at).getTime();
                     const dateB = new Date(b.updated_at || b.created_at).getTime();
                     return dateB - dateA;
