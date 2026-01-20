@@ -1804,7 +1804,7 @@ export default function ChatInterface({
     const getLockedAgentMention = () => {
         if (!selectedAgent) return null;
         const name = getAgentNameById(selectedAgent);
-        return name ? `@${name}` : null;
+        return name ? "" : null; // `@${name}`
     };
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -1830,7 +1830,7 @@ export default function ChatInterface({
                     return;
                 }
                 // 2) Prevent editing inside the mention itself
-                const mentionEnd = lockedMention.length;
+                const mentionEnd = 0; //lockedMention.length;
                 // if caret is inside mention and attempt to edit (cursor at or before mentionEnd)
                 if (cursorPos <= mentionEnd) {
                     // ensure beginning equals the locked mention
