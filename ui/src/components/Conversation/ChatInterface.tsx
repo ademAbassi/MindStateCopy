@@ -1674,30 +1674,33 @@ export default function ChatInterface({
 const opt = {
     margin: 10,
     filename: `conversation-${activeConversationId || "chat"}.pdf`,
-    image: { type: "jpeg", quality: 0.98 },
+    image: {
+        type: "jpeg" as const,
+        quality: 0.98,
+    },
     html2canvas: {
         scale: 2,
         useCORS: true,
+        logging: false,
+        letterRendering: true,
+        allowTaint: false,
         backgroundColor: "#ffffff",
-        windowWidth: 1123,
+        windowWidth: 794, // ✅ largeur A4 portrait
     },
     jsPDF: {
         unit: "mm",
         format: "a4",
-        orientation: "landscape" as const,
+        orientation: "portrait" as const, // ✅ A4 vertical
+    },
+    pagebreak: {
+        mode: "css",
+        avoid: [
+            ".message-row-modern",
+            ".message-bubble-modern",
+            ".message-text-modern",
+        ],
     },
 };
-
-
-        try {
-            await html2pdf().set(opt).from(clone).save();
-        } catch (error) {
-            console.error("Error generating PDF:", error);
-            setError("Erreur lors de la génération du PDF");
-        } finally {
-            cloneContainer.innerHTML = "";
-        }
-    };
 
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
