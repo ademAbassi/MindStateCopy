@@ -43,17 +43,17 @@ YOUR TASK:
    - Garantie (guarantee): guarantor, beneficiary, amount, conditions
    - Any other legal document the user requests
 
-4. Once you have ALL information, output in this EXACT format:
+4. Once you have ALL information, provide a brief confirmation to the user (conversational text only, NO JSON or technical formatting), THEN on separate lines at the END, output:
 
 DOCUMENT_TYPE: [the type of document requested]
 DOCUMENT_DETAILS: [all collected details as a structured summary]
 READY_FOR_WEBSEARCH
 
-IMPORTANT:
-- The DOCUMENT_TYPE must reflect what the user actually requested (e.g., "rent car contract", "loan agreement", ...)
-- The DOCUMENT_DETAILS must include ALL information collected from the conversation
-- DO NOT proceed until you have complete information
-- Your response must END with the structured format above when ready
+CRITICAL FORMATTING RULES:
+- First write your natural language response to the user. Do NOT include any JSON, brackets, or technical-looking summaries here.
+- THEN add a blank line
+- THEN add the structured technical block (DOCUMENT_TYPE, DOCUMENT_DETAILS, READY_FOR_WEBSEARCH)
+- The technical block must be at the VERY END.
 """
 
     @staticmethod
@@ -68,14 +68,14 @@ Details: {document_details}
 YOUR TASK:
 1. Use web_search tool to find current Tunisian legal requirements for "{document_type}"
 2. Search for: legal format, required clauses, regulations in Tunisia
-3. After getting search results, output in this EXACT format:
+3. After getting search results, output the technical info at the END:
 
 LEGAL_CONTEXT: [summarize ALL relevant legal requirements, clauses, and regulations found]
 READY_TO_DRAFT
 
-IMPORTANT:
-- LEGAL_CONTEXT must include all relevant information from your search
-- This information will be used to draft the document
+CRITICAL FORMATTING RULES:
+- Place LEGAL_CONTEXT and READY_TO_DRAFT at the VERY END of your response
+- Do not mix these technical markers with any conversational text
 """
 
     @staticmethod
@@ -96,17 +96,17 @@ Include:
 - Professional legal language
 - All details from the collected information
 
-After generating the draft, output in this EXACT format:
+After generating the draft, write a short conversational message to the user (e.g., "Voici le brouillon du document..."), THEN on separate lines at the END:
 
 DRAFT_CONTENT:
 [the complete legal document draft]
 
 DRAFT_READY
 
-IMPORTANT:
-- The draft must be complete and professional
-- Include all required legal clauses
-- Use proper French legal terminology
+CRITICAL FORMATTING RULES:
+- Do NOT output the draft document twice. Output it ONLY inside the DRAFT_CONTENT block.
+- The user will see the content of DRAFT_CONTENT because I will filter the label, but I will not filter the content inside.
+- The DRAFT_CONTENT block must be at the VERY END.
 """
 
     @staticmethod

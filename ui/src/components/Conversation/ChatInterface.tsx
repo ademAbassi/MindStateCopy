@@ -1671,46 +1671,42 @@ export default function ChatInterface({
         cloneContainer.appendChild(clone);
 
 
-// --- Detect if content is wide (tables / large code blocks) ---
-const hasWideTable =
-    clone.querySelector("table") !== null ||
-    Array.from(clone.querySelectorAll("pre")).some(
-        (pre) => (pre as HTMLElement).scrollWidth > 700
-    );
+        const opt = {
+            margin: 10,
+            filename: `conversation-${activeConversationId || "chat"}.pdf`,
+            image: {
+                type: "jpeg" as const,
+                quality: 0.98, // Increased for better quality
+            },
+            html2canvas: {
+                scale: 2, // Increased for sharper rendering and better dynamic content handling
+                useCORS: true,
+                logging: false,
+                letterRendering: true,
+                allowTaint: false,
+                backgroundColor: "#ffffff",
+                windowWidth: 800,
+            },
+            jsPDF: {
+                unit: "mm",
+                format: "a4",
+                orientation: "portrait" as const,
+            },
+            pagebreak: {
+                mode: "css",
+                avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
+            },
+        };
 
-// --- Auto orientation ---
-const isLandscape = hasWideTable;
-
-const opt = {
-    margin: 10,
-    filename: `conversation-${activeConversationId || "chat"}.pdf`,
-    image: {
-        type: "jpeg" as const,
-        quality: 0.98,
-    },
-    html2canvas: {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        letterRendering: true,
-        allowTaint: false,
-        backgroundColor: "#ffffff",
-        windowWidth: isLandscape ? 1123 : 794, // ✅ auto width
-    },
-    jsPDF: {
-        unit: "mm",
-        format: "a4",
-        orientation: isLandscape ? "landscape" as const : "portrait" as const,
-    },
-    pagebreak: {
-        mode: "css",
-        avoid: [
-            ".message-row-modern",
-            ".message-bubble-modern",
-            ".message-text-modern",
-        ],
-    },
-};
+        try {
+            await html2pdf().set(opt).from(clone).save();
+        } catch (error) {
+            console.error("Error generating PDF:", error);
+            setError("Erreur lors de la génération du PDF");
+        } finally {
+            cloneContainer.innerHTML = "";
+        }
+    };
 
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
