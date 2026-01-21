@@ -130,10 +130,11 @@ def delete_conversation_endpoint(
 @router.get("/generated_report.pdf")
 def get_generated_report(
         conversation_id: str = None,
+        download: bool = False,
         db: Session = Depends(get_db),
 ):
-    """Serves the generated report as a PDF download."""
-    log.info(f"[INSIGHT_V2] Serving PDF report - conversation_id: {conversation_id}")
+    """Serves the generated report as HTML (view) or PDF (download)"""
+    log.info(f"[INSIGHT_V2] Serving PDF report - conversation_id: {conversation_id}, {download} ")
 
     html_content = None
 
@@ -147,31 +148,31 @@ def get_generated_report(
         log.warning("[INSIGHT_V2] Report content not found")
         raise HTTPException(status_code=404, detail="Report content not found")
 
-    # 2. Sanitize HTML for PDF conversion
-    sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
+    # 2. Sanitize HTML for PDF download=True
+    if download:
+        sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
 
-    # 3. Convert HTML to PDF
-    pdf_buffer = BytesIO()
-    try:
-        pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
-        if pisa_status.err:
-            log.error(f"[INSIGHT_V2] Pisa Error: {pisa_status.err}")
-            raise HTTPException(status_code=500, detail="PDF conversion failed")
-    except Exception as e:
-        log.exception("[INSIGHT_V2] PDF generation crashed")
-        raise HTTPException(status_code=500, detail=f"PDF Engine Error: {str(e)}")
+        # 3. Convert HTML to PDF
+        pdf_buffer = BytesIO()
+        try:
+            pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
+            if pisa_status.err:
+                log.error(f"[INSIGHT_V2] Pisa Error: {pisa_status.err}")
+                raise HTTPException(status_code=500, detail="PDF conversion failed")
+        except Exception as e:
+            log.exception("[INSIGHT_V2] PDF generation crashed")
+            raise HTTPException(status_code=500, detail=f"PDF Engine Error: {str(e)}")
 
-    pdf_content = pdf_buffer.getvalue()
-    pdf_buffer.close()
+        pdf_content = pdf_buffer.getvalue()
+        pdf_buffer.close()
 
-    # 4. Return as PDF with download header
-    headers = {
-        "Content-Disposition": 'attachment; filename="report.pdf"'
-    }
+        # 4. Return as PDF with download header
+        headers = {
+            "Content-Disposition": 'attachment; filename="report.pdf"'
+        }
+        log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
+        return Response(content=pdf_content, media_type="application/pdf", headers=headers)
 
-    log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
-    return Response(
-        content=pdf_content,
-        media_type="application/pdf",
-        headers=headers
-    )
+    # Otherwise serve HTML
+    log.info(f"[INSIGHT_V2] Opening HTML report)")
+    return Response(content=html_content, media_type="text/html")
