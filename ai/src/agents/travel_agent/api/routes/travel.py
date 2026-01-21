@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Form, Query, HTTPException, Body
+from fastapi import APIRouter, Depends, Query, HTTPException, Body
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db

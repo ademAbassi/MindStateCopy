@@ -22,7 +22,7 @@ export async function geocodeCity(city: string) {
     if (!data?.length) return null;
 
     const place = data[0];
-
+/*
     // Accept only cities / towns / airports ...
     if (
         !place.type ||
@@ -30,7 +30,7 @@ export async function geocodeCity(city: string) {
     ) {
         return null;
     }
-
+*/
     const result = {
         city: place.display_name.split(",")[0],
         lat: parseFloat(place.lat),

@@ -6,7 +6,7 @@ from .travel import (
     get_conversation,
     list_conversations,
     #delete_conversation,
-    #run_agent_with_history
+    run_travel_agent_with_history
 )
 
 from .client import list_clients, create_client
@@ -20,5 +20,5 @@ __all__ = [
     "get_conversation",
     "list_conversations",
     #"delete_conversation",
-    #"run_agent_with_history"
+    "run_travel_agent_with_history"
 ]
