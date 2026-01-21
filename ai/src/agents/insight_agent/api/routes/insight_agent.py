@@ -1,6 +1,4 @@
 # ai/src/agents/insight_agent/api/routes/insight_agent.py
-import os
-
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from fastapi.responses import Response, StreamingResponse
 from io import BytesIO
@@ -17,9 +15,6 @@ from ...utils.logger import log
 import ai.src.agents.insight_agent.tools.report as report_mod
 from ai.src.data.db import get_db
 
-
-# Output directory for reports
-OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../../outputs")
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 

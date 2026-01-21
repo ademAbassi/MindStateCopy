@@ -16,9 +16,6 @@ load_dotenv()
 
 # Directories
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")
-OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../outputs")
-os.makedirs(OUTPUTS_DIR, exist_ok=True)
-
 
 # Dynamically updated by the API
 BASE_URL = os.getenv("BASE_URL")
