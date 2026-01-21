@@ -1671,16 +1671,6 @@ export default function ChatInterface({
         cloneContainer.appendChild(clone);
 
 
-// --- Detect if content is wide (tables / large code blocks) ---
-const hasWideTable =
-    clone.querySelector("table") !== null ||
-    Array.from(clone.querySelectorAll("pre")).some(
-        (pre) => (pre as HTMLElement).scrollWidth > 700
-    );
-
-// --- Auto orientation ---
-const isLandscape = hasWideTable;
-
 const opt = {
     margin: 10,
     filename: `conversation-${activeConversationId || "chat"}.pdf`,
@@ -1695,12 +1685,12 @@ const opt = {
         letterRendering: true,
         allowTaint: false,
         backgroundColor: "#ffffff",
-        windowWidth: isLandscape ? 1123 : 794, // ✅ auto width
+        windowWidth: 794, // ✅ largeur A4 portrait
     },
     jsPDF: {
         unit: "mm",
         format: "a4",
-        orientation: isLandscape ? "landscape" as const : "portrait" as const,
+        orientation: "portrait" as const, // ✅ A4 vertical
     },
     pagebreak: {
         mode: "css",
