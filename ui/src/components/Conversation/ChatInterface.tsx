@@ -1685,12 +1685,12 @@ export default function ChatInterface({
                 letterRendering: true,
                 allowTaint: false,
                 backgroundColor: "#ffffff",
-                windowWidth: 800,
+                windowWidth: 1200,
             },
             jsPDF: {
                 unit: "mm",
                 format: "a4",
-                orientation: "portrait" as const,
+                orientation: "landscape" as const,
             },
             pagebreak: {
                 mode: "css",
