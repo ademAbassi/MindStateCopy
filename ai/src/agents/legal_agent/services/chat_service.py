@@ -109,16 +109,22 @@ async def stream_agent_response(
     db: Session
 ):
     """
-    Async generator that streams agent response tokens.
+    Async generator that streams agent response with line-buffered marker filtering.
     
-    Note: Due to the legal agent's workflow nature (stages, transitions),
-    streaming is simplified - we stream tokens but still run full workflow.
+    This function:
+    1. Accumulates tokens into lines
+    2. Filters out technical markers/labels before streaming to user
+    3. Detects workflow markers in the full accumulated response
+    4. Triggers workflow transitions after streaming completes
+    5. Auto-executes subsequent stages if needed
     
     At the end of streaming, yields a [[FINAL]] metadata chunk with:
     - filename: extracted from save_legal_document tool (if called)
     - conversation_id: for frontend reference
     - status: "completed"
     """
+    from .agent_executor import AgentExecutor
+    from ..workflow import WorkflowManager
     
     log.info(f"[CHAT_SERVICE] Streaming agent for conversation: {conversation_id}")
     
@@ -135,7 +141,8 @@ async def stream_agent_response(
     # Add stage context and user message
     messages = base_messages.copy()
     if stage_prompt:
-        messages.append(HumanMessage(content=f"[System Context]: {stage_prompt}"))
+        from langchain_core.messages import SystemMessage
+        messages.append(SystemMessage(content=stage_prompt))
     messages.append(HumanMessage(content=message))
     
     # Save user message before streaming
@@ -148,17 +155,56 @@ async def stream_agent_response(
     full_response = ""
     extracted_filename = None
     
+    # Line buffer for filtering markers
+    line_buffer = ""
+    
+    # Define technical markers and labels to filter
+    technical_patterns = [
+        "DOCUMENT_TYPE:",
+        "DOCUMENT_DETAILS:",
+        "LEGAL_CONTEXT:",
+        "DRAFT_CONTENT:",
+        "READY_FOR_WEBSEARCH",
+        "READY_TO_DRAFT",
+        "DRAFT_READY",
+        "APPROVED"
+    ]
+    
+    def is_technical_line(line: str) -> bool:
+        """Check if a line contains technical markers/labels"""
+        line_stripped = line.strip()
+        if not line_stripped:
+            return False
+        
+        for pattern in technical_patterns:
+            if pattern in line_stripped:
+                return True
+        return False
+    
     # Stream tokens and capture tool events
     async for event in agent.astream_events(
         {"messages": messages},
         version="v2"
     ):
-        # Stream text chunks to frontend
+        # Stream text chunks to frontend (line-buffered and filtered)
         if event["event"] == "on_chat_model_stream":
             chunk = event["data"].get("chunk")
             if chunk and hasattr(chunk, "content") and chunk.content:
                 full_response += chunk.content
-                yield chunk.content
+                line_buffer += chunk.content
+                
+                # Check if we have complete lines to process
+                while "\n" in line_buffer:
+                    line, line_buffer = line_buffer.split("\n", 1)
+                    
+                    # Check if this line is technical (should be hidden)
+                    if is_technical_line(line):
+                        # Don't yield to user, but keep in full_response (already added)
+                        log.debug(f"[CHAT_SERVICE] Filtered technical line: {line[:50]}...")
+                    else:
+                        # Yield clean line to user
+                        if line or line_buffer:  # Preserve newlines for non-empty content
+                            yield line + "\n"
         
         # Capture filename from save_legal_document tool result
         elif event["event"] == "on_tool_end":
@@ -176,8 +222,44 @@ async def stream_agent_response(
                     extracted_filename = match.group(1)
                     log.info(f"[CHAT_SERVICE] Captured filename from tool: {extracted_filename}")
     
-    # Save AI response after streaming
-    if full_response:
+    # Flush any remaining buffer (handle case where last line has no newline)
+    if line_buffer.strip():
+        if not is_technical_line(line_buffer):
+            yield line_buffer
+    
+    # After streaming completes, handle workflow transitions
+    detected_marker = WorkflowManager.detect_marker(full_response)
+    
+    if detected_marker:
+        log.info(f"[CHAT_SERVICE] Detected marker after streaming: {detected_marker.value}")
+        
+        # Initialize executor to handle transitions
+        executor = AgentExecutor(agent, conversation_id, db)
+        
+        # Handle the transition (this may trigger auto-execution)
+        final_output = await executor.handle_transition(
+            detected_marker,
+            full_response,
+            state,
+            base_messages,
+            build_stage_prompt
+        )
+        
+        # Clean the final output and save it
+        cleaned_output = AgentExecutor.clean_markers_from_output(final_output)
+        
+        # Save the full response (with markers for state extraction)
+        chat_history.add_ai_message(full_response)
+        
+        # Extract filename from final output if present
+        if not extracted_filename:
+            match = re.search(r"Document\s*['\"]([^'\"]+\.docx)['\"]", final_output, re.IGNORECASE)
+            if match:
+                extracted_filename = match.group(1)
+        
+        log.info(f"[CHAT_SERVICE] Workflow transition complete")
+    else:
+        # No transition, just save the response
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars")
     
