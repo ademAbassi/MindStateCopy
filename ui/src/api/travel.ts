@@ -253,9 +253,6 @@ class TravelAgentService {
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
-            // Read conversation ID from header
-            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
-
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -288,7 +285,6 @@ class TravelAgentService {
             const {cleanContent, metadata} = parseStreamWithMetadata(fullResponse);
 
             return {
-                conversation_id: streamConversationId || metadata.conversation_id || "",
                 response: cleanContent,
                 stage: "",
                 filename: metadata.filename || undefined,
