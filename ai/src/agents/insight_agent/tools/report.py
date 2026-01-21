@@ -2,6 +2,7 @@
 import os
 import json
 import webbrowser
+import base64
 from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
@@ -176,6 +177,13 @@ def generate_full_report(user_query: str) -> str:
         with open(template_path, "r", encoding="utf-8") as f:
             template = f.read()
 
+        # Load Logo
+        logo_path = os.path.join(TEMPLATES_DIR, "logo.png")
+        logo_base64 = ""
+        if os.path.exists(logo_path):
+            with open(logo_path, "rb") as img_file:
+                logo_base64 = base64.b64encode(img_file.read()).decode('utf-8')
+
         # Prepare download URL
         download_url = f"./generated_report.pdf?conversation_id={_CURRENT_CONVERSATION_ID}&download=true"
 
@@ -185,7 +193,8 @@ def generate_full_report(user_query: str) -> str:
                              .replace("{{METRICS_HTML}}", metrics_html)\
                              .replace("{{CHARTS_HTML}}", "")\
                              .replace("{{CONTENT_HTML}}", content_html)\
-                             .replace("{{DOWNLOAD_URL}}", download_url)
+                             .replace("{{DOWNLOAD_URL}}", download_url)\
+                             .replace("{{LOGO_BASE64}}", logo_base64)
 
         # Save to database (primary storage)
         _save_report_to_db(final_html)
