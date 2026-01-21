@@ -176,6 +176,15 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        @media screen {
+            #report_logo_container {
+                position: fixed;
+                top: 30px;
+                left: 30px;
+                z-index: 1000;
+            }
+        }
     </style>
 </head>
 
@@ -195,9 +204,11 @@
             </a>
         </div>
 
+        <div id="report_logo_container">
+            <img src="data:image/png;base64,{{LOGO_BASE64}}" alt="Mindstate AI" style="height: 50px;">
+        </div>
+
         <header>
-            <img src="data:image/png;base64,{{LOGO_BASE64}}" alt="Mindstate AI"
-                style="position: fixed; top: 30px; left: 30px; height: 50px; z-index: 1000;">
             <h1 id="report-title">{{REPORT_TITLE}}</h1>
             <div class="meta">
                 <span>{{DATE}}</span>

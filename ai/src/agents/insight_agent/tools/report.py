@@ -113,8 +113,8 @@ def generate_full_report(user_query: str) -> str:
     tavily = TavilySearch(search_depth="advanced", include_raw_content=True, max_results=20)
     raw_web_texts = []
 
-    for i, query in enumerate(search_queries[:10], 1):
-        log.debug(f"[REPORT_TOOL] Searching ({i}/10): {query}")
+    for i, query in enumerate(search_queries[:5], 1):
+        log.debug(f"[REPORT_TOOL] Searching ({i}/5): {query}")
         try:
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
