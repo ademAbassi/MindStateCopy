@@ -3,8 +3,10 @@ import {useEffect} from "react";
 import L from "leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
+import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 
 const DefaultIcon = L.icon({
+    iconRetinaUrl: markerIcon2x,
     iconUrl: icon,
     shadowUrl: iconShadow,
     iconSize: [25, 41],
