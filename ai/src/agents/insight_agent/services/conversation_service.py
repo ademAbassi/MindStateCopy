@@ -115,6 +115,22 @@ def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
     )
 
 
+def get_conversation_messages(conversation_id: str):
+    """Get all messages from a conversation as a list of Message objects."""
+    from langchain_core.messages import AIMessage
+    from ..api.schemas.schemas import Message, HistoryResponse
+    
+    chat_history = get_chat_history(conversation_id)
+    messages = []
+    
+    for msg in chat_history.messages:
+        role = "assistant" if isinstance(msg, AIMessage) else "user"
+        messages.append(Message(role=role, content=msg.content))
+    
+    log.info(f"[CONVERSATION_SERVICE] Retrieved {len(messages)} messages - conversation_id: {conversation_id}")
+    return HistoryResponse(conversation_id=conversation_id, messages=messages)
+
+
 async def stream_agent_response(
     conversation_id: str,
     question: str,

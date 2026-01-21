@@ -7,10 +7,11 @@ from io import BytesIO
 from sqlalchemy.orm import Session
 from xhtml2pdf import pisa
 
-from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse
+from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse, HistoryResponse
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
-                                        delete_conversation, get_report, stream_agent_response, run_agent_non_streaming)
+                                        delete_conversation, get_report, get_conversation_messages,
+                                        stream_agent_response, run_agent_non_streaming)
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
@@ -111,6 +112,21 @@ def get_conversations(
         limit=limit,
         offset=offset
     )
+
+
+@router.get("/v2/conversations/{conversation_id}/messages", response_model=HistoryResponse)
+def get_messages(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Get all messages from a conversation"""
+    log.info(f"[INSIGHT_V2] Getting messages - conversation_id: {conversation_id}")
+    
+    # Verify ownership
+    get_conversation(conversation_id, user_id, db)
+    
+    return get_conversation_messages(conversation_id)
 
 
 @router.delete("/v2/conversations/{conversation_id}", status_code=204)
