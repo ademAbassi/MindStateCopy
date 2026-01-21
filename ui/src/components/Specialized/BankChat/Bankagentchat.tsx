@@ -1377,14 +1377,12 @@ const BankAgentChat: React.FC = () => {
         .assistant-message-wrapper {
             align-items: flex-start;
         }
-
-        .message-content {
-            display: flex;
-            gap: 12px;
-            max-width: 80%;
-            align-items: flex-start;
-        }
-
+.message-content {
+    display: flex;
+    gap: 12px;
+    max-width: 80%;
+    align-items: center; 
+}
         .user-message {
             justify-content: flex-end;
         }
@@ -1395,7 +1393,7 @@ const BankAgentChat: React.FC = () => {
 
         .message-avatar {
             flex-shrink: 0;
-            margin-top: 4px;
+              margin-top: 0;
             width: 40px;
             height: 40px;
             border-radius: 20px;
@@ -1428,9 +1426,11 @@ const BankAgentChat: React.FC = () => {
             color: white;
         }
 
-        .message-bubble-container {
-            max-width: calc(100% - 52px);
-        }
+      .message-bubble-container {
+    max-width: calc(100% - 52px);
+   
+    margin-top: 2px;
+}
 
         /* Messages utilisateur en gris */
         .user-message-bubble {
@@ -1455,11 +1455,13 @@ const BankAgentChat: React.FC = () => {
             border: none;
         }
 
-        .assistant-content {
-            font-size: 14px;
-            line-height: 1.5;
-            color: #262626;
-        }
+       .assistant-content {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #262626;
+    /* AJOUTE: */
+    padding-top: 4px;
+}
         
         .welcome-message {
             font-size: 14px;
@@ -2000,7 +2002,7 @@ const BankAgentChat: React.FC = () => {
                                                                 {i === 0 ? (
                                                                     // Premier message d'accueil avec les catégories
                                                                     <div className="welcome-message">
-                                                                        <p>Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !</p>
+                                                                        <p>Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions  pour commencer !</p>
                                                                         <div style={{ marginTop: '12px' }}>
                                                                             {msg.downloadUrl && (
                                                                                 <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">

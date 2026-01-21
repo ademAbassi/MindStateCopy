@@ -1,4 +1,6 @@
 # ai/src/agents/insight_agent/api/schemas/schemas.py
+from datetime import datetime
+from typing import List, Optional
 from pydantic import BaseModel, field_validator, ConfigDict
 
 
@@ -36,3 +38,39 @@ class TalkResponse(BaseModel):
         if not v or not v.strip():
             raise ValueError("The answer cannot be empty")
         return v
+
+
+# ============== V2 Schemas (Persistent Storage) ==============
+
+class ConversationResponse(BaseModel):
+    """Single conversation metadata"""
+    id: str
+    user_id: str
+    title: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationListResponse(BaseModel):
+    """Paginated list of conversations"""
+    conversations: List[ConversationResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class ChatRequest(BaseModel):
+    """Request for V2 chat endpoints"""
+    user_id: str
+    question: str
+    streaming: bool = False
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ChatResponse(BaseModel):
+    """Response from V2 chat endpoints"""
+    conversation_id: str
+    answer: str
