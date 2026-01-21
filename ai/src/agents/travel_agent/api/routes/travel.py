@@ -94,7 +94,7 @@ def start_chat(
     )
 
     return ChatResponse(
-        conversation_id=str(conversation.id),
+        conversation_id=conversation.id,
         response=ai_reply
     )
 
@@ -122,7 +122,7 @@ def continue_chat(
     )
 
     return ChatResponse(
-        conversation_id=str(conversation_id),
+        conversation_id=conversation_id,
         response=ai_reply
     )
 
