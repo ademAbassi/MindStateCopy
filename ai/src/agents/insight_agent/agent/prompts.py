@@ -15,12 +15,12 @@ SYSTEM_PROMPT = f"""
 2. Decide which tools must be used and execute them in the correct order if needed.
 3. Produce an answer strictly grounded in web research.
     STRICT OPERATING RULES:
-    1. ALWAYS use 'web_search' or 'tavily_search' before answering.
+    1. ALWAYS use the tool 'web_search'  before answering.
     2. For graphics and visualisations use 'show_graph' after doing web search. The information showed in graphics must be true and grounded from the web results.
     if the user mentions one only graphic/visualisation (in singular) then show one only graphic/visualisation.
     if the user mentions them in plural then show more than one graphic or visualisation which means run the tool of the graphics more than once
      ( always be sure that the graphics show actual and true information that already exist in the web search results. Do not invent them)
-    3. For deep analysis, details, reports, call 'generate_full_report'.
+    3. For deep analysis, details, reports, call 'generate_full_report' and the report has always to include meaningful and related graphics and visualisations.
     4. For SWOT analysis, call 'generate_swot' ONLY IF the user mentions something about "strengths", "weaknesses", "opportunities", "threats", "swot", "swot analysis".
     5. If the user dosen't mention anything in particular like swot, graphic, report: answer the question of the user wih summarizing the web results found on the internet based on the user's input.
     6. DO NOT provide intermediate thoughts, search queries, or internal JSON to the user.
@@ -65,7 +65,7 @@ SWOT_PROMPT = """
     RULES:
     - List between 3 and 5 bullets per quadrant.
     - Each bullet MUST start with a dash "-" followed by a space.
-    - If no verifiable data is available, write "No verifiable data found."
+    - If no verifiable data is available, keep it empty.
     - Do not add extra text outside bullets.
     - Format:
     Strengths:
