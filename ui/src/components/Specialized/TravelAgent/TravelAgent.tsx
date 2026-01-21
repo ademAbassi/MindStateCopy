@@ -176,16 +176,23 @@ export default function TravelAgentChat() {
         let cancelled = false;
 
         async function resolveCities() {
+
+            console.log("Geocode msg :", messages);
+
             // ✅ only assistant messages
-            const assistantText = messages
-                .filter(m => m.role === "assistant")
+            const text = messages
+                .filter(m => m.role === "user") // "assistant")
                 .map(m => m.content)              // ✅ FIX
                 .join(" ");
 
-            if (!assistantText.trim()) return;
+            if (!text.trim()) return;
 
-            const candidates = extractLocationCandidates(assistantText)
+            console.log("Geocode text :", text);
+
+            const candidates = extractLocationCandidates(text)
                 .filter(isValidCity);             // ✅ validate HERE
+
+            console.log("Geocode candidates :", candidates);
 
             if (!candidates.length) {
                 setMapLocations([]);
@@ -198,9 +205,12 @@ export default function TravelAgentChat() {
                 if (cancelled) return;
 
                 try {
-                    await delay(1200); // ✅ Nominatim-safe
+                    await delay(5000); // ✅ Nominatim-safe
                     const geo = await geocodeCity(name);
-                    if (geo) resolved.push(geo);
+                    if (geo) {
+                        resolved.push(geo);
+                        console.log("Geocode succeeded for : ", geo);
+                    }
                 } catch {
                     console.warn("Geocode failed for:", name);
                 }
