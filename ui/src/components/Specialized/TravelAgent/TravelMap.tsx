@@ -1,6 +1,19 @@
 import {MapContainer, TileLayer, Marker, useMap} from "react-leaflet";
 import {useEffect} from "react";
 import L from "leaflet";
+import icon from "leaflet/dist/images/marker-icon.png";
+import iconShadow from "leaflet/dist/images/marker-shadow.png";
+import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+
+const DefaultIcon = L.icon({
+    iconRetinaUrl: markerIcon2x,
+    iconUrl: icon,
+    shadowUrl: iconShadow,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+});
+
+L.Marker.prototype.options.icon = DefaultIcon;
 
 interface Location {
     city: string;
@@ -30,6 +43,7 @@ function AutoFit({ locations }: { locations: Props["locations"] }) {
 }
 
 export default function TravelMap({ locations, autoFit = true }: Props) {
+
     return (
         <MapContainer
             center={[36.8065, 10.1815]}

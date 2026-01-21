@@ -1,6 +1,6 @@
-# ai/src/agents/insight_agent/tools/swot.py
 import os
 import webbrowser
+import base64
 
 from langchain.tools import tool
 
@@ -80,6 +80,13 @@ def generate_swot(query: str) -> str:
     except FileNotFoundError:
         log.error(f"SWOT template not found at {template_file}")
         return f"Error: SWOT template not found at {template_file}"
+        
+    # Load Logo
+    logo_path = os.path.join(TEMPLATES_DIR, "logo.png")
+    logo_base64 = ""
+    if os.path.exists(logo_path):
+        with open(logo_path, "rb") as img_file:
+            logo_base64 = base64.b64encode(img_file.read()).decode('utf-8')
 
     # 6. Replace placeholders with actual SWOT bullets
     html_filled = html_template.replace(
@@ -92,7 +99,7 @@ def generate_swot(query: str) -> str:
         '<li>Example opportunity </li>', "\n".join(f"<li>{b}</li>" for b in sections["Opportunities"])
     ).replace(
         '<li>Example threat </li>', "\n".join(f"<li>{b}</li>" for b in sections["Threats"])
-    )
+    ).replace("{{LOGO_BASE64}}", logo_base64)
 
     # 7. Save HTML and open in browser
     output_file = os.path.join(OUTPUTS_DIR, "swot.html")

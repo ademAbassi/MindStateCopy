@@ -194,15 +194,30 @@ class HTMLFormatter:
         # 5. Add PDF-specific overrides
         pdf_overrides = """
         <style>
-            @page { size: a4; margin: 1.5cm; }
+            @page {
+                size: a4;
+                margin: 2.5cm 1.5cm 1.5cm 1.5cm;
+            }
             body { font-family: Helvetica, Arial, sans-serif; }
+            #report_logo_container {
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                width: 150px;
+                height: 40px;
+                z-index: 9999;
+            }
+            #report_logo_container img {
+                height: 30px !important;
+                width: auto !important;
+            }
             .container { width: 100% !important; max-width: 100% !important; padding: 0 !important; }
             .grid-container { display: block !important; }
             .chart-card { display: block !important; margin-bottom: 30px; page-break-inside: avoid; border: 1px solid #e2e8f0; }
             .section { page-break-inside: avoid; margin-bottom: 20px; background: #ffffff; border: 1px solid #e2e8f0; padding: 20px; }
             .market-metrics { display: block !important; width: 100%; }
             .metric-card { display: inline-block !important; width: 30%; background: #ffffff; border: 1px solid #e2e8f0; padding: 10px; margin: 5px; text-align: center; }
-            h1 { font-size: 22pt; color: #0f172a; }
+            h1 { font-size: 22pt; color: #0f172a; margin-top: 40px; }
             h2 { font-size: 18pt; color: #1e293b; border-bottom: 2px solid #3b82f6; }
             .key-stat { font-size: 20pt; color: #3b82f6; }
             img { max-width: 450px !important; height: auto !important; }
