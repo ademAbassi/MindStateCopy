@@ -94,7 +94,7 @@ def start_chat(
     )
 
     return ChatResponse(
-        conversation_id=str(conversation.id),
+        conversation_id=conversation.id,
         response=ai_reply
     )
 
@@ -102,8 +102,7 @@ def start_chat(
 @router.post("/chat/{conversation_id}", response_model=ChatResponse)
 def continue_chat(
         conversation_id: str,
-        user_id: str = Form(...),
-        message: str = Form(...),
+        payload: ChatRequest = Body(...),
         db: Session = Depends(get_db),
 ):
     """Continue an existing travel conversation."""
@@ -111,18 +110,18 @@ def continue_chat(
 
     # Verify conversation exists
     try:
-        get_conversation(conversation_id, user_id, db)
+        get_conversation(conversation_id, payload.user_id, db)
     except ValueError:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     ai_reply = run_travel_agent_with_history(
         conversation_id=conversation_id,
-        message=message,
+        message=payload.message,
         db=db
     )
 
     return ChatResponse(
-        conversation_id=str(conversation_id),
+        conversation_id=conversation_id,
         response=ai_reply
     )
 
