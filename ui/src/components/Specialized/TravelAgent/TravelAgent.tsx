@@ -205,7 +205,7 @@ export default function TravelAgentChat() {
                 if (cancelled) return;
 
                 try {
-                    await delay(5000); // ✅ Nominatim-safe
+                    await delay(15000); // ✅ Nominatim-safe
                     const geo = await geocodeCity(name);
                     if (geo) {
                         resolved.push(geo);
