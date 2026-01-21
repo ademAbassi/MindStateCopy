@@ -105,13 +105,13 @@ class AgentExecutor:
         log.info(f"[EXECUTOR] Detected marker: {marker.value} - Transitioning from {transition.from_stage.value} to {transition.to_stage.value}")
         
         # Update state based on marker (uses db)
-        self._update_state_for_marker(marker, output, state)
+        updated_state = self._update_state_for_marker(marker, output, state)
         
         # If auto-execute, trigger next stage
         if transition.auto_execute:
             log.info(f"[EXECUTOR] Auto-executing stage: {transition.to_stage.value}")
             
-            new_stage_prompt = stage_prompt_builder(state)
+            new_stage_prompt = stage_prompt_builder(updated_state)
             messages = self.build_messages(
                 base_messages,
                 new_stage_prompt,
@@ -125,7 +125,7 @@ class AgentExecutor:
                 return await self.handle_transition(
                     new_marker,
                     new_output,
-                    state,
+                    updated_state,
                     base_messages,
                     stage_prompt_builder
                 )
@@ -139,7 +139,7 @@ class AgentExecutor:
         marker: WorkflowMarker,
         output: str,
         state: ConversationState
-    ):
+    ) -> ConversationState:
         """Update state based on detected workflow marker (writes to database)."""
         
         if marker == WorkflowMarker.READY_FOR_WEBSEARCH:
@@ -149,7 +149,7 @@ class AgentExecutor:
             
             log.info(f"[EXECUTOR] Extracted - Type: {document_type}, Details length: {len(document_details) if document_details else 0}")
             
-            update_state(
+            return update_state(
                 self.conversation_id,
                 self.db,
                 stage=WorkflowStage.SEARCH,
@@ -163,7 +163,7 @@ class AgentExecutor:
             
             log.info(f"[EXECUTOR] Extracted legal_context length: {len(legal_context) if legal_context else 0}")
             
-            update_state(
+            return update_state(
                 self.conversation_id,
                 self.db,
                 stage=WorkflowStage.DRAFT,
@@ -176,7 +176,7 @@ class AgentExecutor:
             
             log.info(f"[EXECUTOR] Extracted draft length: {len(draft) if draft else 0}")
             
-            update_state(
+            return update_state(
                 self.conversation_id,
                 self.db,
                 stage=WorkflowStage.AWAIT_APPROVAL,
@@ -184,7 +184,9 @@ class AgentExecutor:
             )
         
         elif marker == WorkflowMarker.APPROVED:
-            update_state(self.conversation_id, self.db, stage=WorkflowStage.SAVE)
+            return update_state(self.conversation_id, self.db, stage=WorkflowStage.SAVE)
+            
+        return state
 
 
     @staticmethod
@@ -198,12 +200,46 @@ class AgentExecutor:
         return messages.get(stage, "Continue")
 
     @staticmethod
+    def clean_markers_from_output(output: str) -> str:
+        """
+        Remove all workflow markers and structured labels from output.
+        This ensures the user only sees natural language responses.
+        """
+        cleaned = output
+        
+        # Remove all workflow markers
+        for marker in WorkflowMarker:
+            cleaned = cleaned.replace(marker.value, "")
+        
+        # Remove structured extraction blocks (both single-line and multi-line)
+        # Pattern: Label followed by content until next label or marker
+        structured_blocks = [
+            r'DOCUMENT_TYPE:[^\n]*',
+            r'DOCUMENT_DETAILS:[^\n]*(?:\n(?!READY_FOR_WEBSEARCH|DOCUMENT_TYPE:)[^\n]*)*',
+            r'LEGAL_CONTEXT:[^\n]*(?:\n(?!READY_TO_DRAFT|LEGAL_CONTEXT:)[^\n]*)*',
+            r'DRAFT_CONTENT:[\s\S]*?(?=DRAFT_READY|$)',
+            # Catch bulleted lists that mimic the documentation block but aren't labeled
+            r'-\s*(?:Employer|Employee|Position|Salary|Start date|Work schedule|Contract type|Probation period|Confidentiality clause|Notice period):[^\n]*'
+        ]
+        
+        for block_pattern in structured_blocks:
+            cleaned = re.sub(block_pattern, '', cleaned, flags=re.IGNORECASE | re.MULTILINE)
+        
+        # Clean up extra whitespace/newlines
+        cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)  # Max 2 consecutive newlines
+        cleaned = re.sub(r'^\s+|\s+$', '', cleaned)  # Trim leading/trailing whitespace
+        
+        return cleaned
+    
+    @staticmethod
     def format_final_output(output: str, state: ConversationState) -> str:
         """Format the final output for user display"""
         
         # Special formatting for draft ready stage
         if WorkflowMarker.DRAFT_READY.value in output:
-            draft = output.replace(WorkflowMarker.DRAFT_READY.value, "").strip()
+            draft = AgentExecutor.clean_markers_from_output(output)
             return f"Voici le brouillon du document:\n\n{draft}\n\nSouhaitez-vous l'approuver ou faire des modifications?"
         
-        return output
+        # Clean all markers from output
+        cleaned = AgentExecutor.clean_markers_from_output(output)
+        return cleaned

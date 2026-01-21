@@ -344,14 +344,27 @@ export default function TravelAgentChat() {
             };
 
             if (!bookingId) {
+
                 // Start new conversation with streaming
                 response = await travelAgentService.startChat(text, userId, true, onStreamChunk, selectedClient?.id);
-                if (response.conversation_id) {
-                    setBookingId(response.conversation_id);
-                    setSelectedBooking(response.conversation_id);
+
+                console.log(response);
+
+                // 🔴 response.response is a STRING → parse it
+                const parsed = typeof response.response === "string"
+                    ? JSON.parse(response.response)
+                    : response.response;
+
+                console.log(parsed);
+
+                if (parsed.conversation_id) {
+                    setBookingId(parsed.conversation_id);
+                    setSelectedBooking(parsed.conversation_id);
                 }
+
                 // Reload bookings to show new one in sidebar
                 await loadConversations();
+
             } else {
                 // Continue existing conversation with streaming
                 response = await travelAgentService.continueChat(bookingId, text, userId, true, onStreamChunk, selectedClient?.id);
