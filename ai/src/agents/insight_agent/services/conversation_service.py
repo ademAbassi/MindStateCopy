@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..agent.agent import create_insight_agent
 from ..db.models import InsightConversation
+from ..tools.report import set_tool_context, clear_tool_context
 from ..utils.logger import log
 
 from ai.src.data.db import engine
@@ -117,57 +118,65 @@ def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
 async def stream_agent_response(
     conversation_id: str,
     question: str,
+    db: Session,
 ) -> AsyncGenerator[str, None]:
     """ Async generator that streams agent response tokens """
     log.info(f"[CONVERSATION_SERVICE] Streaming for conversation: {conversation_id}")
     
-    # Get chat history from database
-    chat_history = get_chat_history(conversation_id)
+    # Set tool context for report persistence
+    set_tool_context(conversation_id, db)
+    
+    try:
+        # Get chat history from database
+        chat_history = get_chat_history(conversation_id)
 
-    # Load existing messages
-    messages = chat_history.messages.copy()
+        # Load existing messages
+        messages = chat_history.messages.copy()
 
-    # Add the new question
-    messages.append(HumanMessage(content=question))
+        # Add the new question
+        messages.append(HumanMessage(content=question))
 
-    log.debug(f"[CONVERSATION_SERVICE] Passing {len(messages)} messages to agent")
-    
-    # Save user message before streaming
-    chat_history.add_user_message(question)
-    
-    # Create agent
-    agent = create_insight_agent()
-    
-    # Accumulate full response
-    full_response = ""
-    
-    # Stream tokens using astream_events
-    async for event in agent.astream_events(
-        {"messages": messages},
-        version="v2"
-    ):
-        if event["event"] == "on_chat_model_stream":
-            chunk = event["data"].get("chunk")
-            if chunk and hasattr(chunk, "content") and chunk.content:
-                full_response += chunk.content
-                yield chunk.content
-    
-    # Save AI response after streaming completes
-    if full_response:
-        chat_history.add_ai_message(full_response)
-        log.info(f"[CONVERSATION_SERVICE] Stream complete, saved {len(full_response)} chars")
+        log.debug(f"[CONVERSATION_SERVICE] Passing {len(messages)} messages to agent")
+        
+        # Save user message before streaming
+        chat_history.add_user_message(question)
+        
+        # Create agent
+        agent = create_insight_agent()
+        
+        # Accumulate full response
+        full_response = ""
+        
+        # Stream tokens using astream_events
+        async for event in agent.astream_events(
+            {"messages": messages},
+            version="v2"
+        ):
+            if event["event"] == "on_chat_model_stream":
+                chunk = event["data"].get("chunk")
+                if chunk and hasattr(chunk, "content") and chunk.content:
+                    full_response += chunk.content
+                    yield chunk.content
+        
+        # Save AI response after streaming completes
+        if full_response:
+            chat_history.add_ai_message(full_response)
+            log.info(f"[CONVERSATION_SERVICE] Stream complete, saved {len(full_response)} chars")
+    finally:
+        clear_tool_context()
 
 
 async def run_agent_non_streaming(
     conversation_id: str,
     question: str,
+    db: Session,
 ) -> str:
     """ Run agent and collect full response (non-streaming mode) """
     log.info(f"[CONVERSATION_SERVICE] Non-streaming run for conversation: {conversation_id}")
     
     # Collect all chunks
     full_response = ""
-    async for chunk in stream_agent_response(conversation_id, question):
+    async for chunk in stream_agent_response(conversation_id, question, db):
         full_response += chunk
     
     return full_response

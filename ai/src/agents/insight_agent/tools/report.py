@@ -18,11 +18,51 @@ TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")
 OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../outputs")
 os.makedirs(OUTPUTS_DIR, exist_ok=True)
 
-# In-memory store for generated reports (cleared on restart)
-LATEST_REPORTS = {}
 
 # Dynamically updated by the API
 BASE_URL = "http://localhost:8000"
+
+# Global context set by route before agent execution
+_CURRENT_CONVERSATION_ID = None
+_CURRENT_DB_SESSION = None
+
+
+def set_tool_context(conversation_id: str, db_session):
+    """
+    Set the current context for tool access.
+    Called by route/service before running agent.
+    """
+    global _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
+    _CURRENT_CONVERSATION_ID = conversation_id
+    _CURRENT_DB_SESSION = db_session
+    log.debug(f"[REPORT_TOOL] Context set - conversation_id: {conversation_id}")
+
+
+def clear_tool_context():
+    """Clear tool context after agent execution."""
+    global _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
+    _CURRENT_CONVERSATION_ID = None
+    _CURRENT_DB_SESSION = None
+    log.debug("[REPORT_TOOL] Context cleared")
+
+
+def _save_report_to_db(html_content: str):
+    """Save report HTML to database using current context."""
+    global _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
+    
+    if not _CURRENT_CONVERSATION_ID or not _CURRENT_DB_SESSION:
+        log.warning("[REPORT_TOOL] No context for DB save")
+        return False
+    
+    try:
+        # Import inside function to avoid circular import
+        from ..services.conversation_service import save_report
+        save_report(_CURRENT_CONVERSATION_ID, html_content, _CURRENT_DB_SESSION)
+        log.info(f"[REPORT_TOOL] Report saved to DB - conversation_id: {_CURRENT_CONVERSATION_ID}")
+        return True
+    except Exception as e:
+        log.error(f"[REPORT_TOOL] Failed to save report to DB: {e}")
+        return False
 
 
 @tool
@@ -31,7 +71,9 @@ def generate_full_report(user_query: str) -> str:
     Generates a comprehensive PDF report with interactive charts.
     Uses web research and existing visualization tools.
     """
-    log.info(f"Generating full report for: {user_query}")
+    global _CURRENT_CONVERSATION_ID
+    
+    log.info(f"[REPORT_TOOL] Generating full report for: {user_query}")
 
     # 1. TITLE & MARKET CONTEXT
     title_prompt = TITLE_PROMPT.format(user_query=user_query)
@@ -39,7 +81,7 @@ def generate_full_report(user_query: str) -> str:
 
     market_prompt = MARKET_NAME_PROMPT.format(user_query=user_query)
     market_name = tools_llm.invoke(market_prompt).content.strip()
-    log.debug(f"Report title: {report_title}, Market: {market_name}")
+    log.debug(f"[REPORT_TOOL] Report title: {report_title}, Market: {market_name}")
 
     # 2. SEARCH PLANNING
     planning_prompt = SEARCH_PLANNING_PROMPT.format(user_query=user_query)
@@ -49,9 +91,9 @@ def generate_full_report(user_query: str) -> str:
             content = content.replace("```json", "").replace("```", "")
         plan = json.loads(content)
         search_queries = plan["search_queries"]
-        log.debug(f"Generated {len(search_queries)} search queries")
+        log.debug(f"[REPORT_TOOL] Generated {len(search_queries)} search queries")
     except Exception as e:
-        log.warning(f"Planning failed: {e}. Using defaults.")
+        log.warning(f"[REPORT_TOOL] Planning failed: {e}. Using defaults.")
         search_queries = [
             f"{user_query} market statistics 2024",
             f"{user_query} competitors revenue and funding",
@@ -70,7 +112,7 @@ def generate_full_report(user_query: str) -> str:
     raw_web_texts = []
 
     for i, query in enumerate(search_queries[:10], 1):
-        log.debug(f"Searching ({i}/10): {query}")
+        log.debug(f"[REPORT_TOOL] Searching ({i}/10): {query}")
         try:
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
@@ -78,14 +120,14 @@ def generate_full_report(user_query: str) -> str:
                     if res.get("raw_content"):
                         raw_web_texts.append(res["raw_content"])
         except Exception as e:
-            log.warning(f"Search failed for query '{query}': {e}")
+            log.warning(f"[REPORT_TOOL] Search failed for query '{query}': {e}")
 
     web_corpus = "\n\n".join(raw_web_texts)[:15000]
     if not web_corpus.strip():
-        log.error(f"No data found for '{market_name}'")
+        log.error(f"[REPORT_TOOL] No data found for '{market_name}'")
         return f"❌ No data found for '{market_name}'"
 
-    log.info(f"Collected {len(web_corpus)} characters of web content")
+    log.info(f"[REPORT_TOOL] Collected {len(web_corpus)} characters of web content")
 
     # 4. DATA EXTRACTION
     extraction_prompt = STRUCTURED_EXTRACTION_PROMPT.format(web_corpus=web_corpus)
@@ -100,9 +142,9 @@ def generate_full_report(user_query: str) -> str:
             if "```" in content:
                 content = content.replace("```json", "").replace("```", "")
             extracted = json.loads(content)
-        log.debug(f"Extracted data: {len(extracted.get('companies', []))} companies")
+        log.debug(f"[REPORT_TOOL] Extracted data: {len(extracted.get('companies', []))} companies")
     except Exception as e:
-        log.warning(f"Extraction failed: {e}")
+        log.warning(f"[REPORT_TOOL] Extraction failed: {e}")
         extracted = {
             "companies": [],
             "market_metrics": {},
@@ -118,7 +160,7 @@ def generate_full_report(user_query: str) -> str:
         extracted_data=json.dumps(extracted, indent=2)
     )
     analysis_text = tools_llm.invoke(analysis_prompt).content
-    log.debug(f"Generated analysis: {len(analysis_text)} characters")
+    log.debug(f"[REPORT_TOOL] Generated analysis: {len(analysis_text)} characters")
 
     # 6. GENERATE CHARTS
     chart_files = ChartGenerator.generate_all_charts(extracted)
@@ -140,19 +182,23 @@ def generate_full_report(user_query: str) -> str:
                              .replace("{{CHARTS_HTML}}", "")\
                              .replace("{{CONTENT_HTML}}", content_html)
 
-        # Store in-memory for API access
-        LATEST_REPORTS["latest"] = final_html
-        LATEST_REPORTS[user_query] = final_html
+        # Save to database (primary storage)
+        _save_report_to_db(final_html)
 
-        # Open report via API URL
-        report_url = f"{BASE_URL}/ai/insight/generated_report.pdf?query=latest"
-        try:
-            webbrowser.open(report_url)
-        except Exception as e:
-            log.warning(f"Error opening browser: {e}")
+        # Build report URL with conversation_id if available
+        if _CURRENT_CONVERSATION_ID:
+            report_url = f"{BASE_URL}/ai/insight/generated_report.pdf?conversation_id={_CURRENT_CONVERSATION_ID}"
+            
+            # Open report in browser
+            try:
+                webbrowser.open(report_url)
+            except Exception as e:
+                log.warning(f"[REPORT_TOOL] Error opening browser: {e}")
+        else:
+            log.warning("[REPORT_TOOL] No conversation_id available, report URL may not work")
 
-        log.info(f"Report generated successfully: {report_title}")
+        log.info(f"[REPORT_TOOL] Report generated successfully: {report_title}")
         return f"✅ **The report is ready and has been loaded.** (Title: {report_title})\n\n[Open Report]({report_url})"
     except Exception as e:
-        log.error(f"Error building HTML report: {e}")
+        log.error(f"[REPORT_TOOL] Error building HTML report: {e}")
         return f"Error building HTML report: {e}"
