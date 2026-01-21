@@ -11,7 +11,6 @@ from ...api.schemas.schemas import ConversationResponse, ConversationListRespons
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
                                         delete_conversation, get_report, stream_agent_response, run_agent_non_streaming)
-from ...tools.report import LATEST_REPORTS
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
@@ -42,13 +41,13 @@ async def start_chat(
     if request.streaming:
         log.info(f"[INSIGHT_V2] Returning streaming response")
         return StreamingResponse(
-            stream_agent_response(conversation, request.question, db),
+            stream_agent_response(conversation.id, request.question, db),
             media_type="text/plain",
             headers={"X-Conversation-Id": conversation.id}
         )
     
     # Non-streaming mode
-    result = await run_agent_non_streaming(conversation, request.question, db)
+    result = await run_agent_non_streaming(conversation.id, request.question, db)
     
     log.info(f"[INSIGHT_V2] Conversation started - id: {conversation.id}")
     return ChatResponse(conversation_id=conversation.id, answer=result)
@@ -67,22 +66,22 @@ async def continue_chat(
     # Update base URL
     report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
     
-    # Verify ownership and get conversation with history
-    conversation = get_conversation(conversation_id, request.user_id, db)
+    # Verify ownership
+    get_conversation(conversation_id, request.user_id, db)
     
     if request.streaming:
         log.info(f"[INSIGHT_V2] Returning streaming response")
         return StreamingResponse(
-            stream_agent_response(conversation, request.question, db),
+            stream_agent_response(conversation_id, request.question, db),
             media_type="text/plain",
             headers={"X-Conversation-Id": conversation_id}
         )
     
     # Non-streaming mode
-    result = await run_agent_non_streaming(conversation, request.question, db)
+    result = await run_agent_non_streaming(conversation_id, request.question, db)
     
     log.info(f"[INSIGHT_V2] Conversation continued - id: {conversation_id}")
-    return ChatResponse(conversation_id=conversation.id, answer=result)
+    return ChatResponse(conversation_id=conversation_id, answer=result)
 
 
 @router.get("/v2/conversations", response_model=ConversationListResponse)
@@ -130,67 +129,47 @@ def delete_conversation_endpoint(
 
 @router.get("/generated_report.pdf")
 def get_generated_report(
-        session_id: str = None,
         conversation_id: str = None,
-        query: str = "latest",
         db: Session = Depends(get_db),
 ):
     """Serves the generated report as a PDF download."""
-    log.info("Serving PDF report, query=%s", query)
+    log.info(f"[INSIGHT_V2] Serving PDF report - conversation_id: {conversation_id}")
 
     html_content = None
 
-    # 1. Try from database first (V2)
+    # 1. Try from database first (primary source)
     if conversation_id:
         html_content = get_report(conversation_id, db)
         if html_content:
-            log.debug("Loaded report from database - conversation_id: %s", conversation_id)
-
-    # 2. Try in-memory store (legacy)
-    if not html_content:
-        if query == "latest" and "latest" in LATEST_REPORTS:
-            html_content = LATEST_REPORTS["latest"]
-        elif query in LATEST_REPORTS:
-            html_content = LATEST_REPORTS[query]
-        elif "latest" in LATEST_REPORTS and not session_id:
-            html_content = LATEST_REPORTS["latest"]
-
-    # 3. Fallback to disk
-    if not html_content:
-        report_path = os.path.join(OUTPUTS_DIR, "generated_report.html")
-
-        if os.path.exists(report_path):
-            with open(report_path, "r", encoding="utf-8") as f:
-                html_content = f.read()
-            log.debug("Loaded report from disk: %s", report_path)
+            log.debug(f"[INSIGHT_V2] Loaded report from database - conversation_id: {conversation_id}")
 
     if not html_content:
-        log.warning("Report content not found")
+        log.warning("[INSIGHT_V2] Report content not found")
         raise HTTPException(status_code=404, detail="Report content not found")
 
-    # 4. Sanitize HTML for PDF conversion
+    # 2. Sanitize HTML for PDF conversion
     sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
 
-    # 5. Convert HTML to PDF
+    # 3. Convert HTML to PDF
     pdf_buffer = BytesIO()
     try:
         pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
         if pisa_status.err:
-            log.error("Pisa Error: %s", pisa_status.err)
+            log.error(f"[INSIGHT_V2] Pisa Error: {pisa_status.err}")
             raise HTTPException(status_code=500, detail="PDF conversion failed")
     except Exception as e:
-        log.exception("PDF generation crashed")
+        log.exception("[INSIGHT_V2] PDF generation crashed")
         raise HTTPException(status_code=500, detail=f"PDF Engine Error: {str(e)}")
 
     pdf_content = pdf_buffer.getvalue()
     pdf_buffer.close()
 
-    # 6. Return as PDF with download header
+    # 4. Return as PDF with download header
     headers = {
         "Content-Disposition": 'attachment; filename="report.pdf"'
     }
 
-    log.info("Returning PDF report (%d bytes)", len(pdf_content))
+    log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
     return Response(
         content=pdf_content,
         media_type="application/pdf",

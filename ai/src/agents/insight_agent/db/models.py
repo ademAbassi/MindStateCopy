@@ -2,9 +2,7 @@
 import uuid
 
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, JSON, Text
-from sqlalchemy.ext.mutable import MutableList
-
+from sqlalchemy import Column, Integer, String, DateTime, Text
 from ai.src.data.db import Base
 
 
@@ -15,14 +13,23 @@ class TimestampMixin:
 
 
 class InsightConversation(Base, TimestampMixin):
-    """
-    Persistent conversation storage for Insight Agent.
-    Replaces the old InsightChat model.
-    """
+    """Conversation metadata for Insight Agent."""
     __tablename__ = "insight_conversations"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String, nullable=False, index=True)
     title = Column(String, nullable=True)
-    msgs = Column(MutableList.as_mutable(JSON), nullable=False, default=lambda: [])
     latest_report_html = Column(Text, nullable=True)
+
+
+class InsightChatHistory(Base):
+    """
+    Chat message history for Insight Agent.
+    Auto-created by SQLChatMessageHistory, but defined here for documentation.
+    """
+    __tablename__ = "insight_chat"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Text, index=True)  # Links to InsightConversation.id
+    message = Column(Text)  # JSON string containing LangChain message format
+
