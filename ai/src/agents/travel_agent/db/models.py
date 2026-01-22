@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, Integer, String, DateTime, Text
+from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -65,7 +65,12 @@ class TravelChatHistory(Base):
     __tablename__ = "travel_agent_chat"
 
     id = Column(Integer, primary_key=True, index=True)
-    session_id = Column(Text, nullable=False, index=True)
+    session_id = Column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+        default=uuid4,  # auto-generate UUID
+    )
 
     # LangChain stores ONE message per row
     message = Column(JSONB, nullable=False)
