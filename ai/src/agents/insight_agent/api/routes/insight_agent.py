@@ -1,6 +1,4 @@
 # ai/src/agents/insight_agent/api/routes/insight_agent.py
-import os
-
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from fastapi.responses import Response, StreamingResponse
 from io import BytesIO
@@ -10,16 +8,13 @@ from xhtml2pdf import pisa
 from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse, HistoryResponse
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
-                                        delete_conversation, get_report, get_conversation_messages,
+                                        delete_conversation, get_report, get_swot, get_conversation_messages,
                                         stream_agent_response, run_agent_non_streaming)
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
 from ai.src.data.db import get_db
 
-
-# Output directory for reports
-OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../../outputs")
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 
@@ -150,11 +145,10 @@ def get_generated_report(
         db: Session = Depends(get_db),
 ):
     """Serves the generated report as HTML (view) or PDF (download)"""
-    log.info(f"[INSIGHT_V2] Serving PDF report - conversation_id: {conversation_id}, {download} ")
+    log.info(f"[INSIGHT_V2] Serving report - conversation_id: {conversation_id}, download: {download}")
 
     html_content = None
 
-    # 1. Try from database first (primary source)
     if conversation_id:
         html_content = get_report(conversation_id, db)
         if html_content:
@@ -164,11 +158,9 @@ def get_generated_report(
         log.warning("[INSIGHT_V2] Report content not found")
         raise HTTPException(status_code=404, detail="Report content not found")
 
-    # 2. Sanitize HTML for PDF download=True
     if download:
         sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
 
-        # 3. Convert HTML to PDF
         pdf_buffer = BytesIO()
         try:
             pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
@@ -182,13 +174,33 @@ def get_generated_report(
         pdf_content = pdf_buffer.getvalue()
         pdf_buffer.close()
 
-        # 4. Return as PDF with download header
-        headers = {
-            "Content-Disposition": 'attachment; filename="report.pdf"'
-        }
+        headers = {"Content-Disposition": 'attachment; filename="report.pdf"'}
         log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
         return Response(content=pdf_content, media_type="application/pdf", headers=headers)
 
-    # Otherwise serve HTML
-    log.info(f"[INSIGHT_V2] Opening HTML report)")
+    log.info("[INSIGHT_V2] Serving HTML report")
     return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_swot.html")
+def get_generated_swot(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated SWOT analysis as HTML"""
+    log.info(f"[INSIGHT_V2] Serving SWOT - conversation_id: {conversation_id}")
+
+    html_content = None
+
+    if conversation_id:
+        html_content = get_swot(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded SWOT from database - conversation_id: {conversation_id}")
+
+    if not html_content:
+        log.warning("[INSIGHT_V2] SWOT content not found")
+        raise HTTPException(status_code=404, detail="SWOT content not found")
+
+    log.info("[INSIGHT_V2] Serving SWOT HTML")
+    return Response(content=html_content, media_type="text/html")
+

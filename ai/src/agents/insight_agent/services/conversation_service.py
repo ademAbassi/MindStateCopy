@@ -106,6 +106,33 @@ def get_report(conversation_id: str, db: Session) -> Optional[str]:
     return None
 
 
+def save_swot(conversation_id: str, html_content: str, db: Session) -> None:
+    """Save SWOT HTML to conversation"""
+    log.info(f"[CONVERSATION_SERVICE] Saving SWOT - conversation_id: {conversation_id}")
+    
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        conversation.latest_swot_html = html_content
+        db.commit()
+        log.info(f"[CONVERSATION_SERVICE] SWOT saved - conversation_id: {conversation_id}")
+    else:
+        log.warning(f"[CONVERSATION_SERVICE] Conversation not found for SWOT - id: {conversation_id}")
+
+
+def get_swot(conversation_id: str, db: Session) -> Optional[str]:
+    """Get SWOT HTML from conversation"""
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        return conversation.latest_swot_html
+    return None
+
+
 def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
     """Get chat history for a conversation from database."""
     return SQLChatMessageHistory(
