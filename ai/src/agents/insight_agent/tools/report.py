@@ -12,6 +12,7 @@ from ..agent.prompts import (TODAY, SEARCH_PLANNING_PROMPT, STRUCTURED_EXTRACTIO
 from ..services.chart_generator import ChartGenerator
 from ..services.html_formatter import HTMLFormatter
 from ..utils.logger import log
+from ai.src.utils.signed_urls import sign_url
 
 load_dotenv()
 
@@ -196,9 +197,12 @@ def generate_full_report(user_query: str) -> str:
         # Save to database (primary storage)
         _save_report_to_db(final_html)
 
-        # Build report URL with conversation_id if available
+        # Build signed report URL with conversation_id if available
         if _CURRENT_CONVERSATION_ID:
-            report_url = f"{BASE_URL}/ai/insight/generated_report.pdf?conversation_id={_CURRENT_CONVERSATION_ID}"
+            report_url = sign_url(
+                f"{BASE_URL}/ai/insight/generated_report.pdf",
+                _CURRENT_CONVERSATION_ID
+            )
 
             # Open report in browser
             try:
