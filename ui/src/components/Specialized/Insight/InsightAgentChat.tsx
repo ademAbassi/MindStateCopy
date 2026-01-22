@@ -663,7 +663,9 @@ const InsightAgentInterface: React.FC = () => {
                         )}
                       </div>
                       <div className={`text-sm ${msg.role === "user" ? "text-white/80" : "text-gray-500"}`}>
-                        {insightAgentService.formatTime(msg.timestamp)}
+                        {msg.timestamp && !isNaN(msg.timestamp.getTime()) 
+                          ? insightAgentService.formatTime(msg.timestamp)
+                          : ""}
                       </div>
                     </div>
 
@@ -700,7 +702,7 @@ const InsightAgentInterface: React.FC = () => {
               ))}
 
               {/* Loading - show only when typing (before streaming starts) */}
-              {isTyping && !isStreaming && (
+             {/* {isTyping && !isStreaming && (
                 <div className="flex justify-start">
                   <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4 max-w-2xl">
                     <div className="flex items-center gap-3">
@@ -715,7 +717,7 @@ const InsightAgentInterface: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              )}
+              )}*/}
 
               <div ref={messagesEndRef} />
             </div>
