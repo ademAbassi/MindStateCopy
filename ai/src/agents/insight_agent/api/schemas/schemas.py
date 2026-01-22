@@ -74,3 +74,16 @@ class ChatResponse(BaseModel):
     """Response from V2 chat endpoints"""
     conversation_id: str
     answer: str
+
+
+class Message(BaseModel):
+    """Individual message in conversation history"""
+    role: str  # "user" or "assistant"
+    content: str
+
+
+class HistoryResponse(BaseModel):
+    """Response containing conversation history"""
+    conversation_id: str
+    messages: List[Message]
+

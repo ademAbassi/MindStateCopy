@@ -180,13 +180,14 @@ const Sidebar: React.FC = () => {
         createAgent: "Create an agent",
         languageHeader: "Language",
         dashboard: "Dashboard",
+        marketAnalysis: "Market Analysis", 
       },
       es: {
         profile: "Perfil",
         language: "Español",
         logout: "Cerrar sesión",
         conversations: "Conversaciones",
-        workspaces: "Espacios de travail",
+        workspaces: "Espacios de trabajo",
         agents: "Agentes",
         translator: "Traductor IA",
         admin: "Admin",
@@ -194,6 +195,7 @@ const Sidebar: React.FC = () => {
         createAgent: "Crear un agente",
         languageHeader: "Idioma",
         dashboard: "Tablero",
+        marketAnalysis: "Análisis de Mercado", 
       },
       de: {
         profile: "Profil",
@@ -208,6 +210,7 @@ const Sidebar: React.FC = () => {
         createAgent: "Agent erstellen",
         languageHeader: "Sprache",
         dashboard: "Dashboard",
+        marketAnalysis: "Marktanalyse", 
       },
       fr: {
         profile: "Profil",
@@ -222,6 +225,7 @@ const Sidebar: React.FC = () => {
         createAgent: "Créer un agent",
         languageHeader: "Langue",
         dashboard: "Tableau de bord",
+        marketAnalysis: "Analyse de Marché", 
       },
     };
 
@@ -456,6 +460,19 @@ const Sidebar: React.FC = () => {
                 </defs>
               </svg>
               <span>{translatedText.conversations}</span>
+            </Link>
+
+            {/* CHANGÉ : Market Analysis au lieu de Insight Agent */}
+            <Link to="/market-analysis" className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                <path d="M3 12V19C3 19.5304 3.21071 20.0391 3.58579 20.4142C3.96086 20.7893 4.46957 21 5 21H19C19.5304 21 20.0391 20.7893 20.4142 20.4142C20.7893 20.0391 21 19.5304 21 19V12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M21 12L13.5 5L9.5 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M3 12H21" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M9 12V17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M15 12V17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M3 7L6 4L9 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span>{translatedText.marketAnalysis}</span>
             </Link>
 
             <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`}>

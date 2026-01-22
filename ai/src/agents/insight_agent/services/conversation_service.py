@@ -106,6 +106,87 @@ def get_report(conversation_id: str, db: Session) -> Optional[str]:
     return None
 
 
+def save_swot(conversation_id: str, html_content: str, db: Session) -> None:
+    """Save SWOT HTML to conversation"""
+    log.info(f"[CONVERSATION_SERVICE] Saving SWOT - conversation_id: {conversation_id}")
+    
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        conversation.latest_swot_html = html_content
+        db.commit()
+        log.info(f"[CONVERSATION_SERVICE] SWOT saved - conversation_id: {conversation_id}")
+    else:
+        log.warning(f"[CONVERSATION_SERVICE] Conversation not found for SWOT - id: {conversation_id}")
+
+
+def get_swot(conversation_id: str, db: Session) -> Optional[str]:
+    """Get SWOT HTML from conversation"""
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        return conversation.latest_swot_html
+    return None
+
+
+def save_chart_html(conversation_id: str, html_content: str, db: Session) -> None:
+    """Save interactive chart HTML to conversation"""
+    log.info(f"[CONVERSATION_SERVICE] Saving chart HTML - conversation_id: {conversation_id}")
+    
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        conversation.latest_chart_html = html_content
+        db.commit()
+        log.info(f"[CONVERSATION_SERVICE] Chart HTML saved - conversation_id: {conversation_id}")
+    else:
+        log.warning(f"[CONVERSATION_SERVICE] Conversation not found for chart - id: {conversation_id}")
+
+
+def get_chart_html(conversation_id: str, db: Session) -> Optional[str]:
+    """Get interactive chart HTML from conversation"""
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        return conversation.latest_chart_html
+    return None
+
+
+def save_chart_image(conversation_id: str, base64_content: str, db: Session) -> None:
+    """Save static chart image as base64 to conversation"""
+    log.info(f"[CONVERSATION_SERVICE] Saving chart image - conversation_id: {conversation_id}")
+    
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        conversation.latest_chart_image = base64_content
+        db.commit()
+        log.info(f"[CONVERSATION_SERVICE] Chart image saved - conversation_id: {conversation_id}")
+    else:
+        log.warning(f"[CONVERSATION_SERVICE] Conversation not found for chart image - id: {conversation_id}")
+
+
+def get_chart_image(conversation_id: str, db: Session) -> Optional[str]:
+    """Get static chart image (base64) from conversation"""
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        return conversation.latest_chart_image
+    return None
+
+
 def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
     """Get chat history for a conversation from database."""
     return SQLChatMessageHistory(
@@ -113,6 +194,22 @@ def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:
         connection=engine,
         table_name="insight_chat"
     )
+
+
+def get_conversation_messages(conversation_id: str):
+    """Get all messages from a conversation as a list of Message objects."""
+    from langchain_core.messages import AIMessage
+    from ..api.schemas.schemas import Message, HistoryResponse
+    
+    chat_history = get_chat_history(conversation_id)
+    messages = []
+    
+    for msg in chat_history.messages:
+        role = "assistant" if isinstance(msg, AIMessage) else "user"
+        messages.append(Message(role=role, content=msg.content))
+    
+    log.info(f"[CONVERSATION_SERVICE] Retrieved {len(messages)} messages - conversation_id: {conversation_id}")
+    return HistoryResponse(conversation_id=conversation_id, messages=messages)
 
 
 async def stream_agent_response(

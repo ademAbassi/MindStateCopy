@@ -1,24 +1,20 @@
 # ai/src/agents/insight_agent/api/routes/insight_agent.py
-import os
-
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from fastapi.responses import Response, StreamingResponse
 from io import BytesIO
 from sqlalchemy.orm import Session
 from xhtml2pdf import pisa
 
-from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse
+from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse, HistoryResponse
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
-                                        delete_conversation, get_report, stream_agent_response, run_agent_non_streaming)
+                                        delete_conversation, get_report, get_swot, get_chart_html, get_chart_image,
+                                        get_conversation_messages, stream_agent_response, run_agent_non_streaming)
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
 from ai.src.data.db import get_db
 
-
-# Output directory for reports
-OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../../outputs")
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 
@@ -113,6 +109,21 @@ def get_conversations(
     )
 
 
+@router.get("/v2/conversations/{conversation_id}/messages", response_model=HistoryResponse)
+def get_messages(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Get all messages from a conversation"""
+    log.info(f"[INSIGHT_V2] Getting messages - conversation_id: {conversation_id}")
+    
+    # Verify ownership
+    get_conversation(conversation_id, user_id, db)
+    
+    return get_conversation_messages(conversation_id)
+
+
 @router.delete("/v2/conversations/{conversation_id}", status_code=204)
 def delete_conversation_endpoint(
     conversation_id: str,
@@ -130,14 +141,14 @@ def delete_conversation_endpoint(
 @router.get("/generated_report.pdf")
 def get_generated_report(
         conversation_id: str = None,
+        download: bool = False,
         db: Session = Depends(get_db),
 ):
-    """Serves the generated report as a PDF download."""
-    log.info(f"[INSIGHT_V2] Serving PDF report - conversation_id: {conversation_id}")
+    """Serves the generated report as HTML (view) or PDF (download)"""
+    log.info(f"[INSIGHT_V2] Serving report - conversation_id: {conversation_id}, download: {download}")
 
     html_content = None
 
-    # 1. Try from database first (primary source)
     if conversation_id:
         html_content = get_report(conversation_id, db)
         if html_content:
@@ -147,31 +158,101 @@ def get_generated_report(
         log.warning("[INSIGHT_V2] Report content not found")
         raise HTTPException(status_code=404, detail="Report content not found")
 
-    # 2. Sanitize HTML for PDF conversion
-    sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
+    if download:
+        sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
 
-    # 3. Convert HTML to PDF
-    pdf_buffer = BytesIO()
-    try:
-        pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
-        if pisa_status.err:
-            log.error(f"[INSIGHT_V2] Pisa Error: {pisa_status.err}")
-            raise HTTPException(status_code=500, detail="PDF conversion failed")
-    except Exception as e:
-        log.exception("[INSIGHT_V2] PDF generation crashed")
-        raise HTTPException(status_code=500, detail=f"PDF Engine Error: {str(e)}")
+        pdf_buffer = BytesIO()
+        try:
+            pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
+            if pisa_status.err:
+                log.error(f"[INSIGHT_V2] Pisa Error: {pisa_status.err}")
+                raise HTTPException(status_code=500, detail="PDF conversion failed")
+        except Exception as e:
+            log.exception("[INSIGHT_V2] PDF generation crashed")
+            raise HTTPException(status_code=500, detail=f"PDF Engine Error: {str(e)}")
 
-    pdf_content = pdf_buffer.getvalue()
-    pdf_buffer.close()
+        pdf_content = pdf_buffer.getvalue()
+        pdf_buffer.close()
 
-    # 4. Return as PDF with download header
-    headers = {
-        "Content-Disposition": 'attachment; filename="report.pdf"'
-    }
+        headers = {"Content-Disposition": 'attachment; filename="report.pdf"'}
+        log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
+        return Response(content=pdf_content, media_type="application/pdf", headers=headers)
 
-    log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
-    return Response(
-        content=pdf_content,
-        media_type="application/pdf",
-        headers=headers
-    )
+    log.info("[INSIGHT_V2] Serving HTML report")
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_swot.html")
+def get_generated_swot(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated SWOT analysis as HTML"""
+    log.info(f"[INSIGHT_V2] Serving SWOT - conversation_id: {conversation_id}")
+
+    html_content = None
+
+    if conversation_id:
+        html_content = get_swot(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded SWOT from database - conversation_id: {conversation_id}")
+
+    if not html_content:
+        log.warning("[INSIGHT_V2] SWOT content not found")
+        raise HTTPException(status_code=404, detail="SWOT content not found")
+
+    log.info("[INSIGHT_V2] Serving SWOT HTML")
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_chart.html")
+def get_generated_chart_html(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated interactive chart as HTML"""
+    log.info(f"[INSIGHT_V2] Serving chart HTML - conversation_id: {conversation_id}")
+
+    html_content = None
+
+    if conversation_id:
+        html_content = get_chart_html(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded chart HTML from database - conversation_id: {conversation_id}")
+
+    if not html_content:
+        log.warning("[INSIGHT_V2] Chart HTML content not found")
+        raise HTTPException(status_code=404, detail="Chart HTML content not found")
+
+    log.info("[INSIGHT_V2] Serving chart HTML")
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_chart.png")
+def get_generated_chart_image(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated static chart as PNG image"""
+    import base64
+    
+    log.info(f"[INSIGHT_V2] Serving chart PNG - conversation_id: {conversation_id}")
+
+    base64_content = None
+
+    if conversation_id:
+        base64_content = get_chart_image(conversation_id, db)
+        if base64_content:
+            log.debug(f"[INSIGHT_V2] Loaded chart image from database - conversation_id: {conversation_id}")
+
+    if not base64_content:
+        log.warning("[INSIGHT_V2] Chart image content not found")
+        raise HTTPException(status_code=404, detail="Chart image content not found")
+
+    # Decode base64 to binary
+    image_bytes = base64.b64decode(base64_content)
+
+    log.info(f"[INSIGHT_V2] Serving chart PNG ({len(image_bytes)} bytes)")
+    return Response(content=image_bytes, media_type="image/png")
+
+

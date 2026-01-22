@@ -2,10 +2,10 @@
 import os
 import json
 import webbrowser
-
+import base64
+from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
-
 from ..agent.llm_client import tools_llm
 from ..agent.prompts import (TODAY, SEARCH_PLANNING_PROMPT, STRUCTURED_EXTRACTION_PROMPT, ANALYSIS_REPORT_PROMPT,
                              TITLE_PROMPT, MARKET_NAME_PROMPT)
@@ -13,14 +13,13 @@ from ..services.chart_generator import ChartGenerator
 from ..services.html_formatter import HTMLFormatter
 from ..utils.logger import log
 
+load_dotenv()
+
 # Directories
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")
-OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../outputs")
-os.makedirs(OUTPUTS_DIR, exist_ok=True)
-
 
 # Dynamically updated by the API
-BASE_URL = "http://localhost:8000"
+BASE_URL = os.getenv("BASE_URL")
 
 # Global context set by route before agent execution
 _CURRENT_CONVERSATION_ID = None
@@ -72,7 +71,7 @@ def generate_full_report(user_query: str) -> str:
     Uses web research and existing visualization tools.
     """
     global _CURRENT_CONVERSATION_ID
-    
+
     log.info(f"[REPORT_TOOL] Generating full report for: {user_query}")
 
     # 1. TITLE & MARKET CONTEXT
@@ -111,8 +110,8 @@ def generate_full_report(user_query: str) -> str:
     tavily = TavilySearch(search_depth="advanced", include_raw_content=True, max_results=20)
     raw_web_texts = []
 
-    for i, query in enumerate(search_queries[:10], 1):
-        log.debug(f"[REPORT_TOOL] Searching ({i}/10): {query}")
+    for i, query in enumerate(search_queries[:5], 1):
+        log.debug(f"[REPORT_TOOL] Searching ({i}/5): {query}")
         try:
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
@@ -175,12 +174,24 @@ def generate_full_report(user_query: str) -> str:
         with open(template_path, "r", encoding="utf-8") as f:
             template = f.read()
 
+        # Load Logo
+        logo_path = os.path.join(TEMPLATES_DIR, "logo.png")
+        logo_base64 = ""
+        if os.path.exists(logo_path):
+            with open(logo_path, "rb") as img_file:
+                logo_base64 = base64.b64encode(img_file.read()).decode('utf-8')
+
+        # Prepare download URL
+        download_url = f"./generated_report.pdf?conversation_id={_CURRENT_CONVERSATION_ID}&download=true"
+
         final_html = template.replace("{{REPORT_TITLE}}", report_title)\
                              .replace("{{MARKET_NAME}}", market_name)\
                              .replace("{{DATE}}", TODAY)\
                              .replace("{{METRICS_HTML}}", metrics_html)\
                              .replace("{{CHARTS_HTML}}", "")\
-                             .replace("{{CONTENT_HTML}}", content_html)
+                             .replace("{{CONTENT_HTML}}", content_html)\
+                             .replace("{{DOWNLOAD_URL}}", download_url)\
+                             .replace("{{LOGO_BASE64}}", logo_base64)
 
         # Save to database (primary storage)
         _save_report_to_db(final_html)
@@ -188,7 +199,7 @@ def generate_full_report(user_query: str) -> str:
         # Build report URL with conversation_id if available
         if _CURRENT_CONVERSATION_ID:
             report_url = f"{BASE_URL}/ai/insight/generated_report.pdf?conversation_id={_CURRENT_CONVERSATION_ID}"
-            
+
             # Open report in browser
             try:
                 webbrowser.open(report_url)
