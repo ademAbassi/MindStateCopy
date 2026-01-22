@@ -124,8 +124,8 @@ class AmadeusService:
             "destinationLocationCode": destination,
             "departureDate": departure_date,
             "adults": adults,
-            "travelClass": "ECONOMY",
-            "currencyCode": "EUR",
+            #"travelClass": "ECONOMY",
+            #"currencyCode": "EUR",
             "max": 5  # Limit results
         }
         if return_date:
