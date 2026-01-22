@@ -50,3 +50,16 @@ class PDFReport(Base):
     kpi_report_id = Column(Integer, ForeignKey("financial_kpi_reports.id"))
     path = Column(String)
     generated_at = Column(DateTime, default=datetime.utcnow)
+
+
+class CustomKPIResult(Base):
+    """Store custom/dynamic KPI calculation results."""
+    __tablename__ = "custom_kpi_results"
+    id = Column(Integer, primary_key=True)
+    file_id = Column(Integer, ForeignKey("financial_files.id"))
+    kpi_description = Column(Text, nullable=False)  # Natural language description
+    result_json = Column(JSON)  # Calculation result
+    sql_query = Column(Text)  # SQL query used for transparency
+    calculated_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    file = relationship("FinancialFile")

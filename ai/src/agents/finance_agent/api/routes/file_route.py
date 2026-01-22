@@ -12,6 +12,8 @@ from sqlalchemy import text
 from ...services.agent_r import FinanceBotAgent
 from ...services.file_service import file_service
 from ...services import session_manager
+# TODO: Re-enable after fixing langchain import issue
+# from ...services.file_validator import validate_finance_file, smart_column_mapping
 from ...utils.logger import log
 from ai.src.data.db import get_db
 
@@ -57,13 +59,51 @@ async def upload_and_start_session(
     temp_path.write_bytes(file_bytes)
 
     try:
-        # 1️⃣ Process file to get JSON metadata
-        processed_json = file_service.process_financial_file(
-            file_path=str(temp_path),
-            sheet_name=sheet_name
-        )
+        # Validate file type
+        allowed_extensions = ['.xlsx', '.xls', '.csv']
+        if suffix.lower() not in allowed_extensions:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"File type not supported. Please upload Excel (.xlsx, .xls) or CSV (.csv) files. Got: {suffix}"
+            )
+        
+        # TODO: Re-enable LLM validation after fixing langchain import
+        # # 🔍 STEP 1: Use LLM to validate if this is a finance file
+        # log.info("🔍 Validating if file contains financial data...")
+        # is_valid, validation_message, detected_columns = validate_finance_file(
+        #     file_path=str(temp_path),
+        #     file_extension=suffix.lower().replace('.', '')
+        # )
+        # 
+        # if not is_valid:
+        #     # Not a finance file - return friendly error message
+        #     raise HTTPException(
+        #         status_code=400,
+        #         detail=validation_message
+        #     )
+        # 
+        # log.info(f"✅ Finance file validated: {validation_message}")
+        # log.info(f"📊 Detected columns: {detected_columns}")
+        
+        # Process file to get JSON metadata
+        try:
+            processed_json = file_service.process_financial_file(
+                file_path=str(temp_path),
+                sheet_name=sheet_name
+                # detected_columns=detected_columns  # TODO: Re-enable after langchain fix
+            )
+        except ValueError as ve:
+            # Handle validation errors (e.g., no valid data)
+            raise HTTPException(status_code=400, detail=f"❌ File validation error: {str(ve)}")
+        except Exception as proc_error:
+            # Handle processing errors
+            log.error(f"File processing error: {str(proc_error)}", exc_info=True)
+            raise HTTPException(
+                status_code=400, 
+                detail=f"❌ Could not process file: {str(proc_error)}. Please ensure it's a valid financial data file."
+            )
 
-        # 2️⃣ Save file + metadata to DB
+        # 3️⃣ Save file + metadata to DB
         db_file_id = file_service.save_file_db(
             db=db,
             file_bytes=file_bytes,
@@ -97,9 +137,12 @@ async def upload_and_start_session(
             message="File uploaded & agent ready with loaded financial data!"
         )
 
+    except HTTPException:
+        # Re-raise HTTPExceptions
+        raise
     except Exception as e:
-        log.error(f"Initialize failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        log.error(f"Initialize failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Server error: {str(e)}")
     finally:
         temp_path.unlink(missing_ok=True)
 

@@ -1,9 +1,11 @@
 # ai/src/agents/finance_agent/services/file_service.py
+from datetime import datetime
 import os
 import json
 from pathlib import Path
 from typing import List, Dict, Any
 import pandas as pd
+import numpy as np  # Added for type checking
 import requests
 import tempfile
 from sqlalchemy.orm import Session
@@ -18,6 +20,26 @@ class FileService:
 
     def __init__(self):
         self.bucket = "mindstate"
+
+    def convert_to_native_types(self, obj: Any) -> Any:
+        """
+        Recursively convert NumPy/Pandas types to native Python types for JSON serialization.
+        """
+        if isinstance(obj, (np.integer, np.int64, np.int32)):
+            return int(obj)
+        elif isinstance(obj, (np.floating, np.float64, np.float32)):
+            return float(obj)
+        elif isinstance(obj, np.ndarray):
+            return obj.tolist()
+        elif isinstance(obj, (pd.Timestamp, datetime)):
+            return obj.isoformat()
+        elif pd.isna(obj):  # Handles np.nan, pd.NA, None
+            return None
+        elif isinstance(obj, dict):
+            return {k: self.convert_to_native_types(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [self.convert_to_native_types(i) for i in obj]
+        return obj
 
     def upload_to_storage(
             self,
@@ -199,64 +221,195 @@ class FileService:
         if not file_path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")
 
-        # Try Excel first (openpyxl)
+        # Try Excel first (openpyxl) -> But only if extension is .xlsx/.xls
+        if str(file_path).lower().endswith(('.xlsx', '.xls')):
+            try:
+                xl = pd.ExcelFile(file_path, engine="openpyxl")
+                
+                # If sheet name not specified or not found, use first sheet
+                target_sheet = sheet_name
+                if sheet_name not in xl.sheet_names:
+                    target_sheet = xl.sheet_names[0]
+                    log.warning(f"Sheet '{sheet_name}' not found. Using first sheet: '{target_sheet}'")
+                
+                return pd.read_excel(file_path, sheet_name=target_sheet, engine="openpyxl")
+            except Exception as e:
+                log.warning(f"Failed to read as Excel: {e}. Trying CSV...")
+        
+        # Fallback to CSV with smarter parsing
         try:
-            xl = pd.ExcelFile(file_path, engine="openpyxl")
-            if sheet_name not in xl.sheet_names:
-                raise ValueError(f"Sheet '{sheet_name}' not found in {file_path}")
-            return pd.read_excel(file_path, sheet_name=sheet_name, engine="openpyxl")
-        except Exception:
-            # Fallback to CSV
-            return pd.read_csv(file_path)
+            # 1. Try auto-detection with python engine (handles , and ; often)
+            try:
+                df = pd.read_csv(file_path, sep=None, engine='python')
+                if len(df.columns) > 1:
+                    return df
+            except Exception:
+                pass # Continue to explicit attempts
+
+            # 2. Try explicit semicolon (common in Europe)
+            try:
+                df = pd.read_csv(file_path, sep=';')
+                if len(df.columns) > 1:
+                    return df
+            except Exception:
+                pass
+
+            # 3. Try explicit comma
+            try:
+                df = pd.read_csv(file_path, sep=',')
+                if len(df.columns) > 1:
+                    return df
+            except Exception:
+                pass
+
+            # 4. Try tab
+            return pd.read_csv(file_path, sep='\t')
+            
+        except Exception as e:
+            # If all fails, try default read_csv as last resort (or re-raise)
+            try:
+                return pd.read_csv(file_path)
+            except Exception:
+                raise ValueError(f"Could not read file as Excel or CSV. Error: {str(e)}")
 
     def process_financial_file(
             self,
             file_path: str,
             sheet_name: str = "Sheet1",
             return_records_only: bool = False,
+            detected_columns: Dict[str, Any] = None,
     ) -> str | List[Dict[str, Any]]:
+        """
+        Process financial file with optional LLM-detected column hints.
+        
+        Args:
+            file_path: Path to file
+            sheet_name: Excel sheet name
+            return_records_only: Return only records list
+            detected_columns: LLM-detected column mapping from file_validator
+        """
 
-        file_path = self.resolve_file(file_path)  # Add this to handle URLs
+        file_path = self.resolve_file(file_path)
         df = self._read_excel_or_csv(file_path, sheet_name)
 
-        # Normalise column names
-        df.columns = [
-            str(c).strip().lower().replace(" ", "_").replace("-", "_") for c in df.columns
-        ]
+        # Fix: Remove duplicate columns if any to prevents ambiguity errors
+        if len(df.columns) != len(set(df.columns)):
+            log.warning("Duplicate columns found. Keeping first occurrence.")
+            df = df.loc[:, ~df.columns.duplicated()]
 
-        amount_cols = [
-            col for col in df.columns
-            if any(keyword in col for keyword in [
-                'amount', 'value', 'price', 'montant', 'valeur', 'prix',
-                'total', 'balance', 'debit', 'credit', 'solde', 'facture'
-            ])
-        ]
-        desc_cols = [
-            col for col in df.columns
-            if any(keyword in col for keyword in [
-                'desc', 'note', 'detail', 'description', 'libelle',
-                'comment', 'remark', 'particulars', 'operation'
-            ])
-        ]
+        log.info(f"📊 Original columns: {list(df.columns)}")
+        
+        # Initialize column trackers to avoid UnboundLocalError
+        date_cols = []
+        amount_cols = []
+        category_cols = []
+        desc_cols = []
 
-        #  STEP 3: Find CATEGORY columns (OPTIONAL)
-        category_cols = [
-            col for col in df.columns
-            if any(keyword in col for keyword in [
-                'category', 'type', 'categorie', 'nature', 'account', 'compte'
-            ])
-        ]
-        if amount_cols:
-            df = df.rename(columns={amount_cols[0]: 'amount'})
-            log.info(f"✅ Amount column detected: {amount_cols[0]} → 'amount'")
+        # Use LLM-detected columns if provided
+        if detected_columns:
+            log.info("🤖 Using LLM-detected column mapping")
+            column_mapping = {}
+            
+            # Map date columns
+            date_cols = detected_columns.get('date_columns', [])
+            if date_cols and date_cols[0] in df.columns:
+                column_mapping[date_cols[0]] = 'transaction_date'
+                log.info(f"✅ Date column: {date_cols[0]} → transaction_date")
+            
+            # Map amount columns
+            amount_cols = detected_columns.get('amount_columns', [])
+            if amount_cols:
+                for col in amount_cols:
+                    if col in df.columns and pd.api.types.is_numeric_dtype(df[col]):
+                        column_mapping[col] = 'amount'
+                        log.info(f"✅ Amount column: {col} → amount")
+                        break
+            
+            # Map category columns
+            category_cols = detected_columns.get('category_columns', [])
+            if category_cols and category_cols[0] in df.columns:
+                column_mapping[category_cols[0]] = 'category'
+                log.info(f"✅ Category column: {category_cols[0]} → category")
+            
+            # Rename columns based on LLM detection
+            df = df.rename(columns=column_mapping)
+        else:
+            # Fallback: normalize column names
+            df.columns = [
+                str(c).strip().lower().replace(" ", "_").replace("-", "_") for c in df.columns
+            ]
 
-        if desc_cols:
-            df = df.rename(columns={desc_cols[0]: 'description'})
-            log.info(f"✅ Description column detected: {desc_cols[0]} → 'description'")
+        # Ensure required columns exist
+        if 'transaction_date' not in df.columns:
+            # Try to find date column
+            date_cols = [
+                col for col in df.columns
+                if any(keyword in str(col).lower() for keyword in [
+                    'date', 'transaction_date', 'posting_date', 'value_date',
+                    'datetime', 'timestamp', 'time', 'jour', 'fecha'
+                ])
+            ]
+            
+            if date_cols:
+                df = df.rename(columns={date_cols[0]: 'transaction_date'})
+                log.info(f"✅ Date column detected: {date_cols[0]} → 'transaction_date'")
+            else:
+                log.warning("⚠️ No date column found - using current date as placeholder")
+                df['transaction_date'] = pd.Timestamp.now()
+        
+        # Parse dates
+        if 'transaction_date' in df.columns:
+            df['transaction_date'] = pd.to_datetime(df['transaction_date'], errors='coerce')
 
-        if category_cols:
-            df = df.rename(columns={category_cols[0]: 'category'})
-            log.info(f"✅ Category column detected: {category_cols[0]} → 'category'")
+        # Find AMOUNT columns if not already mapped
+        if 'amount' not in df.columns:
+            amount_cols = [
+                col for col in df.columns
+                if any(keyword in str(col).lower() for keyword in [
+                    'amount', 'value', 'price', 'montant', 'valeur', 'prix',
+                    'total', 'balance', 'debit', 'credit', 'solde', 'facture', 'sales', 'revenue'
+                ])
+            ]
+            if amount_cols:
+                df = df.rename(columns={amount_cols[0]: 'amount'})
+                log.info(f"✅ Amount column detected: {amount_cols[0]} → 'amount'")
+            else:
+                # Try to find any numeric column
+                numeric_cols = df.select_dtypes(include=['number']).columns.tolist()
+                if numeric_cols:
+                    df = df.rename(columns={numeric_cols[0]: 'amount'})
+                    log.info(f"✅ Amount column detected (numeric): {numeric_cols[0]} → 'amount'")
+                else:
+                    raise ValueError("❌ No amount/value column found in file. Cannot process financial data without monetary values.")
+
+        # Find DESCRIPTION columns
+        if 'description' not in df.columns:
+            desc_cols = [
+                col for col in df.columns
+                if any(keyword in str(col).lower() for keyword in [
+                    'desc', 'note', 'detail', 'description', 'libelle',
+                    'comment', 'remark', 'particulars', 'operation', 'product'
+                ])
+            ]
+            if desc_cols:
+                df = df.rename(columns={desc_cols[0]: 'description'})
+                log.info(f"✅ Description column detected: {desc_cols[0]} → 'description'")
+            else:
+                df['description'] = 'No description'
+
+        # Find CATEGORY columns
+        if 'category' not in df.columns:
+            category_cols = [
+                col for col in df.columns
+                if any(keyword in str(col).lower() for keyword in [
+                    'category', 'type', 'categorie', 'nature', 'account', 'compte', 'segment'
+                ])
+            ]
+            if category_cols:
+                df = df.rename(columns={category_cols[0]: 'category'})
+                log.info(f"✅ Category column detected: {category_cols[0]} → 'category'")
+            else:
+                df['category'] = 'Uncategorized'
 
         required_cols = ['amount']
 
@@ -285,25 +438,47 @@ class FileService:
         if valid_rows == 0:
             raise ValueError("No valid transactions found (all amounts are null/empty)")
 
-        # Build payload
+        # FIX 2: Convert pandas/numpy types to native Python types for JSON serialization
+        import numpy as np
+        
+        # Replace inf/-inf with None (JSON compliant)
+        df = df.replace([np.inf, -np.inf], None)
+        
+        # Replace NaN with None
+        df = df.where(pd.notnull(df), None)
+        
+        # Select final columns - KEEP ALL columns by default or restrict if needed
+        # Ensuring we keep at least the mapped ones, but let's keep all from DataFrame
+        log.info(f"Preparing records from columns: {df.columns.tolist()}")
+        
+        records = df.to_dict("records")
+        
+        # Apply recursive type conversion for JSON safety
+        records = self.convert_to_native_types(records)
+
+        # Build payload with converted values
+        total_positive = df[df['amount'] > 0]['amount'].sum()
+        total_negative = df[df['amount'] < 0]['amount'].sum()
+        net_total = df['amount'].sum()
+
         payload: Dict[str, Any] = {
             "file": os.path.basename(file_path),
             "sheet": sheet_name,
-            "total_rows": len(df),
+            "total_rows": int(len(df)),  # Convert to native int
             "columns_found": list(df.columns),
             "inferred_columns": {
+                "date_cols": date_cols,
                 "category_cols": category_cols,
                 "amount_cols": amount_cols,
                 "desc_cols": desc_cols
             },
             "financial_summary": {
-                "total_positive": float(df[df['amount'] > 0]['amount'].sum()),
-                "total_negative": float(df[df['amount'] < 0]['amount'].sum()),
-                "total_transactions": valid_rows,
-                "net_total": float(df['amount'].sum())
+                "total_positive": self.convert_to_native_types(total_positive),
+                "total_negative": self.convert_to_native_types(total_negative),
+                "total_transactions": int(valid_rows),
+                "net_total": self.convert_to_native_types(net_total)
             },
-
-            "data": df.to_dict(orient="records"),
+            "data": records,  # Use converted records
         }
 
         if return_records_only:
@@ -313,6 +488,7 @@ class FileService:
             )
             return payload["data"]
 
+        # FIX 2: Use default=str as fallback for any remaining non-serializable types
         json_output = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
         log.info(
             f"Successfully read {payload['total_rows']} rows from {payload['file']} "
