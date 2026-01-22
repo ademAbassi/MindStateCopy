@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { insightAgentService } from '../../../api/insight';
 import ReactMarkdown from 'react-markdown';
+import { useKeycloakUser } from '../../../auth/KeycloakProvider';
 
 // Types
 interface ChatMessage {
@@ -39,6 +40,9 @@ const formatDateShort = (dateString: string) => {
 };
 
 const InsightAgentInterface: React.FC = () => {
+  // 🔥 AUTHENTIFICATION
+  const { userId, isAuthenticated } = useKeycloakUser();
+
   // États
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -62,13 +66,12 @@ const InsightAgentInterface: React.FC = () => {
   // Références
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  
-  // Constantes
-  const USER_ID = localStorage.getItem('user_id') || 'user-123';
 
   // 🔥 Effects
   useEffect(() => {
-    loadConversations();
+    if (isAuthenticated && userId) {
+      loadConversations();
+    }
     
     const handleResize = () => {
       const isLargeScreen = window.innerWidth >= 1024;
@@ -77,7 +80,7 @@ const InsightAgentInterface: React.FC = () => {
     
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [isAuthenticated, userId]);
 
   useEffect(() => {
     scrollToBottom();
@@ -117,18 +120,28 @@ const InsightAgentInterface: React.FC = () => {
 
   // 🔥 API Functions
   const loadConversations = useCallback(async () => {
+    if (!userId || !isAuthenticated) {
+      setError("Veuillez vous connecter pour accéder à vos conversations");
+      return;
+    }
+
     try {
       console.log("📥 Chargement des conversations...");
-      const loadedConversations = await insightAgentService.getConversations(USER_ID, 20);
+      const loadedConversations = await insightAgentService.getConversations(userId, 20);
       setConversations(loadedConversations);
       setError(null);
     } catch (error: any) {
       console.warn("⚠️ Impossible de charger les conversations:", error);
       setError("Impossible de charger l'historique");
     }
-  }, [USER_ID]);
+  }, [userId, isAuthenticated]);
 
   const loadConversation = async (id: string) => {
+    if (!userId || !isAuthenticated) {
+      setError("Veuillez vous connecter pour accéder à cette conversation");
+      return;
+    }
+
     if (id === "new") {
       resetToNewConversation();
       return;
@@ -148,16 +161,12 @@ const InsightAgentInterface: React.FC = () => {
         }
       ]);
 
-      // Vérifier rapport
-      try {
-        const hasReport = await insightAgentService.checkReportAvailable(id);
-        setReportAvailable(hasReport ? id : null);
-      } catch {
-        setReportAvailable(null);
-      }
+      // 🔥 Vérifier si le rapport existe
+      const hasReport = await insightAgentService.checkReportAvailable(id);
+      setReportAvailable(hasReport ? id : null);
 
       // Charger messages
-      const conversationMessages = await insightAgentService.getConversationMessages(id, USER_ID);
+      const conversationMessages = await insightAgentService.getConversationMessages(id, userId);
       
       if (conversationMessages.length > 0) {
         const formattedMessages: ChatMessage[] = conversationMessages.map(msg => ({
@@ -193,6 +202,11 @@ const InsightAgentInterface: React.FC = () => {
   };
 
   const sendMessage = async () => {
+    if (!userId || !isAuthenticated) {
+      setError("Veuillez vous connecter pour envoyer un message");
+      return;
+    }
+
     const messageText = input.trim();
     if (!messageText || isLoading || downloading) return;
     
@@ -213,11 +227,9 @@ const InsightAgentInterface: React.FC = () => {
       let response;
       
       if (currentConversationId) {
-        // 🔥 ENDPOINT: POST /v2/chat/{id}
-        response = await insightAgentService.continueConversation(USER_ID, messageText, currentConversationId);
+        response = await insightAgentService.continueConversation(userId, messageText, currentConversationId);
       } else {
-        // 🔥 ENDPOINT: POST /v2/chat
-        response = await insightAgentService.createConversation(USER_ID, messageText);
+        response = await insightAgentService.createConversation(userId, messageText);
         setCurrentConversationId(response.conversation_id);
       }
       
@@ -231,12 +243,11 @@ const InsightAgentInterface: React.FC = () => {
       
       setMessages(prev => [...prev, assistantMessage]);
       
-      // Vérifier rapport
-      if (insightAgentService.detectReportInResponse(response.answer)) {
-        const convId = response.conversation_id || currentConversationId;
-        if (convId) {
-          setReportAvailable(convId);
-        }
+      // Vérifier si un rapport est disponible après la réponse
+      const convId = response.conversation_id || currentConversationId;
+      if (convId) {
+        const hasReport = await insightAgentService.checkReportAvailable(convId);
+        setReportAvailable(hasReport ? convId : null);
       }
       
       await loadConversations();
@@ -258,29 +269,58 @@ const InsightAgentInterface: React.FC = () => {
     }
   };
 
-  const downloadReport = async () => {
+  const viewReportHtml = async () => {
     if (!reportAvailable) return;
+    
+    setError(null);
+    
+    try {
+      const html = await insightAgentService.getReportHtml(reportAvailable);
+      
+      const newWindow = window.open('', '_blank');
+      if (newWindow) {
+        newWindow.document.open();
+        newWindow.document.write(html);
+        newWindow.document.close();
+      } else {
+        setError("Impossible d'ouvrir une nouvelle fenêtre. Vérifiez vos paramètres de bloqueur de pop-up.");
+      }
+    } catch (error: any) {
+      console.error("❌ Erreur vue HTML:", error);
+      setError(error.message || "Impossible de charger la vue HTML");
+    }
+  };
+
+  const downloadReport = async () => {
+    if (!currentConversationId) {
+      setError("Aucune conversation active");
+      return;
+    }
     
     setDownloading(true);
     setError(null);
     
     try {
-      // 🔥 ENDPOINT: GET /generated_report.pdf?download=true
-      await insightAgentService.downloadReport(reportAvailable);
+      console.log(`📥 Tentative de téléchargement pour: ${currentConversationId}`);
+      await insightAgentService.downloadReport(currentConversationId);
     } catch (error: any) {
       console.error("❌ Erreur téléchargement:", error);
-      setError(error.message || "Impossible de télécharger");
+      
+      if (error.message.includes("401") || error.message.includes("non autorisé")) {
+        setError("L'agent a rencontré une erreur d'authentification interne. Le rapport peut ne pas être accessible.");
+      } else {
+        setError(error.message || "Impossible de télécharger");
+      }
     } finally {
       setDownloading(false);
     }
   };
 
   const deleteConversation = async () => {
-    if (!deleteCandidate) return;
+    if (!deleteCandidate || !userId || !isAuthenticated) return;
 
     try {
-      // 🔥 ENDPOINT: DELETE /v2/conversations/{id}
-      const success = await insightAgentService.deleteConversation(deleteCandidate, USER_ID);
+      const success = await insightAgentService.deleteConversation(deleteCandidate, userId);
       
       if (success) {
         setConversations(prev => prev.filter(c => c.id !== deleteCandidate));
@@ -310,20 +350,20 @@ const InsightAgentInterface: React.FC = () => {
     setDeleteCandidate(id);
   };
 
-  const handleExampleClick = (question: string) => {
-    setInput(question);
-    if (textareaRef.current) {
-      textareaRef.current.focus();
-    }
-  };
-
-  // Exemples
-  const exampleQuestions = [
-    { text: "Analyse SWOT Tesla", query: "Fais-moi une analyse SWOT détaillée de Tesla", icon: "🚗" },
-    { text: "Rapport e-commerce", query: "Génère un rapport complet sur le marché e-commerce 2024", icon: "📈" },
-    { text: "Analyse Apple", query: "Analyse concurrentielle d'Apple dans le secteur tech", icon: "🍎" },
-    { text: "Stratégie marketing", query: "Élabore une stratégie marketing pour une startup SaaS", icon: "🎯" },
-  ];
+  // 🔥 Vérification d'authentification
+  if (!isAuthenticated) {
+    return (
+      <div className="h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
+          <BarChart3 className="w-16 h-16 text-blue-600 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Insight Agent
+          </h2>
+          <p className="text-gray-600">Veuillez vous connecter pour accéder à l'analyse stratégique.</p>
+        </div>
+      </div>
+    );
+  }
 
   // 🔥 Render
   return (
@@ -520,21 +560,32 @@ const InsightAgentInterface: React.FC = () => {
               </div>
               
               <div className="flex items-center gap-3">
+                {/* 🔥 Affiche les boutons seulement si rapport disponible */}
                 {reportAvailable && (
-                  <button
-                    onClick={downloadReport}
-                    disabled={downloading || isLoading}
-                    className="px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium flex items-center gap-2 hover:shadow-lg transition-all disabled:opacity-50"
-                  >
-                    {downloading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <>
-                        <Download className="h-4 w-4" />
-                        <span className="hidden md:inline">Télécharger PDF</span>
-                      </>
-                    )}
-                  </button>
+                  <>
+                    <button
+                      onClick={viewReportHtml}
+                      disabled={downloading || isLoading}
+                      className="px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium flex items-center gap-2 hover:shadow-lg transition-all disabled:opacity-50"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      <span className="hidden md:inline">Voir le rapport</span>
+                    </button>
+                    <button
+                      onClick={downloadReport}
+                      disabled={downloading || isLoading}
+                      className="px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium flex items-center gap-2 hover:shadow-lg transition-all disabled:opacity-50"
+                    >
+                      {downloading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Download className="h-4 w-4" />
+                          <span className="hidden md:inline">Télécharger PDF</span>
+                        </>
+                      )}
+                    </button>
+                  </>
                 )}
                 
                 {!sidebarOpen && (
@@ -564,8 +615,6 @@ const InsightAgentInterface: React.FC = () => {
                 </div>
               )}
               
-       
-              
               {/* Messages */}
               {messages.map((msg, idx) => (
                 <div
@@ -587,7 +636,30 @@ const InsightAgentInterface: React.FC = () => {
                     </div>
                     
                     <div className={`markdown-content ${msg.role === "user" ? "text-white" : "text-gray-800"}`}>
-                      <ReactMarkdown>
+                      <ReactMarkdown components={{
+                        a: (props) => {
+                          if (props.href?.includes('generated_report.pdf')) {
+                            const url = new URL(props.href, window.location.href);
+                            const isDownload = url.searchParams.get('download') === 'true';
+                            return (
+                              <span
+                                className="text-blue-600 underline cursor-pointer hover:text-blue-800"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  if (isDownload) {
+                                    downloadReport();
+                                  } else {
+                                    viewReportHtml();
+                                  }
+                                }}
+                              >
+                                {props.children}
+                              </span>
+                            );
+                          }
+                          return <a {...props} target="_blank" rel="noopener noreferrer" />;
+                        }
+                      }}>
                         {msg.content}
                       </ReactMarkdown>
                     </div>

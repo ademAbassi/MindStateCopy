@@ -1,5 +1,5 @@
 import { apiClient } from "./client/apiClient";
-
+import keycloak from "./../auth/keycloak"; 
 
 export interface Conversation {
   id: string;
@@ -42,10 +42,20 @@ const API_BASE = "/insight";
 export class InsightAgentService {
   private currentConversationId: string | null = null;
 
-  /**
-   * 🔥 ENDPOINT: POST /insight/v2/chat
-   * Créer une nouvelle conversation
-   */
+  // 🔥 Helper pour obtenir les headers avec authentification
+  private getAuthHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    
+    if (keycloak.authenticated && keycloak.token) {
+      headers['Authorization'] = `Bearer ${keycloak.token}`;
+    }
+    
+    return headers;
+  }
+
+  
   async createConversation(userId: string, question: string): Promise<ChatResponse> {
     try {
       const requestBody: ChatRequest = {
@@ -56,7 +66,13 @@ export class InsightAgentService {
 
       console.log(`[INSIGHT] POST /v2/chat - Nouvelle conversation: "${question.substring(0, 50)}..."`);
       
-      const response = await apiClient.post<ChatResponse>(`${API_BASE}/v2/chat`, requestBody);
+      const response = await apiClient.post<ChatResponse>(
+        `${API_BASE}/v2/chat`, 
+        requestBody,
+        {
+          headers: this.getAuthHeaders() 
+        }
+      );
       
       this.currentConversationId = response.data.conversation_id;
       console.log(`[INSIGHT] ✅ Conversation créée ID: ${response.data.conversation_id}`);
@@ -71,7 +87,7 @@ export class InsightAgentService {
     }
   }
 
- 
+  
   async continueConversation(
     userId: string, 
     question: string, 
@@ -88,7 +104,10 @@ export class InsightAgentService {
       
       const response = await apiClient.post<ChatResponse>(
         `${API_BASE}/v2/chat/${conversationId}`,
-        requestBody
+        requestBody,
+        {
+          headers: this.getAuthHeaders() 
+        }
       );
       
       console.log("[INSIGHT] ✅ Message envoyé");
@@ -102,10 +121,7 @@ export class InsightAgentService {
     }
   }
 
-  /**
-   * 🔥 ENDPOINT: GET /insight/v2/conversations
-   * Récupérer la liste des conversations
-   */
+ 
   async getConversations(
     userId: string, 
     limit: number = 20,
@@ -121,7 +137,8 @@ export class InsightAgentService {
             user_id: userId,
             limit: limit,
             offset: offset
-          }
+          },
+          headers: this.getAuthHeaders() 
         }
       );
       
@@ -138,7 +155,7 @@ export class InsightAgentService {
     }
   }
 
-
+  
   async getConversationMessages(conversationId: string, userId: string): Promise<Message[]> {
     try {
       console.log(`[INSIGHT] GET /v2/conversations/${conversationId}/messages`);
@@ -146,7 +163,8 @@ export class InsightAgentService {
       const response = await apiClient.get<HistoryResponse>(
         `${API_BASE}/v2/conversations/${conversationId}/messages`,
         {
-          params: { user_id: userId }
+          params: { user_id: userId },
+          headers: this.getAuthHeaders() 
         }
       );
       
@@ -166,7 +184,8 @@ export class InsightAgentService {
       await apiClient.delete(
         `${API_BASE}/v2/conversations/${conversationId}`,
         {
-          params: { user_id: userId }
+          params: { user_id: userId },
+          headers: this.getAuthHeaders() 
         }
       );
       
@@ -186,10 +205,6 @@ export class InsightAgentService {
     }
   }
 
-  /**
-   * 🔥 ENDPOINT: GET /insight/generated_report.pdf?download=true
-   * Télécharger un rapport PDF
-   */
   async downloadReport(conversationId: string): Promise<void> {
     try {
       console.log(`[INSIGHT] GET /generated_report.pdf?download=true - ID: ${conversationId}`);
@@ -201,7 +216,8 @@ export class InsightAgentService {
           params: { 
             conversation_id: conversationId,
             download: true
-          }
+          },
+          headers: this.getAuthHeaders() 
         }
       );
       
@@ -231,13 +247,15 @@ export class InsightAgentService {
         errorMessage = error.response.data.detail;
       } else if (error.message?.includes("Network Error")) {
         errorMessage = "Erreur réseau. Vérifiez votre connexion.";
+      } else if (error.response?.status === 401 || error.response?.status === 403) {
+        errorMessage = "Vous devez être connecté pour télécharger ce rapport";
       }
       
       throw new Error(errorMessage);
     }
   }
 
- 
+  
   async checkReportAvailable(conversationId: string): Promise<boolean> {
     try {
       console.log(`[INSIGHT] GET /generated_report.pdf - Check: ${conversationId}`);
@@ -245,7 +263,8 @@ export class InsightAgentService {
       await apiClient.get(
         `${API_BASE}/generated_report.pdf`,
         {
-          params: { conversation_id: conversationId }
+          params: { conversation_id: conversationId },
+          headers: this.getAuthHeaders() 
         }
       );
       
@@ -257,6 +276,7 @@ export class InsightAgentService {
     }
   }
 
+ 
   async getReportHtml(conversationId: string): Promise<string> {
     try {
       console.log(`[INSIGHT] GET /generated_report.pdf - HTML: ${conversationId}`);
@@ -264,7 +284,8 @@ export class InsightAgentService {
       const response = await apiClient.get(
         `${API_BASE}/generated_report.pdf`,
         {
-          params: { conversation_id: conversationId }
+          params: { conversation_id: conversationId },
+          headers: this.getAuthHeaders() 
         }
       );
       
@@ -288,16 +309,28 @@ export class InsightAgentService {
 
       console.log(`[INSIGHT] POST /v2/chat/${conversationId} - Mode streaming`);
       
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL || 'http://localhost:8000'}${API_BASE}/v2/chat/${conversationId}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(requestBody)
-        }
-      );
+      // Utilisation de fetch pour streaming avec auth
+      const baseURL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+      const url = `${baseURL}${API_BASE}/v2/chat/${conversationId}`;
+      
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json'
+      };
+      
+      // Ajout du token Keycloak si disponible
+      if (keycloak.authenticated && keycloak.token) {
+        headers['Authorization'] = `Bearer ${keycloak.token}`;
+      }
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
       if (!response.body) {
         throw new Error('No response body');
@@ -373,10 +406,10 @@ export class InsightAgentService {
     
     let errorMessage = `Erreur lors de la ${context}`;
     
-    if (error.response?.status === 404) {
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      errorMessage = "Vous devez être connecté pour effectuer cette action";
+    } else if (error.response?.status === 404) {
       errorMessage = "Ressource non trouvée";
-    } else if (error.response?.status === 403) {
-      errorMessage = "Accès non autorisé";
     } else if (error.response?.status === 500) {
       errorMessage = "Erreur serveur. Veuillez réessayer plus tard.";
     } else if (error.response?.status === 422) {
@@ -393,4 +426,4 @@ export class InsightAgentService {
   }
 }
 
-export const insightAgentService = new InsightAgentService();        
+export const insightAgentService = new InsightAgentService();
