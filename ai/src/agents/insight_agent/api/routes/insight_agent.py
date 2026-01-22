@@ -8,8 +8,8 @@ from xhtml2pdf import pisa
 from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse, HistoryResponse
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
-                                        delete_conversation, get_report, get_swot, get_conversation_messages,
-                                        stream_agent_response, run_agent_non_streaming)
+                                        delete_conversation, get_report, get_swot, get_chart_html, get_chart_image,
+                                        get_conversation_messages, stream_agent_response, run_agent_non_streaming)
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
@@ -203,4 +203,56 @@ def get_generated_swot(
 
     log.info("[INSIGHT_V2] Serving SWOT HTML")
     return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_chart.html")
+def get_generated_chart_html(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated interactive chart as HTML"""
+    log.info(f"[INSIGHT_V2] Serving chart HTML - conversation_id: {conversation_id}")
+
+    html_content = None
+
+    if conversation_id:
+        html_content = get_chart_html(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded chart HTML from database - conversation_id: {conversation_id}")
+
+    if not html_content:
+        log.warning("[INSIGHT_V2] Chart HTML content not found")
+        raise HTTPException(status_code=404, detail="Chart HTML content not found")
+
+    log.info("[INSIGHT_V2] Serving chart HTML")
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_chart.png")
+def get_generated_chart_image(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated static chart as PNG image"""
+    import base64
+    
+    log.info(f"[INSIGHT_V2] Serving chart PNG - conversation_id: {conversation_id}")
+
+    base64_content = None
+
+    if conversation_id:
+        base64_content = get_chart_image(conversation_id, db)
+        if base64_content:
+            log.debug(f"[INSIGHT_V2] Loaded chart image from database - conversation_id: {conversation_id}")
+
+    if not base64_content:
+        log.warning("[INSIGHT_V2] Chart image content not found")
+        raise HTTPException(status_code=404, detail="Chart image content not found")
+
+    # Decode base64 to binary
+    image_bytes = base64.b64decode(base64_content)
+
+    log.info(f"[INSIGHT_V2] Serving chart PNG ({len(image_bytes)} bytes)")
+    return Response(content=image_bytes, media_type="image/png")
+
 
