@@ -170,11 +170,11 @@ const AnimatedRoutes: React.FC = () => {
                         <Route
                             path="/admin"
                             element={
-                           
+                           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                                     <PageTransition>
                                         <AdminDashboard />
                                     </PageTransition>
-                             
+                            </ProtectedRoute> 
                             }
                         />
 
@@ -209,11 +209,11 @@ const AnimatedRoutes: React.FC = () => {
                         <Route
   path="/market-analysis"
   element={
-    <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+ 
       <PageTransition>
         <InsightAgentChat />
       </PageTransition>
-    </ProtectedRoute>
+    
   }
 />
 
