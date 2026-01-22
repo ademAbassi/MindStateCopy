@@ -1,7 +1,9 @@
+# ai/src/agents/insight_agent/tools/swot.py
 import os
-import webbrowser
 import base64
+import webbrowser
 
+from dotenv import load_dotenv
 from langchain.tools import tool
 
 from ..agent.llm_client import tools_llm
@@ -9,21 +11,44 @@ from ..agent.prompts import SWOT_PROMPT
 from ..tools.web_search import web_search
 from ..utils.logger import log
 
-# Template and output directory
+load_dotenv()
+
+# Template directory (read-only, OK to keep)
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "../templates")
-OUTPUTS_DIR = os.path.join(os.path.dirname(__file__), "../outputs")
-os.makedirs(OUTPUTS_DIR, exist_ok=True)
+
+# Base URL from environment
+BASE_URL = os.getenv("BASE_URL")
+
+
+def _save_swot_to_db(html_content: str):
+    """Save SWOT HTML to database using current context."""
+    from ..tools.report import _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
+
+    if not _CURRENT_CONVERSATION_ID or not _CURRENT_DB_SESSION:
+        log.warning("[SWOT_TOOL] No context for DB save")
+        return False
+
+    try:
+        from ..services.conversation_service import save_swot
+        save_swot(_CURRENT_CONVERSATION_ID, html_content, _CURRENT_DB_SESSION)
+        log.info(f"[SWOT_TOOL] SWOT saved to DB - conversation_id: {_CURRENT_CONVERSATION_ID}")
+        return True
+    except Exception as e:
+        log.error(f"[SWOT_TOOL] Failed to save SWOT to DB: {e}")
+        return False
 
 
 @tool
 def generate_swot(query: str) -> str:
-    """Generates SWOT for a company/topic and opens it in the browser."""
-    log.info(f"Generating SWOT analysis for: {query}")
+    """Generates SWOT for a company/topic and returns a link to view it."""
+    from ..tools.report import _CURRENT_CONVERSATION_ID
+
+    log.info(f"[SWOT_TOOL] Generating SWOT analysis for: {query}")
 
     # 1. Perform web search
     web_content = web_search.run(query)
 
-    # 2. LLM prompt: force 5 bullets per quadrant
+    # 2. LLM prompt
     swot_prompt = SWOT_PROMPT.format(query=query, web_content=web_content)
     swot_text = tools_llm.invoke(swot_prompt).content
 
@@ -56,7 +81,7 @@ def generate_swot(query: str) -> str:
         if not sections[k]:
             sections[k] = ["No verifiable data found."] * 5
         else:
-            sections[k] = sections[k][:5]  # ensure max 5 bullets
+            sections[k] = sections[k][:5]
 
     # Enforce minimum bullets per quadrant
     for k in sections:
@@ -78,9 +103,9 @@ def generate_swot(query: str) -> str:
         with open(template_file, "r", encoding="utf-8") as f:
             html_template = f.read()
     except FileNotFoundError:
-        log.error(f"SWOT template not found at {template_file}")
+        log.error(f"[SWOT_TOOL] Template not found at {template_file}")
         return f"Error: SWOT template not found at {template_file}"
-        
+
     # Load Logo
     logo_path = os.path.join(TEMPLATES_DIR, "logo.png")
     logo_base64 = ""
@@ -101,12 +126,22 @@ def generate_swot(query: str) -> str:
         '<li>Example threat </li>', "\n".join(f"<li>{b}</li>" for b in sections["Threats"])
     ).replace("{{LOGO_BASE64}}", logo_base64)
 
-    # 7. Save HTML and open in browser
-    output_file = os.path.join(OUTPUTS_DIR, "swot.html")
-    with open(output_file, 'w', encoding="utf-8") as f:
-        f.write(html_filled)
+    # 7. Save to database
+    _save_swot_to_db(html_filled)
 
-    webbrowser.open(f"file:///{os.path.abspath(output_file)}")
+    # 8. Build URL
+    if not _CURRENT_CONVERSATION_ID:
+        log.warning("[SWOT_TOOL] No conversation_id available, SWOT URL may not work correctly")
+        swot_url = f"{BASE_URL}/ai/insight/generated_swot.html"
+    else:
+        swot_url = f"{BASE_URL}/ai/insight/generated_swot.html?conversation_id={_CURRENT_CONVERSATION_ID}"
 
-    log.info(f"SWOT analysis saved to {output_file}")
-    return f"SWOT dynamically generated and saved in 'outputs/swot.html' for: {query}"
+        # Open report in browser
+        try:
+            webbrowser.open(swot_url)
+            log.info(f"[SWOT_TOOL] Opened SWOT analysis in browser: {swot_url}")
+        except Exception as e:
+            log.warning(f"[SWOT_TOOL] Error opening browser: {e}")
+            log.info(f"[SWOT_TOOL] Manual URL access available at: {swot_url}")
+
+    return f"✅ **SWOT analysis is ready!** Topic: {query}\n\n[View SWOT Analysis]({swot_url})"
