@@ -166,6 +166,27 @@ class HTMLFormatter:
         return metrics_html
 
     @classmethod
+    def generate_sources_html(cls, sources: List[Dict[str, str]]) -> str:
+        """Generate HTML for the sources section with UI fixes for long URLs."""
+        if not sources:
+            return ""
+            
+        sources_html = '<div class="section"><h2>Sources</h2><ul style="list-style-type: none; padding-left: 0;">'
+        
+        for i, source in enumerate(sources, 1):
+            title = source.get("title", "Unknown Title")
+            url = source.get("url", "#")
+            sources_html += f'''
+            <li style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;">
+                <span style="font-weight: bold; font-size: 1.1em; color: #0f172a;">[{i}] {title}</span><br>
+                <a href="{url}" target="_blank" style="color: #3b82f6; text-decoration: none; overflow-wrap: anywhere; font-size: 0.9em; display: inline-block; margin-top: 5px;">{url}</a>
+            </li>
+            '''
+            
+        sources_html += '</ul></div>'
+        return sources_html
+
+    @classmethod
     def clean_html_for_pdf(cls, html: str) -> str:
         """Resolves CSS variables and removes external fonts for xhtml2pdf compatibility."""
         # 1. Remove :root block
@@ -175,10 +196,10 @@ class HTMLFormatter:
         replacements = {
             r'var\(--primary-color\)': "#0f172a",
             r'var\(--secondary-color\)': "#1e293b",
-            r'var\(--accent-color\)': "#3b82f6",
+            r'var\(--accent-color\)': "#0f172a",
             r'var\(--text-color\)': "#334155",
-            r'var\(--bg-color\)': "#f8fafc",
-            r'var\(--card-bg\)': "#ffffff",
+            r'var\(--bg-color\)': "#ffffff",
+            r'var\(--card-bg\)': "transparent",
             r'var\(--border-color\)': "#e2e8f0",
         }
         for var_pattern, val in replacements.items():
@@ -196,34 +217,63 @@ class HTMLFormatter:
         <style>
             @page {
                 size: a4;
-                margin: 2.5cm 1.5cm 1.5cm 1.5cm;
+                margin: 2cm;
             }
-            body { font-family: Helvetica, Arial, sans-serif; }
+            body { 
+                font-family: Helvetica, Arial, sans-serif; 
+                background-color: #ffffff !important;
+                color: #334155 !important;
+            }
             #report_logo_container {
-                position: fixed;
-                top: 20px;
-                left: 20px;
+                position: absolute;
+                top: 0;
+                right: 0;
                 width: 150px;
-                height: 40px;
-                z-index: 9999;
             }
             #report_logo_container img {
-                height: 30px !important;
+                height: 35px !important;
                 width: auto !important;
             }
             .container { width: 100% !important; max-width: 100% !important; padding: 0 !important; }
             .grid-container { display: block !important; }
-            .chart-card { display: block !important; margin-bottom: 30px; page-break-inside: avoid; border: 1px solid #e2e8f0; }
-            .section { page-break-inside: avoid; margin-bottom: 20px; background: #ffffff; border: 1px solid #e2e8f0; padding: 20px; }
-            .market-metrics { display: block !important; width: 100%; }
-            .metric-card { display: inline-block !important; width: 30%; background: #ffffff; border: 1px solid #e2e8f0; padding: 10px; margin: 5px; text-align: center; }
-            h1 { font-size: 22pt; color: #0f172a; margin-top: 40px; }
-            h2 { font-size: 18pt; color: #1e293b; border-bottom: 2px solid #3b82f6; }
-            .key-stat { font-size: 20pt; color: #3b82f6; }
-            img { max-width: 450px !important; height: auto !important; }
+            .chart-card { 
+                display: block !important; 
+                margin-bottom: 40px; 
+                page-break-inside: avoid; 
+                border: none !important;
+                background: transparent !important;
+            }
+            .section { 
+                page-break-inside: avoid; 
+                margin-bottom: 40px; 
+                background: transparent !important; 
+                border: none !important;
+                padding: 0 !important;
+            }
+            .market-metrics { 
+                display: block !important; 
+                width: 100%; 
+                margin-bottom: 50px;
+            }
+            .metric-card { 
+                display: inline-block !important; 
+                width: 30%; 
+                background: transparent !important; 
+                border: none !important;
+                padding: 0 !important;
+                margin-right: 20px;
+            }
+            h1 { font-size: 32pt; color: #0f172a; margin-top: 20px; margin-bottom: 10pt; font-weight: bold; }
+            h2 { font-size: 20pt; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 8pt; margin-top: 30pt; font-weight: bold; }
+            h3 { font-size: 16pt; color: #0f172a; margin-top: 20pt; font-weight: bold; }
+            .key-stat { font-size: 28pt; color: #0f172a; font-weight: bold; }
+            .stat-label { font-size: 9pt; color: #64748b; text-transform: uppercase; }
+            img { max-width: 500px !important; height: auto !important; margin-top: 15pt; }
+            p { font-size: 11pt; line-height: 1.5; margin-bottom: 10pt; }
+            li { font-size: 11pt; margin-bottom: 5pt; }
         </style>
         """
         html = html.replace("</head>", pdf_overrides + "</head>")
         
-        log.debug("Cleaned HTML for PDF conversion")
+        log.debug("Cleaned HTML for PDF conversion - Professional Style Applied")
         return html

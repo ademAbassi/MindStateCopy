@@ -20,7 +20,7 @@ SYSTEM_PROMPT = f"""
     if the user mentions one only graphic/visualisation (in singular) then show one only graphic/visualisation.
     if the user mentions them in plural then show more than one graphic or visualisation which means run the tool of the graphics more than once
      ( always be sure that the graphics show actual and true information that already exist in the web search results. Do not invent them)
-    3. For deep analysis, details, reports, call 'generate_full_report' and the report has always to include meaningful and related graphics and visualisations.
+    3. For full reports, deep analysis, details, reports, call 'generate_full_report' and the report has always to include meaningful and related graphics and visualisations.
     4. For SWOT analysis, call 'generate_swot' ONLY IF the user mentions something about "strengths", "weaknesses", "opportunities", "threats", "swot", "swot analysis".
     5. If the user dosen't mention anything in particular like swot, graphic, report: answer the question of the user wih summarizing the web results found on the internet based on the user's input.
     6. DO NOT provide intermediate thoughts, search queries, or internal JSON to the user.
@@ -112,7 +112,8 @@ STRUCTURED_EXTRACTION_PROMPT = """
       "market_metrics": {{"total_market_size_usd": 5000000000, "growth_rate_percent": 12.5, "projected_size_2027": 8000000000}},
       "timeline_data": [{{"year": 2023, "value": 100}}, {{"year": 2024, "value": 120}}],
       "regional_breakdown": [{{"region": "North America", "market_size_usd": 2000000000}}],
-      "key_facts": ["fact 1", "fact 2"]
+      "key_facts": ["fact 1", "fact 2"],
+      "used_source_ids": [1, 3, 5]
     }}
 
     IMPORTANT: 
@@ -121,6 +122,7 @@ STRUCTURED_EXTRACTION_PROMPT = """
     - If text says "800 million users", extract it.
     - **NEVER return 0** if *any* estimate exists in the text. Use the most recent year found.
     - **ESTIMATE** if exact numbers aren't found but ranges are given.
+    - **CITE SOURCES**: Every snippet in the text is prefixed with a [Source ID]. In the `used_source_ids` field, list the IDs of EVERY source that provided any data or context. You MUST aim to utilize and cite at least 15-20 distinct sources to ensure maximum credibility.
 
     OUTPUT FORMAT:
     Return ONLY valid JSON. No markdown formatting, no "Here is the JSON", no backticks. Start with {{ and end with }}.
@@ -131,7 +133,7 @@ ANALYSIS_REPORT_PROMPT = """
     Write a COMPREHENSIVE, IN-DEPTH Market Analysis Report for: "{user_query}"
 
     GOAL: Provide a "Big 4" consulting style report (like McKinsey/Deloitte).
-    The report must be extremely detailed, strictly relevant to the query, and dense with data.
+    The report must be extremely detailed, strictly relevant to the query, and dense with data from at least 15-20 distinct sources.
 
     SOURCES (Use these facts strictly):
     {web_corpus}
@@ -179,12 +181,18 @@ ANALYSIS_REPORT_PROMPT = """
     8. **Conclusion**
        - Provide a final concluding thought on the market's trajectory and potential.
 
+    9. **Used Sources Citation** (Internal Requirement)
+       - At the very end of your response, after the [SECTION: Conclusion], add a hidden-style marker with the IDs of the sources you actually used in the text. 
+       - Format: [CITED_SOURCES: 1, 2, 5, ...]
+       - COMPREHENSIVELY list ALL source IDs utilized. You are expected to synthesize data from at least 15-20 unique sources. We value exhaustive research.
+
     RULES:
     - **NO FLUFF**: Every sentence must add value or data.
     - **NO GENERALITIES**: Do not say "The market is growing"; say "The market is growing at 12% CAGR driven by..."
     - **STRICT RELEVANCE**: If the user asked for "OpenAI Competitors", every section must tie back to OpenAI's position.
     - Format EACH main section using this specific marker: [SECTION: Section Name]
     - Do NOT use Markdown headers like # or ## for main section titles.
+    - **SOURCE ATTRIBUTION**: The [Source ID] prefixes in the input data are for your reference to identify where facts came from. You MUST acknowledge ALL utilized sources (aim for 15-20+) in the [CITED_SOURCES: ...] list.
 """
 
 # Title generation prompt
