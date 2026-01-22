@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
+import {
   MessageSquare, Plus, Trash2, Send, Loader2, Bot, User,
   Clock, FileText, Search, Sparkles, Download, ChevronRight,
   AlertCircle, FileDown, Zap, BarChart3, Menu, X, ExternalLink
@@ -52,9 +52,11 @@ const InsightAgentInterface: React.FC = () => {
       timestamp: new Date()
     }
   ]);
-  
+
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
@@ -62,7 +64,7 @@ const InsightAgentInterface: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 1024);
   const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Références
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -72,19 +74,19 @@ const InsightAgentInterface: React.FC = () => {
     if (isAuthenticated && userId) {
       loadConversations();
     }
-    
+
     const handleResize = () => {
       const isLargeScreen = window.innerWidth >= 1024;
       setSidebarOpen(isLargeScreen);
     };
-    
+
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [isAuthenticated, userId]);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isLoading]);
+  }, [messages, isLoading, isTyping]);
 
   useEffect(() => {
     adjustTextareaHeight();
@@ -150,7 +152,7 @@ const InsightAgentInterface: React.FC = () => {
     setCurrentConversationId(id);
     setSidebarOpen(false);
     setError(null);
-    
+
     try {
       setMessages([
         {
@@ -167,7 +169,7 @@ const InsightAgentInterface: React.FC = () => {
 
       // Charger messages
       const conversationMessages = await insightAgentService.getConversationMessages(id, userId);
-      
+
       if (conversationMessages.length > 0) {
         const formattedMessages: ChatMessage[] = conversationMessages.map(msg => ({
           id: `msg-${Date.now()}-${Math.random()}`,
@@ -191,11 +193,11 @@ const InsightAgentInterface: React.FC = () => {
       console.error('❌ Erreur chargement conversation:', error);
       setError("Impossible de charger cette conversation");
       setMessages([
-        { 
+        {
           id: 'error',
-          role: 'assistant', 
-          content: "❌ **Session introuvable**\n\nCette session n'existe pas ou a été supprimée.", 
-          timestamp: new Date() 
+          role: 'assistant',
+          content: "❌ **Session introuvable**\n\nCette session n'existe pas ou a été supprimée.",
+          timestamp: new Date()
         },
       ]);
     }
@@ -209,7 +211,7 @@ const InsightAgentInterface: React.FC = () => {
 
     const messageText = input.trim();
     if (!messageText || isLoading || downloading) return;
-    
+
     // Message utilisateur
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -217,66 +219,98 @@ const InsightAgentInterface: React.FC = () => {
       content: messageText,
       timestamp: new Date()
     };
-    
+
     setMessages(prev => [...prev, userMessage]);
     setInput('');
-    setIsLoading(true);
+    setIsTyping(true);
+    setIsStreaming(false);
     setError(null);
-    
+
+    // Add placeholder message for streaming
+    const placeholderMsg: ChatMessage = {
+      id: `assistant-${Date.now()}`,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date()
+    };
+    setMessages(prev => [...prev, placeholderMsg]);
+
+    let streamedText = '';
+    let receivedAnyChunk = false;
+
     try {
       let response;
-      
-      if (currentConversationId) {
-        response = await insightAgentService.continueConversation(userId, messageText, currentConversationId);
-      } else {
-        response = await insightAgentService.createConversation(userId, messageText);
-        setCurrentConversationId(response.conversation_id);
-      }
-      
-      // Message assistant
-      const assistantMessage: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: 'assistant',
-        content: response.answer,
-        timestamp: new Date()
+
+      // Streaming callback that updates the last message progressively
+      const onStreamChunk = (chunk: string) => {
+        streamedText += chunk;
+        if (!receivedAnyChunk) {
+          receivedAnyChunk = true;
+          setIsStreaming(true);
+        }
+        setMessages(prev => {
+          const updated = [...prev];
+          if (updated.length > 0 && updated[updated.length - 1].role === 'assistant') {
+            updated[updated.length - 1] = {
+              ...updated[updated.length - 1],
+              content: streamedText,
+            };
+          }
+          return updated;
+        });
       };
-      
-      setMessages(prev => [...prev, assistantMessage]);
-      
+
+      if (currentConversationId) {
+        response = await insightAgentService.continueConversation(
+          userId, messageText, currentConversationId, true, onStreamChunk
+        );
+      } else {
+        response = await insightAgentService.createConversation(
+          userId, messageText, true, onStreamChunk
+        );
+        if (response.conversation_id) {
+          setCurrentConversationId(response.conversation_id);
+        }
+      }
+
       // Vérifier si un rapport est disponible après la réponse
       const convId = response.conversation_id || currentConversationId;
       if (convId) {
         const hasReport = await insightAgentService.checkReportAvailable(convId);
         setReportAvailable(hasReport ? convId : null);
       }
-      
+
       await loadConversations();
-      
+
     } catch (error: any) {
       console.error('❌ Erreur:', error);
       setError(error.message || "Une erreur s'est produite");
-      
-      const errorMessage: ChatMessage = {
-        id: `error-${Date.now()}`,
-        role: 'assistant',
-        content: `❌ **Erreur**\n\n${error.message || "Veuillez réessayer."}`,
-        timestamp: new Date()
-      };
-      
-      setMessages(prev => [...prev, errorMessage]);
+
+      // Replace placeholder with error message
+      setMessages(prev => {
+        const updated = [...prev];
+        if (updated.length > 0 && updated[updated.length - 1].role === 'assistant') {
+          updated[updated.length - 1] = {
+            ...updated[updated.length - 1],
+            content: `❌ **Erreur**\n\n${error.message || "Veuillez réessayer."}`,
+          };
+        }
+        return updated;
+      });
     } finally {
-      setIsLoading(false);
+      setIsTyping(false);
+      setIsStreaming(false);
     }
   };
 
   const viewReportHtml = async () => {
     if (!reportAvailable) return;
-    
+
     setError(null);
-    
+
     try {
       const html = await insightAgentService.getReportHtml(reportAvailable);
-      
+
       const newWindow = window.open('', '_blank');
       if (newWindow) {
         newWindow.document.open();
@@ -296,16 +330,16 @@ const InsightAgentInterface: React.FC = () => {
       setError("Aucune conversation active");
       return;
     }
-    
+
     setDownloading(true);
     setError(null);
-    
+
     try {
       console.log(`📥 Tentative de téléchargement pour: ${currentConversationId}`);
       await insightAgentService.downloadReport(currentConversationId);
     } catch (error: any) {
       console.error("❌ Erreur téléchargement:", error);
-      
+
       if (error.message.includes("401") || error.message.includes("non autorisé")) {
         setError("L'agent a rencontré une erreur d'authentification interne. Le rapport peut ne pas être accessible.");
       } else {
@@ -321,7 +355,7 @@ const InsightAgentInterface: React.FC = () => {
 
     try {
       const success = await insightAgentService.deleteConversation(deleteCandidate, userId);
-      
+
       if (success) {
         setConversations(prev => prev.filter(c => c.id !== deleteCandidate));
 
@@ -462,7 +496,7 @@ const InsightAgentInterface: React.FC = () => {
                 <Plus size={18} /> Nouvelle analyse
               </button>
             </div>
-            
+
             {/* Conversations */}
             <div className="flex-1 overflow-y-auto insight-scrollbar p-4">
               <div className="space-y-3">
@@ -470,11 +504,10 @@ const InsightAgentInterface: React.FC = () => {
                   <div
                     key={conv.id}
                     onClick={() => loadConversation(conv.id)}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${
-                      currentConversationId === conv.id
-                        ? "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-300 shadow-sm"
-                        : "bg-gray-50 hover:bg-gray-100 border-gray-200"
-                    }`}
+                    className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${currentConversationId === conv.id
+                      ? "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-300 shadow-sm"
+                      : "bg-gray-50 hover:bg-gray-100 border-gray-200"
+                      }`}
                   >
                     <button
                       onClick={(e) => confirmDelete(conv.id, e)}
@@ -483,13 +516,12 @@ const InsightAgentInterface: React.FC = () => {
                     >
                       <Trash2 size={14} className="text-gray-500 hover:text-red-500" />
                     </button>
-                    
+
                     <div className="flex items-start gap-3 pr-8">
-                      <div className={`p-2 rounded-lg ${
-                        currentConversationId === conv.id 
-                          ? 'bg-blue-100 text-blue-600' 
-                          : 'bg-gray-100 text-gray-600'
-                      }`}>
+                      <div className={`p-2 rounded-lg ${currentConversationId === conv.id
+                        ? 'bg-blue-100 text-blue-600'
+                        : 'bg-gray-100 text-gray-600'
+                        }`}>
                         <FileText size={16} />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -504,7 +536,7 @@ const InsightAgentInterface: React.FC = () => {
                         </p>
                       </div>
                     </div>
-                    
+
                     {currentConversationId === conv.id && (
                       <div className="mt-3 pt-3 border-t border-blue-200">
                         <div className="flex items-center text-xs text-blue-600 font-medium">
@@ -515,7 +547,7 @@ const InsightAgentInterface: React.FC = () => {
                     )}
                   </div>
                 ))}
-                
+
                 {conversations.length === 0 && (
                   <div className="text-center py-12">
                     <div className="p-4 bg-gray-100 rounded-2xl inline-block mb-4">
@@ -558,7 +590,7 @@ const InsightAgentInterface: React.FC = () => {
                   <p className="text-gray-600">Assistant d'analyse stratégique</p>
                 </div>
               </div>
-              
+
               <div className="flex items-center gap-3">
                 {/* 🔥 Affiche les boutons seulement si rapport disponible */}
                 {reportAvailable && (
@@ -587,7 +619,7 @@ const InsightAgentInterface: React.FC = () => {
                     </button>
                   </>
                 )}
-                
+
                 {!sidebarOpen && (
                   <button
                     onClick={() => setSidebarOpen(true)}
@@ -614,7 +646,7 @@ const InsightAgentInterface: React.FC = () => {
                   <p className="text-red-600 text-sm mt-1">{error}</p>
                 </div>
               )}
-              
+
               {/* Messages */}
               {messages.map((msg, idx) => (
                 <div
@@ -631,10 +663,12 @@ const InsightAgentInterface: React.FC = () => {
                         )}
                       </div>
                       <div className={`text-sm ${msg.role === "user" ? "text-white/80" : "text-gray-500"}`}>
-                        {insightAgentService.formatTime(msg.timestamp)}
+                        {msg.timestamp && !isNaN(msg.timestamp.getTime()) 
+                          ? insightAgentService.formatTime(msg.timestamp)
+                          : ""}
                       </div>
                     </div>
-                    
+
                     <div className={`markdown-content ${msg.role === "user" ? "text-white" : "text-gray-800"}`}>
                       <ReactMarkdown components={{
                         a: (props) => {
@@ -666,9 +700,9 @@ const InsightAgentInterface: React.FC = () => {
                   </div>
                 </div>
               ))}
-              
-              {/* Loading */}
-              {isLoading && (
+
+              {/* Loading - show only when typing (before streaming starts) */}
+             {/* {isTyping && !isStreaming && (
                 <div className="flex justify-start">
                   <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4 max-w-2xl">
                     <div className="flex items-center gap-3">
@@ -683,8 +717,8 @@ const InsightAgentInterface: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              )}
-              
+              )}*/}
+
               <div ref={messagesEndRef} />
             </div>
           </div>
@@ -702,14 +736,14 @@ const InsightAgentInterface: React.FC = () => {
                   className="flex-1 py-5 pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500"
                   rows={1}
                   style={{ minHeight: "60px", maxHeight: "160px" }}
-                  disabled={isLoading || downloading}
+                  disabled={isTyping || downloading}
                 />
                 <button
                   onClick={sendMessage}
-                  disabled={!input.trim() || isLoading || downloading}
-                  className={`mx-4 p-3 rounded-xl transition-all ${input.trim() && !isLoading && !downloading ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 shadow-lg" : "bg-gray-300 text-gray-500"}`}
+                  disabled={!input.trim() || isTyping || downloading}
+                  className={`mx-4 p-3 rounded-xl transition-all ${input.trim() && !isTyping && !downloading ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 shadow-lg" : "bg-gray-300 text-gray-500"}`}
                 >
-                  {isLoading ? <Loader2 size={22} className="animate-spin" /> : <Send size={22} />}
+                  {isTyping ? <Loader2 size={22} className="animate-spin" /> : <Send size={22} />}
                 </button>
               </div>
               <div className="mt-3 text-xs text-gray-500">

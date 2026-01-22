@@ -9,7 +9,7 @@ from ..utils.logger import log
 
 MAX_RETRIES = 3
 RETRY_BACKOFF_BASE = 2  # seconds
-RETRY_STATUS_CODES = {500, 502, 503, 504}
+RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
 
 
 class AmadeusService:
@@ -124,6 +124,8 @@ class AmadeusService:
             "destinationLocationCode": destination,
             "departureDate": departure_date,
             "adults": adults,
+            "travelClass": "ECONOMY",
+            "currencyCode": "EUR",
             "max": 5  # Limit results
         }
         if return_date:
