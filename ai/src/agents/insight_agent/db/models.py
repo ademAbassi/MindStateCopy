@@ -22,6 +22,8 @@ class InsightConversation(Base, TimestampMixin):
     title = Column(String, nullable=True)
     latest_report_html = Column(Text, nullable=True)
     latest_swot_html = Column(Text, nullable=True)
+    latest_chart_html = Column(Text, nullable=True)  # Interactive Altair charts
+    latest_chart_image = Column(Text, nullable=True)  # Static charts as base64 PNG
 
 
 class InsightChatHistory(Base):

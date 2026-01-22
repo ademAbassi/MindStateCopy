@@ -1,19 +1,60 @@
 # ai/src/agents/insight_agent/tools/charts.py
 import os
+import io
 import json
+import base64
+import webbrowser
 import altair as alt
 import pandas as pd
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
 
+from dotenv import load_dotenv
 from langchain.tools import tool
 
 from ..utils.logger import log
 
-# Directory for generated chart files
-CHARTS_OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "../outputs")
-os.makedirs(CHARTS_OUTPUT_DIR, exist_ok=True)
+load_dotenv()
+
+# Base URL from environment
+BASE_URL = os.getenv("BASE_URL")
+
+
+def _save_chart_html_to_db(html_content: str):
+    """Save interactive chart HTML to database using current context."""
+    from ..tools.report import _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
+
+    if not _CURRENT_CONVERSATION_ID or not _CURRENT_DB_SESSION:
+        log.warning("[CHARTS_TOOL] No context for DB save")
+        return False
+
+    try:
+        from ..services.conversation_service import save_chart_html
+        save_chart_html(_CURRENT_CONVERSATION_ID, html_content, _CURRENT_DB_SESSION)
+        log.info(f"[CHARTS_TOOL] Chart HTML saved to DB - conversation_id: {_CURRENT_CONVERSATION_ID}")
+        return True
+    except Exception as e:
+        log.error(f"[CHARTS_TOOL] Failed to save chart HTML to DB: {e}")
+        return False
+
+
+def _save_chart_image_to_db(base64_content: str):
+    """Save static chart image (base64) to database using current context."""
+    from ..tools.report import _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
+
+    if not _CURRENT_CONVERSATION_ID or not _CURRENT_DB_SESSION:
+        log.warning("[CHARTS_TOOL] No context for DB save")
+        return False
+
+    try:
+        from ..services.conversation_service import save_chart_image
+        save_chart_image(_CURRENT_CONVERSATION_ID, base64_content, _CURRENT_DB_SESSION)
+        log.info(f"[CHARTS_TOOL] Chart image saved to DB - conversation_id: {_CURRENT_CONVERSATION_ID}")
+        return True
+    except Exception as e:
+        log.error(f"[CHARTS_TOOL] Failed to save chart image to DB: {e}")
+        return False
 
 
 @tool
@@ -25,7 +66,9 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
     Example: '{"Apple": 150, "Google": 200, "Amazon": 180}' or '{"labels": ["A", "B"], "values": [1, 2]}'
     'chart_type' can be 'line', 'bar', or 'pie'.
     """
-    log.info(f"Creating {chart_type} chart: {title}")
+    from ..tools.report import _CURRENT_CONVERSATION_ID
+
+    log.info(f"[CHARTS_TOOL] Creating {chart_type} chart: {title}")
     
     try:
         data = json.loads(data_json)
@@ -42,7 +85,7 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
             labels = [str(item.get('label', i)) for i, item in enumerate(data)]
             values = [item.get('value', 0) for item in data]
         else:
-            log.error("Invalid data format for chart")
+            log.error("[CHARTS_TOOL] Invalid data format for chart")
             return "Invalid data format. Expected a JSON object or list of objects."
 
         plt.figure(figsize=(10, 6))
@@ -60,20 +103,36 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
         plt.grid(True if chart_type != "pie" else False)
         plt.tight_layout()
 
-        output_file = os.path.join(CHARTS_OUTPUT_DIR, "scraped_graph.png")
-        plt.savefig(output_file)
+        # Save to buffer instead of file
+        buffer = io.BytesIO()
+        plt.savefig(buffer, format='png')
         plt.close()
+        buffer.seek(0)
+        
+        # Convert to base64
+        base64_image = base64.b64encode(buffer.read()).decode('utf-8')
+        buffer.close()
 
-        # Attempt to open the image using the default system viewer
-        try:
-            os.startfile(output_file)
-        except Exception:
-            os.system(f"start {output_file}")
+        # Save to database
+        _save_chart_image_to_db(base64_image)
 
-        log.info(f"Chart saved to {output_file}")
-        return f"Graph successfully created and saved in 'outputs/scraped_graph.png'. It should be automatically opened in your default image viewer."
+        # Build URL
+        if _CURRENT_CONVERSATION_ID:
+            chart_url = f"{BASE_URL}/ai/insight/generated_chart.png?conversation_id={_CURRENT_CONVERSATION_ID}"
+            
+            try:
+                webbrowser.open(chart_url)
+                log.info(f"[CHARTS_TOOL] Opened chart in browser: {chart_url}")
+            except Exception as e:
+                log.warning(f"[CHARTS_TOOL] Error opening browser: {e}")
+        else:
+            chart_url = f"{BASE_URL}/ai/insight/generated_chart.png"
+            log.warning("[CHARTS_TOOL] No conversation_id available")
+
+        log.info(f"[CHARTS_TOOL] Chart created successfully: {title}")
+        return f"✅ **Chart created!** Title: {title}\n\n[View Chart]({chart_url})"
     except Exception as e:
-        log.error(f"Error creating graph: {e}")
+        log.error(f"[CHARTS_TOOL] Error creating graph: {e}")
         return f"Error creating graph: {str(e)}"
 
 
@@ -83,35 +142,10 @@ def run_altair_code(code: str) -> str:
     Executes Altair Python code to create and display a dynamic/interactive chart.
     The code MUST define an Altair chart object and assign it to a variable named 'chart'.
     This tool is PERFECT for maps, interactive bubbles, and complex data stories.
-    The tool will automatically save the chart as 'interactive_chart.html' and open it.
-
-    Example for a World Map with Data:
-    code = \"\"\"
-import altair as alt
-import pandas as pd
-from vega_datasets import data
-
-# 1. Your scraped data
-stats = pd.DataFrame([
-    {'country': 'China', 'value': 1400},
-    {'country': 'India', 'value': 1300},
-    {'country': 'United States', 'value': 330}
-])
-
-# 2. World map geometry
-countries = alt.topo_feature(data.world_110m.url, 'countries')
-
-# 3. Create the chart with a lookup (merging geometry with your data)
-chart = alt.Chart(countries).mark_geoshape().encode(
-    color='value:Q',
-    tooltip=['country:N', 'value:Q']
-).transform_lookup(
-    lookup='properties.name',
-    from_=alt.LookupData(stats, 'country', ['value'])
-).project('equalEarth').properties(width=800, height=400, title='Global Map')
-    \"\"\"
     """
-    log.info("Executing Altair chart code")
+    from ..tools.report import _CURRENT_CONVERSATION_ID
+
+    log.info("[CHARTS_TOOL] Executing Altair chart code")
     
     try:
         # Define the execution context with common imports
@@ -129,22 +163,32 @@ chart = alt.Chart(countries).mark_geoshape().encode(
             if 'chart' in exec_globals:
                 chart = exec_globals['chart']
             else:
-                log.error("No 'chart' variable defined in Altair code")
+                log.error("[CHARTS_TOOL] No 'chart' variable defined in Altair code")
                 return "Error: The code must define a variable named 'chart' containing the Altair Chart object."
         else:
             chart = local_vars['chart']
 
-        output_file = os.path.join(CHARTS_OUTPUT_DIR, "interactive_chart.html")
-        chart.save(output_file)
+        # Save chart to HTML string
+        html_content = chart.to_html()
 
-        # Open the HTML file
-        try:
-            os.startfile(output_file)
-        except Exception:
-            os.system(f"start {output_file}")
+        # Save to database
+        _save_chart_html_to_db(html_content)
 
-        log.info(f"Interactive chart saved to {output_file}")
-        return f"Interactive chart successfully created and saved in 'outputs/interactive_chart.html'. It should be automatically opened in your default web browser."
+        # Build URL
+        if _CURRENT_CONVERSATION_ID:
+            chart_url = f"{BASE_URL}/ai/insight/generated_chart.html?conversation_id={_CURRENT_CONVERSATION_ID}"
+            
+            try:
+                webbrowser.open(chart_url)
+                log.info(f"[CHARTS_TOOL] Opened interactive chart in browser: {chart_url}")
+            except Exception as e:
+                log.warning(f"[CHARTS_TOOL] Error opening browser: {e}")
+        else:
+            chart_url = f"{BASE_URL}/ai/insight/generated_chart.html"
+            log.warning("[CHARTS_TOOL] No conversation_id available")
+
+        log.info("[CHARTS_TOOL] Interactive chart created successfully")
+        return f"✅ **Interactive chart created!**\n\n[View Interactive Chart]({chart_url})"
     except Exception as e:
-        log.error(f"Error executing Altair code: {e}")
+        log.error(f"[CHARTS_TOOL] Error executing Altair code: {e}")
         return f"Error executing Altair code: {str(e)}"
