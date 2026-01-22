@@ -14,11 +14,9 @@ from ..tools.flight_search_tool import flight_search_tool
 from ..tools.hotel_search_tool import hotel_search_tool
 from ..utils.logger import log
 
-from ai.src.data.db import SessionLocal
 from ai.src.agents.travel_agent.db.langchain_history import (
     SQLAlchemyChatHistory,
 )
-
 
 
 def create_travel_agent():
@@ -49,7 +47,6 @@ def run_agent(agent, messages: List[BaseMessage]):
     result = agent.invoke({"messages": messages})
     log.info("[AGENT] Agent execution completed")
     return result
-
 
 
 def get_chat_history(conversation_id: str, db: Session) -> SQLAlchemyChatHistory:
