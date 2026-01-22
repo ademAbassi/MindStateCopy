@@ -279,6 +279,6 @@ class AmadeusService:
 
         except Exception as e:
             log.error(f"[AMADEUS] Hotel search error: {str(e)}")
-        return [{"error": str(e)}]
+            return [{"error": str(e)}]
 
 
