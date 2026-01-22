@@ -12,7 +12,5 @@ export function extractLocationCandidates(text: string): string[] {
 
     const matches = normalized.match(CITY_REGEX) || [];
 
-    return matches.filter(name =>
-        !["January", "February", "Monday", "EUR", "UG"].includes(name)
-    );
+    return normalized.split(" ");
 }

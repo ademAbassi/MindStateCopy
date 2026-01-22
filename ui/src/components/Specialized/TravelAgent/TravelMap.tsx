@@ -1,9 +1,10 @@
 import {MapContainer, TileLayer, Marker, useMap} from "react-leaflet";
 import {useEffect} from "react";
 import L from "leaflet";
-import icon from "leaflet/dist/images/marker-icon.png";
-import iconShadow from "leaflet/dist/images/marker-shadow.png";
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+
+import icon from "/leaflet/images/marker-icon.png";
+import iconShadow from "/leaflet/images/marker-shadow.png";
+import markerIcon2x from "/leaflet/images/marker-icon-2x.png";
 
 const DefaultIcon = L.icon({
     iconRetinaUrl: markerIcon2x,
@@ -11,9 +12,12 @@ const DefaultIcon = L.icon({
     shadowUrl: iconShadow,
     iconSize: [25, 41],
     iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41],
 });
 
 L.Marker.prototype.options.icon = DefaultIcon;
+
 
 interface Location {
     city: string;
