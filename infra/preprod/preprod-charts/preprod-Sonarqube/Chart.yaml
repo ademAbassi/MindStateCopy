@@ -1,0 +1,10 @@
+apiVersion: v2
+name: sonarqube
+description: SonarQube Helm chart
+type: application
+version: 1.0.0
+appVersion: "10.5"   # Example SonarQube version
+
+maintainers:
+  - name: Aziz
+    email: abencheikh@mindstate.tech

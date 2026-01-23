@@ -1,0 +1,10 @@
+{{- if .Values.import.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm-config
+  namespace: {{ .Release.Namespace }}
+data:
+  realm-mindstate.json: |
+{{ .Files.Get "files/realm-mindstate.json" | indent 4 }}
+{{- end }}
