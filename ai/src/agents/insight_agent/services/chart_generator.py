@@ -37,9 +37,9 @@ class ChartGenerator:
 
         try:
             plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(funding_data)
-            plt.barh(df['name'], df['funding'], color='skyblue')
-            plt.title('Company Funding Comparison')
+            df = pd.DataFrame(funding_data).sort_values("funding", ascending=True)
+            plt.barh(df['name'], df['funding'], color='#6366f1') # Indigo
+            plt.title('Venture Capital & Funding Audit')
             plt.xlabel('Funding (M USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -71,9 +71,9 @@ class ChartGenerator:
 
         try:
             plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(revenue_data)
-            plt.barh(df['name'], df['revenue'], color='salmon')
-            plt.title('Company Revenue Comparison')
+            df = pd.DataFrame(revenue_data).sort_values("revenue", ascending=True)
+            plt.barh(df['name'], df['revenue'], color='#4338ca') # Indigo-700
+            plt.title('Revenue Performance Benchmarking')
             plt.xlabel('Revenue (M USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -104,10 +104,8 @@ class ChartGenerator:
             return None
 
         try:
-            plt.figure(figsize=(6, 4))
-            df = pd.DataFrame(share_data)
-            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90)
-            plt.title('Market Share Distribution')
+            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90, colors=['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'])
+            plt.title('Market Share Acquisition Distribution')
             plt.axis('equal')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -174,9 +172,9 @@ class ChartGenerator:
                 for r in regional
             ]
             plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(regional_data)
-            plt.barh(df['region'], df['size'], color='teal')
-            plt.title('Regional Market Distribution')
+            df = pd.DataFrame(regional_data).sort_values("size", ascending=True)
+            plt.barh(df['region'], df['size'], color='#1e293b') # Dark Slate
+            plt.title('Regional Market Capitalization Breakdown')
             plt.xlabel('Market Size (M USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -207,8 +205,8 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(valuation_data)
-            plt.barh(df['name'], df['valuation'], color='purple')
-            plt.title('Company Valuation Comparison')
+            plt.barh(df['name'], df['valuation'], color='#6366f1') # Indigo
+            plt.title('Market Valuation Analysis')
             plt.xlabel('Valuation (B USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -226,6 +224,68 @@ class ChartGenerator:
             return None
 
     @classmethod
+    def generate_revenue_multiples_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate revenue multiples comparison chart."""
+        multi_data = [
+            {"name": c["name"], "multiple": c.get("revenue_multiple", 0)}
+            for c in companies if c.get("revenue_multiple")
+        ]
+        
+        if len(multi_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(multi_data).sort_values("multiple", ascending=True)
+            plt.barh(df['name'], df['multiple'], color='#4f46e5') # Deep Indigo
+            plt.title('Revenue Multiple Benchmarking (Valuation/Revenue)')
+            plt.xlabel('Multiple (x)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            avg_multi = sum(d['multiple'] for d in multi_data) / len(multi_data)
+            insight = (
+                f"<b>Observation:</b> The average revenue multiple across peers is {avg_multi:.1f}x.<br>"
+                f"<b>Interpretation:</b> Higher multiples indicate significant 'growth premium' and intangible value (IP, network effects).<br>"
+                f"<b>Conclusion:</b> This chart reveals which players the market considers 'Efficiency Leaders' vs 'Growth Betas'."
+            )
+            return ('Revenue Multiples Analysis', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating revenue multiples chart: {e}")
+            return None
+
+    @classmethod
+    def generate_growth_benchmarking_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate growth rate comparison chart."""
+        growth_data = [
+            {"name": c["name"], "growth": c.get("growth_rate_percent", 0)}
+            for c in companies if c.get("growth_rate_percent")
+        ]
+        
+        if len(growth_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(growth_data).sort_values("growth", ascending=True)
+            plt.barh(df['name'], df['growth'], color='#0f172a') # Slate
+            plt.title('Annual Growth Rate Benchmarking')
+            plt.xlabel('Growth Rate (%)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            max_growth = max(growth_data, key=lambda x: x['growth'])
+            insight = (
+                f"<b>Observation:</b> {max_growth['name']} leads with a growth rate of {max_growth['growth']:.1f}%.<br>"
+                f"<b>Interpretation:</b> Outsized growth in a competitive field suggests successful product-market fit or aggressive customer acquisition.<br>"
+                f"<b>Conclusion:</b> High growth rates are critical valuation drivers for decision-makers looking at long-term scale."
+            )
+            return ('Growth Benchmarking', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating growth chart: {e}")
+            return None
+
+    @classmethod
     def generate_all_charts(cls, extracted_data: Dict) -> List[Tuple[str, str, str]]:
         """Generate all applicable charts from extracted data."""
         chart_files = []
@@ -239,6 +299,8 @@ class ChartGenerator:
             cls.generate_timeline_chart(extracted_data.get("timeline_data") or []),
             cls.generate_regional_chart(extracted_data.get("regional_breakdown") or []),
             cls.generate_valuation_chart(companies),
+            cls.generate_revenue_multiples_chart(companies),
+            cls.generate_growth_benchmarking_chart(companies),
         ]
 
         for chart in charts:

@@ -114,9 +114,9 @@ def generate_full_report(user_query: str) -> str:
     all_potential_sources = []
     source_id_counter = 1
 
-    # Increased to 15 queries for maximum breadth
-    for i, query in enumerate(search_queries[:15], 1):
-        log.debug(f"[REPORT_TOOL] Searching ({i}/15): {query}")
+    # Increased to 25 queries for exhaustive breadth
+    for i, query in enumerate(search_queries[:25], 1):
+        log.debug(f"[REPORT_TOOL] Searching ({i}/25): {query}")
         try:
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
@@ -124,8 +124,8 @@ def generate_full_report(user_query: str) -> str:
                     # Unique check before adding
                     if not any(s["url"] == res.get("url") for s in all_potential_sources):
                         if res.get("raw_content") and res.get("url") and res.get("title"):
-                            # Further truncate raw content per source (2500) to allow even more total sources
-                            source_content = res['raw_content'][:2500] 
+                            # Aggressive truncation (2000) to allow maximum source count in context
+                            source_content = res['raw_content'][:2000] 
                             source_info = {
                                 "id": source_id_counter,
                                 "title": res["title"],
@@ -139,8 +139,8 @@ def generate_full_report(user_query: str) -> str:
         except Exception as e:
             log.warning(f"[REPORT_TOOL] Search failed for query '{query}': {e}")
 
-    # Increased total corpus to 40,000 characters for the LLM context
-    web_corpus = "\n\n".join(raw_web_texts)[:40000]
+    # Increased total corpus to 60,000 characters for exhaustive context
+    web_corpus = "\n\n".join(raw_web_texts)[:60000]
     if not web_corpus.strip():
         log.error(f"[REPORT_TOOL] No data found for '{market_name}'")
         return f"❌ No data found for '{market_name}'"
