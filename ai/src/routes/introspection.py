@@ -5,11 +5,20 @@ import requests
 import base64
 import os
 from ai.src.debug import debug_request
+from ai.src.utils.signed_urls import verify_signed_url
 
 WHITELIST = [
     "/docs",
     "/openapi.json",
     "/health"
+]
+
+# Paths that support signed URLs (no Bearer token required if signature is valid)
+SIGNED_URL_PATHS = [
+    "/ai/insight/generated_report.pdf",
+    "/ai/insight/generated_swot.html",
+    "/ai/insight/generated_chart.html",
+    "/ai/insight/generated_chart.png",
 ]
 
 KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")
@@ -30,6 +39,26 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if any(path.startswith(w) for w in WHITELIST):
             return await call_next(request)
+
+        # Check for signed URL before requiring Bearer token
+        if path in SIGNED_URL_PATHS:
+            # Extract signed URL parameters from query string
+            conversation_id = request.query_params.get("conversation_id")
+            expires = request.query_params.get("expires")
+            signature = request.query_params.get("sig")
+            
+            if conversation_id and expires and signature:
+                # Verify the signed URL
+                if verify_signed_url(conversation_id, expires, signature):
+                    # Valid signed URL - allow access without Bearer token
+                    return await call_next(request)
+                else:
+                    # Invalid or expired signature
+                    return JSONResponse(
+                        {"detail": "Invalid or expired signed URL"},
+                        status_code=403
+                    )
+            # If no signature params, fall through to Bearer token check
 
         # Extract token
         auth = request.headers.get("Authorization")

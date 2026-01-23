@@ -10,6 +10,7 @@ from ..agent.llm_client import tools_llm
 from ..agent.prompts import SWOT_PROMPT
 from ..tools.web_search import web_search
 from ..utils.logger import log
+from ai.src.utils.signed_urls import sign_url
 
 load_dotenv()
 
@@ -129,12 +130,15 @@ def generate_swot(query: str) -> str:
     # 7. Save to database
     _save_swot_to_db(html_filled)
 
-    # 8. Build URL
+    # 8. Build signed URL
     if not _CURRENT_CONVERSATION_ID:
         log.warning("[SWOT_TOOL] No conversation_id available, SWOT URL may not work correctly")
         swot_url = f"{BASE_URL}/ai/insight/generated_swot.html"
     else:
-        swot_url = f"{BASE_URL}/ai/insight/generated_swot.html?conversation_id={_CURRENT_CONVERSATION_ID}"
+        swot_url = sign_url(
+            f"{BASE_URL}/ai/insight/generated_swot.html",
+            _CURRENT_CONVERSATION_ID
+        )
 
         # Open report in browser
         try:
