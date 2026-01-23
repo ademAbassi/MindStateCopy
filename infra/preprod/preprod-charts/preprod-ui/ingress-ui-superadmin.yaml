@@ -1,0 +1,49 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-ingress-superadmin
+  namespace: mindstate-preprod
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+
+    # 🔐 mTLS
+    nginx.ingress.kubernetes.io/auth-tls-secret: mindstate-preprod/nginx-mtls-admin
+    nginx.ingress.kubernetes.io/auth-tls-verify-client: "on"
+    nginx.ingress.kubernetes.io/auth-tls-verify-depth: "1"
+
+    # ✅ OFFICIEL ingress-nginx : vérifier le CN
+    nginx.ingress.kubernetes.io/auth-tls-match-cn: "superadmin"
+
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - ai.preprodmindstate.cloud
+    secretName: ai-tls-secret
+  rules:
+  - host: ai.preprodmindstate.cloud
+    http:
+      paths:
+      - path: /superadmin
+        pathType: Prefix
+        backend:
+          service:
+            name: ui-preprod
+            port:
+              number: 80
+      - path: /superadmin/keycloak
+        pathType: Prefix
+        backend:
+          service:
+            name: keycloak
+            port:
+              number: 8080
+
+      - path: /superadmin/minio
+        pathType: Prefix
+        backend:
+          service:
+            name: minio
+            port:
+              number: 9001

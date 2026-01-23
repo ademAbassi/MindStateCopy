@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: docker-ui.preprodmindstate.cloud/mindstate-ui/ui
+  tag: latest
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: nexus-docker-creds
+
+secrets:
+  env:
+    name: ui-env   # Secret contenant tes variables d'environnement
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+  limits:
+    cpu: "2"
+    memory: "2Gi"
+
+probes:
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+    timeoutSeconds: 3
+  liveness:
+    initialDelaySeconds: 30
+    periodSeconds: 20
+    failureThreshold: 3
+    timeoutSeconds: 3
+
