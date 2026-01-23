@@ -13,7 +13,7 @@ SYSTEM_PROMPT = f"""
     YOUR CORE MISSION:
 1. Analyse and Understand the user's request very well.
 2. Decide which tools must be used and execute them in the correct order if needed.
-3. Produce an answer strictly grounded in web research.
+3. Produce an answer strictly grounded in web search.
     STRICT OPERATING RULES:
     1. ALWAYS use the tool 'web_search'  before answering.
     2. For graphics and visualisations use 'show_graph' after doing web search. The information showed in graphics must be true and grounded from the web results.
@@ -99,7 +99,7 @@ STRUCTURED_EXTRACTION_PROMPT = """
 
     TARGETS:
     1. **Companies**: You MUST extract data for at least 6-10 different companies/competitors mentioned in the text. Search for rivals, incumbents, and startups.
-    2. **Metrics**: Revenue ($), Funding ($), Valuation ($), Market Share (%), Annual Growth Rate (%), Revenue Multiples (Valuation/Revenue).
+    2. **Metrics**: Revenue ($), Funding ($), Total Funding to Date ($), Valuation ($), Market Share (%), Annual Growth Rate (%), Revenue Multiples (Valuation/Revenue), Employee Count.
     3. **Years**: Prefer 2024/2025 data.
 
     TEXT:
@@ -111,11 +111,13 @@ STRUCTURED_EXTRACTION_PROMPT = """
         {{
           "name": "Company Name", 
           "funding_usd": 123000000, 
+          "total_funding_usd": 500000000, 
           "revenue_usd": 500000000, 
           "valuation_usd": 1000000000, 
           "market_share_percent": 15.5,
           "growth_rate_percent": 25.0,
-          "revenue_multiple": 2.0
+          "revenue_multiple": 2.0,
+          "employee_count": 500
         }}
       ],
       "market_metrics": {{"total_market_size_usd": 5000000000, "growth_rate_percent": 12.5, "projected_size_2027": 8000000000}},

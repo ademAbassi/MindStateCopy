@@ -114,9 +114,9 @@ def generate_full_report(user_query: str) -> str:
     all_potential_sources = []
     source_id_counter = 1
 
-    # Increased to 25 queries for exhaustive breadth
-    for i, query in enumerate(search_queries[:25], 1):
-        log.debug(f"[REPORT_TOOL] Searching ({i}/25): {query}")
+    # 5 queries for exhaustive breadth
+    for i, query in enumerate(search_queries[:5], 1):
+        log.debug(f"[REPORT_TOOL] Searching ({i}/5): {query}")
         try:
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
