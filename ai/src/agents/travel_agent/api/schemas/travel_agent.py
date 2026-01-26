@@ -1,4 +1,6 @@
 # ai/src/agents/travel_agent/api/schemas/travel_agent.py
+from uuid import UUID
+
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -39,8 +41,10 @@ class ConversationListResponse(BaseModel):
 class ChatRequest(BaseModel):
     user_id: str
     message: str
+    streaming: bool = False
+    client_id: str | None = None
 
 class ChatResponse(BaseModel):
     """Response from chat endpoints"""
-    conversation_id: str
+    conversation_id: UUID
     response: str

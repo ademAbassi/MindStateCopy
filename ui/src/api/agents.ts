@@ -1,14 +1,13 @@
-import axios from "axios";
 import { AgentConfig } from "../types";
 import { apiClient } from "./client/apiClient";
 import keycloak from "../auth/keycloak";
-
 
 
 export const getAgents = async () => {
     const res = await apiClient.get("/agents");
     return res.data;
 };
+
 export const getAgentsByUser = async (userId: string, workspaceId?: string) => {
     const params: any = {};
     if (workspaceId) {
@@ -23,10 +22,12 @@ export const createAgent = async (agent: AgentConfig) => {
     const res = await apiClient.post("/agents", agent);
     return res.data;
 };
+
 export const updateAgent = async (agentId: number, agentData: Partial<AgentConfig>) => {
     const res = await apiClient.put(`/agents/${agentId}`, agentData);
     return res.data;
 };
+
 export const deleteAgent = async (agentId: number) => {
     const res = await apiClient.delete(`/agents/${agentId}`);
     return res.data;

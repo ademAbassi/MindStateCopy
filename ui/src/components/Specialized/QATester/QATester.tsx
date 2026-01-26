@@ -43,10 +43,12 @@ type Tab = "chat" | "testcases" | "selenium" | "history" | "results";
 export default function QAAgentInterface() {
   const { userId, isAuthenticated } = useKeycloakUser();
 
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(true); 
   const [activeTab, setActiveTab] = useState<Tab>("chat");
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>([
+    { role: "assistant", content: "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium." }
+  ]); // Message d'accueil direct
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [testCases, setTestCases] = useState<TestCase[]>([]);
@@ -59,7 +61,7 @@ export default function QAAgentInterface() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [expandedResult, setExpandedResult] = useState<number | null>(null);
-  const [useV2, setUseV2] = useState(false);
+  const [useV2, setUseV2] = useState(false); // Version 1 par défaut
   const [error, setError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -152,7 +154,7 @@ export default function QAAgentInterface() {
         if (convId === conversationId) {
           setConversationId(null);
           setMessages([]);
-          setStarted(false);
+          setStarted(true); // Toujours démarré
         }
       } catch (error) {
         console.error("Error deleting conversation:", error);
@@ -374,11 +376,10 @@ export default function QAAgentInterface() {
 
     setUseV2(newUseV2);
     setConversationId(null);
-    setMessages([]);
+    setMessages([{ role: "assistant", content: getWelcomeMessage(newUseV2) }]);
     setTestCases([]);
     setSeleniumCode("");
     setTestResults([]);
-    setStarted(false);
     await loadConversations();
   };
 
@@ -390,7 +391,6 @@ export default function QAAgentInterface() {
     setEditedCode("");
     setTestResults([]);
     setSelectedConversation(null);
-    setStarted(true);
     setTimeout(() => inputRef.current?.focus(), 100);
   };
 
@@ -413,102 +413,6 @@ export default function QAAgentInterface() {
     );
   }
 
-  if (!started) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 flex items-center justify-center p-6">
-        <div className="text-center max-w-2xl">
-          <h1 className="text-5xl font-bold text-gray-900 mb-4">QA Automation Assistant</h1>
-          <p className="text-xl text-gray-600 mb-8">
-            Génération automatique de cas de test avec persistance
-          </p>
-
-          {/* Version Selector */}
-          <div className="mb-12">
-            <div className="flex items-center justify-center gap-4 mb-4">
-              <div className="flex items-center gap-2">
-                <div className={`w-3 h-3 rounded-full ${!useV2 ? 'bg-blue-500' : 'bg-gray-300'}`} />
-                <span className="text-sm font-medium">v1: Selenium Classique</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className={`w-3 h-3 rounded-full ${useV2 ? 'bg-green-500' : 'bg-gray-300'}`} />
-                <span className="text-sm font-medium">v2: MCP + Navigateur Direct</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
-              <button
-                onClick={() => setUseV2(false)}
-                className={`p-4 rounded-xl border-2 ${!useV2 ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-white'}`}
-              >
-                <div className="flex flex-col items-center gap-2">
-                  <Cpu className="w-6 h-6 text-blue-600" />
-                  <span className="font-semibold">Version 1</span>
-                  <span className="text-sm text-gray-600">Selenium Classique</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => setUseV2(true)}
-                className={`p-4 rounded-xl border-2 ${useV2 ? 'border-green-500 bg-green-50' : 'border-gray-300 bg-white'}`}
-              >
-                <div className="flex flex-col items-center gap-2">
-                  <Sparkles className="w-6 h-6 text-green-600" />
-                  <span className="font-semibold">Version 2</span>
-                  <span className="text-sm text-gray-600">MCP + Navigateur</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
-              <p className="text-red-700">{error}</p>
-            </div>
-          )}
-
-          <button
-            onClick={startNewSession}
-            className="px-10 py-5 bg-indigo-600 text-white text-lg font-semibold rounded-2xl shadow-2xl hover:bg-indigo-700 transition-all flex items-center gap-3 mx-auto"
-          >
-            <Zap className="w-6 h-6" />
-            Démarrer avec la version {useV2 ? '2' : '1'}
-          </button>
-
-          {/* Recent Conversations */}
-          {conversations.length > 0 && (
-            <div className="mt-12 text-left">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">Conversations récentes</h3>
-                <button onClick={loadConversations} className="text-sm text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-                  <History className="w-4 h-4" /> Actualiser
-                </button>
-              </div>
-              <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
-                {conversations.slice(0, 5).map(conv => (
-                  <div
-                    key={conv.id}
-                    onClick={() => loadConversation(conv)}
-                    className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 hover:border-indigo-300 hover:shadow-md cursor-pointer transition-all group"
-                  >
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Folder className="w-4 h-4 text-gray-400" />
-                          <p className="text-sm font-medium text-gray-900 truncate">{conv.title || 'Conversation'}</p>
-                        </div>
-                        <span className="text-xs text-gray-400">{formatDate(conv.updated_at)}</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 text-gray-300 group-hover:text-indigo-500 transition" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   const stats = getResultsStats();
 

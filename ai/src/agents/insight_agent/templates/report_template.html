@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Analysis Report</title>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0f172a;
+            /* Slate 900 */
+            --secondary-color: #1e293b;
+            /* Slate 800 */
+            --accent-color: #0f172a;
+            /* Same as primary, no more blue */
+            --text-color: #334155;
+            /* Slate 700 */
+            --bg-color: #ffffff;
+            /* White */
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        strong,
+        b {
+            font-weight: 800 !important;
+            color: var(--primary-color);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+
+        header {
+            text-align: left;
+            margin-bottom: 50px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+        }
+
+        .meta {
+            color: #64748b;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .section {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 50px;
+            border: none;
+            box-shadow: none;
+        }
+
+        .section h2 {
+            color: var(--primary-color);
+            font-size: 2.2rem;
+            font-weight: 800 !important;
+            margin-top: 0;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            display: block;
+            width: 100%;
+        }
+
+        .content {
+            font-size: 1.15rem;
+        }
+
+        .content h3 {
+            font-size: 1.6rem;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        .content p {
+            margin-bottom: 1.5em;
+        }
+
+        .content ul {
+            padding-left: 25px;
+            margin-bottom: 2em;
+        }
+
+        .content li {
+            margin-bottom: 0.8em;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .chart-card {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 0;
+            box-shadow: none;
+            margin-bottom: 40px;
+        }
+
+        .chart-card h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: var(--secondary-color);
+            text-align: left;
+            font-size: 1.4rem;
+        }
+
+        iframe {
+            width: 100%;
+            height: 450px;
+            border: none;
+            overflow: hidden;
+        }
+
+        .key-stat {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .market-metrics {
+            display: flex;
+            justify-content: flex-start;
+            gap: 60px;
+            margin-bottom: 60px;
+            flex-wrap: wrap;
+        }
+
+        .metric-card {
+            background: transparent;
+            padding: 0;
+            border: none;
+            text-align: left;
+        }
+
+        @media screen and (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .container {
+                padding: 30px 20px;
+            }
+
+            .market-metrics {
+                gap: 30px;
+            }
+        }
+
+        @media screen {
+            #report_logo_container {
+                position: absolute;
+                top: 40px;
+                right: 40px;
+                z-index: 1000;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- PDF Download Button -->
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;" class="no-print">
+            <!--  <a href="{{DOWNLOAD_URL}}"
+                style="background: #3b82f6; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download PDF
+            </a>-->
+        </div>
+
+        <div id="report_logo_container">
+            <img src="data:image/png;base64,{{LOGO_BASE64}}" alt="Mindstate AI" style="height: 50px;">
+        </div>
+
+        <header>
+            <h1 id="report-title">{{REPORT_TITLE}}</h1>
+            <div class="meta">
+                <span>{{DATE}}</span>
+            </div>
+        </header>
+
+        <!-- Market Metrics Overview -->
+        <div class="market-metrics" id="metrics-container">
+            <!-- Will be populated if metrics exist -->
+            {{METRICS_HTML}}
+        </div>
+
+        <!-- Charts distributed in content -->
+
+        <div id="report-content">
+            {{CONTENT_HTML}}
+        </div>
+
+        {{SOURCES_HTML}}
+
+        <div class="content" style="font-size: 0.9rem; color: #64748b; margin-top: 40px; text-align: center;">
+            <p> ** This report was generated by the Insight Agent, developed by Mindstate AI **</p>
+        </div>
+    </div>
+</body>
+
+</html>

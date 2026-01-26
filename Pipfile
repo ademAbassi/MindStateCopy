@@ -55,6 +55,7 @@ oci-cli = "*"
 utils = "*"
 playwright = "*"
 langchain-text-splitters = "*"
+xhtml2pdf = "*"
 
 [dev-packages]
 pytest = "*"

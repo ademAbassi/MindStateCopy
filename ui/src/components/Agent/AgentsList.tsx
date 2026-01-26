@@ -39,7 +39,7 @@ const AgentsList: React.FC = () => {
             Recruiter: "Recruiter",
             BankChat: "BankChat",
             QaTester: "QA Tester",
-            Travel: "Voyage",
+            Travel: "Agent de voyage",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -80,7 +80,7 @@ const AgentsList: React.FC = () => {
             Recruiter: "Recruiter",
             BankChat: "BankChat",
             QaTester: "QA Tester",
-            Travel: "Travel",
+            Travel: "TravelAgent",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -121,7 +121,7 @@ const AgentsList: React.FC = () => {
             Recruiter: "Recruiter",
             BankChat: "BankChat",
             QaTester: "QA Tester",
-            Travel: "Viajar",
+            Travel: "ViajarAgente",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -162,7 +162,7 @@ const AgentsList: React.FC = () => {
             Recruiter: "Recruiter",
             BankChat: "BankChat",
             QaTester: "QA Tester",
-            Travel: "Reisen",
+            Travel: "ReisenAgent",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -562,7 +562,7 @@ const AgentsList: React.FC = () => {
                 navigate("/travel");
                 break;
             default:
-                navigate("/convers", {state: {agentId: agent.id}});
+                navigate("/convers", {state: {agentId: agent.id, workspaceId: agent.workspaceId}});
         }
     };
 
@@ -656,7 +656,7 @@ const AgentsList: React.FC = () => {
             {/* AJOUT DU TITRE "Catalogue des agents" ici */}
             <div className="w-full">
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                    {currentLanguage === 'Français' ? 'Catalogue des agents' :
+                    {currentLanguage === 'Français' ? 'Catalogue des Agents' :
                         currentLanguage === 'English' ? 'Agents Catalog' :
                             currentLanguage === 'Espagnol' ? 'Catálogo de agentes' :
                                 currentLanguage === 'Deutsch' ? 'Agentenkatalog' : 'Catalogue des agents'}

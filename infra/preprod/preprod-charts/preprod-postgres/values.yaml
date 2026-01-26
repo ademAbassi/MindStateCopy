@@ -1,0 +1,20 @@
+replicaCount: 1
+
+image:
+  repository: postgres
+  tag: "16"
+  pullPolicy: IfNotPresent
+
+secrets:
+  name: postgres-secret   # ← ton secret avec POSTGRES_USER + POSTGRES_PASSWORD + POSTGRES_DB
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+  limits:
+    cpu: "2"
+    memory: "2Gi"
+
+persistence:
+  claimName: postgres-pvc

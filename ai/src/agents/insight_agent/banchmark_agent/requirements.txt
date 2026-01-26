@@ -1,6 +1,0 @@
-langchain[openai]
-langchain-community
-langchain-groq
-requests
-beautifulsoup4
-python-dotenv

@@ -7,6 +7,7 @@ export interface Client {
     last_name: string;
     phone?: string;
     email?: string;
+    user_id?: string
     created_at: string;
 }
 
@@ -65,8 +66,11 @@ const API_BASE = "/api/travel";
 // ============================================
 
 export const clientService = {
-    list: async () => {
-        const { data } = await apiClient.get(`${API_BASE}/clients`);
+    list: async (userId: string | null) => {
+        const { data } = await apiClient.get(
+            `${API_BASE}/clients`,
+            { params: { user_id: userId } }
+        );
         return data;
     },
 
@@ -75,11 +79,28 @@ export const clientService = {
         last_name: string;
         phone?: string;
         email?: string;
+        user_id: string | null;
     }) => {
-        const { data } = await apiClient.post(`${API_BASE}/clients`, payload);
+        const { data } = await apiClient.post(
+            `${API_BASE}/clients`,
+            payload
+        );
         return data;
     },
+
+    update: async (id: string, payload: Partial<Client>) => {
+        const { data } = await apiClient.put(
+            `${API_BASE}/clients/${id}`,
+            payload
+        );
+        return data;
+    },
+
+    delete: async (id: string) => {
+        await apiClient.delete(`${API_BASE}/clients/${id}`);
+    },
 };
+
 
 /**
  * Extract file information from agent response
@@ -232,9 +253,6 @@ class TravelAgentService {
                 throw new Error(`Streaming failed: ${response.status}`);
             }
 
-            // Read conversation ID from header
-            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
-
             const reader = response.body?.getReader();
             if (!reader) {
                 throw new Error("No response body");
@@ -267,7 +285,6 @@ class TravelAgentService {
             const {cleanContent, metadata} = parseStreamWithMetadata(fullResponse);
 
             return {
-                conversation_id: streamConversationId || metadata.conversation_id || "",
                 response: cleanContent,
                 stage: "",
                 filename: metadata.filename || undefined,
@@ -278,6 +295,8 @@ class TravelAgentService {
         const response = await apiClient.post(`${API_BASE}/chat`, {
             message,
             user_id: userId,
+            streaming: false,
+            client_id: clientId,
         });
         return response.data;
     }
@@ -367,6 +386,8 @@ class TravelAgentService {
             {
                 message,
                 user_id: userId,
+                streaming: false,
+                client_id: clientId,
             }
         );
         return response.data;
@@ -412,7 +433,6 @@ class TravelAgentService {
             if (!token) {
                 throw new Error("Non authentifié");
             }
-
 
             const baseURL = apiClient.defaults.baseURL || "";
             const url = `${baseURL}${API_BASE}/download/${encodeURIComponent(filename)}`;

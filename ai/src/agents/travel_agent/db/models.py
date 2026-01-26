@@ -3,10 +3,27 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, Integer, String, DateTime, Text
+from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
 
 from ai.src.data.base import Base
+
+
+class Client(Base):
+    __tablename__ = "travel_clients"
+
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: str(uuid4())
+    )
+
+    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(255))
+
+    # link client to travel agent / user
+    user_id: Mapped[str | None] = mapped_column(String, index=True)
 
 
 class TimestampMixin:
@@ -48,7 +65,12 @@ class TravelChatHistory(Base):
     __tablename__ = "travel_agent_chat"
 
     id = Column(Integer, primary_key=True, index=True)
-    session_id = Column(Text, nullable=False, index=True)
+    session_id = Column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+        default=uuid4,  # auto-generate UUID
+    )
 
     # LangChain stores ONE message per row
     message = Column(JSONB, nullable=False)

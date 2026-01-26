@@ -132,22 +132,38 @@ def get_edited_file(conversation_id: str, db: Session = Depends(get_db)) -> tupl
         return None, None
     
     log.info(f"[CHAT_FILES] Getting edited file for: {conversation_id}")
+    log.info(f"[CHAT_FILES] Edited file path in DB: {conversation.edited_file_path}")
 
     # Download to temp file
     temp_path = TEMP_DIR / f"download_edited_{conversation_id}"
+    log.info(f"[CHAT_FILES] Temp file path: {temp_path}")
 
     try:
         download_file(
             conversation.edited_file_path,
             str(temp_path)
         )
+        
+        # Check if file was downloaded
+        if not temp_path.exists():
+            log.error(f"[CHAT_FILES] Temp file was not created after download!")
+            return None, None
+            
+        file_size = temp_path.stat().st_size
+        log.info(f"[CHAT_FILES] Downloaded temp file size: {file_size} bytes")
 
         with open(temp_path, "rb") as f:
             file_bytes = f.read()
+        
+        log.info(f"[CHAT_FILES] Read {len(file_bytes)} bytes from temp file")
 
         filename = f"edited_{conversation.uploaded_filename}" if conversation.uploaded_filename else "edited_document.docx"
+        log.info(f"[CHAT_FILES] Returning filename: {filename}")
         return file_bytes, filename
 
+    except Exception as e:
+        log.error(f"[CHAT_FILES] Error downloading edited file: {e}")
+        raise
     finally:
         if temp_path.exists():
             temp_path.unlink()

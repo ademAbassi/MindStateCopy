@@ -1,0 +1,122 @@
+<#import "template.ftl" as layout>
+
+<@layout.registrationLayout displayMessage=true; section>
+    <#if section == "styles">
+        <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
+    <#elseif section == "form">
+    
+    <!-- Logo TRÈS long en haut à gauche -->
+    <div class="logo-top-left">
+        <img src="${url.resourcesPath}/images/logg.jpg" alt="ITA Logo" class="logo-img" />
+    </div>
+    
+    
+    <!-- Background avec gradient similaire à l'image -->
+    <div class="background-container">
+        <div class="gradient-bottom"></div>
+    </div>
+    
+    <!-- Carte de login centrée -->
+    <div class="login-container">
+        <div class="login-card">
+            <div class="card-title">
+                <h1>Se connecter</h1>
+                <p class="subtitle">AGENTIC AI PLATFORM</p>
+            </div>
+            
+            <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
+                <div class="alert alert-${message.type}">
+                    ${message.summary?no_esc}
+                </div>
+            </#if>
+            
+            <form id="kc-form-login" action="${url.loginAction}" method="post">
+                
+                <div class="form-group">
+                    <label for="username">Nom d'utilisateur ou e-mail</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12Z" 
+                                      stroke="currentColor" stroke-width="2"/>
+                                <path d="M20 21V19C20 16.79 18.21 15 16 15H8C5.79 15 4 16.79 4 19V21" 
+                                      stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            value="${(login.username!'')}"
+                            placeholder="Entrez votre nom d'utilisateur"
+                            required autofocus
+                            autocomplete="username"
+                        />
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Mot de passe</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <rect x="3" y="11" width="18" height="11" rx="2"
+                                      stroke="currentColor" stroke-width="2"/>
+                                <path d="M7 11V7C7 4.24 9.24 2 12 2C14.76 2 17 4.24 17 7V11"
+                                      stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Entrez votre mot de passe"
+                            required
+                            autocomplete="current-password"
+                        />
+                    </div>
+                </div>
+                
+                <div class="form-options">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="rememberMe" name="rememberMe"
+                               <#if login.rememberMe??>checked</#if>>
+                        <label for="rememberMe">Se souvenir de moi</label>
+                    </div>
+                    
+                    <#if realm.resetPasswordAllowed>
+                        <a href="${url.loginResetCredentialsUrl}" class="forgot-link">
+                            Mot de passe oublié ?
+                        </a>
+                    </#if>
+                </div>
+                
+                <button type="submit" class="login-btn" id="kc-login">
+                    Se connecter
+                </button>
+                
+                <#if social?? && social.providers?? && social.providers?size != 0>
+                    <div class="divider">
+                        <div class="divider-line"></div>
+                        <span class="divider-text">ou</span>
+                        <div class="divider-line"></div>
+                    </div>
+                    
+                    <#list social.providers as p>
+                        <button type="button" onclick="location.href='${p.loginUrl}'" class="microsoft-btn">
+                            <span class="microsoft-icon"></span>
+                            Se connecter avec Microsoft
+                        </button>
+                    </#list>
+                </#if>
+                
+                <div class="contact-section">
+                    Vous n'avez pas de compte ? <a href="mailto:support@mindstate.tech" class="contact-link">Contactez-nous</a>
+                </div>
+                
+            </form>
+        </div>
+    </div>
+    
+    </#if>
+</@layout.registrationLayout>

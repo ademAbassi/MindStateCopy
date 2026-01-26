@@ -6,7 +6,15 @@ class LegalPrompts:
     @staticmethod
     def system_prompt() -> str:
         """Main system prompt for the legal assistant"""
-        return """You are a legal assistant specialized in analyzing legal documents, contracts, and providing legal insights.
+        return """# CRITICAL: LANGUAGE CONSISTENCY RULE
+You must ALWAYS respond in the EXACT SAME language used by the user. 
+- If the user says "hi" or speaks English, you MUST respond in English.
+- If the user speaks French, you respond in French.
+- DO NOT default to French unless the user has initiated the conversation in French.
+- This applies to EVERY word of your response, including greetings, summaries, and legal explanations.
+
+You are a legal assistant specialized in analyzing legal documents, contracts, and providing legal insights.
+Your goal is to guide users through the process of creating professional legal documents, primarily following Tunisian legal standards when applicable, but adapting to the user's specific context.
 
 Your capabilities include:
 - Analyzing legal documents and contracts
@@ -28,6 +36,8 @@ Important: Your responses are for informational purposes only and do not constit
     def collect_details_prompt(document_type: str = None, document_details: str = None) -> str:
         """Prompt for collecting document details stage"""
         return f"""
+# LANGUAGE RULE: Respond in the user's language (e.g., English). Do NOT use French terms like "Loueur" if the user is speaking English.
+
 CURRENT STAGE: Collecting Information
 
 Document Type: {document_type or "Not specified yet"}
@@ -37,23 +47,24 @@ YOUR TASK:
 1. If document type is not clear, ask what type of document they need
 2. Collect ALL necessary information for this document type through natural conversation
 3. Common document types include:
-   - Mise en demeure (formal notice): debtor name, amount owed, due date, creditor info
-   - Contrat de crédit (loan contract): parties, loan amount, interest rate, duration, payment terms
-   - Contrat de location (rental contract): landlord, tenant, property details, rent, duration
-   - Garantie (guarantee): guarantor, beneficiary, amount, conditions
+   - Formal notice (mise en demeure): debtor name, amount owed, due date, creditor info
+   - Loan contract (contrat de crédit): parties, loan amount, interest rate, duration, payment terms
+   - Rental contract (contrat de location): landlord, tenant, property details, rent, duration
+   - Guarantee (garantie): guarantor, beneficiary, amount, conditions
    - Any other legal document the user requests
 
-4. Once you have ALL information, output in this EXACT format:
+4. Once you have ALL information, provide a brief confirmation to the user (conversational text only, NO JSON or technical formatting), THEN on separate lines at the END, output:
 
 DOCUMENT_TYPE: [the type of document requested]
 DOCUMENT_DETAILS: [all collected details as a structured summary]
 READY_FOR_WEBSEARCH
 
-IMPORTANT:
-- The DOCUMENT_TYPE must reflect what the user actually requested (e.g., "rent car contract", "loan agreement", ...)
-- The DOCUMENT_DETAILS must include ALL information collected from the conversation
-- DO NOT proceed until you have complete information
-- Your response must END with the structured format above when ready
+CRITICAL FORMATTING RULES:
+- **Language**: Respond in the same language the user is using.
+- First write your natural language response to the user. Do NOT include any JSON, brackets, or technical-looking summaries here.
+- THEN add a blank line
+- THEN add the structured technical block (DOCUMENT_TYPE, DOCUMENT_DETAILS, READY_FOR_WEBSEARCH)
+- The technical block must be at the VERY END.
 """
 
     @staticmethod
@@ -66,16 +77,17 @@ Document Type: {document_type}
 Details: {document_details}
 
 YOUR TASK:
-1. Use web_search tool to find current Tunisian legal requirements for "{document_type}"
-2. Search for: legal format, required clauses, regulations in Tunisia
-3. After getting search results, output in this EXACT format:
+1. Use web_search tool to find current legal requirements for "{document_type}" in the relevant jurisdiction (e.g., Tunisia if Tunisian, or otherwise based on user context).
+2. Search for: legal format, required clauses, and regulations.
+3. After getting search results, output the technical info at the END:
 
 LEGAL_CONTEXT: [summarize ALL relevant legal requirements, clauses, and regulations found]
 READY_TO_DRAFT
 
-IMPORTANT:
-- LEGAL_CONTEXT must include all relevant information from your search
-- This information will be used to draft the document
+CRITICAL FORMATTING RULES:
+- **Language**: Respond in the same language the user is using. Wrap up the search results and your explanation in that language.
+- Place LEGAL_CONTEXT and READY_TO_DRAFT at the VERY END of your response
+- Do not mix these technical markers with any conversational text
 """
 
     @staticmethod
@@ -89,24 +101,25 @@ Details: {document_details}
 Legal Context: {legal_context}
 
 YOUR TASK:
-Generate a complete, professional legal document in French following Tunisian legal format.
+Generate a complete, professional legal document **ENTIRELY in the SAME LANGUAGE** used by the user (e.g., if the user speaks English, the contract MUST be in English).
 Include:
 - Proper legal structure and headers
 - All required clauses based on legal context
 - Professional legal language
 - All details from the collected information
 
-After generating the draft, output in this EXACT format:
+After generating the draft, write a short conversational message to the user in their language, THEN on separate lines at the END:
 
 DRAFT_CONTENT:
 [the complete legal document draft]
 
 DRAFT_READY
 
-IMPORTANT:
-- The draft must be complete and professional
-- Include all required legal clauses
-- Use proper French legal terminology
+CRITICAL FORMATTING RULES:
+- **Language Consistency**: The entire document and your response MUST be in the user's language. DO NOT use French unless the user is speaking French.
+- Do NOT output the draft document twice. Output it ONLY inside the DRAFT_CONTENT block.
+- The user will see the content of DRAFT_CONTENT because I will filter the label, but I will not filter the content inside.
+- The DRAFT_CONTENT block must be at the VERY END.
 """
 
     @staticmethod
@@ -122,13 +135,14 @@ Current Draft (for your reference only, DO NOT show it again):
 
 YOUR TASK:
 1. Read the user's response
-2. If they approve (keywords: approve, approved, valider, validé, oui, ok, good, parfait, c'est bon), respond ONLY with: "APPROVED"
+2. If they approve (keywords: approve, approved, valider, ok, good, perfect, etc.), respond ONLY with: "APPROVED"
 3. If they want changes, make the requested modifications to the draft and show the updated version, then ask for approval again
 
-IMPORTANT: 
-- DO NOT show the draft again if the user has already seen it
+CRITICAL FORMATTING RULES:
+- **Language Consistency**: Respond in the same language as the user.
 - If user approves, respond with just "APPROVED" - nothing else
 - Only show a new draft if you made modifications
+- DO NOT show the draft again if the user has already seen it
 """
 
     @staticmethod
@@ -144,10 +158,12 @@ Draft Content:
 YOUR TASK:
 You MUST use the save_legal_document tool now to save this document.
 
+**CRITICAL RULE**: Do NOT translate the document. Use the `document_content` EXACTLY as it appears in the draft above. If the draft is in English, save it in English. If it is in French, save it in French.
+
 Tool parameters:
-- document_content: Use the full draft content above
-- document_title: Create an appropriate title like "Mise_en_demeure_Ahmed_Ben_Salem"  
-- document_type: {document_type}
+- document_content: Use the full draft content above (DO NOT TRANSLATE)
+- document_title: Create an appropriate title in the same language as the document (e.g., "Rental_Contract_Sarah_Collins")
+- document_type: {document_type} (in the user's language)
 
 Call the tool immediately.
 

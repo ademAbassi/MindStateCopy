@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: minio-tls
+  namespace: mindstate-preprod
+spec:
+  secretName: minio-tls-secret
+  duration: 2160h        # 90 jours
+  renewBefore: 360h       # 15 jours avant expiration
+  issuerRef:
+    name: preprodmindstate-letsencrypt-preprod
+    kind: ClusterIssuer
+  dnsNames:
+    - s3.preprodmindstate.cloud
+    - minio.preprodmindstate.cloud

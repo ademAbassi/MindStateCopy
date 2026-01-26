@@ -32,7 +32,7 @@ import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies"
 import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
-// 🔮 Composant qui gère l’animation d’entrée/sortie de page
+import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
         <motion.div
@@ -170,11 +170,11 @@ const AnimatedRoutes: React.FC = () => {
                         <Route
                             path="/admin"
                             element={
-                                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                                     <PageTransition>
                                         <AdminDashboard />
                                     </PageTransition>
-                                </ProtectedRoute>
+                            </ProtectedRoute> 
                             }
                         />
 
@@ -206,6 +206,16 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
+                        <Route
+  path="/market-analysis"
+  element={
+ 
+      <PageTransition>
+        <InsightAgentChat />
+      </PageTransition>
+    
+  }
+/>
 
                         {/* ✅ NEW: Recruiter route */}
                         <Route
