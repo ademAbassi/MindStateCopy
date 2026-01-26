@@ -37,9 +37,9 @@ class ChartGenerator:
 
         try:
             plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(funding_data)
-            plt.barh(df['name'], df['funding'], color='skyblue')
-            plt.title('Company Funding Comparison')
+            df = pd.DataFrame(funding_data).sort_values("funding", ascending=True)
+            plt.barh(df['name'], df['funding'], color='#6366f1') # Indigo
+            plt.title('Venture Capital & Funding Audit')
             plt.xlabel('Funding (M USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -71,9 +71,9 @@ class ChartGenerator:
 
         try:
             plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(revenue_data)
-            plt.barh(df['name'], df['revenue'], color='salmon')
-            plt.title('Company Revenue Comparison')
+            df = pd.DataFrame(revenue_data).sort_values("revenue", ascending=True)
+            plt.barh(df['name'], df['revenue'], color='#4338ca') # Indigo-700
+            plt.title('Revenue Performance Benchmarking')
             plt.xlabel('Revenue (M USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -104,10 +104,8 @@ class ChartGenerator:
             return None
 
         try:
-            plt.figure(figsize=(6, 4))
-            df = pd.DataFrame(share_data)
-            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90)
-            plt.title('Market Share Distribution')
+            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90, colors=['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'])
+            plt.title('Market Share Acquisition Distribution')
             plt.axis('equal')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -174,9 +172,9 @@ class ChartGenerator:
                 for r in regional
             ]
             plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(regional_data)
-            plt.barh(df['region'], df['size'], color='teal')
-            plt.title('Regional Market Distribution')
+            df = pd.DataFrame(regional_data).sort_values("size", ascending=True)
+            plt.barh(df['region'], df['size'], color='#1e293b') # Dark Slate
+            plt.title('Regional Market Capitalization Breakdown')
             plt.xlabel('Market Size (M USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -207,8 +205,8 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(valuation_data)
-            plt.barh(df['name'], df['valuation'], color='purple')
-            plt.title('Company Valuation Comparison')
+            plt.barh(df['name'], df['valuation'], color='#6366f1') # Indigo
+            plt.title('Market Valuation Analysis')
             plt.xlabel('Valuation (B USD)')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
@@ -226,6 +224,228 @@ class ChartGenerator:
             return None
 
     @classmethod
+    def generate_capital_efficiency_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate capital efficiency (Valuation / Total Funding) chart."""
+        efficiency_data = []
+        for c in companies:
+            val = c.get("valuation_usd")
+            funding = c.get("total_funding_usd")
+            if val and funding and funding > 0:
+                efficiency_data.append({
+                    "name": c["name"],
+                    "efficiency": val / funding
+                })
+        
+        if len(efficiency_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(efficiency_data).sort_values("efficiency", ascending=True)
+            plt.barh(df['name'], df['efficiency'], color='#3730a3') # Indigo-800
+            plt.title('Capital Efficiency Audit (Valuation / Total Funding)')
+            plt.xlabel('Multiple (x)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            avg_eff = sum(d['efficiency'] for d in efficiency_data) / len(efficiency_data)
+            insight = (
+                f"<b>Observation:</b> The peer average capital efficiency multiplier is {avg_eff:.1f}x.<br>"
+                f"<b>Interpretation:</b> Higher ratios indicate a superior ability to convert invested capital into shareholder value (market premium).<br>"
+                f"<b>Conclusion:</b> High-efficiency players demonstrate stronger unit economics and lower burn rates relative to scale."
+            )
+            return ('Capital Efficiency Analysis', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating efficiency chart: {e}")
+            return None
+
+    @classmethod
+    def generate_productivity_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate productivity benchmarking (Revenue / Employee) chart."""
+        prod_data = []
+        for c in companies:
+            rev = c.get("revenue_usd")
+            emp = c.get("employee_count")
+            if rev and emp and emp > 0:
+                prod_data.append({
+                    "name": c["name"],
+                    "productivity": (rev / emp) / 1000 # K USD per emp
+                })
+        
+        if len(prod_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(prod_data).sort_values("productivity", ascending=True)
+            plt.barh(df['name'], df['productivity'], color='#1e293b') # Slate-800
+            plt.title('Organization Productivity Audit (Revenue per Employee)')
+            plt.xlabel('Revenue per Employee (K USD)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            max_prod = max(prod_data, key=lambda x: x['productivity'])
+            insight = (
+                f"<b>Observation:</b> {max_prod['name']} leads productivity with ${max_prod['productivity']:.0f}K revenue per employee.<br>"
+                f"<b>Interpretation:</b> High revenue-per-employee suggests lean operations, high automation, or dominant market pricing power.<br>"
+                f"<b>Conclusion:</b> This metric is a key indicator of organizational scalability and future margin potential."
+            )
+            return ('Productivity Benchmarking', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating productivity chart: {e}")
+            return None
+
+    @classmethod
+    def generate_market_concentration_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate market concentration analysis (Top 3 vs Rest)."""
+        share_data = [c.get("market_share_percent", 0) for c in companies if c.get("market_share_percent")]
+        if not share_data:
+            return None
+        
+        share_data.sort(reverse=True)
+        top_3 = sum(share_data[:3])
+        rest = max(0, 100 - top_3)
+        
+        try:
+            plt.figure(figsize=(6, 4))
+            data = [top_3, rest]
+            labels = ['Top 3 Leaders', 'Fragmented Tail']
+            plt.pie(data, labels=labels, autopct='%1.1f%%', startangle=140, colors=['#4f46e5', '#94a3b8'])
+            plt.title('Industry Concentration (HHI Logic)')
+            plt.axis('equal')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            insight = (
+                f"<b>Observation:</b> The top 3 players control {top_3:.1f}% of the identified market share.<br>"
+                f"<b>Interpretation:</b> A high concentration (over 60%) suggests an oligopoly where entry barriers are high.<br>"
+                f"<b>Conclusion:</b> New entrants must focus on niche disruption or significant technical moats to challenge the 'Concentration Nucleus'."
+            )
+            return ('Market Concentration Analysis', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating concentration chart: {e}")
+            return None
+
+    @classmethod
+    def generate_bubble_positioning_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate high-level Strategic Positioning Matrix (Bubble Chart)."""
+        bubble_data = []
+        for c in companies:
+            if all(k in c and c[k] for k in ["name", "market_share_percent", "growth_rate_percent", "valuation_usd"]):
+                bubble_data.append({
+                    "name": c["name"],
+                    "share": c["market_share_percent"],
+                    "growth": c["growth_rate_percent"],
+                    "valuation": c["valuation_usd"] / 1e9 # B USD
+                })
+        
+        if len(bubble_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(10, 6))
+            df = pd.DataFrame(bubble_data)
+            
+            scatter = plt.scatter(
+                df['share'], 
+                df['growth'], 
+                s=df['valuation']*100, # Scale bubble size
+                alpha=0.6, 
+                c='#4f46e5' # Indigo
+            )
+            
+            # Add labels to bubbles
+            for i, row in df.iterrows():
+                plt.annotate(row['name'], (row['share'], row['growth']), 
+                             textcoords="offset points", xytext=(0,10), ha='center', fontsize=9)
+            
+            plt.title('Strategic Positioning Matrix')
+            plt.xlabel('Market Share (%)')
+            plt.ylabel('Annual Growth Rate (%)')
+            plt.grid(True, linestyle='--', alpha=0.5)
+            
+            # Add quadrant lines (averages)
+            plt.axvline(df['share'].mean(), color='gray', linestyle='--', alpha=0.3)
+            plt.axhline(df['growth'].mean(), color='gray', linestyle='--', alpha=0.3)
+            
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            insight = (
+                "<b>Observation:</b> This matrix maps companies based on their market reach (Share) vs. momentum (Growth). "
+                "The size of the bubble represents total market valuation.<br>"
+                "<b>Interpretation:</b> Top-right players are 'Market Leaders', Top-left are 'High-Growth Challengers', "
+                "Bottom-right are 'Mature Incumbents'.<br>"
+                "<b>Conclusion:</b> Successful strategies focus on shifting from 'Challenger' to 'Leader' by scaling share while maintaining growth velocity."
+            )
+            return ('Strategic Positioning Matrix', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating bubble chart: {e}")
+            return None
+
+    @classmethod
+    def generate_revenue_multiples_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate revenue multiples comparison chart."""
+        multi_data = [
+            {"name": c["name"], "multiple": c.get("revenue_multiple", 0)}
+            for c in companies if c.get("revenue_multiple")
+        ]
+        
+        if len(multi_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(multi_data).sort_values("multiple", ascending=True)
+            plt.barh(df['name'], df['multiple'], color='#4f46e5') # Deep Indigo
+            plt.title('Revenue Multiple Benchmarking (Valuation/Revenue)')
+            plt.xlabel('Multiple (x)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            avg_multi = sum(d['multiple'] for d in multi_data) / len(multi_data)
+            insight = (
+                f"<b>Observation:</b> The average revenue multiple across peers is {avg_multi:.1f}x.<br>"
+                f"<b>Interpretation:</b> Higher multiples indicate significant 'growth premium' and intangible value (IP, network effects).<br>"
+                f"<b>Conclusion:</b> This chart reveals which players the market considers 'Efficiency Leaders' vs 'Growth Betas'."
+            )
+            return ('Revenue Multiples Analysis', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating revenue multiples chart: {e}")
+            return None
+
+    @classmethod
+    def generate_growth_benchmarking_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
+        """Generate growth rate comparison chart."""
+        growth_data = [
+            {"name": c["name"], "growth": c.get("growth_rate_percent", 0)}
+            for c in companies if c.get("growth_rate_percent")
+        ]
+        
+        if len(growth_data) < 2:
+            return None
+
+        try:
+            plt.figure(figsize=(8, 4))
+            df = pd.DataFrame(growth_data).sort_values("growth", ascending=True)
+            plt.barh(df['name'], df['growth'], color='#0f172a') # Slate
+            plt.title('Annual Growth Rate Benchmarking')
+            plt.xlabel('Growth Rate (%)')
+            plt.tight_layout()
+            chart_b64 = cls.fig_to_base64(plt.gcf())
+
+            max_growth = max(growth_data, key=lambda x: x['growth'])
+            insight = (
+                f"<b>Observation:</b> {max_growth['name']} leads with a growth rate of {max_growth['growth']:.1f}%.<br>"
+                f"<b>Interpretation:</b> Outsized growth in a competitive field suggests successful product-market fit or aggressive customer acquisition.<br>"
+                f"<b>Conclusion:</b> High growth rates are critical valuation drivers for decision-makers looking at long-term scale."
+            )
+            return ('Growth Benchmarking', chart_b64, insight)
+        except Exception as e:
+            log.error(f"Error generating growth chart: {e}")
+            return None
+
+    @classmethod
     def generate_all_charts(cls, extracted_data: Dict) -> List[Tuple[str, str, str]]:
         """Generate all applicable charts from extracted data."""
         chart_files = []
@@ -239,6 +459,12 @@ class ChartGenerator:
             cls.generate_timeline_chart(extracted_data.get("timeline_data") or []),
             cls.generate_regional_chart(extracted_data.get("regional_breakdown") or []),
             cls.generate_valuation_chart(companies),
+            cls.generate_revenue_multiples_chart(companies),
+            cls.generate_growth_benchmarking_chart(companies),
+            cls.generate_bubble_positioning_chart(companies),
+            cls.generate_capital_efficiency_chart(companies),
+            cls.generate_productivity_chart(companies),
+            cls.generate_market_concentration_chart(companies),
         ]
 
         for chart in charts:

@@ -1152,14 +1152,7 @@ const InsightAgentInterface: React.FC = () => {
                         <div className="message-input-container">
                             <div className="input-content">
                                 <div className="input-left-section">
-                                    <button
-                                        className="file-attach-button"
-                                        title="Attacher un fichier (non disponible pour Insight Agent)"
-                                        disabled
-                                    >
-                                        <Paperclip className="attach-icon" />
-                                    </button>
-
+                                 
                                     <textarea
                                         ref={textareaRef}
                                         value={input}
