@@ -562,7 +562,7 @@ const AgentsList: React.FC = () => {
                 navigate("/travel");
                 break;
             default:
-                navigate("/convers", {state: {agentId: agent.id}});
+                navigate("/convers", {state: {agentId: agent.id, workspaceId: agent.workspaceId}});
         }
     };
 
