@@ -13,7 +13,7 @@ SYSTEM_PROMPT = f"""
     YOUR CORE MISSION:
 1. Analyse and Understand the user's request very well.
 2. Decide which tools must be used and execute them in the correct order if needed.
-3. Produce an answer strictly grounded in web research.
+3. Produce an answer strictly grounded in web search.
     STRICT OPERATING RULES:
     1. ALWAYS use the tool 'web_search'  before answering.
     2. For graphics and visualisations use 'show_graph' after doing web search. The information showed in graphics must be true and grounded from the web results.
@@ -80,13 +80,14 @@ SWOT_PROMPT = """
 
 # Prompt for search query planning
 SEARCH_PLANNING_PROMPT = """
-    Generate 20 HIGHLY SPECIFIC search queries for this request: "{user_query}"
+    Generate 25 DIVERSE and ACADEMIC-QUALITY search queries for: "{user_query}"
 
-    CRITICAL INSTRUCTIONS:
-    1. **Target Specific Companies**: If the user mentions a known entity (e.g., OpenAI, Tesla), your queries MUST name its direct rivals (e.g., 'OpenAI vs Anthropic revenue 2024', 'Tesla vs BYD market share 2025').
-    2. **Avoid Generic Queries**: Do NOT ask for "Global Market Size" unless the user asked for it. Focus on the specific niche.
-    3. **Get Hard Numbers**: Ask for "revenue", "valuation", "funding", "pricing", "users" specifically.
-    4. **Use Recent Years**: explicit "2024" or "2025" in every query.
+    STRATEGY:
+    1. **Academic/Peer-Review**: Search for "peer-reviewed studies", "white papers", and "scientific journals" on the topic.
+    2. **Strategic Benchmarking**: Find "competitive matrix", "feature comparison", and "SWOT analysis" across ALL major players.
+    3. **Financial/Valuation**: Look for "valuation multiples", "revenue CAGR 2024-2030", "market cap analysis", and "funding history".
+    4. **Global Perspective**: Queries for "regional dominance North America vs APAC vs EU" and "emerging market trends".
+    5. **Hard Data**: "Market share breakdown by company", "unit economics", and "customer acquisition cost" statistics.
 
     Return JSON: {{"search_queries": ["query1", "query2", ...]}}
 """
@@ -97,9 +98,9 @@ STRUCTURED_EXTRACTION_PROMPT = """
     Valid JSON is REQUIRED.
 
     TARGETS:
-    1. Companies: Look for names like Anthropic, Cohere, Google DeepMind, OpenAI, Mistral, Meta, etc.
-    2. Metrics: Revenue ($), Funding ($), Valuation ($), Market Share (%).
-    3. Years: prefer 2024/2025 data.
+    1. **Companies**: You MUST extract data for at least 6-10 different companies/competitors mentioned in the text. Search for rivals, incumbents, and startups.
+    2. **Metrics**: Revenue ($), Funding ($), Total Funding to Date ($), Valuation ($), Market Share (%), Annual Growth Rate (%), Revenue Multiples (Valuation/Revenue), Employee Count.
+    3. **Years**: Prefer 2024/2025 data.
 
     TEXT:
     {web_corpus}
@@ -107,7 +108,17 @@ STRUCTURED_EXTRACTION_PROMPT = """
     RETURN JSON STRUCTURE:
     {{
       "companies": [
-        {{"name": "Company Name", "funding_usd": 123000000, "revenue_usd": 500000000, "valuation_usd": 1000000000, "market_share_percent": 15.5}}
+        {{
+          "name": "Company Name", 
+          "funding_usd": 123000000, 
+          "total_funding_usd": 500000000, 
+          "revenue_usd": 500000000, 
+          "valuation_usd": 1000000000, 
+          "market_share_percent": 15.5,
+          "growth_rate_percent": 25.0,
+          "revenue_multiple": 2.0,
+          "employee_count": 500
+        }}
       ],
       "market_metrics": {{"total_market_size_usd": 5000000000, "growth_rate_percent": 12.5, "projected_size_2027": 8000000000}},
       "timeline_data": [{{"year": 2023, "value": 100}}, {{"year": 2024, "value": 120}}],
@@ -117,11 +128,9 @@ STRUCTURED_EXTRACTION_PROMPT = """
     }}
 
     IMPORTANT: 
-    - **AGGRESSIVELY HUNT FOR NUMBERS**: If text says "valuation of $300 billion", you MUST return 300000000000.
-    - If text says "$13 billion revenue", return 13000000000.
-    - If text says "800 million users", extract it.
-    - **NEVER return 0** if *any* estimate exists in the text. Use the most recent year found.
-    - **ESTIMATE** if exact numbers aren't found but ranges are given.
+    - **AGGRESSIVELY HUNT FOR COMPETITORS**: Do NOT just focus on the main subject. Find every peer mentioned and extract their numbers.
+    - **DERIVE METRICS**: If Revenue and Valuation are present, calculate `revenue_multiple` yourself.
+    - **NEVER return an empty companies list** if a comparison is possible.
     - **CITE SOURCES**: Every snippet in the text is prefixed with a [Source ID]. In the `used_source_ids` field, list the IDs of EVERY source that provided any data or context. You MUST aim to utilize and cite at least 15-20 distinct sources to ensure maximum credibility.
 
     OUTPUT FORMAT:
@@ -130,69 +139,52 @@ STRUCTURED_EXTRACTION_PROMPT = """
 
 # Prompt for comprehensive analysis report
 ANALYSIS_REPORT_PROMPT = """
-    Write a COMPREHENSIVE, IN-DEPTH Market Analysis Report for: "{user_query}"
+    Write a DEEP, ACADEMIC-GRADE Market Analysis Report for: "{user_query}"
 
-    GOAL: Provide a "Big 4" consulting style report (like McKinsey/Deloitte).
-    The report must be extremely detailed, strictly relevant to the query, and dense with data from at least 15-20 distinct sources.
+    GOAL: Provide a "Big 4" (McKinsey/Deloitte) style executive synthesis. 
+    Focus on simplifying complex dynamics into clear competitive positioning, growth drivers, and valuation logic for decision-makers.
 
-    SOURCES (Use these facts strictly):
+    SOURCES (EXHAUSTIVE SYNTHESIS REQUIRED):
     {web_corpus}
 
     DATA SUMMARY:
     {extracted_data}
 
-    INSTRUCTIONS (Be Verbose and Detailed):
+    REPORT STRUCTURE (Minimum 5-8 dense paragraphs per main section):
 
-    1. **Introduction**
-       - Write 4-5 full paragraphs.
-       - Synthesize the entire landscape.
-       - Include total market value, CAGR, and top 3 dominators with their hard stats.
+    1. **Executive Summary & High-Level Market Positioning**
+       - Synthesize the macro-landscape. 
+       - Contrast global market value vs specific niche value.
+       - Identify the "Consensus View" vs "Contrarian Opportunities".
 
-    2. **Market Overview & Dynamics**
-       - Write 5-6 paragraphs.
-       - Detail market drivers, restraints, and opportunities.
-       - Analyze the specific niche asked in "{user_query}".
-       - Provide regional dominance nuances (North America vs APAC vs EU).
+    2. **Peer-Reviewed Competitive Benchmarking Matrix**
+       - Benchmarking ALL major competitors (not just one).
+       - Compare Technical Maturity, Market Penetration, and Ecosystem Dominance.
+       - Identify white spaces where rivals are failing to compete.
 
-    3. **In-Depth Competitive Analysis**
-       - Write 6+ paragraphs.
-       - Compare companies HEAD-TO-HEAD (e.g., "Company X vs Company Y").
-       - Analyze their Technology Stacks, Pricing Models, and Go-to-Market strategies.
-       - Use the extracted financial data to contrast their scale.
+    3. **Valuation Logic & Financial Growth Vectors**
+       - Analyze valuation multiples (Revenue multiples, EBITDA estimates if available).
+       - Detail the economic moat of the top 3-5 players.
+       - Forecast growth based on historical CAGR and upcoming technological tailwinds.
 
-    4. **Key Players Deep-Dive**
-       - For EACH top player (minimum 3), write a dedicated subsection.
-       - Include: Recent Developments, Strategic Partnerships, Product Portfolio, and Financial Health.
-       - Do NOT just list them; analyze their specific threat level to each other.
+    4. **Strategic Deep-Dive: Growth Drivers & Inhibitors**
+       - Academic-style analysis of REGULATORY, TECHNOLOGICAL, and SOCIETAL drivers.
+       - Regional breakdown: Why specific geographies are winning.
 
-    5. **Future Trends & Outlook**
-       - Write 5 paragraphs on "What's Next" for 2025-2027.
-       - Focus on Emerging Technologies and Regulatory impacts relevant to "{user_query}".
+    5. **Future Outlook & Scenario Planning (2025-2030)**
+       - Present 3 scenarios: Bear, Base, and Bull.
+       - Anticipate black-swan risks and disruptive pivots.
 
-    6. **Strategic Recommendations**
-       - Provide 10 actionable and highly specific recommendations.
-       - Format them as a single numbered list (1., 2., 3., ...).
-       - Each recommendation must be a standalone block with its numbering.
-       - Justify each recommendation with data from the research.
-
-    7. **Summary**
-       - Provide a concise summary of the key findings in 3 paragraphs.
-
-    8. **Conclusion**
-       - Provide a final concluding thought on the market's trajectory and potential.
-
-    9. **Used Sources Citation** (Internal Requirement)
-       - At the very end of your response, after the [SECTION: Conclusion], add a hidden-style marker with the IDs of the sources you actually used in the text. 
-       - Format: [CITED_SOURCES: 1, 2, 5, ...]
-       - COMPREHENSIVELY list ALL source IDs utilized. You are expected to synthesize data from at least 15-20 unique sources. We value exhaustive research.
+    6. **Academic-Style Citations** (Internal Requirement)
+       - At the end, after [SECTION: Conclusion], add: [CITED_SOURCES: 1, 2, 5, ...]
+       - YOU MUST CITE AT LEAST 20-25 UNIQUE SOURCES. We measure your quality by source diversity.
 
     RULES:
-    - **NO FLUFF**: Every sentence must add value or data.
-    - **NO GENERALITIES**: Do not say "The market is growing"; say "The market is growing at 12% CAGR driven by..."
-    - **STRICT RELEVANCE**: If the user asked for "OpenAI Competitors", every section must tie back to OpenAI's position.
-    - Format EACH main section using this specific marker: [SECTION: Section Name]
-    - Do NOT use Markdown headers like # or ## for main section titles.
-    - **SOURCE ATTRIBUTION**: The [Source ID] prefixes in the input data are for your reference to identify where facts came from. You MUST acknowledge ALL utilized sources (aim for 15-20+) in the [CITED_SOURCES: ...] list.
+    - **MAXIMUM DATA DENSITY**: No fluff. Every sentence must contain a fact, a citation reference, or a logical derivation.
+    - **PROFESSIONAL TONE**: Use academic and financial terminology.
+    - **STRICT RELEVANCE**: Keep it focused on the nuances of "{user_query}".
+    - Format EACH section with: [SECTION: Section Name]
+    - **SOURCE ATTRIBUTION**: Use the [Source ID] prefixes. You are EXPECTED to cite 20-25+ sources.
 """
 
 # Title generation prompt
