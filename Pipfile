@@ -20,6 +20,7 @@ pydantic-settings = "*"
 sqlalchemy = "*"
 requests = "*"
 openai = "*"
+mcp = {extras = ["stdio"], version = "*"}
 prometheus-client = "*"
 minio = "7.2.20" # do not change
 pypdfium2 = "*"

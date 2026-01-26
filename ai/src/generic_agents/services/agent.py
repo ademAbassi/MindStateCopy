@@ -13,6 +13,7 @@ from ...generic_agents.prompt import BasePrompts
 from ...generic_agents.tools.web_search import web_search_tool
 from ...generic_agents.tools.code_interpreter import code_interpreter_tool
 from ...generic_agents.tools.file_search import create_file_search_tool
+from ...generic_agents.mcp.client import get_integration_tools
 
 load_dotenv()
 
@@ -26,6 +27,7 @@ def create_generic_agent(
     enable_web_search: bool = False,
     enable_code_interpreter: bool = False,
     enable_file_search: bool = False,
+    enable_integrations: bool = False,
     vector_store_id: Optional[str] = None,
     streaming: bool = True,
 ):
@@ -46,6 +48,9 @@ def create_generic_agent(
         tools.append(code_interpreter_tool)
     if enable_file_search and vector_store_id:
         tools.append(create_file_search_tool(vector_store_id))
+    
+    if enable_integrations:
+        tools.extend(get_integration_tools())
     
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
@@ -69,6 +74,13 @@ def create_generic_agent(
             "\n\nYou have access to file search. Use it to search through uploaded files "
             "and documents in this conversation. Use it when the user asks about content "
             "from files they've shared."
+        )
+    
+    if enable_integrations:
+        system_prompt += (
+            "\n\nYou have access to external integrations via the MCP server. "
+            "Use these tools for tasks like Google Drive access, Slack messaging, etc. "
+            "as requested by the user."
         )
     
     # Create agent
