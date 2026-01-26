@@ -10,9 +10,11 @@ class HTMLFormatter:
 
     # Map charts to report sections
     CHART_MAP = {
-        "Competitive": ["Funding Comparison", "Revenue Comparison", "Market Share"],
-        "Player": ["Valuation Comparison"],
-        "Overview": ["Market Evolution", "Regional Analysis"],
+        "Competitive": ["Funding Comparison", "Revenue Comparison", "Market Share", "Market Concentration Analysis"],
+        "Analysis": ["Capital Efficiency Analysis", "Productivity Benchmarking", "Revenue Multiples Analysis"],
+        "Benchmarking": ["Growth Benchmarking", "Strategic Positioning Matrix"],
+        "Player": ["Valuation Comparison", "Valuation Analysis"],
+        "Overview": ["Market Evolution", "Regional Analysis", "Regional Market Capitalization Breakdown"],
         "Technology": ["Market Evolution"],
         "Trends": ["Market Evolution", "Regional Analysis"],
         "Future": ["Market Evolution"],
@@ -22,7 +24,7 @@ class HTMLFormatter:
 
     @classmethod
     def format_to_html(cls, text: str, chart_files: List[Tuple[str, str, str]]) -> str:
-        """Convert analysis text to HTML with embedded charts."""
+        """Convert analysis text to HTML with embedded numerical charts."""
         html_parts = []
         
         # Split by [SECTION: Section Name] marker
@@ -41,9 +43,9 @@ class HTMLFormatter:
             content = sections_raw[i+1].strip()
             
             # Clean header
-            header = re.sub(r'[#\*]', '', header).strip()
+            header_clean = re.sub(r'[#\*]', '', header).strip()
             
-            html_parts.append(f'<div class="section"><h2>{header}</h2><div class="content">')
+            html_parts.append(f'<div class="section"><h2>{header_clean}</h2><div class="content">')
             
             # Format content
             content_html = content.replace("\n\n", "<p>").replace("\n", "<br>")
@@ -58,7 +60,7 @@ class HTMLFormatter:
 
             # Inject charts based on section
             for key, titles in cls.CHART_MAP.items():
-                if key.lower() in header.lower():
+                if key.lower() in header_clean.lower():
                     html_parts.append('<div class="grid-container">')
                     for t in titles:
                         if t in chart_dict:
@@ -66,8 +68,8 @@ class HTMLFormatter:
                             html_parts.append(f'''
                             <div class="chart-card">
                                 <h3>{t}</h3>
-                                <img src="{fname_or_b64}" alt="{t}" style="max-width:100%; height:auto;">
-                                <div style="margin-top:15px; padding:15px; background:#f1f5f9; border-radius:8px; border-left: 4px solid #3b82f6;">
+                                <img src="{fname_or_b64}" alt="{t}" style="max-width:100%; height:auto; border-radius: 8px;">
+                                <div style="margin-top:15px; padding:15px; background:#f8fafc; border-radius:8px; border-left: 4px solid #4f46e5; font-size: 0.95rem; color: #475569;">
                                     {insight}
                                 </div>
                             </div>
