@@ -2550,7 +2550,11 @@ export default function ChatInterface({
 
                             <textarea
                                 ref={inputRef}
-                                placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                placeholder={
+                                    selectedAgent
+                                        ? "Décrivez la mission de votre agent..."
+                                        : "Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                }
                                 value={input}
                                 onChange={handleInputChange}
                                 onKeyDown={handleInputKeyDown}
