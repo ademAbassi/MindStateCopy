@@ -21,6 +21,9 @@ sqlalchemy = "*"
 requests = "*"
 openai = "*"
 mcp = {extras = ["stdio"], version = "*"}
+google-api-python-client = "*"
+google-auth-httplib2 = "*"
+google-auth-oauthlib = "*"
 prometheus-client = "*"
 minio = "7.2.20" # do not change
 pypdfium2 = "*"
