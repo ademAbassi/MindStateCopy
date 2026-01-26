@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: qari-ocr
-  namespace: mindstate-preprod
+  namespace: mindstate-preprod-llm
 spec:
   replicas: 1
   selector:
@@ -13,7 +13,7 @@ spec:
       labels:
         app: qari-ocr
     spec:
-      imagePullSecrets: # 👈 OBLIGATOIRE
+      imagePullSecrets:          
         - name: ghcr-creds
 
       containers:
@@ -28,19 +28,31 @@ spec:
             - name: MODEL_ID
               value: "NAMAA-Space/Qari-OCR-0.2.2.1-VL-2B-Instruct"
             - name: TORCH_NUM_THREADS
-              value: "2"
+              value: "1"
             - name: HF_HOME
               value: /models
             - name: TRANSFORMERS_CACHE
               value: /models
+            - name: TORCH_NUM_THREADS
+              value: "1"
+            - name: OMP_NUM_THREADS
+              value: "1"
+            - name: MKL_NUM_THREADS
+              value: "1"
+            - name: OPENBLAS_NUM_THREADS
+              value: "1"
+            - name: NUMEXPR_NUM_THREADS
+              value: "1"
+            - name: TOKENIZERS_PARALLELISM
+              value: "false"
 
           resources:
             requests:
-              cpu: "4"
+              cpu: "2"
               memory: "8Gi"
             limits:
-              cpu: "6"
-              memory: "10Gi"
+              cpu: "3"
+              memory: "12Gi"
 
           volumeMounts:
             - name: model-cache
@@ -52,13 +64,8 @@ spec:
               port: 8000
             initialDelaySeconds: 120
             periodSeconds: 20
-
-          livenessProbe:
-            httpGet:
-              path: /health
-              port: 8000
-            initialDelaySeconds: 240
-            periodSeconds: 40
+            timeoutSeconds: 5
+            failureThreshold: 3
 
       volumes:
         - name: model-cache

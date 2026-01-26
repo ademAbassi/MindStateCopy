@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from langchain.tools import tool
 
 from ..utils.logger import log
+from ai.src.utils.signed_urls import sign_url
 
 load_dotenv()
 
@@ -116,9 +117,12 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
         # Save to database
         _save_chart_image_to_db(base64_image)
 
-        # Build URL
+        # Build signed URL
         if _CURRENT_CONVERSATION_ID:
-            chart_url = f"{BASE_URL}/ai/insight/generated_chart.png?conversation_id={_CURRENT_CONVERSATION_ID}"
+            chart_url = sign_url(
+                f"{BASE_URL}/ai/insight/generated_chart.png",
+                _CURRENT_CONVERSATION_ID
+            )
             
             try:
                 webbrowser.open(chart_url)
@@ -174,9 +178,12 @@ def run_altair_code(code: str) -> str:
         # Save to database
         _save_chart_html_to_db(html_content)
 
-        # Build URL
+        # Build signed URL
         if _CURRENT_CONVERSATION_ID:
-            chart_url = f"{BASE_URL}/ai/insight/generated_chart.html?conversation_id={_CURRENT_CONVERSATION_ID}"
+            chart_url = sign_url(
+                f"{BASE_URL}/ai/insight/generated_chart.html",
+                _CURRENT_CONVERSATION_ID
+            )
             
             try:
                 webbrowser.open(chart_url)

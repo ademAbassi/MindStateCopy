@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ui-ingress-trial
+  namespace: mindstate-preprod
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    # ---- TRIAL LIMIT (PER IP) ----
+    nginx.ingress.kubernetes.io/limit-rps: "1"
+    nginx.ingress.kubernetes.io/limit-burst: "100"
+
+    nginx.ingress.kubernetes.io/limit-exceeded-response-code: "429"
+   
+    cert-manager.io/cluster-issuer: "preprodmindstate-letsencrypt-preprod"
+  labels:
+    app: ai-preprod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - trial.preprodmindstate.cloud
+      secretName: preprod-tls
+  rules:
+    - host: trial.preprodmindstate.cloud
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ui-preprod
+                port:
+                  number: 80

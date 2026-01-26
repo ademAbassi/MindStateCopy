@@ -1,0 +1,27 @@
+dependencies:
+- name: preprod-ai
+  repository: file://./preprod-ai
+  version: 1.0.0
+- name: preprod-ui
+  repository: file://./preprod-ui
+  version: 1.0.0
+- name: preprod-keycloak
+  repository: file://./preprod-Keycloak
+  version: 1.0.0
+- name: preprod-postgres
+  repository: file://./preprod-postgres
+  version: 1.0.0
+- name: preprod-qdrant
+  repository: file://./preprod-qdrant
+  version: 1.0.0
+- name: preprod-MiniO
+  repository: file://./preprod-MiniO
+  version: 1.0.0
+- name: preprod-Cert-manager
+  repository: file://./preprod-Cert-Manager
+  version: 1.0.0
+- name: preprod-monitoring
+  repository: file://./preprod-Monitoring
+  version: 1.0.0
+digest: sha256:76d48a94ab3f3f22060268c02bf59f6ea0ae6a6cd9116f08e92e5a5d164297a2
+generated: "2025-11-17T15:42:33.4785298+01:00"
