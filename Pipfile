@@ -53,6 +53,8 @@ langchain-tavily = "*"
 langchain-mcp-adapters = "*"
 oci-cli = "*"
 utils = "*"
+playwright = "*"
+langchain-text-splitters = "*"
 
 [dev-packages]
 pytest = "*"

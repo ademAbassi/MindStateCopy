@@ -272,3 +272,8 @@ cross_Délice_Danone_VENTES_Monoprix_ACHATS_NONMATCH.xlsx!/uploads/
 ai/src/agents/qa_automation/test_server_v2.py
 ai/src/agents/insight_agent/front.html
 ai/src/agents/insight_agent/test_streaming.py
+ai/migrations/versions/0ec0cf29980a_add_tender_lots_and_cautionnement.py
+ai/migrations/versions/566ad9c4b6d9_add_tuneps_agent_tables.py
+ai/migrations/versions/d8f1a2b3c4e5_drop_unused_tuneps_columns.py
+ai/migrations/versions/e9f2a3b4c5d6_add_tender_detail_fields.py
+ai/src/agents/govflow_v2/
