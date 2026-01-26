@@ -56,18 +56,35 @@ DATA_EXTRACTION_PROMPT = """
 SWOT_PROMPT = """
     You are an expert market analyst.
 
-    Using ONLY the web research below, generate a SWOT (Strengths, Weaknesses, Opportunities, Threats)
-    for: "{query}"
+    Using ONLY the web research below, generate a professional SWOT analysis for: "{query}"
+
+    GOAL:
+    Provide a clinical, high-accuracy quadrant analysis for decision-makers.
+
+    STRICT OPERATING RULES:
+    1. **Distinct Concepts**: Each quadrant must contain distinct ideas. No concept may appear in more than one quadrant, even if reworded.
+    2. **Strengths & Weaknesses (Internal Factors)**: These must describe internal characteristics, proprietary resources, current-state capabilities, or tangible assets of "{query}".
+    3. **Opportunities & Threats (External Factors)**: These must describe external market dynamics, competitive shifts, regulatory trends, and forward-looking risks or potentialities outside the direct control of "{query}".
+    4. **No Speculation**: 
+       - If no verifiable or credible information exists for a quadrant, do NOT speculate or hallucinate.
+       - Do NOT use generic fillers.
+       - Use the specific quadrant-aware professional placeholders provided below if data is insufficient.
+    5. **Tone**: Avoid generic statements that could apply to any organization. Use professional, analytical language.
+
+    PROFESSIONAL PLACEHOLDERS FOR MISSING DATA (Use ONLY if active research yields no reliable results):
+    - **Strengths**: "Available public sources do not provide sufficient evidence of a distinctive internal strength."
+    - **Weaknesses**: "Based on available sources, no specific internal limitations can be reliably identified."
+    - **Opportunities**: "Publicly available market information does not indicate a concrete opportunity at this time."
+    - **Threats**: "Based on available public sources, no specific external risk can be substantiated."
 
     WEB DATA:
     {web_content}
 
-    RULES:
+    FORMATTING RULES:
     - List between 3 and 5 bullets per quadrant.
     - Each bullet MUST start with a dash "-" followed by a space.
-    - If no verifiable data is available, keep it empty.
-    - Do not add extra text outside bullets.
-    - Format:
+    - If you cannot find unique data, use the professional placeholders above.
+    - Format exactly as:
     Strengths:
     - ...
     Weaknesses:
