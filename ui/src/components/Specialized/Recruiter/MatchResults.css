@@ -7,8 +7,8 @@
 
 .results-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   margin-bottom: 32px;
   gap: 24px;
 }
@@ -17,13 +17,15 @@
   font-size: 28px;
   font-weight: 700;
   color: #1a1a2e;
-  margin: 0 0 8px 0;
+  margin: 0;
+  text-align: left;
 }
 
 .page-subtitle {
   font-size: 15px;
   color: #6b7280;
   margin: 0;
+  text-align: left;
 }
 
 .reset-btn {
@@ -52,25 +54,40 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 80px 20px;
+  gap: 12px;                    /* spacing between icon / title / text */
+  width: 100%;                  /* fill parent width */
+  max-width: 1569px;            /* as specified */
+  height: 278px;                /* approximate hug height from design */
+  margin: 24px 12px;            /* top/bottom 24px, left/right 12px */
+  padding: 32px 20px;           /* comfortable inner padding */
+  background-color: #FCFCFC;
+  border: 1px solid #F0F0F0;
+  border-radius: 12px;
   text-align: center;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.no-matches-icon {
+  margin-bottom: 8px;           /* slight extra space before title */
+}
+
+.no-matches-icon svg {
+  width: 166px;
+  height: 145px;
+  flex-shrink: 0;
 }
 
 .no-matches h3 {
   font-size: 20px;
   font-weight: 600;
-  color: #1a1a2e;
-  margin: 24px 0 8px;
+  color: #1a1a2e;               /* keep your dark text */
+  margin: 0;
 }
 
 .no-matches p {
   font-size: 15px;
   color: #6b7280;
+  margin: 0;
 }
-
 .matches-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(491px, 1fr));
@@ -501,4 +518,14 @@
     min-width: 140px;
     font-size: 11px;
   }
+}
+
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start !important;   /* ensures children (title/subtitle) align left */
+  text-align: left;            /* fallback for text alignment */
+  flex: 1;                     /* ← Key addition: lets it grow to fill space, pushing button firmly right */             /* optional: prevents it from taking too much space if titles are long */
 }

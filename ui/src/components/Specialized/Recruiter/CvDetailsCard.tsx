@@ -1,0 +1,421 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { CVDetail } from "./types";
+import './CvDetailsCard.css';
+
+type CVDetailsModalProps = {
+    open: boolean;
+    cv: CVDetail | null;
+    onClose: () => void;
+    onDelete?: (cvId: number) => void;
+    onDownload?: (cv: CVDetail) => void;
+};
+
+const safeText = (v: any, fallback = "-") => {
+    if (v === null || v === undefined || v === "") return fallback;
+    return String(v);
+};
+
+const toArray = (v: any): string[] => {
+    if (!v) return [];
+    if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
+    if (typeof v === "string") {
+        return v.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+    return [];
+};
+
+const formatDateTimeFR = (v: any) => {
+    if (!v) return "";
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return String(v);
+    return d.toLocaleString("fr-FR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+};
+
+export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
+                                                                  open,
+                                                                  cv,
+                                                                  onClose,
+                                                                  onDelete,
+                                                                  onDownload,
+                                                              }) => {
+    const [tab, setTab] = useState<"competences" | "experiences" | "education" | "langues">("competences");
+
+    useEffect(() => {
+        if (!open) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [open, onClose]);
+
+    useEffect(() => {
+        if (open) setTab("competences");
+    }, [open]);
+
+    const cvId = (cv as any)?.id as number | undefined;
+
+    const candidateName =
+        (cv as any)?.candidate_name ??
+        (cv as any)?.full_name ??
+        (cv as any)?.name ??
+        (cv as any)?.nom ??
+        (typeof (cv as any)?.raw_text === "string" ? (cv as any).raw_text.split("\n")[0]?.trim() : null) ??
+        "—";
+
+    const domaine =
+        (cv as any)?.category_global ??
+        (cv as any)?.domaine ??
+        (cv as any)?.domain ??
+        "-";
+
+    const position =
+        (cv as any)?.category_specific ??
+        (cv as any)?.position ??
+        (cv as any)?.job_title ??
+        "-";
+
+    const seniorite =
+        (cv as any)?.seniorite ??
+        (cv as any)?.seniority ??
+        "-";
+
+    const experience =
+        (cv as any)?.experience ??
+        (cv as any)?.annee_experience ??
+        (cv as any)?.years_experience ??
+        "-";
+
+    const lastActivity =
+        (cv as any)?.last_activity ??
+        (cv as any)?.derniere_activite ??
+        (cv as any)?.lastActivity ??
+        "";
+
+    const stackPrincipal =
+        toArray((cv as any)?.stack_principal) ||
+        toArray((cv as any)?.main_stack);
+
+    const fileName =
+        (cv as any)?.filename ??
+        (cv as any)?.fileName ??
+        (cv as any)?.nom ??
+        (typeof (cv as any)?.file_path === "string" ? (cv as any).file_path.split("/").pop() : null) ??
+        "CV.pdf";
+
+
+    const fileSize =
+        (cv as any)?.file_size ??
+        (cv as any)?.size ??
+        "";
+
+    const createdAt =
+        (cv as any)?.created_at ??
+        (cv as any)?.createdAt ??
+        (cv as any)?.ajouteLe ??
+        "";
+
+
+    const skillsKey =
+        toArray((cv as any)?.competences_principales) ||
+        toArray((cv as any)?.competences_cles) ||
+        toArray((cv as any)?.key_skills) ||
+        toArray((cv as any)?.skills);
+
+    const skillsPlus =
+        toArray((cv as any)?.competences_peripheriques) ||
+        toArray((cv as any)?.competences_complementaires) ||
+        toArray((cv as any)?.additional_skills);
+
+    const experiences = (cv as any)?.experiences_precedentes ?? (cv as any)?.experiences ?? [];
+    const education =
+        (cv as any)?.diplomes_formations_certificats ??
+        (cv as any)?.education ??
+        (cv as any)?.certifications ??
+        [];
+    const langues = (cv as any)?.languages ?? (cv as any)?.langues ?? [];
+
+    const headerTitle = useMemo(
+        () => `Détails de CV : ${safeText(candidateName, "—")}`,
+        [candidateName]
+    );
+
+    if (!open || !cv) return null;
+
+    return (
+        <div className="cvdetails-overlay" onClick={onClose} role="dialog" aria-modal="true">
+            <div className="cvdetails-modal" onClick={(e) => e.stopPropagation()}>
+                <div className="cvdetails-header">
+                    <div className="cvdetails-title">{headerTitle}</div>
+
+                    <div className="cvdetails-header-actions">
+                        <button
+                            className="cvdetails-icon-btn cvdetails-icon-btn-danger"
+                            title="Supprimer"
+                            onClick={() => cvId && onDelete?.(cvId)}
+                            disabled={!cvId}
+                            type="button"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path
+                                    d="M9 3h6m-8 4h10m-9 0v14a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
+                        </button>
+
+                        <button className="cvdetails-icon-btn" title="Fermer" onClick={onClose} type="button">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path
+                                    d="M6 6l12 12M18 6L6 18"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div className="cvdetails-body">
+                    <div className="cvdetails-card">
+                        <div className="cvdetails-card-title">Informations de base</div>
+
+                        <div className="cvdetails-grid4">
+                            <div className="cvdetails-field">
+                                <div className="cvdetails-label">Domaine</div>
+                                <div className="cvdetails-value">{safeText(domaine)}</div>
+                            </div>
+
+                            <div className="cvdetails-field">
+                                <div className="cvdetails-label">Position</div>
+                                <div className="cvdetails-value">{safeText(position)}</div>
+                            </div>
+
+                            <div className="cvdetails-field">
+                                <div className="cvdetails-label">Séniorité</div>
+                                <div className="cvdetails-value">{safeText(seniorite)}</div>
+                            </div>
+
+                            <div className="cvdetails-field">
+                                <div className="cvdetails-label">Expérience</div>
+                                <div className="cvdetails-value">
+                                    {typeof experience === "number" ? `${experience} an${experience > 1 ? "s" : ""}` : safeText(experience)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="cvdetails-stack-row">
+                            <div className="cvdetails-stack-label">Stack principal</div>
+                            <div className="cvdetails-last-activity">
+                                {lastActivity ? `Dernière activité: ${safeText(lastActivity)}` : ""}
+                            </div>
+                        </div>
+
+                        <div className="cvdetails-chips">
+                            {(stackPrincipal?.length ? stackPrincipal : skillsKey.slice(0, 8)).map((s, i) => (
+                                <span key={`${s}-${i}`} className="cvdetails-chip cvdetails-chip-purple">
+                  {s}
+                </span>
+                            ))}
+                            {!stackPrincipal?.length && !skillsKey.length && (
+                                <span className="cvdetails-empty">—</span>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="cvdetails-section-title">Télécharger le CV</div>
+                    <div className="cvdetails-download-row">
+                        <div className="cvdetails-file">
+                            <div className="cvdetails-pdf-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path
+                                        d="M7 3h7l3 3v15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"
+                                        fill="currentColor"
+                                        opacity="0.14"
+                                    />
+                                    <path
+                                        d="M14 3v4a2 2 0 0 0 2 2h4"
+                                        stroke="currentColor"
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                    <path
+                                        d="M8 14h8M8 17h6"
+                                        stroke="currentColor"
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                    />
+                                </svg>
+                            </div>
+
+                            <div className="cvdetails-file-meta">
+                                <div className="cvdetails-file-name">{fileName}</div>
+                                <div className="cvdetails-file-size">{fileSize ? safeText(fileSize) : " "}</div>
+                            </div>
+                        </div>
+
+                        <div className="cvdetails-download-right">
+                            <div className="cvdetails-added-at">
+                                {createdAt ? `Ajouté le ${formatDateTimeFR(createdAt)}` : ""}
+                            </div>
+
+                            <button
+                                className="cvdetails-download-btn"
+                                type="button"
+                                title="Télécharger"
+                                onClick={() => onDownload?.(cv)}
+                            >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                    <path
+                                        d="M12 3v10m0 0 4-4m-4 4-4-4"
+                                        stroke="currentColor"
+                                        strokeWidth="1.8"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                    <path
+                                        d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"
+                                        stroke="currentColor"
+                                        strokeWidth="1.8"
+                                        strokeLinecap="round"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="cvdetails-tabs">
+                        <button
+                            className={`cvdetails-tab ${tab === "competences" ? "active" : ""}`}
+                            onClick={() => setTab("competences")}
+                            type="button"
+                        >
+                            Compétences
+                        </button>
+                        <button
+                            className={`cvdetails-tab ${tab === "experiences" ? "active" : ""}`}
+                            onClick={() => setTab("experiences")}
+                            type="button"
+                        >
+                            Expériences
+                        </button>
+                        <button
+                            className={`cvdetails-tab ${tab === "education" ? "active" : ""}`}
+                            onClick={() => setTab("education")}
+                            type="button"
+                        >
+                            Education et certifications
+                        </button>
+                        <button
+                            className={`cvdetails-tab ${tab === "langues" ? "active" : ""}`}
+                            onClick={() => setTab("langues")}
+                            type="button"
+                        >
+                            Langages
+                        </button>
+                    </div>
+
+                    {tab === "competences" && (
+                        <div className="cvdetails-tabpanel">
+                            <div className="cvdetails-subtitle">Compétences clés</div>
+                            <div className="cvdetails-chips cvdetails-chips-gray">
+                                {(skillsKey.length ? skillsKey : stackPrincipal).map((s, i) => (
+                                    <span key={`${s}-${i}`} className="cvdetails-chip cvdetails-chip-gray">
+                    {s}
+                  </span>
+                                ))}
+                                {!skillsKey.length && !stackPrincipal.length && <span className="cvdetails-empty">—</span>}
+                            </div>
+
+                            <div className="cvdetails-subtitle" style={{ marginTop: 14 }}>
+                                Compétences complémentaires
+                            </div>
+                            <div className="cvdetails-chips cvdetails-chips-gray">
+                                {skillsPlus.map((s, i) => (
+                                    <span key={`${s}-${i}`} className="cvdetails-chip cvdetails-chip-gray">
+                    {s}
+                  </span>
+                                ))}
+                                {!skillsPlus.length && <span className="cvdetails-empty">—</span>}
+                            </div>
+                        </div>
+                    )}
+
+                    {tab === "experiences" && (
+                        <div className="cvdetails-tabpanel">
+                            {Array.isArray(experiences) && experiences.length ? (
+                                <div className="cvdetails-list">
+                                    {experiences.map((ex: any, i: number) => (
+                                        <div key={i} className="cvdetails-list-item">
+                                            <div className="cvdetails-list-title">
+                                                {safeText(education?.diplome ?? education?.certificat ?? education?.title ?? education?.name, "Élément")}
+                                            </div>
+                                            <div className="cvdetails-list-sub">
+                                                {education?.annee_obtention ? `• ${safeText(education.annee_obtention)}` : ""}
+                                            </div>
+                                            {ex?.description && <div className="cvdetails-list-desc">{safeText(ex.description)}</div>}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="cvdetails-empty-block">Aucune expérience disponible.</div>
+                            )}
+                        </div>
+                    )}
+
+                    {tab === "education" && (
+                        <div className="cvdetails-tabpanel">
+                            {Array.isArray(education) && education.length ? (
+                                <div className="cvdetails-list">
+                                    {education.map((ed: any, i: number) => (
+                                        <div key={i} className="cvdetails-list-item">
+                                            <div className="cvdetails-list-title">
+                                                {safeText(ed?.title ?? ed?.name ?? ed?.diplome ?? ed?.certification, "Élément")}
+                                            </div>
+                                            <div className="cvdetails-list-sub">
+                                                {safeText(ed?.school ?? ed?.issuer ?? ed?.etablissement, "")}
+                                                {ed?.year ? ` • ${safeText(ed.year)}` : ""}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="cvdetails-empty-block">Aucune information d’éducation/certification.</div>
+                            )}
+                        </div>
+                    )}
+
+                    {tab === "langues" && (
+                        <div className="cvdetails-tabpanel">
+                            {Array.isArray(langues) && langues.length ? (
+                                <div className="cvdetails-chips cvdetails-chips-gray">
+                                    {langues.map((l: any, i: number) => (
+                                        <span key={i} className="cvdetails-chip cvdetails-chip-gray">
+                      {safeText(l?.name ?? l?.langue ?? l)}
+                    </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="cvdetails-empty-block">Aucune langue renseignée.</div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+export default CVDetailsModal;
+
+
