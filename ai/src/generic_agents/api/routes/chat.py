@@ -1,11 +1,12 @@
 # ai/src/generic_agents/api/routes/chat.py
-from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import Optional
 
 from ...db.models import Conversation
 from ...services import agent_service, chat_service_v2
+from ...services.summarizer import maybe_summarize_conversation
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
@@ -28,6 +29,7 @@ async def start_chat(
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
+    background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -100,7 +102,8 @@ async def start_chat(
                 chat_service_v2.stream_agent_response(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
-                    message=message
+                    message=message,
+                    db=db
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -109,10 +112,15 @@ async def start_chat(
             ai_reply = chat_service_v2.run_agent_with_history(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
-                message=message
+                message=message,
+                db=db
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
+            
+            # Trigger background summarization for non-streaming
+            if background_tasks:
+                background_tasks.add_task(maybe_summarize_conversation, conversation.id, db)
             
             return {
                 "conversation_id": conversation.id,
@@ -140,6 +148,7 @@ async def continue_chat(
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
+    background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -201,7 +210,8 @@ async def continue_chat(
                 chat_service_v2.stream_agent_response(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
-                    message=message
+                    message=message,
+                    db=db
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -210,10 +220,15 @@ async def continue_chat(
             ai_reply = chat_service_v2.run_agent_with_history(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
-                message=message
+                message=message,
+                db=db
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
+            
+            # Trigger background summarization for non-streaming
+            if background_tasks:
+                background_tasks.add_task(maybe_summarize_conversation, conversation.id, db)
 
             return {
                 "conversation_id": conversation.id,
