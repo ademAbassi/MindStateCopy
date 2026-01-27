@@ -28,7 +28,7 @@ function Recruiter() {
   const renderContent = () => {
     switch (activeView) {
       case 'dashboard':
-        return <Dashboard />;
+        return <AllCVs />;
 
       case 'all-cvs':
         return (
@@ -83,12 +83,10 @@ function Recruiter() {
   };
 
   return (
-    <div className="app topnav-app">
-      <TopNav activeView={activeView} onNavigate={setActiveView} />
+
       <main className="main-content">
         {renderContent()}
       </main>
-    </div>
   );
 }
 
