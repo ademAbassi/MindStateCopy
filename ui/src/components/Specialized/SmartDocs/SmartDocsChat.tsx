@@ -19,8 +19,11 @@ const SmartDocsChat: React.FC = () => {
 
     const [conversations, setConversations] = useState<Conversation[]>(getStoredConversations());
 
-    useEffect(() => { saveConversations(conversations); }, [conversations]);
+    useEffect(() => { 
+        saveConversations(conversations); 
+    }, [conversations]);
 
+    // Initialiser les messages si pas de conversation
     useEffect(() => {
         if (!currentConversation && conversations.length === 0) {
             setMessages([{
@@ -30,6 +33,7 @@ const SmartDocsChat: React.FC = () => {
         }
     }, [currentConversation, conversations]);
 
+    // Gestion du scroll
     useEffect(() => {
         if (messagesContainerRef.current) {
             const { scrollHeight, clientHeight, scrollTop } = messagesContainerRef.current;
@@ -38,6 +42,20 @@ const SmartDocsChat: React.FC = () => {
             }
         }
     }, [messages, isLoading]);
+
+    // Fonction pour mettre à jour une conversation spécifique
+    const updateConversationMessages = (conversationId: string, newMessages: Message[]) => {
+        setConversations(prev => prev.map(conv => 
+            conv.id === conversationId 
+                ? { ...conv, messages: newMessages }
+                : conv
+        ));
+        
+        // Si c'est la conversation courante, mettre à jour aussi
+        if (currentConversation?.id === conversationId) {
+            setCurrentConversation(prev => prev ? { ...prev, messages: newMessages } : null);
+        }
+    };
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -49,7 +67,7 @@ const SmartDocsChat: React.FC = () => {
         setUploading(true);
         setError(null);
 
-        // Message uploadé → SEULEMENT le nom + petite icône PDF (pas de "Analyse en cours")
+        // Message uploadé - format HTML pour affichage
         const userMessage: Message = {
             role: "user",
             content: `<div class="flex items-center gap-2 text-white">
@@ -61,7 +79,15 @@ const SmartDocsChat: React.FC = () => {
             </div>`
         };
 
-        setMessages([userMessage]);
+        // Si on a une conversation en cours, on ajoute le message
+        if (currentConversation) {
+            const newMessages = [...currentConversation.messages, userMessage];
+            updateConversationMessages(currentConversation.id, newMessages);
+            setMessages(newMessages);
+        } else {
+            // Sinon, on démarre avec juste le message d'upload
+            setMessages([userMessage]);
+        }
 
         try {
             const response = await uploadDocument(file);
@@ -72,24 +98,51 @@ const SmartDocsChat: React.FC = () => {
                 content: "Document analysé avec succès !\n\nJe peux maintenant répondre à toutes vos questions."
             };
 
-            const newConv: Conversation = {
-                id: Date.now().toString(),
-                sessionId: response.session_id,
-                title: file.name.replace(".pdf", "").replace(/_/g, " "),
-                date: new Date().toLocaleDateString("fr-FR", { month: "short", day: "numeric" }),
-                preview: file.name,
-                messages: [userMessage, successMessage]
-            };
+            if (currentConversation) {
+                // Ajouter le message de succès à la conversation existante
+                const finalMessages = [...(currentConversation.messages || []), userMessage, successMessage];
+                updateConversationMessages(currentConversation.id, finalMessages);
+                setMessages(finalMessages);
+                
+                // Mettre à jour la conversation avec le nouveau sessionId si nécessaire
+                if (!currentConversation.sessionId) {
+                    setConversations(prev => prev.map(conv => 
+                        conv.id === currentConversation.id 
+                            ? { ...conv, sessionId: response.session_id }
+                            : conv
+                    ));
+                    setCurrentConversation(prev => prev ? { ...prev, sessionId: response.session_id } : null);
+                }
+            } else {
+                // Créer une nouvelle conversation
+                const newConv: Conversation = {
+                    id: Date.now().toString(),
+                    sessionId: response.session_id,
+                    title: file.name.replace(".pdf", "").replace(/_/g, " "),
+                    date: new Date().toLocaleDateString("fr-FR", { month: "short", day: "numeric" }),
+                    preview: file.name,
+                    messages: [userMessage, successMessage]
+                };
 
-            setConversations(prev => [newConv, ...prev]);
-            setCurrentConversation(newConv);
-            setMessages([userMessage, successMessage]);
+                setConversations(prev => [newConv, ...prev]);
+                setCurrentConversation(newConv);
+                setMessages([userMessage, successMessage]);
+            }
+            
             setUploadSuccess(true);
         } catch {
-            setMessages([{
+            const errorMessage: Message = {
                 role: "assistant",
                 content: "Erreur lors du traitement du document. Veuillez réessayer."
-            }]);
+            };
+            
+            if (currentConversation) {
+                const errorMessages = [...(currentConversation.messages || []), userMessage, errorMessage];
+                updateConversationMessages(currentConversation.id, errorMessages);
+                setMessages(errorMessages);
+            } else {
+                setMessages([userMessage, errorMessage]);
+            }
         } finally {
             setUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = "";
@@ -98,26 +151,87 @@ const SmartDocsChat: React.FC = () => {
 
     const handleSend = async () => {
         if (!input.trim() || isLoading || !currentConversation?.sessionId) return;
-        const userMsg: Message = { role: "user", content: input };
-        setMessages(prev => [...prev, userMsg]);
-        setInput(""); setIsLoading(true);
+        
+        const userMsg: Message = { 
+            role: "user", 
+            content: input 
+        };
+        
+        // Ajouter immédiatement le message utilisateur à la conversation
+        const updatedMessages = [...messages, userMsg];
+        updateConversationMessages(currentConversation.id, updatedMessages);
+        setMessages(updatedMessages);
+        setInput(""); 
+        setIsLoading(true);
 
         try {
             const res = await askQuestion(currentConversation.sessionId, input);
-            setMessages(prev => [...prev, { role: "assistant", content: res.result }]);
+            const assistantMsg: Message = { 
+                role: "assistant", 
+                content: res.result 
+            };
+            
+            // Ajouter la réponse de l'assistant à la conversation
+            const finalMessages = [...updatedMessages, assistantMsg];
+            updateConversationMessages(currentConversation.id, finalMessages);
+            setMessages(finalMessages);
         } catch {
-            setMessages(prev => [...prev, { role: "assistant", content: "Erreur de réponse du serveur." }]);
+            const errorMsg: Message = { 
+                role: "assistant", 
+                content: "Erreur de réponse du serveur." 
+            };
+            
+            const errorMessages = [...updatedMessages, errorMsg];
+            updateConversationMessages(currentConversation.id, errorMessages);
+            setMessages(errorMessages);
         } finally {
             setIsLoading(false);
         }
     };
 
     const startNewConversation = () => {
-        setCurrentConversation(null);
-        setMessages([{ role: "assistant", content: "Bonjour ! Je suis **Smart Docs**.\n\nEnvoyez-moi un document PDF pour commencer." }]);
+        const newConv: Conversation = {
+            id: Date.now().toString(),
+            sessionId: "",
+            title: "Nouvelle conversation",
+            date: new Date().toLocaleDateString("fr-FR", { month: "short", day: "numeric" }),
+            preview: "En attente d'un document...",
+            messages: [{ 
+                role: "assistant", 
+                content: "Bonjour ! Je suis **Smart Docs**.\n\nEnvoyez-moi un document PDF pour commencer." 
+            }]
+        };
+
+        setConversations(prev => [newConv, ...prev]);
+        setCurrentConversation(newConv);
+        setMessages(newConv.messages);
         setSidebarOpen(false);
         setError(null);
         setUploadSuccess(false);
+    };
+
+    const loadConversation = (conv: Conversation) => {
+        setCurrentConversation(conv);
+        setMessages(conv.messages);
+        setSidebarOpen(false);
+        setUploadSuccess(!!conv.sessionId);
+    };
+
+    const handleDeleteConversation = (convId: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        
+        if (window.confirm("Voulez-vous vraiment supprimer cette conversation ?")) {
+            const updatedConversations = deleteConversation(convId);
+            setConversations(updatedConversations);
+            
+            if (currentConversation?.id === convId) {
+                if (updatedConversations.length > 0) {
+                    loadConversation(updatedConversations[0]);
+                } else {
+                    startNewConversation();
+                }
+            }
+        }
     };
 
     const isChatActive = currentConversation?.sessionId && uploadSuccess;
@@ -143,9 +257,9 @@ const SmartDocsChat: React.FC = () => {
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
                         {conversations.map(conv => (
-                            <div key={conv.id} onClick={() => { setCurrentConversation(conv); setMessages(conv.messages); setSidebarOpen(false); setUploadSuccess(!!conv.sessionId); }}
+                            <div key={conv.id} onClick={() => loadConversation(conv)}
                                 className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${currentConversation?.id === conv.id ? "bg-indigo-50 border-indigo-300 shadow-sm" : "bg-gray-50 border-transparent hover:bg-gray-100 hover:border-gray-300"}`}>
-                                <button onClick={(e) => { e.stopPropagation(); deleteConversation(conv.id); setConversations(prev => prev.filter(c => c.id !== conv.id)); if (currentConversation?.id === conv.id) startNewConversation(); }}
+                                <button onClick={(e) => handleDeleteConversation(conv.id, e)}
                                     className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-2 hover:bg-red-100 rounded-lg transition">
                                     <FiTrash2 size={15} className="text-red-500" />
                                 </button>
@@ -154,6 +268,11 @@ const SmartDocsChat: React.FC = () => {
                                     <div className="min-w-0 flex-1">
                                         <p className="font-medium text-gray-900 truncate">{conv.title}</p>
                                         <p className="text-xs text-gray-500 mt-1">{conv.date}</p>
+                                        <p className="text-xs text-gray-400 mt-1 truncate">
+                                            {conv.messages.length > 0 
+                                                ? `${conv.messages.length} message${conv.messages.length > 1 ? 's' : ''}`
+                                                : "Aucun message"}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
