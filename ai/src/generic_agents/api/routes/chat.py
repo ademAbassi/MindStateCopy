@@ -100,7 +100,8 @@ async def start_chat(
                 chat_service_v2.stream_agent_response(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
-                    message=message
+                    message=message,
+                    db=db
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -109,7 +110,8 @@ async def start_chat(
             ai_reply = chat_service_v2.run_agent_with_history(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
-                message=message
+                message=message,
+                db=db
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
@@ -201,7 +203,8 @@ async def continue_chat(
                 chat_service_v2.stream_agent_response(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
-                    message=message
+                    message=message,
+                    db=db
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -210,7 +213,8 @@ async def continue_chat(
             ai_reply = chat_service_v2.run_agent_with_history(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
-                message=message
+                message=message,
+                db=db
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
