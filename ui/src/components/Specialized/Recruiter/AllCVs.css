@@ -1,3 +1,4 @@
+
 * {
   margin: 0;
   padding: 0;
@@ -354,7 +355,7 @@ body {
   flex-wrap: wrap;
 }
 
-.search-box1 {
+.search-box {
   position: relative;
   flex: 0 1 280px;
   min-width:   200px;
