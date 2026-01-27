@@ -27,7 +27,7 @@ async def start_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
-    enable_integrations: Optional[bool] = Form(True),
+    enable_drive: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     db: Session = Depends(get_db),
 ):
@@ -91,7 +91,7 @@ async def start_chat(
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
             db=db,
-            enable_integrations=enable_integrations,
+            enable_drive=enable_drive,
             streaming=streaming,
         )
         
@@ -141,7 +141,7 @@ async def continue_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
-    enable_integrations: Optional[bool] = Form(True),
+    enable_drive: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     db: Session = Depends(get_db),
 ):
@@ -194,7 +194,7 @@ async def continue_chat(
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
             db=db,
-            enable_integrations=enable_integrations,
+            enable_drive=enable_drive,
             streaming=streaming,
         )
         

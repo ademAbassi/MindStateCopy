@@ -27,7 +27,7 @@ async def create_generic_agent(
     enable_web_search: bool = False,
     enable_code_interpreter: bool = False,
     enable_file_search: bool = False,
-    enable_integrations: bool = False,
+    enable_drive: bool = False,
     vector_store_id: Optional[str] = None,
     streaming: bool = True,
 ):
@@ -49,7 +49,7 @@ async def create_generic_agent(
     if enable_file_search and vector_store_id:
         tools.append(create_file_search_tool(vector_store_id))
     
-    if enable_integrations:
+    if enable_drive:
         tools.extend(await get_integration_tools())
     
     # Build system prompt
@@ -76,7 +76,7 @@ async def create_generic_agent(
             "from files they've shared."
         )
     
-    if enable_integrations:
+    if enable_drive:
         system_prompt += (
             "\n\nYou have access to external integrations via the MCP server. "
             "Use these tools for tasks like Google Drive access, Slack messaging, etc. "

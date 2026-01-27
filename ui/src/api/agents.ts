@@ -45,6 +45,7 @@ export async function sendMessage(
     enableWebSearch?: boolean,
     enableCodeInterpreter?: boolean,
     enableWorkspaceFiles?: boolean,
+    enableDrive?: boolean,
     fileInfo?: { id: string; filename: string; content_type: string } | null,
     streaming?: boolean,
     onStreamChunk?: (chunk: string) => void
@@ -57,6 +58,7 @@ export async function sendMessage(
     form.append("enable_web_search", String(enableWebSearch ?? false));
     form.append("enable_code_interpreter", String(enableCodeInterpreter ?? false));
     form.append("enable_workspace_files", String(enableWorkspaceFiles ?? false));
+    form.append("enable_drive", String(enableDrive ?? false));
     form.append("streaming", String(streaming ?? false));
 
     if (workspaceId) {

@@ -86,7 +86,7 @@ async def create_agent_instance(
     enable_web_search: bool,
     enable_code_interpreter: bool,
     db: Session,
-    enable_integrations: bool = True,
+    enable_drive: bool = False,
     streaming: bool = True,
 ):
     """
@@ -108,7 +108,7 @@ async def create_agent_instance(
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Integrations:{enable_integrations}, Streaming:{streaming}")
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Drive:{enable_drive}, Streaming:{streaming}")
     
     agent_instance = await create_generic_agent(
         model=model,
@@ -117,7 +117,7 @@ async def create_agent_instance(
         enable_web_search=enable_web_search,
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
-        enable_integrations=enable_integrations,
+        enable_drive=enable_drive,
         vector_store_id=vector_store_id,
         streaming=streaming,
     )
