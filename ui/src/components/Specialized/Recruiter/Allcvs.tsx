@@ -738,7 +738,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                         <td className="col-position">{row.position}</td>
                         <td className="col-domaine">{row.domaine}</td>
                         <td className="col-seniorite">
-                      <span className={`badge ${row.seniorite.toLowerCase?.() ?? ''}`}>
+                      <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
                         {row.seniorite.toUpperCase?.() ?? row.seniorite}
                       </span>
                         </td>
