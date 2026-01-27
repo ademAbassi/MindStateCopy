@@ -1,0 +1,331 @@
+/* =========================
+   CV Details Modal (Maquette)
+========================= */
+
+.cvdetails-overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 24px;
+}
+
+.cvdetails-modal{
+    width: 860px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 48px);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.22);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.cvdetails-header{
+    padding: 14px 16px;
+    border-bottom: 1px solid #EEE;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cvdetails-title{
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.cvdetails-header-actions{
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.cvdetails-icon-btn{
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid #E5E7EB;
+    background: #fff;
+    color: #6B7280;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+.cvdetails-icon-btn:hover{ background: #F9FAFB; }
+
+.cvdetails-icon-btn-danger{
+    color: #EF4444;
+    border-color: #F3D2D2;
+}
+.cvdetails-icon-btn:disabled{
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cvdetails-body{
+    padding: 16px;
+    overflow: auto;
+}
+
+.cvdetails-card{
+    border: 1px solid #ECECEC;
+    border-radius: 12px;
+    padding: 14px 14px 12px;
+    background: #fff;
+}
+
+.cvdetails-card-title{
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 10px;
+}
+
+.cvdetails-grid4{
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cvdetails-field .cvdetails-label{
+    font-size: 11px;
+    color: #6B7280;
+    margin-bottom: 4px;
+}
+
+.cvdetails-field .cvdetails-value{
+    font-size: 12px;
+    color: #111827;
+    font-weight: 600;
+}
+
+@media (max-width: 820px){
+    .cvdetails-grid4{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.cvdetails-stack-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    margin-bottom: 8px;
+}
+
+.cvdetails-stack-label{
+    font-size: 11px;
+    color: #111827;
+    font-weight: 600;
+}
+
+.cvdetails-last-activity{
+    font-size: 11px;
+    color: #6B7280;
+}
+
+.cvdetails-chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cvdetails-chip{
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.cvdetails-chip-purple{
+    background: #F5F3FF;
+    border-color: #E9D5FF;
+    color: #7C3AED;
+    font-weight: 600;
+}
+
+.cvdetails-chip-gray{
+    background: #fff;
+    border-color: #E5E7EB;
+    color: #111827;
+}
+
+.cvdetails-empty{
+    font-size: 12px;
+    color: #9CA3AF;
+}
+
+.cvdetails-section-title{
+    margin-top: 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.cvdetails-download-row{
+    border: 1px solid #ECECEC;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+}
+
+.cvdetails-file{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.cvdetails-pdf-icon{
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #FEE2E2;
+    color: #EF4444;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+}
+
+.cvdetails-file-meta{
+    min-width: 0;
+}
+
+.cvdetails-file-name{
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 420px;
+}
+
+.cvdetails-file-size{
+    font-size: 11px;
+    color: #6B7280;
+    margin-top: 2px;
+}
+
+.cvdetails-download-right{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 0 auto;
+}
+
+.cvdetails-added-at{
+    font-size: 11px;
+    color: #6B7280;
+    white-space: nowrap;
+}
+
+.cvdetails-download-btn{
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: none;
+    background: #7C3AED;
+    color: #fff;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+.cvdetails-download-btn:hover{ filter: brightness(0.97); }
+
+.cvdetails-tabs{
+    margin-top: 12px;
+    border-bottom: 1px solid #EEE;
+    display: flex;
+    gap: 18px;
+}
+
+.cvdetails-tab{
+    font-size: 12px;
+    padding: 10px 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #6B7280;
+    font-weight: 500;
+    position: relative;
+}
+
+.cvdetails-tab.active{
+    color: #7C3AED;
+    font-weight: 600;
+}
+
+.cvdetails-tab.active::after{
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: #7C3AED;
+    border-radius: 2px;
+}
+
+.cvdetails-tabpanel{
+    padding-top: 12px;
+}
+
+.cvdetails-subtitle{
+    font-size: 12px;
+    color: #111827;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.cvdetails-chips-gray{
+    gap: 10px;
+}
+
+.cvdetails-list{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cvdetails-list-item{
+    border: 1px solid #ECECEC;
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.cvdetails-list-title{
+    font-size: 12px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.cvdetails-list-sub{
+    font-size: 11px;
+    color: #6B7280;
+    margin-top: 2px;
+}
+
+.cvdetails-list-desc{
+    font-size: 12px;
+    color: #111827;
+    margin-top: 8px;
+    line-height: 1.35;
+}
+
+.cvdetails-empty-block{
+    border: 1px dashed #E5E7EB;
+    border-radius: 12px;
+    padding: 12px;
+    color: #6B7280;
+    font-size: 12px;
+}
