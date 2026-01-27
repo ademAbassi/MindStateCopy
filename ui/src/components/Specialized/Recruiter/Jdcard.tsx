@@ -78,7 +78,7 @@ const JDCard: React.FC<JDCardProps> = ({ jd, onView, onDelete, onMatch, isMatchi
         </button>
 
         {/* NEW: Find CV button (symmetric to "Find Opportunities" on CV side) */}
-        <button
+    <button
   onClick={(e) => {
     e.stopPropagation();
     if (!isMatching) {
@@ -86,13 +86,13 @@ const JDCard: React.FC<JDCardProps> = ({ jd, onView, onDelete, onMatch, isMatchi
       onMatch(jd.id);
     }
   }}
-  className={`btn-match ${isMatching ? 'btn-match-loading' : ''}`}
+  className={`flex items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 active:bg-blue-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors ${isMatching ? 'bg-blue-700' : ''}`}
   title="Find Matching CVs"
   disabled={isMatching || isDeleting}
 >
   {isMatching ? (
     <>
-      <span className="btn-spinner" aria-hidden="true" />
+      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
       <span>Finding CVs...</span>
     </>
   ) : (
