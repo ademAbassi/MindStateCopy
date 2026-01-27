@@ -6,7 +6,7 @@ from typing import List
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langchain_core.tools import BaseTool
 
-def get_integration_tools() -> List[BaseTool]:
+async def get_integration_tools() -> List[BaseTool]:
     """
     Connect to the local integrations_server via stdio and load its tools.
     """
@@ -28,8 +28,8 @@ def get_integration_tools() -> List[BaseTool]:
         }
         
         # Pass session=None to create a new session from the connection
-        # load_mcp_tools is async, so we need to run it in an event loop
-        tools = asyncio.run(load_mcp_tools(session=None, connection=connection))
+        # load_mcp_tools is async
+        tools = await load_mcp_tools(session=None, connection=connection)
         return tools
     except Exception as e:
         print(f"Error loading MCP tools: {e}")
@@ -39,7 +39,7 @@ def get_integration_tools() -> List[BaseTool]:
 
 if __name__ == "__main__":
     # Quick test to verify tool discovery
-    tools = get_integration_tools()
+    tools = asyncio.run(get_integration_tools())
     print(f"Discovered {len(tools)} tools.")
     for tool in tools:
         print(f" - {tool.name}: {tool.description}")

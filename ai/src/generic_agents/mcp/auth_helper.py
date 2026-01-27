@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 # Path to possible .env files
 ENV_PATHS = [
-    os.path.join(os.path.dirname(__file__), "../../../.env"),  # ai/.env
+    os.path.join(os.path.dirname(__file__), "../../../.env"),  # app/ai/.env
     os.path.join(os.path.dirname(__file__), "../../../../infra/dev/envs/.env.ai"),  # root/infra/dev/envs/.env.ai
 ]
 

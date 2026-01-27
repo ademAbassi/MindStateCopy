@@ -79,13 +79,14 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
-def create_agent_instance(
+async def create_agent_instance(
     agent: Agent,
     model: str,
     conversation_id: str,
     enable_web_search: bool,
     enable_code_interpreter: bool,
     db: Session,
+    enable_integrations: bool = True,
     streaming: bool = True,
 ):
     """
@@ -107,15 +108,16 @@ def create_agent_instance(
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Integrations:{enable_integrations}, Streaming:{streaming}")
     
-    agent_instance = create_generic_agent(
+    agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
         base_prompt=agent.base_prompt,
         enable_web_search=enable_web_search,
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
+        enable_integrations=enable_integrations,
         vector_store_id=vector_store_id,
         streaming=streaming,
     )
@@ -123,7 +125,7 @@ def create_agent_instance(
     return agent_instance
 
 
-def run_agent_with_history(
+async def run_agent_with_history(
     agent_instance,
     conversation_id: str,
     message: str
@@ -148,7 +150,7 @@ def run_agent_with_history(
     # Run agent
     log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
     messages = chat_history.messages
-    result = agent_instance.invoke({"messages": messages})
+    result = await agent_instance.ainvoke({"messages": messages})
     
     # Extract AI response
     ai_reply = result["messages"][-1].content if result.get("messages") else "No response"

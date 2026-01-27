@@ -27,6 +27,7 @@ async def start_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    enable_integrations: Optional[bool] = Form(True),
     streaming: Optional[bool] = Form(True),
     db: Session = Depends(get_db),
 ):
@@ -83,13 +84,14 @@ async def start_chat(
             )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
             db=db,
+            enable_integrations=enable_integrations,
             streaming=streaming,
         )
         
@@ -106,7 +108,7 @@ async def start_chat(
                 headers={"X-Conversation-Id": conversation.id}
             )
         else:
-            ai_reply = chat_service_v2.run_agent_with_history(
+            ai_reply = await chat_service_v2.run_agent_with_history(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message
@@ -139,6 +141,7 @@ async def continue_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    enable_integrations: Optional[bool] = Form(True),
     streaming: Optional[bool] = Form(True),
     db: Session = Depends(get_db),
 ):
@@ -184,13 +187,14 @@ async def continue_chat(
         )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
             enable_web_search=enable_web_search,
             enable_code_interpreter=enable_code_interpreter,
             db=db,
+            enable_integrations=enable_integrations,
             streaming=streaming,
         )
         
@@ -207,14 +211,14 @@ async def continue_chat(
                 headers={"X-Conversation-Id": conversation.id}
             )
         else:
-            ai_reply = chat_service_v2.run_agent_with_history(
+            ai_reply = await chat_service_v2.run_agent_with_history(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message
             )
-
+ 
             log.info(f"[CHAT] Conversation continued successfully")
-
+ 
             return {
                 "conversation_id": conversation.id,
                 "reply": ai_reply,

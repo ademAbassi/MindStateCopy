@@ -20,7 +20,7 @@ load_dotenv()
 OPENAI_API_KEY_GENERIC_AGENT = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
 
 
-def create_generic_agent(
+async def create_generic_agent(
     model: str,
     temperature: float = 0.7,
     base_prompt: Optional[str] = None,
@@ -50,7 +50,7 @@ def create_generic_agent(
         tools.append(create_file_search_tool(vector_store_id))
     
     if enable_integrations:
-        tools.extend(get_integration_tools())
+        tools.extend(await get_integration_tools())
     
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
@@ -93,9 +93,9 @@ def create_generic_agent(
     return agent
 
 
-def run_agent(agent, messages: List[BaseMessage]):
+async def run_agent(agent, messages: List[BaseMessage]):
     """ Run the agent with the full conversation history """
-    result = agent.invoke({"messages": messages})
+    result = await agent.ainvoke({"messages": messages})
     return result
 
 
