@@ -196,3 +196,71 @@ def update_conversation_summary(
     
     db.commit()
     log.info(f"[SUMMARIZER] Summary updated. Total summarized: {conversation.summarized_message_count} messages")
+
+
+def maybe_summarize_conversation(
+    conversation_id: str,
+    db: Session
+) -> None:
+    """
+    Background task: Check if summarization is needed and run it.
+    
+    This is called AFTER the response is sent to the user,
+    so it doesn't add latency to the chat experience.
+    
+    Logic:
+    1. Get total message count
+    2. Check if unsummarized messages exceed threshold
+    3. If yes, summarize the oldest unsummarized messages
+    """
+    from ..services.agent import get_chat_history
+    
+    log.info(f"[SUMMARIZER] Background check for conversation: {conversation_id}")
+    
+    try:
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            log.info(f"[SUMMARIZER] Conversation not found: {conversation_id}")
+            return
+        
+        # Get all messages from history
+        chat_history = get_chat_history(conversation_id)
+        all_messages = chat_history.messages
+        total_count = len(all_messages)
+        
+        log.info(f"[SUMMARIZER] Message counts - Total: {total_count}, Already summarized: {conversation.summarized_message_count}")
+        
+        # Check if we need to summarize
+        if not should_summarize(conversation, total_count):
+            log.info(f"[SUMMARIZER] No summarization needed yet")
+            return
+        
+        # Calculate which messages to summarize
+        # We want to summarize messages BEFORE the live buffer
+        # Example: 25 total, 10 live buffer, 5 already summarized
+        # → Summarize messages 5-14 (indices), keep 15-24 as live
+        
+        already_summarized = conversation.summarized_message_count
+        live_buffer_start = total_count - LIVE_BUFFER_SIZE
+        
+        # Messages to summarize: from already_summarized to live_buffer_start
+        if live_buffer_start <= already_summarized:
+            log.info(f"[SUMMARIZER] No new messages to summarize")
+            return
+        
+        messages_to_summarize = all_messages[already_summarized:live_buffer_start]
+        
+        log.info(f"[SUMMARIZER] Summarizing {len(messages_to_summarize)} messages (indices {already_summarized}-{live_buffer_start})")
+        
+        # Run summarization
+        update_conversation_summary(
+            conversation_id=conversation_id,
+            messages_to_summarize=messages_to_summarize,
+            db=db
+        )
+        
+        log.info(f"[SUMMARIZER] Background summarization complete")
+        
+    except Exception as e:
+        log.info(f"[SUMMARIZER] Background summarization failed: {str(e)}")
+        # Don't raise - this is a background task, shouldn't crash the app

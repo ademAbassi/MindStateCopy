@@ -240,4 +240,10 @@ async def stream_agent_response(
     if full_response:
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
-
+        
+        # Trigger summarization check (inline since we're already async)
+        from ..services.summarizer import maybe_summarize_conversation
+        try:
+            maybe_summarize_conversation(conversation_id, db)
+        except Exception as e:
+            log.info(f"[CHAT_SERVICE] Background summarization failed: {str(e)}")
