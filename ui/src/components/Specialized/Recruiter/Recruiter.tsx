@@ -70,9 +70,12 @@ function Recruiter() {
           />
         );
 
-      case 'match-jd':
+       case 'match-jd':
         // This keeps your existing "Match JD" flow (upload/paste JD then show results)
-        return <MatchJD />;
+        return <MatchJD onReset={() => {
+              setMatchResult(null);
+              setActiveView('all-jds');
+            }} />;
 
       case 'all-matches':
         return <AllMatches />;
