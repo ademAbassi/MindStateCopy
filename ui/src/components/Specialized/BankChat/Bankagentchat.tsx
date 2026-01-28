@@ -2455,32 +2455,6 @@ const BankAgentChat: React.FC = () => {
                                         </div>
                                     ))}
 
-                                    {(thinking || uploading) && (
-                                        <div className="thinking-indicator">
-                                            <div className="message-content assistant-message">
-                                                <div className="message-avatar">
-                                                    <AgentAvatar />
-                                                </div>
-                                                <div className="message-bubble-container">
-                                                    <div className="assistant-message-bubble">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                                                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-sm font-medium text-gray-800">
-                                                                    {uploading ? t.processing : t.thinking}
-                                                                </p>
-                                                                <p className="text-sm text-gray-500">
-                                                                    {uploading ? t.fileProcessing : t.preparing}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
                             )}
                         </div>
