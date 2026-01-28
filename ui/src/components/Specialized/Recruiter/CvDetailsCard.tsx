@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CVDetail } from "./types";
 import './CvDetailsCard.css';
+import { downloadCV } from '../../../api/recruiter/cv';
 
 type CVDetailsModalProps = {
     open: boolean;
@@ -37,6 +38,47 @@ const formatDateTimeFR = (v: any) => {
     });
 };
 
+const extractYear = (v: any): string => {
+    if (v === null || v === undefined || v === "") return "";
+    const s = String(v);
+    const m = s.match(/\b(19|20)\d{2}\b/);
+    return m ? m[0] : "";
+};
+
+const isCertificationItem = (ed: any) => {
+    if (!ed || typeof ed !== "object") return false;
+    return Boolean(ed.certificat || ed.certificate || ed.certification);
+};
+
+const getEducationYear = (ed: any): string => {
+    if (!ed) return "";
+    if (typeof ed === "string") return extractYear(ed);
+
+    const candidates = [
+        ed.annee_obtention,
+        ed["année_obtention"],
+        ed.annee,
+        ed["année"],
+        ed.year,
+        ed.graduation_year,
+        ed.obtained_year,
+        ed.date_obtention,
+        ed.obtained_at,
+        ed.date,
+        ed.period,
+        ed.duration,
+    ].filter(Boolean);
+
+    for (const c of candidates) {
+        const y = extractYear(c);
+        if (y) return y;
+    }
+
+    const fallbackText = `${ed.title ?? ""} ${ed.name ?? ""} ${ed.description ?? ""}`;
+    return extractYear(fallbackText);
+};
+
+
 export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
                                                                   open,
                                                                   cv,
@@ -45,6 +87,17 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
                                                                   onDownload,
                                                               }) => {
     const [tab, setTab] = useState<"competences" | "experiences" | "education" | "langues">("competences");
+    const [openExpIndexes, setOpenExpIndexes] = useState<number[]>([]);
+    const toggleExperience = (idx: number) => {
+        setOpenExpIndexes((prev) =>
+            prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+        );
+    };
+
+    const isExperienceOpen = (idx: number) => openExpIndexes.includes(idx);
+    useEffect(() => {
+        if (tab !== "experiences") setOpenExpIndexes([]);
+    }, [tab]);
 
     useEffect(() => {
         if (!open) return;
@@ -139,12 +192,62 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
         (cv as any)?.education ??
         (cv as any)?.certifications ??
         [];
+
     const langues = (cv as any)?.languages ?? (cv as any)?.langues ?? [];
+
+    const secteursExperience =
+        toArray((cv as any)?.secteur_experience) ||
+        toArray((cv as any)?.secteurs_experience) ||
+        toArray((cv as any)?.experience_sectors) ||
+        [];
 
     const headerTitle = useMemo(
         () => `Détails de CV : ${safeText(candidateName, "—")}`,
         [candidateName]
     );
+
+    const normalizedEducation = useMemo(() => {
+        if (!Array.isArray(education)) return [];
+
+        return education.map((ed: any) => {
+            if (typeof ed === "string") {
+                const year = extractYear(ed) || "-";
+                return { isCert: false, title: ed, year, establishment: "" };
+            }
+
+            const isCert = isCertificationItem(ed);
+
+            const title =
+                ed?.diplome ??
+                ed?.degree ??
+                ed?.formation ??
+                ed?.certificat ??
+                ed?.certificate ??
+                ed?.certification ??
+                ed?.title ??
+                ed?.name ??
+                "Élément";
+
+            const year = getEducationYear(ed) || "-";
+
+            const establishment =
+                !isCert
+                    ? safeText(
+                        ed?.etablissement ??
+                        ed?.établissement ??
+                        ed?.school ??
+                        ed?.institution ??
+                        ed?.university ??
+                        ed?.ecole ??
+                        ed?.organisation,
+                        ""
+                    )
+                    : "";
+
+            return { isCert, title, year, establishment };
+        });
+    }, [education]);
+
 
     if (!open || !cv) return null;
 
@@ -274,7 +377,8 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
                                 className="cvdetails-download-btn"
                                 type="button"
                                 title="Télécharger"
-                                onClick={() => onDownload?.(cv)}
+                                onClick={() => cvId && downloadCV(cvId, fileName)}
+                                disabled={!cvId}
                             >
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                                     <path
@@ -354,19 +458,103 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
 
                     {tab === "experiences" && (
                         <div className="cvdetails-tabpanel">
+                            {secteursExperience.length > 0 && (
+                                <div className="cvdetails-exp-sectors">
+                                    <div className="cvdetails-exp-sectors-label">Secteurs d’expériences:</div>
+                                    <div className="cvdetails-exp-sectors-chips">
+                                        {secteursExperience.map((s, i) => (
+                                            <span key={`${s}-${i}`} className="cvdetails-exp-sector-chip">
+              {s}
+            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                             {Array.isArray(experiences) && experiences.length ? (
-                                <div className="cvdetails-list">
-                                    {experiences.map((ex: any, i: number) => (
-                                        <div key={i} className="cvdetails-list-item">
-                                            <div className="cvdetails-list-title">
-                                                {safeText(education?.diplome ?? education?.certificat ?? education?.title ?? education?.name, "Élément")}
+                                <div className="cvdetails-exp-list">
+                                    {experiences.map((ex: any, i: number) => {
+                                        const title = safeText(
+                                            ex?.poste ?? ex?.position ?? ex?.job_title ?? ex?.title,
+                                            "Poste"
+                                        );
+
+                                        const company = safeText(
+                                            ex?.société ?? ex?.societe ?? ex?.company ?? ex?.entreprise,
+                                            ""
+                                        );
+
+                                        const duration = safeText(ex?.durée ?? ex?.duree ?? ex?.duration, "");
+                                        const sector = safeText(ex?.secteur ?? ex?.sector, "");
+
+                                        const technologies = toArray(ex?.technologies ?? ex?.stack ?? ex?.techs);
+                                        const open = isExperienceOpen(i);
+
+                                        return (
+                                            <div key={i} className="cvdetails-exp-item">
+                                                <button
+                                                    type="button"
+                                                    className="cvdetails-exp-trigger"
+                                                    onClick={() => toggleExperience(i)}
+                                                    aria-expanded={open}
+                                                >
+                                                    <span className="cvdetails-exp-title">{title}</span>
+
+                                                    <span className={`cvdetails-exp-chevron ${open ? "open" : ""}`} aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path
+                        d="M6 9l6 6 6-6"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                                                </button>
+
+                                                {open && (
+                                                    <div className="cvdetails-exp-body">
+                                                        <div className="cvdetails-exp-meta">
+                                                            {duration && (
+                                                                <span className="cvdetails-exp-meta-item">
+                        <span className="cvdetails-exp-meta-label">Durée:</span>{" "}
+                                                                    <span className="cvdetails-exp-meta-value">{duration}</span>
+                      </span>
+                                                            )}
+
+                                                            {company && (
+                                                                <span className="cvdetails-exp-meta-item">
+                        <span className="cvdetails-exp-meta-label">Société:</span>{" "}
+                                                                    <span className="cvdetails-exp-meta-value">{company}</span>
+                      </span>
+                                                            )}
+
+                                                            {sector && (
+                                                                <span className="cvdetails-exp-meta-item">
+                        <span className="cvdetails-exp-meta-label">Secteur:</span>{" "}
+                                                                    <span className="cvdetails-exp-meta-value">{sector}</span>
+                      </span>
+                                                            )}
+                                                        </div>
+
+                                                        {technologies.length > 0 && (
+                                                            <>
+                                                                <div className="cvdetails-exp-tech-label">Technologies</div>
+
+                                                                <div className="cvdetails-chips cvdetails-chips-gray">
+                                                                    {technologies.map((t, k) => (
+                                                                        <span key={`${t}-${k}`} className="cvdetails-chip cvdetails-chip-gray">
+                            {t}
+                          </span>
+                                                                    ))}
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </div>
-                                            <div className="cvdetails-list-sub">
-                                                {education?.annee_obtention ? `• ${safeText(education.annee_obtention)}` : ""}
-                                            </div>
-                                            {ex?.description && <div className="cvdetails-list-desc">{safeText(ex.description)}</div>}
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             ) : (
                                 <div className="cvdetails-empty-block">Aucune expérience disponible.</div>
@@ -376,22 +564,31 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
 
                     {tab === "education" && (
                         <div className="cvdetails-tabpanel">
-                            {Array.isArray(education) && education.length ? (
-                                <div className="cvdetails-list">
-                                    {education.map((ed: any, i: number) => (
-                                        <div key={i} className="cvdetails-list-item">
-                                            <div className="cvdetails-list-title">
-                                                {safeText(ed?.title ?? ed?.name ?? ed?.diplome ?? ed?.certification, "Élément")}
-                                            </div>
-                                            <div className="cvdetails-list-sub">
-                                                {safeText(ed?.school ?? ed?.issuer ?? ed?.etablissement, "")}
-                                                {ed?.year ? ` • ${safeText(ed.year)}` : ""}
+                            {normalizedEducation.length ? (
+                                <div className="cvdetails-edu-list">
+                                    {normalizedEducation.map((ed, i) => (
+                                        <div key={i} className="cvdetails-edu-item">
+                                            <div className="cvdetails-edu-title">{safeText(ed.title)}</div>
+
+                                            <div className="cvdetails-edu-meta">
+                                                <span className="cvdetails-edu-meta-label">Année:</span>
+                                                <span className="cvdetails-edu-meta-value">{ed.year}</span>
+
+                                                {!ed.isCert && ed.establishment ? (
+                                                    <>
+                                                        <span className="cvdetails-edu-meta-gap" />
+                                                        <span className="cvdetails-edu-meta-label">Etablissement:</span>
+                                                        <span className="cvdetails-edu-meta-value">{ed.establishment}</span>
+                                                    </>
+                                                ) : null}
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="cvdetails-empty-block">Aucune information d’éducation/certification.</div>
+                                <div className="cvdetails-empty-block">
+                                    Aucune information d’éducation/certification.
+                                </div>
                             )}
                         </div>
                     )}

@@ -134,24 +134,25 @@
 }
 
 .cvdetails-chip{
-    font-size: 11px;
-    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1;
+    padding: 2px 8px;
     border-radius: 999px;
     border: 1px solid transparent;
     white-space: nowrap;
 }
 
 .cvdetails-chip-purple{
-    background: #F5F3FF;
-    border-color: #E9D5FF;
-    color: #7C3AED;
+    background: #F5EDFF;
+    border-color: #F5EDFF;
+    color: #7A1ECB;
     font-weight: 600;
 }
 
 .cvdetails-chip-gray{
-    background: #fff;
-    border-color: #E5E7EB;
-    color: #111827;
+    background: #FCFCFC;
+    border-color: #F5EDFF;
+    color: #454545;
 }
 
 .cvdetails-empty{
@@ -234,7 +235,7 @@
     height: 32px;
     border-radius: 999px;
     border: none;
-    background: #7C3AED;
+    background: #7A1ECB;
     color: #fff;
     cursor: pointer;
     display: grid;
@@ -261,7 +262,7 @@
 }
 
 .cvdetails-tab.active{
-    color: #7C3AED;
+    color: #7A1ECB;
     font-weight: 600;
 }
 
@@ -272,7 +273,7 @@
     right: 0;
     bottom: -1px;
     height: 2px;
-    background: #7C3AED;
+    background: #7A1ECB;
     border-radius: 2px;
 }
 
@@ -328,4 +329,176 @@
     padding: 12px;
     color: #6B7280;
     font-size: 12px;
+}
+
+.cvdetails-exp-list{
+    display: flex;
+    flex-direction: column;
+}
+
+.cvdetails-exp-item{
+    padding: 12px 0;
+    border-bottom: 1px solid #EEE; /* une seule ligne séparatrice */
+}
+
+.cvdetails-exp-item:last-child{
+    border-bottom: none;
+}
+
+.cvdetails-exp-trigger{
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cvdetails-exp-title{
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+    text-align: left;
+}
+
+.cvdetails-exp-chevron{
+    color: #6B7280;
+    display: grid;
+    place-items: center;
+    transition: transform 160ms ease;
+}
+
+.cvdetails-exp-chevron.open{
+    transform: rotate(180deg);
+}
+
+.cvdetails-exp-body{
+    margin-top: 10px;
+}
+
+.cvdetails-exp-meta{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: #6B7280;
+    margin-bottom: 12px;
+}
+
+.cvdetails-exp-meta-item{
+    white-space: nowrap;
+}
+
+.cvdetails-exp-meta-label{
+    color: #6B7280;
+}
+
+.cvdetails-exp-meta-value{
+    color: #6B7280;
+    font-weight: 500;
+}
+
+.cvdetails-exp-tech-label{
+    font-size: 12px;
+    color: #9CA3AF;
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+.cvdetails-exp-sectors{
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.cvdetails-exp-sectors-label{
+    font-size: 12px;
+    font-weight: 600;
+    color: #111827;
+    white-space: nowrap;
+    padding-top: 6px;
+}
+
+.cvdetails-exp-sectors-chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cvdetails-exp-sector-chip{
+    font-size: 12px;
+    line-height: 1.10;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: #EFF6FF;
+    color: #2563EB;
+    font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.cvdetails-edu-list{
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.cvdetails-edu-item{
+    padding: 6px 0;
+}
+
+.cvdetails-edu-title{
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.cvdetails-edu-list{
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cvdetails-edu-item{
+    padding: 0;
+}
+
+.cvdetails-edu-title{
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.35;
+    letter-spacing: -0.1px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+}
+
+.cvdetails-edu-meta{
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: #6B7280;
+    line-height: 1.35;
+}
+
+.cvdetails-edu-meta-label{
+    color: #8C8C8C;
+    font-weight: 500;
+}
+
+.cvdetails-edu-meta-value{
+    color: #454545;
+    font-weight: 500;
+}
+
+.cvdetails-edu-meta-gap{
+    display: inline-block;
+    width: 10px;
 }
