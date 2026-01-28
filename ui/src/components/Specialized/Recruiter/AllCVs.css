@@ -1042,7 +1042,7 @@ body {
 }
 
 
-.badge {
+.badge1 {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 20px;
@@ -1050,12 +1050,12 @@ body {
   font-weight: 500;
 }
 
-.badge.junior {
+.badge1.junior {
   background-color: #DCFCE7;
   color: #16A34A;
 }
 
-.badge.senior {
+.badge1.senior {
   background-color: #FEF3C7;
   color: #D97706;
 }
