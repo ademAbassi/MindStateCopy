@@ -295,6 +295,7 @@
         "email",
         "roles",
         "groups",
+        "requests",
         "basic",
         "microprofile-jwt",
         "mindstate-ui-audience",
@@ -321,6 +322,7 @@
         "email",
         "roles",
         "groups",
+        "requests",
         "microprofile-jwt",
         "mindstate-ai-audience"
       ]
