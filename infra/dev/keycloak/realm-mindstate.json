@@ -53,6 +53,9 @@
         "admin",
         "super_admin"
       ],
+      "groups": [
+        "Demo"
+      ],
       "credentials": [
         {
           "type": "password",
@@ -110,7 +113,8 @@
         "userinfo.token.claim": "true",
         "introspection.token.claim": "true"
       }
-    },{
+    },
+    {
       "name": "groups",
       "description": "Inject user group paths into tokens",
       "protocol": "openid-connect",
@@ -138,18 +142,31 @@
       ]
     },
     {
-      "name": "group-requests",
+      "name": "requests",
+      "description": "Expose group attribute 'requests' from user groups",
       "protocol": "openid-connect",
-      "protocolMapper": "oidc-group-attribute-mapper",
-      "config": {
-        "group.attribute": "requests",
-        "claim.name": "requests",
-        "jsonType.label": "String",
-        "multivalued": "true",
-        "id.token.claim": "true",
-        "access.token.claim": "true",
-        "userinfo.token.claim": "true"
-      }
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "group-requests",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "group.attribute": "requests",
+            "claim.name": "requests",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "name": "mindstate-ui-audience",
