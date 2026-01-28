@@ -12,6 +12,15 @@
   "roles": {
     "realm": [
       {
+        "name": "guest",
+        "description": "Demo user",
+        "attributes": {
+          "quota": [
+            "2000"
+          ]
+        }
+      },
+      {
         "name": "user",
         "description": "Regular user"
       },
@@ -48,7 +57,12 @@
       "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
+      "attributes": {
+        "quota": ["2000"],
+        "requests": ["1000"]
+      },
       "realmRoles": [
+        "guest",
         "user",
         "admin",
         "super_admin"
@@ -76,6 +90,49 @@
     }
   ],
   "clientScopes": [
+    {
+      "name": "user-limits",
+      "description": "Expose user quota & requests",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "quota",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "quota",
+            "claim.name": "quota",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "requests",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "requests",
+            "claim.name": "requests",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
     {
       "name": "roles",
       "description": "Inject realm roles into tokens",
@@ -113,6 +170,34 @@
         "userinfo.token.claim": "true",
         "introspection.token.claim": "true"
       }
+    },
+    {
+      "name": "role-quota",
+      "description": "Expose role attribute quota",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "guest-quota",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-role-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "role": "guest",
+            "role.attribute": "quota",
+            "claim.name": "quota",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "name": "groups",
@@ -296,6 +381,8 @@
         "roles",
         "groups",
         "requests",
+        "role-quota",
+        "user-limits",
         "basic",
         "microprofile-jwt",
         "mindstate-ui-audience",
@@ -323,6 +410,8 @@
         "roles",
         "groups",
         "requests",
+        "role-quota",
+        "user-limits",
         "microprofile-jwt",
         "mindstate-ai-audience"
       ]
