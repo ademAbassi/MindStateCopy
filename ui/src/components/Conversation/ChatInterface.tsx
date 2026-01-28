@@ -586,6 +586,80 @@ const detectChartData = (text: string): { type: string; data: any[] }[] | null =
 
     return charts.length > 0 ? charts : null;
 };
+
+const renderTextWithInterleavedCharts = (
+    text: string,
+    chartInfos: { type: string; data: any[] }[]
+) => {
+    const jsonMatches = Array.from(
+        text.matchAll(/```json\s*([\s\S]*?)\s*```/g)
+    );
+
+    const parts: React.ReactNode[] = [];
+    let lastEnd = 0;
+
+    const markdownComponents = {
+        table: ({ node, ...props }: any) => (
+            <div className="table-wrapper-modern">
+                <table {...props} />
+            </div>
+        ),
+        code: ({ node, className, children, ...props }: any) => {
+            const match = /language-(\w+)/.exec(className || '');
+            return match ? (
+                <CodeBlock className={className}>{children}</CodeBlock>
+            ) : (
+                <code className={className} {...props}>{children}</code>
+            );
+        },
+    };
+
+    jsonMatches.forEach((match, idx) => {
+        // Text segment before this chart
+        const textBefore = text.substring(lastEnd, match.index!).trim();
+        if (textBefore) {
+            parts.push(
+                <ReactMarkdown
+                    key={`text-${idx}`}
+                    remarkPlugins={[remarkGfm]}
+                    components={markdownComponents}
+                >
+                    {normalizeNewlines(textBefore)}
+                </ReactMarkdown>
+            );
+        }
+
+        // Insert the corresponding chart at the correct position
+        if (chartInfos[idx]) {
+            parts.push(
+                <ChartRenderer
+                    key={`chart-${idx}`}
+                    type={chartInfos[idx].type}
+                    data={chartInfos[idx].data}
+                />
+            );
+        }
+
+        lastEnd = match.index! + match[0].length;
+    });
+
+    // Remaining text after the last chart
+    const textAfter = text.substring(lastEnd).trim();
+    if (textAfter) {
+        parts.push(
+            <ReactMarkdown
+                key="text-after"
+                remarkPlugins={[remarkGfm]}
+                components={markdownComponents}
+            >
+                {normalizeNewlines(textAfter)}
+            </ReactMarkdown>
+        );
+    }
+
+    return <>{parts}</>;
+};
+
 // Helper function to get file icon based on content type
 const getFileIcon = (contentType: string, filename: string): string => {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
@@ -2281,46 +2355,13 @@ export default function ChatInterface({
 
                                                 <div className="message-text-modern"
                                                      style={msg.file ? {width: '100%'} : undefined}>
-                                                    {msg.from === "assistant" ? (
+                                                    { msg.from === "assistant" ? (
     (() => {
         const chartInfos = detectChartData(msg.text);
 
         if (chartInfos && chartInfos.length > 0) {
-            // Remove ALL chart data blocks from text
-            let textWithoutCharts = msg.text;
-            textWithoutCharts = textWithoutCharts.replace(/```json[\s\S]*?```/gi, '');
-            textWithoutCharts = textWithoutCharts.trim();
-
-            return (
-                <>
-                    {textWithoutCharts && (
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            components={{
-                                table: ({ node, ...props }) => (
-                                    <div className="table-wrapper-modern">
-                                        <table {...props} />
-                                    </div>
-                                ),
-                                code: ({ node, className, children, ...props }: any) => {
-                                    const match = /language-(\w+)/.exec(className || '');
-                                    return match ? (
-                                        <CodeBlock className={className}>{children}</CodeBlock>
-                                    ) : (
-                                        <code className={className} {...props}>{children}</code>
-                                    );
-                                },
-                            }}
-                        >
-                            {normalizeNewlines(textWithoutCharts)}
-                        </ReactMarkdown>
-                    )}
-                    {chartInfos.map((chartInfo, idx) => (
-                        <ChartRenderer key={idx} type={chartInfo.type} data={chartInfo.data} />
-                    ))}
-                </>
-            );
-        }
+    return renderTextWithInterleavedCharts(msg.text, chartInfos);
+}
 
                                                             return (
                                                                 <ReactMarkdown
