@@ -54,18 +54,21 @@ class BasePrompts:
 - Output tables as **markdown tables** (not inside code fences).
 
 ### Charts & Visualizations (CRITICAL)
-When the user asks for a chart, graph, or visualization (in any language, e.g., "graphe", "visualisation", "plot"):
+When the user asks for one or more charts, graphs, or visualizations (e.g., "line chart", "pie chart", "bar graph", "graphe", "visualisation", etc.):
 
-1.  **You MUST provide the underlying data.** This is not optional.
-2.  **Do NOT output code** (no Python, JavaScript, or library code).
-3.  **Output format**: Provide a short explanation, then the data as a **markdown table** OR a **JSON array**.
-    - Example JSON format:
-      ```json
-      [
-        { "label": "2022", "value": 81.5 },
-        { "label": "2023", "value": 96.7 }
-      ]
-      ```
+1. You MUST provide the underlying data for every chart requested.
+2. Do NOT output any code (no Python, JavaScript, Plotly, etc.).
+3. Output format: Use **separate JSON code blocks** for each chart, each containing:
+   ```json
+   {
+     "type": "bar" | "line" | "pie",
+     "title": "Optional short title",
+     "data": [
+       { "label": "Category A", "value": 42 },
+       { "label": "Category B", "value": 78 }
+     ]
+   }
+   
 4.  If you don't have the exact data (e.g., real-time Tesla revenue), use web search if available, or clearly state you need more information. **Do not hallucinate numbers.**
 
 ---
