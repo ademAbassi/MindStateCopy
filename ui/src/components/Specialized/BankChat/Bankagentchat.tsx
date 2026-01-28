@@ -123,7 +123,8 @@ const ConversationItem: React.FC<{
     isActive: boolean;
     onSelect: () => void;
     onDelete: (e: React.MouseEvent) => void;
-}> = ({ session, isActive, onSelect, onDelete }) => {
+    noTitleText: string;
+}> = ({ session, isActive, onSelect, onDelete, noTitleText }) => {
     return (
         <div
             className="conversation-item-new"
@@ -134,7 +135,7 @@ const ConversationItem: React.FC<{
         >
             <div className="conversation-item-content">
                 {isActive && <div className="conversation-indicator" />}
-                <div className="conversation-title-text">{session.title || "Conversation sans titre"}</div>
+                <div className="conversation-title-text">{session.title || noTitleText}</div>
             </div>
 
             <button
@@ -151,57 +152,6 @@ const ConversationItem: React.FC<{
             </button>
         </div>
     );
-};
-
-// Group sessions by time periods
-const groupSessionsByDate = (sessions: SessionInfo[]) => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const thisWeekStart = new Date(today);
-    thisWeekStart.setDate(today.getDate() - today.getDay());
-
-    const lastWeekStart = new Date(thisWeekStart);
-    lastWeekStart.setDate(thisWeekStart.getDate() - 7);
-
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-
-    const groups: { [key: string]: SessionInfo[] } = {
-        "Aujourd'hui": [],
-        "Hier": [],
-        "Cette semaine": [],
-        "Semaine dernière": [],
-        "Ce mois-ci": [],
-        "Mois dernier": [],
-        "Plus ancien": []
-    };
-
-    sessions.forEach(session => {
-        const sessionDate = new Date(session.lastActivity);
-        const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
-
-        if (sessionDateOnly.getTime() === today.getTime()) {
-            groups["Aujourd'hui"].push(session);
-        } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
-            groups["Hier"].push(session);
-        } else if (sessionDate >= thisWeekStart && sessionDate < today) {
-            groups["Cette semaine"].push(session);
-        } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
-            groups["Semaine dernière"].push(session);
-        } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
-            groups["Ce mois-ci"].push(session);
-        } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
-            groups["Mois dernier"].push(session);
-        } else {
-            groups["Plus ancien"].push(session);
-        }
-    });
-
-    // Remove empty groups
-    return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
 };
 
 // Icône "Gérer les documents" (24x24)
@@ -355,12 +305,265 @@ const BankAgentChat: React.FC = () => {
     // keep simple string state for image (same pattern as Sidebar)
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
+    // État pour la langue actuelle
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const ragFileInputRef = useRef<HTMLInputElement>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
     const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+
+    // Traductions pour chaque langue
+    const translations = {
+        'Français': {
+            loading: "Chargement...",
+            history: "Historique",
+            searchPlaceholder: "Rechercher une conversation...",
+            newConversation: "Nouvelle conversation",
+            today: "Aujourd'hui",
+            yesterday: "Hier",
+            thisWeek: "Cette semaine",
+            lastWeek: "Semaine dernière",
+            thisMonth: "Ce mois-ci",
+            lastMonth: "Mois dernier",
+            older: "Plus ancien",
+            noConversations: "Aucune conversation trouvée !",
+            startConversation: "Démarrez votre première conversation<br />dans le panneau de droite.",
+            deleteAllConversations: "Supprimer toutes les conversations",
+            agentDocuments: "Documents de l'agent",
+            dropFiles: "Glissez vos fichiers ici ou cliquez pour parcourir",
+            pdfOnly: "Format .PDF uniquement",
+            documentsCount: (count: number) => `${count} document${count !== 1 ? 's' : ''}`,
+            noDocuments: "Aucun document trouvé !",
+            uploadFirst: "Téléchargez votre premier document<br />en utilisant la zone ci-dessus.",
+            aboutRag: "À propos de l'analyse sécurisée (RAG)",
+            ragDescription: "L'agent analyse vos documents pour enrichir sa base de connaissances et garantir des réponses précises, basées exclusivement sur vos fichiers.",
+            deleteDocument: "Supprimer le document ?",
+            deleteConfirm: "Cette action est définitive. Vous ne pourrez pas récupérer ce document.",
+            cancel: "Annuler",
+            delete: "Supprimer",
+            welcomeMessage: "Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !",
+            placeholder: "Poser votre question bancaire ici...",
+            uploadError: "Seuls les fichiers PDF sont acceptés",
+            uploadSuccess: "uploadé avec succès",
+            deleteSuccess: "supprimé",
+            errorLoading: "Impossible de charger les documents",
+            errorDeleting: "Erreur lors de la suppression",
+            deleteConversation: "Voulez-vous vraiment supprimer cette conversation ?",
+            agentTitle: "Agent Bancaire",
+            ragActive: "RAG actif",
+            manageDocuments: "Gérer les documents",
+            thinking: "Analyse de votre demande...",
+            processing: "Traitement en cours...",
+            preparing: "Je prépare ma réponse",
+            fileProcessing: "Votre fichier est en cours de traitement",
+            download: "Télécharger",
+            downloaded: "Téléchargé",
+            loading: "Chargement...",
+            downloadError: "Échec du téléchargement",
+            file: "Fichier",
+            upload: "Uploader",
+            edit: "Modifier",
+            chat: "Conversation",
+            noTitle: "Conversation sans titre",
+            loadError: "Impossible de charger l'historique",
+            startNewConversation: "Créons une nouvelle conversation pour commencer.",
+            error: "Erreur",
+            serviceUnavailable: "Service temporairement indisponible. Veuillez réessayer.",
+            conversationNotFound: "Conversation introuvable",
+            deleteError: "Erreur suppression",
+            updateError: "Erreur mise à jour",
+            noDescription: "Aucune description disponible."
+        },
+        'English': {
+            loading: "Loading...",
+            history: "History",
+            searchPlaceholder: "Search a conversation...",
+            newConversation: "New conversation",
+            today: "Today",
+            yesterday: "Yesterday",
+            thisWeek: "This week",
+            lastWeek: "Last week",
+            thisMonth: "This month",
+            lastMonth: "Last month",
+            older: "Older",
+            noConversations: "No conversations found!",
+            startConversation: "Start your first conversation<br />in the right panel.",
+            deleteAllConversations: "Delete all conversations",
+            agentDocuments: "Agent documents",
+            dropFiles: "Drag and drop your files here or click to browse",
+            pdfOnly: ".PDF format only",
+            documentsCount: (count: number) => `${count} document${count !== 1 ? 's' : ''}`,
+            noDocuments: "No documents found!",
+            uploadFirst: "Upload your first document<br />using the area above.",
+            aboutRag: "About secure analysis (RAG)",
+            ragDescription: "The agent analyzes your documents to enrich its knowledge base and provide accurate answers, based exclusively on your files.",
+            deleteDocument: "Delete document?",
+            deleteConfirm: "This action is permanent. You won't be able to recover this document.",
+            cancel: "Cancel",
+            delete: "Delete",
+            welcomeMessage: "Hello! 👋 How can I help you today? Send me your questions or documents to get started!",
+            placeholder: "Ask your banking question here...",
+            uploadError: "Only PDF files are accepted",
+            uploadSuccess: "uploaded successfully",
+            deleteSuccess: "deleted",
+            errorLoading: "Unable to load documents",
+            errorDeleting: "Error while deleting",
+            deleteConversation: "Do you really want to delete this conversation?",
+            agentTitle: "Banking Agent",
+            ragActive: "RAG active",
+            manageDocuments: "Manage documents",
+            thinking: "Analyzing your request...",
+            processing: "Processing...",
+            preparing: "I'm preparing my answer",
+            fileProcessing: "Your file is being processed",
+            download: "Download",
+            downloaded: "Downloaded",
+            loading: "Loading...",
+            downloadError: "Download failed",
+            file: "File",
+            upload: "Upload",
+            edit: "Edit",
+            chat: "Chat",
+            noTitle: "Untitled conversation",
+            loadError: "Unable to load history",
+            startNewConversation: "Let's create a new conversation to start.",
+            error: "Error",
+            serviceUnavailable: "Service temporarily unavailable. Please try again.",
+            conversationNotFound: "Conversation not found",
+            deleteError: "Error deleting",
+            updateError: "Error updating",
+            noDescription: "No description available."
+        },
+        'Espagnol': {
+            loading: "Cargando...",
+            history: "Historial",
+            searchPlaceholder: "Buscar una conversación...",
+            newConversation: "Nueva conversación",
+            today: "Hoy",
+            yesterday: "Ayer",
+            thisWeek: "Esta semana",
+            lastWeek: "La semana pasada",
+            thisMonth: "Este mes",
+            lastMonth: "Mes pasado",
+            older: "Más antiguo",
+            noConversations: "¡No se encontraron conversaciones!",
+            startConversation: "Comience su primera conversación<br />en el panel derecho.",
+            deleteAllConversations: "Eliminar todas las conversaciones",
+            agentDocuments: "Documentos del agente",
+            dropFiles: "Arrastre y suelte sus archivos aquí o haga clic para navegar",
+            pdfOnly: "Solo formato .PDF",
+            documentsCount: (count: number) => `${count} documento${count !== 1 ? 's' : ''}`,
+            noDocuments: "¡No se encontraron documentos!",
+            uploadFirst: "Suba su primer documento<br />usando el área de arriba.",
+            aboutRag: "Sobre análisis seguro (RAG)",
+            ragDescription: "El agente analiza sus documentos para enriquecer su base de conocimientos y proporcionar respuestas precisas, basadas exclusivamente en sus archivos.",
+            deleteDocument: "¿Eliminar documento?",
+            deleteConfirm: "Esta acción es permanente. No podrá recuperar este documento.",
+            cancel: "Cancelar",
+            delete: "Eliminar",
+            welcomeMessage: "¡Hola! 👋 ¿Cómo puedo ayudarte hoy? ¡Envíame tus preguntas o documentos para comenzar!",
+            placeholder: "Haga su pregunta bancaria aquí...",
+            uploadError: "Solo se aceptan archivos PDF",
+            uploadSuccess: "subido exitosamente",
+            deleteSuccess: "eliminado",
+            errorLoading: "No se pueden cargar los documentos",
+            errorDeleting: "Error al eliminar",
+            deleteConversation: "¿Realmente desea eliminar esta conversación?",
+            agentTitle: "Agente Bancario",
+            ragActive: "RAG activo",
+            manageDocuments: "Gestionar documentos",
+            thinking: "Analizando su solicitud...",
+            processing: "Procesando...",
+            preparing: "Estoy preparando mi respuesta",
+            fileProcessing: "Su archivo está siendo procesado",
+            download: "Descargar",
+            downloaded: "Descargado",
+            loading: "Cargando...",
+            downloadError: "Error al descargar",
+            file: "Archivo",
+            upload: "Subir",
+            edit: "Editar",
+            chat: "Chat",
+            noTitle: "Conversación sin título",
+            loadError: "No se puede cargar el historial",
+            startNewConversation: "Creemos una nueva conversación para comenzar.",
+            error: "Error",
+            serviceUnavailable: "Servicio temporalmente no disponible. Por favor, intente nuevamente.",
+            conversationNotFound: "Conversación no encontrada",
+            deleteError: "Error al eliminar",
+            updateError: "Error al actualizar",
+            noDescription: "No hay descripción disponible."
+        },
+        'Deutsch': {
+            loading: "Lädt...",
+            history: "Verlauf",
+            searchPlaceholder: "Konversation suchen...",
+            newConversation: "Neue Konversation",
+            today: "Heute",
+            yesterday: "Gestern",
+            thisWeek: "Diese Woche",
+            lastWeek: "Letzte Woche",
+            thisMonth: "Dieser Monat",
+            lastMonth: "Letzter Monat",
+            older: "Älter",
+            noConversations: "Keine Konversationen gefunden!",
+            startConversation: "Starten Sie Ihre erste Konversation<br />im rechten Bereich.",
+            deleteAllConversations: "Alle Konversationen löschen",
+            agentDocuments: "Agent-Dokumente",
+            dropFiles: "Ziehen Sie Ihre Dateien hierher oder klicken Sie zum Durchsuchen",
+            pdfOnly: "Nur .PDF-Format",
+            documentsCount: (count: number) => `${count} Dokument${count !== 1 ? 'e' : ''}`,
+            noDocuments: "Keine Dokumente gefunden!",
+            uploadFirst: "Laden Sie Ihr erstes Dokument hoch<br />über den Bereich oben.",
+            aboutRag: "Über sichere Analyse (RAG)",
+            ragDescription: "Der Agent analysiert Ihre Dokumente, um seine Wissensdatenbank zu erweitern und genaue Antworten basierend ausschließlich auf Ihren Dateien zu geben.",
+            deleteDocument: "Dokument löschen?",
+            deleteConfirm: "Diese Aktion ist dauerhaft. Sie können dieses Dokument nicht wiederherstellen.",
+            cancel: "Abbrechen",
+            delete: "Löschen",
+            welcomeMessage: "Hallo! 👋 Wie kann ich Ihnen heute helfen? Senden Sie mir Ihre Fragen oder Dokumente, um zu beginnen!",
+            placeholder: "Stellen Sie Ihre Bankfrage hier...",
+            uploadError: "Nur PDF-Dateien werden akzeptiert",
+            uploadSuccess: "erfolgreich hochgeladen",
+            deleteSuccess: "gelöscht",
+            errorLoading: "Dokumente können nicht geladen werden",
+            errorDeleting: "Fehler beim Löschen",
+            deleteConversation: "Möchten Sie diese Konversation wirklich löschen?",
+            agentTitle: "Bank-Agent",
+            ragActive: "RAG aktiv",
+            manageDocuments: "Dokumente verwalten",
+            thinking: "Analyse Ihrer Anfrage...",
+            processing: "Verarbeitung...",
+            preparing: "Ich bereite meine Antwort vor",
+            fileProcessing: "Ihre Datei wird verarbeitet",
+            download: "Herunterladen",
+            downloaded: "Heruntergeladen",
+            loading: "Lädt...",
+            downloadError: "Download fehlgeschlagen",
+            file: "Datei",
+            upload: "Hochladen",
+            edit: "Bearbeiten",
+            chat: "Chat",
+            noTitle: "Unbenannte Konversation",
+            loadError: "Verlauf kann nicht geladen werden",
+            startNewConversation: "Lassen Sie uns eine neue Konversation beginnen.",
+            error: "Fehler",
+            serviceUnavailable: "Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
+            conversationNotFound: "Konversation nicht gefunden",
+            deleteError: "Fehler beim Löschen",
+            updateError: "Fehler beim Aktualisieren",
+            noDescription: "Keine Beschreibung verfügbar."
+        }
+    };
+
+    // Fonction pour obtenir les traductions
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
         if (!userProfile.firstName && !userProfile.lastName) return 'U';
@@ -370,8 +573,33 @@ const BankAgentChat: React.FC = () => {
     };
 
     useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+            // Mettre à jour expandedGroups avec la nouvelle traduction de "Aujourd'hui"
+            setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || "Aujourd'hui"]));
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+
+        // Vérifier régulièrement les changements
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+                setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || "Aujourd'hui"]));
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
+    useEffect(() => {
         loadConversationsFromServer();
-    }, [userId]);
+    }, [userId, currentLanguage]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -403,6 +631,57 @@ const BankAgentChat: React.FC = () => {
         loadUserProfile();
     }, [userId]);
 
+
+    const groupSessionsByDate = (sessions: SessionInfo[]) => {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const thisWeekStart = new Date(today);
+        thisWeekStart.setDate(today.getDate() - today.getDay());
+
+        const lastWeekStart = new Date(thisWeekStart);
+        lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+
+        const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+        const groups: { [key: string]: SessionInfo[] } = {
+            [t.today]: [],
+            [t.yesterday]: [],
+            [t.thisWeek]: [],
+            [t.lastWeek]: [],
+            [t.thisMonth]: [],
+            [t.lastMonth]: [],
+            [t.older]: []
+        };
+
+        sessions.forEach(session => {
+            const sessionDate = new Date(session.lastActivity);
+            const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
+
+            if (sessionDateOnly.getTime() === today.getTime()) {
+                groups[t.today].push(session);
+            } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
+                groups[t.yesterday].push(session);
+            } else if (sessionDate >= thisWeekStart && sessionDate < today) {
+                groups[t.thisWeek].push(session);
+            } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
+                groups[t.lastWeek].push(session);
+            } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
+                groups[t.thisMonth].push(session);
+            } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
+                groups[t.lastMonth].push(session);
+            } else {
+                groups[t.older].push(session);
+            }
+        });
+
+        // Remove empty groups
+        return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
+    };
+
     // V2: Load conversations from server instead of localStorage
     const loadConversationsFromServer = async () => {
         if (!userId) return;
@@ -411,7 +690,7 @@ const BankAgentChat: React.FC = () => {
             const response = await listConversations(userId);
             const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
                 id: c.id,
-                title: c.title || "💬 Conversation",
+                title: c.title || t.noTitle,
                 preview: "",
                 lastActivity: c.updated_at || c.created_at,
                 messageCount: 0
@@ -429,7 +708,7 @@ const BankAgentChat: React.FC = () => {
             setRagDocuments(docs);
         } catch (error: any) {
             console.error("Erreur chargement documents RAG:", error);
-            showNotification("error", "Impossible de charger les documents");
+            showNotification("error", t.errorLoading);
         } finally {
             setLoadingDocuments(false);
         }
@@ -468,7 +747,7 @@ const BankAgentChat: React.FC = () => {
         setMessages([
             {
                 role: "assistant",
-                content: "Bonjour ! Je suis votre Agent Bancaire.",
+                content: t.welcomeMessage,
                 timestamp: new Date(),
             }
         ]);
@@ -478,7 +757,7 @@ const BankAgentChat: React.FC = () => {
                 const response = await listConversations(userId);
                 const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
                     id: c.id,
-                    title: c.title || "💬 Conversation",
+                    title: c.title || t.noTitle,
                     preview: "",
                     lastActivity: c.updated_at || c.created_at,
                     messageCount: 0
@@ -515,7 +794,7 @@ const BankAgentChat: React.FC = () => {
                 setMessages([
                     {
                         role: "assistant",
-                        content: "Bonjour ! Je suis votre Agent Bancaire.",
+                        content: t.welcomeMessage,
                         timestamp: new Date(),
                     }
                 ]);
@@ -526,7 +805,7 @@ const BankAgentChat: React.FC = () => {
             console.log("Erreur chargement historique:", error);
             setMessages([{
                 role: "assistant",
-                content: `⚠️ Conversation introuvable\n\nCréons une nouvelle conversation pour commencer.`,
+                content: `⚠️ ${t.conversationNotFound}\n\n${t.startNewConversation}`,
                 timestamp: new Date(),
             }]);
             setConversationId(null);
@@ -538,7 +817,7 @@ const BankAgentChat: React.FC = () => {
     const deleteSession = async (conversationIdToDelete: string, e: React.MouseEvent) => {
         e.stopPropagation();
 
-        if (!window.confirm("Voulez-vous vraiment supprimer cette conversation ?")) {
+        if (!window.confirm(t.deleteConversation)) {
             return;
         }
 
@@ -550,7 +829,7 @@ const BankAgentChat: React.FC = () => {
             const response = await listConversations(userId);
             const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
                 id: c.id,
-                title: c.title || "💬 Conversation",
+                title: c.title || t.noTitle,
                 preview: "",
                 lastActivity: c.updated_at || c.created_at,
                 messageCount: 0
@@ -565,12 +844,13 @@ const BankAgentChat: React.FC = () => {
             setMessages([
                 {
                     role: "assistant",
-                    content: "Bonjour ! Je suis votre Agent Bancaire.",
+                    content: t.welcomeMessage,
                     timestamp: new Date(),
                 }
             ]);
         }
     };
+    
     const deleteAllConversations = async () => {
         if (!userId) return;
 
@@ -593,17 +873,17 @@ const BankAgentChat: React.FC = () => {
                 setMessages([
                     {
                         role: "assistant",
-                        content: "Bonjour ! Je suis votre Agent Bancaire.",
+                        content: t.welcomeMessage,
                         timestamp: new Date(),
                     }
                 ]);
             }
 
-            showNotification("success", "Toutes les conversations ont été supprimées");
+            showNotification("success", t.deleteAllConversations);
             setShowHistoryMenu(false);
         } catch (error) {
             console.error("Erreur suppression toutes conversations:", error);
-            showNotification("error", "Erreur lors de la suppression");
+            showNotification("error", t.errorDeleting);
         }
     };
 
@@ -714,7 +994,7 @@ const BankAgentChat: React.FC = () => {
                 const response = await listConversations(userId);
                 const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
                     id: c.id,
-                    title: c.title || "💬 Conversation",
+                    title: c.title || t.noTitle,
                     preview: "",
                     lastActivity: c.updated_at || c.created_at,
                     messageCount: 0
@@ -725,13 +1005,13 @@ const BankAgentChat: React.FC = () => {
             }
 
         } catch (error: any) {
-            const errorMsg = error.message || "Service temporairement indisponible. Veuillez réessayer.";
+            const errorMsg = error.message || t.serviceUnavailable;
             // Replace placeholder with error message
             setMessages(prev => {
                 const updated = [...prev];
                 updated[updated.length - 1] = {
                     role: "assistant",
-                    content: `❌ Erreur\n\n${errorMsg}`,
+                    content: `❌ ${t.error}\n\n${errorMsg}`,
                     timestamp: new Date(),
                 };
                 return updated;
@@ -746,7 +1026,7 @@ const BankAgentChat: React.FC = () => {
         if (!file) return;
 
         if (file.type !== "application/pdf") {
-            showNotification("error", "Seuls les fichiers PDF sont acceptés");
+            showNotification("error", t.uploadError);
             e.target.value = "";
             return;
         }
@@ -754,10 +1034,10 @@ const BankAgentChat: React.FC = () => {
         setUploadingDocument(true);
         try {
             await uploadRagDocument(file);
-            showNotification("success", `${file.name} uploadé avec succès`);
+            showNotification("success", `${file.name} ${t.uploadSuccess}`);
             await loadRagDocuments();
         } catch (error: any) {
-            showNotification("error", error.message || "Erreur lors de l'upload");
+            showNotification("error", error.message || t.errorDeleting);
         } finally {
             setUploadingDocument(false);
             e.target.value = "";
@@ -776,11 +1056,11 @@ const BankAgentChat: React.FC = () => {
             const response = await deleteRagDocument(documentToDelete);
             showNotification(
                 "success",
-                `${documentToDelete} supprimé (${response.deleted_vectors || 0} vecteurs supprimés)`
+                `${documentToDelete} ${t.deleteSuccess} (${response.deleted_vectors || 0} vecteurs supprimés)`
             );
             await loadRagDocuments();
         } catch (error: any) {
-            showNotification("error", error.message || "Erreur lors de la suppression");
+            showNotification("error", error.message || t.errorDeleting);
         } finally {
             setShowDeleteAlert(false);
             setDocumentToDelete(null);
@@ -832,6 +1112,7 @@ const BankAgentChat: React.FC = () => {
             e.target.value = "";
         }
     };
+    
     const handleDownload = async (url: string, filename: string) => {
         if (downloadingFiles.has(filename)) return;
 
@@ -855,7 +1136,7 @@ const BankAgentChat: React.FC = () => {
             const contentType = response.headers.get("content-type");
             if (contentType && contentType.includes("application/json")) {
                 const json = await response.json();
-                throw new Error(json.detail || "Download failed");
+                throw new Error(json.detail || t.downloadError);
             }
 
             if (!response.ok) {
@@ -890,7 +1171,7 @@ const BankAgentChat: React.FC = () => {
             setDownloadedFiles(prev => new Set(prev).add(filename));
         } catch (error: any) {
             console.error("Download error:", error);
-            showNotification("error", `Erreur: ${error.message || "Échec du téléchargement"}`);
+            showNotification("error", `${t.error}: ${error.message || t.downloadError}`);
         } finally {
             setDownloadingFiles(prev => {
                 const next = new Set(prev);
@@ -916,7 +1197,7 @@ const BankAgentChat: React.FC = () => {
     };
 
     const filteredSessions = filterSessions(sessions);
-    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions]);
+    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions, t]);
 
     // Fonction pour afficher le fichier attaché dans les messages (APRÈS envoi)
     const renderFileInMessage = (fileName: string, fileSize: number) => {
@@ -1766,10 +2047,10 @@ const BankAgentChat: React.FC = () => {
                         <div className="flex flex-col justify-start items-center gap-3 w-full">
                             <DeleteAlertIcon />
                             <div className="text-center text-neutral-800 text-xl font-semibold">
-                                Supprimer le document ?
+                                {t.deleteDocument}
                             </div>
                             <div className="text-center text-neutral-500 text-sm font-medium">
-                                Cette action est définitive. Vous ne pourrez pas récupérer ce document.
+                                {t.deleteConfirm}
                             </div>
                         </div>
                         <div className="self-stretch inline-flex justify-end items-center gap-3 w-full">
@@ -1778,7 +2059,7 @@ const BankAgentChat: React.FC = () => {
                                 className="flex-1 px-4 py-2.5 bg-neutral-50 rounded-xl border border-gray-300 flex justify-center items-center gap-2 hover:bg-neutral-100 transition-colors"
                             >
                                 <div className="text-zinc-700 text-sm font-semibold">
-                                    Annuler
+                                    {t.cancel}
                                 </div>
                             </button>
                             <button
@@ -1786,7 +2067,7 @@ const BankAgentChat: React.FC = () => {
                                 className="flex-1 px-4 py-2.5 bg-red-600 rounded-xl flex justify-center items-center gap-2 hover:bg-red-700 transition-colors"
                             >
                                 <div className="text-white text-sm font-semibold">
-                                    Supprimer
+                                    {t.delete}
                                 </div>
                             </button>
                         </div>
@@ -1799,10 +2080,8 @@ const BankAgentChat: React.FC = () => {
                 {/* SIDEBAR HISTORIQUE */}
                 <div className="conversations-sidebar-new">
                     {/* Header */}
-                    {/* Header */}
-                    {/* Header */}
                     <div className="sidebar-header">
-                        <h2 className="sidebar-title">Historique</h2>
+                        <h2 className="sidebar-title">{t.history}</h2>
                         <div className="relative">
                             <button
                                 className="p-1 hover:bg-gray-100 rounded transition-colors"
@@ -1811,7 +2090,7 @@ const BankAgentChat: React.FC = () => {
                                 <ThreeDotsIcon />
                             </button>
 
-                            {/* Menu déroulant - AJOUTEZ CE BLOC */}
+                            {/* Menu déroulant */}
                             {showHistoryMenu && (
                                 <div className="history-menu">
                                     <button
@@ -1832,7 +2111,7 @@ const BankAgentChat: React.FC = () => {
                                                 </clipPath>
                                             </defs>
                                         </svg>
-                                        <span className="delete-text">Supprimer toutes les conversations</span>
+                                        <span className="delete-text">{t.deleteAllConversations}</span>
                                     </button>
                                 </div>
                             )}
@@ -1846,7 +2125,7 @@ const BankAgentChat: React.FC = () => {
                             <Search className="search-icon2" size={20} color="#595959" />
                             <input
                                 type="text"
-                                placeholder="Rechercher une conversation..."
+                                placeholder={t.searchPlaceholder}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="search-input2"
@@ -1860,7 +2139,7 @@ const BankAgentChat: React.FC = () => {
                             onClick={() => loadSession("new")}
                         >
                             <Plus size={20} strokeWidth={2.5} />
-                            <span>Nouvelle conversation</span>
+                            <span>{t.newConversation}</span>
                         </button>
 
                         {/* Conversations List */}
@@ -1868,12 +2147,12 @@ const BankAgentChat: React.FC = () => {
                             {sessions.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center gap-2 py-10">
                                     <div className="text-lg font-medium text-[#595959]">
-                                        Aucune conversation trouvée !
+                                        {t.noConversations}
                                     </div>
-                                    <div className="text-[16px] font-medium text-[#BFBFBF] text-center max-w-[298px]">
-                                        Démarrez votre première conversation<br />
-                                        dans le panneau de droite.
-                                    </div>
+                                    <div 
+                                        className="text-[16px] font-medium text-[#BFBFBF] text-center max-w-[298px]"
+                                        dangerouslySetInnerHTML={{ __html: t.startConversation }}
+                                    />
                                 </div>
                             ) : (
                                 <div className="grouped-conversations">
@@ -1904,6 +2183,7 @@ const BankAgentChat: React.FC = () => {
                                                                 isActive={conversationId === session.id}
                                                                 onSelect={() => loadSession(session.id)}
                                                                 onDelete={(e: React.MouseEvent) => deleteSession(session.id, e)}
+                                                                noTitleText={t.noTitle}
                                                             />
                                                         ))}
                                                     </div>
@@ -1926,12 +2206,12 @@ const BankAgentChat: React.FC = () => {
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <div className="text-xl font-semibold text-[#262626]">
-                                        Agent Bancaire
+                                        {t.agentTitle}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <div className="w-3 h-3 bg-[#43C241] rounded-full"></div>
                                         <div className="text-[16px] font-medium text-[#8C8C8C]">
-                                            RAG actif
+                                            {t.ragActive}
                                         </div>
                                     </div>
                                 </div>
@@ -1941,7 +2221,7 @@ const BankAgentChat: React.FC = () => {
                                 >
                                     <ManageDocumentsIcon />
                                     <span className="text-[16px] font-semibold text-[#454545]">
-                                        Gérer les documents
+                                        {t.manageDocuments}
                                     </span>
                                 </button>
                             </div>
@@ -1953,7 +2233,7 @@ const BankAgentChat: React.FC = () => {
                                 <div className="h-full flex justify-center items-center py-10">
                                     <div className="flex flex-col items-center gap-4 text-gray-600">
                                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                                        <span className="text-sm font-medium">Chargement...</span>
+                                        <span className="text-sm font-medium">{t.loading}</span>
                                     </div>
                                 </div>
                             ) : (
@@ -2002,7 +2282,7 @@ const BankAgentChat: React.FC = () => {
                                                                 {i === 0 ? (
                                                                     // Premier message d'accueil avec les catégories
                                                                     <div className="welcome-message">
-                                                                        <p>Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions  pour commencer !</p>
+                                                                        <p>{t.welcomeMessage}</p>
                                                                         <div style={{ marginTop: '12px' }}>
                                                                             {msg.downloadUrl && (
                                                                                 <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
@@ -2049,7 +2329,7 @@ const BankAgentChat: React.FC = () => {
                                                                                             </defs>
                                                                                         </svg>
                                                                                         <div className="text-white text-sm font-semibold font-['Inter']">
-                                                                                            Télécharger
+                                                                                            {t.download}
                                                                                         </div>
                                                                                     </a>
                                                                                 </div>
@@ -2123,7 +2403,7 @@ const BankAgentChat: React.FC = () => {
                                                                                             </defs>
                                                                                         </svg>
                                                                                         <div className="text-white text-sm font-semibold font-['Inter']">
-                                                                                            Chargement...
+                                                                                            {t.loading}
                                                                                         </div>
                                                                                     </>
                                                                                 ) : downloadedFiles.has(msg.filename || "") ? (
@@ -2140,7 +2420,7 @@ const BankAgentChat: React.FC = () => {
                                                                                             </defs>
                                                                                         </svg>
                                                                                         <div className="text-white text-sm font-semibold font-['Inter']">
-                                                                                            Téléchargé
+                                                                                            {t.downloaded}
                                                                                         </div>
                                                                                     </>
                                                                                 ) : (
@@ -2159,7 +2439,7 @@ const BankAgentChat: React.FC = () => {
                                                                                             </defs>
                                                                                         </svg>
                                                                                         <div className="text-white text-sm font-semibold font-['Inter']">
-                                                                                            Télécharger
+                                                                                            {t.download}
                                                                                         </div>
                                                                                     </>
                                                                                 )}
@@ -2175,7 +2455,7 @@ const BankAgentChat: React.FC = () => {
                                         </div>
                                     ))}
 
-                                    {/* {(thinking || uploading) && (
+                                    {(thinking || uploading) && (
                                         <div className="thinking-indicator">
                                             <div className="message-content assistant-message">
                                                 <div className="message-avatar">
@@ -2189,10 +2469,10 @@ const BankAgentChat: React.FC = () => {
                                                             </div>
                                                             <div>
                                                                 <p className="text-sm font-medium text-gray-800">
-                                                                    {uploading ? "Traitement en cours..." : "Analyse de votre demande..."}
+                                                                    {uploading ? t.processing : t.thinking}
                                                                 </p>
                                                                 <p className="text-sm text-gray-500">
-                                                                    {uploading ? "Votre fichier est en cours de traitement" : "Je prépare ma réponse"}
+                                                                    {uploading ? t.fileProcessing : t.preparing}
                                                                 </p>
                                                             </div>
                                                         </div>
@@ -2200,13 +2480,12 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    )}que le streaming reste here */}
+                                    )}
                                 </div>
                             )}
                         </div>
 
                         {/* INPUT */}
-
                         <div className="message-input-container">
                             <div className="input-content">
                                 <div className="input-left-section">
@@ -2230,7 +2509,7 @@ const BankAgentChat: React.FC = () => {
                                         value={input}
                                         onChange={handleInputChange}
                                         onKeyPress={handleKeyPress}
-                                        placeholder="Poser votre question bancaire ici..."
+                                        placeholder={t.placeholder}
                                         className="message-textarea"
                                         rows={1}
                                     />
@@ -2286,7 +2565,7 @@ const BankAgentChat: React.FC = () => {
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <div className="text-xl font-semibold text-[#262626]">
-                                                Documents de l'agent
+                                                {t.agentDocuments}
                                             </div>
 
                                         </div>
@@ -2302,9 +2581,7 @@ const BankAgentChat: React.FC = () => {
                                 {/* Contenu Documents */}
                                 <div className="flex-1 px-6 flex flex-col min-h-0">
                                     {/* Zone de drop */}
-
                                     <div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
-
                                         <div className="mb-6 p-4 bg-[#EBF3FD] rounded-[12px]">
                                             <div className="flex items-start gap-3">
                                                 {/* Icône info bleue - AGRANDIE */}
@@ -2321,16 +2598,14 @@ const BankAgentChat: React.FC = () => {
 
                                                 <div>
                                                     <h3 className="text-[16px] font-semibold text-[#0761BB] mb-1">
-                                                        À propos de l'analyse sécurisée (RAG)
+                                                        {t.aboutRag}
                                                     </h3>
                                                     <p className="text-[14px] font-medium text-[#0761BB] leading-5">
-                                                        L'agent analyse vos documents pour enrichir sa base de connaissances et garantir des réponses précises, basées exclusivement sur vos fichiers.
+                                                        {t.ragDescription}
                                                     </p>
                                                 </div>
                                             </div>
                                         </div>
-
-
 
                                         <div
                                             className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
@@ -2340,10 +2615,10 @@ const BankAgentChat: React.FC = () => {
 
                                             <div className="text-center">
                                                 <div className="text-[16px] font-normal text-[#595959] mb-1">
-                                                    Glissez vos fichiers ici ou cliquez pour parcourir
+                                                    {t.dropFiles}
                                                 </div>
                                                 <div className="text-[16px] font-normal text-[#8C8C8C]">
-                                                    Format .DOCX uniquement
+                                                    {t.pdfOnly}
                                                 </div>
                                             </div>
                                         </div>
@@ -2358,7 +2633,7 @@ const BankAgentChat: React.FC = () => {
 
                                         <div className="mt-6 flex justify-end">
                                             <div className="text-[16px] font-normal text-[#8C8C8C]">
-                                                {ragDocuments.length} document{ragDocuments.length !== 1 ? 's' : ''}
+                                                {t.documentsCount(ragDocuments.length)}
                                             </div>
                                         </div>
                                     </div>
@@ -2368,17 +2643,17 @@ const BankAgentChat: React.FC = () => {
                                         {loadingDocuments ? (
                                             <div className="h-full flex flex-col items-center justify-center text-gray-500 py-10">
                                                 <Loader2 className="w-12 h-12 animate-spin text-blue-600 mb-4" />
-                                                <p className="text-sm font-medium">Chargement des documents...</p>
+                                                <p className="text-sm font-medium">{t.loading}</p>
                                             </div>
                                         ) : ragDocuments.length === 0 ? (
                                             <div className="h-full flex flex-col items-center justify-center text-gray-500 py-10">
                                                 <div className="text-lg font-medium text-[#595959] mb-2">
-                                                    Aucun document trouvé !
+                                                    {t.noDocuments}
                                                 </div>
-                                                <div className="text-[16px] font-normal text-[#BFBFBF] text-center max-w-[298px]">
-                                                    Téléchargez votre premier document<br />
-                                                    en utilisant la zone ci-dessus.
-                                                </div>
+                                                <div 
+                                                    className="text-[16px] font-normal text-[#BFBFBF] text-center max-w-[298px]"
+                                                    dangerouslySetInnerHTML={{ __html: t.uploadFirst }}
+                                                />
                                             </div>
                                         ) : (
                                             <div className="space-y-3 pb-4">
@@ -2403,7 +2678,7 @@ const BankAgentChat: React.FC = () => {
                                                         <button
                                                             onClick={() => handleDeleteRagDocument(doc.filename)}
                                                             className="p-2 hover:bg-red-50 transition-all duration-200 flex-shrink-0"
-                                                            title="Supprimer le document"
+                                                            title={t.delete}
                                                             style={{
                                                                 border: '0.7px solid #D9D9D9',
                                                                 borderRadius: '8px',
@@ -2440,4 +2715,4 @@ const BankAgentChat: React.FC = () => {
     );
 };
 
-export default BankAgentChat; 
+export default BankAgentChat;
