@@ -326,15 +326,33 @@ const ConversationsInterface: React.FC = () => {
                                 </div>
 
                                 {/* New Conversation Button */}
-                                <button
-                                    type="button"
-                                    className="new-conversation-button"
-                                    onClick={handleNewConversation}
-                                >
-                                    <Plus size={20} strokeWidth={2.5}/>
-                                    <span>Nouvelle conversation</span>
-                                </button>
-
+                          <button
+    type="button"
+    className="new-conversation-button"
+    onClick={handleNewConversation}
+    style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "8px",
+        width: "100%",
+        padding: "12px 16px",
+        backgroundColor: "#7A1ECB",
+        color: "white",
+        border: "none",
+        borderRadius: "12px",
+        fontSize: "14px",
+        fontWeight: "500",
+        cursor: "pointer",
+        transition: "background-color 0.2s ease",
+        marginBottom: "16px"
+    }}
+    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#6A1AB5"}
+    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "#7A1ECB"}
+>
+    <Plus size={20} strokeWidth={2.5} color="white"/>
+    <span>Nouvelle conversation</span>
+</button>
                                 {/* Loading/Error States */}
                                 {loadingWorkspace && <p className="status-text">Chargement...</p>}
                                 {workspaceError && <p className="error-text">❌ {workspaceError}</p>}
