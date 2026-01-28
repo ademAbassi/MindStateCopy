@@ -93,21 +93,6 @@
             "id.token.claim": "true",
             "access.token.claim": "true"
           }
-        },
-        {
-          "name": "group-attribute-requests",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.attribute": "requests",
-            "claim.name": "requests",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "userinfo.token.claim": "true",
-            "jsonType.label": "String",
-            "multivalued": "true"
-          }
         }
       ]
     },
@@ -124,6 +109,46 @@
         "access.token.claim": "true",
         "userinfo.token.claim": "true",
         "introspection.token.claim": "true"
+      }
+    },{
+      "name": "groups",
+      "description": "Inject user group paths into tokens",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "group-requests",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-group-attribute-mapper",
+      "config": {
+        "group.attribute": "requests",
+        "claim.name": "requests",
+        "jsonType.label": "String",
+        "multivalued": "true",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true"
       }
     },
     {
@@ -252,6 +277,7 @@
         "profile",
         "email",
         "roles",
+        "groups",
         "basic",
         "microprofile-jwt",
         "mindstate-ui-audience",
@@ -277,6 +303,7 @@
         "profile",
         "email",
         "roles",
+        "groups",
         "microprofile-jwt",
         "mindstate-ai-audience"
       ]
