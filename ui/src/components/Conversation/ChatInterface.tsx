@@ -486,63 +486,75 @@ interface ChatInterfaceProps {
 const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6366F1'];
 
 // Function to detect if text contains chart data
-const detectChartData = (text: string): { type: string; data: any[] } | null => {
-    // Detect chart type from text keywords (used both for tables and for JSON blocks)
-    const lowerText = text.toLowerCase();
-    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
-    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
-    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
-
-    // Try to parse JSON first
-    try {
-        const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
-        if (jsonMatch) {
+// Function to detect if text contains chart data - UPDATED to handle multiple charts
+const detectChartData = (text: string): { type: string; data: any[] }[] | null => {
+    const charts: { type: string; data: any[] }[] = [];
+    
+    // Try to parse ALL JSON blocks
+    const jsonMatches = Array.from(text.matchAll(/```json\s*([\s\S]*?)\s*```/g));
+    
+    for (let i = 0; i < jsonMatches.length; i++) {
+        const jsonMatch = jsonMatches[i];
+        try {
             const parsed = JSON.parse(jsonMatch[1]);
-            // Support two common formats from the assistant:
-            // 1) A raw array of objects:  [{...}, {...}]
-            // 2) An object with explicit type and data: { type: 'line'|'pie'|'bar', data: [...] }
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                // If user explicitly mentioned the chart type in the surrounding text, respect it.
-                if (hasBarKeywords) return {type: 'bar', data: parsed};
-                if (hasPieKeywords) return {type: 'pie', data: parsed};
-                if (hasLineKeywords) return {type: 'line', data: parsed};
-
-                // Heuristic fallback when assistant didn't specify type and user didn't mention it:
-                const keys = Object.keys(parsed[0] || {});
-                const valueKeys = keys.slice(1);
-
-                // If there is only one numeric series and few rows, prefer pie; otherwise use line.
-                if (valueKeys.length === 1) {
-                    const rows = parsed.length;
-                    const preferPie = rows > 0 && rows <= 8;
-                    return {type: preferPie ? 'pie' : 'line', data: parsed};
-                }
-
-                // Multiple series → line chart
-                return {type: 'line', data: parsed};
-            }
-
-            if (parsed && typeof parsed === 'object' && Array.isArray((parsed as any).data) && (parsed as any).data.length > 0) {
-                const explicitType = (parsed as any).type;
-                // Normalize explicit type to known values; fall back to 'auto' so other logic can decide
+            let chartData = null;
+            
+            // Check for explicit type in the JSON itself
+            if (parsed && typeof parsed === 'object' && parsed.type && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                const explicitType = parsed.type;
                 if (explicitType === 'line' || explicitType === 'pie' || explicitType === 'bar') {
-                    return {type: explicitType, data: (parsed as any).data};
+                    chartData = { type: explicitType, data: parsed.data };
+                } else {
+                    chartData = { type: 'line', data: parsed.data };
                 }
-                // If assistant didn't provide explicit type, prefer any user-specified keyword in message
-                if (hasBarKeywords) return {type: 'bar', data: (parsed as any).data};
-                if (hasPieKeywords) return {type: 'pie', data: (parsed as any).data};
-                if (hasLineKeywords) return {type: 'line', data: (parsed as any).data};
-                return {type: 'auto', data: (parsed as any).data};
+            } 
+            // Handle array format
+            else if (Array.isArray(parsed) && parsed.length > 0) {
+                // Get text BEFORE this specific JSON block (within 300 chars)
+                const matchIndex = jsonMatch.index || 0;
+                const textBeforeBlock = text.substring(Math.max(0, matchIndex - 500), matchIndex).toLowerCase();
+                
+                // Get text BETWEEN this block and previous block (to isolate context)
+                //const prevMatchEnd = i > 0 ? (jsonMatches[i-1].index || 0) + jsonMatches[i-1][0].length : 0;
+                //const textSegment = text.substring(prevMatchEnd, matchIndex).toLowerCase();
+                
+                // Check keywords in the local context
+                const hasBar = /bar chart|bar graph/i.test(textBeforeBlock);
+                const hasPie = /pie chart|pie graph|distribution|percentage|proportion/i.test(textBeforeBlock);
+                const hasLine = /line chart|line graph|trend|over time|timeline/i.test(textBeforeBlock);
+                
+                // Determine type based on local context
+                let type = 'line'; // default
+                if (hasBar) type = 'bar';
+                else if (hasPie) type = 'pie';
+                else if (hasLine) type = 'line';
+                else {
+                    // Heuristic fallback
+                    const keys = Object.keys(parsed[0] || {});
+                    const valueKeys = keys.slice(1);
+                    if (valueKeys.length === 1 && parsed.length > 0 && parsed.length <= 8) {
+                        type = 'pie';
+                    } else {
+                        type = 'line';
+                    }
+                }
+                
+                chartData = { type, data: parsed };
             }
+            
+            if (chartData) {
+                charts.push(chartData);
+            }
+        } catch (e) {
+            // Skip invalid JSON
         }
-    } catch (e) {
     }
 
-    // Try to extract data from markdown table
-    const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
-    const match = tableRegex.exec(text);
+    // Try to extract data from markdown tables
+    const tableMatches = Array.from(text.matchAll(/\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g));
 
-    if (match) {
+    for (let i = 0; i < tableMatches.length; i++) {
+        const match = tableMatches[i];
         const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
         const rows = match[2].trim().split('\n');
 
@@ -551,7 +563,6 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
             const obj: any = {};
             headers.forEach((header, i) => {
                 const value = values[i];
-                // Try to parse as number
                 const numValue = parseFloat(value);
                 obj[header] = isNaN(numValue) ? value : numValue;
             });
@@ -559,18 +570,22 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
         });
 
         if (data.length > 0) {
+            // Get text BEFORE this specific table (within 300 chars)
+            const matchIndex = match.index || 0;
+            const prevMatchEnd = i > 0 ? (tableMatches[i-1].index || 0) + tableMatches[i-1][0].length : 0;
+            const textSegment = text.substring(Math.max(prevMatchEnd, matchIndex - 300), matchIndex).toLowerCase();
+            
             let type = 'bar';
-            if (hasPieKeywords) type = 'pie';
-            else if (hasLineKeywords) type = 'line';
-            else if (hasBarKeywords) type = 'bar';
+            if (/pie chart|pie graph|distribution|percentage|proportion/i.test(textSegment)) type = 'pie';
+            else if (/line chart|line graph|trend|over time|timeline/i.test(textSegment)) type = 'line';
+            else if (/bar chart|bar graph/i.test(textSegment)) type = 'bar';
 
-            return {type, data};
+            charts.push({ type, data });
         }
     }
 
-    return null;
+    return charts.length > 0 ? charts : null;
 };
-
 // Helper function to get file icon based on content type
 const getFileIcon = (contentType: string, filename: string): string => {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
@@ -2267,49 +2282,45 @@ export default function ChatInterface({
                                                 <div className="message-text-modern"
                                                      style={msg.file ? {width: '100%'} : undefined}>
                                                     {msg.from === "assistant" ? (
-                                                        (() => {
-                                                            const chartInfo = detectChartData(msg.text);
+    (() => {
+        const chartInfos = detectChartData(msg.text);
 
-                                                            if (chartInfo) {
-                                                                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
+        if (chartInfos && chartInfos.length > 0) {
+            // Remove ALL chart data blocks from text
+            let textWithoutCharts = msg.text;
+            textWithoutCharts = textWithoutCharts.replace(/```json[\s\S]*?```/gi, '');
+            textWithoutCharts = textWithoutCharts.trim();
 
-                                                                return (
-                                                                    <>
-                                                                        {textWithoutChart && (
-                                                                            <ReactMarkdown
-                                                                                remarkPlugins={[remarkGfm]}
-                                                                                components={{
-                                                                                    table: ({node, ...props}) => (
-                                                                                        <div
-                                                                                            className="table-wrapper-modern">
-                                                                                            <table {...props} />
-                                                                                        </div>
-                                                                                    ),
-                                                                                    code: ({
-                                                                                               node,
-                                                                                               className,
-                                                                                               children,
-                                                                                               ...props
-                                                                                           }: any) => {
-                                                                                        const match = /language-(\w+)/.exec(className || '');
-                                                                                        return match ? (
-                                                                                            <CodeBlock
-                                                                                                className={className}>{children}</CodeBlock>
-                                                                                        ) : (
-                                                                                            <code
-                                                                                                className={className} {...props}>{children}</code>
-                                                                                        );
-                                                                                    },
-                                                                                }}
-                                                                            >
-                                                                                {normalizeNewlines(textWithoutChart)}
-                                                                            </ReactMarkdown>
-                                                                        )}
-                                                                        <ChartRenderer type={chartInfo.type}
-                                                                                       data={chartInfo.data}/>
-                                                                    </>
-                                                                );
-                                                            }
+            return (
+                <>
+                    {textWithoutCharts && (
+                        <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                                table: ({ node, ...props }) => (
+                                    <div className="table-wrapper-modern">
+                                        <table {...props} />
+                                    </div>
+                                ),
+                                code: ({ node, className, children, ...props }: any) => {
+                                    const match = /language-(\w+)/.exec(className || '');
+                                    return match ? (
+                                        <CodeBlock className={className}>{children}</CodeBlock>
+                                    ) : (
+                                        <code className={className} {...props}>{children}</code>
+                                    );
+                                },
+                            }}
+                        >
+                            {normalizeNewlines(textWithoutCharts)}
+                        </ReactMarkdown>
+                    )}
+                    {chartInfos.map((chartInfo, idx) => (
+                        <ChartRenderer key={idx} type={chartInfo.type} data={chartInfo.data} />
+                    ))}
+                </>
+            );
+        }
 
                                                             return (
                                                                 <ReactMarkdown
