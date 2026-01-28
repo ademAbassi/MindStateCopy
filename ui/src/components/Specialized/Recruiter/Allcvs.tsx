@@ -444,7 +444,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
           </div>
 
           <div className="search-filter-row">
-            <div className="search-box">
+            <div className="search-boxx">
               <svg className="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <circle cx="7" cy="7" r="5" stroke="#9CA3AF" strokeWidth="1.5" />
                 <path d="M11 11L14 14" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" />
