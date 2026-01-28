@@ -29,6 +29,20 @@
       }
     ]
   },
+  "groups": [
+    {
+      "name": "Demo",
+      "path": "/Demo",
+      "attributes": {
+        "requests": [
+          "1000"
+        ]
+      },
+      "realmRoles": [],
+      "clientRoles": {},
+      "subGroups": []
+    }
+  ],
   "users": [
     {
       "username": "admindstate",
@@ -48,14 +62,15 @@
       ]
     },
     {
-  "username": "service-account-mindstate-ai",
-  "enabled": true,
-  "serviceAccountClientId": "mindstate-ai",
-  "clientRoles": {
-    "realm-management": ["realm-admin"]
-  }
-}
-
+      "username": "service-account-mindstate-ai",
+      "enabled": true,
+      "serviceAccountClientId": "mindstate-ai",
+      "clientRoles": {
+        "realm-management": [
+          "realm-admin"
+        ]
+      }
+    }
   ],
   "clientScopes": [
     {
@@ -78,25 +93,39 @@
             "id.token.claim": "true",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "group-attribute-requests",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "requests",
+            "claim.name": "requests",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
         }
       ]
     },
     {
-  "name": "include-realm-management-roles",
-  "protocol": "openid-connect",
-  "protocolMapper": "oidc-usermodel-client-role-mapper",
-  "config": {
-    "usermodel.clientRoleMapping.clientId": "realm-management",
-    "claim.name": "resource_access.realm-management.roles",
-    "jsonType.label": "String",
-    "multivalued": "true",
-    "id.token.claim": "true",
-    "access.token.claim": "true",
-    "userinfo.token.claim": "true",
-    "introspection.token.claim": "true"
-  }
-}
-,
+      "name": "include-realm-management-roles",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-client-role-mapper",
+      "config": {
+        "usermodel.clientRoleMapping.clientId": "realm-management",
+        "claim.name": "resource_access.realm-management.roles",
+        "jsonType.label": "String",
+        "multivalued": "true",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
     {
       "name": "mindstate-ui-audience",
       "description": "Audience mapping for frontend UI",
