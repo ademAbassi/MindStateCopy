@@ -1,17 +1,62 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import './AllCVs.css';
-
 import { getCVs, getCVById, findOpportunities, uploadMultipleCVs, deleteCV } from '../../../api/recruiter/cv';
 import { CVSummary, CVDetail, CVListResponse, CVMatchResponse } from './types';
 import { CVDetailsModal } from './CvDetailsCard';
 
-//export interface CVSummary de ./type.ts
+type PageItem = number | 'ellipsis';
+
+const range = (start: number, end: number) => {
+  const len = end - start + 1;
+  return Array.from({ length: len }, (_, i) => start + i);
+};
+
+const getPageItems = (
+    current: number,
+    total: number,
+    siblingCount = 1,
+    boundaryCount = 1
+): PageItem[] => {
+  if (total <= 0) return [];
+
+  const totalPageNumbers = boundaryCount * 2 + siblingCount * 2 + 3;
+
+  // si peu de pages -> on affiche tout
+  if (total <= totalPageNumbers) return range(1, total);
+
+  const startPages = range(1, boundaryCount);
+  const endPages = range(total - boundaryCount + 1, total);
+
+  const leftSiblingIndex = Math.max(current - siblingCount, boundaryCount + 2);
+  const rightSiblingIndex = Math.min(current + siblingCount, total - boundaryCount - 1);
+
+  const shouldShowLeftEllipsis = leftSiblingIndex > boundaryCount + 2;
+  const shouldShowRightEllipsis = rightSiblingIndex < total - boundaryCount - 1;
+
+  const items: PageItem[] = [];
+
+  items.push(...startPages);
+
+  if (shouldShowLeftEllipsis) items.push('ellipsis');
+  else items.push(boundaryCount + 1);
+
+  items.push(...range(leftSiblingIndex, rightSiblingIndex));
+
+  if (shouldShowRightEllipsis) items.push('ellipsis');
+  else items.push(total - boundaryCount);
+
+  items.push(...endPages);
+
+  return items.filter((v, i, arr) => i === 0 || v !== arr[i - 1]);
+};
+
+
 interface CVData {
   id: number;
   nom: string;
   position: string;
   domaine: string;
-  seniorite: string; // ⬅️ on assouplit (au lieu de 'Junior' | 'Senior') pour coller au backend
+  seniorite: string;
   experience: string;
   ajouteLe: string;
 }
@@ -30,32 +75,28 @@ interface FilterDropdownState {
   position: boolean;
 }
 
-// ✅ Props optionnel pour récupérer le résultat du match (comme Allcvs.tsx avec onMatch)
 interface AllCVsProps {
   onMatch?: (result: CVMatchResponse) => void;
 }
 
-// ✅ Composant renommé: AllCVs (au lieu de AllCvsTest)
 const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const [activeTab, setActiveTab] = useState('cv');
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRowMenu, setActiveRowMenu] = useState<number | null>(null);
 
-  // ✅ Nouveaux states (repris de Allcvs.tsx)
   const [loading, setLoading] = useState<boolean>(false);
   const [matchingCvId, setMatchingCvId] = useState<number | null>(null);
 
-  // ✅ plus de mockData
   const [rows, setRows] = useState<CVData[]>([]);
 
   const [selectedCV, setSelectedCV] = useState<CVDetail | null>(null);
   const [showCVModal, setShowCVModal] = useState(false);
 
-  // ✅ file input caché pour upload multiple (comme Allcvs.tsx)
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
   const [enabledFilters, setEnabledFilters] = useState({
@@ -81,7 +122,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const domaineChipRef = useRef<HTMLDivElement>(null);
   const positionChipRef = useRef<HTMLDivElement>(null);
 
-  // ✅ Options dynamiques basées sur les données chargées
   const domaineOptions = useMemo(
       () => ['Tous les domaines', ...Array.from(new Set(rows.map((r) => r.domaine).filter(Boolean)))],
       [rows]
@@ -120,7 +160,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     };
   };
 
-  // ✅ loadCVs (copié de Allcvs.tsx)
   const loadCVs = async () => {
     try {
       setLoading(true);
@@ -135,7 +174,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     }
   };
 
-  // ✅ handleViewCV (copié de Allcvs.tsx)
   const handleViewCV = async (cvId: number) => {
     try {
       const cvDetail: CVDetail = await getCVById(cvId);
@@ -146,7 +184,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     }
   };
 
-  // ✅ handleUploadCVs (copié de Allcvs.tsx)
   const handleUploadCVs = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -154,7 +191,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     try {
       setLoading(true);
       await uploadMultipleCVs(Array.from(files));
-      await loadCVs(); // reload après upload
+      await loadCVs();
     } catch (error) {
       console.error('Upload failed:', error);
       alert('Failed to upload some CVs.');
@@ -233,6 +270,21 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const hasData = filteredData.length > 0;
   const totalItems = filteredData.length;
 
+  const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const startIndex = (safeCurrentPage - 1) * rowsPerPage;
+  const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
+
+  const paginatedData = useMemo(() => {
+    return filteredData.slice(startIndex, endIndex);
+  }, [filteredData, startIndex, endIndex]);
+
+  const pageItems = useMemo(() => {
+    return getPageItems(safeCurrentPage, totalPages, 1, 1);
+  }, [safeCurrentPage, totalPages]);
+
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -262,7 +314,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
   useEffect(() => {
     setSelectedRows([]);
-  }, [activeFilters, searchQuery]);
+    setCurrentPage(1);
+  }, [activeFilters, searchQuery, rowsPerPage]);
+
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
@@ -362,6 +416,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
   const activeFilterCount = getActiveFilterCount();
 
+
+
+
   return (
       <div className="all-cvs-test">
         <input
@@ -451,7 +508,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
               </svg>
               <input
                   type="text"
-                  placeholder="Rechercher par nom de CV, domaine, position.."
+                  placeholder="Rechercher par nom, domaine ou position.."
                   className="search-input"
                   value={searchQuery}
                   onChange={handleSearchChange}
@@ -722,7 +779,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                   </tr>
                   </thead>
                   <tbody>
-                  {filteredData.map((row) => (
+                  {paginatedData.map((row) => (
                       <tr key={row.id} className={selectedRows.includes(row.id) ? 'selected' : ''}>
                         <td className="checkbox-cell">
                           <input
@@ -738,9 +795,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                         <td className="col-position">{row.position}</td>
                         <td className="col-domaine">{row.domaine}</td>
                         <td className="col-seniorite">
-                      <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
-                        {row.seniorite.toUpperCase?.() ?? row.seniorite}
-                      </span>
+        <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
+          {row.seniorite.toUpperCase?.() ?? row.seniorite}
+        </span>
                         </td>
                         <td className="col-experience">{row.experience}</td>
                         <td className="col-date">{row.ajouteLe}</td>
@@ -784,15 +841,30 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                         </td>
                       </tr>
                   ))}
+
+                  {Array.from({ length: Math.max(0, rowsPerPage - paginatedData.length) }).map((_, i) => (
+                      <tr key={`empty-${safeCurrentPage}-${i}`} className="empty-row" aria-hidden="true">
+                        <td className="checkbox-cell" />
+                        <td className="col-nom">&nbsp;</td>
+                        <td className="col-position">&nbsp;</td>
+                        <td className="col-domaine">&nbsp;</td>
+                        <td className="col-seniorite">&nbsp;</td>
+                        <td className="col-experience">&nbsp;</td>
+                        <td className="col-date">&nbsp;</td>
+                        <td className="col-actions" />
+                      </tr>
+                  ))}
                   </tbody>
+
                 </table>
               </div>
 
               <div className="pagination">
                 <div className="pagination-info">
-              <span>
-                1-{Math.min(rowsPerPage, totalItems)} sur {totalItems}
-              </span>
+    <span>
+      {totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} sur {totalItems}
+    </span>
+
                   <div className="rows-per-page">
                     <span>Lignes par page:</span>
                     <select
@@ -805,6 +877,56 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                       <option value={50}>50</option>
                     </select>
                   </div>
+                </div>
+
+                <div className="pagination-controls">
+                  <button
+                      className="pagination-btn"
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={safeCurrentPage === 1}
+                      aria-label="Page précédente"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                      <path
+                          d="M10 4L6 8L10 12"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+
+                  {pageItems.map((item, idx) =>
+                      item === 'ellipsis' ? (
+                          <span key={`e-${idx}`} className="pagination-ellipsis">…</span>
+                      ) : (
+                          <button
+                              key={item}
+                              className={`pagination-num ${item === safeCurrentPage ? 'active' : ''}`}
+                              onClick={() => setCurrentPage(item)}
+                          >
+                            {item}
+                          </button>
+                      )
+                  )}
+
+                  <button
+                      className="pagination-btn"
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={safeCurrentPage === totalPages}
+                      aria-label="Page suivante"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                      <path
+                          d="M6 4L10 8L6 12"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </>
