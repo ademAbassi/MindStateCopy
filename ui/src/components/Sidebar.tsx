@@ -14,7 +14,7 @@ import { User } from "../types";
 const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-
+  const [isMobile, setIsMobile] = useState(false);
   // keep original keycloak token state (used for roles fallback)
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
 
@@ -57,6 +57,21 @@ const Sidebar: React.FC = () => {
       console.error("Sidebar: failed to fetch API user", err);
     }
   }, [userId, isAuthenticated]);
+
+
+useEffect(() => {
+  const handleResize = () => {
+    const mobile = window.innerWidth < 769;
+    setIsMobile(mobile);
+    if (mobile && !isCollapsed) {
+      setIsCollapsed(true); // force collapsed on mobile
+    }
+  };
+
+  handleResize();
+  window.addEventListener("resize", handleResize);
+  return () => window.removeEventListener("resize", handleResize);
+}, [isCollapsed]);
 
   // call fetch on mount / when userId changes, and listen for 'profile-updated' events
   useEffect(() => {
@@ -246,7 +261,11 @@ const Sidebar: React.FC = () => {
 
   return (
     <>
-      {/* Container du logo */}
+      
+
+      {/* Sidebar */}
+      <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+        {/* Container du logo */}
       <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
         {isCollapsed ? (
           <div
@@ -278,9 +297,6 @@ const Sidebar: React.FC = () => {
           </>
         )}
       </div>
-
-      {/* Sidebar */}
-      <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
         <div className="sidebar-main-content">
           {/* Profil avec dropdown */}
           <div className="profile-section">
@@ -545,7 +561,7 @@ const Sidebar: React.FC = () => {
             )}
 
             {/* Bouton de collapse */}
-            <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
+             {!isMobile && (<div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -565,6 +581,7 @@ const Sidebar: React.FC = () => {
                 </defs>
               </svg>
             </div>
+            )}
           </nav>
         </div>
       </aside>
