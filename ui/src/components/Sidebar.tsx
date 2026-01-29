@@ -267,19 +267,15 @@ useEffect(() => {
       <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
         {/* Container du logo */}
       <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
-        {isCollapsed ? (
-          <div
-            className="px-5 py-3 bg-white rounded-[20.43px] outline outline-[1.28px] outline-offset-[-1.28px] outline-zinc-100 inline-flex justify-end items-center cursor-pointer"
-            onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
-          >
-            <div className="w-12 h-12 inline-flex flex-col justify-center items-center gap-3 overflow-hidden">
-             <img
-  src={lastFavImage}
-  alt="MindState AI"
-  className="w-12 h-12 object-contain"
-/>
-            </div>
-          </div>
+    {isCollapsed ? (
+      <div className="px-4 py-3 bg-white rounded-2xl outline outline-1 outline-zinc-100 inline-flex justify-center items-center cursor-pointer"
+           onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
+        <img
+          src={lastFavImage}
+          alt="MindState AI"
+          className="w-12 h-12 object-contain"
+        />
+      </div>
         ) : (
           <>
             <img
