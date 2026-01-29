@@ -51,8 +51,7 @@ def upgrade() -> None:
             sa.Column('documents_required', sa.Text(), nullable=True),
             sa.Column('url', sa.String(), nullable=True),
             sa.Column('raw_content', sa.Text(), nullable=True),
-            sa.Column('status', sa.String(), server_default='active'),
-            sa.Column('indexed', sa.Boolean(), server_default='false'),
+            
             sa.Column('region', sa.String(), nullable=True),
             
             # New profile matching fields
@@ -71,7 +70,8 @@ def upgrade() -> None:
             sa.Column('total_cautionnement', sa.Float(), nullable=True),
             sa.Column('total_cautionnement_currency', sa.String(), server_default='TND'),
             sa.Column('nombre_lots', sa.Integer(), nullable=True),
-            
+            sa.Column('status', sa.String(), server_default='active'),
+            sa.Column('indexed', sa.Boolean(), server_default='false'),
             sa.Column('created_at', sa.DateTime(), server_default=sa.func.now()),
             sa.Column('updated_at', sa.DateTime(), server_default=sa.func.now(), onupdate=sa.func.now()),
         )

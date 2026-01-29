@@ -47,11 +47,29 @@ class TunepsRAGService:
         if tender.organization:
             sections.append(f"Acheteur: {tender.organization}")
         
-        # Classification
+        # Classification (CRITICAL for matching)
         if tender.category:
             sections.append(f"Catégorie: {tender.category}")
         if tender.subcategory:
             sections.append(f"Sous-catégorie: {tender.subcategory}")
+        if tender.classification_produit:
+            sections.append(f"Classification produit: {tender.classification_produit}")
+        
+        # Tender process info (IMPORTANT for conversational queries)
+        if tender.mode_passation:
+            sections.append(f"Mode de passation: {tender.mode_passation}")
+        if tender.source_financement:
+            sections.append(f"Source de financement: {tender.source_financement}")
+        if tender.nature_prix:
+            sections.append(f"Nature du prix: {tender.nature_prix}")
+        if tender.methodologie_evaluation:
+            sections.append(f"Méthodologie d'évaluation: {tender.methodologie_evaluation}")
+        
+        # Flags (IMPORTANT for filtering)
+        if tender.marche_cadre is not None:
+            sections.append(f"Marché cadre: {'Oui' if tender.marche_cadre else 'Non'}")
+        if tender.possibilite_groupement is not None:
+            sections.append(f"Possibilité de groupement: {'Oui' if tender.possibilite_groupement else 'Non'}")
         
         # Dates
         if tender.publication_date:
@@ -61,21 +79,31 @@ class TunepsRAGService:
         if tender.opening_date:
             sections.append(f"Date d'ouverture: {tender.opening_date.strftime('%d/%m/%Y')}")
         
-        # Currency
-        if tender.currency:
-            sections.append(f"Devise: {tender.currency}")
+        # Financial info
+        if tender.total_cautionnement:
+            sections.append(f"Cautionnement total: {tender.total_cautionnement} {tender.total_cautionnement_currency or 'TND'}")
+        if tender.prix_cahier_charges:
+            sections.append(f"Prix du cahier des charges: {tender.prix_cahier_charges} TND")
+        if tender.duree_validite:
+            sections.append(f"Durée de validité de l'offre: {tender.duree_validite} jours")
         
         # Location
         if tender.region:
             sections.append(f"Région: {tender.region}")
         
-        # Content
+        # Lots info (CRITICAL for matching)
+        if tender.nombre_lots:
+            sections.append(f"Nombre de lots: {tender.nombre_lots}")
+        
+        # Contact (useful but not critical)
+        if tender.responsable:
+            sections.append(f"Responsable: {tender.responsable}")
+        if tender.adresse_reception:
+            sections.append(f"Adresse de réception: {tender.adresse_reception}")
+        
+        # Documents
         if tender.documents_required:
             sections.append(f"\nDocuments requis:\n{tender.documents_required}")
-        
-        # Raw content (if available and not redundant)
-        if tender.raw_content and len(tender.raw_content) > len("\n".join(sections)):
-            sections.append(f"\nContenu complet:\n{tender.raw_content}")
         
         return "\n".join(sections)
     
@@ -106,17 +134,32 @@ class TunepsRAGService:
             log.warning(f"No chunks generated for tender {tender.reference}")
             return 0
         
-        # Build metadata
+        # Build metadata (enriched for filtering and matching)
         metadata = {
             "title": tender.title or "",
             "organization": tender.organization or "",
             "category": tender.category or "",
+            "subcategory": tender.subcategory or "",
+            "classification_produit": tender.classification_produit or "",
             "deadline": tender.deadline.isoformat() if tender.deadline else "",
             "publication_date": tender.publication_date.isoformat() if tender.publication_date else "",
+            "opening_date": tender.opening_date.isoformat() if tender.opening_date else "",
             "currency": tender.currency or "TND",
             "region": tender.region or "",
             "url": tender.url or "",
             "status": tender.status or "active",
+            # New fields for matching and filtering
+            "mode_passation": tender.mode_passation or "",
+            "source_financement": tender.source_financement or "",
+            "nature_prix": tender.nature_prix or "",
+            "methodologie_evaluation": tender.methodologie_evaluation or "",
+            "marche_cadre": tender.marche_cadre if tender.marche_cadre is not None else False,
+            "possibilite_groupement": tender.possibilite_groupement if tender.possibilite_groupement is not None else False,
+            "total_cautionnement": tender.total_cautionnement or 0.0,
+            "total_cautionnement_currency": tender.total_cautionnement_currency or "TND",
+            "nombre_lots": tender.nombre_lots or 0,
+            "duree_validite": tender.duree_validite or 0,
+            "prix_cahier_charges": tender.prix_cahier_charges or 0.0,
         }
         
         # Insert into Qdrant
@@ -128,6 +171,69 @@ class TunepsRAGService:
         
         log.info(f"Indexed {count} chunks for tender {tender.reference}")
         return count
+    
+    def index_tender_lots(self, tender_reference: str, db: Session) -> int:
+        """
+        Index tender lots as separate chunks for detailed matching.
+        
+        Args:
+            tender_reference: Tender reference
+            db: Database session
+            
+        Returns:
+            Number of lot chunks indexed
+        """
+        from ..db.models import TenderLot
+        
+        # Get lots for this tender
+        lots = db.query(TenderLot).filter(TenderLot.tender_reference == tender_reference).all()
+        
+        if not lots:
+            log.debug(f"No lots found for tender {tender_reference}")
+            return 0
+        
+        total_indexed = 0
+        
+        for lot in lots:
+            # Prepare lot content
+            lot_sections = [
+                f"Référence tender: {tender_reference}",
+                f"Lot n°{lot.lot_number}",
+                f"Objet: {lot.objet or ''}",
+            ]
+            
+            if lot.type_evaluation:
+                lot_sections.append(f"Type d'évaluation: {lot.type_evaluation}")
+            if lot.cautionnement_amount:
+                lot_sections.append(f"Cautionnement: {lot.cautionnement_amount} {lot.cautionnement_currency or 'TND'}")
+            
+            lot_content = "\n".join(lot_sections)
+            lot_chunks = self.chunk_content(lot_content)
+            
+            if not lot_chunks:
+                continue
+            
+            # Build lot metadata
+            lot_metadata = {
+                "tender_reference": tender_reference,
+                "lot_number": lot.lot_number,
+                "objet": lot.objet or "",
+                "type_evaluation": lot.type_evaluation or "",
+                "cautionnement_amount": lot.cautionnement_amount or 0.0,
+                "is_lot": True,  # Flag to identify lot chunks
+            }
+            
+            # Insert lot chunks
+            count = TunepsQdrantService.insert_tender_vectors(
+                tender_reference=f"{tender_reference}_lot_{lot.lot_number}",
+                chunks=lot_chunks,
+                metadata=lot_metadata
+            )
+            
+            total_indexed += count
+        
+        log.info(f"Indexed {total_indexed} lot chunks for tender {tender_reference}")
+        return total_indexed
     
     def index_all_tenders(self, db: Session, force_reindex: bool = False) -> Dict[str, int]:
         """
@@ -187,7 +293,12 @@ class TunepsRAGService:
         query: str,
         limit: int = None,
         category: str = None,
-        organization: str = None
+        organization: str = None,
+        region: str = None,
+        possibilite_groupement: bool = None,
+        marche_cadre: bool = None,
+        max_cautionnement: float = None,
+        min_lots: int = None
     ) -> List[Dict[str, Any]]:
         """
         Search for relevant tender chunks.
@@ -197,6 +308,11 @@ class TunepsRAGService:
             limit: Maximum results
             category: Optional category filter
             organization: Optional organization filter
+            region: Optional region filter
+            possibilite_groupement: Filter by groupement possibility
+            marche_cadre: Filter by marche cadre
+            max_cautionnement: Maximum cautionnement amount
+            min_lots: Minimum number of lots
             
         Returns:
             List of matching results with metadata
@@ -208,6 +324,11 @@ class TunepsRAGService:
             limit=limit,
             category=category,
             organization=organization,
+            region=region,
+            possibilite_groupement=possibilite_groupement,
+            marche_cadre=marche_cadre,
+            max_cautionnement=max_cautionnement,
+            min_lots=min_lots
         )
         
         return results

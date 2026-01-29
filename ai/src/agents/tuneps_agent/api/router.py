@@ -94,6 +94,56 @@ def trigger_scrape(
     )
 
 
+@router.post("/reindex")
+def reindex_existing_tenders(
+    force: bool = True,
+    db: Session = Depends(get_db)
+):
+    """
+    Re-index all existing tenders from PostgreSQL to Qdrant.
+    
+    Useful when:
+    - Qdrant schema has changed
+    - Adding new fields to indexing
+    - Qdrant data was lost/corrupted
+    - Site is down and you want to use existing data
+    
+    Args:
+        force: If True, re-index even already indexed tenders (default: True)
+    """
+    from ..services.rag_service import TunepsRAGService
+    
+    log.info(f"[API] Re-indexing request: force={force}")
+    
+    # Initialize RAG service
+    rag_service = TunepsRAGService()
+    
+    # Re-index all tenders
+    stats = rag_service.index_all_tenders(db, force_reindex=force)
+    
+    # Also index lots for each tender
+    tenders = db.query(Tender).all()
+    lots_indexed = 0
+    
+    for tender in tenders:
+        try:
+            lot_count = rag_service.index_tender_lots(tender.reference, db)
+            lots_indexed += lot_count
+        except Exception as e:
+            log.error(f"Error indexing lots for {tender.reference}: {e}")
+    
+    log.info(f"[API] Re-indexing completed: {stats['indexed']} tenders, {lots_indexed} lot chunks")
+    
+    return {
+        "status": "completed",
+        "tenders_total": stats["total"],
+        "tenders_indexed": stats["indexed"],
+        "tenders_skipped": stats["skipped"],
+        "tenders_errors": stats["errors"],
+        "lot_chunks_indexed": lots_indexed,
+    }
+
+
 @router.get("/scrape/status")
 async def get_scrape_status(db: Session = Depends(get_db)):
     """Get the status of the last scraping run."""
@@ -149,9 +199,18 @@ async def list_tenders(
             title=t.title,
             organization=t.organization,
             category=t.category,
-            deadline=t.deadline,
+            subcategory=t.subcategory,
+            classification_produit=t.classification_produit,
             publication_date=t.publication_date,
-            estimated_value=t.estimated_value,
+            deadline=t.deadline,
+            opening_date=t.opening_date,
+            region=t.region,
+            total_cautionnement=t.total_cautionnement,
+            total_cautionnement_currency=t.total_cautionnement_currency or "TND",
+            nombre_lots=t.nombre_lots,
+            possibilite_groupement=t.possibilite_groupement,
+            marche_cadre=t.marche_cadre,
+            url=t.url,
             status=t.status,
             indexed=t.indexed,
         )
@@ -168,13 +227,34 @@ async def list_tenders(
 
 @router.get("/tenders/{tender_id}", response_model=TenderDetail)
 async def get_tender(tender_id: str, db: Session = Depends(get_db)):
-    """Get detailed information about a specific tender."""
+    """Get detailed information about a specific tender with all fields and lots."""
+    from .schemas import LotSummary
+    from ..db.models import TenderLot
+    
     tender = db.query(Tender).filter(
         (Tender.id == tender_id) | (Tender.reference == tender_id)
     ).first()
     
     if not tender:
         raise HTTPException(status_code=404, detail="Tender not found")
+    
+    # Load lots for this tender
+    lots = db.query(TenderLot).filter(
+        TenderLot.tender_reference == tender.reference
+    ).order_by(TenderLot.lot_number).all()
+    
+    lot_summaries = [
+        LotSummary(
+            id=lot.id,
+            lot_number=lot.lot_number,
+            objet=lot.objet,
+            type_evaluation=lot.type_evaluation,
+            type_cautionnement=lot.type_cautionnement,
+            cautionnement_amount=lot.cautionnement_amount,
+            cautionnement_currency=lot.cautionnement_currency or "TND",
+        )
+        for lot in lots
+    ]
     
     return TenderDetail(
         id=tender.id,
@@ -183,15 +263,40 @@ async def get_tender(tender_id: str, db: Session = Depends(get_db)):
         organization=tender.organization,
         category=tender.category,
         subcategory=tender.subcategory,
-        deadline=tender.deadline,
+        classification_produit=tender.classification_produit,
         publication_date=tender.publication_date,
+        deadline=tender.deadline,
         opening_date=tender.opening_date,
+        submission_start_date=tender.submission_start_date,
+        region=tender.region,
         currency=tender.currency,
         documents_required=tender.documents_required,
         url=tender.url,
-        region=tender.region,
+        raw_content=tender.raw_content,
+        # Process details
+        mode_passation=tender.mode_passation,
+        source_financement=tender.source_financement,
+        nature_prix=tender.nature_prix,
+        methodologie_evaluation=tender.methodologie_evaluation,
+        # Financial
+        total_cautionnement=tender.total_cautionnement,
+        total_cautionnement_currency=tender.total_cautionnement_currency or "TND",
+        duree_validite=tender.duree_validite,
+        prix_cahier_charges=tender.prix_cahier_charges,
+        type_cautionnement=tender.type_cautionnement,
+        # Structure
+        nombre_lots=tender.nombre_lots,
+        possibilite_groupement=tender.possibilite_groupement,
+        marche_cadre=tender.marche_cadre,
+        # Contact
+        responsable=tender.responsable,
+        adresse_reception=tender.adresse_reception,
+        # Status
         status=tender.status,
         indexed=tender.indexed,
+        # Lots
+        lots=lot_summaries,
+        # Timestamps
         created_at=tender.created_at,
         updated_at=tender.updated_at,
     )
@@ -199,7 +304,9 @@ async def get_tender(tender_id: str, db: Session = Depends(get_db)):
 
 @router.delete("/tenders/{tender_id}")
 async def delete_tender(tender_id: str, db: Session = Depends(get_db)):
-    """Delete a tender and its vectors."""
+    """Delete a tender, its lots, and all associated vectors from Qdrant."""
+    from ..db.models import TenderLot
+    
     tender = db.query(Tender).filter(
         (Tender.id == tender_id) | (Tender.reference == tender_id)
     ).first()
@@ -207,14 +314,27 @@ async def delete_tender(tender_id: str, db: Session = Depends(get_db)):
     if not tender:
         raise HTTPException(status_code=404, detail="Tender not found")
     
-    # Delete vectors from Qdrant
+    # Delete tender vectors from Qdrant
     TunepsQdrantService.delete_tender_vectors(tender.reference)
     
-    # Delete from database
+    # Delete lot vectors from Qdrant (lots were indexed with reference like "tender_ref_lot_1")
+    lots = db.query(TenderLot).filter(TenderLot.tender_reference == tender.reference).all()
+    for lot in lots:
+        lot_reference = f"{tender.reference}_lot_{lot.lot_number}"
+        TunepsQdrantService.delete_tender_vectors(lot_reference)
+    
+    # Delete lots from PostgreSQL
+    db.query(TenderLot).filter(TenderLot.tender_reference == tender.reference).delete()
+    
+    # Delete tender from PostgreSQL
     db.delete(tender)
     db.commit()
     
-    return {"status": "deleted", "reference": tender.reference}
+    return {
+        "status": "deleted", 
+        "reference": tender.reference,
+        "lots_deleted": len(lots)
+    }
 
 
 # =============================================================================
@@ -230,7 +350,7 @@ async def get_stats(db: Session = Depends(get_db)):
     
     # Get vector count
     qdrant_stats = TunepsQdrantService.get_collection_stats()
-    vector_count = qdrant_stats.get("vectors_count", 0)
+    vector_count = qdrant_stats.get("points_count", 0)
     
     # Get last scrape
     last_log = db.query(ScrapingLog).order_by(

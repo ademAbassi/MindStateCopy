@@ -50,28 +50,90 @@ class ScrapeResponse(BaseModel):
 
 class TenderSummary(BaseModel):
     """Summary of a tender for listing."""
+    # Identification
     id: str
     reference: str
     title: str
-    organization: Optional[str]
-    category: Optional[str]
-    deadline: Optional[datetime]
-    publication_date: Optional[datetime]
+    
+    # Organization
+    organization: Optional[str] = None
+    
+    # Classification
+    category: Optional[str] = None
+    subcategory: Optional[str] = None
+    classification_produit: Optional[str] = None
+    
+    # Dates (CRITICAL)
+    publication_date: Optional[datetime] = None
+    deadline: Optional[datetime] = None
+    opening_date: Optional[datetime] = None
+    
+    # Location
+    region: Optional[str] = None
+    
+    # Financial
+    total_cautionnement: Optional[float] = None
+    total_cautionnement_currency: str = "TND"
+    
+    # Structure
+    nombre_lots: Optional[int] = None
+    
+    # Flags
+    possibilite_groupement: Optional[bool] = None
+    marche_cadre: Optional[bool] = None
+    
+    # Links
+    url: Optional[str] = None
+    
+    # Status
     status: str = "active"
     indexed: bool = False
 
 
+class LotSummary(BaseModel):
+    """Summary of a tender lot/article."""
+    id: str
+    lot_number: int
+    objet: Optional[str] = None
+    type_evaluation: Optional[str] = None
+    type_cautionnement: Optional[str] = None
+    cautionnement_amount: Optional[float] = None
+    cautionnement_currency: str = "TND"
+
+
 class TenderDetail(TenderSummary):
-    """Full tender details."""
-    subcategory: Optional[str]
-    opening_date: Optional[datetime]
+    """Full tender details with all scraped fields and lots."""
+    # Additional fields not in summary
+    subcategory: Optional[str] = None
+    opening_date: Optional[datetime] = None
     currency: str = "TND"
-    documents_required: Optional[str]
-    url: Optional[str]
-    region: Optional[str]
-    raw_content: Optional[str]
-    created_at: Optional[datetime]
-    updated_at: Optional[datetime]
+    documents_required: Optional[str] = None
+    raw_content: Optional[str] = None
+    
+    # Tender process details
+    mode_passation: Optional[str] = None
+    source_financement: Optional[str] = None
+    nature_prix: Optional[str] = None
+    methodologie_evaluation: Optional[str] = None
+    
+    # Financial details
+    duree_validite: Optional[int] = None
+    prix_cahier_charges: Optional[float] = None
+    type_cautionnement: Optional[str] = None
+    
+    # Contact info
+    responsable: Optional[str] = None
+    adresse_reception: Optional[str] = None
+    
+    # Submission dates
+    submission_start_date: Optional[datetime] = None
+    
+    # Lots
+    lots: List[LotSummary] = []
+    
+    # Timestamps
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 
 class TenderListResponse(BaseModel):

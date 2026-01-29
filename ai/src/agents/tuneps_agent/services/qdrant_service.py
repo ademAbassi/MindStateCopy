@@ -145,6 +145,11 @@ class TunepsQdrantService:
         limit: int = 5,
         category: Optional[str] = None,
         organization: Optional[str] = None,
+        region: Optional[str] = None,
+        possibilite_groupement: Optional[bool] = None,
+        marche_cadre: Optional[bool] = None,
+        max_cautionnement: Optional[float] = None,
+        min_lots: Optional[int] = None,
         min_score: float = 0.5
     ) -> List[Dict[str, Any]]:
         """
@@ -155,6 +160,11 @@ class TunepsQdrantService:
             limit: Maximum number of results
             category: Optional category filter
             organization: Optional organization filter
+            region: Optional region filter
+            possibilite_groupement: Filter by groupement possibility
+            marche_cadre: Filter by marche cadre
+            max_cautionnement: Maximum cautionnement amount
+            min_lots: Minimum number of lots
             min_score: Minimum similarity score
             
         Returns:
@@ -165,19 +175,67 @@ class TunepsQdrantService:
         # Build query filter if needed
         must_conditions = []
         
-        if category:
-            must_conditions.append(
-                rest.FieldCondition(
-                    key="category",
-                    match=rest.MatchValue(value=category),
-                )
-            )
+        # NOTE: Category filter disabled because categories in DB are in French
+        # while tool descriptions use English names. Semantic search handles this better.
+        # if category:
+        #     must_conditions.append(
+        #         rest.FieldCondition(
+        #             key="category",
+        #             match=rest.MatchValue(value=category),
+        #         )
+        #     )
         
         if organization:
             must_conditions.append(
                 rest.FieldCondition(
                     key="organization",
                     match=rest.MatchText(text=organization),
+                )
+            )
+        
+        if region:
+            must_conditions.append(
+                rest.FieldCondition(
+                    key="region",
+                    match=rest.MatchText(text=region),  # Case-insensitive text match
+                )
+            )
+        
+        # Boolean filters
+        if possibilite_groupement is not None:
+            must_conditions.append(
+                rest.FieldCondition(
+                    key="possibilite_groupement",
+                    match=rest.MatchValue(value=possibilite_groupement),
+                )
+            )
+        
+        if marche_cadre is not None:
+            must_conditions.append(
+                rest.FieldCondition(
+                    key="marche_cadre",
+                    match=rest.MatchValue(value=marche_cadre),
+                )
+            )
+        
+        # Range filters
+        if max_cautionnement is not None:
+            must_conditions.append(
+                rest.FieldCondition(
+                    key="total_cautionnement",
+                    range=rest.Range(
+                        lte=max_cautionnement
+                    )
+                )
+            )
+        
+        if min_lots is not None:
+            must_conditions.append(
+                rest.FieldCondition(
+                    key="nombre_lots",
+                    range=rest.Range(
+                        gte=min_lots
+                    )
                 )
             )
         
@@ -240,7 +298,6 @@ class TunepsQdrantService:
             info = qdrant_client.get_collection(QDRANT_COLLECTION)
             return {
                 "collection_name": QDRANT_COLLECTION,
-                "vectors_count": info.vectors_count,
                 "points_count": info.points_count,
                 "status": info.status,
             }

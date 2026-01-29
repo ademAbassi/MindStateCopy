@@ -16,7 +16,7 @@ class TenderDetailsInput(BaseModel):
     """Input schema for tender details tool."""
     reference: str = Field(
         ...,
-        description="Numéro de référence de l'appel d'offre à consulter"
+        description="Tender reference number to view details"
     )
 
 
@@ -100,8 +100,8 @@ def get_tender_details_func(reference: str) -> str:
 get_tender_details_tool = StructuredTool(
     name="get_tender_details",
     description=(
-        "Obtenir les détails complets d'un appel d'offre spécifique par son numéro de référence. "
-        "Utilisez cette fonction après avoir trouvé un appel d'offre intéressant avec search_tenders."
+        "Get full details of a specific tender by its reference number. "
+        "Use this function after finding an interesting tender with search_tenders."
     ),
     func=get_tender_details_func,
     args_schema=TenderDetailsInput,

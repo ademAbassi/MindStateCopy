@@ -148,6 +148,41 @@ class TunepsScraper:
             self.driver = None
         log.info("Selenium browser closed")
     
+    def wait_for_spinner_to_disappear(self, timeout: int = 5):
+        """Wait for the loading spinner overlay to disappear, deleting it if it persists."""
+        try:
+            # Common Angular Material spinner backdrops
+            spinners = [
+                ".cdk-overlay-backdrop",
+                ".loading-spinner-backdrop-class",
+                ".mat-progress-spinner",
+            ]
+            
+            for selector in spinners:
+                try:
+                    # Check if element exists first
+                    elements = self.driver.find_elements(By.CSS_SELECTOR, selector)
+                    if not elements:
+                        continue
+                        
+                    # Wait for it to disappear
+                    WebDriverWait(self.driver, timeout).until(
+                        EC.invisibility_of_element_located((By.CSS_SELECTOR, selector))
+                    )
+                except TimeoutException:
+                    log.warning(f"Spinner {selector} stuck, forcing removal...")
+                    self.driver.execute_script(f"""
+                        var elements = document.querySelectorAll('{selector}');
+                        elements.forEach(function(el) {{ el.remove(); }});
+                    """)
+                except Exception:
+                    pass
+            
+            time.sleep(0.5)
+            
+        except Exception as e:
+            log.debug(f"Error handling spinner: {e}")
+
     def navigate_to_tenders(self) -> bool:
         """Navigate to the tenders listing page."""
         try:
@@ -159,56 +194,66 @@ class TunepsScraper:
             except Exception:
                 pass  # Some browsers don't support get_log
             
-            # Go to portail with consultations listing
-            url = f"{self.base_url}/portail"
-            log.info(f"Navigating to {url}")
-            self.driver.get(url)
-            time.sleep(2)  # Wait for Angular app to load
-            
-            # Try to click on "Afficher toutes les consultations" button
-            try:
-                btn = WebDriverWait(self.driver, 3).until(
-                    EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Afficher toutes les consultations')]"))
-                )
-                btn.click()
-                time.sleep(1)
-                log.info("Clicked on 'Afficher toutes les consultations'")
-                return True
-            except Exception as e:
-                log.info(f"Could not find 'Afficher toutes les consultations': {e}")
-            
-            # Try menu "Avis A.O"
-            try:
-                menu = WebDriverWait(self.driver, 3).until(
-                    EC.element_to_be_clickable((By.XPATH, "//a[contains(text(), 'Avis A.O')]"))
-                )
-                menu.click()
-                log.info("Clicked on 'Avis A.O' menu")
-                
-                # IMPORTANT: Wait for table data to load (Angular lazy loading)
-                try:
-                    WebDriverWait(self.driver, 15).until(
-                        EC.presence_of_element_located((By.CSS_SELECTOR, "mat-row, .mat-row, table tbody tr"))
-                    )
-                    log.info("Table rows loaded successfully")
-                except TimeoutException:
-                    log.warning("Table rows did not load within 15 seconds, trying anyway...")
-                
-                time.sleep(1)  # Extra wait for Angular to finish rendering
-                return True
-            except Exception as e:
-                log.info(f"Could not find 'Avis A.O' menu: {e}")
+            # Go directly to the offers page (optimized path)
+            url = f"{self.base_url}/portail/offres"
+            log.info(f"Navigating directly to {url}")
             
             # Try direct URL to consultations
-            for path in ["/portail/consultations", "/portail/avis-ao", "/portail/#/consultations"]:
+            # User confirmed that /portail/offres is the correct URL
+            for path in ["/portail/offres", "/portail/consultations"]:
                 try:
                     log.info(f"[DEBUG] Trying direct URL: {self.base_url}{path}")
                     self.driver.get(f"{self.base_url}{path}")
-                    time.sleep(0.5)
+                    time.sleep(1.0)  # Increased initial wait
                     # Check if we have a table or list
                     tables = self.driver.find_elements(By.TAG_NAME, "table")
                     if tables:
                         log.info(f"Found table at {path}")
+                        
+                        # IMPORTANT: Wait for table data to load (Angular lazy loading)
+                        try:
+                            WebDriverWait(self.driver, 15).until(
+                                EC.presence_of_element_located((By.CSS_SELECTOR, "mat-row, .mat-row, table tbody tr"))
+                            )
+                            log.info("Table rows loaded successfully (direct URL)")
+                        except TimeoutException:
+                            log.warning("Table rows did not load within 15 seconds (direct URL).")
+                            
+                            # Save page source for debugging
+                            try:
+                                with open("tuneps_debug.html", "w", encoding="utf-8") as f:
+                                    f.write(self.driver.page_source)
+                                log.info("Saved page source to tuneps_debug.html")
+                            except Exception as e:
+                                log.warning(f"Could not save debug HTML: {e}")
+                                
+                            # Try clicking "Rechercher" button if it exists
+                            try:
+                                # First wait for any blocking spinner
+                                self.wait_for_spinner_to_disappear()
+                                
+                                search_btn = self.driver.find_elements(By.XPATH, "//button[contains(text(), 'Rechercher')] | //button[contains(., 'Rechercher')]")
+                                if search_btn:
+                                    log.info("Found 'Rechercher' button...")
+                                    button = search_btn[0]
+                                    
+                                    # Try standard click
+                                    try:
+                                        button.click()
+                                        log.info("Clicked 'Rechercher' (standard)")
+                                    except Exception as click_err:
+                                        log.warning(f"Standard click failed ({click_err}), trying JS click...")
+                                        self.driver.execute_script("arguments[0].click();", button)
+                                        log.info("Clicked 'Rechercher' (JS)")
+                                    
+                                    # Wait again for rows
+                                    WebDriverWait(self.driver, 15).until(
+                                        EC.presence_of_element_located((By.CSS_SELECTOR, "mat-row, .mat-row, table tbody tr"))
+                                    )
+                                    log.info("Table rows loaded after clicking Search")
+                            except Exception as e:
+                                log.warning(f"Failed to click Search button: {e}")
+                        
                         return True
                 except Exception:
                     continue
@@ -429,30 +474,33 @@ class TunepsScraper:
             
             # TUNEPS has a consistent table structure:
             # [0]=Reference, [1]=Organization, [2]=PubDate, [3]=Title, [4]=Deadline+Time, [5]=empty, [6]=info button
-            if len(cell_texts) >= 5:
-                # Direct positional extraction (much more reliable than pattern matching)
-                if cell_texts[0]:  # Reference
+            # TUNEPS table structure:
+            # [0]=Reference, [1]=Organization, [2]=PubDate, [3]=Title, [4]=Deadline+Time
+            # We relax the length check to capture rows with fewer cells
+            if len(cell_texts) >= 3:
+                # Direct positional extraction
+                if cell_texts[0] and len(cell_texts[0]) > 3:  # Reference usually has some length
                     info["reference"] = cell_texts[0]
                 
-                if cell_texts[1]:  # Organization
+                if len(cell_texts) > 1 and cell_texts[1]:  # Organization
                     info["organization"] = cell_texts[1][:300]
                 
-                if cell_texts[2]:  # Publication date
+                if len(cell_texts) > 2 and cell_texts[2]:  # Publication date
                     date_obj = parse_french_date(cell_texts[2][:10])
                     if date_obj:
                         info["publication_date"] = date_obj
                 
-                if cell_texts[3]:  # Title
+                if len(cell_texts) > 3 and cell_texts[3]:  # Title
                     info["title"] = cell_texts[3][:500]
                 
-                if cell_texts[4]:  # Deadline (may include time like "19/02/2026 10:00")
+                if len(cell_texts) > 4 and cell_texts[4]:  # Deadline
                     date_obj = parse_french_date(cell_texts[4][:10])
                     if date_obj:
                         info["deadline"] = date_obj
                 
                 log.info(f"[EXTRACTION] reference={info.get('reference')}, title={info.get('title')[:50] if info.get('title') else None}...")
             
-            # Fallback: parse from raw_content using regex if positional extraction failed
+            # Fallback: parse from raw_content using regex if positional extraction failed OR was incomplete
             if not info.get("reference") or not info.get("title"):
                 log.info(f"[EXTRACTION] Positional failed, trying raw_content parsing...")
                 info = self._parse_from_raw_content(info, text_content)
@@ -1370,6 +1418,12 @@ def run_full_scrape(db: Session, max_pages: int = None) -> Dict[str, Any]:
                         existing = db.query(Tender).filter(Tender.reference == reference).first()
                         
                         if existing:
+                            # Skip if already indexed (to save OpenAI costs)
+                            if existing.indexed:
+                                log.info(f"Skipping already indexed tender: {reference}")
+                                continue
+                            
+                            # Update existing tender (not indexed yet)
                             for key, value in tender_info.items():
                                 if value and hasattr(existing, key):
                                     setattr(existing, key, value)
@@ -1388,12 +1442,20 @@ def run_full_scrape(db: Session, max_pages: int = None) -> Dict[str, Any]:
                                 except Exception as e:
                                     log.warning(f"Could not scrape detail page: {e}")
                             
+                            # Determine status based on deadline
+                            deadline = detail_info.get("deadline") or tender_info.get("deadline")
+                            from datetime import datetime
+                            if deadline and deadline < datetime.now():
+                                status = "closed"
+                            else:
+                                status = "active"
+                            
                             new_tender = Tender(
                                 reference=reference,
                                 title=title or "Sans titre",
                                 organization=tender_info.get("organization", ""),
                                 publication_date=tender_info.get("publication_date"),
-                                deadline=detail_info.get("deadline") or tender_info.get("deadline"),
+                                deadline=deadline,
                                 opening_date=detail_info.get("opening_date") or tender_info.get("opening_date"),
                                 submission_start_date=detail_info.get("submission_start_date"),
                                 category=detail_info.get("category", ""),
@@ -1402,6 +1464,7 @@ def run_full_scrape(db: Session, max_pages: int = None) -> Dict[str, Any]:
                                 documents_required=detail_info.get("documents_required", ""),
                                 url=tender_info.get("url", ""),
                                 raw_content=tender_info.get("raw_content", ""),
+                                status=status,  # Dynamic status based on deadline
                                 # NEW FIELDS
                                 mode_passation=detail_info.get("mode_passation", ""),
                                 source_financement=detail_info.get("source_financement", ""),
