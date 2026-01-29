@@ -57,15 +57,29 @@
       "username": "admindstate",
       "enabled": true,
       "email": "kzouali@mindstate.tech",
-      "attributes": {
-        "quota": ["2000"],
-        "requests": ["1000"]
-      },
       "realmRoles": [
-        "guest",
         "user",
         "admin",
         "super_admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin@MindState_2025",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "demomindstate",
+      "enabled": true,
+      "email": "demo@mindstate.tech",
+      "attributes": {
+        "quota": ["5"],
+        "requests": ["10"]
+      },
+      "realmRoles": [
+        "guest"
       ],
       "groups": [
         "Demo"
@@ -73,7 +87,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "admin@MindState_2025",
+          "value": "demo@MindState_2026",
           "temporary": false
         }
       ]
