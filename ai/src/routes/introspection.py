@@ -1,10 +1,13 @@
-from fastapi import Request
+from fastapi import Request, Depends
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 import requests
 import os
 
+from ai.src.data.db import get_db
 from ai.src.debug import debug_request
+from ai.src.platform_core.db.models import UserModel
 from ai.src.utils import log
 from ai.src.utils.signed_urls import verify_signed_url
 
@@ -116,20 +119,37 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
 
         # try:
         if raw_requests is not None:
-            remaining = int(raw_requests)
+            max_requests = int(raw_requests)
         # except (TypeError, ValueError):
         #     return JSONResponse(
         #         {"detail": "Invalid ABAC attribute: requests"},
         #         status_code=403
         #     )
 
-            log.info("remaining : %d", remaining)
+            log.info("max_requests : %d", max_requests)
 
-            if remaining < 50:
-                return JSONResponse(
-                    {"detail": "Request limit reached"},
-                    status_code=429
-                )
+            user_id = data.get("user_id")
+
+            log.info("user_id : %s", user_id)
+
+            try:
+                db = next(get_db())
+                user = (db.query(UserModel).filter(UserModel.id == user_id).with_for_update(of=UserModel).one())
+
+                log.info("user requests : %d", user.requests)
+
+                if user.requests > max_requests:
+                    return JSONResponse(
+                        {"detail": "Request limit reached"},
+                        status_code=429
+                    )
+                else:
+                    user.requests += 1
+                    db.commit()
+                    db.close()
+
+            except Exception as e:
+                log.error("Exception : ", e)
 
         # (Optional) consume in Redis here
         # redis.decrby(f"user:{data['sub']}:requests", REQUEST_COST)

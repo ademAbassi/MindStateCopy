@@ -68,7 +68,11 @@
           "value": "admin@MindState_2025",
           "temporary": false
         }
-      ]
+      ],
+      "attributes": {
+        "quota": ["10"],
+        "requests": ["20"]
+      }
     },
     {
       "username": "demomindstate",
