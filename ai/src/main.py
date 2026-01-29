@@ -36,7 +36,12 @@ load_dotenv()
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
-origins = ["http://localhost", "http://localhost:80", "http://127.0.0.1", "http://localhost:5500"]
+origins = [
+    "http://localhost",
+    "http://localhost:80",
+    "http://127.0.0.1",
+    "http://127.0.0.1:80",
+]
 
 app.add_middleware(
     CORSMiddleware,
