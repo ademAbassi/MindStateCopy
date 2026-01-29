@@ -1,11 +1,32 @@
 # ai/src/generic_agents/prompt.py
+"""
+Cache-Friendly Prompt Structure for Generic Agents.
+
+Caching works best when the prompt structure is stable from top to bottom.
+This module organizes prompts in caching order:
+
+1. STATIC CORE     (never changes)        → CACHED
+2. TOOL DEFS       (rarely changes)       → CACHED  
+3. CUSTOM PROMPT   (per-agent)            → SEMI-CACHED
+4. SUMMARY         (updates every ~10 turns) → DYNAMIC
+5. LIVE MESSAGES   (last 10 messages)     → DYNAMIC
+6. USER INPUT      (current message)      → NEW
+"""
+
 
 class BasePrompts:
     """Generic Agent prompt templates for MindState AI."""
 
+    # ========================================================================
+    # STATIC CORE PROMPT (CACHED - Never changes)
+    # ========================================================================
+    
     @staticmethod
-    def system_prompt() -> str:
-        """Main system prompt for the generic agent."""
+    def static_core() -> str:
+        """
+        Static system instructions that NEVER change.
+        This is the most cacheable part of the prompt.
+        """
         return """You are MindState AI, a professional and helpful AI assistant.
 
 ## Golden Rules (ALWAYS FOLLOW)
@@ -79,5 +100,84 @@ When the user asks for a chart, graph, or visualization (in any language, e.g., 
 
 ---
 
-Your goal is to be maximally helpful, accurate, and concise. Respect the user's time.
-"""
+Your goal is to be maximally helpful, accurate, and concise. Respect the user's time."""
+
+    # ========================================================================
+    # TOOL INSTRUCTIONS (SEMI-CACHED - Only changes when tools change)
+    # ========================================================================
+    
+    @staticmethod
+    def tool_web_search() -> str:
+        """Web search tool instructions."""
+        return (
+            "\n\n## Web Search Tool\n"
+            "You have access to web search. Use it to answer questions about "
+            "current events, recent developments, real-time information, or any "
+            "topic requiring up-to-date data."
+        )
+    
+    @staticmethod
+    def tool_code_interpreter() -> str:
+        """Code interpreter tool instructions."""
+        return (
+            "\n\n## Code Interpreter Tool\n"
+            "You have access to code interpreter. Use it to perform calculations, "
+            "data analysis, file processing, or execute Python code for computational tasks."
+        )
+    
+    @staticmethod
+    def tool_file_search() -> str:
+        """File search tool instructions."""
+        return (
+            "\n\n## File Search Tool\n"
+            "You have access to file search. Use it to search through uploaded files "
+            "and documents in this conversation. Use it when the user asks about content "
+            "from files they've shared."
+        )
+
+    # ========================================================================
+    # PROMPT BUILDER (Composes cache-friendly prompt)
+    # ========================================================================
+    
+    @staticmethod
+    def build_system_prompt(
+        custom_prompt: str = None,
+        enable_web_search: bool = False,
+        enable_code_interpreter: bool = False,
+        enable_file_search: bool = False,
+    ) -> str:
+        """
+        Build a cache-friendly system prompt.
+        
+        Structure (top to bottom):
+        1. Static core instructions (CACHED)
+        2. Tool instructions (SEMI-CACHED)
+        3. Custom agent prompt (PER-AGENT)
+        
+        Note: Summary and live messages are added separately via build_agent_context()
+        """
+        parts = [BasePrompts.static_core()]
+        
+        # Add tool instructions (in consistent order for caching)
+        if enable_web_search:
+            parts.append(BasePrompts.tool_web_search())
+        if enable_code_interpreter:
+            parts.append(BasePrompts.tool_code_interpreter())
+        if enable_file_search:
+            parts.append(BasePrompts.tool_file_search())
+        
+        # Add custom agent prompt last
+        if custom_prompt:
+            parts.append(f"\n\n## Agent-Specific Instructions\n{custom_prompt}")
+        
+        return "".join(parts)
+
+    # ========================================================================
+    # LEGACY (For backward compatibility)
+    # ========================================================================
+    
+    @staticmethod
+    def system_prompt() -> str:
+        """Legacy method - returns static core only."""
+        return BasePrompts.static_core()
+
