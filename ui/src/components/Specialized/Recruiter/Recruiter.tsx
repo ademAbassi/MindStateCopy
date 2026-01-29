@@ -11,7 +11,7 @@ import TopNav from './TopNav';
 import { CVMatchResponse, JDMatchResponse } from './types';
 
 function Recruiter() {
-  const [activeView, setActiveView] = useState('dashboard');
+  const [activeView, setActiveView] = useState('all-cvs');
 
   // CV → JD matches (existing flow)
   const [matchResult, setMatchResult] = useState<CVMatchResponse | null>(null);
@@ -27,8 +27,6 @@ function Recruiter() {
 
   const renderContent = () => {
     switch (activeView) {
-      case 'dashboard':
-        return <Dashboard />;
 
       case 'all-cvs':
         return (
@@ -70,9 +68,12 @@ function Recruiter() {
           />
         );
 
-      case 'match-jd':
+       case 'match-jd':
         // This keeps your existing "Match JD" flow (upload/paste JD then show results)
-        return <MatchJD />;
+        return <MatchJD onReset={() => {
+              setMatchResult(null);
+              setActiveView('all-jds');
+            }} />;
 
       case 'all-matches':
         return <AllMatches />;
@@ -83,12 +84,13 @@ function Recruiter() {
   };
 
   return (
-    <div className="app topnav-app">
-      <TopNav activeView={activeView} onNavigate={setActiveView} />
+
+      <div className="app topnav-app">
+          <TopNav activeView={activeView} onNavigate={setActiveView} />
       <main className="main-content">
         {renderContent()}
       </main>
-    </div>
+      </div>
   );
 }
 
