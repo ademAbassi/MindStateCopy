@@ -43,6 +43,7 @@ interface Message {
     downloadUrl?: string;
     filename?: string;
     timestamp?: Date;
+    id?: number; // Pour identifier les messages pendant le streaming
 }
 
 interface SessionInfo {
@@ -281,7 +282,7 @@ const BankAgentChat: React.FC = () => {
     const [file, setFile] = useState<File | null>(null);
     const [conversationId, setConversationId] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
-    const [thinking, setThinking] = useState(false);
+    const [streaming, setStreaming] = useState(false);
     const [sessions, setSessions] = useState<SessionInfo[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [showDocuments, setShowDocuments] = useState(false);
@@ -363,7 +364,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Votre fichier est en cours de traitement",
             download: "Télécharger",
             downloaded: "Téléchargé",
-            loading: "Chargement...",
             downloadError: "Échec du téléchargement",
             file: "Fichier",
             upload: "Uploader",
@@ -423,7 +423,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Your file is being processed",
             download: "Download",
             downloaded: "Downloaded",
-            loading: "Loading...",
             downloadError: "Download failed",
             file: "File",
             upload: "Upload",
@@ -483,7 +482,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Su archivo está siendo procesado",
             download: "Descargar",
             downloaded: "Descargado",
-            loading: "Cargando...",
             downloadError: "Error al descargar",
             file: "Archivo",
             upload: "Subir",
@@ -520,7 +518,7 @@ const BankAgentChat: React.FC = () => {
             documentsCount: (count: number) => `${count} Dokument${count !== 1 ? 'e' : ''}`,
             noDocuments: "Keine Dokumente gefunden!",
             uploadFirst: "Laden Sie Ihr erstes Dokument hoch<br />über den Bereich oben.",
-            aboutRag: "Über sichere Analyse (RAG)",
+            aboutRag: "Über sichere analyse (RAG)",
             ragDescription: "Der Agent analysiert Ihre Dokumente, um seine Wissensdatenbank zu erweitern und genaue Antworten basierend ausschließlich auf Ihren Dateien zu geben.",
             deleteDocument: "Dokument löschen?",
             deleteConfirm: "Diese Aktion ist dauerhaft. Sie können dieses Dokument nicht wiederherstellen.",
@@ -543,7 +541,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Ihre Datei wird verarbeitet",
             download: "Herunterladen",
             downloaded: "Heruntergeladen",
-            loading: "Lädt...",
             downloadError: "Download fehlgeschlagen",
             file: "Datei",
             upload: "Hochladen",
@@ -603,7 +600,7 @@ const BankAgentChat: React.FC = () => {
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, thinking, uploading]);
+    }, [messages, streaming, uploading]);
 
     useEffect(() => {
         if (showDocuments) {
@@ -888,7 +885,7 @@ const BankAgentChat: React.FC = () => {
     };
 
     const sendMessage = async () => {
-        if ((!input.trim() && !file) || uploading || thinking) return;
+        if ((!input.trim() && !file) || uploading || streaming) return;
         if (!userId) return;
 
         const userMsg = input.trim();
@@ -901,16 +898,18 @@ const BankAgentChat: React.FC = () => {
 
         setMessages(prev => [...prev, userMessage]);
         setInput("");
-        setThinking(true);
+        setStreaming(true);
 
         const fileToSend = file;
         setFile(null);
 
-        // Add placeholder message for streaming
+        // Créer un message assistant vide pour le streaming
+        const assistantMessageId = Date.now(); // ID unique pour le message
         setMessages(prev => [...prev, {
             role: "assistant",
-            content: "",
+            content: "", 
             timestamp: new Date(),
+            id: assistantMessageId, // Ajouter un ID pour le retrouver
         }]);
 
         let streamedText = "";
@@ -918,24 +917,29 @@ const BankAgentChat: React.FC = () => {
         try {
             let result;
 
-            // Streaming callback that updates the last message progressively
+            // Streaming callback qui met à jour le message assistant
             const onStreamChunk = (chunk: string) => {
                 streamedText += chunk;
-                // Remove marker from displayed content
+                // Nettoyer le contenu pour l'affichage
                 const displayContent = streamedText.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
 
+                // Mettre à jour le dernier message assistant
                 setMessages(prev => {
                     const updated = [...prev];
-                    updated[updated.length - 1] = {
-                        role: "assistant",
-                        content: displayContent,
-                        timestamp: new Date(),
-                    };
+                    const lastAssistantIndex = updated.findIndex(msg => 
+                        msg.role === "assistant" && msg.id === assistantMessageId
+                    );
+                    
+                    if (lastAssistantIndex !== -1) {
+                        updated[lastAssistantIndex] = {
+                            ...updated[lastAssistantIndex],
+                            content: displayContent,
+                        };
+                    }
                     return updated;
                 });
             };
 
-            // V2: Use startConversation for new, continueConversation for existing
             if (!conversationId) {
                 result = await startConversation(userId, userMsg, fileToSend, true, onStreamChunk);
                 // Set the conversation ID from the response (if available)
@@ -949,16 +953,21 @@ const BankAgentChat: React.FC = () => {
             // Handle file download case (non-streaming response)
             if (result.file) {
                 const url = window.URL.createObjectURL(result.file);
-                // Replace the placeholder with file message
+                // Remplacer le message assistant avec le fichier
                 setMessages(prev => {
                     const updated = [...prev];
-                    updated[updated.length - 1] = {
-                        role: "assistant",
-                        content: result.response || "Votre document modifié est prêt.",
-                        downloadUrl: url,
-                        filename: result.filename || "document.docx",
-                        timestamp: new Date(),
-                    };
+                    const lastAssistantIndex = updated.findIndex(msg => 
+                        msg.role === "assistant" && msg.id === assistantMessageId
+                    );
+                    
+                    if (lastAssistantIndex !== -1) {
+                        updated[lastAssistantIndex] = {
+                            ...updated[lastAssistantIndex],
+                            content: result.response || "Votre document modifié est prêt.",
+                            downloadUrl: url,
+                            filename: result.filename || "document.docx",
+                        };
+                    }
                     return updated;
                 });
             } else if (result.response && typeof result.response === 'string') {
@@ -971,25 +980,29 @@ const BankAgentChat: React.FC = () => {
 
                     if (finalConvId) {
                         const downloadUrl = buildApiUrl(`api/bank-agent/v2/chat/${finalConvId}/download?user_id=${userId}`);
-                        // We also clean the response here to be sure, although onStreamChunk does it visually
                         const cleanResponse = result.response.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
 
                         setMessages(prev => {
                             const updated = [...prev];
-                            updated[updated.length - 1] = {
-                                role: "assistant",
-                                content: cleanResponse,
-                                downloadUrl: downloadUrl,
-                                filename: filename,
-                                timestamp: new Date(),
-                            };
+                            const lastAssistantIndex = updated.findIndex(msg => 
+                                msg.role === "assistant" && msg.id === assistantMessageId
+                            );
+                            
+                            if (lastAssistantIndex !== -1) {
+                                updated[lastAssistantIndex] = {
+                                    ...updated[lastAssistantIndex],
+                                    content: cleanResponse,
+                                    downloadUrl: downloadUrl,
+                                    filename: filename,
+                                };
+                            }
                             return updated;
                         });
                     }
                 }
             }
 
-            // Refresh conversation list from server
+            // Rafraîchir la liste des conversations depuis le serveur
             try {
                 const response = await listConversations(userId);
                 const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
@@ -1006,18 +1019,22 @@ const BankAgentChat: React.FC = () => {
 
         } catch (error: any) {
             const errorMsg = error.message || t.serviceUnavailable;
-            // Replace placeholder with error message
             setMessages(prev => {
                 const updated = [...prev];
-                updated[updated.length - 1] = {
-                    role: "assistant",
-                    content: `❌ ${t.error}\n\n${errorMsg}`,
-                    timestamp: new Date(),
-                };
+                const lastAssistantIndex = updated.findIndex(msg => 
+                    msg.role === "assistant" && msg.id === assistantMessageId
+                );
+                
+                if (lastAssistantIndex !== -1) {
+                    updated[lastAssistantIndex] = {
+                        ...updated[lastAssistantIndex],
+                        content: `❌ ${t.error}\n\n${errorMsg}`,
+                    };
+                }
                 return updated;
             });
         } finally {
-            setThinking(false);
+            setStreaming(false);
         }
     };
 
@@ -1897,10 +1914,6 @@ const BankAgentChat: React.FC = () => {
             margin-top: 8px;
         }
 
-        .thinking-indicator {
-            margin-top: 16px;
-        }
-
         .status-text {
             padding: 12px;
             color: #8C8C8C;
@@ -2454,7 +2467,6 @@ const BankAgentChat: React.FC = () => {
                                             </div>
                                         </div>
                                     ))}
-
                                 </div>
                             )}
                         </div>
@@ -2491,11 +2503,11 @@ const BankAgentChat: React.FC = () => {
 
                                 <button
                                     onClick={sendMessage}
-                                    disabled={uploading || thinking || (!input.trim() && !file)}
+                                    disabled={uploading || streaming || (!input.trim() && !file)}
                                     className="send-button"
                                     title="Envoyer le message"
                                 >
-                                    {uploading || thinking ? (
+                                    {uploading || streaming ? (
                                         <Loader2 className="w-5 h-5 animate-spin text-white" />
                                     ) : (
                                         <Send className="w-5 h-5 text-white" />
