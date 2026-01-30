@@ -1,271 +1,849 @@
-import React, { useState, useEffect } from 'react';
-import { getCVs, getCVById ,findOpportunities} from '../../../api/recruiter/cv'
-import { CVSummary, CVDetail, CVListResponse } from './types';
-import CVCard from './CVCard';
-import CVDetailModal from './CVDetailModal';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import './AllCVs.css';
-import { uploadMultipleCVs } from '../../../api/recruiter/cv';  // ⬅ NEW
-import { CVMatchResponse } from './types';  // ⬅ NEW
-interface AllCVsProps {
-  onMatch: (result: CVMatchResponse) => void;  // ⬅ NEW
+
+import { getCVs, getCVById, findOpportunities, uploadMultipleCVs, deleteCV } from '../../../api/recruiter/cv';
+import { CVSummary, CVDetail, CVListResponse, CVMatchResponse } from './types';
+import { CVDetailsModal } from './CvDetailsCard';
+
+//export interface CVSummary de ./type.ts
+interface CVData {
+  id: number;
+  nom: string;
+  position: string;
+  domaine: string;
+  seniorite: string; // ⬅️ on assouplit (au lieu de 'Junior' | 'Senior') pour coller au backend
+  experience: string;
+  ajouteLe: string;
 }
 
+const senioriteOptions = ['Toute séniorité', 'Junior', 'Senior'];
+
+interface ActiveFilters {
+  seniorite: string | null;
+  domaine: string | null;
+  position: string | null;
+}
+
+interface FilterDropdownState {
+  seniorite: boolean;
+  domaine: boolean;
+  position: boolean;
+}
+
+// ✅ Props optionnel pour récupérer le résultat du match (comme Allcvs.tsx avec onMatch)
+interface AllCVsProps {
+  onMatch?: (result: CVMatchResponse) => void;
+}
+
+// ✅ Composant renommé: AllCVs (au lieu de AllCvsTest)
 const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
+  const [activeTab, setActiveTab] = useState('cv');
+  const [selectedRows, setSelectedRows] = useState<number[]>([]);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeRowMenu, setActiveRowMenu] = useState<number | null>(null);
+
+  // ✅ Nouveaux states (repris de Allcvs.tsx)
+  const [loading, setLoading] = useState<boolean>(false);
   const [matchingCvId, setMatchingCvId] = useState<number | null>(null);
-  const [cvs, setCvs] = useState<CVSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+
+  // ✅ plus de mockData
+  const [rows, setRows] = useState<CVData[]>([]);
+
   const [selectedCV, setSelectedCV] = useState<CVDetail | null>(null);
-  const [showModal, setShowModal] = useState(false);
-  
-  const [filters, setFilters] = useState({
-    seniorite: '',
-    category_global: '',
-    category_specific: '',
+  const [showCVModal, setShowCVModal] = useState(false);
+
+  // ✅ file input caché pour upload multiple (comme Allcvs.tsx)
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+
+  const [enabledFilters, setEnabledFilters] = useState({
+    seniorite: false,
+    domaine: false,
+    position: false,
   });
 
-  useEffect(() => {
-    loadCVs();
-  }, []);
+  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
+    seniorite: null,
+    domaine: null,
+    position: null,
+  });
 
+  const [filterDropdownState, setFilterDropdownState] = useState<FilterDropdownState>({
+    seniorite: false,
+    domaine: false,
+    position: false,
+  });
+
+  const filterRef = useRef<HTMLDivElement>(null);
+  const senioriteChipRef = useRef<HTMLDivElement>(null);
+  const domaineChipRef = useRef<HTMLDivElement>(null);
+  const positionChipRef = useRef<HTMLDivElement>(null);
+
+  // ✅ Options dynamiques basées sur les données chargées
+  const domaineOptions = useMemo(
+      () => ['Tous les domaines', ...Array.from(new Set(rows.map((r) => r.domaine).filter(Boolean)))],
+      [rows]
+  );
+
+  const positionOptions = useMemo(
+      () => ['Toutes les positions', ...Array.from(new Set(rows.map((r) => r.position).filter(Boolean)))],
+      [rows]
+  );
+
+  const formatExperience = (years: unknown) => {
+    const n = Number(years);
+    if (!Number.isFinite(n) || n <= 0) return '-';
+    return n === 1 ? '1 an' : `${n} ans`;
+  };
+
+  const mapSummaryToRow = (cv: CVSummary): CVData => {
+    const filename = (cv as any).filename ?? (cv as any).fileName ?? `CV_${cv.id}.pdf`;
+    const categorySpecific = (cv as any).category_specific ?? (cv as any).position ?? '-';
+    const categoryGlobal = (cv as any).category_global ?? (cv as any).domaine ?? '-';
+    const seniorite = (cv as any).seniorite ?? '-';
+
+    const createdAt = (cv as any).created_at ?? (cv as any).createdAt ?? null;
+    const ajouteLe = createdAt ? new Date(createdAt).toLocaleDateString() : '-';
+
+    const experience = formatExperience((cv as any).annee_experience);
+
+    return {
+      id: cv.id,
+      nom: filename,
+      position: categorySpecific,
+      domaine: categoryGlobal,
+      seniorite,
+      experience,
+      ajouteLe,
+    };
+  };
+
+  // ✅ loadCVs (copié de Allcvs.tsx)
   const loadCVs = async () => {
     try {
       setLoading(true);
       const data: CVListResponse = await getCVs();
-      setCvs(data.cvs);
-      setTotal(data.total);
+      const mapped = data.cvs.map(mapSummaryToRow);
+      setRows(mapped);
     } catch (error) {
       console.error('Error loading CVs:', error);
+      setRows([]); // ✅ pas de fallback mock
     } finally {
       setLoading(false);
     }
   };
 
+  // ✅ handleViewCV (copié de Allcvs.tsx)
   const handleViewCV = async (cvId: number) => {
     try {
       const cvDetail: CVDetail = await getCVById(cvId);
       setSelectedCV(cvDetail);
-      setShowModal(true);
+      setShowCVModal(true);
     } catch (error) {
       console.error('Error loading CV details:', error);
     }
   };
 
+  // ✅ handleUploadCVs (copié de Allcvs.tsx)
   const handleUploadCVs = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     try {
-        setLoading(true);
-
-        await uploadMultipleCVs(Array.from(files));
-
-        // Reload all CVs after upload
-        await loadCVs();
-
+      setLoading(true);
+      await uploadMultipleCVs(Array.from(files));
+      await loadCVs(); // reload après upload
     } catch (error) {
-        console.error("Upload failed:", error);
-        alert("Failed to upload some CVs.");
+      console.error('Upload failed:', error);
+      alert('Failed to upload some CVs.');
     } finally {
-        setLoading(false);
-        e.target.value = ""; // reset input
+      setLoading(false);
+      e.target.value = '';
     }
-};
-
-
-  const handleMatch = async (cvId: number) => {
-  console.log("CALLING MATCH API FOR:", cvId);
-
-  try {
-    setMatchingCvId(cvId);            // ⬅️ start loading pour ce CV
-    const results = await findOpportunities(cvId);
-    console.log("MATCH RESULT:", results);
-    onMatch(results);
-  } catch (error) {
-    console.error("MATCH ERROR:", error);
-  } finally {
-    setMatchingCvId(null);            // ⬅️ stop loading
-  }
-};
-
-  const handleCloseModal = () => {
-    setShowModal(false);
-    setSelectedCV(null);
   };
 
-  const filteredCVs = cvs.filter((cv) => {
-    const matchesSearch =
-      searchTerm === '' ||
-      cv.filename?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      cv.category_specific?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      cv.category_global?.toLowerCase().includes(searchTerm.toLowerCase());
+  const handleDeleteCV = async (cvId: number) => {
+    const ok = window.confirm('Voulez-vous vraiment supprimer ce CV ?');
+    if (!ok) return;
 
-    const matchesSeniorite =
-      filters.seniorite === '' || cv.seniorite === filters.seniorite;
-    
-    const matchesCategoryGlobal =
-      filters.category_global === '' || cv.category_global === filters.category_global;
-    
-    const matchesCategorySpecific =
-      filters.category_specific === '' || cv.category_specific === filters.category_specific;
+    try {
+      setLoading(true);
+      await deleteCV(cvId);
 
-    return matchesSearch && matchesSeniorite && matchesCategoryGlobal && matchesCategorySpecific;
-  });
+      setRows((prev) => prev.filter((r) => r.id !== cvId));
+      setSelectedRows((prev) => prev.filter((id) => id !== cvId));
+    } catch (error) {
+      console.error('DELETE CV ERROR:', error);
+      alert('Échec de suppression du CV.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const uniqueSeniorite = Array.from(new Set(cvs.map((cv) => cv.seniorite).filter(Boolean)));
-  const uniqueCategoryGlobal = Array.from(new Set(cvs.map((cv) => cv.category_global).filter(Boolean)));
-  const uniqueCategorySpecific = Array.from(new Set(cvs.map((cv) => cv.category_specific).filter(Boolean)));
+  const handleMatch = async (cvId: number) => {
+    console.log('CALLING MATCH API FOR:', cvId);
+
+    try {
+      setMatchingCvId(cvId);
+      const results = await findOpportunities(cvId);
+      console.log('MATCH RESULT:', results);
+
+      if (onMatch) onMatch(results);
+    } catch (error) {
+      console.error('MATCH ERROR:', error);
+    } finally {
+      setMatchingCvId(null);
+    }
+  };
+
+  useEffect(() => {
+    loadCVs();
+  }, []);
+
+  const filteredData = useMemo(() => {
+    return rows.filter((item) => {
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        const matchesSearch =
+            item.nom.toLowerCase().includes(query) ||
+            item.position.toLowerCase().includes(query) ||
+            item.domaine.toLowerCase().includes(query) ||
+            item.seniorite.toLowerCase().includes(query);
+        if (!matchesSearch) return false;
+      }
+
+      if (activeFilters.seniorite && activeFilters.seniorite !== 'Toute séniorité') {
+        if (item.seniorite !== activeFilters.seniorite) return false;
+      }
+
+      if (activeFilters.domaine && activeFilters.domaine !== 'Tous les domaines') {
+        if (item.domaine !== activeFilters.domaine) return false;
+      }
+
+      if (activeFilters.position && activeFilters.position !== 'Toutes les positions') {
+        if (item.position !== activeFilters.position) return false;
+      }
+
+      return true;
+    });
+  }, [rows, searchQuery, activeFilters]);
+
+  const hasData = filteredData.length > 0;
+  const totalItems = filteredData.length;
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+
+      if (filterRef.current && !filterRef.current.contains(target)) {
+        setShowFilterDropdown(false);
+      }
+      if (senioriteChipRef.current && !senioriteChipRef.current.contains(target)) {
+        setFilterDropdownState((prev) => ({ ...prev, seniorite: false }));
+      }
+      if (domaineChipRef.current && !domaineChipRef.current.contains(target)) {
+        setFilterDropdownState((prev) => ({ ...prev, domaine: false }));
+      }
+      if (positionChipRef.current && !positionChipRef.current.contains(target)) {
+        setFilterDropdownState((prev) => ({ ...prev, position: false }));
+      }
+
+      const clickedElement = event.target as HTMLElement;
+      if (!clickedElement.closest('.row-actions-container')) {
+        setActiveRowMenu(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    setSelectedRows([]);
+  }, [activeFilters, searchQuery]);
+
+  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedRows(filteredData.map((item) => item.id));
+    } else {
+      setSelectedRows([]);
+    }
+  };
+
+  const handleSelectRow = (id: number) => {
+    setSelectedRows((prev) => (prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]));
+  };
+
+  const handleSelectAllClick = () => setSelectedRows(filteredData.map((item) => item.id));
+  const handleClearSelection = () => setSelectedRows([]);
+
+  const handleDeleteClick = () => setShowDeleteModal(true);
+  const handleConfirmDelete = () => {
+    setSelectedRows([]);
+    setShowDeleteModal(false);
+  };
+  const handleCancelDelete = () => setShowDeleteModal(false);
+
+  const handleFilterToggle = () => setShowFilterDropdown((prev) => !prev);
+
+  const handleEnableFilter = (filterName: keyof typeof enabledFilters) => {
+    setEnabledFilters((prev) => ({ ...prev, [filterName]: !prev[filterName] }));
+
+    if (!enabledFilters[filterName]) {
+      if (filterName === 'seniorite') setActiveFilters((prev) => ({ ...prev, seniorite: 'Toute séniorité' }));
+      if (filterName === 'domaine') setActiveFilters((prev) => ({ ...prev, domaine: 'Tous les domaines' }));
+      if (filterName === 'position') setActiveFilters((prev) => ({ ...prev, position: 'Toutes les positions' }));
+    }
+  };
+
+  const handleFilterChipClick = (filterName: keyof FilterDropdownState) => {
+    setFilterDropdownState((prev) => ({
+      seniorite: false,
+      domaine: false,
+      position: false,
+      [filterName]: !prev[filterName],
+    }));
+  };
+
+  const handleFilterValueSelect = (filterName: keyof ActiveFilters, value: string) => {
+    setActiveFilters((prev) => ({ ...prev, [filterName]: value }));
+    setFilterDropdownState((prev) => ({ ...prev, [filterName]: false }));
+  };
+
+  const handleRemoveFilter = (filterName: keyof typeof enabledFilters) => {
+    setEnabledFilters((prev) => ({ ...prev, [filterName]: false }));
+    setActiveFilters((prev) => ({ ...prev, [filterName]: null }));
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value);
+
+  const handleRowMenuToggle = (e: React.MouseEvent, rowId: number) => {
+    e.stopPropagation();
+    setActiveRowMenu((prev) => (prev === rowId ? null : rowId));
+  };
+
+  const handleRowAction = (action: string, rowId: number) => {
+    if (action === 'find-offers') {
+      handleMatch(rowId);
+    } else if (action === 'view-details') {
+      handleViewCV(rowId);
+    } else if (action === 'delete') {
+      handleDeleteCV(rowId);
+    } else {
+      console.log(`Action: ${action} on row: ${rowId}`);
+    }
+    setActiveRowMenu(null);
+  };
+
+  const isAllSelected = selectedRows.length === filteredData.length && filteredData.length > 0;
+  const hasSelection = selectedRows.length > 0;
+
+  const getFilterDisplayValue = (filterName: keyof ActiveFilters) => activeFilters[filterName] || '';
+  const isDefaultFilter = (filterName: keyof ActiveFilters) => {
+    const value = activeFilters[filterName];
+    return value === 'Toute séniorité' || value === 'Tous les domaines' || value === 'Toutes les positions';
+  };
+
+  const hasActiveFilters =
+      (activeFilters.seniorite && activeFilters.seniorite !== 'Toute séniorité') ||
+      (activeFilters.domaine && activeFilters.domaine !== 'Tous les domaines') ||
+      (activeFilters.position && activeFilters.position !== 'Toutes les positions') ||
+      searchQuery !== '';
+
+  const getActiveFilterCount = () => {
+    let count = 0;
+    if (activeFilters.seniorite && activeFilters.seniorite !== 'Toute séniorité') count++;
+    if (activeFilters.domaine && activeFilters.domaine !== 'Tous les domaines') count++;
+    if (activeFilters.position && activeFilters.position !== 'Toutes les positions') count++;
+    return count;
+  };
+
+  const activeFilterCount = getActiveFilterCount();
 
   return (
-    <div className="all-cvs-container">
-      <div className="page-header">
-        <div className="header-content">
-          <h1 className="page-title">All CVs</h1>
-          <p className="page-subtitle">Manage and review all candidate CVs</p>
-        </div>
-        <div className="header-actions">
-  <label className="browse-btn">
-    <input
-      type="file"
-      accept="application/pdf"
-      multiple
-      onChange={handleUploadCVs}
-      style={{ display: "none" }}
-    />
-    Upload CVs
-  </label>
-</div>
+      <div className="all-cvs-test">
+        <input
+            ref={uploadInputRef}
+            type="file"
+            accept="application/pdf"
+            multiple
+            onChange={handleUploadCVs}
+            style={{ display: 'none' }}
+        />
 
-        <div className="header-stats">
-          <div className="stat-card">
-            <div className="stat-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M9 12H15M9 16H15M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H12.5858C12.851 3 13.1054 3.10536 13.2929 3.29289L18.7071 8.70711C18.8946 8.89464 19 9.149 19 9.41421V19C19 20.1046 18.1046 21 17 21Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        {showCVModal && selectedCV && (
+            <CVDetailsModal
+                open={showCVModal}
+                cv={selectedCV}
+                onClose={() => setShowCVModal(false)}
+                onDelete={(id) => {
+                  setShowCVModal(false);
+                  handleDeleteCV(id);
+                }}
+                onDownload={(cv) => {
+                  const url = (cv as any)?.file_url || (cv as any)?.download_url || (cv as any)?.pdf_url;
+
+                  if (url) {
+                    window.open(url, '_blank');
+                  } else {
+                    alert('URL de téléchargement introuvable (file_url / download_url / pdf_url).');
+                  }
+                }}
+            />
+        )}
+
+        <div className="tabs">
+          <button className={`tab ${activeTab === 'cv' ? 'active' : ''}`} onClick={() => setActiveTab('cv')}>
+            Gestion des CV
+          </button>
+          <button className={`tab ${activeTab === 'offres' ? 'active' : ''}`} onClick={() => setActiveTab('offres')}>
+            Gestion des offres
+          </button>
+          <button
+              className={`tab ${activeTab === 'historique' ? 'active' : ''}`}
+              onClick={() => setActiveTab('historique')}
+          >
+            Historique des analyses
+          </button>
+        </div>
+
+        <div className="header-section">
+          <div className="title-row">
+            <h1 className="page-title">
+              Tous les CV
+              <span className="info-icon">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="7" stroke="#9CA3AF" strokeWidth="1.5" />
+                <path d="M8 7V11" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" />
+                <circle cx="8" cy="5" r="0.75" fill="#9CA3AF" />
               </svg>
-            </div>
-            <div className="stat-info">
-              <p className="stat-label">Total CVs</p>
-              <p className="stat-value">{total}</p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M3 4C3 3.44772 3.44772 3 4 3H20C20.5523 3 21 3.44772 21 4V8C21 8.55228 20.5523 9 20 9H4C3.44772 9 3 8.55228 3 8V4Z" stroke="currentColor" strokeWidth="2" />
-                <path d="M3 14C3 13.4477 3.44772 13 4 13H20C20.5523 13 21 13.4477 21 14V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V14Z" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </div>
-            <div className="stat-info">
-              <p className="stat-label">Filtered</p>
-              <p className="stat-value">{filteredCVs.length}</p>
-            </div>
-          </div>
-        </div>
-      </div>
+            </span>
+              {loading && <span className="results-count">(chargement...)</span>}
+              {hasActiveFilters && !loading && (
+                  <span className="results-count">
+                ({totalItems} résultat{totalItems !== 1 ? 's' : ''})
+              </span>
+              )}
+            </h1>
 
-      <div className="filters-container">
-        <div className="search-bar">
-          <svg className="search-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" clipRule="evenodd" d="M8 4C5.79086 4 4 5.79086 4 8C4 10.2091 5.79086 12 8 12C10.2091 12 12 10.2091 12 8C12 5.79086 10.2091 4 8 4ZM2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 9.29583 13.5892 10.4957 12.8907 11.4765L17.7071 16.2929C18.0976 16.6834 18.0976 17.3166 17.7071 17.7071C17.3166 18.0976 16.6834 18.0976 16.2929 17.7071L11.4765 12.8907C10.4957 13.5892 9.29583 14 8 14C4.68629 14 2 11.3137 2 8Z" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search by filename, category, skills..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
-          />
-        </div>
-
-        <div className="filter-group">
-          <select
-            value={filters.seniorite}
-            onChange={(e) => setFilters({ ...filters, seniorite: e.target.value })}
-            className="filter-select"
-          >
-            <option value="">All Seniority</option>
-            {uniqueSeniorite.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.category_global}
-            onChange={(e) => setFilters({ ...filters, category_global: e.target.value })}
-            className="filter-select"
-          >
-            <option value="">All Global Categories</option>
-            {uniqueCategoryGlobal.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.category_specific}
-            onChange={(e) => setFilters({ ...filters, category_specific: e.target.value })}
-            className="filter-select"
-          >
-            <option value="">All Specific Categories</option>
-            {uniqueCategorySpecific.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          {(filters.seniorite || filters.category_global || filters.category_specific || searchTerm) && (
             <button
-              className="clear-filters-btn"
-              onClick={() => {
-                setFilters({ seniorite: '', category_global: '', category_specific: '' });
-                setSearchTerm('');
-              }}
+                className="btn-primary"
+                onClick={() => {
+                  if (selectedRows.length === 0) {
+                    alert('Sélectionne au moins un CV pour lancer la recherche.');
+                    return;
+                  }
+                  handleMatch(selectedRows[0]);
+                }}
+                disabled={loading || matchingCvId !== null}
             >
-              Clear Filters
+              Trouver des offres
             </button>
-          )}
+          </div>
+
+          <div className="search-filter-row">
+            <div className="search-boxx">
+              <svg className="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle cx="7" cy="7" r="5" stroke="#9CA3AF" strokeWidth="1.5" />
+                <path d="M11 11L14 14" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              <input
+                  type="text"
+                  placeholder="Rechercher par nom de CV, domaine, position.."
+                  className="search-input"
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+              />
+              {searchQuery && (
+                  <button className="search-clear" onClick={() => setSearchQuery('')}>
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                      <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+              )}
+            </div>
+
+            <div className="filter-container" ref={filterRef}>
+              <button className="btn-filter" onClick={handleFilterToggle}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M2 4H14" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M4 8H12" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M6 12H10" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Filtres
+                {activeFilterCount > 0 && <span className="filter-counter">{activeFilterCount}</span>}
+              </button>
+
+              {showFilterDropdown && (
+                  <div className="filter-dropdown">
+                    <label className={`filter-option ${enabledFilters.seniorite ? 'selected' : ''}`}>
+                      <input
+                          type="checkbox"
+                          checked={enabledFilters.seniorite}
+                          onChange={() => handleEnableFilter('seniorite')}
+                          className="filter-checkbox"
+                      />
+                      <span>Séniorité</span>
+                    </label>
+                    <label className={`filter-option ${enabledFilters.domaine ? 'selected' : ''}`}>
+                      <input
+                          type="checkbox"
+                          checked={enabledFilters.domaine}
+                          onChange={() => handleEnableFilter('domaine')}
+                          className="filter-checkbox"
+                      />
+                      <span>Domaine</span>
+                    </label>
+                    <label className={`filter-option ${enabledFilters.position ? 'selected' : ''}`}>
+                      <input
+                          type="checkbox"
+                          checked={enabledFilters.position}
+                          onChange={() => handleEnableFilter('position')}
+                          className="filter-checkbox"
+                      />
+                      <span>Position</span>
+                    </label>
+                  </div>
+              )}
+            </div>
+
+            {enabledFilters.seniorite && (
+                <div className="filter-chip-container" ref={senioriteChipRef}>
+                  <div
+                      className={`filter-chip ${!isDefaultFilter('seniorite') ? 'has-value' : ''}`}
+                      onClick={() => handleFilterChipClick('seniorite')}
+                  >
+                    {!isDefaultFilter('seniorite') && <span className="filter-chip-label">Séniorité: </span>}
+                    <span className="filter-chip-value">{getFilterDisplayValue('seniorite')}</span>
+                    <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
+                      <path
+                          d="M4 6L8 10L12 6"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                      />
+                    </svg>
+                    <button
+                        className="filter-chip-remove"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveFilter('seniorite');
+                        }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                        <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                  {filterDropdownState.seniorite && (
+                      <div className="filter-chip-dropdown">
+                        {senioriteOptions.map((option) => (
+                            <div
+                                key={option}
+                                className={`filter-chip-option ${activeFilters.seniorite === option ? 'selected' : ''}`}
+                                onClick={() => handleFilterValueSelect('seniorite', option)}
+                            >
+                              {option}
+                            </div>
+                        ))}
+                      </div>
+                  )}
+                </div>
+            )}
+
+            {enabledFilters.domaine && (
+                <div className="filter-chip-container" ref={domaineChipRef}>
+                  <div
+                      className={`filter-chip ${!isDefaultFilter('domaine') ? 'has-value' : ''}`}
+                      onClick={() => handleFilterChipClick('domaine')}
+                  >
+                    {!isDefaultFilter('domaine') && <span className="filter-chip-label">Domaine: </span>}
+                    <span className="filter-chip-value">{getFilterDisplayValue('domaine')}</span>
+                    <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
+                      <path
+                          d="M4 6L8 10L12 6"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                      />
+                    </svg>
+                    <button
+                        className="filter-chip-remove"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveFilter('domaine');
+                        }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                        <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                  {filterDropdownState.domaine && (
+                      <div className="filter-chip-dropdown">
+                        {domaineOptions.map((option) => (
+                            <div
+                                key={option}
+                                className={`filter-chip-option ${activeFilters.domaine === option ? 'selected' : ''}`}
+                                onClick={() => handleFilterValueSelect('domaine', option)}
+                            >
+                              {option}
+                            </div>
+                        ))}
+                      </div>
+                  )}
+                </div>
+            )}
+
+            {enabledFilters.position && (
+                <div className="filter-chip-container" ref={positionChipRef}>
+                  <div
+                      className={`filter-chip ${!isDefaultFilter('position') ? 'has-value' : ''}`}
+                      onClick={() => handleFilterChipClick('position')}
+                  >
+                    {!isDefaultFilter('position') && <span className="filter-chip-label">Position: </span>}
+                    <span className="filter-chip-value">{getFilterDisplayValue('position')}</span>
+                    <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
+                      <path
+                          d="M4 6L8 10L12 6"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                      />
+                    </svg>
+                    <button
+                        className="filter-chip-remove"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveFilter('position');
+                        }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                        <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {filterDropdownState.position && (
+                      <div className="filter-chip-dropdown filter-chip-dropdown-wide">
+                        {positionOptions.map((option) => (
+                            <div
+                                key={option}
+                                className={`filter-chip-option ${activeFilters.position === option ? 'selected' : ''}`}
+                                onClick={() => handleFilterValueSelect('position', option)}
+                            >
+                              {option}
+                            </div>
+                        ))}
+                      </div>
+                  )}
+                </div>
+            )}
+
+            <button className="btn-add" onClick={() => uploadInputRef.current?.click()} disabled={loading}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M8 3V13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M3 8H13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              Ajouter CV
+            </button>
+          </div>
         </div>
+
+        {hasData ? (
+            <>
+              {hasSelection && (
+                  <div className="selection-bar">
+                    <div className="selection-info">
+                      <input type="checkbox" className="checkbox selection-indicator" checked readOnly tabIndex={-1} />
+                      <span>
+                  {selectedRows.length} élément{selectedRows.length > 1 ? 's' : ''} sélectionné
+                        {selectedRows.length > 1 ? 's' : ''}
+                </span>
+                    </div>
+                    <button className="selection-action" onClick={handleSelectAllClick}>
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <rect x="2" y="2" width="12" height="12" rx="3" stroke="#8C8C8C" strokeWidth="1.5" />
+                      </svg>
+                      <span>Sélectionner tout</span>
+                    </button>
+                    <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <path
+                            d="M4 6V13C4 13.5523 4.44772 14 5 14H11C11.5523 14 12 13.5523 12 13V6"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                        <path d="M3 4H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        <path
+                            d="M6 4V3C6 2.44772 6.44772 2 7 2H9C9.55228 2 10 2.44772 10 3V4"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span>Supprimer tout</span>
+                    </button>
+                    <button className="selection-close" onClick={handleClearSelection}>
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                        <path d="M4 4L12 12" stroke="#8C8C8C" strokeWidth="1.5" strokeLinecap="round" />
+                        <path d="M12 4L4 12" stroke="#8C8C8C" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+              )}
+
+              <div className="table-container">
+                <table className="cv-table">
+                  <thead>
+                  <tr>
+                    <th className="checkbox-cell">
+                      <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} className="checkbox" />
+                    </th>
+                    <th className="col-nom">Nom</th>
+                    <th className="col-position">Position</th>
+                    <th className="col-domaine">Domaine</th>
+                    <th className="col-seniorite">Séniorité</th>
+                    <th className="col-experience">Expérience</th>
+                    <th className="col-date">Ajouté le</th>
+                    <th className="col-actions"></th>
+                  </tr>
+                  </thead>
+                  <tbody>
+                  {filteredData.map((row) => (
+                      <tr key={row.id} className={selectedRows.includes(row.id) ? 'selected' : ''}>
+                        <td className="checkbox-cell">
+                          <input
+                              type="checkbox"
+                              checked={selectedRows.includes(row.id)}
+                              onChange={() => handleSelectRow(row.id)}
+                              className="checkbox"
+                          />
+                        </td>
+                        <td className="col-nom">
+                          <span className="file-name-text">{row.nom}</span>
+                        </td>
+                        <td className="col-position">{row.position}</td>
+                        <td className="col-domaine">{row.domaine}</td>
+                        <td className="col-seniorite">
+                      <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
+                        {row.seniorite.toUpperCase?.() ?? row.seniorite}
+                      </span>
+                        </td>
+                        <td className="col-experience">{row.experience}</td>
+                        <td className="col-date">{row.ajouteLe}</td>
+
+                        <td className="col-actions">
+                          <div className="row-actions-container" onMouseDown={(e) => e.stopPropagation()}>
+                            <button className="btn-more" onClick={(e) => handleRowMenuToggle(e, row.id)}>
+                              <svg width="4" height="16" viewBox="0 0 4 16" fill="none">
+                                <circle cx="2" cy="2" r="1.5" fill="#9CA3AF" />
+                                <circle cx="2" cy="8" r="1.5" fill="#9CA3AF" />
+                                <circle cx="2" cy="14" r="1.5" fill="#9CA3AF" />
+                              </svg>
+                            </button>
+
+                            {activeRowMenu === row.id && (
+                                <div className="row-actions-dropdown">
+                                  <button
+                                      className="row-action-item row-action-find"
+                                      onClick={() => handleRowAction('find-offers', row.id)}
+                                      disabled={matchingCvId === row.id}
+                                  >
+                                    <span>{matchingCvId === row.id ? 'Recherche...' : 'Trouver des offres'}</span>
+                                  </button>
+
+                                  <button
+                                      className="row-action-item row-action-view"
+                                      onClick={() => handleRowAction('view-details', row.id)}
+                                  >
+                                    <span>Consulter les détails de CV</span>
+                                  </button>
+
+                                  <button
+                                      className="row-action-item row-action-delete"
+                                      onClick={() => handleRowAction('delete', row.id)}
+                                  >
+                                    <span>Supprimer CV</span>
+                                  </button>
+                                </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                  ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="pagination">
+                <div className="pagination-info">
+              <span>
+                1-{Math.min(rowsPerPage, totalItems)} sur {totalItems}
+              </span>
+                  <div className="rows-per-page">
+                    <span>Lignes par page:</span>
+                    <select
+                        value={rowsPerPage}
+                        onChange={(e) => setRowsPerPage(Number(e.target.value))}
+                        className="rows-select"
+                    >
+                      <option value={10}>10</option>
+                      <option value={20}>20</option>
+                      <option value={50}>50</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </>
+        ) : (
+            <div className="empty-state">
+              <div className="empty-icon">
+                <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+                  <rect x="8" y="4" width="32" height="40" rx="4" stroke="#D1D5DB" strokeWidth="2" />
+                  <path d="M16 16H32" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M16 24H32" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M16 32H26" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </div>
+              {hasActiveFilters ? (
+                  <>
+                    <p className="empty-title">Aucun CV ne correspond à vos filtres</p>
+                    <p className="empty-subtitle">Essayez de modifier vos critères de recherche</p>
+                  </>
+              ) : (
+                  <>
+                    <p className="empty-title">Il n'y a pas de CV à afficher !</p>
+                    <p className="empty-subtitle">
+                      Commencez et{' '}
+                      <a
+                          href="#"
+                          className="link"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            uploadInputRef.current?.click();
+                          }}
+                      >
+                        ajouter votre premier CV
+                      </a>
+                    </p>
+                  </>
+              )}
+            </div>
+        )}
       </div>
-
-      {loading ? (
-        <div className="loading-container">
-          <div className="loader"></div>
-          <p>Loading CVs...</p>
-        </div>
-      ) : filteredCVs.length === 0 ? (
-        <div className="empty-state">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="32" fill="#f0f4f8" />
-            <path d="M24 22H40C41.1046 22 42 22.8954 42 24V40C42 41.1046 41.1046 42 40 42H24C22.8954 42 22 41.1046 22 40V24C22 22.8954 22.8954 22 24 22Z" stroke="#cbd5e0" strokeWidth="2" />
-            <path d="M28 28H36M28 32H36M28 36H32" stroke="#cbd5e0" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <h3>No CVs Found</h3>
-          <p>Try adjusting your search or filters</p>
-        </div>
-      ) : (
-          <div className="cvs-grid">
-  {filteredCVs.map((cv) => (
-    <CVCard
-      key={cv.id}
-      cv={cv}
-      onView={handleViewCV}
-      onMatch={handleMatch}
-      onDelete={loadCVs}
-      isMatching={matchingCvId === cv.id}   // ⬅️ AJOUT
-    />
-  ))}
-</div>
-      )}
-
-      {showModal && selectedCV && (
-        <CVDetailModal cv={selectedCV} onClose={handleCloseModal} onDelete={loadCVs}/>
-      )}
-    </div>
   );
 };
 
