@@ -11,6 +11,53 @@ type CVDetailsModalProps = {
     onDownload?: (cv: CVDetail) => void;
 };
 
+type NormalizedLang = { label: string; level?: string };
+
+const parseLangString = (input: string): NormalizedLang => {
+    const s = (input ?? "").trim();
+    if (!s) return { label: "-" };
+
+    // Capture "Langue (Niveau)" uniquement si les parenthèses sont à la fin
+    const m = s.match(/^(.*?)\s*\((.+)\)\s*$/);
+    if (m) {
+        const label = m[1].trim();
+        const level = m[2].trim();
+        return { label: label || s, level: level || undefined };
+    }
+
+    return { label: s };
+};
+
+const normalizeLangues = (v: any): NormalizedLang[] => {
+    const arr = toArray(v);
+    if (Array.isArray(v) && v.some((x) => typeof x === "object" && x !== null)) {
+        return v
+            .map((x: any) => {
+                const raw =
+                    x?.name ??
+                    x?.langue ??
+                    x?.language ??
+                    x?.label ??
+                    (typeof x === "string" ? x : "");
+
+                const fromRaw = typeof raw === "string" ? parseLangString(raw) : { label: "-" };
+
+                const level =
+                    x?.niveau ?? x?.level ?? x?.proficiency ?? x?.grade ?? fromRaw.level;
+
+                return {
+                    label: fromRaw.label,
+                    level: typeof level === "string" ? level.trim() : level,
+                };
+            })
+            .filter((x) => x.label && x.label !== "-");
+    }
+
+
+    return arr.map(parseLangString).filter((x) => x.label && x.label !== "-");
+};
+
+
 const safeText = (v: any, fallback = "-") => {
     if (v === null || v === undefined || v === "") return fallback;
     return String(v);
@@ -194,6 +241,10 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
         [];
 
     const langues = (cv as any)?.languages ?? (cv as any)?.langues ?? [];
+
+    const languesRaw = (cv as any)?.languages ?? (cv as any)?.langues ?? [];
+    const normalizedLangues = useMemo(() => normalizeLangues(languesRaw), [languesRaw]);
+
 
     const secteursExperience =
         toArray((cv as any)?.secteur_experience) ||
@@ -590,12 +641,13 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
 
                     {tab === "langues" && (
                         <div className="cvdetails-tabpanel">
-                            {Array.isArray(langues) && langues.length ? (
-                                <div className="cvdetails-chips cvdetails-chips-gray">
-                                    {langues.map((l: any, i: number) => (
-                                        <span key={i} className="cvdetails-chip cvdetails-chip-gray">
-                      {safeText(l?.name ?? l?.langue ?? l)}
-                    </span>
+                            {normalizedLangues.length ? (
+                                <div className="cvdetails-lang-list">
+                                    {normalizedLangues.map((l, i) => (
+                                        <div key={i} className="cvdetails-lang-item">
+                                            <span className="cvdetails-lang-name">{safeText(l.label)}</span>
+                                            {l.level ? <span className="cvdetails-lang-level">{safeText(l.level)}</span> : null}
+                                        </div>
                                     ))}
                                 </div>
                             ) : (

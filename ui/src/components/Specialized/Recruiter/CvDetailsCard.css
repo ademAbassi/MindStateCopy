@@ -10,8 +10,8 @@
 }
 
 .cvdetails-modal{
-    font-family: "Outil Texte", sans-serif;
-    width: 460px;
+    font-family: "Inter", sans-serif;
+    width: 500px;
     max-width: 100vw;
     height: calc(100vh - 32px);
     max-height: calc(100vh - 32px);
@@ -502,4 +502,39 @@
 .cvdetails-edu-meta-gap{
     display: inline-block;
     width: 10px;
+}
+
+.cvdetails-lang-list{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cvdetails-lang-item{
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #fff;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cvdetails-lang-name{
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cvdetails-lang-level{
+    font-size: 12px;
+    font-weight: 600;
+    color: #9CA3AF;
+    white-space: nowrap;
 }
