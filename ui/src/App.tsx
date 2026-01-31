@@ -33,6 +33,7 @@ import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
+import { useKeycloakUser } from "./auth/KeycloakProvider";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
         <motion.div
@@ -338,13 +339,56 @@ const AnimatedRoutes: React.FC = () => {
 };
 
 function App() {
+  console.log("App component rendered");
+
+  const { isAuthenticated, login } = useKeycloakUser(); // assuming you expose login from context
+
+  if (!isAuthenticated) {
     return (
-        <Router>
-            <RequireDefaultWorkspace>
-                <AnimatedRoutes />
-            </RequireDefaultWorkspace>
-        </Router>
+      <div 
+        style={{
+          height: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          background: "#f8f9fa",
+          padding: "20px",
+          textAlign: "center"
+        }}
+      >
+        <h1 style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>
+          Welcome to Mindstate
+        </h1>
+        <p style={{ fontSize: "1.2rem", marginBottom: "2rem", maxWidth: "400px" }}>
+          You need to log in to access the application.
+        </p>
+        <button
+          onClick={() => login()} // ← this calls your mobile-safe login()
+          style={{
+            padding: "16px 40px",
+            fontSize: "1.2rem",
+            backgroundColor: "#4f46e5",
+            color: "white",
+            borderRadius: "8px",
+            border: "none",
+            cursor: "pointer"
+          }}
+        >
+          Login with Keycloak
+        </button>
+      </div>
     );
+  }
+
+  // Authenticated → show real app
+  return (
+    <Router>
+      <RequireDefaultWorkspace>
+        <AnimatedRoutes />
+      </RequireDefaultWorkspace>
+    </Router>
+  );
 }
 
 export default App;
