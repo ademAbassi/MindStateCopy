@@ -41,8 +41,6 @@ origins = [
     "http://localhost:80",
     "http://127.0.0.1",
     "http://127.0.0.1:80",
-    "http://10.0.2.2",          # emulator origin (sometimes needed)
-    "*"
 ]
 
 app.add_middleware(

@@ -23,8 +23,7 @@ import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
 import BankAgentWorkspace from "./components/Specialized/BankChat/Bankagentworkspace";
-import { getKeycloak } from "./auth/keycloak-singleton.ts";
-const keycloak = getKeycloak();
+import keycloak from "./auth/keycloak";
 import Home from "./components/home/home";
 import WorkspaceDefault from "./components/Workspace/WorkspaceDefault";
 import RequireDefaultWorkspace from "./components/Workspace/RequireDefaultWorkspace";
@@ -343,12 +342,8 @@ function App() {
   console.log("App component rendered");
 
   const { isAuthenticated, login } = useKeycloakUser(); // assuming you expose login from context
-  console.log(
-    "[APP] Render at " + new Date().toISOString() +
-    " – isAuthenticated:", isAuthenticated
-  );
+
   if (!isAuthenticated) {
-    console.log("[APP] Showing login screen (isAuthenticated=false)");
     return (
       <div 
         style={{
@@ -386,7 +381,7 @@ function App() {
     );
   }
 
-  console.log("[APP] Showing real app (isAuthenticated=true)");
+  // Authenticated → show real app
   return (
     <Router>
       <RequireDefaultWorkspace>

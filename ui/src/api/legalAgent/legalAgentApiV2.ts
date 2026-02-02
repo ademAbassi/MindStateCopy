@@ -1,7 +1,5 @@
 import { apiClient } from "../client/apiClient";
-import { getKeycloak } from "../../auth/keycloak-singleton.ts";
-
-const keycloak = getKeycloak();  // ← shared instance
+import keycloak from "../../auth/keycloak";
 
 // ============================================
 // V2 API Types (matching backend schemas)

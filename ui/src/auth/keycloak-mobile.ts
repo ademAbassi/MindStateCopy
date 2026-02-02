@@ -3,10 +3,15 @@ import { Browser } from '@capacitor/browser';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import CryptoJS from 'crypto-js';
-import { jwtDecode } from 'jwt-decode';
-import { getKeycloak } from "./keycloak-singleton.ts";
 
-const keycloak = getKeycloak();  // ← shared instance
+const isNative = Capacitor.isNativePlatform();
+const keycloak = new Keycloak({
+  url: isNative 
+    ? 'http://10.0.2.2:8080'          // emulator → host machine
+    : import.meta.env.VITE_KEYCLOAK_URL,  // web = http://localhost:8080
+  realm: import.meta.env.VITE_KEYCLOAK_REALM,
+  clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
+});
 
 export const initKeycloak = async () => {
   const isNative = Capacitor.isNativePlatform();
@@ -19,41 +24,41 @@ export const initKeycloak = async () => {
 
   if (isNative) {
     App.addListener("appUrlOpen", async (event) => {
-      if (!event.url.startsWith("mindstate://callback")) return;
+  if (!event.url.startsWith("mindstate://callback")) return;
 
-      const urlObj = new URL(event.url);
-      const code = urlObj.searchParams.get("code");
-      const error = urlObj.searchParams.get("error");
+  const urlObj = new URL(event.url);
+  const code = urlObj.searchParams.get("code");
+  const error = urlObj.searchParams.get("error");
 
-      if (error) {
-        console.error("Auth error from Keycloak:", urlObj.searchParams.get("error_description"));
-        return;
-      }
+  if (error) {
+    console.error("Auth error from Keycloak:", urlObj.searchParams.get("error_description"));
+    return;
+  }
 
-      if (!code) return;
+  if (!code) return;
 
-      const codeVerifier = localStorage.getItem('pkce_verifier');
-      if (!codeVerifier) {
-        console.error("No code_verifier found");
-        return;
-      }
+  const codeVerifier = localStorage.getItem('pkce_verifier');
+  if (!codeVerifier) {
+    console.error("No code_verifier found");
+    return;
+  }
 
-      try {
-        const tokenResponse = await fetch(
-          `${keycloak.authServerUrl}/realms/${keycloak.realm}/protocol/openid-connect/token`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
-              grant_type: "authorization_code",
-              client_id: keycloak.clientId!,
-              code,
-              redirect_uri: "mindstate://callback",
-              code_verifier: codeVerifier,
-            }),
-          }
-        );
-
+  try {
+    const tokenResponse = await fetch(
+  `${keycloak.authServerUrl}/realms/${keycloak.realm}/protocol/openid-connect/token`,   // ← added slash after authServerUrl
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: keycloak.clientId!,
+      code,
+      redirect_uri: "mindstate://callback",
+      code_verifier: codeVerifier,
+    }),
+  }
+);
+        
         const tokens = await tokenResponse.json();
 
         if (tokens.access_token) {
@@ -62,30 +67,19 @@ export const initKeycloak = async () => {
           keycloak.idToken = tokens.id_token || null;
           keycloak.authenticated = true;
 
-          console.log("After set authenticated:", keycloak.authenticated);
-
-          try {
-            keycloak.tokenParsed = jwtDecode(tokens.access_token);
-            console.log('Decoded token:', keycloak.tokenParsed);
-          } catch (e) {
-            console.error('JWT decode failed:', e);
+          // Decode token (internal method)
+          if (tokens.access_token) {
+            keycloak.tokenParsed = (keycloak as any).decodeToken(tokens.access_token);
           }
 
-          console.log("Authenticated set to true – dispatching event");
+          // Notify KeycloakProvider
           window.dispatchEvent(new Event("keycloak-auth-changed"));
-
-          // Optional microtask
-          setTimeout(() => {
-            console.log("Dispatching event after microtask");
-            window.dispatchEvent(new Event("keycloak-auth-changed"));
-          }, 0);
         }
-
         localStorage.removeItem('pkce_verifier');
       } catch (err) {
         console.error("Token exchange failed:", err);
       } finally {
-        Browser.close();
+        Browser.close(); // close system browser
       }
     });
   }
@@ -93,11 +87,27 @@ export const initKeycloak = async () => {
   return keycloak;
 };
 
+// export const login = async () => {
+//   const isNative = Capacitor.isNativePlatform();
+
+//   if (isNative) {
+//     const loginUrl = await keycloak.createLoginUrl({
+//       redirectUri: "mindstate://callback",
+//     });
+//     await Browser.open({ url: loginUrl, windowName: "_system" });
+//   } else {
+//     await keycloak.login();
+//   }
+// };
+
 export const login = async () => {
   const isNative = Capacitor.isNativePlatform();
 
   if (isNative) {
+    // Generate code_verifier (43-128 chars, high entropy)
     const codeVerifier = CryptoJS.lib.WordArray.random(32).toString(CryptoJS.enc.Base64url);
+
+    // Compute code_challenge = base64url(SHA256(codeVerifier))
     const codeChallenge = CryptoJS.SHA256(codeVerifier)
       .toString(CryptoJS.enc.Base64url)
       .replace(/\+/g, '-')
@@ -125,6 +135,7 @@ export const login = async () => {
     console.log('Opening PKCE login URL:', loginUrl);
     console.log('Verifier (save for exchange):', codeVerifier);
 
+    // Store verifier temporarily (e.g. localStorage or global variable)
     localStorage.setItem('pkce_verifier', codeVerifier);
 
     await Browser.open({ url: loginUrl, windowName: '_blank' });

@@ -8,9 +8,6 @@ const config: CapacitorConfig = {
   //   url: 'http://10.0.2.2:80',   // ← replace with your real local IP
   //   cleartext: true
   // }
-  android: {
-    allowMixedContent: true   // ← this is the key line (allows HTTP fetch from HTTPS WebView)
-  }
 };
 
 export default config;
