@@ -2597,7 +2597,7 @@ const cancelSpeechRecording = () => {
     borderRadius: "50%", 
     overflow: "hidden", 
     position: "relative",
-    backgroundColor: "#7C3AED"  // fond violet par défaut (fallback)
+    backgroundColor: "white"  // fond violet par défaut (fallback)
   }}
 >
   {/* Photo de profil si elle existe */}

@@ -5,7 +5,7 @@ import {deleteConversation, listConversations} from "../../api/conversations";
 import {getDefaultWorkspace, getWorkspace} from "../../api/workspaces";
 import ChatInterface from "../Conversation/ChatInterface";
 import {useKeycloakUser} from "../../auth/KeycloakProvider";
-import {ChevronDown, ChevronRight, ChevronsLeft, Plus, Search} from "lucide-react";
+import {ChevronDown, ChevronRight, ChevronsLeft, Plus, Search ,Menu } from "lucide-react";
 import DeleteConversationModal from "./DeleteConversationModal";
 import AgentInlineForm from "./AgentInlineForm";
 
@@ -165,6 +165,33 @@ const ConversationsInterface: React.FC = () => {
             return newSet;
         });
     };
+    useEffect(() => {
+  const mq = window.matchMedia('(max-width: 1024px)');
+
+  const handler = (e: MediaQueryListEvent | MediaQueryList) => {
+    // If the screen is small, auto-collapse to avoid overlaying the chat
+    setIsSidebarCollapsed(e.matches);
+  };
+
+  // initial
+  handler(mq);
+
+  // attach listener (cross-browser)
+  if ('addEventListener' in mq) {
+    mq.addEventListener('change', handler);
+  } else {
+    // fallback for older browsers
+    (mq as any).addListener(handler);
+  }
+
+  return () => {
+    if ('removeEventListener' in mq) {
+      mq.removeEventListener('change', handler);
+    } else {
+      (mq as any).removeListener(handler);
+    }
+  };
+}, []);
 
     const openDeleteModal = (id: string) => {
         setConversationToDelete(id);
@@ -394,16 +421,17 @@ const ConversationsInterface: React.FC = () => {
                                                             <div className="group-items">
                                                                 {groupConvs.map(conv => (
                                                                     <ConversationItem
-                                                                        key={conv.id}
-                                                                        conv={conv}
-                                                                        isActive={selectedConversationId === conv.id}
-                                                                        onSelect={() => {
-                                                                            setSelectedConversationId(conv.id);
-                                                                            setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
-                                                                            setChatKey(prev => prev + 1);
-                                                                        }}
-                                                                        onDelete={() => openDeleteModal(conv.id)}
-                                                                    />
+    key={conv.id}
+    conv={conv}
+    isActive={selectedConversationId === conv.id}
+    onSelect={() => {
+        setSelectedConversationId(conv.id);
+        setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
+        setChatKey(prev => prev + 1);
+        setIsSidebarCollapsed(true); // Add this line
+    }}
+    onDelete={() => openDeleteModal(conv.id)}
+/>
                                                                 ))}
                                                             </div>
                                                         )}
@@ -437,6 +465,7 @@ const ConversationsInterface: React.FC = () => {
                         conversationId={selectedConversationId}
                         initialPrompt={prompt || ""}
                         workspaceId={defaultWorkspace?.id}
+                        onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                         workspaceNameFromParent={defaultWorkspace?.name}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);

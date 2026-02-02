@@ -722,6 +722,8 @@ html {
   position: absolute;
   top: 0;
   left: 0;
+
+  background-color: white;
 }
 
 /* S'assurer que le container d'avatar positionne l'image correctement */
