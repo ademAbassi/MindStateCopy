@@ -613,38 +613,76 @@
 /* ================================================
    RESPONSIVE MOBILE
    ================================================ */
+/* Remove fixed positioning on mobile → becomes part of flex flow */
 @media (max-width: 768px) {
-  .sidebar-logo-container {
-    left: 12px;
-    top: 8px;
-    width: 240px;
-  }
-
   .sidebar {
-    left: 12px;
-    top: 96px;
-    width: 240px;
-    height: 900px;
+    position: relative !important;
+    width: 80px !important;
+    min-width: 80px;
+    height: auto !important;
+    padding: 0 8px;
+    border-radius: 0;
+    border-right: 1px solid #F0F0F0;
+    background: #FCFCFC;
+    align-self: flex-start; /* important */
   }
 
-  .sidebar.open {
-    transform: translateX(0);
+  /* Logo container becomes sticky at top */
+  .sidebar-logo-container {
+    position: sticky !important;
+    top: 0;
+    z-index: 10;
+    width: 80px;
+    background: #FFF;
+    padding: 12px 8px;
+    border-bottom: 1px solid #F0F0F0;
+    margin-bottom: 8px;
   }
 
-  .sidebar:not(.open) {
-    transform: translateX(-100%);
+  .sidebar-logo-container.collapsed {
+    width: 80px;
+    padding: 12px 8px;
+  }
+
+  /* Make collapsed logo smaller & centered on mobile */
+  .sidebar-logo-container img {
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  /* Force collapsed style */
+  .sidebar-link span,
+  .create-text,
+  .user-name,
+  .user-role,
+  .create-agent-btn span {
+    display: none !important;
+  }
+
+  .sidebar-link,
+  .create-agent-btn {
+    width: 64px !important;
+    justify-content: center;
+    padding: 12px 0 !important;
+    margin: 6px auto;
+  }
+
+  .create-agent-btn {
+    width: 48px !important;
   }
 
   .sidebar-collapse-toggle {
-    margin-top: 10px;
+    display: none;
   }
 
   .profile-dropdown {
-    left: 256px;
+    left: 88px !important;
   }
 
-  .language-dropdown {
-    left: calc(100% + 8px);
+  /* Main content: give space to sidebar */
+  .layout-content-wrapper {
+    margin-left: 80px !important;
+    padding: 16px 12px;
   }
 }
 
