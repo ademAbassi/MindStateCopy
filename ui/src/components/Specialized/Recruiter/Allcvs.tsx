@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import './AllCVs.css';
-import { getCVs, getCVById, findOpportunities, uploadMultipleCVs, deleteCV } from '../../../api/recruiter/cv';
+import { getCVs, getCVById, findOpportunities, uploadMultipleCVs, deleteCV, bulkDeleteCVs } from '../../../api/recruiter/cv';
 import { CVSummary, CVDetail, CVListResponse, CVMatchResponse } from './types';
 import { CVDetailsModal } from './CvDetailsCard';
 
@@ -85,6 +85,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRowMenu, setActiveRowMenu] = useState<number | null>(null);
@@ -334,12 +335,35 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const handleClearSelection = () => setSelectedRows([]);
 
   const handleDeleteClick = () => setShowDeleteModal(true);
-  const handleConfirmDelete = () => {
-    setSelectedRows([]);
+  const handleConfirmDelete = async () => {
+    if (selectedRows.length === 0) {
+      setShowDeleteModal(false);
+      return;
+    }
+
+    try {
+      setIsBulkDeleting(true);
+
+      try {
+        await bulkDeleteCVs(selectedRows);
+      } catch (e) {
+        await Promise.all(selectedRows.map((id) => deleteCV(id)));
+      }
+
+      setRows((prev) => prev.filter((r) => !selectedRows.includes(r.id)));
+      setSelectedRows([]);
+      setShowDeleteModal(false);
+    } catch (error) {
+      console.error('BULK DELETE ERROR:', error);
+      alert("Échec de suppression des CV sélectionnés.");
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+  const handleCancelDelete = () => {
+    if (isBulkDeleting) return;
     setShowDeleteModal(false);
   };
-  const handleCancelDelete = () => setShowDeleteModal(false);
-
   const handleFilterToggle = () => setShowFilterDropdown((prev) => !prev);
 
   const handleEnableFilter = (filterName: keyof typeof enabledFilters) => {
@@ -429,6 +453,8 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             onChange={handleUploadCVs}
             style={{ display: 'none' }}
         />
+
+        
 
         {showCVModal && selectedCV && (
             <CVDetailsModal
