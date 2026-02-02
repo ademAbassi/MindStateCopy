@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import keycloak from "./keycloak";                    // your original keycloak.ts
+import { getKeycloak } from "./keycloak-singleton.ts";  // ← new import
+import { login } from "./keycloak-mobile";
 import { apiClient } from "../api/client/apiClient";
-import { login } from "../auth/keycloak-mobile";
+
+const keycloak = getKeycloak();  // shared instance
+
 interface KeycloakContextType {
   keycloak: any;
   isAuthenticated: boolean;
@@ -30,6 +33,12 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isAuthenticated, setAuthenticated] = useState(false);
 
   const updateUserInfo = () => {
+    console.log(
+      "[PROVIDER] updateUserInfo called – authenticated:", keycloak.authenticated,
+      "token exists:", !!keycloak.token,
+      "tokenParsed exists:", !!keycloak.tokenParsed
+    );
+
     if (!keycloak.authenticated) {
       setAuthenticated(false);
       setToken(null);
@@ -42,28 +51,23 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setAuthenticated(true);
     setToken(keycloak.token || null);
 
-    const parsed: any = keycloak.tokenParsed || {};
-    setUserId(parsed.user_id || parsed.sub || null);
+    const parsed = keycloak.tokenParsed || {};
+    setUserId(parsed.sub || parsed.user_id || null);
     setEmail(parsed.email || null);
     setRoles(parsed.realm_access?.roles || []);
 
-    // Onboarding call
     apiClient.post("/users/onboard").catch((err) => {
       console.error("onboard error:", err?.response?.data ?? err);
     });
   };
 
   useEffect(() => {
-  console.log("KeycloakProvider mounted, authenticated:", keycloak.authenticated);
-  updateUserInfo();
-  // ... listener
-}, []);
+    console.log("[PROVIDER] KeycloakProvider mounted – instance:", keycloak);
 
-  useEffect(() => {
     updateUserInfo();
 
-    // Listen for mobile callback success
     const handleAuthChange = () => {
+      console.log("[PROVIDER] keycloak-auth-changed received – updating");
       updateUserInfo();
     };
 
@@ -74,16 +78,25 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
+  useEffect(() => {
+    if (keycloak.authenticated) {
+      console.log("[PROVIDER] Detected authenticated change – updating");
+      updateUserInfo();
+    }
+  }, [keycloak.authenticated, keycloak.token]);
+
   return (
-    <KeycloakContext.Provider value={{
-      keycloak,
-      isAuthenticated,
-      userId,
-      token,
-      email,
-      roles,
-      login,
-    }}>
+    <KeycloakContext.Provider
+      value={{
+        keycloak,
+        isAuthenticated,
+        userId,
+        token,
+        email,
+        roles,
+        login,
+      }}
+    >
       {children}
     </KeycloakContext.Provider>
   );

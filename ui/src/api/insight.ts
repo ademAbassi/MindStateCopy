@@ -1,5 +1,7 @@
 import { apiClient } from "./client/apiClient";
-import keycloak from "./../auth/keycloak";
+import { getKeycloak } from "../auth/keycloak-singleton.ts";
+
+const keycloak = getKeycloak();  // ← shared instance
 
 export interface Conversation {
   id: string;

@@ -35,35 +35,19 @@ initKeycloak()
     setInterval(() => {
       kc.updateToken(30).catch(() => {});
     }, 60000);
-console.log("Rendering React root now");
+
+    console.log("Rendering React root now");
     ReactDOM.createRoot(rootElement).render(
-      //<React.StrictMode>
+      // <React.StrictMode>   ← keep commented if you want
         <QueryClientProvider client={queryClient}>
           <KeycloakProvider>
             <App />
           </KeycloakProvider>
         </QueryClientProvider>
-      //</React.StrictMode>
+      // </React.StrictMode>
     );
     console.log("React render called");
   })
   .catch((err) => {
     console.error("Keycloak init failed:", err);
   });
-
-// Optional: add a global listener to force re-render of KeycloakProvider after mobile callback
-window.addEventListener("keycloak-auth-changed", () => {
-  // This forces a re-render in your KeycloakProvider if needed
-  console.log("Rendering React root now");
-  const root = ReactDOM.createRoot(rootElement);
-  root.render(
-    //<React.StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <KeycloakProvider>
-          <App />
-        </KeycloakProvider>
-      </QueryClientProvider>
-    //</React.StrictMode>
-  );
-  console.log("React render called");
-});
