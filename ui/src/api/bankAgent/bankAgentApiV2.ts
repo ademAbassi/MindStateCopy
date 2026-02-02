@@ -1,8 +1,6 @@
 // src/api/bankAgent/bankAgentApiV2.ts
 import { apiClient } from "../client/apiClient";
-import { getKeycloak } from "../../auth/keycloak-singleton.ts";
-
-const keycloak = getKeycloak();  // ← shared instance
+import keycloak from "../../auth/keycloak";
 
 /* ============================================
    BANK AGENT V2 – DATABASE-PERSISTED CONVERSATIONS

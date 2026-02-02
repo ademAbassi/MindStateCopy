@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Plus } from "lucide-react";
-import { getKeycloak } from "../auth/keycloak-singleton.ts";
-
-const keycloak = getKeycloak();  // ← shared instance
+import keycloak from "../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import "./Sidebar.css";
 import lastFavImage from '../assets/lastfav.png';

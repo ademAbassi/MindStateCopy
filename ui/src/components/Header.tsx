@@ -11,9 +11,7 @@ import {
   ChevronDown,
   Crown
 } from "lucide-react";
-import { getKeycloak } from "../auth/keycloak-singleton.ts";
-
-const keycloak = getKeycloak();  // ← shared instance
+import keycloak from "../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import "./Header.css";
 

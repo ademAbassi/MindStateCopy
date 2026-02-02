@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getKeycloak } from "../../auth/keycloak-singleton.ts";
-
-const keycloak = getKeycloak();  // ← shared instance
+import keycloak from "../../auth/keycloak"; // adjust path if needed
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { createWorkspace } from "../../api/workspaces";
 

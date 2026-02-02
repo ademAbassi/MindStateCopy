@@ -1,8 +1,7 @@
 import { AgentConfig } from "../types";
 import { apiClient } from "./client/apiClient";
-import { getKeycloak } from "../auth/keycloak-singleton.ts";
+import keycloak from "../auth/keycloak";
 
-const keycloak = getKeycloak();  // ← shared instance
 
 export const getAgents = async () => {
     const res = await apiClient.get("/agents");
