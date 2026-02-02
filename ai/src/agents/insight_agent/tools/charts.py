@@ -20,6 +20,9 @@ from langchain_tavily import TavilySearch
 from ..services.chart_generator import ChartGenerator
 
 load_dotenv()
+import os
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY_INSIGHT_AGENT")
+
 
 # Base URL from environment
 BASE_URL = os.getenv("BASE_URL")
@@ -47,7 +50,11 @@ def show_graphics(user_query: str) -> str:
     market_name = tools_llm.invoke(market_prompt).content.strip()
 
     # 2. SEARCH & DISCOVERY (Abridged research for speed)
-    tavily = TavilySearch(search_depth="advanced", include_raw_content=True, max_results=15)
+    tavily = TavilySearch(
+        api_key=TAVILY_API_KEY,
+        search_depth="advanced",
+        include_raw_content=True,
+        max_results=15)
     raw_texts = []
 
     # 3 specialized queries for rapid data gathering
