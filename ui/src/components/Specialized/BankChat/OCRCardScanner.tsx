@@ -12,13 +12,10 @@ import {
   X,
   Upload,
   Loader2,
-  Wifi,
-  WifiOff,
   Server
 } from 'lucide-react';
 import { ocrService, OCRResponseData, IdentityFormData, UploadResponse } from '../../../api/ocrService';
 
-// Alias pour compatibilité
 type IdentityCardData = OCRResponseData;
 
 // ─── OCRScanner Component ───────────────────────────────────────────────────
@@ -29,12 +26,43 @@ const OCRScanner: React.FC<{
 }> = ({ onScanComplete, onFileUploaded, apiStatus }) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const processFileUpload = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    setProgress(0);
+
+    // Fake progress animation
+    const progressInterval = setInterval(() => {
+      setProgress(prev => Math.min(prev + 15, 85));
+    }, 300);
+
+    try {
+      const result: UploadResponse = await ocrService.uploadDocument(file);
+
+      setProgress(100);
+
+      if (result.success && result.data) {
+        onScanComplete(result.data);
+        onFileUploaded(result.message);
+      } else {
+        setError(result.message || "Échec de l'extraction OCR");
+      }
+    } catch (err: any) {
+      setError(err.message || "Une erreur inattendue s'est produite");
+    } finally {
+      clearInterval(progressInterval);
+      setTimeout(() => {
+        setUploading(false);
+        setProgress(0);
+      }, 400);
+    }
+  };
 
   const handleFileSelect = async (file: File) => {
     const validation = ocrService.validateFile(file);
@@ -45,10 +73,7 @@ const OCRScanner: React.FC<{
 
     setSelectedFile(file);
     setError(null);
-    setInfo(null);
-    setProgress(0);
 
-    // Créer une prévisualisation pour les images
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
@@ -56,8 +81,6 @@ const OCRScanner: React.FC<{
 
     await processFileUpload(file);
   };
-
-
 
   const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -83,7 +106,6 @@ const OCRScanner: React.FC<{
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
     setError(null);
-    setInfo(null);
     setProgress(0);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -244,12 +266,12 @@ const OCRScanner: React.FC<{
                 </div>
               </div>
 
-              {info && (
+              {/* {info && (
                 <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
                   <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
                   <p className="text-sm text-blue-700">{info}</p>
                 </div>
-              )}
+              )} */}
             </div>
           )}
         </div>

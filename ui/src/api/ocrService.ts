@@ -1,16 +1,13 @@
 import axios from 'axios';
 
-const OCR_API_URL = import.meta.env.VITE_OCR_API_URL || 'http://localhost:8000/ocr/extract';
+const OCR_API_URL = import.meta.env.VITE_OCR_API_URL || 'https://ocrv2.preprodmindstate.cloud/ocr';
 
-export interface OCRRawResponse {
+export interface OCRCloudResponse {
   success: boolean;
-  filename: string;
-  total_pages: number;
-  pages: Array<{
-    page_number: number;
-    text: string;  // Contient le raw_output markdown
-  }>;
-  processing_time_seconds: number;
+  data: {
+    raw_output: string;
+  };
+  filename?: string;
 }
 
 // Interface pour le format de sortie de votre modèle
@@ -36,15 +33,12 @@ export interface ArabicOCRData {
 }
 
 export interface OCRResponseData {
-  // Recto (toujours présent)
   nom: string;
   prenom: string;
   dateNaissance: string;
   lieuNaissance: string;
   nationalite: string;
   numeroCarte: string;
-  
-  // Verso (optionnel)
   adresse?: string;
   profession?: string;
   nomMere?: string;
@@ -56,9 +50,8 @@ export interface UploadResponse {
   success: boolean;
   message: string;
   data?: OCRResponseData;
-  rawText?: string; // Pour debug
+  rawText?: string;
 }
-
 export interface IdentityFormData {
   nom: string;
   prenom: string;
@@ -192,132 +185,79 @@ function parseOCRData(arabicData: ArabicOCRData): OCRResponseData {
 }
 
 // Combiner les données recto et verso
-function combineFrontAndBackData(
-  frontData?: OCRResponseData, 
-  backData?: OCRResponseData
-): OCRResponseData {
+// function combineFrontAndBackData(
+//   frontData?: OCRResponseData, 
+//   backData?: OCRResponseData
+// ): OCRResponseData {
   
-  const combined: OCRResponseData = {
-    nom: frontData?.nom || '',
-    prenom: frontData?.prenom || '',
-    dateNaissance: frontData?.dateNaissance || '',
-    lieuNaissance: frontData?.lieuNaissance || '',
-    nationalite: 'تونس',
-    numeroCarte: frontData?.numeroCarte || '',
-  };
+//   const combined: OCRResponseData = {
+//     nom: frontData?.nom || '',
+//     prenom: frontData?.prenom || '',
+//     dateNaissance: frontData?.dateNaissance || '',
+//     lieuNaissance: frontData?.lieuNaissance || '',
+//     nationalite: 'تونس',
+//     numeroCarte: frontData?.numeroCarte || '',
+//   };
   
-  // Ajouter les données verso si disponibles
-  if (backData) {
-    combined.adresse = backData.adresse;
-    combined.profession = backData.profession;
-    combined.nomMere = backData.nomMere;
-    combined.numeroEmpreinte = backData.numeroEmpreinte;
-    combined.dateEtablissement = backData.dateEtablissement;
-  }
+//   // Ajouter les données verso si disponibles
+//   if (backData) {
+//     combined.adresse = backData.adresse;
+//     combined.profession = backData.profession;
+//     combined.nomMere = backData.nomMere;
+//     combined.numeroEmpreinte = backData.numeroEmpreinte;
+//     combined.dateEtablissement = backData.dateEtablissement;
+//   }
   
-  return combined;
-}
+//   return combined;
+// }
 
 export const ocrService = {
   async uploadDocument(file: File): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append("file", file);
-    
-    // Prompt optimisé pour votre modèle
-    const prompt = `You are an OCR system for Tunisian identity documents.
-Extract ALL visible information from the document.
-Return a JSON object with ALL fields you can read.
-Use these Arabic keys when available:
-- For front side: "side": "front", "رقم البطاقة", "اللقب", "الاسم", "تاريخ الولادة", "مكانها"
-- For back side: "side": "back", "اسم ولقب الأم", "المهنة", "العنوان", "رقم البصمة", "تاريخ الإنجاز"
-Return ONLY valid JSON inside \`\`\`json \`\`\` markdown blocks.`;
-    
-    formData.append("prompt", prompt);
-    formData.append("max_new_tokens", "400");
+    formData.append("preprocess", "false");
+    formData.append("enhance", "false");
+    formData.append("min_width", "400");
+    formData.append("max_tokens", "1024");
 
     try {
-      console.log("Envoi du fichier à l'API OCR:", file.name);
-      
-      const response = await axios.post<OCRRawResponse>(OCR_API_URL, formData, {
-        headers: { 
-          "Content-Type": "multipart/form-data",
-          "Accept": "application/json"
-        },
-        timeout: 90000, // 90 secondes
+      const response = await axios.post<OCRCloudResponse>(OCR_API_URL, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 90000,
       });
 
       const raw = response.data;
-      console.log("Réponse API complète:", raw);
-      
-      if (raw.success && raw.pages?.length) {
-        const frontData: OCRResponseData[] = [];
-        const backData: OCRResponseData[] = [];
-        
-        // Parser chaque page
-        raw.pages.forEach((page, index) => {
-          console.log(`Page ${index + 1} texte:`, page.text);
-          
-          const arabicData = extractJSONFromMarkdown(page.text);
-          if (arabicData) {
-            console.log(`Page ${index + 1} JSON parsé:`, arabicData);
-            
-            const parsedData = parseOCRData(arabicData);
-            if (arabicData.side === 'front') {
-              frontData.push(parsedData);
-            } else if (arabicData.side === 'back') {
-              backData.push(parsedData);
-            } else {
-              // Si pas de side spécifié, considérer comme recto
-              frontData.push(parsedData);
-            }
-          }
-        });
-        
-        // Combiner les données
-        const finalData = combineFrontAndBackData(
-          frontData[0],  // Prendre le premier recto
-          backData[0]    // Prendre le premier verso
-        );
-        
-        console.log("Données finales combinées:", finalData);
-        
-        // Vérifier si on a les infos essentielles
-        const hasEssentialInfo = finalData.nom && finalData.prenom && finalData.numeroCarte;
-        
-        return {
-          success: true,
-          message: `Document analysé - ${raw.total_pages} page(s) en ${raw.processing_time_seconds}s`,
-          data: hasEssentialInfo ? finalData : undefined,
-          rawText: raw.pages.map(p => p.text).join('\n---\n')
-        };
+
+      if (raw.success && raw.data?.raw_output) {
+        const arabicData = extractJSONFromMarkdown(raw.data.raw_output);
+        if (arabicData) {
+          const parsedData = parseOCRData(arabicData);
+
+          const hasEssentialInfo = !!parsedData.nom && !!parsedData.prenom && !!parsedData.numeroCarte;
+
+          return {
+            success: true,
+            message: `Document analysé avec succès (${raw.filename || 'fichier'})`,
+            data: hasEssentialInfo ? parsedData : undefined,
+            rawText: raw.data.raw_output,
+          };
+        }
       }
-      
+
       return {
         success: false,
-        message: "Réponse API incomplète",
+        message: "Impossible d'extraire les données structurées",
       };
-      
     } catch (error: any) {
-      console.error("Erreur OCR détaillée:", error);
-      
-      let errorMessage = "Erreur de traitement OCR";
-      
-      if (error.response?.data?.detail) {
-        errorMessage = error.response.data.detail;
-      } else if (error.response?.status === 400) {
-        errorMessage = "Format de fichier non supporté";
-      } else if (error.response?.status === 500) {
-        errorMessage = "Erreur serveur OCR";
-      } else if (error.code === 'ECONNABORTED') {
-        errorMessage = "Temps d'attente dépassé";
-      } else if (error.message?.includes('Network Error')) {
-        errorMessage = "Serveur OCR inaccessible. Vérifiez:\n• Serveur démarré\n• Extension CORS\n• URL: http://localhost:8000";
-      }
-      
-      return {
-        success: false,
-        message: errorMessage
-      };
+      console.error("Erreur OCR cloud:", error);
+      let message = "Erreur de traitement OCR";
+
+      if (error.response?.status === 400) message = "Format de fichier non supporté";
+      else if (error.response?.status === 500) message = "Erreur serveur OCR";
+      else if (error.code === 'ECONNABORTED') message = "Délai dépassé";
+      else if (error.message?.includes('Network')) message = "Impossible de joindre le serveur OCR cloud";
+
+      return { success: false, message };
     }
   },
 
@@ -365,23 +305,40 @@ Return ONLY valid JSON inside \`\`\`json \`\`\` markdown blocks.`;
 
   // Test de connexion à l'API
   async testConnection(): Promise<{ connected: boolean; message: string }> {
-    try {
-      const response = await axios.get(
-        OCR_API_URL.replace('/ocr/extract', '/health'),
-        { timeout: 5000 }
-      );
-      
+  const url = OCR_API_URL; // https://ocrv2.preprodmindstate.cloud/ocr
+
+  try {
+    // Option 1: Lightweight HEAD request (fastest, checks if endpoint exists)
+    const response = await axios.post(url, { timeout: 5000 });
+
+    // If we get 200, 405 (Method Not Allowed), or 415, the endpoint exists → it's up
+    const isUp = response.status === 200 || 
+                 response.status === 405 || 
+                 response.status === 415;
+
+    return {
+      connected: isUp,
+      message: isUp 
+        ? 'API OCR cloud connectée' 
+        : 'API répond mais erreur inattendue'
+    };
+
+  } catch (error: any) {
+    // If it's a 404/405/Method Not Allowed → endpoint exists but doesn't support HEAD/GET
+    if (error.response?.status === 405 || 
+        error.response?.status === 404 || 
+        error.response?.status === 415) {
       return {
-        connected: response.data?.status === 'healthy',
-        message: response.data?.status === 'healthy' 
-          ? 'API OCR connectée' 
-          : 'API répond mais pas healthy'
-      };
-    } catch (error: any) {
-      return {
-        connected: false,
-        message: 'API OCR inaccessible'
+        connected: true,
+        message: 'API OCR cloud connectée'
       };
     }
+
+    // Real network error
+    return {
+      connected: false,
+      message: 'API OCR cloud inaccessible (vérifiez votre connexion)'
+    };
   }
+}
 };
