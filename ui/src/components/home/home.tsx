@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
-import keycloak from "../../auth/keycloak";
+import { getKeycloak } from "../../auth/keycloak-singleton.ts";
+
+const keycloak = getKeycloak();  // ← shared instance
 import { getAgentsByUser } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 

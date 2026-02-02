@@ -1,16 +1,21 @@
-// src/api/apiClient.ts
+import { Capacitor } from '@capacitor/core';
 import axios from "axios";
-import keycloak from "../../auth/keycloak";
+import { getKeycloak } from "../../auth/keycloak-singleton.ts";
 
-// Create ONE central axios instance
+const isNative = Capacitor.isNativePlatform();
+
+const baseURL = isNative
+  ? 'http://10.0.2.2:8000/ai'
+  : import.meta.env.VITE_AI_URL || 'http://localhost:8000/ai';
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_AI_URL,
+  baseURL,
 });
 
-// Automatically attach Keycloak token to ALL requests
 apiClient.interceptors.request.use((config) => {
+  const keycloak = getKeycloak();
   console.log("🚀 Axios Request →", config.url);
-  console.log("🚀 token →", keycloak.token);
+  console.log("🚀 token →", keycloak.token?.substring(0, 20) + "...");
   if (keycloak.authenticated && keycloak.token) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${keycloak.token}`;
@@ -18,15 +23,11 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-/**
- * Get current auth token for streaming requests
- * Use this instead of importing keycloak directly in other files
- */
 export const getAuthToken = (): string | null => {
-  console.log("the token is ", keycloak.token);
+  const keycloak = getKeycloak();
+  console.log("the token is ", keycloak.token?.substring(0, 20) + "...");
   return keycloak.authenticated && keycloak.token ? keycloak.token : null;
 };
-
 
 // Build full URL from relative path (same as apiClient would use)
 
