@@ -42,11 +42,11 @@ services:
       - KC_DB_USERNAME=keycloak
       - KC_DB_PASSWORD=keycloak_password
       - KC_IMPORT_STRATEGY=OVERWRITE_EXISTING
-      - KC_LOG_LEVEL=DEBUG
       - KC_LOG_CONSOLE_COLOR=true
-      - KC_LOG_LEVEL_ORG_KEYCLOAK_EMAIL=DEBUG
-      - KC_LOG_LEVEL_ORG_KEYCLOAK_COMMON_UTIL_SMTP=DEBUG
-      - KC_LOG_LEVEL_ORG_KEYCLOAK_EVENTS=DEBUG
+#      - KC_LOG_LEVEL=DEBUG
+#      - KC_LOG_LEVEL_ORG_KEYCLOAK_EMAIL=DEBUG
+#      - KC_LOG_LEVEL_ORG_KEYCLOAK_COMMON_UTIL_SMTP=DEBUG
+#      - KC_LOG_LEVEL_ORG_KEYCLOAK_EVENTS=DEBUG
 
     volumes:
       - ./keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json
