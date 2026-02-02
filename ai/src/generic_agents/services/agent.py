@@ -47,29 +47,13 @@ def create_generic_agent(
     if enable_file_search and vector_store_id:
         tools.append(create_file_search_tool(vector_store_id))
     
-    # Build system prompt
-    system_prompt = BasePrompts.system_prompt()
-    if base_prompt:
-        system_prompt += f"\n\n{base_prompt}"
-    
-    # Add tool-specific instructions
-    if enable_web_search:
-        system_prompt += (
-            "\n\nYou have access to web search. Use it to answer questions about "
-            "current events, recent developments, real-time information, or any "
-            "topic requiring up-to-date data."
-        )
-    if enable_code_interpreter:
-        system_prompt += (
-            "\n\nYou have access to code interpreter. Use it to perform calculations, "
-            "data analysis, file processing, or execute Python code for computational tasks."
-        )
-    if enable_file_search:
-        system_prompt += (
-            "\n\nYou have access to file search. Use it to search through uploaded files "
-            "and documents in this conversation. Use it when the user asks about content "
-            "from files they've shared."
-        )
+    # Build cache-friendly system prompt
+    system_prompt = BasePrompts.build_system_prompt(
+        custom_prompt=base_prompt,
+        enable_web_search=enable_web_search,
+        enable_code_interpreter=enable_code_interpreter,
+        enable_file_search=enable_file_search,
+    )
     
     # Create agent
     agent = create_agent(

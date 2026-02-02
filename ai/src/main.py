@@ -23,7 +23,7 @@ from .generic_agents.api.routes import llms, files_v2, agents, chat, conversatio
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
 
-from .routes import documents, notifications, embed, usage
+from .routes import documents, email_relay, notifications, embed, usage
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .translator.api.routes import router as translator
@@ -59,9 +59,11 @@ log.info("Adding Keycloak introspection middleware")
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(documents.router)
+api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
+log.info("Email Relay API initialized")
 
 
 # -----------        platform core          -----------
