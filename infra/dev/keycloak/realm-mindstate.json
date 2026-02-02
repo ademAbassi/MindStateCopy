@@ -76,7 +76,7 @@
       "email": "demo@mindstate.tech",
       "attributes": {
         "quota": ["5"],
-        "requests": ["10"]
+        "requests": ["100"]
       },
       "realmRoles": [
         "guest"
