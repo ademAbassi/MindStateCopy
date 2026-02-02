@@ -33,6 +33,7 @@ import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
+import OCRScannerPage from "./components/Specialized/BankChat/OCRCardScanner";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
         <motion.div
@@ -122,7 +123,14 @@ const AnimatedRoutes: React.FC = () => {
                                 </PageTransition>
                             }
                         />
-
+                              <Route
+                            path="/ocr-scanner"
+                            element={
+                                <PageTransition>
+                                    <OCRScannerPage />
+                                </PageTransition>
+                            }
+                        />
                         <Route
                             path="/workspaces"
                             element={
