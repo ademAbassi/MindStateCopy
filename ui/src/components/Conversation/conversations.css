@@ -373,14 +373,13 @@
     background: #FCFCFC;
     padding: 16px;
     gap: 8px;
+    /* Reduced gap for less margin between sidebar and chat */
 }
 
-/* Sidebar: use flex-basis so it doesn't unexpectedly expand */
-.conversations-sidebar-new {         /* fixed basis, no grow, no unexpected shrink */
+.conversations-sidebar-new {
     width: 320px;
-    max-width: 320px;
     min-width: 320px;
-    box-sizing: border-box;
+    max-width: 320px;
     background: white;
     border-radius: 16px;
     border: 1px solid #F0F0F0;
@@ -391,18 +390,18 @@
     height: calc(100vh - 32px);
 }
 
-/* Collapsed state */
 .conversations-sidebar-new.collapsed {
     width: 60px;
     min-width: 60px;
-    border: 1px solid #F0F0F0;
+    max-width: 60px;
 }
+
 /* Collapsed Sidebar Content */
 .collapsed-sidebar-content {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 12px;
+    padding: 12px 0;
 }
 
 .sidebar-expand-btn {
@@ -584,7 +583,6 @@
     padding: 12px 0;
     display: flex;
     flex-direction: column;
-    min-height: 0; /* Important for flex scrolling */
 }
 
 .conversations-scroll::-webkit-scrollbar {
@@ -769,7 +767,7 @@
 
 /* Chat Area */
 .chat-area {
-    flex: 1;                 /* grow and shrink, take remaining space */
+    flex: 1;
     background: #ffffff;
     overflow: hidden;
     display: flex;
@@ -780,30 +778,7 @@
     /* Remove all margins */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     height: calc(100vh - 32px);
-    min-height: calc(100vh - 32px); /* Ensure minimum height */
-}
-
-@media (max-width: 1024px) {
-    .conversations-sidebar-new {
-        width: 280px;
-        max-width: 280px;
-        min-width: 280px;
-        height: calc(100vh - 32px);
-        min-height: calc(100vh - 32px); /* Ensure minimum height */
-    }
-
-    .conversations-sidebar-new.collapsed {
-        width: 60px;
-        max-width: 60px;
-        min-width: 60px;
-    }
-
-    /* ensure chat still takes the rest */
-    .chat-area {
-        min-width: 0;
-        height: calc(100vh - 32px);
-        min-height: calc(100vh - 32px); /* Ensure minimum height */
-    }
+    /* Match sidebar height */
 }
 
 /* Responsive Design */
@@ -815,8 +790,8 @@
     }
 
     .conversations-sidebar-new.collapsed {
-        width: 80px;
-        min-width: 80px;
+        width: 0;
+        min-width: 0;
         border: none;
     }
 
