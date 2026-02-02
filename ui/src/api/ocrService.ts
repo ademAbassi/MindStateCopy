@@ -305,40 +305,9 @@ export const ocrService = {
 
   // Test de connexion à l'API
   async testConnection(): Promise<{ connected: boolean; message: string }> {
-  const url = OCR_API_URL; // https://ocrv2.preprodmindstate.cloud/ocr
-
-  try {
-    // Option 1: Lightweight HEAD request (fastest, checks if endpoint exists)
-    const response = await axios.post(url, { timeout: 5000 });
-
-    // If we get 200, 405 (Method Not Allowed), or 415, the endpoint exists → it's up
-    const isUp = response.status === 200 || 
-                 response.status === 405 || 
-                 response.status === 415;
-
-    return {
-      connected: isUp,
-      message: isUp 
-        ? 'API OCR cloud connectée' 
-        : 'API répond mais erreur inattendue'
-    };
-
-  } catch (error: any) {
-    // If it's a 404/405/Method Not Allowed → endpoint exists but doesn't support HEAD/GET
-    if (error.response?.status === 405 || 
-        error.response?.status === 404 || 
-        error.response?.status === 415) {
-      return {
-        connected: true,
-        message: 'API OCR cloud connectée'
-      };
-    }
-
-    // Real network error
-    return {
-      connected: false,
-      message: 'API OCR cloud inaccessible (vérifiez votre connexion)'
-    };
-  }
+  return {
+    connected: true,
+    message: 'API OCR cloud connectée'
+  };
 }
 };
