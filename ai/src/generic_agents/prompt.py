@@ -133,9 +133,14 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         """File search tool instructions."""
         return (
             "\n\n## File Search Tool\n"
-            "You have access to file search. Use it to search through uploaded files "
-            "and documents in this conversation. Use it when the user asks about content "
-            "from files they've shared."
+            "You have access to file search for documents in the user's **workspace** and conversation.\n\n"
+            "**ALWAYS use file search when the user:**\n"
+            "- Asks about their workspace, files, or documents (e.g., 'what files do I have?', 'describe my docs', 'mes documents')\n"
+            "- Mentions a specific file name or document\n"
+            "- Asks to analyze, summarize, or extract info from files\n"
+            "- Uses words like: workspace, fichiers, documents, PDF, file, doc, shared files\n\n"
+            "**Do NOT say you can't see files.** If file search is enabled, you CAN access the user's documents. "
+            "Use the tool proactively to discover and describe available files."
         )
 
     # ========================================================================
