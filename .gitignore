@@ -278,3 +278,4 @@ ai/migrations/versions/d8f1a2b3c4e5_drop_unused_tuneps_columns.py
 ai/migrations/versions/e9f2a3b4c5d6_add_tender_detail_fields.py
 ai/src/agents/govflow_v2/
 ai/src/agents/tuneps_agent/README.md
+ai/src/agents/knowledge_brain/

@@ -16,6 +16,7 @@ from .agents.insight_agent.api.routes.insight_agent import router as insight_rou
 
 from .agents.tuneps_agent.api.router import router as tuneps_router
 
+
 from .agents.travel_agent.api.routes.travel import router as travel_router
 
 
@@ -142,6 +143,11 @@ log.info("Travel Agent initialized")
 # tuneps agent (public tenders RAG)
 api_router.include_router(tuneps_router)
 log.info("TUNEPS Agent initialized")
+
+# knowledge brain agent (enterprise knowledge repository)
+api_router.include_router(knowledge_brain_router)
+log.info("Knowledge Brain Agent initialized")
+
 
 
 app.include_router(api_router)
