@@ -1522,9 +1522,11 @@ useEffect(() => {
       .then((r) => {
         setFiles(r.files || []);
         setFileCount(r.count ?? r.files?.length ?? 0);
+        console.log("Workspace files:", r);
       })
       .catch(console.error)
       .finally(() => setLoadingFiles(false));
+
   }, [workspaceId]);
 
   // Copied from ChatInterface to ensure consistency
@@ -2595,7 +2597,7 @@ const cancelSpeechRecording = () => {
     borderRadius: "50%", 
     overflow: "hidden", 
     position: "relative",
-    backgroundColor: "#7C3AED"  // fond violet par défaut (fallback)
+    backgroundColor: "white"  // fond violet par défaut (fallback)
   }}
 >
   {/* Photo de profil si elle existe */}
@@ -2987,7 +2989,7 @@ const cancelSpeechRecording = () => {
                             </td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
-                              {formatFileSize(file.file_size_bytes || file.size_in_bytes || file.size || 0)}
+                              {formatFileSize(file.file_size_bytes || 0)}
                             </td>
                             <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
                               <div style={{ position: "relative", display: "inline-block" }}>
