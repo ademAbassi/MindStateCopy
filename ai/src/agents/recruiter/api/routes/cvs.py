@@ -232,46 +232,6 @@ def upload_cv(
         )
 
 
-@router.delete("/{cv_id}", status_code=status.HTTP_200_OK, tags=["CVs"])
-def delete_cv(cv_id: int, db: Session = Depends(get_db)):
-    """
-    Delete CV and its associated file from storage.
-    Also removes all associated match records.
-    """
-    try:
-        cv = document_service.get_cv(cv_id, db)
-        
-        if not cv:
-            log.warning(f"CV with id={cv_id} not found")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"CV with id {cv_id} not found"
-            )
-        
-        success = document_service.delete_cv(cv_id, db)
-        
-        if success:
-            log.info(f"CV deleted successfully: id={cv_id}")
-            return {
-                "message": f"CV {cv_id} deleted successfully",
-                "id": cv_id
-            }
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to delete CV"
-            )
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.error(f"Error deleting CV {cv_id}: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete CV: {str(e)}"
-        )
-
-
 @router.delete("/bulk", status_code=status.HTTP_200_OK, tags=["CVs"])
 def bulk_delete_cvs(
     cv_ids: List[int] = Body(..., embed=True),  # body: {"cv_ids":[1,2,3]}
@@ -320,5 +280,48 @@ def bulk_delete_cvs(
         "not_found": not_found,
         "failed": failed,
     }
+
+
+@router.delete("/{cv_id}", status_code=status.HTTP_200_OK, tags=["CVs"])
+def delete_cv(cv_id: int, db: Session = Depends(get_db)):
+    """
+    Delete CV and its associated file from storage.
+    Also removes all associated match records.
+    """
+    try:
+        cv = document_service.get_cv(cv_id, db)
+        
+        if not cv:
+            log.warning(f"CV with id={cv_id} not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"CV with id {cv_id} not found"
+            )
+        
+        success = document_service.delete_cv(cv_id, db)
+        
+        if success:
+            log.info(f"CV deleted successfully: id={cv_id}")
+            return {
+                "message": f"CV {cv_id} deleted successfully",
+                "id": cv_id
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to delete CV"
+            )
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Error deleting CV {cv_id}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete CV: {str(e)}"
+        )
+
+
+
 
 

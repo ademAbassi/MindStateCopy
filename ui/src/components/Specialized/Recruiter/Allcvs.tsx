@@ -453,8 +453,53 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             onChange={handleUploadCVs}
             style={{ display: 'none' }}
         />
+        {showDeleteModal && (
+            <div
+                className="modal-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="bulk-delete-title"
+                onMouseDown={(e) => {
+                  // click en dehors de la carte => fermer
+                  if (e.target === e.currentTarget) handleCancelDelete();
+                }}
+            >
+              <div className="modal-card modal-card--bulk" onMouseDown={(e) => e.stopPropagation()}>
+                <div className="modal-icon" aria-hidden="true">
+                  <div className="warning-badge">!</div>
+                </div>
 
-        
+                <div id="bulk-delete-title" className="modal-title">
+                  Supprimer les CV sélectionnés ?
+                </div>
+
+                <div className="modal-description">
+                  Cette action est irréversible et effacera définitivement toutes les analyses
+                  et profils associés à ces fichiers.
+                </div>
+
+                <div className="modal-actions">
+                  <button
+                      className="modal-btn modal-btn-cancel"
+                      onClick={handleCancelDelete}
+                      disabled={isBulkDeleting}
+                  >
+                    Annuler
+                  </button>
+
+                  <button
+                      className="modal-btn modal-btn-confirm"
+                      onClick={handleConfirmDelete}
+                      disabled={isBulkDeleting}
+                  >
+                    {isBulkDeleting ? "Suppression..." : "Oui, Supprimer"}
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
+
+
 
         {showCVModal && selectedCV && (
             <CVDetailsModal
