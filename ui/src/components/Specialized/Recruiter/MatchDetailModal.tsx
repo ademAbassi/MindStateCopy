@@ -123,7 +123,7 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                             {commentPoints.length > 0 && (
                                 <div className="mt-4">
                                     <p className="text-sm text-gray-600 mb-3">
-                                        Excellent profil avec compétences très proches du besoin:
+                                        Points de correspondance et limites :
                                     </p>
                                     <ul className="space-y-2">
                                         {commentPoints.map((point, index) => (
