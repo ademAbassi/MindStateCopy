@@ -470,7 +470,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 </div>
 
                 <div id="bulk-delete-title" className="modal-title">
-                  Supprimer les CV sélectionnés ?
+                  Supprimer les CVs sélectionnés ?
                 </div>
 
                 <div className="modal-description">

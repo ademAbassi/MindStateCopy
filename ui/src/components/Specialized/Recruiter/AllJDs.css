@@ -1372,3 +1372,110 @@ body {
   opacity: 1;
 }
 
+/* ===== Bulk delete confirm (JD) ===== */
+.jddm-bulk-overlay{
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10050;
+  backdrop-filter: blur(2px);
+}
+
+.jddm-bulk-card{
+  background-color: #fff;
+  border-radius: 16px;
+  padding: 18px 24px;
+  width: 515px;
+  max-width: 515px;
+  min-width: 515px;
+  text-align: center;
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+  animation: jddmBulkIn 0.2s ease-out;
+}
+
+@keyframes jddmBulkIn{
+  from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.jddm-bulk-icon{
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 0 10px 0;
+}
+
+.jddm-bulk-warning{
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #EF4444;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.jddm-bulk-title{
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.jddm-bulk-desc{
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6B7280;
+  margin-bottom: 14px;
+}
+
+.jddm-bulk-actions{
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.jddm-bulk-btn{
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.jddm-bulk-btn:disabled{
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.jddm-bulk-btn-cancel{
+  background: #fff;
+  border: 1px solid #E5E7EB;
+  color: #374151;
+}
+
+.jddm-bulk-btn-cancel:hover{
+  background: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+.jddm-bulk-btn-confirm{
+  background-color: #d02b23;
+  border: none;
+  color: #fff;
+}
+
+.jddm-bulk-btn-confirm:hover{
+  background-color: #DC2626;
+}

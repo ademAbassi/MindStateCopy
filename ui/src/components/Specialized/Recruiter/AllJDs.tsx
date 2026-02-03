@@ -5,6 +5,7 @@ import {
   getJobDescriptions,
   getJobDescriptionById,
   findProfilesForJD,
+  bulkDeleteJobDescriptions,
 } from '../../../api/recruiter/jobDescription';
 
 import {
@@ -102,6 +103,8 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
 
   // selection
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false)
 
   // pagination
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -366,14 +369,37 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   const handleSelectAllClick = () => setSelectedRows(filteredData.map((i) => i.id));
   const handleClearSelection = () => setSelectedRows([]);
 
-  const handleDeleteSelected = async () => {
-    const ok = window.confirm(`Supprimer ${selectedRows.length} offre(s) ?`);
-    if (!ok) return;
+  const handleDeleteClick = () => setShowDeleteModal(true);
 
-    // TODO: brancher API delete batch si tu l’as
-    setRows((prev) => prev.filter((r) => !selectedRows.includes(r.id)));
-    setSelectedRows([]);
+  const handleCancelDelete = () => {
+    if (isBulkDeleting) return;
+    setShowDeleteModal(false);
   };
+
+  const handleConfirmDelete = async () => {
+    if (selectedRows.length === 0) {
+      setShowDeleteModal(false);
+      return;
+    }
+
+    try {
+      setIsBulkDeleting(true);
+
+      // ✅ API bulk delete (tu l'as importée)
+      await bulkDeleteJobDescriptions(selectedRows);
+
+      // refresh UI
+      setRows((prev) => prev.filter((r) => !selectedRows.includes(r.id)));
+      setSelectedRows([]);
+      setShowDeleteModal(false);
+    } catch (error) {
+      console.error("BULK DELETE ERROR:", error);
+      alert("Échec de suppression des offres sélectionnées.");
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+
 
   // filters UI handlers (identique AllCVs)
   const handleFilterToggle = () => setShowFilterDropdown((prev) => !prev);
@@ -466,6 +492,52 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
             onChange={handleUploadOffers}
             style={{ display: 'none' }}
         />
+
+        {showDeleteModal && (
+            <div
+                className="modal-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="bulk-delete-title"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) handleCancelDelete();
+                }}
+            >
+              <div className="modal-card modal-card--bulk" onMouseDown={(e) => e.stopPropagation()}>
+                <div className="modal-icon" aria-hidden="true">
+                  <div className="warning-badge">!</div>
+                </div>
+
+                <div id="bulk-delete-title" className="modal-title">
+                  Supprimer les offres sélectionnées ?
+                </div>
+
+                <div className="modal-description">
+                  Cette action est irréversible et effacera définitivement toutes les analyses
+                  et correspondances associées à ces offres.
+                </div>
+
+                <div className="modal-actions">
+                  <button
+                      className="modal-btn modal-btn-cancel"
+                      onClick={handleCancelDelete}
+                      disabled={isBulkDeleting}
+                  >
+                    Annuler
+                  </button>
+
+                  <button
+                      className="modal-btn modal-btn-confirm"
+                      onClick={handleConfirmDelete}
+                      disabled={isBulkDeleting}
+                  >
+                    {isBulkDeleting ? "Suppression..." : "Oui, Supprimer"}
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
+
 
         {showJDModal && selectedJD && (
             <JDDetailModal
@@ -724,7 +796,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                       </svg>
                       <span>Sélectionner tout</span>
                     </button>
-                    <button className="selection-action selection-action-delete" onClick={handleDeleteSelected}>
+                    <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                         <path
                             d="M4 6V13C4 13.5523 4.44772 14 5 14H11C11.5523 14 12 13.5523 12 13V6"
