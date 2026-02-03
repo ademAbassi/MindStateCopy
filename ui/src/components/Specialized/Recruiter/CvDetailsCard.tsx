@@ -11,6 +11,53 @@ type CVDetailsModalProps = {
     onDownload?: (cv: CVDetail) => void;
 };
 
+type NormalizedLang = { label: string; level?: string };
+
+const parseLangString = (input: string): NormalizedLang => {
+    const s = (input ?? "").trim();
+    if (!s) return { label: "-" };
+
+    // Capture "Langue (Niveau)" uniquement si les parenthèses sont à la fin
+    const m = s.match(/^(.*?)\s*\((.+)\)\s*$/);
+    if (m) {
+        const label = m[1].trim();
+        const level = m[2].trim();
+        return { label: label || s, level: level || undefined };
+    }
+
+    return { label: s };
+};
+
+const normalizeLangues = (v: any): NormalizedLang[] => {
+    const arr = toArray(v);
+    if (Array.isArray(v) && v.some((x) => typeof x === "object" && x !== null)) {
+        return v
+            .map((x: any) => {
+                const raw =
+                    x?.name ??
+                    x?.langue ??
+                    x?.language ??
+                    x?.label ??
+                    (typeof x === "string" ? x : "");
+
+                const fromRaw = typeof raw === "string" ? parseLangString(raw) : { label: "-" };
+
+                const level =
+                    x?.niveau ?? x?.level ?? x?.proficiency ?? x?.grade ?? fromRaw.level;
+
+                return {
+                    label: fromRaw.label,
+                    level: typeof level === "string" ? level.trim() : level,
+                };
+            })
+            .filter((x) => x.label && x.label !== "-");
+    }
+
+
+    return arr.map(parseLangString).filter((x) => x.label && x.label !== "-");
+};
+
+
 const safeText = (v: any, fallback = "-") => {
     if (v === null || v === undefined || v === "") return fallback;
     return String(v);
@@ -195,6 +242,10 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
 
     const langues = (cv as any)?.languages ?? (cv as any)?.langues ?? [];
 
+    const languesRaw = (cv as any)?.languages ?? (cv as any)?.langues ?? [];
+    const normalizedLangues = useMemo(() => normalizeLangues(languesRaw), [languesRaw]);
+
+
     const secteursExperience =
         toArray((cv as any)?.secteur_experience) ||
         toArray((cv as any)?.secteurs_experience) ||
@@ -265,25 +316,20 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
                             disabled={!cvId}
                             type="button"
                         >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                <path
-                                    d="M9 3h6m-8 4h10m-9 0v14a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M3 6h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                <path d="M8 6V4h8v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                                      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M10 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                <path d="M14 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                             </svg>
                         </button>
 
                         <button className="cvdetails-icon-btn" title="Fermer" onClick={onClose} type="button">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                <path
-                                    d="M6 6l12 12M18 6L6 18"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinecap="round"
-                                />
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                <path d="M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                             </svg>
                         </button>
                     </div>
@@ -595,12 +641,13 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
 
                     {tab === "langues" && (
                         <div className="cvdetails-tabpanel">
-                            {Array.isArray(langues) && langues.length ? (
-                                <div className="cvdetails-chips cvdetails-chips-gray">
-                                    {langues.map((l: any, i: number) => (
-                                        <span key={i} className="cvdetails-chip cvdetails-chip-gray">
-                      {safeText(l?.name ?? l?.langue ?? l)}
-                    </span>
+                            {normalizedLangues.length ? (
+                                <div className="cvdetails-lang-list">
+                                    {normalizedLangues.map((l, i) => (
+                                        <div key={i} className="cvdetails-lang-item">
+                                            <span className="cvdetails-lang-name">{safeText(l.label)}</span>
+                                            {l.level ? <span className="cvdetails-lang-level">{safeText(l.level)}</span> : null}
+                                        </div>
                                     ))}
                                 </div>
                             ) : (
