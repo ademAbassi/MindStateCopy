@@ -14,6 +14,8 @@ import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import NoMessages from "../../../lastfav.png";
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import {
     Bar,
     BarChart,
@@ -724,8 +726,76 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
     return 'Fichier';
 };
 
-// Code Block with Copy Button Component
-const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, className}) => {
+// Custom theme with only RGB/HEX colors (PDF-safe)
+const pdfSafeTheme = {
+    'code[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+    },
+    'pre[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+        padding: '1em',
+        margin: '0',
+        overflow: 'auto',
+    },
+    'comment': { color: '#6A9955' },
+    'prolog': { color: '#6A9955' },
+    'doctype': { color: '#6A9955' },
+    'cdata': { color: '#6A9955' },
+    'punctuation': { color: '#d4d4d4' },
+    'property': { color: '#9CDCFE' },
+    'tag': { color: '#569CD6' },
+    'boolean': { color: '#569CD6' },
+    'number': { color: '#B5CEA8' },
+    'constant': { color: '#9CDCFE' },
+    'symbol': { color: '#9CDCFE' },
+    'deleted': { color: '#CE9178' },
+    'selector': { color: '#D7BA7D' },
+    'attr-name': { color: '#9CDCFE' },
+    'string': { color: '#CE9178' },
+    'char': { color: '#CE9178' },
+    'builtin': { color: '#4EC9B0' },
+    'inserted': { color: '#B5CEA8' },
+    'operator': { color: '#d4d4d4' },
+    'entity': { color: '#569CD6' },
+    'url': { color: '#CE9178' },
+    'variable': { color: '#9CDCFE' },
+    'atrule': { color: '#C586C0' },
+    'attr-value': { color: '#CE9178' },
+    'function': { color: '#DCDCAA' },
+    'class-name': { color: '#4EC9B0' },
+    'keyword': { color: '#569CD6' },
+    'regex': { color: '#D16969' },
+    'important': { color: '#569CD6', fontWeight: 'bold' },
+    'bold': { fontWeight: 'bold' },
+    'italic': { fontStyle: 'italic' },
+};
+
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({
+    children,
+    className
+}) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
@@ -736,28 +806,94 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, c
         });
     };
 
-    // Check if it's a code block (pre) or inline code
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : 'text';
     const isCodeBlock = className?.includes('language-');
 
     if (!isCodeBlock) {
-        return <code className={className}>{children}</code>;
+        return (
+            <code 
+                className="px-1.5 py-0.5 rounded text-sm"
+                style={{ 
+                    backgroundColor: '#1e1e1e', 
+                    color: '#d4d4d4' 
+                }}
+            >
+                {children}
+            </code>
+        );
     }
 
     return (
-        <div className="code-block-wrapper">
-            <button
-                className="copy-code-btn"
-                onClick={handleCopy}
-                title={copied ? "Copié !" : "Copier le code"}
+        <div className="relative group my-4 rounded-lg overflow-hidden">
+            {/* Language badge */}
+            <div 
+                className="flex items-center justify-between px-4 py-2 border-b"
+                style={{
+                    backgroundColor: '#252526',
+                    borderBottomColor: '#3e3e42'
+                }}
             >
-                {copied ? <FaCheck/> : <FaCopy/>}
-            </button>
-            <pre>
-                <code className={className}>{children}</code>
-            </pre>
+                <span 
+                    className="text-xs font-semibold uppercase"
+                    style={{ color: '#858585' }}
+                >
+                    {language}
+                </span>
+                <button
+                    className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                    style={{
+                        backgroundColor: '#3e3e42',
+                        color: '#cccccc'
+                    }}
+                    onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = '#505050';
+                    }}
+                    onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = '#3e3e42';
+                    }}
+                    onClick={handleCopy}
+                    title={copied ? "Copié !" : "Copier le code"}
+                >
+                    {copied ? (
+                        <>
+                            <FaCheck className="w-3 h-3" />
+                            <span>Copié !</span>
+                        </>
+                    ) : (
+                        <>
+                            <FaCopy className="w-3 h-3" />
+                            <span>Copier</span>
+                        </>
+                    )}
+                </button>
+            </div>
+
+            {/* Code with syntax highlighting - PDF safe */}
+            <SyntaxHighlighter
+                language={language}
+                style={pdfSafeTheme}
+                customStyle={{
+                    margin: 0,
+                    padding: '1rem',
+                    fontSize: '0.875rem',
+                    lineHeight: '1.5',
+                    backgroundColor: '#1e1e1e',
+                }}
+                showLineNumbers={true}
+                wrapLines={true}
+                lineNumberStyle={{
+                    color: '#858585',
+                    paddingRight: '1em',
+                    userSelect: 'none',
+                }}
+            >
+                {String(children).replace(/\n$/, '')}
+            </SyntaxHighlighter>
         </div>
     );
 };
+
 
 // Chart Renderer Component
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) => {
@@ -1661,7 +1797,25 @@ export default function ChatInterface({
             const bubbleEl = el as HTMLElement;
             bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
         });
-
+        // Fix code blocks for PDF (remove any oklch colors)
+clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
+    const element = el as HTMLElement;
+    
+    // Force PDF-safe colors
+    const computedStyle = window.getComputedStyle(element);
+    const bgColor = computedStyle.backgroundColor;
+    const textColor = computedStyle.color;
+    
+    // Convert oklch to rgb if needed (fallback to defaults)
+    if (bgColor.includes('oklch') || bgColor === 'transparent') {
+        element.style.backgroundColor = '#1e1e1e';
+    }
+    if (textColor.includes('oklch')) {
+        element.style.color = '#d4d4d4';
+    }
+    
+    element.style.pageBreakInside = "auto";
+});
         // Fix text content (enforce wrapping and visibility)
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
@@ -1675,6 +1829,14 @@ export default function ChatInterface({
             el.style.height = "auto";
             el.style.maxHeight = "none";
         });
+
+        // Fix code blocks for PDF - BEFORE other pre/code fixes
+clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
+    const element = el as HTMLElement;
+    element.style.backgroundColor = '#1e1e1e';
+    element.style.color = '#d4d4d4';
+    element.style.border = '1px solid #3e3e42';
+});
 
         // Fix code blocks
         clone.querySelectorAll("pre").forEach((pre) => {
