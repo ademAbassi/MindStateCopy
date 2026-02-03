@@ -1,0 +1,10 @@
+apiVersion: v2
+name: Cert-manager
+description: Helm chart for Cert-manager
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+
+maintainers:
+  - name: Aziz
+    email: abencheikh@mindstate.tech

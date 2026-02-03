@@ -31,10 +31,17 @@ class Conversation(Base, TimestampMixin):
     
     # Toggle: Enable access to all workspace files (default: only conversation files)
     enable_workspace_files = Column(Boolean, default=False)
+
+    # ========== Memory Management (Summarization) ==========
+    # Compressed conversation summary (updated every N messages)
+    summary = Column(Text, nullable=True)
     
-    # TODO: Will be removed after full migration to SQLChatMessageHistory
-    # Messages now stored in 'generic_agent_history' table via LangChain
-    messages = Column(ARRAY(JSONB), nullable=False, default=list)
+    # Extracted entities from summary: patient_ids, key facts, metadata
+    summary_metadata = Column(JSONB, nullable=True, default=dict)
+    
+    # Track summarization progress
+    last_summarized_at = Column(DateTime, nullable=True)
+    summarized_message_count = Column(Integer, default=0)
 
 
 class GenericAgentHistory(Base, TimestampMixin):
@@ -60,5 +67,6 @@ class WorkspaceFile(Base, TimestampMixin):
     object_path = Column(String, nullable=False, unique=True)
     uploaded_by = Column(String, nullable=True, index=True)
     openai_file_id = Column(String, nullable=True)  # OpenAI file ID for vector search
+    file_size_bytes = Column(Integer, nullable=True)
 
     workspace = relationship("Workspace", back_populates="files")

@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: sonatype/nexus3
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  ports: 
+    ui: 8081
+    dockerAi: 5001
+    dockerUi: 5002
+resources:
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+  limits:
+    cpu: "1"
+    memory: "2Gi"
+
+persistence:
+  enabled: true
+  size: 20Gi
+  storageClass: local-path
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: nexus.preprodmindstate.cloud
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - hosts:
+        - nexus.preprodmindstate.cloud
+      secretName: nexus-tls

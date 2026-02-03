@@ -1,0 +1,32 @@
+apiVersion: v2
+name: mindstate-stack
+version: 1.0.0
+
+dependencies:
+  - name: preprod-ai
+    version: 1.0.0
+    repository: file://./preprod-ai
+  - name: preprod-ui
+    version: 1.0.0
+    repository: file://./preprod-ui
+  - name: preprod-keycloak
+    version: 1.0.0
+    repository: file://./preprod-keycloak
+  - name: preprod-postgres
+    version: 1.0.0
+    repository: file://./preprod-postgres
+  - name: preprod-qdrant
+    version: 1.0.0
+    repository: file://./preprod-qdrant
+  - name: preprod-MiniO
+    version: 1.0.0
+    repository: file://./preprod-MiniO
+  - name: preprod-Cert-manager
+    version: 1.0.0
+    repository: file://./preprod-Cert-Manager
+  - name: preprod-monitoring
+    version: 1.0.0
+    repository: file://./preprod-Monitoring
+  - name: preprod-sonarqube
+    version: 1.0.0
+    repository: file://./preprod-Sonarqube

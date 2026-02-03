@@ -14,6 +14,8 @@ import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import NoMessages from "../../../lastfav.png";
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import {
     Bar,
     BarChart,
@@ -486,63 +488,75 @@ interface ChatInterfaceProps {
 const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6366F1'];
 
 // Function to detect if text contains chart data
-const detectChartData = (text: string): { type: string; data: any[] } | null => {
-    // Detect chart type from text keywords (used both for tables and for JSON blocks)
-    const lowerText = text.toLowerCase();
-    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
-    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
-    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
-
-    // Try to parse JSON first
-    try {
-        const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
-        if (jsonMatch) {
+// Function to detect if text contains chart data - UPDATED to handle multiple charts
+const detectChartData = (text: string): { type: string; data: any[] }[] | null => {
+    const charts: { type: string; data: any[] }[] = [];
+    
+    // Try to parse ALL JSON blocks
+    const jsonMatches = Array.from(text.matchAll(/```json\s*([\s\S]*?)\s*```/g));
+    
+    for (let i = 0; i < jsonMatches.length; i++) {
+        const jsonMatch = jsonMatches[i];
+        try {
             const parsed = JSON.parse(jsonMatch[1]);
-            // Support two common formats from the assistant:
-            // 1) A raw array of objects:  [{...}, {...}]
-            // 2) An object with explicit type and data: { type: 'line'|'pie'|'bar', data: [...] }
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                // If user explicitly mentioned the chart type in the surrounding text, respect it.
-                if (hasBarKeywords) return {type: 'bar', data: parsed};
-                if (hasPieKeywords) return {type: 'pie', data: parsed};
-                if (hasLineKeywords) return {type: 'line', data: parsed};
-
-                // Heuristic fallback when assistant didn't specify type and user didn't mention it:
-                const keys = Object.keys(parsed[0] || {});
-                const valueKeys = keys.slice(1);
-
-                // If there is only one numeric series and few rows, prefer pie; otherwise use line.
-                if (valueKeys.length === 1) {
-                    const rows = parsed.length;
-                    const preferPie = rows > 0 && rows <= 8;
-                    return {type: preferPie ? 'pie' : 'line', data: parsed};
-                }
-
-                // Multiple series → line chart
-                return {type: 'line', data: parsed};
-            }
-
-            if (parsed && typeof parsed === 'object' && Array.isArray((parsed as any).data) && (parsed as any).data.length > 0) {
-                const explicitType = (parsed as any).type;
-                // Normalize explicit type to known values; fall back to 'auto' so other logic can decide
+            let chartData = null;
+            
+            // Check for explicit type in the JSON itself
+            if (parsed && typeof parsed === 'object' && parsed.type && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                const explicitType = parsed.type;
                 if (explicitType === 'line' || explicitType === 'pie' || explicitType === 'bar') {
-                    return {type: explicitType, data: (parsed as any).data};
+                    chartData = { type: explicitType, data: parsed.data };
+                } else {
+                    chartData = { type: 'line', data: parsed.data };
                 }
-                // If assistant didn't provide explicit type, prefer any user-specified keyword in message
-                if (hasBarKeywords) return {type: 'bar', data: (parsed as any).data};
-                if (hasPieKeywords) return {type: 'pie', data: (parsed as any).data};
-                if (hasLineKeywords) return {type: 'line', data: (parsed as any).data};
-                return {type: 'auto', data: (parsed as any).data};
+            } 
+            // Handle array format
+            else if (Array.isArray(parsed) && parsed.length > 0) {
+                // Get text BEFORE this specific JSON block (within 300 chars)
+                const matchIndex = jsonMatch.index || 0;
+                const textBeforeBlock = text.substring(Math.max(0, matchIndex - 500), matchIndex).toLowerCase();
+                
+                // Get text BETWEEN this block and previous block (to isolate context)
+                //const prevMatchEnd = i > 0 ? (jsonMatches[i-1].index || 0) + jsonMatches[i-1][0].length : 0;
+                //const textSegment = text.substring(prevMatchEnd, matchIndex).toLowerCase();
+                
+                // Check keywords in the local context
+                const hasBar = /bar chart|bar graph/i.test(textBeforeBlock);
+                const hasPie = /pie chart|pie graph|distribution|percentage|proportion/i.test(textBeforeBlock);
+                const hasLine = /line chart|line graph|trend|over time|timeline/i.test(textBeforeBlock);
+                
+                // Determine type based on local context
+                let type = 'line'; // default
+                if (hasBar) type = 'bar';
+                else if (hasPie) type = 'pie';
+                else if (hasLine) type = 'line';
+                else {
+                    // Heuristic fallback
+                    const keys = Object.keys(parsed[0] || {});
+                    const valueKeys = keys.slice(1);
+                    if (valueKeys.length === 1 && parsed.length > 0 && parsed.length <= 8) {
+                        type = 'pie';
+                    } else {
+                        type = 'line';
+                    }
+                }
+                
+                chartData = { type, data: parsed };
             }
+            
+            if (chartData) {
+                charts.push(chartData);
+            }
+        } catch (e) {
+            // Skip invalid JSON
         }
-    } catch (e) {
     }
 
-    // Try to extract data from markdown table
-    const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
-    const match = tableRegex.exec(text);
+    // Try to extract data from markdown tables
+    const tableMatches = Array.from(text.matchAll(/\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g));
 
-    if (match) {
+    for (let i = 0; i < tableMatches.length; i++) {
+        const match = tableMatches[i];
         const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
         const rows = match[2].trim().split('\n');
 
@@ -551,7 +565,6 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
             const obj: any = {};
             headers.forEach((header, i) => {
                 const value = values[i];
-                // Try to parse as number
                 const numValue = parseFloat(value);
                 obj[header] = isNaN(numValue) ? value : numValue;
             });
@@ -559,16 +572,94 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
         });
 
         if (data.length > 0) {
+            // Get text BEFORE this specific table (within 300 chars)
+            const matchIndex = match.index || 0;
+            const prevMatchEnd = i > 0 ? (tableMatches[i-1].index || 0) + tableMatches[i-1][0].length : 0;
+            const textSegment = text.substring(Math.max(prevMatchEnd, matchIndex - 300), matchIndex).toLowerCase();
+            
             let type = 'bar';
-            if (hasPieKeywords) type = 'pie';
-            else if (hasLineKeywords) type = 'line';
-            else if (hasBarKeywords) type = 'bar';
+            if (/pie chart|pie graph|distribution|percentage|proportion/i.test(textSegment)) type = 'pie';
+            else if (/line chart|line graph|trend|over time|timeline/i.test(textSegment)) type = 'line';
+            else if (/bar chart|bar graph/i.test(textSegment)) type = 'bar';
 
-            return {type, data};
+            charts.push({ type, data });
         }
     }
 
-    return null;
+    return charts.length > 0 ? charts : null;
+};
+
+const renderTextWithInterleavedCharts = (
+    text: string,
+    chartInfos: { type: string; data: any[] }[]
+) => {
+    const jsonMatches = Array.from(
+        text.matchAll(/```json\s*([\s\S]*?)\s*```/g)
+    );
+
+    const parts: React.ReactNode[] = [];
+    let lastEnd = 0;
+
+    const markdownComponents = {
+        table: ({ node, ...props }: any) => (
+            <div className="table-wrapper-modern">
+                <table {...props} />
+            </div>
+        ),
+        code: ({ node, className, children, ...props }: any) => {
+            const match = /language-(\w+)/.exec(className || '');
+            return match ? (
+                <CodeBlock className={className}>{children}</CodeBlock>
+            ) : (
+                <code className={className} {...props}>{children}</code>
+            );
+        },
+    };
+
+    jsonMatches.forEach((match, idx) => {
+        // Text segment before this chart
+        const textBefore = text.substring(lastEnd, match.index!).trim();
+        if (textBefore) {
+            parts.push(
+                <ReactMarkdown
+                    key={`text-${idx}`}
+                    remarkPlugins={[remarkGfm]}
+                    components={markdownComponents}
+                >
+                    {normalizeNewlines(textBefore)}
+                </ReactMarkdown>
+            );
+        }
+
+        // Insert the corresponding chart at the correct position
+        if (chartInfos[idx]) {
+            parts.push(
+                <ChartRenderer
+                    key={`chart-${idx}`}
+                    type={chartInfos[idx].type}
+                    data={chartInfos[idx].data}
+                />
+            );
+        }
+
+        lastEnd = match.index! + match[0].length;
+    });
+
+    // Remaining text after the last chart
+    const textAfter = text.substring(lastEnd).trim();
+    if (textAfter) {
+        parts.push(
+            <ReactMarkdown
+                key="text-after"
+                remarkPlugins={[remarkGfm]}
+                components={markdownComponents}
+            >
+                {normalizeNewlines(textAfter)}
+            </ReactMarkdown>
+        );
+    }
+
+    return <>{parts}</>;
 };
 
 // Helper function to get file icon based on content type
@@ -635,8 +726,76 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
     return 'Fichier';
 };
 
-// Code Block with Copy Button Component
-const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, className}) => {
+// Custom theme with only RGB/HEX colors (PDF-safe)
+const pdfSafeTheme = {
+    'code[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+    },
+    'pre[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+        padding: '1em',
+        margin: '0',
+        overflow: 'auto',
+    },
+    'comment': { color: '#6A9955' },
+    'prolog': { color: '#6A9955' },
+    'doctype': { color: '#6A9955' },
+    'cdata': { color: '#6A9955' },
+    'punctuation': { color: '#d4d4d4' },
+    'property': { color: '#9CDCFE' },
+    'tag': { color: '#569CD6' },
+    'boolean': { color: '#569CD6' },
+    'number': { color: '#B5CEA8' },
+    'constant': { color: '#9CDCFE' },
+    'symbol': { color: '#9CDCFE' },
+    'deleted': { color: '#CE9178' },
+    'selector': { color: '#D7BA7D' },
+    'attr-name': { color: '#9CDCFE' },
+    'string': { color: '#CE9178' },
+    'char': { color: '#CE9178' },
+    'builtin': { color: '#4EC9B0' },
+    'inserted': { color: '#B5CEA8' },
+    'operator': { color: '#d4d4d4' },
+    'entity': { color: '#569CD6' },
+    'url': { color: '#CE9178' },
+    'variable': { color: '#9CDCFE' },
+    'atrule': { color: '#C586C0' },
+    'attr-value': { color: '#CE9178' },
+    'function': { color: '#DCDCAA' },
+    'class-name': { color: '#4EC9B0' },
+    'keyword': { color: '#569CD6' },
+    'regex': { color: '#D16969' },
+    'important': { color: '#569CD6', fontWeight: 'bold' },
+    'bold': { fontWeight: 'bold' },
+    'italic': { fontStyle: 'italic' },
+};
+
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({
+    children,
+    className
+}) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
@@ -647,28 +806,94 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, c
         });
     };
 
-    // Check if it's a code block (pre) or inline code
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : 'text';
     const isCodeBlock = className?.includes('language-');
 
     if (!isCodeBlock) {
-        return <code className={className}>{children}</code>;
+        return (
+            <code 
+                className="px-1.5 py-0.5 rounded text-sm"
+                style={{ 
+                    backgroundColor: '#1e1e1e', 
+                    color: '#d4d4d4' 
+                }}
+            >
+                {children}
+            </code>
+        );
     }
 
     return (
-        <div className="code-block-wrapper">
-            <button
-                className="copy-code-btn"
-                onClick={handleCopy}
-                title={copied ? "Copié !" : "Copier le code"}
+        <div className="relative group my-4 rounded-lg overflow-hidden">
+            {/* Language badge */}
+            <div 
+                className="flex items-center justify-between px-4 py-2 border-b"
+                style={{
+                    backgroundColor: '#252526',
+                    borderBottomColor: '#3e3e42'
+                }}
             >
-                {copied ? <FaCheck/> : <FaCopy/>}
-            </button>
-            <pre>
-                <code className={className}>{children}</code>
-            </pre>
+                <span 
+                    className="text-xs font-semibold uppercase"
+                    style={{ color: '#858585' }}
+                >
+                    {language}
+                </span>
+                <button
+                    className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                    style={{
+                        backgroundColor: '#3e3e42',
+                        color: '#cccccc'
+                    }}
+                    onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = '#505050';
+                    }}
+                    onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = '#3e3e42';
+                    }}
+                    onClick={handleCopy}
+                    title={copied ? "Copié !" : "Copier le code"}
+                >
+                    {copied ? (
+                        <>
+                            <FaCheck className="w-3 h-3" />
+                            <span>Copié !</span>
+                        </>
+                    ) : (
+                        <>
+                            <FaCopy className="w-3 h-3" />
+                            <span>Copier</span>
+                        </>
+                    )}
+                </button>
+            </div>
+
+            {/* Code with syntax highlighting - PDF safe */}
+            <SyntaxHighlighter
+                language={language}
+                style={pdfSafeTheme}
+                customStyle={{
+                    margin: 0,
+                    padding: '1rem',
+                    fontSize: '0.875rem',
+                    lineHeight: '1.5',
+                    backgroundColor: '#1e1e1e',
+                }}
+                showLineNumbers={true}
+                wrapLines={true}
+                lineNumberStyle={{
+                    color: '#858585',
+                    paddingRight: '1em',
+                    userSelect: 'none',
+                }}
+            >
+                {String(children).replace(/\n$/, '')}
+            </SyntaxHighlighter>
         </div>
     );
 };
+
 
 // Chart Renderer Component
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) => {
@@ -1572,7 +1797,25 @@ export default function ChatInterface({
             const bubbleEl = el as HTMLElement;
             bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
         });
-
+        // Fix code blocks for PDF (remove any oklch colors)
+clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
+    const element = el as HTMLElement;
+    
+    // Force PDF-safe colors
+    const computedStyle = window.getComputedStyle(element);
+    const bgColor = computedStyle.backgroundColor;
+    const textColor = computedStyle.color;
+    
+    // Convert oklch to rgb if needed (fallback to defaults)
+    if (bgColor.includes('oklch') || bgColor === 'transparent') {
+        element.style.backgroundColor = '#1e1e1e';
+    }
+    if (textColor.includes('oklch')) {
+        element.style.color = '#d4d4d4';
+    }
+    
+    element.style.pageBreakInside = "auto";
+});
         // Fix text content (enforce wrapping and visibility)
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
@@ -1586,6 +1829,14 @@ export default function ChatInterface({
             el.style.height = "auto";
             el.style.maxHeight = "none";
         });
+
+        // Fix code blocks for PDF - BEFORE other pre/code fixes
+clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
+    const element = el as HTMLElement;
+    element.style.backgroundColor = '#1e1e1e';
+    element.style.color = '#d4d4d4';
+    element.style.border = '1px solid #3e3e42';
+});
 
         // Fix code blocks
         clone.querySelectorAll("pre").forEach((pre) => {
@@ -2266,50 +2517,13 @@ export default function ChatInterface({
 
                                                 <div className="message-text-modern"
                                                      style={msg.file ? {width: '100%'} : undefined}>
-                                                    {msg.from === "assistant" ? (
-                                                        (() => {
-                                                            const chartInfo = detectChartData(msg.text);
+                                                    { msg.from === "assistant" ? (
+    (() => {
+        const chartInfos = detectChartData(msg.text);
 
-                                                            if (chartInfo) {
-                                                                const textWithoutChart = msg.text.replace(/```json[\s\S]*?```/gi, '').trim();
-
-                                                                return (
-                                                                    <>
-                                                                        {textWithoutChart && (
-                                                                            <ReactMarkdown
-                                                                                remarkPlugins={[remarkGfm]}
-                                                                                components={{
-                                                                                    table: ({node, ...props}) => (
-                                                                                        <div
-                                                                                            className="table-wrapper-modern">
-                                                                                            <table {...props} />
-                                                                                        </div>
-                                                                                    ),
-                                                                                    code: ({
-                                                                                               node,
-                                                                                               className,
-                                                                                               children,
-                                                                                               ...props
-                                                                                           }: any) => {
-                                                                                        const match = /language-(\w+)/.exec(className || '');
-                                                                                        return match ? (
-                                                                                            <CodeBlock
-                                                                                                className={className}>{children}</CodeBlock>
-                                                                                        ) : (
-                                                                                            <code
-                                                                                                className={className} {...props}>{children}</code>
-                                                                                        );
-                                                                                    },
-                                                                                }}
-                                                                            >
-                                                                                {normalizeNewlines(textWithoutChart)}
-                                                                            </ReactMarkdown>
-                                                                        )}
-                                                                        <ChartRenderer type={chartInfo.type}
-                                                                                       data={chartInfo.data}/>
-                                                                    </>
-                                                                );
-                                                            }
+        if (chartInfos && chartInfos.length > 0) {
+    return renderTextWithInterleavedCharts(msg.text, chartInfos);
+}
 
                                                             return (
                                                                 <ReactMarkdown
@@ -2550,7 +2764,11 @@ export default function ChatInterface({
 
                             <textarea
                                 ref={inputRef}
-                                placeholder="Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                placeholder={
+                                    selectedAgent
+                                        ? "Décrivez la mission de votre agent..."
+                                        : "Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                }
                                 value={input}
                                 onChange={handleInputChange}
                                 onKeyDown={handleInputKeyDown}

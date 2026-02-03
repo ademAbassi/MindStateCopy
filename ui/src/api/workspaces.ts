@@ -95,10 +95,11 @@ export interface WorkspaceFile {
     id: string;
     workspace_id: string;
     filename: string;
-    content_type?: string | null;
+    content_type: string | null;
     object_path: string;
     uploaded_by?: string | null;
     created_at: string;
+    file_size_bytes: number;
 }
 
 export interface WorkspaceFileListResponse {

@@ -1,0 +1,905 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { jsPDF } from "jspdf";
+import { 
+  ArrowLeft, 
+  CheckCircle, 
+  AlertCircle, 
+  FileText, 
+  Camera, 
+  User, 
+  CreditCard, 
+  Shield, 
+  X,
+  Upload,
+  Loader2,
+  Server
+} from 'lucide-react';
+import { ocrService, OCRResponseData, IdentityFormData, UploadResponse } from '../../../api/ocrService';
+
+type IdentityCardData = OCRResponseData;
+
+// ─── OCRScanner Component ───────────────────────────────────────────────────
+const OCRScanner: React.FC<{
+  onScanComplete: (data?: IdentityCardData) => void;
+  onFileUploaded: (message?: string) => void;
+  apiStatus: 'checking' | 'connected' | 'error';
+}> = ({ onScanComplete, onFileUploaded, apiStatus }) => {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState(0);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  
+
+  const processFileUpload = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    setProgress(0);
+
+    // Fake progress animation
+    const progressInterval = setInterval(() => {
+      setProgress(prev => Math.min(prev + 15, 85));
+    }, 300);
+
+    try {
+      const result: UploadResponse = await ocrService.uploadDocument(file);
+
+      setProgress(100);
+
+      if (result.success && result.data) {
+        onScanComplete(result.data);
+        onFileUploaded(result.message);
+      } else {
+        setError(result.message || "Échec de l'extraction OCR");
+      }
+    } catch (err: any) {
+      setError(err.message || "Une erreur inattendue s'est produite");
+    } finally {
+      clearInterval(progressInterval);
+      setTimeout(() => {
+        setUploading(false);
+        setProgress(0);
+      }, 400);
+    }
+  };
+
+  const handleFileSelect = async (file: File) => {
+    const validation = ocrService.validateFile(file);
+    if (!validation.isValid) {
+      setError(validation.error);
+      return;
+    }
+
+    setSelectedFile(file);
+    setError(null);
+
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+    }
+
+    await processFileUpload(file);
+  };
+
+  const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await handleFileSelect(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(true);
+  };
+
+  const handleDragLeave = () => setDragOver(false);
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) await handleFileSelect(file);
+  };
+
+  const handleRetry = () => {
+    setSelectedFile(null);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setError(null);
+    setProgress(0);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleManualMode = () => {
+    onFileUploaded("Mode manuel activé");
+  };
+
+  const isDisabled = uploading || apiStatus === 'checking';
+
+  return (
+    <div className="space-y-6">
+  
+
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
+          <Shield className="w-4 h-4" />
+          <span className="text-sm font-medium">Service OCR sécurisé</span>
+        </div>
+        
+        <h3 className="text-2xl font-semibold text-gray-900 mb-2">
+          Scan de votre carte d'identité
+        </h3>
+        <p className="text-gray-600 max-w-md mx-auto">
+          Téléchargez une photo claire de votre carte d'identité
+        </p>
+      </div>
+
+      {!selectedFile ? (
+        <div
+          className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
+            dragOver 
+              ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' 
+              : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
+          } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
+          onClick={() => !isDisabled && fileInputRef.current?.click()}
+          onDragOver={!isDisabled ? handleDragOver : undefined}
+          onDragLeave={!isDisabled ? handleDragLeave : undefined}
+          onDrop={!isDisabled ? handleDrop : undefined}
+        >
+          <div className="flex flex-col items-center justify-center gap-6">
+            <div className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${
+              dragOver ? 'bg-blue-100 scale-110' : 'bg-blue-50'
+            }`}>
+              {uploading ? (
+                <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+              ) : apiStatus === 'checking' ? (
+                <Server className="w-12 h-12 text-blue-600" />
+              ) : (
+                <Camera className="w-12 h-12 text-blue-600" />
+              )}
+            </div>
+            
+            <div className="text-center">
+              <h4 className="font-semibold text-xl text-gray-800 mb-2">
+                {uploading 
+                  ? 'Analyse en cours...' 
+                  : apiStatus === 'checking'
+                  ? 'Vérification de la connexion...'
+                  : 'Cliquez ou déposez votre fichier'}
+              </h4>
+              <p className="text-gray-600 mb-3">
+                {apiStatus === 'connected' 
+                  ? 'Glissez-déposez votre fichier ici ou cliquez pour parcourir'
+                  : 'Attente de la connexion API...'}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
+                <span className="px-2 py-1 bg-gray-100 rounded-full">Max 20MB</span>
+                <span className="px-2 py-1 bg-gray-100 rounded-full">JPG, PNG, PDF</span>
+              </div>
+            </div>
+            
+            <button
+              className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                isDisabled
+                  ? 'bg-gray-200 text-gray-500 cursor-not-allowed' 
+                  : 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:from-blue-700 hover:to-cyan-700 hover:shadow-md'
+              }`}
+              disabled={isDisabled}
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Traitement...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-5 h-5" />
+                  Parcourir les fichiers
+                </>
+              )}
+            </button>
+          </div>
+          
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.pdf,.heic"
+            className="hidden"
+            onChange={handleFileInput}
+            disabled={isDisabled}
+          />
+
+          {dragOver && (
+            <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
+              <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
+                <p className="text-blue-600 font-medium">Déposez votre fichier ici</p>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white border border-gray-200 rounded-2xl p-6 animate-fadeIn">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
+                <FileText className="w-6 h-6 text-blue-600" />
+              </div>
+              <div>
+                <h4 className="font-semibold text-gray-800 truncate max-w-xs">{selectedFile.name}</h4>
+                <p className="text-sm text-gray-500">
+                  {(selectedFile.size / 1024 / 1024).toFixed(2)} Mo • {selectedFile.type}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={handleRetry}
+              className="p-2 hover:bg-gray-100 rounded-lg transition disabled:opacity-50"
+              disabled={uploading}
+            >
+              <X className="w-5 h-5 text-gray-500" />
+            </button>
+          </div>
+
+          {previewUrl && (
+            <div className="mb-4 border border-gray-200 rounded-lg overflow-hidden bg-gray-50">
+              <img
+                src={previewUrl}
+                alt="Preview"
+                className="w-full h-auto max-h-64 object-contain"
+                onLoad={() => URL.revokeObjectURL(previewUrl)}
+              />
+            </div>
+          )}
+
+          {uploading && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="font-medium text-gray-700">Traitement en cours...</span>
+                  <span className="text-gray-500">{progress}%</span>
+                </div>
+                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  ></div>
+                </div>
+              </div>
+
+              {/* {info && (
+                <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                  <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                  <p className="text-sm text-blue-700">{info}</p>
+                </div>
+              )} */}
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center animate-fadeIn">
+          <div className="flex flex-col gap-2">
+            <p className="font-medium">{error}</p>
+            {error.includes('CORS') && (
+              <div className="text-sm text-red-600 mt-2 p-2 bg-red-100 rounded">
+                <p className="font-medium">Solution rapide :</p>
+                <ul className="text-left list-disc pl-4 mt-1 space-y-1">
+                  <li>Installez l'extension "Allow CORS" sur Chrome/Firefox</li>
+                  <li>Démarrez le serveur FastAPI : <code>uvicorn src.ocr.main:app --reload</code></li>
+                  <li>Vérifiez l'URL : http://localhost:8000</li>
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="text-center pt-6 border-t border-gray-200">
+        <button
+          onClick={handleManualMode}
+          className="text-blue-600 hover:text-blue-800 font-medium underline flex items-center justify-center gap-2 mx-auto disabled:opacity-50"
+          disabled={uploading}
+        >
+          Passer directement au formulaire
+          <ArrowLeft className="w-4 h-4 rotate-180" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ─── IdentityForm Component ─────────────────────────────────────────────────
+const IdentityForm: React.FC<{
+  initialData?: Partial<IdentityFormData>;
+  onSubmit: (data: IdentityFormData) => void;
+  onBack?: () => void;
+}> = ({ initialData, onSubmit, onBack }) => {
+  const [formData, setFormData] = useState<IdentityFormData>({
+    nom: '',
+    prenom: '',
+    dateNaissance: '',
+    lieuNaissance: '',
+    nationalite: 'تونس',
+    numeroCarte: '',
+    adresse: '',
+    profession: '',
+    nomMere: '',
+  });
+  
+  const downloadPDF = async () => {
+    // Assuming 'formData' is your state variable holding the form inputs
+    if (!formData) return;
+
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    const contentWidth = pageWidth - margin * 2;
+
+    // --- 1. Add Logo & Copyright (Same as translate.tsx) ---
+    try {
+      const logoImg = new Image();
+      logoImg.crossOrigin = "anonymous";
+      logoImg.src = "/MSAI.png"; // Ensure this path is correct
+
+      await new Promise<void>((resolve) => {
+        logoImg.onload = () => {
+          try {
+            const logoHeightMM = 6;
+            const aspect = (logoImg.naturalWidth || logoImg.width) / (logoImg.naturalHeight || logoImg.height || 1);
+            const logoWidthMM = logoHeightMM * aspect;
+            
+            // Create high-res canvas for sharp logo
+            const scale = 3;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
+            canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
+            const ctx = canvas.getContext("2d");
+            if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+            
+            const pngDataUrl = canvas.toDataURL("image/png");
+
+            doc.setFontSize(9);
+            doc.setTextColor(107, 114, 128);
+            const copyrightText = "© Extrait généré par MindState AI - OCR Scanner";
+            const textWidth = doc.getTextWidth(copyrightText);
+
+            const spacing = 2;
+            const totalWidth = logoWidthMM + spacing + textWidth;
+            const groupX = (pageWidth - totalWidth) / 2;
+            const groupYTop = 18;
+
+            doc.addImage(pngDataUrl, "PNG", groupX, groupYTop, logoWidthMM, logoHeightMM);
+            doc.text(copyrightText, groupX + logoWidthMM + spacing, groupYTop + (logoHeightMM * 0.7));
+          } catch (e) {
+            console.error("Logo error", e);
+          }
+          resolve();
+        };
+        logoImg.onerror = () => resolve();
+      });
+    } catch (e) { /* fallback */ }
+
+    // Separator Line
+    doc.setDrawColor(229, 231, 235);
+    doc.line(margin, 35, pageWidth - margin, 35);
+
+    // --- 2. Format Form Data for PDF ---
+    // Define French labels for your keys
+    const fieldLabels: Record<string, string> = {
+      firstName: "Prénom",
+      lastName: "Nom",
+      birthDate: "Date de naissance",
+      cin: "Numéro CIN",
+      address: "Adresse",
+      gender: "Genre",
+      // Add other keys from your IdentityFormData type here
+    };
+
+    // Construct HTML string
+    const htmlContent = Object.entries(formData)
+      .map(([key, value]) => {
+        // Skip empty values or technical keys if needed
+        if (!value) return ""; 
+        const label = fieldLabels[key] || key; // Fallback to key if no label found
+        return `
+          <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
+            <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    // --- 3. Render using html2canvas (Handles Arabic/Special Chars) ---
+    const tempDiv = document.createElement("div");
+    tempDiv.style.cssText = `
+      position: absolute;
+      left: -9999px;
+      width: ${contentWidth * 3.78}px; // approx px conversion
+      font-family: 'Arial', sans-serif;
+      padding: 40px;
+      background: white;
+      direction: ltr; // Keep LTR structure for "Key : Value"
+    `;
+    
+    // Header inside the PDF content
+    tempDiv.innerHTML = `
+      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">Informations Extraites</h2>
+      <div style="font-size: 14px; line-height: 1.6;">
+        ${htmlContent}
+      </div>
+    `;
+
+    document.body.appendChild(tempDiv);
+
+    const html2canvas = (await import("html2canvas")).default;
+    const canvas = await html2canvas(tempDiv, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: "#ffffff",
+    });
+
+    document.body.removeChild(tempDiv);
+
+    const imgData = canvas.toDataURL("image/png");
+    const imgWidth = contentWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    
+    doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
+    doc.save("Identity_Card_Data.pdf");
+  };
+  useEffect(() => {
+    if (initialData) {
+      console.log("Initial data reçu:", initialData);
+      setFormData(prev => ({ ...prev, ...initialData }));
+    }
+  }, [initialData]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(formData);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-8">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+          <span>Retour au scanner</span>
+        </button>
+      )}
+
+      <div className="space-y-6">
+        {/* Section 1: Infos recto (toujours présentes) */}
+        <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
+              <User className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-xl text-gray-800">Informations recto CIN</h3>
+              <p className="text-gray-600 text-sm">Données extraites de la face avant</p>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Nom *</label>
+              <input
+                type="text"
+                name="nom"
+                value={formData.nom}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Prénom *</label>
+              <input
+                type="text"
+                name="prenom"
+                value={formData.prenom}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Date de naissance *</label>
+              <input
+                type="text"
+                name="dateNaissance"
+                value={formData.dateNaissance}
+                onChange={handleChange}
+                placeholder="JJ/MM/AAAA"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Lieu de naissance</label>
+              <input
+                type="text"
+                name="lieuNaissance"
+                value={formData.lieuNaissance}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700">Numéro de carte *</label>
+              <input
+                type="text"
+                name="numeroCarte"
+                value={formData.numeroCarte}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2: Verso (affichée seulement si données présentes) */}
+        {(formData.adresse || formData.profession || formData.nomMere) && (
+          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-xl text-gray-800">Informations verso</h3>
+                <p className="text-gray-600 text-sm">Données extraites du verso</p>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {formData.adresse && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Adresse</label>
+                  <input
+                    type="text"
+                    name="adresse"
+                    value={formData.adresse}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.profession && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">Profession</label>
+                  <input
+                    type="text"
+                    name="profession"
+                    value={formData.profession}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.nomMere && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Nom et prénom de la mère</label>
+                  <input
+                    type="text"
+                    name="nomMere"
+                    value={formData.nomMere}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Nationalité (toujours fixe) */}
+        <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">Nationalité *</label>
+            <input
+              type="text"
+              name="nationalite"
+              value={formData.nationalite}
+              readOnly
+              className="w-full p-3 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
+        >
+          Annuler
+        </button>
+        <button
+  onClick={downloadPDF}
+  className="flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors"
+  title="Télécharger en PDF"
+  type="button"
+>
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width="18" 
+    height="18" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round"
+  >
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+  <span>Télécharger PDF</span>
+</button>
+        {/* <button
+          type="submit"
+          className="px-8 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:from-blue-700 hover:to-cyan-700 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
+        >
+          <CheckCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+          <span>Valider et retourner au chat</span>
+        </button> */}
+      </div>
+    </form>
+  );
+};
+
+// ─── Page principale ────────────────────────────────────────────────────────
+const OCRScannerPage: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  
+  const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
+  const [apiMessage, setApiMessage] = useState<string>('');
+
+  useEffect(() => {
+    const testApi = async () => {
+      setApiStatus('checking');
+      const result = await ocrService.testConnection();
+      
+      if (result.connected) {
+        setApiStatus('connected');
+        setApiMessage(result.message);
+        console.log("✅ API OCR connectée avec succès");
+      } else {
+        setApiStatus('error');
+        setApiMessage(result.message);
+        console.warn(
+          `⚠️ API OCR non accessible.\n` +
+          `URL: ${import.meta.env.VITE_OCR_API_URL || 'http://localhost:8000/ocr/extract'}\n` +
+          `Message: ${result.message}\n\n` 
+         
+        );
+      }
+    };
+    
+    testApi();
+    
+    // Refresh connection status every 30 seconds
+    const interval = setInterval(testApi, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleFileUploaded = (message?: string) => {
+    setUploadMessage(message || null);
+    setShowForm(true);
+  };
+
+  const handleOCRScanComplete = (data?: IdentityCardData) => {
+    if (data) {
+      console.log("Données OCR reçues:", data);
+      setScannedData(data);
+    }
+    setShowForm(true);
+  };
+
+  const handleFormSubmit = (formData: IdentityFormData) => {
+    console.log("Formulaire soumis:", formData);
+    
+    navigate(location.state?.from || '/bank-chat', {
+      state: {
+        formData: {
+          ...formData,
+          source: 'ocr-scanner',
+          timestamp: new Date().toISOString(),
+          fileUploaded: !!scannedData,
+          ocrData: scannedData,
+          uploadMessage,
+          apiStatus
+        }
+      }
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {/* Header */}
+      <div className="max-w-6xl mx-auto px-4 py-4">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => navigate(-1)}
+            className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
+            <span className="font-medium text-gray-700 group-hover:text-gray-900">
+              Retour au chat
+            </span>
+          </button>
+          
+          <div className="flex items-center gap-4">
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+              apiStatus === 'connected' 
+                ? 'bg-green-100 text-green-700 border border-green-200'
+                : apiStatus === 'error'
+                ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
+                : 'bg-blue-100 text-blue-700 border border-blue-200'
+            }`}>
+              <div className={`w-2 h-2 rounded-full ${
+                apiStatus === 'connected' ? 'bg-green-500' 
+                : apiStatus === 'error' ? 'bg-yellow-500' 
+                : 'bg-blue-500 animate-pulse'
+              }`}></div>
+              <span className="font-medium">
+                {apiStatus === 'connected' ? 'API Connectée' 
+                 : apiStatus === 'error' ? 'Mode Local (CORS)' 
+                 : 'Connexion...'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+     
+
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        {!showForm ? (
+          <div className="space-y-8 animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Scanner votre document</h2>
+                  <p className="text-gray-600">Étape 1 - Capture de votre carte d'identité</p>
+                </div>
+                <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
+                  Étape 1/2
+                </div>
+              </div>
+              
+              <OCRScanner 
+                onScanComplete={handleOCRScanComplete}
+                onFileUploaded={handleFileUploaded}
+                apiStatus={apiStatus}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+              <div className="mb-8">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900">Vérification des informations</h2>
+                    <p className="text-gray-600">Étape 2 - Finalisez et validez vos informations</p>
+                  </div>
+                  <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
+                    Étape 2/2
+                  </div>
+                </div>
+                
+                {scannedData ? (
+                  <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
+                    <div className="flex items-center gap-3 mb-4">
+                      <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-green-800">
+                          Données extraites par OCR
+                        </h4>
+                        <p className="text-sm text-green-700">
+                          Vérifiez et complétez si nécessaire
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        {scannedData.nom && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">Nom:</span> {scannedData.nom}
+                          </div>
+                        )}
+                        {scannedData.prenom && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">Prénom:</span> {scannedData.prenom}
+                          </div>
+                        )}
+                        {scannedData.numeroCarte && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">N° Carte:</span> {scannedData.numeroCarte}
+                          </div>
+                        )}
+                        {scannedData.dateNaissance && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">Naissance:</span> {scannedData.dateNaissance}
+                          </div>
+                        )}
+                      </div>
+                      
+                      {uploadMessage && (
+                        <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
+                          <p className="text-sm text-gray-700">{uploadMessage}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-6 mb-6">
+                    <div className="flex items-center gap-3">
+                      <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
+                      <div>
+                        <p className="text-blue-800 font-medium">Mode manuel</p>
+                        <p className="text-sm text-blue-700">
+                          Veuillez remplir les champs ci-dessous
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {uploadMessage && (
+                      <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
+                        <p className="text-sm text-gray-700">{uploadMessage}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <IdentityForm
+                initialData={scannedData ? 
+                  ocrService.transformToFormData(scannedData) 
+                  : undefined}
+                onSubmit={handleFormSubmit}
+                onBack={() => {
+                  setShowForm(false);
+                  setScannedData(null);
+                  setUploadMessage(null);
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default OCRScannerPage;

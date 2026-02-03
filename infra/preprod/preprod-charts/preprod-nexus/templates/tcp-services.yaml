@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tcp-services
+  namespace: ingress-nginx
+data:
+  "5001": "mindstate-preprod/nexus:5001"
+  "5002": "mindstate-preprod/nexus:5002"
