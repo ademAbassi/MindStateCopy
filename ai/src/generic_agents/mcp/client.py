@@ -2,44 +2,127 @@
 import os
 import sys
 import asyncio
-from typing import List
+from typing import List, Optional
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langchain_core.tools import BaseTool
+from sqlalchemy.orm import Session
 
-async def get_integration_tools() -> List[BaseTool]:
+from ai.src.generic_agents.services.token_service import TokenService
+
+
+async def get_integration_tools(
+    user_id: str,
+    db: Session,
+    providers: Optional[List[str]] = None
+) -> List[BaseTool]:
     """
-    Connect to the local integrations_server via stdio and load its tools.
-    """
-    # Path to the integrations_server.py
-    server_path = os.path.join(os.path.dirname(__file__), "integrations_server.py")
+    Connect to MCP servers and load tools for specified providers.
     
-    # Define the command to run the server
-    # We use the same python interpreter
-    # -u for unbuffered I/O is critical for stdio communication
+    Args:
+        user_id: Keycloak user ID (for token retrieval)
+        db: Database session
+        providers: List of provider names (default: all authorized providers)
+        
+    Returns:
+        List of LangChain BaseTool instances
+    """
+    token_service = TokenService(db)
+    
+    # If no providers specified, get all authorized providers
+    if not providers:
+        providers = token_service.get_authorized_providers(user_id)
+    
+    all_tools = []
+    
+    for provider in providers:
+        # Get user's token for this provider
+        token_data = token_service.get_user_token(user_id, provider, auto_refresh=True)
+        
+        if not token_data:
+            print(f"No token found for user {user_id} and provider {provider}")
+            continue
+        
+        try:
+            if provider == 'microsoft':
+                tools = await _load_onedrive_tools(token_data['access_token'])
+                all_tools.extend(tools)
+            # Add more providers here (slack, teams, etc.)
+            else:
+                print(f"Unsupported provider: {provider}")
+        except Exception as e:
+            print(f"Error loading tools for {provider}: {e}")
+            import traceback
+            traceback.print_exc()
+    
+    return all_tools
+
+
+async def _load_onedrive_tools(access_token: str) -> List[BaseTool]:
+    """
+    Load OneDrive tools from the MCP server.
+    
+    Args:
+        access_token: User's Microsoft access token
+        
+    Returns:
+        List of OneDrive tools
+    """
+    # Path to the OneDrive MCP server
+    server_path = os.path.join(os.path.dirname(__file__), "onedrive_server.py")
+    
+    # Command to run the server with access token in environment
     command = [sys.executable, "-u", server_path]
     
-    try:
-        # load_mcp_tools expects a 'connection' dict with transport config
-        # The connection dict should contain: transport, command, and args
-        connection = {
-            "transport": "stdio",
-            "command": command[0],
-            "args": command[1:]
+    # Connection configuration
+    connection = {
+        "transport": "stdio",
+        "command": command[0],
+        "args": command[1:],
+        "env": {
+            # Pass the access token to the server via environment
+            "ONEDRIVE_ACCESS_TOKEN": access_token
         }
+    }
+    
+    # Load tools from MCP server
+    tools = await load_mcp_tools(session=None, connection=connection)
+    return tools
+
+
+async def check_provider_authorization(
+    user_id: str,
+    provider: str,
+    db: Session
+) -> bool:
+    """
+    Check if user has authorized a specific provider.
+    
+    Args:
+        user_id: Keycloak user ID
+        provider: Provider name
+        db: Database session
         
-        # Pass session=None to create a new session from the connection
-        # load_mcp_tools is async
-        tools = await load_mcp_tools(session=None, connection=connection)
-        return tools
-    except Exception as e:
-        print(f"Error loading MCP tools: {e}")
-        import traceback
-        traceback.print_exc()
-        return []
+    Returns:
+        True if authorized, False otherwise
+    """
+    token_service = TokenService(db)
+    return token_service.check_authorization(user_id, provider)
+
 
 if __name__ == "__main__":
     # Quick test to verify tool discovery
-    tools = asyncio.run(get_integration_tools())
-    print(f"Discovered {len(tools)} tools.")
-    for tool in tools:
-        print(f" - {tool.name}: {tool.description}")
+    # Note: This requires a valid user_id and db session
+    from ai.src.data.database import get_db
+    
+    async def test():
+        db = next(get_db())
+        # Replace with actual user ID from your Keycloak
+        test_user_id = "test-user-id"
+        
+        tools = await get_integration_tools(test_user_id, db, providers=['microsoft'])
+        print(f"Discovered {len(tools)} tools for user {test_user_id}")
+        for tool in tools:
+            print(f" - {tool.name}: {tool.description}")
+    
+    # Uncomment to test:
+    # asyncio.run(test())

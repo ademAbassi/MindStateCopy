@@ -130,6 +130,7 @@ async def create_agent_instance(
     db: Session,
     enable_drive: bool = False,
     streaming: bool = True,
+    user_id: Optional[str] = None,
 ):
     """
     Create LangChain agent instance with configured tools.
@@ -162,6 +163,8 @@ async def create_agent_instance(
         enable_drive=enable_drive,
         vector_store_id=vector_store_id,
         streaming=streaming,
+        user_id=user_id,
+        db=db,
     )
     
     return agent_instance

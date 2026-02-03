@@ -95,6 +95,7 @@ async def start_chat(
             db=db,
             enable_drive=enable_drive,
             streaming=streaming,
+            user_id=user_id,
         )
         
         # 7. Run agent - streaming or regular
@@ -205,6 +206,7 @@ async def continue_chat(
             db=db,
             enable_drive=enable_drive,
             streaming=streaming,
+            user_id=user_id,
         )
         
         # 7. Run agent - streaming or regular

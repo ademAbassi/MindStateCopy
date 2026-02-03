@@ -8,6 +8,8 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import BaseMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
+from sqlalchemy.orm import Session
+
 from ai.src.data.db import engine
 from ...generic_agents.prompt import BasePrompts
 from ...generic_agents.tools.web_search import web_search_tool
@@ -30,6 +32,8 @@ async def create_generic_agent(
     enable_drive: bool = False,
     vector_store_id: Optional[str] = None,
     streaming: bool = True,
+    user_id: Optional[str] = None,
+    db: Optional[Session] = None,
 ):
     """ Create a generic LangChain agent with configurable tools """
     # Initialize LLM
@@ -50,7 +54,12 @@ async def create_generic_agent(
         tools.append(create_file_search_tool(vector_store_id))
     
     if enable_drive:
-        tools.extend(await get_integration_tools())
+        # Load OneDrive/Microsoft tools using user's tokens
+        if user_id and db:
+            drive_tools = await get_integration_tools(user_id, db, providers=['microsoft'])
+            tools.extend(drive_tools)
+        else:
+            print("[AGENT] Warning: enable_drive=True but no user_id/db provided. Skipping drive tools.")
     
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
@@ -78,9 +87,9 @@ async def create_generic_agent(
     
     if enable_drive:
         system_prompt += (
-            "\n\nYou have access to external integrations via the MCP server. "
-            "Use these tools for tasks like Google Drive access, Slack messaging, etc. "
-            "as requested by the user."
+            "\n\nYou have access to Microsoft OneDrive integration. You can list files, "
+            "search for documents, read file contents, upload files, and create folders "
+            "in the user's OneDrive. Use these tools when the user asks about their OneDrive files."
         )
     
     # Create agent
