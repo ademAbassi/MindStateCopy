@@ -48,6 +48,14 @@ export interface StartSessionResponse {
         rows: number;
         columns: string[];
     };
+    charts?: ChartData[];
+}
+
+export interface ChartData {
+    id: string;
+    type: string;  // bar, line, pie, scatter, histogram, heatmap, box
+    title: string;
+    plotly_json: string;  // JSON string for Plotly rendering
 }
 
 export interface ChatResponse {
@@ -55,6 +63,7 @@ export interface ChatResponse {
     response: string;
     file_received?: boolean;
     kpis?: Record<string, any>;
+    charts?: ChartData[];
     file_info?: {
         filename: string;
         rows: number;

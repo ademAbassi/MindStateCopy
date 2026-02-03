@@ -13,8 +13,163 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { financeAgentService } from "../../../api/finance";
+import { financeAgentService, ChartData } from "../../../api/finance";
 import Chart from 'chart.js/auto';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Cell,
+    Legend,
+    Line,
+    LineChart,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from "recharts";
+import { FaCheck, FaCopy } from "react-icons/fa";
+import PlotlyChart from "../../finance/PlotlyChart";
+
+// Chart colors matching the theme
+const CHART_COLORS = ['#059669', '#10B981', '#34D399', '#6EE7B7', '#A7F3D0', '#D1FAE5'];
+
+// Function to detect if text contains chart data
+const detectChartData = (text: string): { type: string; data: any[] } | null => {
+    const lowerText = text.toLowerCase();
+    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
+    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
+    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
+
+    try {
+        const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[1]);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                if (hasBarKeywords) return { type: 'bar', data: parsed };
+                if (hasPieKeywords) return { type: 'pie', data: parsed };
+                if (hasLineKeywords) return { type: 'line', data: parsed };
+
+                const keys = Object.keys(parsed[0] || {});
+                const valueKeys = keys.slice(1);
+                if (valueKeys.length === 1) {
+                    const rows = parsed.length;
+                    const preferPie = rows > 0 && rows <= 8;
+                    return { type: preferPie ? 'pie' : 'line', data: parsed };
+                }
+                return { type: 'line', data: parsed };
+            }
+        }
+    } catch (e) { }
+
+    // Markdown table detection
+    const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
+    const match = tableRegex.exec(text);
+    if (match) {
+        const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
+        const rows = match[2].trim().split('\n');
+        const data = rows.map(row => {
+            const values = row.split('|').map(v => v.trim()).filter(Boolean);
+            const obj: any = {};
+            headers.forEach((header, i) => {
+                const value = values[i];
+                const numValue = parseFloat(value);
+                obj[header] = isNaN(numValue) ? value : numValue;
+            });
+            return obj;
+        });
+        if (data.length > 0) {
+            let type = 'bar';
+            if (hasPieKeywords) type = 'pie';
+            else if (hasLineKeywords) type = 'line';
+            return { type, data };
+        }
+    }
+    return null;
+};
+
+// Code Block with Copy Button
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({ children, className }) => {
+    const [copied, setCopied] = useState(false);
+    const handleCopy = () => {
+        const code = String(children).replace(/\n$/, '');
+        navigator.clipboard.writeText(code).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        });
+    };
+    const isCodeBlock = className?.includes('language-');
+    if (!isCodeBlock) return <code className={className}>{children}</code>;
+    return (
+        <div className="relative group">
+            <button
+                className="absolute right-2 top-2 p-1.5 bg-gray-800/10 hover:bg-gray-800/20 rounded-md transition-colors opacity-0 group-hover:opacity-100"
+                onClick={handleCopy}
+                title={copied ? "Copié !" : "Copier"}
+            >
+                {copied ? <FaCheck className="text-emerald-600" size={14} /> : <FaCopy className="text-gray-500" size={14} />}
+            </button>
+            <pre className="p-4 bg-gray-900 text-gray-100 rounded-xl overflow-x-auto text-xs">
+                <code className={className}>{children}</code>
+            </pre>
+        </div>
+    );
+};
+
+// Chart Renderer Component
+const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
+    if (!data || data.length === 0) return null;
+    const keys = Object.keys(data[0]);
+    const nameKey = keys[0];
+    const valueKeys = keys.slice(1);
+
+    return (
+        <div className="mt-4 p-4 bg-white rounded-2xl border border-gray-200 shadow-sm w-full h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+                {type === 'pie' ? (
+                    <PieChart>
+                        <Pie
+                            data={data.map(item => ({
+                                name: item[nameKey],
+                                value: typeof item[valueKeys[0]] === 'number' ? item[valueKeys[0]] : parseFloat(item[valueKeys[0]]) || 0
+                            }))}
+                            cx="50%" cy="50%" outerRadius={120} label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            dataKey="value"
+                        >
+                            {data.map((_, index) => <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip />
+                        <Legend />
+                    </PieChart>
+                ) : type === 'line' ? (
+                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                        <XAxis dataKey={nameKey} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                        <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                        <Legend />
+                        {valueKeys.map((key, index) => (
+                            <Line key={key} type="monotone" dataKey={key} stroke={CHART_COLORS[index % CHART_COLORS.length]} strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                        ))}
+                    </LineChart>
+                ) : (
+                    <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                        <XAxis dataKey={nameKey} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                        <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                        <Legend />
+                        {valueKeys.map((key, index) => (
+                            <Bar key={key} dataKey={key} fill={CHART_COLORS[index % CHART_COLORS.length]} radius={[6, 6, 0, 0]} />
+                        ))}
+                    </BarChart>
+                )}
+            </ResponsiveContainer>
+        </div>
+    );
+};
 
 interface Message {
     role: "user" | "assistant";
@@ -23,6 +178,7 @@ interface Message {
     kpis?: Record<string, any>;
     pdfUrl?: string;
     timestamp?: Date;
+    charts?: ChartData[];  // Plotly charts from backend
 }
 
 interface SessionInfo {
@@ -46,7 +202,7 @@ export default function FinanceAgentInterface() {
     const [messages, setMessages] = useState<Message[]>([
         {
             role: "assistant",
-            content: "Bienvenue dans **Finance Intelligence Pro**\n\nJe suis votre assistant IA spécialisé dans l'analyse financière. Envoyez-moi vos documents et je vous fournirai :\n\n• Analyse complète des ratios financiers\n• Détection des risques en temps réel\n• Recommandations stratégiques personnalisées\n• Rapport PDF professionnel généré automatiquement\n\n*Formats acceptés : Excel (.xlsx, .xls), CSV*",
+            content: "Bienvenue dans **Finance Agent V2 - Intelligence Pro**\n\nJe suis votre assistant IA spécialisé dans l'analyse financière. Envoyez-moi vos documents et je vous fournirai :\n\n• Analyse complète des ratios financiers\n• Détection des risques en temps réel\n• Recommandations stratégiques personnalisées\n• Rapport PDF professionnel généré automatiquement\n\n*Formats acceptés : Excel (.xlsx, .xls), CSV*",
             timestamp: new Date(),
         },
     ]);
@@ -329,6 +485,7 @@ export default function FinanceAgentInterface() {
                     role: "assistant",
                     content: response.response || `${file.name} chargé avec succès !`,
                     kpis: response.kpis || undefined,
+                    charts: response.charts || undefined,
                     timestamp: new Date(),
                 },
             ]);
@@ -394,6 +551,7 @@ export default function FinanceAgentInterface() {
                     {
                         role: "assistant",
                         content: response.response || "Je suis là pour vous aider.",
+                        charts: response.charts || undefined,
                         timestamp: new Date(),
                     },
                 ]);
@@ -428,6 +586,7 @@ export default function FinanceAgentInterface() {
                     role: "assistant",
                     content: chatResponse.response || "Analyse complétée avec succès.",
                     kpis: chatResponse.kpis || undefined,
+                    charts: chatResponse.charts || undefined,
                     timestamp: new Date(),
                 },
             ]);
@@ -539,9 +698,37 @@ export default function FinanceAgentInterface() {
                                         <div className={`max-w-full md:max-w-2xl px-4 md:px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
                                             {msg.content && (
                                                 <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
-                                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                        {msg.content.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
-                                                    </ReactMarkdown>
+                                                    {(() => {
+                                                        const chartInfo = detectChartData(msg.content);
+                                                        if (chartInfo && msg.role === 'assistant') {
+                                                            const textWithoutChart = msg.content.replace(/```json[\s\S]*?```/gi, '').trim();
+                                                            return (
+                                                                <>
+                                                                    {textWithoutChart && (
+                                                                        <ReactMarkdown
+                                                                            remarkPlugins={[remarkGfm]}
+                                                                            components={{
+                                                                                code: CodeBlock as any
+                                                                            }}
+                                                                        >
+                                                                            {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
+                                                                        </ReactMarkdown>
+                                                                    )}
+                                                                    <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
+                                                                </>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <ReactMarkdown
+                                                                remarkPlugins={[remarkGfm]}
+                                                                components={{
+                                                                    code: CodeBlock as any
+                                                                }}
+                                                            >
+                                                                {msg.content.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
+                                                            </ReactMarkdown>
+                                                        );
+                                                    })()}
                                                 </div>
                                             )}
 
@@ -564,6 +751,20 @@ export default function FinanceAgentInterface() {
                                                             </div>
                                                         ))}
                                                     </div>
+                                                </div>
+                                            )}
+
+                                            {/* Plotly Charts from backend */}
+                                            {msg.charts && msg.charts.length > 0 && (
+                                                <div className="mt-4 space-y-4">
+                                                    {msg.charts.map((chart) => (
+                                                        <PlotlyChart
+                                                            key={chart.id}
+                                                            plotlyJson={chart.plotly_json}
+                                                            title={chart.title}
+                                                            className="!bg-white/95"
+                                                        />
+                                                    ))}
                                                 </div>
                                             )}
 

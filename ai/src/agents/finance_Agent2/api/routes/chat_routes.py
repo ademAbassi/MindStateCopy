@@ -1,8 +1,8 @@
 # ai/src/agents/finance_agent2/api/routes/chat_routes.py
-from typing import Annotated, Optional
+from typing import Annotated, Optional, List
 
 from fastapi import APIRouter, UploadFile, File, Form, Depends, Query, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy.orm import Session
@@ -14,18 +14,19 @@ from ...services.finance_chat_service import (
     list_conversations,
     delete_conversation, 
     run_agent_with_history, 
-    run_agent_with_history, 
     process_uploaded_file
 )
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
 from ...tools.finance_tool import get_finance_context
+from ...tools.chart_tool import get_charts, clear_charts
 from ...api.schemas.finance_agent import (
     ChatResponse, 
     ConversationResponse, 
     ConversationListResponse, 
     HistoryResponse,
-    Message
+    Message,
+    ChartData
 )
 from ...utils.logger import log
 
@@ -33,6 +34,22 @@ from ai.src.data.db import get_db
 
 
 router = APIRouter(prefix="/api/finance-agent/v2", tags=["Finance Agent V2"])
+
+
+def extract_charts_for_response(conversation_id: str) -> List[ChartData]:
+    """Extract charts generated during this request."""
+    charts = get_charts(conversation_id)
+    chart_data_list = []
+    for chart in charts:
+        chart_data_list.append(ChartData(
+            id=chart["id"],
+            type=chart["type"],
+            title=chart["title"],
+            plotly_json=chart["plotly_json"]
+        ))
+    # Clear charts after extracting (so next request starts fresh)
+    clear_charts(conversation_id)
+    return chart_data_list
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -53,7 +70,7 @@ async def start_chat(
     - Creates a new FinanceConversation in the database
     - If a file is uploaded, processes it and makes it available for analysis
     - Runs the agent with the initial message
-    - Returns the agent's response
+    - Returns the agent's response along with any generated charts
     
     Supported file types: CSV, XLSX, XLS
     """
@@ -91,10 +108,14 @@ async def start_chat(
             file_context=file_context
         )
         
+        # Extract any charts generated
+        charts = extract_charts_for_response(conversation.id)
+        
         return ChatResponse(
             conversation_id=conversation.id,
             response=response_text,
-            file_received=file_received
+            file_received=file_received,
+            charts=charts if charts else None
         )
     except Exception as e:
         log.error(f"[CHAT_ROUTES] Agent error: {e}")
@@ -154,10 +175,14 @@ async def continue_chat(
             file_context=file_context
         )
         
+        # Extract any charts generated
+        charts = extract_charts_for_response(conversation_id)
+        
         return ChatResponse(
             conversation_id=conversation_id,
             response=response_text,
-            file_received=file_received
+            file_received=file_received,
+            charts=charts if charts else None
         )
     except Exception as e:
         log.error(f"[CHAT_ROUTES] Agent error: {e}")
@@ -257,3 +282,21 @@ async def delete_conversation_endpoint(
         raise HTTPException(status_code=404, detail="Conversation not found")
     
     return {"message": "Conversation deleted successfully"}
+
+@router.get("/charts/{conversation_id}/{filename}")
+async def get_chart(conversation_id: str, filename: str):
+    """
+    Serve a generated chart file.
+    """
+    from ...config import TEMP_DIR
+    import os
+    
+    chart_path = TEMP_DIR / "charts" / conversation_id / filename
+    if not chart_path.exists():
+        # Fallback check
+        fallback_path = Path("exports/charts") / filename
+        if not fallback_path.exists():
+             raise HTTPException(status_code=404, detail="Chart not found")
+        chart_path = fallback_path
+        
+    return FileResponse(chart_path)

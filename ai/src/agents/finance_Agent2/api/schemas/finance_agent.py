@@ -37,12 +37,21 @@ class ConversationListResponse(BaseModel):
     offset: int
 
 
+class ChartData(BaseModel):
+    """Chart data returned with responses"""
+    id: str
+    type: str  # bar, line, pie, scatter, histogram, heatmap, box
+    title: str
+    plotly_json: str  # JSON string for Plotly rendering
+
+
 class ChatResponse(BaseModel):
     """Response from chat endpoints"""
     conversation_id: str
     response: str
     file_received: bool = False
     kpis: Optional[Dict[str, Any]] = None
+    charts: Optional[List[ChartData]] = None  # Charts generated in this response
 
 
 # --- Financial Data Schemas ---
