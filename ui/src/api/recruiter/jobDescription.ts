@@ -86,3 +86,13 @@ export const deleteJobDescription = async (jdId: number) => {
     const res = await apiClient.delete(`/api/job-descriptions/${jdId}`);
     return res.data;
 };
+
+export const bulkDeleteJobDescriptions = async (jdIds: number[]) => {
+    const res = await apiClient.request({
+        url: "/api/job-descriptions/bulk",
+        method: "DELETE",
+        data: { jd_ids: jdIds },
+    });
+
+    return res.data;
+};
