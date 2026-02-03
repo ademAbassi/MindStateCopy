@@ -10,11 +10,16 @@ import {
     Search,
     ChevronDown,
     ChevronRight,
-    Plus
+    Plus,
+    CreditCard 
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import keycloak from "../../../auth/keycloak"; // Import Keycloak for auth token
+import keycloak from "../../../auth/keycloak";
+import OCRCardScanner from "./OCRCardScanner"; 
+import { IdCard } from 'lucide-react'; 
+
 import {
     startConversation,
     continueConversation,
@@ -43,6 +48,7 @@ interface Message {
     downloadUrl?: string;
     filename?: string;
     timestamp?: Date;
+    id?: number; // Pour identifier les messages pendant le streaming
 }
 
 interface SessionInfo {
@@ -56,6 +62,15 @@ interface SessionInfo {
 interface RagDocument {
     filename: string;
     size_kb: number;
+}
+interface IdentityCardData {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  cardNumber: string;
+  nationality: string;
+  address?: string;
+  expirationDate?: string;
 }
 
 // Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
@@ -270,6 +285,8 @@ const BankAgentChat: React.FC = () => {
     // Auth
     const { userId, isAuthenticated } = useKeycloakUser();
 
+    const navigate = useNavigate(); 
+
     const [messages, setMessages] = useState<Message[]>([
         {
             role: "assistant",
@@ -281,7 +298,7 @@ const BankAgentChat: React.FC = () => {
     const [file, setFile] = useState<File | null>(null);
     const [conversationId, setConversationId] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
-    const [thinking, setThinking] = useState(false);
+    const [streaming, setStreaming] = useState(false);
     const [sessions, setSessions] = useState<SessionInfo[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [showDocuments, setShowDocuments] = useState(false);
@@ -297,6 +314,8 @@ const BankAgentChat: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
+    const [showOCRScanner, setShowOCRScanner] = useState(false);
+const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
         firstName?: string;
@@ -363,7 +382,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Votre fichier est en cours de traitement",
             download: "Télécharger",
             downloaded: "Téléchargé",
-            loading: "Chargement...",
             downloadError: "Échec du téléchargement",
             file: "Fichier",
             upload: "Uploader",
@@ -423,7 +441,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Your file is being processed",
             download: "Download",
             downloaded: "Downloaded",
-            loading: "Loading...",
             downloadError: "Download failed",
             file: "File",
             upload: "Upload",
@@ -483,7 +500,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Su archivo está siendo procesado",
             download: "Descargar",
             downloaded: "Descargado",
-            loading: "Cargando...",
             downloadError: "Error al descargar",
             file: "Archivo",
             upload: "Subir",
@@ -520,7 +536,7 @@ const BankAgentChat: React.FC = () => {
             documentsCount: (count: number) => `${count} Dokument${count !== 1 ? 'e' : ''}`,
             noDocuments: "Keine Dokumente gefunden!",
             uploadFirst: "Laden Sie Ihr erstes Dokument hoch<br />über den Bereich oben.",
-            aboutRag: "Über sichere Analyse (RAG)",
+            aboutRag: "Über sichere analyse (RAG)",
             ragDescription: "Der Agent analysiert Ihre Dokumente, um seine Wissensdatenbank zu erweitern und genaue Antworten basierend ausschließlich auf Ihren Dateien zu geben.",
             deleteDocument: "Dokument löschen?",
             deleteConfirm: "Diese Aktion ist dauerhaft. Sie können dieses Dokument nicht wiederherstellen.",
@@ -543,7 +559,6 @@ const BankAgentChat: React.FC = () => {
             fileProcessing: "Ihre Datei wird verarbeitet",
             download: "Herunterladen",
             downloaded: "Heruntergeladen",
-            loading: "Lädt...",
             downloadError: "Download fehlgeschlagen",
             file: "Datei",
             upload: "Hochladen",
@@ -603,7 +618,7 @@ const BankAgentChat: React.FC = () => {
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, thinking, uploading]);
+    }, [messages, streaming, uploading]);
 
     useEffect(() => {
         if (showDocuments) {
@@ -718,6 +733,28 @@ const BankAgentChat: React.FC = () => {
         setNotification({ type, message });
         setTimeout(() => setNotification(null), 5000);
     };
+    const handleOCRScanComplete = (data: IdentityCardData) => {
+  setScannedData(data);
+  
+  // Notification
+  showNotification("success", `Carte de ${data.firstName} ${data.lastName} scannée avec succès !`);
+  
+  // Formater les données pour le chat
+  const formattedData = `
+Données carte d'identité scannée :
+• Nom : ${data.lastName} ${data.firstName}
+• Date de naissance : ${data.birthDate}
+• N° carte : ${data.cardNumber}
+• Nationalité : ${data.nationality}
+${data.address ? `• Adresse : ${data.address}` : ''}
+`.trim();
+  
+  // Mettre dans l'input
+  setInput(formattedData);
+  
+  // Fermer le scanner
+  setShowOCRScanner(false);
+};
 
     const toggleGroup = (groupName: string) => {
         setExpandedGroups(prev => {
@@ -888,7 +925,7 @@ const BankAgentChat: React.FC = () => {
     };
 
     const sendMessage = async () => {
-        if ((!input.trim() && !file) || uploading || thinking) return;
+        if ((!input.trim() && !file) || uploading || streaming) return;
         if (!userId) return;
 
         const userMsg = input.trim();
@@ -901,16 +938,18 @@ const BankAgentChat: React.FC = () => {
 
         setMessages(prev => [...prev, userMessage]);
         setInput("");
-        setThinking(true);
+        setStreaming(true);
 
         const fileToSend = file;
         setFile(null);
 
-        // Add placeholder message for streaming
+        // Créer un message assistant vide pour le streaming
+        const assistantMessageId = Date.now(); // ID unique pour le message
         setMessages(prev => [...prev, {
             role: "assistant",
-            content: "",
+            content: "", 
             timestamp: new Date(),
+            id: assistantMessageId, // Ajouter un ID pour le retrouver
         }]);
 
         let streamedText = "";
@@ -918,24 +957,29 @@ const BankAgentChat: React.FC = () => {
         try {
             let result;
 
-            // Streaming callback that updates the last message progressively
+            // Streaming callback qui met à jour le message assistant
             const onStreamChunk = (chunk: string) => {
                 streamedText += chunk;
-                // Remove marker from displayed content
+                // Nettoyer le contenu pour l'affichage
                 const displayContent = streamedText.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
 
+                // Mettre à jour le dernier message assistant
                 setMessages(prev => {
                     const updated = [...prev];
-                    updated[updated.length - 1] = {
-                        role: "assistant",
-                        content: displayContent,
-                        timestamp: new Date(),
-                    };
+                    const lastAssistantIndex = updated.findIndex(msg => 
+                        msg.role === "assistant" && msg.id === assistantMessageId
+                    );
+                    
+                    if (lastAssistantIndex !== -1) {
+                        updated[lastAssistantIndex] = {
+                            ...updated[lastAssistantIndex],
+                            content: displayContent,
+                        };
+                    }
                     return updated;
                 });
             };
 
-            // V2: Use startConversation for new, continueConversation for existing
             if (!conversationId) {
                 result = await startConversation(userId, userMsg, fileToSend, true, onStreamChunk);
                 // Set the conversation ID from the response (if available)
@@ -949,16 +993,21 @@ const BankAgentChat: React.FC = () => {
             // Handle file download case (non-streaming response)
             if (result.file) {
                 const url = window.URL.createObjectURL(result.file);
-                // Replace the placeholder with file message
+                // Remplacer le message assistant avec le fichier
                 setMessages(prev => {
                     const updated = [...prev];
-                    updated[updated.length - 1] = {
-                        role: "assistant",
-                        content: result.response || "Votre document modifié est prêt.",
-                        downloadUrl: url,
-                        filename: result.filename || "document.docx",
-                        timestamp: new Date(),
-                    };
+                    const lastAssistantIndex = updated.findIndex(msg => 
+                        msg.role === "assistant" && msg.id === assistantMessageId
+                    );
+                    
+                    if (lastAssistantIndex !== -1) {
+                        updated[lastAssistantIndex] = {
+                            ...updated[lastAssistantIndex],
+                            content: result.response || "Votre document modifié est prêt.",
+                            downloadUrl: url,
+                            filename: result.filename || "document.docx",
+                        };
+                    }
                     return updated;
                 });
             } else if (result.response && typeof result.response === 'string') {
@@ -971,25 +1020,29 @@ const BankAgentChat: React.FC = () => {
 
                     if (finalConvId) {
                         const downloadUrl = buildApiUrl(`api/bank-agent/v2/chat/${finalConvId}/download?user_id=${userId}`);
-                        // We also clean the response here to be sure, although onStreamChunk does it visually
                         const cleanResponse = result.response.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
 
                         setMessages(prev => {
                             const updated = [...prev];
-                            updated[updated.length - 1] = {
-                                role: "assistant",
-                                content: cleanResponse,
-                                downloadUrl: downloadUrl,
-                                filename: filename,
-                                timestamp: new Date(),
-                            };
+                            const lastAssistantIndex = updated.findIndex(msg => 
+                                msg.role === "assistant" && msg.id === assistantMessageId
+                            );
+                            
+                            if (lastAssistantIndex !== -1) {
+                                updated[lastAssistantIndex] = {
+                                    ...updated[lastAssistantIndex],
+                                    content: cleanResponse,
+                                    downloadUrl: downloadUrl,
+                                    filename: filename,
+                                };
+                            }
                             return updated;
                         });
                     }
                 }
             }
 
-            // Refresh conversation list from server
+            // Rafraîchir la liste des conversations depuis le serveur
             try {
                 const response = await listConversations(userId);
                 const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
@@ -1006,18 +1059,22 @@ const BankAgentChat: React.FC = () => {
 
         } catch (error: any) {
             const errorMsg = error.message || t.serviceUnavailable;
-            // Replace placeholder with error message
             setMessages(prev => {
                 const updated = [...prev];
-                updated[updated.length - 1] = {
-                    role: "assistant",
-                    content: `❌ ${t.error}\n\n${errorMsg}`,
-                    timestamp: new Date(),
-                };
+                const lastAssistantIndex = updated.findIndex(msg => 
+                    msg.role === "assistant" && msg.id === assistantMessageId
+                );
+                
+                if (lastAssistantIndex !== -1) {
+                    updated[lastAssistantIndex] = {
+                        ...updated[lastAssistantIndex],
+                        content: `❌ ${t.error}\n\n${errorMsg}`,
+                    };
+                }
                 return updated;
             });
         } finally {
-            setThinking(false);
+            setStreaming(false);
         }
     };
 
@@ -1897,10 +1954,6 @@ const BankAgentChat: React.FC = () => {
             margin-top: 8px;
         }
 
-        .thinking-indicator {
-            margin-top: 16px;
-        }
-
         .status-text {
             padding: 12px;
             color: #8C8C8C;
@@ -2013,6 +2066,43 @@ const BankAgentChat: React.FC = () => {
 .rounded-\[16px\] {
     border-radius: 16px;
 }
+     .tooltip-container {
+    position: relative;
+    display: inline-block;
+  }
+  
+  .tooltip-container:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+  }
+  
+  .tooltip-text {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #262626;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 100;
+    transition: opacity 0.3s;
+  }
+  
+  .tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #262626 transparent transparent transparent;
+  }
     `;
 
     return (
@@ -2454,33 +2544,6 @@ const BankAgentChat: React.FC = () => {
                                             </div>
                                         </div>
                                     ))}
-
-                                    {(thinking || uploading) && (
-                                        <div className="thinking-indicator">
-                                            <div className="message-content assistant-message">
-                                                <div className="message-avatar">
-                                                    <AgentAvatar />
-                                                </div>
-                                                <div className="message-bubble-container">
-                                                    <div className="assistant-message-bubble">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                                                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-sm font-medium text-gray-800">
-                                                                    {uploading ? t.processing : t.thinking}
-                                                                </p>
-                                                                <p className="text-sm text-gray-500">
-                                                                    {uploading ? t.fileProcessing : t.preparing}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
                             )}
                         </div>
@@ -2488,40 +2551,52 @@ const BankAgentChat: React.FC = () => {
                         {/* INPUT */}
                         <div className="message-input-container">
                             <div className="input-content">
-                                <div className="input-left-section">
-                                    <button
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="file-attach-button"
-                                        title="Attacher un fichier"
-                                    >
-                                        <Paperclip className="w-5 h-5 text-[#595959]" />
-                                    </button>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        className="hidden"
-                                        accept=".doc,.docx"
-                                        onChange={handleFileChange}
-                                    />
+                           <div className="input-left-section">
+  {/* Bouton Attacher fichier */}
+  <button
+    onClick={() => fileInputRef.current?.click()}
+    className="file-attach-button"
+    title="Attacher un fichier"
+  >
+    <Paperclip className="w-5 h-5 text-[#595959]" />
+  </button>
+  
+  {/* NOUVEAU BOUTON SCANNER CARTE */}
+<button
+    onClick={() => navigate('/ocr-scanner')}
+    className="file-attach-button"
+    title="Scanner une carte d'identité"
+    style={{ marginLeft: '4px' }}
+>
+    <CreditCard className="w-5 h-5 text-[#595959]" />
+</button>
+  
+  <input
+    ref={fileInputRef}
+    type="file"
+    className="hidden"
+    accept=".doc,.docx"
+    onChange={handleFileChange}
+  />
 
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder={t.placeholder}
-                                        className="message-textarea"
-                                        rows={1}
-                                    />
-                                </div>
+  <textarea
+    ref={textareaRef}
+    value={input}
+    onChange={handleInputChange}
+    onKeyPress={handleKeyPress}
+    placeholder={t.placeholder}
+    className="message-textarea"
+    rows={1}
+  />
+</div>
 
                                 <button
                                     onClick={sendMessage}
-                                    disabled={uploading || thinking || (!input.trim() && !file)}
+                                    disabled={uploading || streaming || (!input.trim() && !file)}
                                     className="send-button"
                                     title="Envoyer le message"
                                 >
-                                    {uploading || thinking ? (
+                                    {uploading || streaming ? (
                                         <Loader2 className="w-5 h-5 animate-spin text-white" />
                                     ) : (
                                         <Send className="w-5 h-5 text-white" />
@@ -2711,7 +2786,15 @@ const BankAgentChat: React.FC = () => {
                     )}
                 </div>
             </div>
+                {showOCRScanner && (
+      <OCRCardScanner
+        isOpen={showOCRScanner}
+        onScanComplete={handleOCRScanComplete}
+        onClose={() => setShowOCRScanner(false)}
+      />
+    )}
         </div>
+        
     );
 };
 

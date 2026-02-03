@@ -12,6 +12,7 @@ class WorkspaceFileBase(BaseModel):
     object_path: str
     uploaded_by: Optional[str] = None
     created_at: datetime
+    file_size_bytes: Optional[int] = None
 
     class Config:
         orm_mode = True

@@ -24,6 +24,7 @@ import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault } from "../../api/llms";
 import { sendMessage } from "../../api/agents";
+import { FaCheck, FaStop } from "react-icons/fa";
 interface Conversation {
   id: string;
   title: string;
@@ -39,6 +40,49 @@ interface Agent {
   temperature: number;
   clientId: string;
   workspaceId: string;
+}
+
+interface SpeechRecognitionEvent extends Event {
+  results: SpeechRecognitionResultList;
+  resultIndex: number;
+}
+
+interface SpeechRecognitionResultList {
+  length: number;
+  item(index: number): SpeechRecognitionResult;
+  [index: number]: SpeechRecognitionResult;
+}
+
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  length: number;
+  item(index: number): SpeechRecognitionAlternative;
+  [index: number]: SpeechRecognitionAlternative;
+}
+
+interface SpeechRecognitionAlternative {
+  transcript: string;
+  confidence: number;
+}
+
+interface SpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: Event) => void) | null;
+  onend: (() => void) | null;
+  onstart: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition: new () => SpeechRecognition;
+    webkitSpeechRecognition: new () => SpeechRecognition;
+  }
 }
 
 const BackIcon = () => (
@@ -272,6 +316,31 @@ const AudioIconChat = () => (
     </defs>
   </svg>
 );
+const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
+  const bars = 5;
+
+  return (
+    <div className="flex items-center justify-center gap-1.5 h-16 px-5">
+      {Array.from({ length: bars }).map((_, i) => {
+        const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
+        const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
+        const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
+
+        return (
+          <div
+            key={i}
+            className="voice-bar"
+            style={{
+              height: `${height}px`,
+              animationDelay: `${i * 0.1}s`,
+              opacity: isRecording ? 1 : 0.3,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
 
 const HistoryIcon = ({ isActive = false }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -1255,6 +1324,17 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   const [isFocused, setIsFocused] = useState(false);
   const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+const [isRecording, setIsRecording] = useState(false);
+const [speechText, setSpeechText] = useState("");
+const [interimText, setInterimText] = useState("");
+const [audioLevel, setAudioLevel] = useState(0);
+const [speechSupported, setSpeechSupported] = useState(true);
+
+const recognitionRef = useRef<SpeechRecognition | null>(null);
+const audioContextRef = useRef<AudioContext | null>(null);
+const analyserRef = useRef<AnalyserNode | null>(null);
+const mediaStreamRef = useRef<MediaStream | null>(null);
+const animationFrameRef = useRef<number | null>(null);
   const [showMentionPopover, setShowMentionPopover] = useState(false);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -1331,6 +1411,41 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       })
       .finally(() => setLoadingConversations(false));
   }, [workspaceId, userId]);
+
+useEffect(() => {
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognitionAPI) {
+    console.warn("Reconnaissance vocale non supportée par ce navigateur");
+    setSpeechSupported(false);
+  } else {
+    console.log("Reconnaissance vocale supportée ✓");
+  }
+}, []);
+
+useEffect(() => {
+  return () => {
+    // Arrêter la reconnaissance vocale si active
+    if (recognitionRef.current) {
+      recognitionRef.current.abort();
+    }
+    
+    // Arrêter le flux média
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
+    }
+    
+    // Fermer le contexte audio
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+    }
+    
+    // Arrêter l'animation frame
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+    }
+  };
+}, []);
+
   useEffect(() => {
   if (!userId || !isAuthenticated) return;
 
@@ -1407,9 +1522,11 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       .then((r) => {
         setFiles(r.files || []);
         setFileCount(r.count ?? r.files?.length ?? 0);
+        console.log("Workspace files:", r);
       })
       .catch(console.error)
       .finally(() => setLoadingFiles(false));
+
   }, [workspaceId]);
 
   // Copied from ChatInterface to ensure consistency
@@ -1684,6 +1801,175 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
       );
     }
   };
+
+const startAudioAnalyzer = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaStreamRef.current = stream;
+
+    audioContextRef.current = new AudioContext();
+    analyserRef.current = audioContextRef.current.createAnalyser();
+    const source = audioContextRef.current.createMediaStreamSource(stream);
+    source.connect(analyserRef.current);
+
+    analyserRef.current.fftSize = 256;
+    const bufferLength = analyserRef.current.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    const updateLevel = () => {
+      if (!analyserRef.current || !isRecording) return;
+
+      analyserRef.current.getByteFrequencyData(dataArray);
+      const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+      setAudioLevel(average / 255);
+
+      animationFrameRef.current = requestAnimationFrame(updateLevel);
+    };
+
+    updateLevel();
+  } catch (err) {
+    console.error("Erreur d'accès au microphone :", err);
+  }
+};
+
+// Arrêter l'analyseur audio
+const stopAudioAnalyzer = () => {
+  if (animationFrameRef.current) {
+    cancelAnimationFrame(animationFrameRef.current);
+  }
+  if (mediaStreamRef.current) {
+    mediaStreamRef.current.getTracks().forEach(track => track.stop());
+  }
+  if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+    audioContextRef.current.close();
+  }
+  setAudioLevel(0);
+};
+
+// Démarrer l'enregistrement vocal
+const startRecording = () => {
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognitionAPI) {
+    setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
+    return;
+  }
+
+  const recognition = new SpeechRecognitionAPI();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'fr-FR';
+
+  recognition.onstart = () => {
+    setIsRecording(true);
+    setSpeechText("");
+    setInterimText("");
+    startAudioAnalyzer();
+  };
+
+  recognition.onresult = (event: SpeechRecognitionEvent) => {
+    let finalTranscript = "";
+    let interimTranscript = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalTranscript += transcript;
+      } else {
+        interimTranscript += transcript;
+      }
+    }
+
+    if (finalTranscript) {
+      setSpeechText(prev => prev + finalTranscript);
+    }
+    setInterimText(interimTranscript);
+  };
+
+  let isRetrying = false;
+  let retryCount = 0;
+  const maxRetries = 2;
+
+  recognition.onerror = (event: any) => {
+    console.error("Erreur reconnaissance vocale :", event.error);
+
+    if (event.error === 'network' && retryCount < maxRetries) {
+      retryCount++;
+      isRetrying = true;
+      console.log(`Nouvelle tentative... (${retryCount}/${maxRetries})`);
+      setTimeout(() => {
+        if (isRecording) {
+          try {
+            recognition.start();
+            isRetrying = false;
+          } catch (e) {
+            console.error("Échec de la tentative :", e);
+            isRetrying = false;
+            stopRecording();
+            setError("Erreur de connexion au service vocal.");
+          }
+        }
+      }, 1000);
+      return;
+    }
+
+    if (event.error === 'not-allowed') {
+      setError("Accès au microphone refusé. Autorisez l'accès dans les paramètres.");
+    } else if (event.error === 'network') {
+      setError("Erreur réseau. Vérifiez votre connexion internet.");
+    } else if (event.error !== 'aborted') {
+      setError(`Erreur : ${event.error}`);
+    }
+    stopRecording();
+  };
+
+  recognition.onend = () => {
+    if (isRecording && !isRetrying && recognitionRef.current) {
+      try {
+        recognition.start();
+      } catch (e) {
+        console.error("Redémarrage échoué :", e);
+        stopRecording();
+      }
+    }
+  };
+
+  recognitionRef.current = recognition;
+
+  try {
+    recognition.start();
+  } catch (err) {
+    setError("Impossible de démarrer la reconnaissance vocale.");
+  }
+};
+
+// Arrêter l'enregistrement
+const stopRecording = () => {
+  setIsRecording(false);
+  if (recognitionRef.current) {
+    recognitionRef.current.abort();
+    recognitionRef.current = null;
+  }
+  stopAudioAnalyzer();
+};
+
+// Confirmer et insérer le texte vocal
+const confirmSpeechText = () => {
+  const finalText = (speechText + interimText).trim();
+  if (finalText) {
+    setMessage(prev => prev + (prev ? " " : "") + finalText);
+  }
+  stopRecording();
+  setSpeechText("");
+  setInterimText("");
+  textareaRef.current?.focus();
+};
+
+// Annuler l'enregistrement
+const cancelSpeechRecording = () => {
+  stopRecording();
+  setSpeechText("");
+  setInterimText("");
+};
  const getInitials = () => {
   if (!userProfile) return "A";
 
@@ -1713,21 +1999,168 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
           {/* Description de l'espace */}
           {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
-          <div
-            data-propriété-1="activated"
+     <div
+  data-propriété-1="activated"
+  style={{
+    alignSelf: 'stretch',
+    padding: 24,
+    background: 'white',
+    borderRadius: 12,
+    outline: '1px solid #BB8DFE',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'flex-end',
+    minHeight: 180,
+    gap: 8,
+    position: 'relative', // ⭐ AJOUTEZ CETTE LIGNE
+  }}
+>
+  {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
+{isRecording && (
+  <div style={{
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    display: 'flex',
+    alignItems: 'flex-start',  // ← Aligne en haut
+    justifyContent: 'center',
+    zIndex: 9999,
+    backdropFilter: 'blur(4px)',
+  }}>
+    
+    <div style={{
+      backgroundColor: 'white',
+      borderRadius: '20px',
+      padding: '32px',
+      maxWidth: '500px',
+      width: '90%',
+      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+      position: 'absolute',
+      top: '20%',             // ← Positionne à 20% du haut de l'écran
+      left: '50%',
+      transform: 'translateX(-50%)',
+    }}>
+        {/* En-tête */}
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
+            <div style={{
+              width: '12px',
+              height: '12px',
+              backgroundColor: '#EF4444',
+              borderRadius: '50%',
+              animation: 'pulse 1.5s infinite',
+            }} />
+            <span style={{
+              fontSize: '18px',
+              fontWeight: 600,
+              color: '#1F2937',
+            }}>
+              Enregistrement en cours...
+            </span>
+          </div>
+          <p style={{ fontSize: '14px', color: '#6B7280' }}>
+            Parlez maintenant. Vos mots apparaîtront ci-dessous.
+          </p>
+        </div>
+
+        {/* Visualiseur audio */}
+        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+
+        {/* Aperçu du texte */}
+        <div style={{
+          marginTop: '24px',
+          padding: '16px',
+          backgroundColor: '#F9FAFB',
+          borderRadius: '12px',
+          minHeight: '96px',
+        }}>
+          {speechText || interimText ? (
+            <div>
+              <p style={{ color: '#1F2937', fontSize: '16px', lineHeight: 1.5, marginBottom: '4px' }}>
+                {speechText}
+              </p>
+              {interimText && (
+                <p style={{ color: '#7C3AED', fontSize: '16px', lineHeight: 1.5, fontStyle: 'italic' }}>
+                  {interimText}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
+              Commencez à parler...
+            </p>
+          )}
+        </div>
+
+        {/* Boutons d'action */}
+        <div style={{ display: 'flex', gap: '12px', marginTop: '32px' }}>
+          <button
+            onClick={cancelSpeechRecording}
             style={{
-              alignSelf: 'stretch',
-              padding: 24,
-              background: 'white',
-              borderRadius: 12,
-              outline: '1px solid #BB8DFE',
+              flex: 1,
+              padding: '14px 20px',
+              backgroundColor: '#F3F4F6',
+              border: '1px solid #E5E7EB',
+              borderRadius: '12px',
+              color: '#4B5563',
+              fontSize: '16px',
+              fontWeight: 500,
+              cursor: 'pointer',
               display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end', // icônes en bas
-              minHeight: 180,
-              gap: 8, // ← réduit de 12 à 8 pour moins d'espace
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E5E7EB'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
+          >
+            <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
+            Annuler
+          </button>
+          
+          <button
+            onClick={confirmSpeechText}
+            disabled={!speechText && !interimText}
+            style={{
+              flex: 1,
+              padding: '14px 20px',
+              backgroundColor: (!speechText && !interimText) ? '#9CA3AF' : '#7C3AED',
+              border: 'none',
+              borderRadius: '12px',
+              color: 'white',
+              fontSize: '16px',
+              fontWeight: 500,
+              cursor: (!speechText && !interimText) ? 'not-allowed' : 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              if (!(!speechText && !interimText)) {
+                e.currentTarget.style.backgroundColor = '#6D28D9';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!(!speechText && !interimText)) {
+                e.currentTarget.style.backgroundColor = '#7C3AED';
+              }
             }}
           >
+            <FaCheck style={{ fontSize: '18px' }} />
+            Confirmer
+          </button>
+        </div>
+
+      </div>
+    </div>
+  )}
+
 
             {/* Zone de texte - grandit vers le haut */}
   {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
@@ -1992,23 +2425,65 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                   />
                 </div>
 
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <div style={{ padding: 8, borderRadius: 16, cursor: 'pointer' }}>
-                    <AudioIconChat />
-                  </div>
-                  <div
-                    style={{
-                      padding: 8,
-                      background: '#7A1ECB',
-                      borderRadius: '50%',
-                      cursor: message.trim() ? 'pointer' : 'not-allowed',
-                      opacity: message.trim() ? 1 : 0.5,
-                    }}
-                    onClick={message.trim() ? handleSendMessage : undefined}
-                  >
-                    <SendButtonIcon />
-                  </div>
-                </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
+  {speechSupported ? (
+    <button
+      onClick={isRecording ? stopRecording : startRecording}
+      disabled={isSending}
+      style={{
+        padding: '8px',
+        borderRadius: '50%',
+        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
+        border: 'none',
+        cursor: isSending ? 'not-allowed' : 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        transition: 'all 0.2s',
+        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
+      }}
+      title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+      type="button"
+      onMouseEnter={(e) => {
+        if (!isRecording && !isSending) {
+          e.currentTarget.style.backgroundColor = '#F5F5F5';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!isRecording && !isSending) {
+          e.currentTarget.style.backgroundColor = '#FAFAFA';
+        }
+      }}
+    >
+      {isRecording ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
+        </div>
+      ) : (
+        <AudioIconChat />
+      )}
+    </button>
+  ) : (
+    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
+      <AudioIconChat />
+    </div>
+  )}
+  {/* ============ FIN BOUTON MICROPHONE ============ */}
+  
+  <div
+    style={{
+      padding: 8,
+      background: '#7A1ECB',
+      borderRadius: '50%',
+      cursor: message.trim() ? 'pointer' : 'not-allowed',
+      opacity: message.trim() ? 1 : 0.5,
+    }}
+    onClick={message.trim() ? handleSendMessage : undefined}
+  >
+    <SendButtonIcon />
+  </div>
+</div>
               </div>
             </div>
           </div>
@@ -2122,7 +2597,7 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
     borderRadius: "50%", 
     overflow: "hidden", 
     position: "relative",
-    backgroundColor: "#7C3AED"  // fond violet par défaut (fallback)
+    backgroundColor: "white"  // fond violet par défaut (fallback)
   }}
 >
   {/* Photo de profil si elle existe */}
@@ -2514,7 +2989,7 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
                             </td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
-                              {formatFileSize(file.file_size_bytes || file.size_in_bytes || file.size || 0)}
+                              {formatFileSize(file.file_size_bytes || 0)}
                             </td>
                             <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
                               <div style={{ position: "relative", display: "inline-block" }}>
@@ -2658,6 +3133,46 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }
 }
+  }
+  @keyframes skeleton {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  
+  /* ============ ANIMATIONS POUR LA RECONNAISSANCE VOCALE ============ */
+  @keyframes pulse {
+    0%, 100% { 
+      opacity: 1; 
+      transform: scale(1);
+    }
+    50% { 
+      opacity: 0.7; 
+      transform: scale(1.05);
+    }
+  }
+  
+  /* Animation pour les barres du visualiseur vocal */
+  .voice-bar {
+    animation: voiceBarBounce 1.2s infinite ease-in-out;
+  }
+  
+  @keyframes voiceBarBounce {
+    0%, 100% { 
+      transform: scaleY(0.8); 
+      opacity: 0.6;
+    }
+    50% { 
+      transform: scaleY(1.2); 
+      opacity: 1;
+    }
   }
 `}</style>
       </div>

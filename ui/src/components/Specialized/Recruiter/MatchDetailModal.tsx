@@ -1,6 +1,8 @@
 import React from 'react';
 import { MatchDetail } from './types';
 import './MatchDetailModal.css';
+import { downloadCV } from '../../../api/recruiter/cv';
+import { Download } from 'lucide-react';
 
 interface MatchDetailModalProps {
     match: MatchDetail;
@@ -30,7 +32,22 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
         if (score >= 0.6) return '#f59e0b';
         return '#ef4444';
     };
-
+    const handleDownloadCV = async (cvId: number, cvResourceId?: string, cvCategory?: string) => {
+        try {
+          // Générer un nom de fichier significatif
+          const filename = cvCategory 
+            ? `CV_${cvCategory.replace(/\s+/g, '_')}_${cvResourceId || cvId}.pdf`
+            : `CV_${cvResourceId || cvId}.pdf`;
+          
+          await downloadCV(cvId, filename);
+        } catch (error) {
+          console.error('Error downloading CV:', error);
+          // Fallback: ouvrir dans un nouvel onglet
+          const downloadUrl = `${import.meta.env.VITE_AI_URL || ''}/api/cvs/${cvId}/download`;
+          window.open(downloadUrl, '_blank');
+        }
+      };
+      
     const scores = match.scores || {};
 
     return (
@@ -66,6 +83,14 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                                     <label>Resource ID</label>
                                     <p className="resource-id">{match.cv.resource_id}</p>
                                 </div>
+                                 {/* CTA Button */}
+                <button className="view-offer-btn" onClick={() =>
+        handleDownloadCV(match.cv.id, match.cv.resource_id, match.cv.category_specific)
+      }
+    >
+      <span>Télécharger CV</span>
+      <Download size={18} className="ml-2" />
+    </button>
                                 <div className="detail-field">
                                     <label>Category (Specific)</label>
                                     <p>{match.cv.category_specific || 'N/A'}</p>
