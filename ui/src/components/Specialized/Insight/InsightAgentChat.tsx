@@ -944,17 +944,16 @@ const InsightAgentInterface: React.FC = () => {
                     {/* Content */}
                     <div className="sidebar-content">
                         {/* Search */}
-                {/* Search */}
-<div className="search-box">
-    <input
-        type="text"
-        placeholder={t.searchPlaceholder}
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        className="search-input"
-    />
-    <Search className="search-icon" size={20} color="#595959" />
-</div>
+                        <div className="search-box">
+                            <input
+                                type="text"
+                                placeholder={t.searchPlaceholder}
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="search-input"
+                            />
+                            <Search className="search-icon" size={20} color="#595959" />
+                        </div>
 
                         {/* Bouton Nouvelle Analyse */}
                         <button
@@ -1032,50 +1031,44 @@ const InsightAgentInterface: React.FC = () => {
                                     <div className="chat-title">
                                         {t.agentTitle}
                                     </div>
-                                    <div className="status-indicator">
-                                        <div className="status-dot"></div>
-                                        <div className="status-text">
-                                            {t.statusReady}
-                                        </div>
-                                    </div>
+                              
                                 </div>
                                 {/* VERSION ORIGINALE : Affiche toujours les boutons si rapport disponible */}
-                       {/* VERSION ORIGINALE : Affiche toujours les boutons si rapport disponible */}
-{reportAvailable && (
-    <div className="header-buttons">
-        <button
-            onClick={viewReportHtml}
-            disabled={downloading || thinking}
-            className="view-report-btn"
-        >
-            <ExternalLink className="report-icon" />
-            <span className="report-btn-text">
-                {t.viewReport}
-            </span>
-        </button>
-        <button
-            onClick={() => handleDownload("rapport-insight.pdf")}
-            disabled={downloading || thinking || downloadingFiles.has("rapport-insight.pdf")}
-            className="download-report-btn"
-        >
-            {downloadingFiles.has("rapport-insight.pdf") || downloading ? (
-                <>
-                    <Loader2 className="download-icon loading" />
-                    <span className="download-btn-text">
-                        {t.downloading}
-                    </span>
-                </>
-            ) : (
-                <>
-                    <Download className="download-icon" />
-                    <span className="download-btn-text">
-                        {t.downloadPDF}
-                    </span>
-                </>
-            )}
-        </button>
-    </div>
-)}
+                                {reportAvailable && (
+                                    <div className="header-buttons">
+                                        <button
+                                            onClick={viewReportHtml}
+                                            disabled={downloading || thinking}
+                                            className="view-report-btn"
+                                        >
+                                            <ExternalLink className="report-icon" />
+                                            <span className="report-btn-text">
+                                                {t.viewReport}
+                                            </span>
+                                        </button>
+                                        <button
+                                            onClick={() => handleDownload("rapport-insight.pdf")}
+                                            disabled={downloading || thinking || downloadingFiles.has("rapport-insight.pdf")}
+                                            className="download-report-btn"
+                                        >
+                                            {downloadingFiles.has("rapport-insight.pdf") || downloading ? (
+                                                <>
+                                                    <Loader2 className="download-icon loading" />
+                                                    <span className="download-btn-text">
+                                                        {t.downloading}
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Download className="download-icon" />
+                                                    <span className="download-btn-text">
+                                                        {t.downloadPDF}
+                                                    </span>
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -1152,7 +1145,6 @@ const InsightAgentInterface: React.FC = () => {
                         <div className="message-input-container">
                             <div className="input-content">
                                 <div className="input-left-section">
-                                 
                                     <textarea
                                         ref={textareaRef}
                                         value={input}
