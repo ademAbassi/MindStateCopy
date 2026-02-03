@@ -115,3 +115,118 @@ def get_all_financial_files():
     with next(get_db()) as db:
         files = db.query(FinancialFile).all()
         return files
+
+
+def get_table_schema() -> dict:
+    """
+    Get the schema information for the financial_records table.
+    
+    Returns:
+        Dictionary with table name and column information
+    """
+    from sqlalchemy import inspect
+    from .models import FinancialRecord
+    
+    inspector = inspect(FinancialRecord)
+    columns = []
+    
+    for column in inspector.columns:
+        col_info = {
+            "name": column.name,
+            "type": str(column.type),
+            "nullable": column.nullable,
+            "primary_key": column.primary_key
+        }
+        columns.append(col_info)
+    
+    schema_info = {
+        "table_name": "financial_records",
+        "columns": columns,
+        "description": "Stores individual financial transaction records"
+    }
+    
+    return schema_info
+
+
+def execute_custom_query(sql_query: str, file_id: int) -> dict:
+    """
+    Execute a custom SQL query against financial records with safety checks.
+    
+    Args:
+        sql_query: Safe SELECT query to execute
+        file_id: File ID for additional safety validation
+        
+    Returns:
+        Query results as a dictionary or list of dictionaries
+        
+    Raises:
+        ValueError: If query is unsafe or execution fails
+    """
+    from sqlalchemy import text
+    
+    # Additional safety check: ensure file_id is in the query
+    if f"file_id = {file_id}" not in sql_query and f"file_id={file_id}" not in sql_query:
+        raise ValueError("Query must filter by file_id")
+    
+    with next(get_db()) as db:
+        try:
+            result = db.execute(text(sql_query))
+            
+            # Convert result to list of dicts
+            columns = result.keys()
+            rows = result.fetchall()
+            
+            if not rows:
+                return {"message": "No data found for this query", "row_count": 0}
+            
+            # If single row with single column, return the value directly
+            if len(rows) == 1 and len(columns) == 1:
+                return {"value": rows[0][0], "row_count": 1}
+            
+            # If single row with multiple columns, return as dict
+            if len(rows) == 1:
+                return {columns[i]: rows[0][i] for i in range(len(columns))}
+            
+            # Multiple rows: return as list of dicts
+            result_list = []
+            for row in rows:
+                result_list.append({columns[i]: row[i] for i in range(len(columns))})
+            
+            return {"data": result_list, "row_count": len(result_list)}
+            
+        except Exception as e:
+            raise ValueError(f"Query execution failed: {str(e)}")
+
+
+def save_custom_kpi_result(
+    file_id: int,
+    kpi_description: str,
+    result: dict,
+    sql_query: str
+) -> int:
+    """
+    Save a custom KPI calculation result.
+    
+    Args:
+        file_id: Financial file ID
+        kpi_description: Natural language description of the KPI
+        result: Calculation result
+        sql_query: SQL query used
+        
+    Returns:
+        ID of the saved custom KPI record
+    """
+    from .models import CustomKPIResult
+    
+    with next(get_db()) as db:
+        custom_kpi = CustomKPIResult(
+            file_id=file_id,
+            kpi_description=kpi_description,
+            result_json=json.dumps(result),
+            sql_query=sql_query,
+            calculated_at=datetime.now(timezone.utc)
+        )
+        db.add(custom_kpi)
+        db.commit()
+        db.refresh(custom_kpi)
+        return custom_kpi.id

@@ -1,0 +1,10 @@
+# Core dependencies for Power BI Agent
+langchain>=0.1.0
+langchain-openai>=0.0.5
+langchain-mcp-adapters>=0.1.0
+langchain-groq>=0.0.1
+python-dotenv>=1.0.0
+mcp>=0.1.0
+
+# Optional: For better async support
+aiohttp>=3.9.0

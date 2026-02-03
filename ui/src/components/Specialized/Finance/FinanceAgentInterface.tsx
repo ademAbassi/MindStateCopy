@@ -291,61 +291,50 @@ export default function FinanceAgentInterface() {
         setMessages(prev => [...prev, userMsg]);
 
         try {
-            const response = await financeAgentService.uploadFile(file);
-            const { session_id } = response;
+            let response;
+            let currentConversationId = sessionId;
 
-            setSessionId(session_id);
-
-            const newSession: SessionInfo = {
-                id: session_id,
-                title: `${file.name.split('.')[0]}`,
-                preview: userMessage?.trim() || "Fichier uploadé",
-                lastActivity: new Date().toISOString(),
-                messageCount: 2
-            };
-
-            await financeAgentService.saveSession(newSession);
-            await loadSessions();
-
-            if (userMessage && userMessage.trim()) {
+            if (sessionId) {
+                // Continue existing session
                 setThinking(true);
-                try {
-                    const chatResponse = await financeAgentService.sendMessage(userMessage.trim(), session_id);
-                    const { result } = chatResponse;
-
-                    setMessages(prev => [
-                        ...prev,
-                        {
-                            role: "assistant",
-                            content: result.response || "Analyse effectuée avec succès.",
-                            kpis: result.kpis || undefined,
-                            pdfUrl: result.pdf_url || undefined,
-                            timestamp: new Date(),
-                        },
-                    ]);
-                } catch (chatError: any) {
-                    setMessages(prev => [
-                        ...prev,
-                        {
-                            role: "assistant",
-                            content: `Erreur lors de l'analyse: ${chatError.message}`,
-                            timestamp: new Date(),
-                        },
-                    ]);
-                } finally {
-                    setThinking(false);
-                }
+                response = await financeAgentService.sendMessage(
+                    userMessage || "Analyse ce fichier",
+                    sessionId,
+                    file
+                );
             } else {
-                setMessages(prev => [
-                    ...prev,
-                    {
-                        role: "assistant",
-                        content: `${file.name} chargé avec succès !\n\nJe peux maintenant analyser vos données. Posez-moi vos questions ou demandez un rapport complet.`,
-                        timestamp: new Date(),
-                    },
-                ]);
+                // Start new session
+                response = await financeAgentService.startSession(userMessage || "Analyse ce fichier", file);
+                currentConversationId = response.conversation_id;
+                setSessionId(currentConversationId);
+
+                const newSession: SessionInfo = {
+                    id: currentConversationId,
+                    title: `${file.name.split('.')[0]}`,
+                    preview: userMessage?.trim() || "Fichier uploadé",
+                    lastActivity: new Date().toISOString(),
+                    messageCount: 2
+                };
+
+                await financeAgentService.saveSession(newSession);
+                await loadSessions();
             }
+
+            // Both startSession and sendMessage return a response with 'response' field if successful
+            // For startSession, it might be just "file uploaded", for sendMessage it's the analysis
+
+            setMessages(prev => [
+                ...prev,
+                {
+                    role: "assistant",
+                    content: response.response || `${file.name} chargé avec succès !`,
+                    kpis: response.kpis || undefined,
+                    timestamp: new Date(),
+                },
+            ]);
+
         } catch (error: any) {
+
             const errorMsg = error.message || "Format de fichier non supporté. Utilisez Excel (.xlsx, .xls) ou CSV.";
             setMessages(prev => [...prev, {
                 role: "assistant",
@@ -354,6 +343,7 @@ export default function FinanceAgentInterface() {
             }]);
         } finally {
             setUploading(false);
+            setThinking(false);
             setFile(null);
         }
     };
@@ -368,11 +358,55 @@ export default function FinanceAgentInterface() {
         }
 
         if (!sessionId) {
+            // Start a new session with just the message
+            const userMsg = input.trim();
             setMessages(prev => [...prev, {
-                role: "assistant",
-                content: "Importez d'abord un fichier\n\nPour commencer l'analyse, veuillez uploader un document financier (Excel ou CSV).",
+                role: "user",
+                content: userMsg,
                 timestamp: new Date(),
             }]);
+            setInput("");
+            setThinking(true);
+
+            try {
+                const response = await financeAgentService.startSession(userMsg);
+                const { conversation_id } = response;
+
+                setSessionId(conversation_id);
+
+                // Add new session to list
+                const newSession: SessionInfo = {
+                    id: conversation_id,
+                    title: userMsg.length > 30 ? userMsg.substring(0, 30) + "..." : userMsg,
+                    preview: userMsg,
+                    lastActivity: new Date().toISOString(),
+                    messageCount: 2
+                };
+
+                // Optimistically update session list
+                setSessions(prev => [newSession, ...prev]);
+                // Save and reload
+                await financeAgentService.saveSession(newSession);
+                await loadSessions();
+
+                setMessages(prev => [
+                    ...prev,
+                    {
+                        role: "assistant",
+                        content: response.response || "Je suis là pour vous aider.",
+                        timestamp: new Date(),
+                    },
+                ]);
+            } catch (error: any) {
+                const errorMsg = error.message || "Erreur lors de la création de la session.";
+                setMessages(prev => [...prev, {
+                    role: "assistant",
+                    content: `Erreur: ${errorMsg}`,
+                    timestamp: new Date(),
+                }]);
+            } finally {
+                setThinking(false);
+            }
             return;
         }
 
@@ -386,31 +420,27 @@ export default function FinanceAgentInterface() {
         setThinking(true);
 
         try {
-            const response = await financeAgentService.sendMessage(userMsg, sessionId);
-            const { result } = response;
-
-            let content = result.response || "Analyse complétée avec succès.";
-            if (result.pdf_url) {
-                content = "Rapport PDF généré !\n\nVotre analyse détaillée est prête au téléchargement.";
-            }
+            const chatResponse = await financeAgentService.sendMessage(userMsg, sessionId);
 
             setMessages(prev => [
                 ...prev,
                 {
                     role: "assistant",
-                    content: content,
-                    kpis: result.kpis || undefined,
-                    pdfUrl: result.pdf_url || undefined,
+                    content: chatResponse.response || "Analyse complétée avec succès.",
+                    kpis: chatResponse.kpis || undefined,
                     timestamp: new Date(),
                 },
             ]);
         } catch (error: any) {
             const errorMsg = error.message || "Service temporairement indisponible. Veuillez réessayer.";
-            setMessages(prev => [...prev, {
-                role: "assistant",
-                content: `Erreur de connexion\n\n${errorMsg}`,
-                timestamp: new Date(),
-            }]);
+            setMessages(prev => [
+                ...prev,
+                {
+                    role: "assistant",
+                    content: `Erreur de connexion\n\n${errorMsg}`,
+                    timestamp: new Date(),
+                },
+            ]);
         } finally {
             setThinking(false);
         }

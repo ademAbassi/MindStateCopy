@@ -11,3 +11,4 @@ from ai.src.agents.recruiter.db.models import *
 from ai.src.agents.smart_docs.db.models import *
 from ai.src.agents.travel_agent.db.models import *
 from ai.src.agents.insight_agent.db.models import *
+from ai.src.agents.finance_Agent2.db.models import *

@@ -10,9 +10,11 @@ from ..services.file_service import FileService
 from ..services.kpi_service import KpiService
 from ..prompts import Prompt
 from ..utils.logger import log
+from ..utils.schema_utils import get_schema_description
 from ..config.settings import settings
 from ..tools.kpi import calculate_financial_kpis_tool
 from ..tools.pdf import generate_pdf_kpi_report_tool
+from ..tools.dynamic_kpi import calculate_custom_kpi_tool
 from ai.src.data.db import engine
 
 
@@ -95,16 +97,24 @@ class FinanceBotAgent:
                 api_key=settings.OPENAI_API_KEY_INSIGHT,
                 temperature=0
             )
+            
+            # Include all tools: standard KPIs, custom KPIs, and PDF generation
             tools = [
-                calculate_financial_kpis_tool,
+                calculate_financial_kpis_tool,  # Standard hardcoded KPIs
+                calculate_custom_kpi_tool,      # NEW: Dynamic custom KPIs
                 generate_pdf_kpi_report_tool
             ]
 
-            # Customize prompt with session for traceability
-            custom_prompt = Prompt.system_prompt() + f"\nSession ID for traceability: {self.session_id}"
+            # Get schema description for context
+            schema_description = get_schema_description()
+            
+            # Customize prompt with schema awareness
+            custom_prompt = Prompt.system_prompt(schema_description=schema_description)
+            custom_prompt += f"\n\n🔑 Session ID for traceability: {self.session_id}"
+            custom_prompt += f"\n📁 File ID: {self.file_id}"
 
             agent = create_agent(llm, tools, system_prompt=custom_prompt)
-            log.info(f"Agent built successfully for session={self.session_id}")
+            log.info(f"Agent built successfully with {len(tools)} tools for session={self.session_id}")
             return agent
         except Exception as e:
             log.exception(f"Failed to build agent for session={self.session_id}: {e}")
@@ -189,6 +199,7 @@ Full data:
         # 4. Agent loop
         tools_by_name = {
             calculate_financial_kpis_tool.name: calculate_financial_kpis_tool,
+            calculate_custom_kpi_tool.name: calculate_custom_kpi_tool,  # NEW: Add custom KPI tool
             generate_pdf_kpi_report_tool.name: generate_pdf_kpi_report_tool,
         }
 
