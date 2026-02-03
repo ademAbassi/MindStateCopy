@@ -7,6 +7,7 @@ load_dotenv()
 
 # OpenAI Configuration
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
 
 # Microsoft Graph Config (for email capabilities)
 MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")

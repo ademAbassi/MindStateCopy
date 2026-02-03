@@ -11,6 +11,7 @@ from ..prompt import SYSTEM_PROMPT
 from ..tools.email_tool import email_tool
 from ..tools.rag_tool import rag_tool
 from ..tools.finance_tool import finance_tools, set_current_conversation
+from ..tools.chart_tool import chart_tools
 from ..utils.logger import log
 
 from ai.src.data.db import engine
@@ -21,14 +22,14 @@ def create_finance_agent(streaming: bool = False):
     log.info(f"[AGENT] Creating finance agent with LLM and tools, streaming={streaming}")
     
     llm = ChatOpenAI(
-        model="gpt-4.1-mini",
+        model="gpt-4o-mini",
         api_key=OPENAI_API_KEY,
         temperature=0,
         streaming=streaming,
     )
 
-    # Email + RAG + Finance Analysis tools
-    tools = [email_tool, rag_tool] + finance_tools
+    # Email + RAG + Finance Analysis + Chart tools
+    tools = [email_tool, rag_tool] + finance_tools + chart_tools
     log.info(f"[AGENT] Tools loaded: {[t.name for t in tools]}")
 
     agent = create_agent(

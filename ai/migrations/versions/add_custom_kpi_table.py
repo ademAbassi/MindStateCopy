@@ -1,7 +1,7 @@
 """add custom kpi results table
 
 Revision ID: add_custom_kpi_table
-Revises: 850937704b09
+Revises: d43cd0303e38
 Create Date: 2026-01-21 10:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = 'add_custom_kpi_table'
-down_revision: Union[str, None] = '850937704b09'
+down_revision: Union[str, None] = '6189030ecf8a'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
