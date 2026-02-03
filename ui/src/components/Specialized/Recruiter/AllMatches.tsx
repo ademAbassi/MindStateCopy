@@ -10,7 +10,7 @@ const AllMatches: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedMatch, setSelectedMatch] = useState<MatchDetail | null>(null);
-    const [showModal, setShowModal] = useState(false);
+    const [showDetail, setShowDetail] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(6);
     const [filters, setFilters] = useState({
@@ -47,14 +47,14 @@ const AllMatches: React.FC = () => {
         try {
             const matchDetail = await getMatchById(matchId);
             setSelectedMatch(matchDetail);
-            setShowModal(true);
+            setShowDetail(true);
         } catch (error) {
             console.error('Error loading match details:', error);
         }
     };
 
-    const handleCloseModal = () => {
-        setShowModal(false);
+    const handleCloseDetail = () => {
+        setShowDetail(false);
         setSelectedMatch(null);
     };
 
@@ -127,6 +127,11 @@ const AllMatches: React.FC = () => {
             minute: '2-digit'
         });
     };
+
+    // If showing detail view, render it instead of the table
+    if (showDetail && selectedMatch) {
+        return <MatchDetailModal match={selectedMatch} onClose={handleCloseDetail} />;
+    }
 
     return (
         <div className="min-h-screen bg-gray-50 p-6">
@@ -246,8 +251,8 @@ const AllMatches: React.FC = () => {
                                 </thead>
                                 <tbody className="divide-y divide-gray-200">
                                     {currentMatches.map((match) => {
-                                        const recConfig = getRecommendationConfig(match.recommendation || '');
-                                        const scoreColor = getMetricColor(match.score_global || 0);
+                                        const recConfig = getRecommendationConfig(match.recommendation);
+                                        const scoreColor = getMetricColor(match.score_global);
                                         const scorePercentage = (match.score_global * 100).toFixed(0);
                                         
                                         return (
@@ -307,7 +312,7 @@ const AllMatches: React.FC = () => {
                                                                     strokeWidth="6"
                                                                     fill="none"
                                                                     strokeDasharray={`${2 * Math.PI * 28}`}
-                                                                    strokeDashoffset={`${2 * Math.PI * 28 * (1 - (match.score_global || 0))}`}
+                                                                    strokeDashoffset={`${2 * Math.PI * 28 * (1 - match.score_global)}`}
                                                                     strokeLinecap="round"
                                                                 />
                                                             </svg>
@@ -418,10 +423,6 @@ const AllMatches: React.FC = () => {
                     </>
                 )}
             </div>
-
-            {showModal && selectedMatch && (
-                <MatchDetailModal match={selectedMatch} onClose={handleCloseModal} />
-            )}
         </div>
     );
 };

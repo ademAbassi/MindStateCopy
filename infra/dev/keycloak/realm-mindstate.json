@@ -448,7 +448,7 @@
         "logoutUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/oauth2/v2.0/logout",
         "issuer": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/v2.0",
         "jwksUrl": "https://login.microsoftonline.com/66b14b50-25ca-4b75-976f-788366cf4b13/discovery/v2.0/keys",
-        "defaultScope": "openid profile email",
+        "defaultScope": "openid profile email offline_access",
         "useJwksUrl": "true",
         "syncMode": "IMPORT"
       }

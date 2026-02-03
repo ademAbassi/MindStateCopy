@@ -10,11 +10,16 @@ import {
     Search,
     ChevronDown,
     ChevronRight,
-    Plus
+    Plus,
+    CreditCard 
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import keycloak from "../../../auth/keycloak"; // Import Keycloak for auth token
+import keycloak from "../../../auth/keycloak";
+import OCRCardScanner from "./OCRCardScanner"; 
+import { IdCard } from 'lucide-react'; 
+
 import {
     startConversation,
     continueConversation,
@@ -57,6 +62,15 @@ interface SessionInfo {
 interface RagDocument {
     filename: string;
     size_kb: number;
+}
+interface IdentityCardData {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  cardNumber: string;
+  nationality: string;
+  address?: string;
+  expirationDate?: string;
 }
 
 // Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
@@ -271,6 +285,8 @@ const BankAgentChat: React.FC = () => {
     // Auth
     const { userId, isAuthenticated } = useKeycloakUser();
 
+    const navigate = useNavigate(); 
+
     const [messages, setMessages] = useState<Message[]>([
         {
             role: "assistant",
@@ -298,6 +314,8 @@ const BankAgentChat: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
+    const [showOCRScanner, setShowOCRScanner] = useState(false);
+const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
         firstName?: string;
@@ -715,6 +733,28 @@ const BankAgentChat: React.FC = () => {
         setNotification({ type, message });
         setTimeout(() => setNotification(null), 5000);
     };
+    const handleOCRScanComplete = (data: IdentityCardData) => {
+  setScannedData(data);
+  
+  // Notification
+  showNotification("success", `Carte de ${data.firstName} ${data.lastName} scannée avec succès !`);
+  
+  // Formater les données pour le chat
+  const formattedData = `
+Données carte d'identité scannée :
+• Nom : ${data.lastName} ${data.firstName}
+• Date de naissance : ${data.birthDate}
+• N° carte : ${data.cardNumber}
+• Nationalité : ${data.nationality}
+${data.address ? `• Adresse : ${data.address}` : ''}
+`.trim();
+  
+  // Mettre dans l'input
+  setInput(formattedData);
+  
+  // Fermer le scanner
+  setShowOCRScanner(false);
+};
 
     const toggleGroup = (groupName: string) => {
         setExpandedGroups(prev => {
@@ -2026,6 +2066,43 @@ const BankAgentChat: React.FC = () => {
 .rounded-\[16px\] {
     border-radius: 16px;
 }
+     .tooltip-container {
+    position: relative;
+    display: inline-block;
+  }
+  
+  .tooltip-container:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+  }
+  
+  .tooltip-text {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #262626;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 100;
+    transition: opacity 0.3s;
+  }
+  
+  .tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #262626 transparent transparent transparent;
+  }
     `;
 
     return (
@@ -2474,32 +2551,44 @@ const BankAgentChat: React.FC = () => {
                         {/* INPUT */}
                         <div className="message-input-container">
                             <div className="input-content">
-                                <div className="input-left-section">
-                                    <button
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="file-attach-button"
-                                        title="Attacher un fichier"
-                                    >
-                                        <Paperclip className="w-5 h-5 text-[#595959]" />
-                                    </button>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        className="hidden"
-                                        accept=".doc,.docx"
-                                        onChange={handleFileChange}
-                                    />
+                           <div className="input-left-section">
+  {/* Bouton Attacher fichier */}
+  <button
+    onClick={() => fileInputRef.current?.click()}
+    className="file-attach-button"
+    title="Attacher un fichier"
+  >
+    <Paperclip className="w-5 h-5 text-[#595959]" />
+  </button>
+  
+  {/* NOUVEAU BOUTON SCANNER CARTE */}
+<button
+    onClick={() => navigate('/ocr-scanner')}
+    className="file-attach-button"
+    title="Scanner une carte d'identité"
+    style={{ marginLeft: '4px' }}
+>
+    <CreditCard className="w-5 h-5 text-[#595959]" />
+</button>
+  
+  <input
+    ref={fileInputRef}
+    type="file"
+    className="hidden"
+    accept=".doc,.docx"
+    onChange={handleFileChange}
+  />
 
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder={t.placeholder}
-                                        className="message-textarea"
-                                        rows={1}
-                                    />
-                                </div>
+  <textarea
+    ref={textareaRef}
+    value={input}
+    onChange={handleInputChange}
+    onKeyPress={handleKeyPress}
+    placeholder={t.placeholder}
+    className="message-textarea"
+    rows={1}
+  />
+</div>
 
                                 <button
                                     onClick={sendMessage}
@@ -2697,7 +2786,15 @@ const BankAgentChat: React.FC = () => {
                     )}
                 </div>
             </div>
+                {showOCRScanner && (
+      <OCRCardScanner
+        isOpen={showOCRScanner}
+        onScanComplete={handleOCRScanComplete}
+        onClose={() => setShowOCRScanner(false)}
+      />
+    )}
         </div>
+        
     );
 };
 
