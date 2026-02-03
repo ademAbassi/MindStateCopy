@@ -3,7 +3,7 @@ import { Upload, Send, Plus, Trash2, AlertTriangle, CheckCircle, Download, FileT
 import {
   initializeSession,
   getSessionsByUserId,
-  analyzeWithTask,
+  analyzeWithTaskStream,
   getAllCompanyIU,
   getGovflowHistory,
   deleteGovflowHistory,
@@ -26,10 +26,11 @@ const GovFlowChat: React.FC = () => {
   const [companies, setCompanies] = useState<CompanyIUResponse[]>([]);
   const [showCompanySelect, setShowCompanySelect] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] = useState(false);
+  const [streamingContent, setStreamingContent] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-const { userId, isAuthenticated } = useKeycloakUser();
+
+  const { userId, isAuthenticated } = useKeycloakUser();
 
   useEffect(() => {
     loadSessions();
@@ -95,6 +96,7 @@ const { userId, isAuthenticated } = useKeycloakUser();
   };
 
   const handleSendMessage = async (customContent?: string) => {
+    
     let contentToSend: string;
     let fileToSend: File | null = null;
     let clearAfter = false;
@@ -142,26 +144,51 @@ const { userId, isAuthenticated } = useKeycloakUser();
 
     setIsLoading(true);
 
+    // Add placeholder for streaming response
+    setStreamingContent('');
+    const streamingMsgIndex = messages.length + 1; // +1 because we just added user message
+
     try {
-      const response: TaskResponse = await analyzeWithTask(
+      await analyzeWithTaskStream(
         sessionId,
         contentToSend,
+        {
+          onToken: (token: string) => {
+            
+            setStreamingContent(prev => {
+              
+              return prev + token;
+            });
+          },
+          onDone: (response: TaskResponse) => {
+
+            
+            const assistantMessage: GovFlowMessage = {
+              role: 'assistant',
+              content: response.result,
+              task: response.task,
+              raw: response.raw,
+            };
+            setMessages(prev => [...prev, assistantMessage]);
+            setStreamingContent('');
+
+            if (response.task === 'company_confirmation_needed') {
+              setPendingConfirmation(true);
+            }
+          },
+          onError: (error: string) => {
+            console.error('Streaming error:', error);
+            const errorMessage: GovFlowMessage = {
+              role: 'assistant',
+              content: 'Une erreur est survenue lors du traitement de votre demande.',
+            };
+            setMessages(prev => [...prev, errorMessage]);
+            setStreamingContent('');
+          }
+        },
         userId,
         fileToSend
       );
-
-      const assistantMessage: GovFlowMessage = {
-        role: 'assistant',
-        content: response.result,
-        task: response.task,
-        raw: response.raw,
-      };
-
-      setMessages(prev => [...prev, assistantMessage]);
-
-      if (response.task === 'company_confirmation_needed') {
-        setPendingConfirmation(true);
-      }
 
       await loadSessions();
     } catch (error) {
@@ -171,6 +198,7 @@ const { userId, isAuthenticated } = useKeycloakUser();
         content: 'Une erreur est survenue lors du traitement de votre demande.',
       };
       setMessages(prev => [...prev, errorMessage]);
+      setStreamingContent('');
     } finally {
       setIsLoading(false);
     }
@@ -213,14 +241,14 @@ const { userId, isAuthenticated } = useKeycloakUser();
       <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
         <div className={`max-w-3xl ${isUser ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-900'} rounded-lg px-4 py-3 shadow`}>
           {message.content && <div className="whitespace-pre-wrap break-words"><ReactMarkdown>{message.content}</ReactMarkdown></div>}
-          
+
           {message.attachedFile && (
             <div className="mt-2 flex items-center gap-2 bg-blue-700 text-white px-3 py-2 rounded-lg">
               <FileText className="w-4 h-4" />
               <span className="text-sm flex-1 truncate">{message.attachedFile}</span>
             </div>
           )}
-          
+
           {message.task === 'tax_control_task' && message.raw && (
             <div className="mt-4 pt-4 border-t border-gray-300">
               <div className={`flex items-center gap-2 mb-3 ${message.raw.suspicion && message.raw.anomalies_count > 0 ? 'text-red-600' : 'text-green-600'}`}>
@@ -236,7 +264,7 @@ const { userId, isAuthenticated } = useKeycloakUser();
                   </>
                 )}
               </div>
-              
+
               <div className="space-y-2 mb-3 text-gray-900">
                 <p><span className="font-semibold">Entreprise:</span> {message.raw.company_name}</p>
                 <p><span className="font-semibold">Anomalies:</span> {message.raw.anomalies_count}</p>
@@ -316,9 +344,9 @@ const { userId, isAuthenticated } = useKeycloakUser();
               onClick={() => handleSessionClick(session.session_id)}
               className={`p-3 rounded-lg cursor-pointer transition group relative ${
                 currentSessionId === session.session_id
-                  ? 'bg-blue-50 border border-blue-200'
-                  : 'bg-gray-50 hover:bg-gray-100 border border-gray-200'
-              }`}
+                ? 'bg-blue-50 border border-blue-200'
+                : 'bg-gray-50 hover:bg-gray-100 border border-gray-200'
+                }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
@@ -368,12 +396,19 @@ const { userId, isAuthenticated } = useKeycloakUser();
               {messages.map((message, index) => renderMessage(message, index))}
               {isLoading && (
                 <div className="flex justify-start mb-4">
-                  <div className="bg-gray-100 rounded-lg px-4 py-3 shadow">
-                    <div className="flex gap-2">
-                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
-                    </div>
+                  <div className="bg-gray-100 rounded-lg px-4 py-3 shadow max-w-3xl">
+                    {streamingContent ? (
+                      <div className="text-gray-800 prose prose-sm">
+                        <ReactMarkdown>{streamingContent}</ReactMarkdown>
+                        <span className="inline-block w-2 h-4 bg-blue-500 animate-pulse ml-1"></span>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -421,7 +456,7 @@ const { userId, isAuthenticated } = useKeycloakUser();
                 </button>
               </div>
             )}
-            
+
             <div className="flex gap-2">
               <input
                 type="file"
@@ -437,7 +472,7 @@ const { userId, isAuthenticated } = useKeycloakUser();
               >
                 <Upload className="w-5 h-5 text-gray-600" />
               </button>
-              
+
               <input
                 type="text"
                 value={inputValue}
@@ -447,7 +482,7 @@ const { userId, isAuthenticated } = useKeycloakUser();
                 className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 disabled={isLoading}
               />
-              
+
               <button
                 onClick={() => handleSendMessage()}
                 disabled={isLoading || (!inputValue.trim() && !selectedFile)}

@@ -146,24 +146,27 @@ class MatchingService:
         )
 
         # Build response
-        profile_scores = [
-            ProfileMatchScore(
-                cv_id=m.cv_id,
-                cv_resource_id=next((c.resource_id for c in cvs if c.id == m.cv_id), None),
-                cv_category=next((c.category_specific for c in cvs if c.id == m.cv_id), None),
-                category_match_score=m.category_match_score,
-                matching_competences_principales=m.matching_competences_principales,
-                matching_competences_peripheriques=m.matching_competences_peripheriques,
-                matching_competences_global=m.matching_competences_global,
-                matching_seniorite=m.matching_seniorite,
-                matching_secteur=m.matching_secteur,
-                score_global=m.score_global,
-                recommendation=m.recommendation,
-                commentaire=m.commentaire,
-                passed_prefilter=m.passed_prefilter,
+        profile_scores = []
+        for m in matches:
+            cv_obj = next((c for c in cvs if c.id == m.cv_id), None)
+            profile_scores.append(
+                ProfileMatchScore(
+                    cv_id=m.cv_id,
+                    cv_resource_id=cv_obj.resource_id if cv_obj else None,
+                    cv_category=cv_obj.category_specific if cv_obj else None,
+                    cv_file_path=cv_obj.file_path if cv_obj else None,  # <-- AJOUT SEULEMENT ICI
+                    category_match_score=m.category_match_score,
+                    matching_competences_principales=m.matching_competences_principales,
+                    matching_competences_peripheriques=m.matching_competences_peripheriques,
+                    matching_competences_global=m.matching_competences_global,
+                    matching_seniorite=m.matching_seniorite,
+                    matching_secteur=m.matching_secteur,
+                    score_global=m.score_global,
+                    recommendation=m.recommendation,
+                    commentaire=m.commentaire,
+                    passed_prefilter=m.passed_prefilter,
+                )
             )
-            for m in matches
-        ]
 
         profile_scores.sort(key=lambda m: m.score_global or 0, reverse=True)
 

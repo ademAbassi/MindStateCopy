@@ -1,77 +1,89 @@
 # ai/src/agents/insight_agent/api/schemas/schemas.py
+from datetime import datetime
+from typing import List, Optional
+from pydantic import BaseModel, field_validator, ConfigDict
 
-from typing import List, Literal
-from pydantic import BaseModel, field_validator, Extra, Field
-
-# --- Existing Models ---
 
 class InitializeResponse(BaseModel):
+    """Response model for session initialization."""
     session_id: str
 
-    model_config = {
-        "extra": Extra.forbid,     # forbid extra fields
-        "from_attributes": True    # replaces orm_mode for v2
-    }
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
 
 class TalkRequest(BaseModel):
+    """Request model for chat messages."""
     session_id: str
     question: str
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True
-    }
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
 
     @field_validator("question")
     @classmethod
     def validate_question(cls, v):
-        if not v or len(v.strip()) == 0:
+        if not v or not v.strip():
             raise ValueError("The question cannot be empty")
         return v
 
+
 class TalkResponse(BaseModel):
+    """Response model for chat messages."""
     answer: str
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True
-    }
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
 
     @field_validator("answer")
     @classmethod
     def validate_answer(cls, v):
-        if not v or len(v.strip()) == 0:
+        if not v or not v.strip():
             raise ValueError("The answer cannot be empty")
         return v
 
-# --- New Models for Charting ---
 
-class DataPoint(BaseModel):
-    label: str = Field(
-        description="The category, year, or X-axis value for this data point"
-    )
-    value: float = Field(
-        description="The numeric value for the Y-axis"
-    )
+# ============== V2 Schemas (Persistent Storage) ==============
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True
-    }
+class ConversationResponse(BaseModel):
+    """Single conversation metadata"""
+    id: str
+    user_id: str
+    title: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
 
-class ChartSpec(BaseModel):
-    title: str = Field(description="A descriptive title for the chart")
-    chart_type: Literal["bar", "line", "scatter", "pie"] = Field(
-        description="The best chart type for this data"
-    )
-    theme: str  # e.g. "Funding", "Revenue", "Market Share"
-    x_axis_label: str = Field(description="The name of the X axis")
-    y_axis_label: str = Field(description="The name of the Y axis")
-    data_points: List[DataPoint] = Field(
-        description="The list of data points to plot"
-    )
+    model_config = ConfigDict(from_attributes=True)
 
-    model_config = {
-        "extra": Extra.forbid,
-        "from_attributes": True
-    }
+
+class ConversationListResponse(BaseModel):
+    """Paginated list of conversations"""
+    conversations: List[ConversationResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class ChatRequest(BaseModel):
+    """Request for V2 chat endpoints"""
+    user_id: str
+    question: str
+    streaming: bool = False
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ChatResponse(BaseModel):
+    """Response from V2 chat endpoints"""
+    conversation_id: str
+    answer: str
+
+
+class Message(BaseModel):
+    """Individual message in conversation history"""
+    role: str  # "user" or "assistant"
+    content: str
+
+
+class HistoryResponse(BaseModel):
+    """Response containing conversation history"""
+    conversation_id: str
+    messages: List[Message]
+

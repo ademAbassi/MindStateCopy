@@ -1,13 +1,13 @@
-import axios from "axios";
 import { AgentConfig } from "../types";
 import { apiClient } from "./client/apiClient";
-
+import keycloak from "../auth/keycloak";
 
 
 export const getAgents = async () => {
     const res = await apiClient.get("/agents");
     return res.data;
 };
+
 export const getAgentsByUser = async (userId: string, workspaceId?: string) => {
     const params: any = {};
     if (workspaceId) {
@@ -22,10 +22,12 @@ export const createAgent = async (agent: AgentConfig) => {
     const res = await apiClient.post("/agents", agent);
     return res.data;
 };
+
 export const updateAgent = async (agentId: number, agentData: Partial<AgentConfig>) => {
     const res = await apiClient.put(`/agents/${agentId}`, agentData);
     return res.data;
 };
+
 export const deleteAgent = async (agentId: number) => {
     const res = await apiClient.delete(`/agents/${agentId}`);
     return res.data;
@@ -43,7 +45,9 @@ export async function sendMessage(
     enableWebSearch?: boolean,
     enableCodeInterpreter?: boolean,
     enableWorkspaceFiles?: boolean,
-    fileInfo?: { id: string; filename: string; content_type: string } | null
+    fileInfo?: { id: string; filename: string; content_type: string } | null,
+    streaming?: boolean,
+    onStreamChunk?: (chunk: string) => void
 ) {
     const form = new FormData();
 
@@ -53,6 +57,7 @@ export async function sendMessage(
     form.append("enable_web_search", String(enableWebSearch ?? false));
     form.append("enable_code_interpreter", String(enableCodeInterpreter ?? false));
     form.append("enable_workspace_files", String(enableWorkspaceFiles ?? false));
+    form.append("streaming", String(streaming ?? false));
 
     if (workspaceId) {
         form.append("workspace_id", workspaceId);
@@ -61,34 +66,81 @@ export async function sendMessage(
     if (file) {
         form.append("file", file);
     }
-    
+
     // Send file info if available (for workspace files)
     if (fileInfo) {
         form.append("file_id", fileInfo.id);
         form.append("file_content_type", fileInfo.content_type);
     }
 
+    // Smart endpoint selection based on conversation state
+    const endpoint = conversationId
+        ? `/agents/${agentId}/chat/${conversationId}`
+        : `/agents/${agentId}/chat`;
+
     try {
-        // Smart endpoint selection based on conversation state
-        const endpoint = conversationId
-            ? `/agents/${agentId}/chat/${conversationId}`  // Continue existing conversation
-            : `/agents/${agentId}/chat`;                    // Start new conversation
+        if (streaming && onStreamChunk) {
+            // Use fetch for streaming with auth headers
+            const baseURL = apiClient.defaults.baseURL || "";
+            const headers: HeadersInit = {};
 
-        const response = await apiClient.post(
-            endpoint,
-            form,
-            {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                },
+            // Add auth header if authenticated
+            if (keycloak.authenticated && keycloak.token) {
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
             }
-        );
 
-        return response.data;
+            const response = await fetch(`${baseURL}${endpoint}`, {
+                method: "POST",
+                body: form,
+                headers,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Streaming failed: ${response.status}`);
+            }
+
+            // Read conversation ID from header
+            const streamConversationId = response.headers.get("X-Conversation-Id") || "";
+
+            const reader = response.body?.getReader();
+            if (!reader) {
+                throw new Error("No response body");
+            }
+
+            const decoder = new TextDecoder();
+            let fullResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value, { stream: true });
+                if (text) {
+                    fullResponse += text;
+                    onStreamChunk(text);
+                }
+            }
+
+            // Return a compatible response structure with conversation_id
+            return { reply: fullResponse, conversation_id: streamConversationId };
+        } else {
+            // Original axios behavior
+            const response = await apiClient.post(
+                endpoint,
+                form,
+                {
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                    },
+                }
+            );
+
+            return response.data;
+        }
     } catch (err: any) {
         console.error("❌ Error sending message:", err);
         throw new Error(
-            err?.response?.data?.detail || "Failed to send message"
+            err?.response?.data?.detail || err?.message || "Failed to send message"
         );
     }
 }

@@ -2,33 +2,39 @@ import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
     FileText,
     Loader2,
-    MessageSquare,
     Paperclip,
     Send,
     X,
-    Zap,
-    Folder,
-    Trash2,
     AlertCircle,
     CheckCircle,
     Search,
     ChevronDown,
     ChevronRight,
-    Plus
+    Plus,
+    CreditCard 
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import keycloak from "../../../auth/keycloak";
+import OCRCardScanner from "./OCRCardScanner"; 
+import { IdCard } from 'lucide-react'; 
+
 import {
-    initializeBankSession,
-    talkToBankAgent,
-    getBankAgentHistory,
-    deleteBankAgentHistory
-} from "../../../api/bankAgent/bankAgentApi";
+    startConversation,
+    continueConversation,
+    listConversations,
+    getConversationMessages,
+    deleteConversation
+} from "../../../api/bankAgent/bankAgentApiV2";
+import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import {
     listRagDocuments,
     uploadRagDocument,
     deleteRagDocument
 } from "../../../api/bankAgent/bankAgentRagApi";
+import { buildApiUrl } from "../../../api/client/apiClient";
+import { getUser } from "../../../api/users"; // IMPORT AJOUTÉ
 
 interface BankAgentSession {
     id: string;
@@ -42,6 +48,7 @@ interface Message {
     downloadUrl?: string;
     filename?: string;
     timestamp?: Date;
+    id?: number; // Pour identifier les messages pendant le streaming
 }
 
 interface SessionInfo {
@@ -56,19 +63,83 @@ interface RagDocument {
     filename: string;
     size_kb: number;
 }
+interface IdentityCardData {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  cardNumber: string;
+  nationality: string;
+  address?: string;
+  expirationDate?: string;
+}
 
-// Conversation Item Component - Exactement comme dans l'autre interface
+// Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
+const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; initials?: string }) => {
+    return (
+        <div style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '20px',
+            background: '#F0F0F0',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
+        }}>
+            {profileImage ? (
+                <img
+                    src={profileImage}
+                    alt="Profile"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+            ) : (
+                <div style={{ fontSize: '14px', fontWeight: 600, color: '#595959' }}>{initials}</div>
+            )}
+        </div>
+    );
+};
+
+// Avatar pour l'agent bancaire
+const AgentAvatar = () => (
+    <div style={{
+        width: '40px',
+        height: '40px',
+        borderRadius: '20px',
+        background: '#0053E0',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
+    }}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <g clipPath="url(#clip0_1966_1783)">
+                <path d="M3 21H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M3 10H21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M5 6L12 3L19 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M4 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M20 10V21" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M8 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M12 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 14V17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            <defs>
+                <clipPath id="clip0_1966_1783">
+                    <rect width="24" height="24" fill="white" />
+                </clipPath>
+            </defs>
+        </svg>
+    </div>
+);
+
+// Conversation Item Component
 const ConversationItem: React.FC<{
     session: SessionInfo;
     isActive: boolean;
     onSelect: () => void;
     onDelete: (e: React.MouseEvent) => void;
-}> = ({ session, isActive, onSelect, onDelete }) => {
-    const time = new Date(session.lastActivity).toLocaleTimeString('fr-FR', {
-        hour: '2-digit',
-        minute: '2-digit'
-    });
-
+    noTitleText: string;
+}> = ({ session, isActive, onSelect, onDelete, noTitleText }) => {
     return (
         <div
             className="conversation-item-new"
@@ -79,7 +150,7 @@ const ConversationItem: React.FC<{
         >
             <div className="conversation-item-content">
                 {isActive && <div className="conversation-indicator" />}
-                <div className="conversation-title-text">{session.title || "Conversation sans titre"}</div>
+                <div className="conversation-title-text">{session.title || noTitleText}</div>
             </div>
 
             <button
@@ -98,70 +169,136 @@ const ConversationItem: React.FC<{
     );
 };
 
-// Group sessions by time periods - Exactement comme dans l'autre interface
-const groupSessionsByDate = (sessions: SessionInfo[]) => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    
-    const thisWeekStart = new Date(today);
-    thisWeekStart.setDate(today.getDate() - today.getDay());
-    
-    const lastWeekStart = new Date(thisWeekStart);
-    lastWeekStart.setDate(thisWeekStart.getDate() - 7);
-    
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+// Icône "Gérer les documents" (24x24)
+const ManageDocumentsIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <g clipPath="url(#clip0_1648_14118)">
+            <path d="M15 3V7C15 7.26522 15.1054 7.51957 15.2929 7.70711C15.4804 7.89464 15.7348 8 16 8H20" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M18 17H11C10.4696 17 9.96086 16.7893 9.58579 16.4142C9.21071 16.0391 9 15.5304 9 15V5C9 4.46957 9.21071 3.96086 9.58579 3.58579C9.96086 3.21071 10.4696 3 11 3H15L20 8V15C20 15.5304 19.7893 16.0391 19.4142 16.4142C19.0391 16.7893 18.5304 17 18 17Z" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M16 17V19C16 19.5304 15.7893 20.0391 15.4142 20.4142C15.0391 20.7893 14.5304 21 14 21H7C6.46957 21 5.96086 20.7893 5.58579 20.4142C5.21071 20.0391 5 19.5304 5 19V9C5 8.46957 5.21071 7.96086 5.58579 7.58579C5.96086 7.21071 6.46957 7 7 7H9" stroke="#454545" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1648_14118">
+                <rect width="24" height="24" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
 
-    const groups: { [key: string]: SessionInfo[] } = {
-        "Aujourd'hui": [],
-        "Hier": [],
-        "Cette semaine": [],
-        "Semaine dernière": [],
-        "Ce mois-ci": [],
-        "Mois dernier": [],
-        "Plus ancien": []
-    };
+// Icône upload grise pour "Documents de l'agent"
+const UploadIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="27" height="34" viewBox="0 0 27 34" fill="none">
+        <path d="M13.3333 0L13.5283 0.0116666C13.9004 0.0555397 14.2468 0.223465 14.5116 0.488352C14.7765 0.753238 14.9445 1.09964 14.9883 1.47167L15 1.66667V8.33333L15.0083 8.58333C15.068 9.37695 15.4096 10.123 15.9714 10.6867C16.5333 11.2504 17.2782 11.5944 18.0717 11.6567L18.3333 11.6667H25L25.195 11.6783C25.567 11.7222 25.9134 11.8901 26.1783 12.155C26.4432 12.4199 26.6111 12.7663 26.655 13.1383L26.6667 13.3333V28.3333C26.6667 29.6087 26.1795 30.8359 25.3045 31.7638C24.4296 32.6917 23.2332 33.2502 21.96 33.325L21.6667 33.3333H5C3.72465 33.3334 2.49748 32.8461 3.56957 31.9712C0.641655 31.0963 0.0831541 29.8998 0.00833353 28.6267L7.76741e-09 28.3333V5C-7.10362e-05 3.72465 0.487209 2.49748 1.36214 1.56957C2.23707 0.641655 3.43351 0.0831541 4.70667 0.00833352L5 0H13.3333ZM13.3333 15L13.1833 15.0067L13.0867 15.0183L12.89 15.06L12.715 15.1183L12.5267 15.2083L12.3417 15.3267C12.2755 15.3759 12.2131 15.4299 12.155 15.4883L7.98833 19.655C7.67588 19.9675 7.50036 20.3914 7.50036 20.8333C7.50036 21.2753 7.67588 21.6991 7.98833 22.0117L8.145 22.15C8.46567 22.3988 8.86609 22.5219 9.27114 22.4965C9.67618 22.471 10.058 22.2986 10.345 22.0117L11.6667 20.69V26.6667C11.6667 27.1087 11.8423 27.5326 12.1548 27.8452C12.4674 28.1577 12.8913 28.3333 13.3333 28.3333C13.7754 28.3333 14.1993 28.1577 14.5118 27.8452C14.8244 27.5326 15 27.1087 15 26.6667V20.6917L16.3217 22.0117C16.636 22.3153 17.057 22.4833 17.494 22.4795C17.931 22.4757 18.349 22.3004 18.658 21.9914C18.967 21.6824 19.1423 21.2643 19.1461 20.8273C19.1499 20.3903 18.9819 19.9693 18.6783 19.655L14.5117 15.4883L14.375 15.3667L14.2017 15.2433L14.0383 15.1567L13.855 15.0833L13.6683 15.0333L13.4583 15.005L13.3333 15Z" fill="#BFBFBF" />
+    </svg>
+);
 
-    sessions.forEach(session => {
-        const sessionDate = new Date(session.lastActivity);
-        const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
+// Icône trois points pour historique
+const ThreeDotsIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <g clipPath="url(#clip0_1648_14095)">
+            <path d="M11 12C11 12.2652 11.1054 12.5196 11.2929 12.7071C11.4804 12.8946 11.7348 13 12 13C12.2652 13 12.5196 12.8946 12.7071 12.7071C12.8946 12.5196 13 12.2652 13 12C13 11.7348 12.8946 11.4804 12.7071 11.2929C12.5196 11.1054 12.2652 11 12 11C11.7348 11 11.4804 11.1054 11.2929 11.2929C11.1054 11.4804 11 11.7348 11 12Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M11 19C11 19.2652 11.1054 19.5196 11.2929 19.7071C11.4804 19.8946 11.7348 20 12 20C12.2652 20 12.5196 19.8946 12.7071 19.7071C12.8946 19.5196 13 19.2652 13 19C13 18.7348 12.8946 18.4804 12.7071 18.2929C12.5196 18.1054 12.2652 18 12 18C11.7348 18 11.4804 18.1054 11.2929 18.2929C11.1054 18.4804 11 18.7348 11 19Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M11 5C11 5.26522 11.1054 5.51957 11.2929 5.70711C11.4804 5.89464 11.7348 6 12 6C12.2652 6 12.5196 5.89464 12.7071 5.70711C12.8946 5.51957 13 5.26522 13 5C13 4.73478 12.8946 4.48043 12.7071 4.29289C12.5196 4.10536 12.2652 4 12 4C11.7348 4 11.4804 4.10536 11.2929 4.29289C11.1054 4.48043 11 4.73478 11 5Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1648_14095">
+                <rect width="24" height="24" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
 
-        if (sessionDateOnly.getTime() === today.getTime()) {
-            groups["Aujourd'hui"].push(session);
-        } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
-            groups["Hier"].push(session);
-        } else if (sessionDate >= thisWeekStart && sessionDate < today) {
-            groups["Cette semaine"].push(session);
-        } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
-            groups["Semaine dernière"].push(session);
-        } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
-            groups["Ce mois-ci"].push(session);
-        } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
-            groups["Mois dernier"].push(session);
-        } else {
-            groups["Plus ancien"].push(session);
-        }
-    });
+// Icône info bleue pour "Documents de l'agent"
+const InfoIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <g clipPath="url(#clip0_1648_13050)">
+            <path d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 9.61305 20.0518 7.32387 18.364 5.63604C16.6761 3.94821 14.3869 3 12 3C9.61305 3 7.32387 3.94821 5.63604 5.63604C3.94821 7.32387 3 9.61305 3 12Z" stroke="#0053E0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 9H12.01" stroke="#0053E0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M11 12H12V16H13" stroke="#0053E0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1648_13050">
+                <rect width="24" height="24" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
 
-    // Remove empty groups
-    return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
-};
+// Icône d'alerte de suppression
+const DeleteAlertIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <g clipPath="url(#clip0_1703_10845)">
+            <path d="M16 2.6665C23.3646 2.6665 29.3333 8.63518 29.3333 15.9998C29.3367 19.5004 27.9626 22.8617 25.5084 25.3579C23.0542 27.8542 19.7167 29.2851 16.2166 29.3419C12.7164 29.3985 9.33432 28.0765 6.80052 25.661C4.26672 23.2456 2.7845 19.9306 2.67386 16.4317L2.66666 15.9998L2.67252 15.6264C2.86986 8.43576 8.76056 2.6665 16 2.6665ZM16.0138 19.9998L15.8446 20.0091C15.5205 20.0476 15.2218 20.2037 15.005 20.4477C14.7884 20.6917 14.6686 21.0067 14.6686 21.333C14.6686 21.6594 14.7884 21.9744 15.005 22.2184C15.2218 22.4624 15.5205 22.6185 15.8446 22.6571L16 22.6665L16.1698 22.6571C16.4939 22.6185 16.7926 22.4624 17.0093 22.2184C17.2261 21.9744 17.3459 21.6594 17.3457 21.333C17.3457 21.0067 17.2261 21.6917 17.0093 21.4477C16.7926 21.2037 16.4939 21.0476 16.1698 21.0091L16.0138 19.9998ZM16 9.33301C15.6739 9.33315 15.3587 9.4531 15.1147 9.67001C14.8707 9.88693 14.7147 10.1861 14.6766 10.5104L14.6672 10.6663V15.9998L14.6766 16.1558C14.7151 16.4799 14.8712 16.7786 15.1152 16.9954C15.3592 17.2122 15.6742 17.332 16.0006 17.332C16.3271 17.332 16.6421 17.2122 16.8861 16.9954C17.1301 16.7786 17.2862 16.4799 17.3246 16.1558L17.334 15.9998V10.6663L17.3246 10.5104C17.2871 10.1861 17.1304 9.88693 16.8863 9.67001C16.6423 9.4531 16.3271 9.33315 16 9.33301Z" fill="#D02B23" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1703_10845">
+                <rect width="32" height="32" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
+
+// Icône de fichier SVG
+const FileIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <g clipPath="url(#clip0_1648_13072)">
+            <path d="M20.0001 3.3335L20.1951 3.34516C20.5671 3.38904 20.9135 3.55696 21.1784 3.82185C21.4433 4.08673 21.6112 4.43313 21.6551 4.80516L21.6667 5.00016V11.6668L21.6751 11.9168C21.7347 12.7104 22.0763 13.4565 22.6382 14.0202C23.2 14.5839 23.945 14.9279 24.7384 14.9902L25.0001 15.0002H31.6667L31.8617 15.0118C32.2338 15.0557 32.5802 15.2236 32.8451 15.4885C33.1099 15.7534 33.2779 16.0998 33.3217 16.4718L33.3334 16.6668V31.6668C33.3335 32.9422 32.8462 34.1694 31.9713 35.0973C31.0963 36.0252 29.8999 36.5837 28.6267 36.6585L28.3334 36.6668H11.6667C10.3914 36.6669 9.16422 36.1796 8.23631 35.3047C7.3084 34.4298 6.7499 33.2333 6.67508 31.9602L6.66675 31.6668V8.3335C6.66668 7.05814 7.15396 5.83097 8.02889 4.90306C8.90382 3.97515 10.1003 3.41665 11.3734 3.34183L11.6667 3.3335H20.0001ZM26.1784 20.4885C25.8659 20.176 25.442 20.0005 25.0001 20.0005C24.5581 20.0005 24.1343 20.176 23.8217 20.4885L18.3334 25.9752L16.1784 23.8218C16.0247 23.6626 15.8408 23.5357 15.6374 23.4483C15.4341 23.361 15.2154 23.315 14.9941 23.3131C14.7728 23.3112 14.5533 23.3533 14.3485 23.4371C14.1437 23.5209 13.9576 23.6447 13.8011 23.8012C13.6446 23.9577 13.5208 24.1437 13.437 24.3486C13.3532 24.5534 13.3111 24.7729 13.313 24.9942C13.3149 25.2155 13.3609 25.4342 13.4482 25.6375C13.5356 25.8408 13.6626 26.0247 13.8217 26.1785L17.1551 29.5118C17.4676 29.8243 17.8915 29.9998 18.3334 29.9998C18.7754 29.9998 19.1992 29.8243 19.5117 29.5118L26.1784 22.8452C26.4909 22.5326 26.6664 22.1088 26.6664 21.6668C26.6664 21.2249 26.4909 20.801 26.1784 20.4885ZM25.0001 4.9985L31.6667 11.6668H25.0001V4.9985Z" fill="#89D285" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1648_13072">
+                <rect width="40" height="40" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
+
+// Icône X SVG
+const XIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <g clipPath="url(#clip0_1920_8992)">
+            <path d="M12 2C17.523 2 22 6.477 22 12C22 17.523 17.523 22 12 22C6.477 22 2 17.523 2 12C2 6.477 6.477 2 12 2ZM15.6 7.2C15.4949 7.12121 15.3754 7.06388 15.2482 7.03129C15.121 6.99869 14.9886 6.99148 14.8586 7.01005C14.7286 7.02862 14.6035 7.07262 14.4905 7.13953C14.3775 7.20643 14.2788 7.29494 14.2 7.4L12 10.333L9.8 7.4C9.72121 7.29494 9.62249 7.20643 9.50949 7.13953C9.39649 7.07262 9.27142 7.02862 9.14142 7.01005C9.01142 6.99148 8.87903 6.99869 8.75182 7.03129C8.62461 7.06388 8.50506 7.12121 8.4 7.2C8.29494 7.27879 8.20643 7.37751 8.13953 7.49051C8.07262 7.60351 8.02862 7.72858 8.01005 7.85858C7.99148 7.98858 7.99869 8.12097 8.03129 8.24818C8.06388 8.37539 8.12121 8.49494 8.2 8.6L10.75 12L8.2 15.4C8.04087 15.6122 7.97254 15.8789 8.01005 16.1414C8.04756 16.404 8.18783 16.6409 8.4 16.8C8.61217 16.9591 8.87887 17.0275 9.14142 16.99C9.40397 16.9524 9.64087 16.8122 9.8 16.6L12 13.667L14.2 16.6C14.3591 16.8122 14.596 16.9524 14.8586 16.99C15.1211 17.0275 15.3878 16.9591 15.6 16.8C15.8122 16.6409 15.9524 16.404 15.9899 16.1414C16.0275 15.8789 15.9591 15.6122 15.8 15.4L13.25 12L15.8 8.6C15.8788 8.49494 15.9361 8.37539 15.9687 8.24818C16.0013 8.12097 16.0085 7.98858 15.9899 7.85858C15.9714 7.72858 15.9274 7.60351 15.8605 7.49051C15.7936 7.37751 15.7051 7.27879 15.6 7.2Z" fill="#262626" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1920_8992">
+                <rect width="24" height="24" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
+
+// Icône File upload SVG
+const FileUploadIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+        <g clipPath="url(#clip0_1920_8985)">
+            <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
+            <path d="M23.75 8.74978H18.75L18.7488 3.74854L23.75 8.74978Z" fill="#BFBFBF" />
+        </g>
+        <defs>
+            <clipPath id="clip0_1920_8985">
+                <rect width="30" height="30" fill="white" />
+            </clipPath>
+        </defs>
+    </svg>
+);
 
 const BankAgentChat: React.FC = () => {
+    // Auth
+    const { userId, isAuthenticated } = useKeycloakUser();
+
+    const navigate = useNavigate(); 
+
     const [messages, setMessages] = useState<Message[]>([
         {
             role: "assistant",
-            content: "🏦 Bienvenue dans Bank Agent AI\n\nJe suis votre assistant bancaire intelligent. Je peux vous aider avec :\n\n• 💳 Analyse de documents bancaires\n• 📊 Informations sur vos comptes\n• 📝 Assistance administrative\n• 💡 Conseils financiers personnalisés\n\n*Envoyez-moi vos questions ou documents pour commencer*",
+            content: "Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !",
             timestamp: new Date(),
         },
     ]);
     const [input, setInput] = useState("");
     const [file, setFile] = useState<File | null>(null);
-    const [sessionId, setSessionId] = useState<string | null>(null);
+    const [conversationId, setConversationId] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
-    const [thinking, setThinking] = useState(false);
+    const [streaming, setStreaming] = useState(false);
     const [sessions, setSessions] = useState<SessionInfo[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [showDocuments, setShowDocuments] = useState(false);
@@ -176,19 +313,312 @@ const BankAgentChat: React.FC = () => {
     const [documentToDelete, setDocumentToDelete] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+    const [showHistoryMenu, setShowHistoryMenu] = useState(false);
+    const [showOCRScanner, setShowOCRScanner] = useState(false);
+const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
+    // État pour la photo de profil de l'utilisateur
+    const [userProfile, setUserProfile] = useState<{
+        firstName?: string;
+        lastName?: string;
+    }>({});
+    // keep simple string state for image (same pattern as Sidebar)
+    const [profileImage, setProfileImage] = useState<string | null>(null);
+
+    // État pour la langue actuelle
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const ragFileInputRef = useRef<HTMLInputElement>(null);
+    const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
+    const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+
+    // Traductions pour chaque langue
+    const translations = {
+        'Français': {
+            loading: "Chargement...",
+            history: "Historique",
+            searchPlaceholder: "Rechercher une conversation...",
+            newConversation: "Nouvelle conversation",
+            today: "Aujourd'hui",
+            yesterday: "Hier",
+            thisWeek: "Cette semaine",
+            lastWeek: "Semaine dernière",
+            thisMonth: "Ce mois-ci",
+            lastMonth: "Mois dernier",
+            older: "Plus ancien",
+            noConversations: "Aucune conversation trouvée !",
+            startConversation: "Démarrez votre première conversation<br />dans le panneau de droite.",
+            deleteAllConversations: "Supprimer toutes les conversations",
+            agentDocuments: "Documents de l'agent",
+            dropFiles: "Glissez vos fichiers ici ou cliquez pour parcourir",
+            pdfOnly: "Format .PDF uniquement",
+            documentsCount: (count: number) => `${count} document${count !== 1 ? 's' : ''}`,
+            noDocuments: "Aucun document trouvé !",
+            uploadFirst: "Téléchargez votre premier document<br />en utilisant la zone ci-dessus.",
+            aboutRag: "À propos de l'analyse sécurisée (RAG)",
+            ragDescription: "L'agent analyse vos documents pour enrichir sa base de connaissances et garantir des réponses précises, basées exclusivement sur vos fichiers.",
+            deleteDocument: "Supprimer le document ?",
+            deleteConfirm: "Cette action est définitive. Vous ne pourrez pas récupérer ce document.",
+            cancel: "Annuler",
+            delete: "Supprimer",
+            welcomeMessage: "Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !",
+            placeholder: "Poser votre question bancaire ici...",
+            uploadError: "Seuls les fichiers PDF sont acceptés",
+            uploadSuccess: "uploadé avec succès",
+            deleteSuccess: "supprimé",
+            errorLoading: "Impossible de charger les documents",
+            errorDeleting: "Erreur lors de la suppression",
+            deleteConversation: "Voulez-vous vraiment supprimer cette conversation ?",
+            agentTitle: "Agent Bancaire",
+            ragActive: "RAG actif",
+            manageDocuments: "Gérer les documents",
+            thinking: "Analyse de votre demande...",
+            processing: "Traitement en cours...",
+            preparing: "Je prépare ma réponse",
+            fileProcessing: "Votre fichier est en cours de traitement",
+            download: "Télécharger",
+            downloaded: "Téléchargé",
+            downloadError: "Échec du téléchargement",
+            file: "Fichier",
+            upload: "Uploader",
+            edit: "Modifier",
+            chat: "Conversation",
+            noTitle: "Conversation sans titre",
+            loadError: "Impossible de charger l'historique",
+            startNewConversation: "Créons une nouvelle conversation pour commencer.",
+            error: "Erreur",
+            serviceUnavailable: "Service temporairement indisponible. Veuillez réessayer.",
+            conversationNotFound: "Conversation introuvable",
+            deleteError: "Erreur suppression",
+            updateError: "Erreur mise à jour",
+            noDescription: "Aucune description disponible."
+        },
+        'English': {
+            loading: "Loading...",
+            history: "History",
+            searchPlaceholder: "Search a conversation...",
+            newConversation: "New conversation",
+            today: "Today",
+            yesterday: "Yesterday",
+            thisWeek: "This week",
+            lastWeek: "Last week",
+            thisMonth: "This month",
+            lastMonth: "Last month",
+            older: "Older",
+            noConversations: "No conversations found!",
+            startConversation: "Start your first conversation<br />in the right panel.",
+            deleteAllConversations: "Delete all conversations",
+            agentDocuments: "Agent documents",
+            dropFiles: "Drag and drop your files here or click to browse",
+            pdfOnly: ".PDF format only",
+            documentsCount: (count: number) => `${count} document${count !== 1 ? 's' : ''}`,
+            noDocuments: "No documents found!",
+            uploadFirst: "Upload your first document<br />using the area above.",
+            aboutRag: "About secure analysis (RAG)",
+            ragDescription: "The agent analyzes your documents to enrich its knowledge base and provide accurate answers, based exclusively on your files.",
+            deleteDocument: "Delete document?",
+            deleteConfirm: "This action is permanent. You won't be able to recover this document.",
+            cancel: "Cancel",
+            delete: "Delete",
+            welcomeMessage: "Hello! 👋 How can I help you today? Send me your questions or documents to get started!",
+            placeholder: "Ask your banking question here...",
+            uploadError: "Only PDF files are accepted",
+            uploadSuccess: "uploaded successfully",
+            deleteSuccess: "deleted",
+            errorLoading: "Unable to load documents",
+            errorDeleting: "Error while deleting",
+            deleteConversation: "Do you really want to delete this conversation?",
+            agentTitle: "Banking Agent",
+            ragActive: "RAG active",
+            manageDocuments: "Manage documents",
+            thinking: "Analyzing your request...",
+            processing: "Processing...",
+            preparing: "I'm preparing my answer",
+            fileProcessing: "Your file is being processed",
+            download: "Download",
+            downloaded: "Downloaded",
+            downloadError: "Download failed",
+            file: "File",
+            upload: "Upload",
+            edit: "Edit",
+            chat: "Chat",
+            noTitle: "Untitled conversation",
+            loadError: "Unable to load history",
+            startNewConversation: "Let's create a new conversation to start.",
+            error: "Error",
+            serviceUnavailable: "Service temporarily unavailable. Please try again.",
+            conversationNotFound: "Conversation not found",
+            deleteError: "Error deleting",
+            updateError: "Error updating",
+            noDescription: "No description available."
+        },
+        'Espagnol': {
+            loading: "Cargando...",
+            history: "Historial",
+            searchPlaceholder: "Buscar una conversación...",
+            newConversation: "Nueva conversación",
+            today: "Hoy",
+            yesterday: "Ayer",
+            thisWeek: "Esta semana",
+            lastWeek: "La semana pasada",
+            thisMonth: "Este mes",
+            lastMonth: "Mes pasado",
+            older: "Más antiguo",
+            noConversations: "¡No se encontraron conversaciones!",
+            startConversation: "Comience su primera conversación<br />en el panel derecho.",
+            deleteAllConversations: "Eliminar todas las conversaciones",
+            agentDocuments: "Documentos del agente",
+            dropFiles: "Arrastre y suelte sus archivos aquí o haga clic para navegar",
+            pdfOnly: "Solo formato .PDF",
+            documentsCount: (count: number) => `${count} documento${count !== 1 ? 's' : ''}`,
+            noDocuments: "¡No se encontraron documentos!",
+            uploadFirst: "Suba su primer documento<br />usando el área de arriba.",
+            aboutRag: "Sobre análisis seguro (RAG)",
+            ragDescription: "El agente analiza sus documentos para enriquecer su base de conocimientos y proporcionar respuestas precisas, basadas exclusivamente en sus archivos.",
+            deleteDocument: "¿Eliminar documento?",
+            deleteConfirm: "Esta acción es permanente. No podrá recuperar este documento.",
+            cancel: "Cancelar",
+            delete: "Eliminar",
+            welcomeMessage: "¡Hola! 👋 ¿Cómo puedo ayudarte hoy? ¡Envíame tus preguntas o documentos para comenzar!",
+            placeholder: "Haga su pregunta bancaria aquí...",
+            uploadError: "Solo se aceptan archivos PDF",
+            uploadSuccess: "subido exitosamente",
+            deleteSuccess: "eliminado",
+            errorLoading: "No se pueden cargar los documentos",
+            errorDeleting: "Error al eliminar",
+            deleteConversation: "¿Realmente desea eliminar esta conversación?",
+            agentTitle: "Agente Bancario",
+            ragActive: "RAG activo",
+            manageDocuments: "Gestionar documentos",
+            thinking: "Analizando su solicitud...",
+            processing: "Procesando...",
+            preparing: "Estoy preparando mi respuesta",
+            fileProcessing: "Su archivo está siendo procesado",
+            download: "Descargar",
+            downloaded: "Descargado",
+            downloadError: "Error al descargar",
+            file: "Archivo",
+            upload: "Subir",
+            edit: "Editar",
+            chat: "Chat",
+            noTitle: "Conversación sin título",
+            loadError: "No se puede cargar el historial",
+            startNewConversation: "Creemos una nueva conversación para comenzar.",
+            error: "Error",
+            serviceUnavailable: "Servicio temporalmente no disponible. Por favor, intente nuevamente.",
+            conversationNotFound: "Conversación no encontrada",
+            deleteError: "Error al eliminar",
+            updateError: "Error al actualizar",
+            noDescription: "No hay descripción disponible."
+        },
+        'Deutsch': {
+            loading: "Lädt...",
+            history: "Verlauf",
+            searchPlaceholder: "Konversation suchen...",
+            newConversation: "Neue Konversation",
+            today: "Heute",
+            yesterday: "Gestern",
+            thisWeek: "Diese Woche",
+            lastWeek: "Letzte Woche",
+            thisMonth: "Dieser Monat",
+            lastMonth: "Letzter Monat",
+            older: "Älter",
+            noConversations: "Keine Konversationen gefunden!",
+            startConversation: "Starten Sie Ihre erste Konversation<br />im rechten Bereich.",
+            deleteAllConversations: "Alle Konversationen löschen",
+            agentDocuments: "Agent-Dokumente",
+            dropFiles: "Ziehen Sie Ihre Dateien hierher oder klicken Sie zum Durchsuchen",
+            pdfOnly: "Nur .PDF-Format",
+            documentsCount: (count: number) => `${count} Dokument${count !== 1 ? 'e' : ''}`,
+            noDocuments: "Keine Dokumente gefunden!",
+            uploadFirst: "Laden Sie Ihr erstes Dokument hoch<br />über den Bereich oben.",
+            aboutRag: "Über sichere analyse (RAG)",
+            ragDescription: "Der Agent analysiert Ihre Dokumente, um seine Wissensdatenbank zu erweitern und genaue Antworten basierend ausschließlich auf Ihren Dateien zu geben.",
+            deleteDocument: "Dokument löschen?",
+            deleteConfirm: "Diese Aktion ist dauerhaft. Sie können dieses Dokument nicht wiederherstellen.",
+            cancel: "Abbrechen",
+            delete: "Löschen",
+            welcomeMessage: "Hallo! 👋 Wie kann ich Ihnen heute helfen? Senden Sie mir Ihre Fragen oder Dokumente, um zu beginnen!",
+            placeholder: "Stellen Sie Ihre Bankfrage hier...",
+            uploadError: "Nur PDF-Dateien werden akzeptiert",
+            uploadSuccess: "erfolgreich hochgeladen",
+            deleteSuccess: "gelöscht",
+            errorLoading: "Dokumente können nicht geladen werden",
+            errorDeleting: "Fehler beim Löschen",
+            deleteConversation: "Möchten Sie diese Konversation wirklich löschen?",
+            agentTitle: "Bank-Agent",
+            ragActive: "RAG aktiv",
+            manageDocuments: "Dokumente verwalten",
+            thinking: "Analyse Ihrer Anfrage...",
+            processing: "Verarbeitung...",
+            preparing: "Ich bereite meine Antwort vor",
+            fileProcessing: "Ihre Datei wird verarbeitet",
+            download: "Herunterladen",
+            downloaded: "Heruntergeladen",
+            downloadError: "Download fehlgeschlagen",
+            file: "Datei",
+            upload: "Hochladen",
+            edit: "Bearbeiten",
+            chat: "Chat",
+            noTitle: "Unbenannte Konversation",
+            loadError: "Verlauf kann nicht geladen werden",
+            startNewConversation: "Lassen Sie uns eine neue Konversation beginnen.",
+            error: "Fehler",
+            serviceUnavailable: "Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
+            conversationNotFound: "Konversation nicht gefunden",
+            deleteError: "Fehler beim Löschen",
+            updateError: "Fehler beim Aktualisieren",
+            noDescription: "Keine Beschreibung verfügbar."
+        }
+    };
+
+    // Fonction pour obtenir les traductions
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    // Fonction helper pour obtenir les initiales
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
 
     useEffect(() => {
-        loadSessionsFromStorage();
-    }, []);
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+            // Mettre à jour expandedGroups avec la nouvelle traduction de "Aujourd'hui"
+            setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || "Aujourd'hui"]));
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+
+        // Vérifier régulièrement les changements
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+                setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || "Aujourd'hui"]));
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
+    useEffect(() => {
+        loadConversationsFromServer();
+    }, [userId, currentLanguage]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, thinking, uploading]);
+    }, [messages, streaming, uploading]);
 
     useEffect(() => {
         if (showDocuments) {
@@ -196,49 +626,93 @@ const BankAgentChat: React.FC = () => {
         }
     }, [showDocuments]);
 
-    const loadSessionsFromStorage = () => {
-        try {
-            const stored = localStorage.getItem("bankAgentSessions");
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                setSessions(parsed);
+    // Charger le profil utilisateur
+    useEffect(() => {
+        const loadUserProfile = async () => {
+            if (!userId) return;
+            try {
+                const data = await getUser(userId);
+                setUserProfile({
+                    firstName: data.first_name,
+                    lastName: data.last_name,
+                });
+                // set a simple image string to keep logic consistent with Sidebar
+                setProfileImage((data as any).profile_image_url || null);
+            } catch (err) {
+                console.error("Erreur chargement profil:", err);
             }
-        } catch (error) {
-            console.log("Erreur chargement sessions:", error);
-        }
+        };
+
+        loadUserProfile();
+    }, [userId]);
+
+
+    const groupSessionsByDate = (sessions: SessionInfo[]) => {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const thisWeekStart = new Date(today);
+        thisWeekStart.setDate(today.getDate() - today.getDay());
+
+        const lastWeekStart = new Date(thisWeekStart);
+        lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+
+        const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+        const groups: { [key: string]: SessionInfo[] } = {
+            [t.today]: [],
+            [t.yesterday]: [],
+            [t.thisWeek]: [],
+            [t.lastWeek]: [],
+            [t.thisMonth]: [],
+            [t.lastMonth]: [],
+            [t.older]: []
+        };
+
+        sessions.forEach(session => {
+            const sessionDate = new Date(session.lastActivity);
+            const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
+
+            if (sessionDateOnly.getTime() === today.getTime()) {
+                groups[t.today].push(session);
+            } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
+                groups[t.yesterday].push(session);
+            } else if (sessionDate >= thisWeekStart && sessionDate < today) {
+                groups[t.thisWeek].push(session);
+            } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
+                groups[t.lastWeek].push(session);
+            } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
+                groups[t.thisMonth].push(session);
+            } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
+                groups[t.lastMonth].push(session);
+            } else {
+                groups[t.older].push(session);
+            }
+        });
+
+        // Remove empty groups
+        return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
     };
 
-    const saveSessionToStorage = (session: SessionInfo) => {
+    // V2: Load conversations from server instead of localStorage
+    const loadConversationsFromServer = async () => {
+        if (!userId) return;
+
         try {
-            const stored = localStorage.getItem("bankAgentSessions");
-            let sessions: SessionInfo[] = stored ? JSON.parse(stored) : [];
-            
-            const existingIndex = sessions.findIndex(s => s.id === session.id);
-            if (existingIndex >= 0) {
-                // Mise à jour de la session existante
-                sessions[existingIndex] = {
-                    ...sessions[existingIndex],
-                    lastActivity: session.lastActivity,
-                    messageCount: session.messageCount,
-                    preview: session.preview,
-                    title: session.title, // METTRE À JOUR LE TITRE SI FOURNI
-                };
-            } else {
-                // Nouvelle session
-                sessions.unshift(session);
-            }
-            
-            // Trier par lastActivity descendant
-            sessions.sort((a, b) => {
-                const dateA = new Date(a.lastActivity).getTime();
-                const dateB = new Date(b.lastActivity).getTime();
-                return dateB - dateA;
-            });
-            
-            localStorage.setItem("bankAgentSessions", JSON.stringify(sessions));
-            loadSessionsFromStorage();
+            const response = await listConversations(userId);
+            const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
+                id: c.id,
+                title: c.title || t.noTitle,
+                preview: "",
+                lastActivity: c.updated_at || c.created_at,
+                messageCount: 0
+            }));
+            setSessions(serverSessions);
         } catch (error) {
-            console.log("Erreur sauvegarde session:", error);
+            console.log("Erreur chargement conversations:", error);
         }
     };
 
@@ -249,7 +723,7 @@ const BankAgentChat: React.FC = () => {
             setRagDocuments(docs);
         } catch (error: any) {
             console.error("Erreur chargement documents RAG:", error);
-            showNotification("error", "Impossible de charger les documents");
+            showNotification("error", t.errorLoading);
         } finally {
             setLoadingDocuments(false);
         }
@@ -259,6 +733,28 @@ const BankAgentChat: React.FC = () => {
         setNotification({ type, message });
         setTimeout(() => setNotification(null), 5000);
     };
+    const handleOCRScanComplete = (data: IdentityCardData) => {
+  setScannedData(data);
+  
+  // Notification
+  showNotification("success", `Carte de ${data.firstName} ${data.lastName} scannée avec succès !`);
+  
+  // Formater les données pour le chat
+  const formattedData = `
+Données carte d'identité scannée :
+• Nom : ${data.lastName} ${data.firstName}
+• Date de naissance : ${data.birthDate}
+• N° carte : ${data.cardNumber}
+• Nationalité : ${data.nationality}
+${data.address ? `• Adresse : ${data.address}` : ''}
+`.trim();
+  
+  // Mettre dans l'input
+  setInput(formattedData);
+  
+  // Fermer le scanner
+  setShowOCRScanner(false);
+};
 
     const toggleGroup = (groupName: string) => {
         setExpandedGroups(prev => {
@@ -274,9 +770,9 @@ const BankAgentChat: React.FC = () => {
 
     const filterSessions = (sessions: SessionInfo[]) => {
         if (!searchQuery.trim()) return sessions;
-        
+
         const query = searchQuery.toLowerCase();
-        return sessions.filter(session => 
+        return sessions.filter(session =>
             session.title.toLowerCase().includes(query) ||
             session.preview.toLowerCase().includes(query)
         );
@@ -284,51 +780,46 @@ const BankAgentChat: React.FC = () => {
 
     const createNewSession = async () => {
         setShowDocuments(false);
-        setLoadingHistory(true);
-
-        try {
-            const response = await initializeBankSession();
-            const newSessionId = response.session_id;
-            
-            setSessionId(newSessionId);
-            setMessages([{
+        setConversationId(null);
+        setMessages([
+            {
                 role: "assistant",
-                content: "📝 Nouvelle session créée\n\nJe suis prêt à vous assister. Comment puis-je vous aider aujourd'hui ?",
+                content: t.welcomeMessage,
                 timestamp: new Date(),
-            }]);
-
-            const newSession: SessionInfo = {
-                id: newSessionId,
-                title: "💬 Nouvelle conversation",
-                preview: "Session créée",
-                lastActivity: new Date().toISOString(),
-                messageCount: 1
-            };
-
-            saveSessionToStorage(newSession);
-        } catch (error: any) {
-            setMessages([{
-                role: "assistant",
-                content: `❌ Erreur de connexion\n\n${error.message || "Impossible de créer une nouvelle session"}`,
-                timestamp: new Date(),
-            }]);
-        } finally {
-            setLoadingHistory(false);
+            }
+        ]);
+        // Refresh conversation list from server
+        if (userId) {
+            try {
+                const response = await listConversations(userId);
+                const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
+                    id: c.id,
+                    title: c.title || t.noTitle,
+                    preview: "",
+                    lastActivity: c.updated_at || c.created_at,
+                    messageCount: 0
+                }));
+                setSessions(serverSessions);
+            } catch (e) {
+                console.log("Could not refresh conversations:", e);
+            }
         }
     };
 
-    const loadSession = async (sessionIdToLoad: string) => {
-        if (sessionIdToLoad === "new") {
+    const loadSession = async (conversationIdToLoad: string) => {
+        if (conversationIdToLoad === "new") {
             await createNewSession();
             return;
         }
+
+        if (!userId) return;
 
         setShowDocuments(false);
         setLoadingHistory(true);
 
         try {
-            const history = await getBankAgentHistory(sessionIdToLoad);
-            
+            const history = await getConversationMessages(conversationIdToLoad, userId);
+
             if (history.messages && history.messages.length > 0) {
                 const formattedMessages: Message[] = history.messages.map((msg: any) => ({
                     role: msg.role as "user" | "assistant",
@@ -337,89 +828,105 @@ const BankAgentChat: React.FC = () => {
                 }));
                 setMessages(formattedMessages);
             } else {
-                setMessages([{
-                    role: "assistant",
-                    content: `📁 Session ${sessionIdToLoad.slice(0, 8)}... chargée\n\nReprenons où nous en étions.`,
-                    timestamp: new Date(),
-                }]);
+                setMessages([
+                    {
+                        role: "assistant",
+                        content: t.welcomeMessage,
+                        timestamp: new Date(),
+                    }
+                ]);
             }
 
-            setSessionId(sessionIdToLoad);
+            setConversationId(conversationIdToLoad);
         } catch (error: any) {
             console.log("Erreur chargement historique:", error);
-            // Au lieu de créer une nouvelle session, charger depuis localStorage
-            const stored = localStorage.getItem("bankAgentSessions");
-            if (stored) {
-                const sessions: SessionInfo[] = JSON.parse(stored);
-                const session = sessions.find(s => s.id === sessionIdToLoad);
-                if (session) {
-                    setMessages([{
-                        role: "assistant",
-                        content: `📁 Session locale chargée\n\n${session.title}\n\nDémarrez une nouvelle conversation.`,
-                        timestamp: new Date(),
-                    }]);
-                    setSessionId(sessionIdToLoad);
-                } else {
-                    setMessages([{
-                        role: "assistant",
-                        content: `⚠️ Session introuvable\n\nChoisissez une autre session ou créez-en une nouvelle.`,
-                        timestamp: new Date(),
-                    }]);
-                    setSessionId(null);
-                }
-            } else {
-                setMessages([{
-                    role: "assistant",
-                    content: `⚠️ Session introuvable\n\nCréons une nouvelle session pour commencer.`,
-                    timestamp: new Date(),
-                }]);
-                setSessionId(null);
-            }
+            setMessages([{
+                role: "assistant",
+                content: `⚠️ ${t.conversationNotFound}\n\n${t.startNewConversation}`,
+                timestamp: new Date(),
+            }]);
+            setConversationId(null);
         } finally {
             setLoadingHistory(false);
         }
     };
 
-    const deleteSession = async (sessionIdToDelete: string, e: React.MouseEvent) => {
+    const deleteSession = async (conversationIdToDelete: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        
-        // Utiliser l'alerte du navigateur pour les sessions
-        if (!window.confirm("Voulez-vous vraiment supprimer cette session ?")) {
+
+        if (!window.confirm(t.deleteConversation)) {
             return;
         }
 
+        if (!userId) return;
+
         try {
-            await deleteBankAgentHistory(sessionIdToDelete);
+            await deleteConversation(conversationIdToDelete, userId);
+            // Refresh list from server
+            const response = await listConversations(userId);
+            const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
+                id: c.id,
+                title: c.title || t.noTitle,
+                preview: "",
+                lastActivity: c.updated_at || c.created_at,
+                messageCount: 0
+            }));
+            setSessions(serverSessions);
         } catch (e) {
-            console.warn("Backend deletion failed, removing locally anyway");
+            console.warn("Delete failed:", e);
         }
 
-        const stored = localStorage.getItem("bankAgentSessions");
-        if (stored) {
-            const sessions: SessionInfo[] = JSON.parse(stored);
-            const filtered = sessions.filter((s: SessionInfo) => s.id !== sessionIdToDelete);
-            localStorage.setItem("bankAgentSessions", JSON.stringify(filtered));
-            loadSessionsFromStorage();
+        if (conversationId === conversationIdToDelete) {
+            setConversationId(null);
+            setMessages([
+                {
+                    role: "assistant",
+                    content: t.welcomeMessage,
+                    timestamp: new Date(),
+                }
+            ]);
         }
+    };
+    
+    const deleteAllConversations = async () => {
+        if (!userId) return;
 
-        if (sessionId === sessionIdToDelete) {
-            setSessionId(null);
-            setMessages([{
-                role: "assistant",
-                content: "🏦 Bienvenue dans Bank Agent AI\n\nJe suis votre assistant bancaire intelligent. Je peux vous aider avec :\n\n• 💳 Analyse de documents bancaires\n• 📊 Informations sur vos comptes\n• 📝 Assistance administrative\n• 💡 Conseils financiers personnalisés\n\n*Envoyez-moi vos questions ou documents pour commencer*",
-                timestamp: new Date(),
-            }]);
+        try {
+            // Supprimer toutes les conversations une par une
+            for (const session of sessions) {
+                try {
+                    await deleteConversation(session.id, userId);
+                } catch (e) {
+                    console.warn(`Erreur suppression conversation ${session.id}:`, e);
+                }
+            }
+
+            // Vider la liste locale
+            setSessions([]);
+
+            // Si la conversation actuelle fait partie de celles supprimées
+            if (conversationId && sessions.some(s => s.id === conversationId)) {
+                setConversationId(null);
+                setMessages([
+                    {
+                        role: "assistant",
+                        content: t.welcomeMessage,
+                        timestamp: new Date(),
+                    }
+                ]);
+            }
+
+            showNotification("success", t.deleteAllConversations);
+            setShowHistoryMenu(false);
+        } catch (error) {
+            console.error("Erreur suppression toutes conversations:", error);
+            showNotification("error", t.errorDeleting);
         }
     };
 
     const sendMessage = async () => {
-        if ((!input.trim() && !file) || uploading || thinking) return;
-
-        if (!sessionId) {
-            await createNewSession();
-            await new Promise(resolve => setTimeout(resolve, 500));
-            if (!sessionId) return;
-        }
+        if ((!input.trim() && !file) || uploading || streaming) return;
+        if (!userId) return;
 
         const userMsg = input.trim();
         const userMessage: Message = {
@@ -431,83 +938,143 @@ const BankAgentChat: React.FC = () => {
 
         setMessages(prev => [...prev, userMessage]);
         setInput("");
-        setThinking(true);
+        setStreaming(true);
 
         const fileToSend = file;
         setFile(null);
 
-        try {
-            const result = await talkToBankAgent(sessionId!, userMsg, fileToSend);
+        // Créer un message assistant vide pour le streaming
+        const assistantMessageId = Date.now(); // ID unique pour le message
+        setMessages(prev => [...prev, {
+            role: "assistant",
+            content: "", 
+            timestamp: new Date(),
+            id: assistantMessageId, // Ajouter un ID pour le retrouver
+        }]);
 
-            if (result.file) {
-                const url = window.URL.createObjectURL(result.file);
-                setMessages(prev => [
-                    ...prev,
-                    {
-                        role: "assistant",
-                        content: result.response || "Votre document modifié est prêt.",
-                        downloadUrl: url,
-                        filename: result.filename || "document.docx",
-                        timestamp: new Date(),
+        let streamedText = "";
+
+        try {
+            let result;
+
+            // Streaming callback qui met à jour le message assistant
+            const onStreamChunk = (chunk: string) => {
+                streamedText += chunk;
+                // Nettoyer le contenu pour l'affichage
+                const displayContent = streamedText.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
+
+                // Mettre à jour le dernier message assistant
+                setMessages(prev => {
+                    const updated = [...prev];
+                    const lastAssistantIndex = updated.findIndex(msg => 
+                        msg.role === "assistant" && msg.id === assistantMessageId
+                    );
+                    
+                    if (lastAssistantIndex !== -1) {
+                        updated[lastAssistantIndex] = {
+                            ...updated[lastAssistantIndex],
+                            content: displayContent,
+                        };
                     }
-                ]);
+                    return updated;
+                });
+            };
+
+            if (!conversationId) {
+                result = await startConversation(userId, userMsg, fileToSend, true, onStreamChunk);
+                // Set the conversation ID from the response (if available)
+                if (result.conversation_id) {
+                    setConversationId(result.conversation_id);
+                }
             } else {
-                setMessages(prev => [
-                    ...prev,
-                    {
-                        role: "assistant",
-                        content: result.response || "Message reçu avec succès.",
-                        timestamp: new Date(),
-                    }
-                ]);
+                result = await continueConversation(conversationId, userId, userMsg, fileToSend, true, onStreamChunk);
             }
 
-            // Mettre à jour la session dans localStorage
-            const stored = localStorage.getItem("bankAgentSessions");
-            if (stored) {
-                const sessions: SessionInfo[] = JSON.parse(stored);
-                const sessionIndex = sessions.findIndex(s => s.id === sessionId);
-                if (sessionIndex >= 0) {
-                    // Si c'est le premier message réel (après le message de bienvenue), créer un titre basé sur le message
-                    let newTitle = sessions[sessionIndex].title;
-                    if (sessions[sessionIndex].title === "💬 Nouvelle conversation" && userMsg) {
-                        // Utiliser les premiers mots du message comme titre
-                        const titleFromMessage = userMsg.substring(0, 30).trim();
-                        newTitle = titleFromMessage + (userMsg.length > 30 ? "..." : "");
+            // Handle file download case (non-streaming response)
+            if (result.file) {
+                const url = window.URL.createObjectURL(result.file);
+                // Remplacer le message assistant avec le fichier
+                setMessages(prev => {
+                    const updated = [...prev];
+                    const lastAssistantIndex = updated.findIndex(msg => 
+                        msg.role === "assistant" && msg.id === assistantMessageId
+                    );
+                    
+                    if (lastAssistantIndex !== -1) {
+                        updated[lastAssistantIndex] = {
+                            ...updated[lastAssistantIndex],
+                            content: result.response || "Votre document modifié est prêt.",
+                            downloadUrl: url,
+                            filename: result.filename || "document.docx",
+                        };
                     }
+                    return updated;
+                });
+            } else if (result.response && typeof result.response === 'string') {
+                // Handle streaming file edit marker
+                const match = result.response.match(/\[FILE_EDITED:\s*([^\]]+)\]/);
+                if (match) {
+                    const filename = match[1].trim();
+                    // Ensure we use the valid conversation ID (from result for new convs, or state for existing)
+                    const finalConvId = result.conversation_id || conversationId;
 
-                    const updatedSession = {
-                        ...sessions[sessionIndex],
-                        title: newTitle,
-                        lastActivity: new Date().toISOString(),
-                        messageCount: sessions[sessionIndex].messageCount + 2,
-                        preview: userMsg.substring(0, 50) + (userMsg.length > 50 ? "..." : ""),
-                    };
-                    sessions[sessionIndex] = updatedSession;
-                    
-                    sessions.sort((a, b) => {
-                        const dateA = new Date(a.lastActivity).getTime();
-                        const dateB = new Date(b.lastActivity).getTime();
-                        return dateB - dateA;
-                    });
-                    
-                    localStorage.setItem("bankAgentSessions", JSON.stringify(sessions));
-                    loadSessionsFromStorage();
+                    if (finalConvId) {
+                        const downloadUrl = buildApiUrl(`api/bank-agent/v2/chat/${finalConvId}/download?user_id=${userId}`);
+                        const cleanResponse = result.response.replace(/\[FILE_EDITED:\s*[^\]]+\]/, '').trim();
+
+                        setMessages(prev => {
+                            const updated = [...prev];
+                            const lastAssistantIndex = updated.findIndex(msg => 
+                                msg.role === "assistant" && msg.id === assistantMessageId
+                            );
+                            
+                            if (lastAssistantIndex !== -1) {
+                                updated[lastAssistantIndex] = {
+                                    ...updated[lastAssistantIndex],
+                                    content: cleanResponse,
+                                    downloadUrl: downloadUrl,
+                                    filename: filename,
+                                };
+                            }
+                            return updated;
+                        });
+                    }
                 }
+            }
+
+            // Rafraîchir la liste des conversations depuis le serveur
+            try {
+                const response = await listConversations(userId);
+                const serverSessions: SessionInfo[] = response.conversations.map((c: any) => ({
+                    id: c.id,
+                    title: c.title || t.noTitle,
+                    preview: "",
+                    lastActivity: c.updated_at || c.created_at,
+                    messageCount: 0
+                }));
+                setSessions(serverSessions);
+            } catch (e) {
+                console.log("Could not refresh conversations:", e);
             }
 
         } catch (error: any) {
-            const errorMsg = error.message || "Service temporairement indisponible. Veuillez réessayer.";
-            setMessages(prev => [
-                ...prev,
-                {
-                    role: "assistant",
-                    content: `❌ Erreur\n\n${errorMsg}`,
-                    timestamp: new Date(),
+            const errorMsg = error.message || t.serviceUnavailable;
+            setMessages(prev => {
+                const updated = [...prev];
+                const lastAssistantIndex = updated.findIndex(msg => 
+                    msg.role === "assistant" && msg.id === assistantMessageId
+                );
+                
+                if (lastAssistantIndex !== -1) {
+                    updated[lastAssistantIndex] = {
+                        ...updated[lastAssistantIndex],
+                        content: `❌ ${t.error}\n\n${errorMsg}`,
+                    };
                 }
-            ]);
+                return updated;
+            });
         } finally {
-            setThinking(false);
+            setStreaming(false);
         }
     };
 
@@ -516,7 +1083,7 @@ const BankAgentChat: React.FC = () => {
         if (!file) return;
 
         if (file.type !== "application/pdf") {
-            showNotification("error", "Seuls les fichiers PDF sont acceptés");
+            showNotification("error", t.uploadError);
             e.target.value = "";
             return;
         }
@@ -524,10 +1091,10 @@ const BankAgentChat: React.FC = () => {
         setUploadingDocument(true);
         try {
             await uploadRagDocument(file);
-            showNotification("success", `${file.name} uploadé avec succès`);
+            showNotification("success", `${file.name} ${t.uploadSuccess}`);
             await loadRagDocuments();
         } catch (error: any) {
-            showNotification("error", error.message || "Erreur lors de l'upload");
+            showNotification("error", error.message || t.errorDeleting);
         } finally {
             setUploadingDocument(false);
             e.target.value = "";
@@ -546,11 +1113,11 @@ const BankAgentChat: React.FC = () => {
             const response = await deleteRagDocument(documentToDelete);
             showNotification(
                 "success",
-                `${documentToDelete} supprimé (${response.deleted_vectors || 0} vecteurs supprimés)`
+                `${documentToDelete} ${t.deleteSuccess} (${response.deleted_vectors || 0} vecteurs supprimés)`
             );
             await loadRagDocuments();
         } catch (error: any) {
-            showNotification("error", error.message || "Erreur lors de la suppression");
+            showNotification("error", error.message || t.errorDeleting);
         } finally {
             setShowDeleteAlert(false);
             setDocumentToDelete(null);
@@ -564,14 +1131,17 @@ const BankAgentChat: React.FC = () => {
 
     const formatFileSize = (sizeKb: number) => {
         if (sizeKb < 1024) {
-            return `${sizeKb.toFixed(1)} KB`;
+            return `${Math.round(sizeKb)} KB`;
         }
-        return `${(sizeKb / 1024).toFixed(2)} MB`;
+        return `${(sizeKb / 1024).toFixed(1)} MB`;
     };
 
-    const truncateFileName = (filename: string, maxLength: number = 30) => {
+    const truncateFileName = (filename: string, maxLength: number = 20) => {
         if (filename.length <= maxLength) return filename;
-        return filename.substring(0, maxLength - 3) + '...';
+        const extension = filename.split('.').pop();
+        const nameWithoutExt = filename.substring(0, filename.lastIndexOf('.'));
+        const truncated = nameWithoutExt.substring(0, maxLength - 3 - (extension?.length || 0));
+        return `${truncated}...${extension ? `.${extension}` : ''}`;
     };
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -599,6 +1169,74 @@ const BankAgentChat: React.FC = () => {
             e.target.value = "";
         }
     };
+    
+    const handleDownload = async (url: string, filename: string) => {
+        if (downloadingFiles.has(filename)) return;
+
+        setDownloadingFiles(prev => new Set(prev).add(filename));
+        setDownloadedFiles(prev => new Set(prev)); // Clear downloaded state
+
+        try {
+            console.log("[HandleDownload] Starting download for:", url);
+            // Add authentication header for Keycloak
+            const headers: HeadersInit = {};
+            if (keycloak.authenticated && keycloak.token) {
+                console.log("[HandleDownload] Adding Authorization header");
+                headers["Authorization"] = `Bearer ${keycloak.token}`;
+            } else {
+                console.warn("[HandleDownload] No Keycloak token found!", { authenticated: keycloak.authenticated });
+            }
+
+            const response = await fetch(url, { headers });
+
+            // Check content type to see if it's JSON (error) or Blob (file)
+            const contentType = response.headers.get("content-type");
+            if (contentType && contentType.includes("application/json")) {
+                const json = await response.json();
+                throw new Error(json.detail || t.downloadError);
+            }
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const blob = await response.blob();
+            // Double check blob size - if it's tiny it might be an error we missed
+            if (blob.size < 5000) {
+                // Try to read as text to see if it makes sense
+                const text = await blob.text();
+                console.error("[HandleDownload] Potential error file received:", text);
+                try {
+                    const json = JSON.parse(text);
+                    if (json.detail) throw new Error(json.detail);
+                } catch (e) {
+                    // Not json, check for HTML
+                    if (text.includes("<!DOCTYPE html>") || text.includes("<html")) {
+                        throw new Error(`Server returned HTML Error (Status: ${response.status})`);
+                    }
+                }
+            }
+
+            const fileUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(fileUrl);
+            setDownloadedFiles(prev => new Set(prev).add(filename));
+        } catch (error: any) {
+            console.error("Download error:", error);
+            showNotification("error", `${t.error}: ${error.message || t.downloadError}`);
+        } finally {
+            setDownloadingFiles(prev => {
+                const next = new Set(prev);
+                next.delete(filename);
+                return next;
+            });
+        }
+    };
 
     const resetFileInput = () => {
         if (fileInputRef.current) {
@@ -615,75 +1253,25 @@ const BankAgentChat: React.FC = () => {
         }
     };
 
-    // Icône de fichier SVG de la maquette
-    const FileIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
-            <g clipPath="url(#clip0_1648_13072)">
-                <path d="M20.0001 3.3335L20.1951 3.34516C20.5671 3.38904 20.9135 3.55696 21.1784 3.82185C21.4433 4.08673 21.6112 4.43313 21.6551 4.80516L21.6667 5.00016V11.6668L21.6751 11.9168C21.7347 12.7104 22.0763 13.4565 22.6382 14.0202C23.2 14.5839 23.945 14.9279 24.7384 14.9902L25.0001 15.0002H31.6667L31.8617 15.0118C32.2338 15.0557 32.5802 15.2236 32.8451 15.4885C33.1099 15.7534 33.2779 16.0998 33.3217 16.4718L33.3334 16.6668V31.6668C33.3335 32.9422 32.8462 34.1694 31.9713 35.0973C31.0963 36.0252 29.8999 36.5837 28.6267 36.6585L28.3334 36.6668H11.6667C10.3914 36.6669 9.16422 36.1796 8.23631 35.3047C7.3084 34.4298 6.7499 33.2333 6.67508 31.9602L6.66675 31.6668V8.3335C6.66668 7.05814 7.15396 5.83097 8.02889 4.90306C8.90382 3.97515 10.1003 3.41665 11.3734 3.34183L11.6667 3.3335H20.0001ZM26.1784 20.4885C25.8659 20.176 25.442 20.0005 25.0001 20.0005C24.5581 20.0005 24.1343 20.176 23.8217 20.4885L18.3334 25.9752L16.1784 23.8218C16.0247 23.6626 15.8408 23.5357 15.6374 23.4483C15.4341 23.361 15.2154 23.315 14.9941 23.3131C14.7728 23.3112 14.5533 23.3533 14.3485 23.4371C14.1437 23.5209 13.9576 23.6447 13.8011 23.8012C13.6446 23.9577 13.5208 24.1437 13.437 24.3486C13.3532 24.5534 13.3111 24.7729 13.313 24.9942C13.3149 25.2155 13.3609 25.4342 13.4482 25.6375C13.5356 25.8408 13.6626 26.0247 13.8217 26.1785L17.1551 29.5118C17.4676 29.8243 17.8915 29.9998 18.3334 29.9998C18.7754 29.9998 19.1992 29.8243 19.5117 29.5118L26.1784 22.8452C26.4909 22.5326 26.6664 22.1088 26.6664 21.6668C26.6664 21.2249 26.4909 20.801 26.1784 20.4885ZM25.0001 4.9985L31.6667 11.6668H25.0001V4.9985Z" fill="#89D285"/>
-            </g>
-            <defs>
-                <clipPath id="clip0_1648_13072">
-                    <rect width="40" height="40" fill="white"/>
-                </clipPath>
-            </defs>
-        </svg>
-    );
-
-    // Icône upload grise (nouvelle)
-    const UploadIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="27" height="34" viewBox="0 0 27 34" fill="none">
-            <path d="M13.3333 0L13.5283 0.0116666C13.9004 0.0555397 14.2468 0.223465 14.5116 0.488352C14.7765 0.753238 14.9445 1.09964 14.9883 1.47167L15 1.66667V8.33333L15.0083 8.58333C15.068 9.37695 15.4096 10.123 15.9714 10.6867C16.5333 11.2504 17.2782 11.5944 18.0717 11.6567L18.3333 11.6667H25L25.195 11.6783C25.567 11.7222 25.9134 11.8901 26.1783 12.155C26.4432 12.4199 26.6111 12.7663 26.655 13.1383L26.6667 13.3333V28.3333C26.6667 29.6087 26.1795 30.8359 25.3045 31.7638C24.4296 32.6917 23.2332 33.2502 21.96 33.325L21.6667 33.3333H5C3.72465 33.3334 2.49748 32.8461 1.56957 31.9712C0.641655 31.0963 0.0831541 29.8998 0.00833353 28.6267L7.76741e-09 28.3333V5C-7.10362e-05 3.72465 0.487209 2.49748 1.36214 1.56957C2.23707 0.641655 3.43351 0.0831541 4.70667 0.00833352L5 0H13.3333ZM13.3333 15L13.1833 15.0067L13.0867 15.0183L12.89 15.06L12.715 15.1183L12.5267 15.2083L12.3417 15.3267C12.2755 15.3759 12.2131 15.4299 12.155 15.4883L7.98833 19.655C7.67588 19.9675 7.50036 20.3914 7.50036 20.8333C7.50036 21.2753 7.67588 21.6991 7.98833 22.0117L8.145 22.15C8.46567 22.3988 8.86609 22.5219 9.27114 22.4965C9.67618 22.471 10.058 22.2986 10.345 22.0117L11.6667 20.69V26.6667C11.6667 27.1087 11.8423 27.5326 12.1548 27.8452C12.4674 28.1577 12.8913 28.3333 13.3333 28.3333C13.7754 28.3333 14.1993 28.1577 14.5118 27.8452C14.8244 27.5326 15 27.1087 15 26.6667V20.6917L16.3217 22.0117C16.636 22.3153 17.057 22.4833 17.494 22.4795C17.931 22.4757 18.349 22.3004 18.658 21.9914C18.967 21.6824 19.1423 21.2643 19.1461 20.8273C19.1499 20.3903 18.9819 19.9693 18.6783 19.655L14.5117 15.4883L14.375 15.3667L14.2017 15.2433L14.0383 15.1567L13.855 15.0833L13.6683 15.0333L13.4583 15.005L13.3333 15Z" fill="#BFBFBF"/>
-        </svg>
-    );
-
-    // Icône trois points pour historique
-    const ThreeDotsIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <g clipPath="url(#clip0_1648_14095)">
-                <path d="M11 12C11 12.2652 11.1054 12.5196 11.2929 12.7071C11.4804 12.8946 11.7348 13 12 13C12.2652 13 12.5196 12.8946 12.7071 12.7071C12.8946 12.5196 13 12.2652 13 12C13 11.7348 12.8946 11.4804 12.7071 11.2929C12.5196 11.1054 12.2652 11 12 11C11.7348 11 11.4804 11.1054 11.2929 11.2929C11.1054 11.4804 11 11.7348 11 12Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M11 19C11 19.2652 11.1054 19.5196 11.2929 19.7071C11.4804 19.8946 11.7348 20 12 20C12.2652 20 12.5196 19.8946 12.7071 19.7071C12.8946 19.5196 13 19.2652 13 19C13 18.7348 12.8946 18.4804 12.7071 18.2929C12.5196 18.1054 12.2652 18 12 18C11.7348 18 11.4804 18.1054 11.2929 18.2929C11.1054 18.4804 11 18.7348 11 19Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M11 5C11 5.26522 11.1054 5.51957 11.2929 5.70711C11.4804 5.89464 11.7348 6 12 6C12.2652 6 12.5196 5.89464 12.7071 5.70711C12.8946 5.51957 13 5.26522 13 5C13 4.73478 12.8946 4.48043 12.7071 4.29289C12.5196 4.10536 12.2652 4 12 4C11.7348 4 11.4804 4.10536 11.2929 4.29289C11.1054 4.48043 11 4.73478 11 5Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </g>
-            <defs>
-                <clipPath id="clip0_1648_14095">
-                    <rect width="24" height="24" fill="white"/>
-                </clipPath>
-            </defs>
-        </svg>
-    );
-
-    // Icône info bleue pour "Documents de l'agent"
-    const InfoIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <g clipPath="url(#clip0_1648_13050)">
-                <path d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 9.61305 20.0518 7.32387 18.364 5.63604C16.6761 3.94821 14.3869 3 12 3C9.61305 3 7.32387 3.94821 5.63604 5.63604C3.94821 7.32387 3 9.61305 3 12Z" stroke="#0053E0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M12 9H12.01" stroke="#0053E0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M11 12H12V16H13" stroke="#0053E0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </g>
-            <defs>
-                <clipPath id="clip0_1648_13050">
-                    <rect width="24" height="24" fill="white"/>
-                </clipPath>
-            </defs>
-        </svg>
-    );
-
-    // Icône d'alerte de suppression
-    const DeleteAlertIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
-            <g clipPath="url(#clip0_1703_10845)">
-                <path d="M20.0007 3.33301C29.2057 3.33301 36.6673 10.7947 36.6673 19.9997C36.6708 24.3755 34.9532 28.5771 31.8855 31.6974C28.8177 34.8177 24.6459 36.6064 20.2707 36.6773C15.8955 36.7482 11.6679 35.0956 8.50065 32.0763C5.33341 29.057 3.48063 24.9133 3.34232 20.5397L3.33398 19.9997L3.34065 19.533C3.58732 10.5447 10.9507 3.33301 20.0007 3.33301ZM20.0173 24.9997L19.8057 25.0113C19.4006 25.0595 19.0272 25.2546 18.7563 25.5596C18.4855 25.8646 18.3358 26.2584 18.3358 26.6663C18.3358 27.0743 18.4855 27.4681 18.7563 27.7731C19.0272 28.0781 19.4006 28.2732 19.8057 28.3213L20.0007 28.333L20.2123 28.3213C20.6174 28.2732 20.9907 28.0781 21.2616 27.7731C21.5325 27.4681 21.6821 27.0743 21.6821 26.6663C21.6821 26.2584 21.5325 25.8646 21.2616 25.5596C20.9907 25.2546 20.6174 25.0595 20.2123 25.0113L20.0173 24.9997ZM20.0007 11.6663C19.5924 11.6664 19.1984 11.8163 18.8934 12.0875C18.5883 12.3588 18.3934 12.7326 18.3457 13.138L18.334 13.333V19.9997L18.3457 20.1947C18.3938 20.5998 18.5889 20.9731 18.8939 21.244C19.1989 21.5149 19.5927 21.6645 20.0007 21.6645C20.4086 21.6645 20.8024 21.5149 21.1074 21.244C21.4124 20.9731 21.6075 20.5998 21.6557 20.1947L21.6673 19.9997V13.333L21.6557 13.138C21.6079 12.7326 21.413 12.3588 21.1079 12.0875C20.8029 11.8163 20.4089 11.6664 20.0007 11.6663Z" fill="#D02B23"/>
-            </g>
-            <defs>
-                <clipPath id="clip0_1703_10845">
-                    <rect width="40" height="40" fill="white"/>
-                </clipPath>
-            </defs>
-        </svg>
-    );
-
     const filteredSessions = filterSessions(sessions);
-    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions]);
+    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions, t]);
+
+    // Fonction pour afficher le fichier attaché dans les messages (APRÈS envoi)
+    const renderFileInMessage = (fileName: string, fileSize: number) => {
+        const truncatedName = truncateFileName(fileName, 25);
+
+        return (
+            <div className="file-message-container">
+                <div className="file-icon-new">
+                    <FileUploadIcon />
+                </div>
+                <div className="file-details-new">
+                    <div className="file-name-new">{truncatedName}</div>
+                    <div className="file-size-new">{formatFileSize(fileSize / 1024)}</div>
+                </div>
+            </div>
+        );
+    };
 
     // Ajout du CSS inline
     const styles = `
@@ -698,7 +1286,7 @@ const BankAgentChat: React.FC = () => {
             flex-direction: column;
             overflow: hidden;
             transition: all 0.3s ease;
-            height: calc(100vh - 32px);
+            height: 100%;
         }
 
         .sidebar-header {
@@ -788,7 +1376,7 @@ const BankAgentChat: React.FC = () => {
 
         .new-conversation-button {
             padding: 12px 16px;
-            background: #7A1ECB;
+            background: #0053E0;
             border: none;
             border-radius: 16px;
             display: flex;
@@ -798,12 +1386,13 @@ const BankAgentChat: React.FC = () => {
             cursor: pointer;
             transition: all 0.2s ease;
             flex-shrink: 0;
+            margin-top: 4px;
         }
 
         .new-conversation-button:hover {
-            background: #6818A8;
+            background: #0047C4;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(122, 30, 203, 0.2);
+            box-shadow: 0 4px 12px rgba(0, 83, 224, 0.2);
         }
 
         .new-conversation-button span {
@@ -960,6 +1549,411 @@ const BankAgentChat: React.FC = () => {
             border: 2px solid #BFBFBF;
         }
 
+        .conversations-container {
+            display: flex;
+            height: 100vh;
+            background: #FCFCFC;
+            padding: 16px;
+            gap: 8px;
+            padding-top: 24px;
+            overflow: hidden;
+        }
+
+        .chat-area {
+            flex: 1;
+            background: #ffffff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-radius: 16px;
+            border: 1px solid #F0F0F0;
+            margin: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            height: 100%;
+        }
+
+        .message-input-container {
+            display: flex;
+            width: 100%;
+            max-width: 1000px;
+            padding: 24px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            border-radius: 12px;
+            border: 1px solid #9CC0FF;
+            background: var(--shades-neutrals-black-1, #FFF);
+            margin: 0 auto 24px auto;
+            box-sizing: border-box;
+        }
+
+        .input-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 12px;
+        }
+
+        .input-left-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .file-attach-button {
+            padding: 12px;
+            background: #F5F5F5;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .file-attach-button:hover {
+            background: #E8F0FF;
+        }
+
+        .message-textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.5;
+            color: #262626;
+            resize: none;
+            min-height: 24px;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .message-textarea::placeholder {
+            color: #8C8C8C;
+            font-weight: 400;
+        }
+
+        .send-button {
+            padding: 12px;
+            background: #0053E0;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 48px;
+            min-height: 48px;
+            box-shadow: 0 2px 4px rgba(0, 83, 224, 0.2);
+            flex-shrink: 0;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background: #0047C4;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 83, 224, 0.3);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .input-hint {
+            color: #8C8C8C;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            margin-top: 4px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .input-wrapper {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 0 24px;
+            box-sizing: border-box;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            min-height: 0;
+        }
+
+        .main-container {
+            overflow: hidden;
+            max-width: 100%;
+            height: 100vh;
+        }
+
+        .message-wrapper {
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-message-wrapper {
+            align-items: flex-end;
+        }
+
+        .assistant-message-wrapper {
+            align-items: flex-start;
+        }
+.message-content {
+    display: flex;
+    gap: 12px;
+    max-width: 80%;
+    align-items: center; 
+}
+        .user-message {
+            justify-content: flex-end;
+        }
+
+        .assistant-message {
+            justify-content: flex-start;
+        }
+
+        .message-avatar {
+            flex-shrink: 0;
+              margin-top: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justifyContent: center;
+            background: #F0F0F0;
+            box-shadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        .user-message-avatar {
+            background: #0053E0;
+            order: 1;
+        }
+
+        .avatar-image-in-message {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-initials-in-message {
+            font-size: 14px;
+            font-weight: 600;
+            color: #595959;
+        }
+
+        .user-avatar-initials {
+            color: white;
+        }
+
+      .message-bubble-container {
+    max-width: calc(100% - 52px);
+   
+    margin-top: 2px;
+}
+
+        /* Messages utilisateur en gris */
+        .user-message-bubble {
+            background: transparent;
+            color: #262626;
+            padding: 0;
+            border-radius: 0;
+            max-width: 100%;
+            order: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        /* Messages assistant sans fond */
+        .assistant-message-bubble {
+            background: transparent;
+            color: #262626;
+            padding: 0;
+            border-radius: 0;
+            max-width: 100%;
+            border: none;
+        }
+
+       .assistant-content {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #262626;
+    /* AJOUTE: */
+    padding-top: 4px;
+}
+        
+        .welcome-message {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #262626;
+        }
+        
+        .welcome-categories {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .category-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid #F0F0F0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .category-item:hover {
+            border-color: #D9D9D9;
+        }
+        
+        .category-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #D9D9D9;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .category-checkbox.checked {
+            background: #0053E0;
+            border-color: #0053E0;
+        }
+        
+        .category-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+        }
+        
+        .category-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: #454545;
+        }
+        
+        .separator {
+            height: 1px;
+            background: #F0F0F0;
+            margin: 16px 0;
+        }
+
+        /* Fichier attaché dans l'input (AVANT envoi) */
+        .attached-file-preview {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .file-preview-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid #9CC0FF;
+            border-radius: 12px;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        /* Fichier dans le message (APRÈS envoi - SANS bouton X) */
+        .file-message-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid #9CC0FF;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        /* Styles communs */
+        .file-icon-new {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-details-new {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name-new {
+            color: #374151;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-size-new {
+            color: #A1A1AA;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .file-remove-btn-new {
+            flex-shrink: 0;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #262626;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+        }
+
+        .file-remove-btn-new:hover {
+            background: #F5F5F5;
+        }
+
+        .user-message-content {
+            background: #F5F5F5;
+            color: #262626;
+            padding: 12px 16px;
+            border-radius: 16px;
+            width: fit-content;
+            max-width: 100%;
+            margin-top: 8px;
+        }
+
         .status-text {
             padding: 12px;
             color: #8C8C8C;
@@ -983,40 +1977,144 @@ const BankAgentChat: React.FC = () => {
             font-family: 'Inter', sans-serif;
             text-align: center;
         }
+/* Menu déroulant historique */
+.history-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 50;
+    display: inline-flex;
+    padding: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    border-radius: 8px;
+    border: 0.7px solid #D9D9D9;
+    background: #FFF;
+    box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.06);
+    min-width: 140px;
+}
 
-        .conversations-container {
-            display: flex;
-            height: 100vh;
-            background: #FCFCFC;
-            padding: 16px;
-            gap: 8px;
-        }
+.menu-delete-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
 
-        .chat-area {
-            flex: 1;
-            background: #ffffff;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            border-radius: 16px;
-            border: 1px solid #F0F0F0;
-            margin: 0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-            height: calc(100vh - 32px);
-        }
+.delete-text {
+    color: #D02B23;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.menu-delete-btn:hover {
+    background: #FEF2F2;
+}
+
+.delete-text {
+    color: #D02B23;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    white-space: nowrap;
+}
+    /* Animation de spin pour le chargement */
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* Transition douce pour les changements d'état */
+.transition-all {
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+}
+
+/* Styles pour les états du bouton */
+.bg-\[008500\] {
+    background-color: #008500;
+}
+
+.cursor-not-allowed {
+    cursor: not-allowed;
+}
+
+.bg-gray-400 {
+    background-color: #9CA3AF;
+}
+
+/* Arrondi spécifique pour le bouton "Téléchargé" */
+.rounded-\[16px\] {
+    border-radius: 16px;
+}
+     .tooltip-container {
+    position: relative;
+    display: inline-block;
+  }
+  
+  .tooltip-container:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+  }
+  
+  .tooltip-text {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #262626;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 100;
+    transition: opacity 0.3s;
+  }
+  
+  .tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #262626 transparent transparent transparent;
+  }
     `;
 
     return (
-        <div className="h-[calc(100vh-20px)] bg-white text-gray-900 overflow-hidden relative">
+        <div className="main-container">
             <style>{styles}</style>
-            
+
             {/* Notification */}
             {notification && (
-                <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${
-                    notification.type === "success"
-                        ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
-                        : "bg-red-50/95 border-red-300 text-red-800"
-                }`}>
+                <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
+                    ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
+                    : "bg-red-50/95 border-red-300 text-red-800"
+                    }`}>
                     {notification.type === "success" ? (
                         <CheckCircle className="w-5 h-5 flex-shrink-0" />
                     ) : (
@@ -1032,34 +2130,34 @@ const BankAgentChat: React.FC = () => {
                 </div>
             )}
 
-            {/* Alerte de suppression personnalisée */}
+            {/* Alerte de suppression */}
             {showDeleteAlert && (
-                <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-                    <div className="p-6 bg-white rounded-2xl shadow-[0px_0px_20px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-8 max-w-md w-full">
-                        <div className="flex flex-col justify-start items-center gap-4 w-full">
+                <div className="fixed inset-0 bg-black/30 z-[100] flex items-center justify-center p-4">
+                    <div className="p-5 bg-white rounded-xl shadow-lg border border-gray-200 inline-flex flex-col justify-start items-start gap-6 max-w-sm w-full">
+                        <div className="flex flex-col justify-start items-center gap-3 w-full">
                             <DeleteAlertIcon />
-                            <div className="text-center text-neutral-800 text-2xl font-semibold">
-                                Supprimer le document ?
+                            <div className="text-center text-neutral-800 text-xl font-semibold">
+                                {t.deleteDocument}
                             </div>
-                            <div className="text-center text-neutral-400 text-lg font-medium">
-                                Cette action est définitive !<br/>Vous ne pourrez pas récupérer ce document
+                            <div className="text-center text-neutral-500 text-sm font-medium">
+                                {t.deleteConfirm}
                             </div>
                         </div>
                         <div className="self-stretch inline-flex justify-end items-center gap-3 w-full">
                             <button
                                 onClick={cancelDeleteDocument}
-                                className="flex-1 px-4 py-3 bg-neutral-50 rounded-2xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 flex justify-center items-center gap-3 hover:bg-neutral-100 transition-colors"
+                                className="flex-1 px-4 py-2.5 bg-neutral-50 rounded-xl border border-gray-300 flex justify-center items-center gap-2 hover:bg-neutral-100 transition-colors"
                             >
-                                <div className="text-zinc-700 text-base font-semibold">
-                                    Non, garde-le
+                                <div className="text-zinc-700 text-sm font-semibold">
+                                    {t.cancel}
                                 </div>
                             </button>
                             <button
                                 onClick={confirmDeleteDocument}
-                                className="flex-1 px-4 py-3 bg-red-600 rounded-2xl flex justify-center items-center gap-3 hover:bg-red-700 transition-colors"
+                                className="flex-1 px-4 py-2.5 bg-red-600 rounded-xl flex justify-center items-center gap-2 hover:bg-red-700 transition-colors"
                             >
-                                <div className="text-white text-base font-semibold">
-                                    Oui, Supprimer
+                                <div className="text-white text-sm font-semibold">
+                                    {t.delete}
                                 </div>
                             </button>
                         </div>
@@ -1068,15 +2166,46 @@ const BankAgentChat: React.FC = () => {
             )}
 
             {/* Container principal */}
-            <div className="h-full mx-auto px-2 sm:px-3 lg:px-4 xl:px-6 2xl:px-8 flex flex-col lg:flex-row gap-4 lg:gap-6 max-w-none relative">
+            <div className="conversations-container">
                 {/* SIDEBAR HISTORIQUE */}
                 <div className="conversations-sidebar-new">
                     {/* Header */}
                     <div className="sidebar-header">
-                        <h2 className="sidebar-title">Historique</h2>
-                        <button className="p-1 hover:bg-gray-100 rounded transition-colors">
-                            <ThreeDotsIcon />
-                        </button>
+                        <h2 className="sidebar-title">{t.history}</h2>
+                        <div className="relative">
+                            <button
+                                className="p-1 hover:bg-gray-100 rounded transition-colors"
+                                onClick={() => setShowHistoryMenu(!showHistoryMenu)}
+                            >
+                                <ThreeDotsIcon />
+                            </button>
+
+                            {/* Menu déroulant */}
+                            {showHistoryMenu && (
+                                <div className="history-menu">
+                                    <button
+                                        onClick={deleteAllConversations}
+                                        className="menu-delete-btn"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                            <g clipPath="url(#clip0_1703_10495)">
+                                                <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                            </g>
+                                            <defs>
+                                                <clipPath id="clip0_1703_10495">
+                                                    <rect width="20" height="20" fill="white" />
+                                                </clipPath>
+                                            </defs>
+                                        </svg>
+                                        <span className="delete-text">{t.deleteAllConversations}</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     {/* Content */}
@@ -1086,21 +2215,21 @@ const BankAgentChat: React.FC = () => {
                             <Search className="search-icon2" size={20} color="#595959" />
                             <input
                                 type="text"
-                                placeholder="Rechercher une conversation..."
+                                placeholder={t.searchPlaceholder}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="search-input2"
                             />
                         </div>
 
-                        {/* New Conversation Button */}
+                        {/* Bouton Nouvelle Conversation */}
                         <button
                             type="button"
                             className="new-conversation-button"
                             onClick={() => loadSession("new")}
                         >
                             <Plus size={20} strokeWidth={2.5} />
-                            <span>Nouvelle conversation</span>
+                            <span>{t.newConversation}</span>
                         </button>
 
                         {/* Conversations List */}
@@ -1108,21 +2237,21 @@ const BankAgentChat: React.FC = () => {
                             {sessions.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center gap-2 py-10">
                                     <div className="text-lg font-medium text-[#595959]">
-                                        Aucune conversation trouvée !
+                                        {t.noConversations}
                                     </div>
-                                    <div className="text-[16px] font-medium text-[#BFBFBF] text-center max-w-[298px]">
-                                        Démarrez votre première conversation<br />
-                                        dans le panneau de droite.
-                                    </div>
+                                    <div 
+                                        className="text-[16px] font-medium text-[#BFBFBF] text-center max-w-[298px]"
+                                        dangerouslySetInnerHTML={{ __html: t.startConversation }}
+                                    />
                                 </div>
                             ) : (
                                 <div className="grouped-conversations">
                                     {groupedSessions.map(([groupName, groupSessions]) => {
                                         const isExpanded = expandedGroups.has(groupName);
-                                        
+
                                         return (
                                             <div key={groupName} className="conversation-group">
-                                                <div 
+                                                <div
                                                     className="group-header"
                                                     onClick={() => toggleGroup(groupName)}
                                                 >
@@ -1141,9 +2270,10 @@ const BankAgentChat: React.FC = () => {
                                                             <ConversationItem
                                                                 key={session.id}
                                                                 session={session}
-                                                                isActive={sessionId === session.id}
+                                                                isActive={conversationId === session.id}
                                                                 onSelect={() => loadSession(session.id)}
                                                                 onDelete={(e: React.MouseEvent) => deleteSession(session.id, e)}
+                                                                noTitleText={t.noTitle}
                                                             />
                                                         ))}
                                                     </div>
@@ -1157,7 +2287,7 @@ const BankAgentChat: React.FC = () => {
                     </div>
                 </div>
 
-                {/* CONTENEUR DROITE - Position relative pour le document panel */}
+                {/* CONTENEUR DROITE */}
                 <div className="flex-1 h-full relative">
                     {/* ZONE CHAT PRINCIPALE */}
                     <div className="chat-area">
@@ -1166,12 +2296,12 @@ const BankAgentChat: React.FC = () => {
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <div className="text-xl font-semibold text-[#262626]">
-                                        Agent Bancaire
+                                        {t.agentTitle}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <div className="w-3 h-3 bg-[#43C241] rounded-full"></div>
                                         <div className="text-[16px] font-medium text-[#8C8C8C]">
-                                            Prêt à discuter
+                                            {t.ragActive}
                                         </div>
                                     </div>
                                 </div>
@@ -1179,162 +2309,340 @@ const BankAgentChat: React.FC = () => {
                                     onClick={() => setShowDocuments(!showDocuments)}
                                     className="px-4 py-3 bg-[#FCFCFC] border border-[#D9D9D9] rounded-2xl hover:bg-[#F5F5F5] transition-colors flex items-center gap-3"
                                 >
-                                    <Folder className="w-5 h-5 text-[#454545]" />
+                                    <ManageDocumentsIcon />
                                     <span className="text-[16px] font-semibold text-[#454545]">
-                                        Gérer les documents
+                                        {t.manageDocuments}
                                     </span>
                                 </button>
                             </div>
                         </div>
 
                         {/* ZONE MESSAGES */}
-                        <div
-                            className="flex-1 relative overflow-y-auto p-6 min-h-0"
-                            ref={messagesEndRef}
-                        >
+                        <div className="messages-container" ref={messagesEndRef}>
                             {loadingHistory ? (
                                 <div className="h-full flex justify-center items-center py-10">
                                     <div className="flex flex-col items-center gap-4 text-gray-600">
                                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                                        <span className="text-sm font-medium">Chargement...</span>
+                                        <span className="text-sm font-medium">{t.loading}</span>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-6 pb-4 min-h-full">
+                                <div className="space-y-6 pb-4">
                                     {messages.map((msg, i) => (
                                         <div
                                             key={i}
-                                            className={`${msg.role === "user" ? "text-right" : "text-left"}`}
+                                            className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
                                         >
-                                            <div className={`inline-block max-w-[80%] ${msg.role === "user" ? "ml-auto" : ""}`}>
-                                                {msg.role === "user" && (
-                                                    <div className="bg-[#0053E0] text-white px-4 py-3 rounded-2xl rounded-tr-none">
-                                                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                                                        {msg.file && (
-                                                            <div className="mt-2 p-2 bg-blue-800/30 rounded-lg">
-                                                                <FileText className="w-4 h-4 inline mr-2" />
-                                                                <span className="text-xs truncate max-w-[200px]">{msg.file.name}</span>
+                                            <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
+                                                {/* Avatar */}
+                                                <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                    {msg.role === "user" ? (
+                                                        profileImage ? (
+                                                            <img
+                                                                src={profileImage}
+                                                                alt="Profile"
+                                                                className="avatar-image-in-message"
+                                                            />
+                                                        ) : (
+                                                            <div className="avatar-initials-in-message user-avatar-initials">
+                                                                {getInitialsFromName()}
                                                             </div>
-                                                        )}
-                                                    </div>
-                                                )}
+                                                        )
+                                                    ) : (
+                                                        <AgentAvatar />
+                                                    )}
+                                                </div>
 
-                                                {msg.role === "assistant" && (
-                                                    <div className="bg-gray-50 border border-gray-200 px-4 py-3 rounded-2xl rounded-tl-none">
-                                                        <div className="text-sm text-gray-800">
-                                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                                {msg.content}
-                                                            </ReactMarkdown>
+                                                {/* Message */}
+                                                <div className="message-bubble-container">
+                                                    {msg.role === "user" ? (
+                                                        <div className="user-message-bubble">
+                                                            {msg.file && (
+                                                                renderFileInMessage(msg.file.name, msg.file.size)
+                                                            )}
+                                                            {msg.content && (
+                                                                <div className="user-message-content">
+                                                                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                                                                </div>
+                                                            )}
                                                         </div>
-                                                        {msg.downloadUrl && (
-                                                            <a
-                                                                href={msg.downloadUrl}
-                                                                download={msg.filename}
-                                                                className="mt-3 inline-block px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition"
-                                                            >
-                                                                📥 Télécharger le document
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                )}
+                                                    ) : (
+                                                        <div className="assistant-message-bubble">
+                                                            <div className="assistant-content">
+                                                                {i === 0 ? (
+                                                                    // Premier message d'accueil avec les catégories
+                                                                    <div className="welcome-message">
+                                                                        <p>{t.welcomeMessage}</p>
+                                                                        <div style={{ marginTop: '12px' }}>
+                                                                            {msg.downloadUrl && (
+                                                                                <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
+                                                                                    <div className="flex justify-start items-center gap-2">
+                                                                                        {/* Icône de fichier SVG */}
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_7705)">
+                                                                                                <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
+                                                                                                <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_7705">
+                                                                                                    <rect width="30" height="30" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+
+                                                                                        <div className="inline-flex flex-col justify-start items-start gap-0.5">
+                                                                                            <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
+                                                                                                {msg.filename || "Edited-document.docx"}
+                                                                                            </div>
+                                                                                            <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
+                                                                                                {msg.filename ?
+                                                                                                    (msg.filename.includes("Lettre") ? "120 KB" : "50 KB")
+                                                                                                    : "120 KB"}
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <a
+                                                                                        href={msg.downloadUrl}
+                                                                                        download={msg.filename}
+                                                                                        className="px-3 py-2 bg-blue-700 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden hover:bg-blue-800 transition-colors"
+                                                                                    >
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_7713)">
+                                                                                                <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_7713">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            {t.download}
+                                                                                        </div>
+                                                                                    </a>
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                ) : (
+                                                                    // Autres messages de l'assistant
+                                                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                                        {msg.content}
+                                                                    </ReactMarkdown>
+                                                                )}
+                                                                {msg.downloadUrl && i !== 0 && (
+                                                                    <div className="mt-3">
+                                                                        <div className="p-2 bg-white rounded-xl border border-zinc-100 inline-flex justify-start items-center gap-2">
+                                                                            <div className="flex justify-start items-center gap-2">
+                                                                                {/* Icône de fichier SVG */}
+                                                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 30 30" fill="none">
+                                                                                    <g clipPath="url(#clip0_2008_7705)">
+                                                                                        <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
+                                                                                        <path d="M23.7503 8.74978H18.7503L18.749 3.74854L23.7503 8.74978Z" fill="#BFBFBF" />
+                                                                                    </g>
+                                                                                    <defs>
+                                                                                        <clipPath id="clip0_2008_7705">
+                                                                                            <rect width="30" height="30" fill="white" />
+                                                                                        </clipPath>
+                                                                                    </defs>
+                                                                                </svg>
+
+                                                                                <div className="inline-flex flex-col justify-start items-start gap-0.5">
+                                                                                    <div className="w-40 text-zinc-700 text-xs font-medium font-['Inter'] line-clamp-1">
+                                                                                        {msg.filename || "Edited-document.docx"}
+                                                                                    </div>
+                                                                                    <div className="text-neutral-400 text-[10px] font-medium font-['Inter']">
+                                                                                        {msg.filename ?
+                                                                                            (msg.filename.includes("Lettre") ? "120 KB" : "50 KB")
+                                                                                            : "120 KB"}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            {/* Bouton Télécharger avec états */}
+                                                                            <button
+                                                                                onClick={() => msg.downloadUrl && msg.filename && handleDownload(msg.downloadUrl, msg.filename)}
+                                                                                disabled={downloadingFiles.has(msg.filename || "")}
+                                                                                className={`px-3 py-2 rounded-xl flex justify-center items-center gap-1.5 overflow-hidden transition-all duration-300 ${downloadingFiles.has(msg.filename || "")
+                                                                                    ? "bg-blue-700 cursor-wait opacity-90"
+                                                                                    : downloadedFiles.has(msg.filename || "")
+                                                                                        ? "bg-[#008500]"
+                                                                                        : "bg-blue-700 hover:bg-blue-800"
+                                                                                    }`}
+                                                                            >
+                                                                                {downloadingFiles.has(msg.filename || "") ? (
+                                                                                    // Animation de chargement avec icône blanche
+                                                                                    <>
+                                                                                        <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_8336)">
+                                                                                                <path d="M10 5V2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M13.541 6.45817L15.3327 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M15 10H17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M13.541 13.5415L15.3327 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M10 15V17.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M6.45768 13.5415L4.66602 15.3332" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M5 10H2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M6.45768 6.45817L4.66602 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_8336">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            {t.loading}
+                                                                                        </div>
+                                                                                    </>
+                                                                                ) : downloadedFiles.has(msg.filename || "") ? (
+                                                                                    // Icône de validation (check)
+                                                                                    <>
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_8571)">
+                                                                                                <path d="M4.16602 10.0002L8.33268 14.1668L16.666 5.8335" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_8571">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            {t.downloaded}
+                                                                                        </div>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    // Icône de téléchargement normal
+                                                                                    <>
+                                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                            <g clipPath="url(#clip0_2008_7713)">
+                                                                                                <path d="M3.33301 14.1665V15.8332C3.33301 16.2752 3.5086 16.6991 3.82116 17.0117C4.13372 17.3242 4.55765 17.4998 4.99967 17.4998H14.9997C15.4417 17.4998 15.8656 17.3242 16.1782 17.0117C16.4907 16.6991 16.6663 16.2752 16.6663 15.8332V14.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M5.83301 9.1665L9.99967 13.3332L14.1663 9.1665" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                                <path d="M10 3.3335V13.3335" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                                            </g>
+                                                                                            <defs>
+                                                                                                <clipPath id="clip0_2008_7713">
+                                                                                                    <rect width="20" height="20" fill="white" />
+                                                                                                </clipPath>
+                                                                                            </defs>
+                                                                                        </svg>
+                                                                                        <div className="text-white text-sm font-semibold font-['Inter']">
+                                                                                            {t.download}
+                                                                                        </div>
+                                                                                    </>
+                                                                                )}
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     ))}
-
-                                    {(thinking || uploading) && (
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-800">
-                                                    {uploading ? "Traitement en cours..." : "Analyse de votre demande..."}
-                                                </p>
-                                                <p className="text-sm text-gray-500">
-                                                    {uploading ? "Votre fichier est en cours de traitement" : "Je prépare ma réponse"}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
                             )}
                         </div>
 
                         {/* INPUT */}
-                        <div className="border-t border-[#D9D9D9] p-4 flex-shrink-0">
+                        <div className="message-input-container">
+                            <div className="input-content">
+                           <div className="input-left-section">
+  {/* Bouton Attacher fichier */}
+  <button
+    onClick={() => fileInputRef.current?.click()}
+    className="file-attach-button"
+    title="Attacher un fichier"
+  >
+    <Paperclip className="w-5 h-5 text-[#595959]" />
+  </button>
+  
+  {/* NOUVEAU BOUTON SCANNER CARTE */}
+<button
+    onClick={() => navigate('/ocr-scanner')}
+    className="file-attach-button"
+    title="Scanner une carte d'identité"
+    style={{ marginLeft: '4px' }}
+>
+    <CreditCard className="w-5 h-5 text-[#595959]" />
+</button>
+  
+  <input
+    ref={fileInputRef}
+    type="file"
+    className="hidden"
+    accept=".doc,.docx"
+    onChange={handleFileChange}
+  />
+
+  <textarea
+    ref={textareaRef}
+    value={input}
+    onChange={handleInputChange}
+    onKeyPress={handleKeyPress}
+    placeholder={t.placeholder}
+    className="message-textarea"
+    rows={1}
+  />
+</div>
+
+                                <button
+                                    onClick={sendMessage}
+                                    disabled={uploading || streaming || (!input.trim() && !file)}
+                                    className="send-button"
+                                    title="Envoyer le message"
+                                >
+                                    {uploading || streaming ? (
+                                        <Loader2 className="w-5 h-5 animate-spin text-white" />
+                                    ) : (
+                                        <Send className="w-5 h-5 text-white" />
+                                    )}
+                                </button>
+                            </div>
+
+                            {/* Afficher le fichier attaché dans l'input AVANT envoi */}
                             {file && (
-                                <div className="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
-                                    <div className="flex items-center gap-3 flex-1">
-                                        <FileText className="w-5 h-5 text-gray-600" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-medium text-sm text-gray-900 truncate max-w-[200px]">{file.name}</p>
-                                            <p className="text-xs text-gray-500">Prêt à envoyer</p>
+                                <div className="attached-file-preview">
+                                    <div className="file-preview-container">
+                                        <div className="file-icon-new">
+                                            <FileUploadIcon />
                                         </div>
+                                        <div className="file-details-new">
+                                            <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
+                                            <div className="file-size-new">{formatFileSize(file.size / 1024)}</div>
+                                        </div>
+                                        <button
+                                            className="file-remove-btn-new"
+                                            onClick={resetFileInput}
+                                            title="Supprimer le fichier"
+                                        >
+                                            <XIcon />
+                                        </button>
                                     </div>
-                                    <button
-                                        onClick={resetFileInput}
-                                        className="p-2 hover:bg-red-100 rounded-lg"
-                                    >
-                                        <X className="w-4 h-4 text-red-500" />
-                                    </button>
                                 </div>
                             )}
 
-                            <div className="p-4 bg-[#F5F5F5] border border-[#D9D9D9] rounded-xl">
-                                
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <button
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="p-3 hover:bg-gray-200 rounded-xl transition-colors"
-                                        >
-                                            <Paperclip className="w-5 h-5 text-[#595959]" />
-                                        </button>
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            className="hidden"
-                                            accept=".doc,.docx"
-                                            onChange={handleFileChange}
-                                        />
-                                    </div>
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder="Écrivez votre message ici..."
-                                        className="flex-1 mx-4 bg-transparent border-none focus:outline-none text-sm placeholder-[#8C8C8C] resize-none min-h-[24px] max-h-[80px] overflow-y-auto"
-                                        rows={1}
-                                    />
-                                    <button
-                                        onClick={sendMessage}
-                                        disabled={uploading || thinking || (!input.trim() && !file)}
-                                        className="p-3 bg-[#0053E0] text-white rounded-xl hover:bg-[#0047C4] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    >
-                                        {uploading || thinking ? (
-                                            <Loader2 className="w-5 h-5 animate-spin" />
-                                        ) : (
-                                            <Send className="w-5 h-5" />
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
+                            <div className="input-hint"></div>
                         </div>
+
                     </div>
 
-                    {/* PANEL DOCUMENTS */}
+                    {/* Panel documents */}
                     {showDocuments && (
-                        <div className="absolute top-0 right-0 w-1/2 h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
-                            <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg">
+                        <div className="absolute top-0 right-0 w-[480px] h-full pl-4 animate-in slide-in-from-right duration-300 z-10">
+                            <div className="h-full bg-white border border-[#F0F0F0] rounded-2xl overflow-hidden flex flex-col shadow-lg" style={{ height: '100%' }}>
                                 {/* Header Documents */}
                                 <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <div className="text-xl font-semibold text-[#262626]">
-                                                Documents de l'agent
+                                                {t.agentDocuments}
                                             </div>
-                                            <InfoIcon />
+
                                         </div>
                                         <button
                                             onClick={() => setShowDocuments(false)}
@@ -1349,15 +2657,43 @@ const BankAgentChat: React.FC = () => {
                                 <div className="flex-1 px-6 flex flex-col min-h-0">
                                     {/* Zone de drop */}
                                     <div className="pt-6 pb-6 border-b border-[#F0F0F0] flex-shrink-0">
-                                        <div 
+                                        <div className="mb-6 p-4 bg-[#EBF3FD] rounded-[12px]">
+                                            <div className="flex items-start gap-3">
+                                                {/* Icône info bleue - AGRANDIE */}
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 32 32" fill="none">
+                                                    <g clipPath="url(#clip0_2054_12725)">
+                                                        <path d="M15.9998 2.6665C23.3638 2.6665 29.3332 8.63584 29.3332 15.9998C29.3359 19.5005 27.9619 22.8618 25.5077 25.358C23.0535 27.8543 19.716 29.2853 16.2159 29.342C12.7157 29.3987 9.33362 28.0766 6.79983 25.6612C4.26605 23.2457 2.78382 19.9307 2.67317 16.4318L2.6665 15.9998L2.67184 15.6265C2.86917 8.43584 8.75984 2.6665 15.9998 2.6665ZM15.9998 14.6665H14.6665L14.5105 14.6758C14.1864 14.7144 13.8878 14.8704 13.6711 15.1145C13.4543 15.3585 13.3347 15.6735 13.3347 15.9998C13.3347 16.3262 13.4543 16.6412 13.6711 16.8852C13.8878 17.1292 14.1864 17.2853 14.5105 17.3238L14.6665 17.3332V21.3332L14.6758 21.4892C14.7109 21.7868 14.8453 22.0639 15.0572 22.2758C15.2691 22.4877 15.5462 22.6221 15.8438 22.6572L15.9998 22.6665H17.3332L17.4892 22.6572C17.7868 22.6221 18.0639 22.4877 18.2758 22.2758C18.4877 22.0639 18.6221 21.7868 18.6572 21.4892L18.6665 21.3332L18.6572 21.1772C18.6253 20.9051 18.5104 20.6495 18.3282 20.4451C18.1459 20.2406 17.9051 20.0973 17.6385 20.0345L17.4892 20.0078L17.3332 19.9998V15.9998L17.3238 15.8438C17.2887 15.5462 17.1544 15.2691 16.9425 15.0572C16.7306 14.8453 16.4535 14.7109 16.1558 14.6758L15.9998 14.6665ZM16.0132 10.6665L15.8438 10.6758C15.5198 10.7144 15.2211 10.8704 15.0044 11.1145C14.7877 11.3585 14.668 11.6735 14.668 11.9998C14.668 12.3262 14.7877 12.6412 15.0044 12.8852C15.2211 13.1292 15.5198 13.2853 15.8438 13.3238L15.9998 13.3332L16.1692 13.3238C16.4932 13.2853 16.7919 13.1292 17.0086 12.8852C17.2253 12.6412 17.345 12.3262 17.345 11.9998C17.345 11.6735 17.2253 11.3585 17.0086 11.1145C16.7919 10.8704 16.4932 10.7144 16.1692 10.6758L16.0132 10.6665Z" fill="#0761BB" />
+                                                    </g>
+                                                    <defs>
+                                                        <clipPath id="clip0_2054_12725">
+                                                            <rect width="32" height="32" fill="white" />
+                                                        </clipPath>
+                                                    </defs>
+                                                </svg>
+
+                                                <div>
+                                                    <h3 className="text-[16px] font-semibold text-[#0761BB] mb-1">
+                                                        {t.aboutRag}
+                                                    </h3>
+                                                    <p className="text-[14px] font-medium text-[#0761BB] leading-5">
+                                                        {t.ragDescription}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div
                                             className="p-6 bg-[#FCFCFC] border border-[#D9D9D9] rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-[#F5F5F5] transition-colors"
                                             onClick={() => ragFileInputRef.current?.click()}
                                         >
                                             <UploadIcon />
-                                            
+
                                             <div className="text-center">
                                                 <div className="text-[16px] font-normal text-[#595959] mb-1">
-                                                    Glissez vos fichiers ici ou cliquez pour parcourir
+                                                    {t.dropFiles}
+                                                </div>
+                                                <div className="text-[16px] font-normal text-[#8C8C8C]">
+                                                    {t.pdfOnly}
                                                 </div>
                                             </div>
                                         </div>
@@ -1370,9 +2706,9 @@ const BankAgentChat: React.FC = () => {
                                             onChange={handleRagFileUpload}
                                         />
 
-                                        <div className="mt-6">
+                                        <div className="mt-6 flex justify-end">
                                             <div className="text-[16px] font-normal text-[#8C8C8C]">
-                                                {ragDocuments.length} documents
+                                                {t.documentsCount(ragDocuments.length)}
                                             </div>
                                         </div>
                                     </div>
@@ -1382,28 +2718,28 @@ const BankAgentChat: React.FC = () => {
                                         {loadingDocuments ? (
                                             <div className="h-full flex flex-col items-center justify-center text-gray-500 py-10">
                                                 <Loader2 className="w-12 h-12 animate-spin text-blue-600 mb-4" />
-                                                <p className="text-sm font-medium">Chargement des documents...</p>
+                                                <p className="text-sm font-medium">{t.loading}</p>
                                             </div>
                                         ) : ragDocuments.length === 0 ? (
                                             <div className="h-full flex flex-col items-center justify-center text-gray-500 py-10">
                                                 <div className="text-lg font-medium text-[#595959] mb-2">
-                                                    Aucune conversation trouvée !
+                                                    {t.noDocuments}
                                                 </div>
-                                                <div className="text-[16px] font-normal text-[#BFBFBF] text-center max-w-[298px]">
-                                                    Démarrez votre première conversation<br />
-                                                    dans le panneau de droite.
-                                                </div>
+                                                <div 
+                                                    className="text-[16px] font-normal text-[#BFBFBF] text-center max-w-[298px]"
+                                                    dangerouslySetInnerHTML={{ __html: t.uploadFirst }}
+                                                />
                                             </div>
                                         ) : (
                                             <div className="space-y-3 pb-4">
                                                 {ragDocuments.map((doc, index) => (
-                                                    <div 
+                                                    <div
                                                         key={doc.filename}
                                                         className="p-4 bg-white border border-[#F0F0F0] rounded-xl flex items-center justify-between hover:border-blue-300 transition-all duration-200 group"
                                                     >
                                                         <div className="flex items-center gap-4 flex-1 min-w-0">
                                                             <FileIcon />
-                                                            
+
                                                             <div className="flex-1 min-w-0">
                                                                 <div className="text-[16px] font-normal text-[#454545] truncate" title={doc.filename}>
                                                                     {truncateFileName(doc.filename, 25)}
@@ -1413,13 +2749,31 @@ const BankAgentChat: React.FC = () => {
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        
+
                                                         <button
                                                             onClick={() => handleDeleteRagDocument(doc.filename)}
-                                                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
-                                                            title="Supprimer le document"
+                                                            className="p-2 hover:bg-red-50 transition-all duration-200 flex-shrink-0"
+                                                            title={t.delete}
+                                                            style={{
+                                                                border: '0.7px solid #D9D9D9',
+                                                                borderRadius: '8px',
+                                                                background: '#FFF'
+                                                            }}
                                                         >
-                                                            <ThreeDotsIcon />
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                                <g clipPath="url(#clip0_2054_12752)">
+                                                                    <path d="M3.3335 5.8335H16.6668" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M8.3335 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M11.6665 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M4.1665 5.8335L4.99984 15.8335C4.99984 16.2755 5.17543 16.6994 5.48799 17.012C5.80055 17.3246 6.22448 17.5002 6.6665 17.5002H13.3332C13.7752 17.5002 14.1991 17.3246 14.5117 17.012C14.8242 16.6994 14.9998 16.2755 14.9998 15.8335L15.8332 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                                </g>
+                                                                <defs>
+                                                                    <clipPath id="clip0_2054_12752">
+                                                                        <rect width="20" height="20" fill="white" />
+                                                                    </clipPath>
+                                                                </defs>
+                                                            </svg>
                                                         </button>
                                                     </div>
                                                 ))}
@@ -1432,7 +2786,15 @@ const BankAgentChat: React.FC = () => {
                     )}
                 </div>
             </div>
+                {showOCRScanner && (
+      <OCRCardScanner
+        isOpen={showOCRScanner}
+        onScanComplete={handleOCRScanComplete}
+        onClose={() => setShowOCRScanner(false)}
+      />
+    )}
         </div>
+        
     );
 };
 

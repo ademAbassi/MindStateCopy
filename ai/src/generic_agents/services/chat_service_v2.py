@@ -1,14 +1,56 @@
 # ai/src/generic_agents/services/chat_service_v2.py
+from typing import List
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import SystemMessage, BaseMessage
 
 from ..db.models import Conversation
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
+from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
 
 from ai.src.platform_core.db.models import Agent
+
+
+def build_agent_context(
+    conversation_id: str,
+    db: Session
+) -> List[BaseMessage]:
+    """
+    Build agent context using sliding window approach.
+    
+    Returns: [Summary as SystemMessage] + [Last N raw messages]
+    
+    This prevents context overflow by:
+    1. Using compressed summary for older messages
+    2. Keeping only recent messages as raw history
+    """
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        log.info(f"[CHAT_SERVICE] Conversation not found: {conversation_id}")
+        return []
+    
+    chat_history = get_chat_history(conversation_id)
+    all_messages = chat_history.messages
+    
+    context: List[BaseMessage] = []
+    
+    # 1. Add existing summary if present (compressed historical context)
+    if conversation.summary:
+        summary_msg = SystemMessage(
+            content=f"[CONVERSATION SUMMARY - Previous context]\n{conversation.summary}"
+        )
+        context.append(summary_msg)
+        log.info(f"[CHAT_SERVICE] Added summary to context ({len(conversation.summary)} chars)")
+    
+    # 2. Add only last N messages as live buffer (raw recent history)
+    live_messages = all_messages[-LIVE_BUFFER_SIZE:]
+    context.extend(live_messages)
+    
+    log.info(f"[CHAT_SERVICE] Built context: summary={bool(conversation.summary)}, live_messages={len(live_messages)}, total_in_db={len(all_messages)}")
+    
+    return context
 
 
 async def handle_file_upload_to_conversation(
@@ -85,7 +127,8 @@ def create_agent_instance(
     conversation_id: str,
     enable_web_search: bool,
     enable_code_interpreter: bool,
-    db: Session
+    db: Session,
+    streaming: bool = True,
 ):
     """
     Create LangChain agent instance with configured tools.
@@ -97,6 +140,7 @@ def create_agent_instance(
         enable_web_search: Enable web search tool
         enable_code_interpreter: Enable code interpreter tool
         db: Database session
+        streaming: Enable token streaming
         
     Returns:
         Configured LangChain agent instance
@@ -105,7 +149,7 @@ def create_agent_instance(
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}")
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
     
     agent_instance = create_generic_agent(
         model=model,
@@ -115,6 +159,7 @@ def create_agent_instance(
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
+        streaming=streaming,
     )
     
     return agent_instance
@@ -123,18 +168,14 @@ def create_agent_instance(
 def run_agent_with_history(
     agent_instance,
     conversation_id: str,
-    message: str
+    message: str,
+    db: Session
 ) -> str:
     """
-    Run agent with conversation history and save response.
+    Run agent with sliding window context and save response.
     
-    Args:
-        agent_instance: Configured LangChain agent
-        conversation_id: ID of the conversation
-        message: User message
-        
-    Returns:
-        AI reply message
+    Uses [Summary] + [Last N Messages] instead of full history
+    to prevent context overflow.
     """
     # Get chat history
     chat_history = get_chat_history(conversation_id)
@@ -142,10 +183,12 @@ def run_agent_with_history(
     # Add user message
     chat_history.add_user_message(message)
     
-    # Run agent
+    # Build sliding window context: [Summary] + [Last N Messages]
+    context = build_agent_context(conversation_id, db)
+    
+    # Run agent with windowed context (not full history)
     log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
-    messages = chat_history.messages
-    result = agent_instance.invoke({"messages": messages})
+    result = agent_instance.invoke({"messages": context})
     
     # Extract AI response
     ai_reply = result["messages"][-1].content if result.get("messages") else "No response"
@@ -154,3 +197,53 @@ def run_agent_with_history(
     chat_history.add_ai_message(ai_reply)
     
     return ai_reply
+
+
+async def stream_agent_response(
+    agent_instance,
+    conversation_id: str,
+    message: str,
+    db: Session
+):
+    """
+    Async generator that streams agent response tokens.
+    Uses sliding window context: [Summary] + [Last N Messages]
+    Saves user message before streaming, AI response after.
+    """
+    # Get chat history
+    chat_history = get_chat_history(conversation_id)
+    
+    # Add user message BEFORE streaming
+    chat_history.add_user_message(message)
+    
+    # Build sliding window context: [Summary] + [Last N Messages]
+    context = build_agent_context(conversation_id, db)
+    
+    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
+
+    # Accumulate full response for DB save
+    full_response = ""
+    
+    # Stream tokens using astream_events with windowed context
+    async for event in agent_instance.astream_events(
+        {"messages": context},
+        version="v2"
+    ):
+        # Look for LLM stream events with token content
+        if event["event"] == "on_chat_model_stream":
+            chunk = event["data"].get("chunk")
+            if chunk and hasattr(chunk, "content") and chunk.content:
+                full_response += chunk.content
+                yield chunk.content
+    
+    # Save AI response to history AFTER streaming completes
+    if full_response:
+        chat_history.add_ai_message(full_response)
+        log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
+        
+        # Trigger summarization check (inline since we're already async)
+        from ..services.summarizer import maybe_summarize_conversation
+        try:
+            maybe_summarize_conversation(conversation_id, db)
+        except Exception as e:
+            log.info(f"[CHAT_SERVICE] Background summarization failed: {str(e)}")

@@ -2,6 +2,8 @@
 from docx import Document
 from io import BytesIO
 
+from ..utils.logger import log
+
 
 class Replacement:
     def __init__(self, old_text: str, new_text: str):
@@ -11,6 +13,7 @@ class Replacement:
 
 def extract_docx_text(file_bytes: bytes) -> str:
     """ Extract all text from a DOCX document for preview/context """
+    log.info(f"[DOCX_EDIT] Extracting text from document ({len(file_bytes)} bytes)")
     doc = Document(BytesIO(file_bytes))
     text_parts = []
     
@@ -26,6 +29,7 @@ def extract_docx_text(file_bytes: bytes) -> str:
                 if cell.text.strip():
                     text_parts.append(cell.text)
     
+    log.info(f"[DOCX_EDIT] Extracted {len(text_parts)} text parts")
     return "\n".join(text_parts)
 
 
@@ -72,6 +76,7 @@ def edit_word_document_inplace(file_bytes: bytes, replacements: list[Replacement
     Preserves formatting by working at the run level.
     Returns the edited DOCX as raw bytes.
     """
+    log.info(f"[DOCX_EDIT] Applying {len(replacements)} replacements to document")
     doc = Document(BytesIO(file_bytes))
     
     # Replace in document body
@@ -87,4 +92,6 @@ def edit_word_document_inplace(file_bytes: bytes, replacements: list[Replacement
     # Save edited document to bytes buffer
     output = BytesIO()
     doc.save(output)
-    return output.getvalue()
+    out_bytes = output.getvalue()
+    log.info(f"[DOCX_EDIT] Document edited successfully. Input: {len(file_bytes)} bytes, Output: {len(out_bytes)} bytes")
+    return out_bytes

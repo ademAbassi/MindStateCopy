@@ -1,17 +1,20 @@
+# ai/src/agents/bank_chat/services/graph_mail_service.py
 import requests
 import json
-from ai.src.agents.bank_chat.config import (
+from ..config import (
     MICROSOFT_TENANT_ID,
     MICROSOFT_CLIENT_ID,
     MICROSOFT_CLIENT_SECRET,
     SENDER_EMAIL,
 )
+from ..utils.logger import log
 
 
 def get_graph_token():
     """
     Get an OAuth2 access token for Microsoft Graph using client credentials.
     """
+    log.info("[GRAPH_MAIL] Requesting access token from Microsoft Graph")
     url = f"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token"
 
     data = {
@@ -24,10 +27,10 @@ def get_graph_token():
     response = requests.post(url, data=data)
 
     if response.status_code >= 400:
-        print("\n❌ TOKEN ERROR RESPONSE:")
-        print(response.text)
+        log.info(f"[GRAPH_MAIL] Token error: {response.text}")
 
     response.raise_for_status()
+    log.info("[GRAPH_MAIL] Successfully obtained access token")
     return response.json()["access_token"]
 
 
@@ -38,16 +41,17 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
 
     https://learn.microsoft.com/en-us/graph/api/resources/message
     """
+    log.info(f"[GRAPH_MAIL] Sending email to: {to}, subject: {subject[:30]}...")
     # Get access token
     try:
         access_token = get_graph_token()
     except requests.HTTPError as e:
         error_msg = f"Failed to get access token: {e.response.status_code} - {e.response.text}"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
     except Exception as e:
         error_msg = f"Unexpected error getting token: {str(e)}"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
 
     url = f"https://graph.microsoft.com/v1.0/users/{SENDER_EMAIL}/sendMail"
@@ -93,20 +97,20 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
         )
     except requests.Timeout:
         error_msg = "Request timed out after 30 seconds"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
     except requests.ConnectionError as e:
         error_msg = f"Network connection error: {str(e)}"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
     except requests.RequestException as e:
         error_msg = f"Request failed: {str(e)}"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
 
     # Response handling
     if response.status_code in (200, 202):
-        print("✔ Email sent or accepted by Microsoft Graph.")
+        log.info(f"[GRAPH_MAIL] Email sent successfully to: {to}")
         return {
             "status": "success",
             "sent_to": to,
@@ -116,17 +120,17 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
 
     elif response.status_code == 401:
         error_msg = "Unauthorized - Check access token"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg, "code": 401}
 
     elif response.status_code == 403:
         error_msg = "Forbidden - Missing Mail.Send permission or admin consent"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg, "code": 403}
 
     elif response.status_code == 429:
         error_msg = "Throttled - Too many requests"
-        print(f"⚠️  {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {
             "status": "error",
             "message": error_msg,
@@ -136,7 +140,7 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
 
     else:
         error_msg = f"Graph API error {response.status_code}: {response.text}"
-        print(f"❌ {error_msg}")
+        log.info(f"[GRAPH_MAIL] {error_msg}")
         return {
             "status": "error",
             "code": response.status_code,

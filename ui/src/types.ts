@@ -20,6 +20,15 @@ export interface AgentConfig {
     temperature: number;
     clientId?: string;
     workspaceId?: string;
+    agentKey?:
+        | "recruiter"
+        | "qaTester"
+        | "bankChat"
+        | "smartDocs"
+        | "legal"
+        | "finance"
+        | "govFlow"
+        | "travel";
 }
 
 export interface User {
@@ -75,7 +84,7 @@ export interface LLM {
     description?: string;
 }
 
-export type Scope = "agent" | "workspace" | "global";
+export type Scope = "user" | "workspace" | "global";
 
 export interface DefaultModelPayload {
     scope: Scope;

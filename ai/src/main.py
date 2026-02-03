@@ -5,24 +5,25 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent.api.routes.file_route import router as finance_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
-from .agents.bank_chat.api.routes import agent_routes, rag_admin_routes
-from .agents.legal_agent.api.routes import legal_agent
+from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
+from .agents.legal_agent.api.routes import legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.smart_docs.api.routes.documents import router as documents_router
-from .agents.qa_automation.api.routes.qa_routes import router as qa_router
-from .agents.qa_automation.api.routes.qa_routes_v2 import router_v2 as qa_router_v2
+from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
+from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
+from .agents.travel_agent.api.routes.travel import router as travel_router
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files, files_v2, agents, chat, conversations as conv_v2
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
 
-from .routes import documents, notifications, embed, usage
+from .routes import documents, email_relay, notifications, embed, usage
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .translator.api.routes import router as translator
@@ -35,13 +36,18 @@ load_dotenv()
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
-origins = ["http://localhost", "http://localhost:80", "http://127.0.0.1"]
+origins = [
+    "http://localhost",
+    "http://localhost:80",
+    "http://127.0.0.1",
+    "http://127.0.0.1:80",
+]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True, 
-    expose_headers=["Authorization"],        
+    expose_headers=["Authorization", "X-Conversation-Id"],        
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -53,9 +59,11 @@ log.info("Adding Keycloak introspection middleware")
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(documents.router)
+api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
+log.info("Email Relay API initialized")
 
 
 # -----------        platform core          -----------
@@ -69,7 +77,6 @@ log.info("Platform core API initialized")
 # -----------        generic agents         -----------
 api_router.include_router(agents.router)
 api_router.include_router(llms.router)
-api_router.include_router(files.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
@@ -94,9 +101,9 @@ api_router.include_router(documents_router)
 log.info("Doc Insight Agent API initialized")
 
 # bank chat agent
-api_router.include_router(agent_routes.router)
 api_router.include_router(rag_admin_routes.router)
-log.info("Bank Agent API initialized")
+api_router.include_router(chat_routes.router)
+log.info("Bank Agent API initialized (v2)")
 
 # finance bot agent
 api_router.include_router(finance_router)
@@ -111,8 +118,8 @@ api_router.include_router(govflow_langchain_router)
 log.info("Gov Flow LangChain Agent API initialized")
 
 # legal agent
-api_router.include_router(legal_agent.router)
-log.info("Legal Agent API initialized")
+api_router.include_router(legal_agent_v2.router)
+log.info("Legal Agent API initialized (v1 + v2)")
 
 # qa automation agent (v1)
 api_router.include_router(qa_router)
@@ -125,6 +132,11 @@ log.info("QA automation Agent v2 API initialized")
 # insight agent
 api_router.include_router(insight_router)
 log.info("Insight Agent initialized")
+
+# travel agent
+api_router.include_router(travel_router)
+log.info("Travel Agent initialized")
+
 
 app.include_router(api_router)
 app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: preprod-nexus
+description: Nexus Repository Manager for Mindstate Preprod
+type: application
+version: 0.1.0
+appVersion: "3.63.0"

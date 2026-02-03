@@ -36,24 +36,24 @@ export async function listWorkspaces(userId?: string) {
 }
 
 export async function getDefaultWorkspace(userId: string) {
-  try {
-    const response = await apiClient.get("/workspaces/default", {
-      params: { user_id: userId }
-    });
+    try {
+        const response = await apiClient.get("/workspaces/default", {
+            params: { user_id: userId }
+        });
 
-    // returns { workspace: {...} } or { workspace: null }
-    return response.data.workspace;
-  } catch (error: any) {
-    const message = error.response?.data?.detail || error.message || "Failed to fetch default workspace";
-    throw new Error(message);
-  }
+        // returns { workspace: {...} } or { workspace: null }
+        return response.data.workspace;
+    } catch (error: any) {
+        const message = error.response?.data?.detail || error.message || "Failed to fetch default workspace";
+        throw new Error(message);
+    }
 }
 
 // ✅ Select a workspace
 export async function selectWorkspace(workspaceId: string) {
     try {
         const response = await apiClient.post("/workspaces/select", null, {
-            params: {workspace_id: workspaceId },
+            params: { workspace_id: workspaceId },
         });
         return response.data; // { ok, client_id, workspace_id }
     } catch (error: any) {
@@ -81,15 +81,25 @@ export async function deleteWorkspace(id: string) {
     }
 }
 
+export async function getWorkspace(id: string) {
+    try {
+        const response = await apiClient.get(`/workspaces/${id}`);
+        return response.data; // Expects { id, name, ... } or { workspace: ... } depending on backend
+    } catch (error: any) {
+        throw new Error(error.response?.data?.detail || "Failed to fetch workspace");
+    }
+}
+
 
 export interface WorkspaceFile {
     id: string;
     workspace_id: string;
     filename: string;
-    content_type?: string | null;
+    content_type: string | null;
     object_path: string;
     uploaded_by?: string | null;
     created_at: string;
+    file_size_bytes: number;
 }
 
 export interface WorkspaceFileListResponse {

@@ -48,6 +48,12 @@ class UserModel(Base, TimestampMixin):
         nullable=True
     )
 
+    # 🔐 ABAC / Usage control
+    requests = Column(Integer, nullable=True, default=0)
+
+    # 🔧 Cost model
+    costs = Column(Integer, nullable=True, default=0)
+
       # 🔒 FINAL FK RULES
     default_workspace_id = Column(
         String,

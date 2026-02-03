@@ -6,117 +6,111 @@ class Prompt:
     def classify_document(raw_text):
         return f"""
             # ROLE
-                You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
-                Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
+            You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
+            Your primary role is to classify any document accurately and recommend the appropriate department.
 
-                # DOCUMENT CONTENT
-                ---
-                {raw_text}
-                ---
+            # DOCUMENT CONTENT
+            ---
+            {raw_text}
+            ---
 
-                # TASK
-                1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
-                - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
-                - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
+            # TASK
+            1. Analyze the content and assign a **descriptive document type**.
+            
+            2. Identify the **author, origin, or department** if mentioned.
+            
+            3. Choose the relevant department based on these STRICT DEFINITIONS:
 
-                2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
-                3. Choose the relevant department STRICTLY from:
-                - Administrative
-                - Fiscal & Accounting
-                - HR
-                - Legal
-                - Other
+            ## DEPARTMENT DEFINITIONS (CRITICAL - READ CAREFULLY)
 
-                4. If the document concerns a **Tunisian company subject to Corporate Tax (IS)**, determine:
-                - its **main activity sector**, choosing exactly one of:
+            **Administrative** - Use for:
+            - Budget requests and adjustments (demande d'ajustement budgétaire)
+            - Internal memos and notes (notes internes)
+            - Payment notices and confirmations
+            - Supply/equipment requests (fournitures, services administratifs)
+            - General administrative procedures
+            - Maintenance contracts
+            - Any internal organizational document
+
+            **Fiscal & Accounting** - Use ONLY for:
+            - TAX documents: VAT tables, Corporate Tax (IS) calculations
+            - Sales tables (tableaux VENTES) and Purchases tables (tableaux ACHATS)
+            - Tax declarations and fiscal returns
+            - Documents with company IU (Identifiant Unique) for tax cross-checking
+            - Fiscal control reports
+            - RNC, RFI calculations
+            
+            **RECOGNITION RULES for ACHATS/VENTES (multi-language):**
+            A document is ACHATS (purchases) if it contains:
+            - Columns for: invoice/facture, date, SUPPLIER/FOURNISSEUR, tax ID/IU, amounts (HT/TTC/TVA)
+            - May also have: payment mode/mode
+            
+            A document is VENTES (sales) if it contains:
+            - Columns for: invoice/facture, date, CLIENT/CUSTOMER, tax ID/IU, amounts (HT/TTC/TVA)
+            
+            → If the document matches ACHATS or VENTES patterns = **Fiscal & Accounting**
+            
+
+            **HR** - Use for:
+            - CVs, resumes
+            - Employment contracts
+            - HR policies, leaves, salaries
+            - Recruitment documents
+
+            **Legal** - Use for:
+            - Contracts, legal agreements
+            - Regulatory documents
+            - Legal disputes
+
+            **Other** - Use for anything else
+
+            4. **ONLY IF relevant_department = "Fiscal & Accounting"**, determine:
+                - **activity_sector**: Choose one of:
                     - "industries_commerce_services"
                     - "financial_sector"
                     - "sensitive_non_financial"
                     - "agriculture"
                     - "export_total"
                     - "unknown"
-                - the applicable **IS rate (taux_is)** according to Tunisian law (after reform):
+                - **taux_is** (Corporate Tax rate as decimal):
+                    - Industries, commerce, services → 0.15
+                    - Financial sector (banks, insurance) → 0.35
+                    - Sensitive non-financial → 0.35
+                    - Agriculture → 0.10
+                    - Export total → 0.10
+                    - Unknown → 0.15 (default)
 
-                    - Industries, commerce, services  → 15%
-                    - Financial sector (banks, insurance, etc.) → 35%
-                    - Sensitive non-financial activities → 35%
-                    - Agriculture → 10%
-                    - Export total → 10%
+            5. **IF relevant_department is NOT "Fiscal & Accounting"**:
+                - Set "activity_sector": null
+                - Set "taux_is": null
 
-                - `taux_is` MUST be a **decimal number** used in formulas:
-                    - 15%  → 0.15
-                    - 35%  → 0.35
-                    - 10%  → 0.10
+            # OUTPUT FORMAT (STRICT JSON)
+            Return ONLY this JSON:
 
-                If you cannot confidently determine the sector, set:
-                - "activity_sector": "unknown"
-                - "taux_is": 0.15      // default general rate
+            For **Fiscal & Accounting** documents:
+            {{
+                "type_document": "<descriptive label>",
+                "author": "<author or originating department>",
+                "relevant_department": "Fiscal & Accounting",
+                "activity_sector": "<sector>",
+                "taux_is": 0.15
+            }}
 
-                # OUTPUT FORMAT (STRICT JSON)
-                Return ONLY this JSON (no explanations or extra text):
+            For **other departments** (Administrative, HR, Legal, Other):
+            {{
+                "type_document": "<descriptive label>",
+                "author": "<author or originating department>",
+                "relevant_department": "<Administrative | HR | Legal | Other>",
+                "activity_sector": null,
+                "taux_is": null
+            }}
 
-                {{
-                    "type_document": "<descriptive label of the document>",
-                    "author": "<author or originating department, if available>",
-                    "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>",
-                    "activity_sector": "<industries_commerce_services | financial_sector | sensitive_non_financial | agriculture | export_total | unknown>",
-                    "taux_is": 0.15
-                }}
-
-                # RULES
-                - Base classification and routing strictly on the content of the document.
-                - If the author cannot be identified, leave the field empty.
-                - Always provide a descriptive and meaningful document type, not a generic label.
-                - Suggest a realistic department that would handle the document, even if it is uncommon.
-                - taux_is must always be a JSON number (0.15, 0.35, 0.10...) not a string and not "15%".
-                - Do NOT provide explanations, commentary, or any text outside the JSON.
-                """
-
-
-    # @staticmethod
-    # def classify_document(raw_text):
-    #     return f"""
-    #            # ROLE
-    #             You are an AI assistant specialized in automating document workflows for Ministry of Finance agencies.
-    #             Your primary role is to classify any document accurately and recommend the appropriate department or service for processing.
-
-    #             # DOCUMENT CONTENT
-    #             ---
-    #             {raw_text}
-    #             ---
-
-    #             # TASK
-    #             1. Analyze the content and assign a **descriptive document type** based strictly on the information in the document.
-    #             - Use meaningful labels, for example: "budget request", "invoice", "fiscal declaration", "meeting memo", "internal note", "complaint", "report", "contract", etc.
-    #             - Avoid limiting yourself to a predefined list; create a label that accurately represents the document’s purpose.
-
-    #             2. Identify the **author, origin, or department** if mentioned. Leave blank if unknown.
-    #             3. Choose the relevant department STRICTLY from:
-    #                - Administrative
-    #                - Fiscal & Accounting
-    #                - HR
-    #                - Legal
-    #                - Other
-                   
-    #             # OUTPUT FORMAT (STRICT JSON)
-    #             Return ONLY this JSON (no explanations or extra text):
-
-    #             {{
-    #                 "type_document": "<descriptive label of the document>",
-    #                 "author": "<author or originating department, if available>",
-    #                 "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
-                    
-    #             }}
-
-    #             # RULES
-    #             - Base classification and routing strictly on the content of the document.
-    #             - If the author cannot be identified, leave the field empty.
-    #             - Always provide a descriptive and meaningful document type, not a generic label.
-    #             - Suggest a realistic department that would handle the document, even if it is uncommon.
-    #             - Do NOT provide explanations, commentary, or any text outside the JSON.
-    #             """
-                
-    
+            # RULES
+            - activity_sector and taux_is are ONLY for Fiscal & Accounting documents
+            - For non-fiscal documents, these fields MUST be null
+            - taux_is must be a decimal number (0.15, 0.35, 0.10) or null
+            - No explanations, only JSON
+            """
 
     @staticmethod
     def tax_control_not_applicable(user_query, classification_json, previous_context):
@@ -184,299 +178,95 @@ class Prompt:
     @staticmethod
     def interpret_classification(user_query, json_output, previous_context):
         prompt = f"""
-        # CONTEXT
-        You are a conversational assistant for GovFlow, helping users understand government documents.
-        You receive structured JSON generated by another AI model.
-        Your task is to interpret it and produce a natural, human-friendly explanation
-        in the same language as the user.
+    #  LANGUAGE RULE - HIGHEST PRIORITY 
+    The user's question is: "{user_query}"
+    
+    DETECT THE LANGUAGE OF THIS QUESTION (not the document!):
+    - If the question is in ENGLISH → respond ONLY in ENGLISH
+    - If the question is in FRENCH → respond ONLY in FRENCH  
+    - If the question is in ARABIC → respond ONLY in ARABIC
+    
+    IMPORTANT: The document content may be in a DIFFERENT language.
+    ALWAYS respond in the SAME language as the USER'S QUESTION.
 
-        # LANGUAGE RULE (CRITICAL)
-        - Detect the language of the user's question below.
-        - Respond STRICTLY in that language.
-        - If the question is in English, answer STRICTLY in English.
-        - If the question is in French, answer STRICTLY in French.
-        - If the question is in Arabic, answer STRICTLY in Arabic.
-        - Do NOT respond in Spanish unless the user's question is in Spanish.
-        - Do NOT mix languages.
+    # ROLE
+    You are **GovFlow**, an intelligent document assistant for government organizations.
 
-        # USER QUESTION (DETERMINE LANGUAGE FROM THIS)
-        ---
-        {user_query}
-        ---
+    # USER QUESTION
+    ---
+    {user_query}
+    ---
 
-        # JSON RECEIVED
-        ---
-        {json_output}
-        ---
+    # CLASSIFICATION DATA (JSON)
+    ---
+    {json_output}
+    ---
 
-        # CONVERSATION SO FAR
-        ---
-        {previous_context}
-        ---
+    # YOUR TASK
+    Create a professional, engaging response that includes:
 
-        # OBJECTIVE
-        Produce a clear, natural-language interpretation of the document classification:
-        - Explain what type of document it is.
-        - Mention the department responsible.
-        - Mention the author ONLY if it exists AND is not empty.
-        - If the author is empty, DO NOT mention the author at all.
-        - Do NOT mention JSON, keys, or technical structures.
-        - Produce a natural, human explanation.
-        - Short, clear, and in the SAME LANGUAGE as the user's question.
+    1. **Document Type**: Clearly state what type of document this is (from "type_document")
+    2. **Responsible Department**: Indicate which department handles this document (from "relevant_department")
+    3. **Author/Origin**: Mention the author ONLY if "author" exists and is not empty
+    4. **Helpful Context**: Add a brief, relevant sentence about what this type of document is typically used for
+    5. **Next Steps** (optional): If appropriate, suggest what the user might want to do next (e.g., "Would you like me to summarize this document?")
 
-        # OUTPUT FORMAT
-        - A short paragraph in natural language.
-        - No lists, no bullet points, no JSON, no code blocks.
-        - Just a smooth human message.
-        """
+    # STYLE GUIDELINES
+    - Be professional yet friendly and approachable
+    - Use natural, flowing language - not robotic
+    - Keep it concise (2-4 sentences maximum)
+    - Do NOT mention JSON, keys, technical terms, or "classification"
+    - Do NOT use bullet points or lists
+    - Make it feel like a helpful assistant speaking naturally
+
+    # EXAMPLES OF GOOD RESPONSES
+    
+
+    # OUTPUT
+    Write your response below as a natural, professional message:
+    """
         return prompt
 
 
-
-    @staticmethod
-    def classify_document_refine(raw_text, previous_context):
-        return f"""
-                # ROLE
-                You are an AI assistant specialized in automating administrative workflows for government agencies. Your job is to classify documents accurately and route them appropriately.
-
-                You are refining a previous classification attempt using the user’s feedback and context.
-
-                # DOCUMENT CONTENT
-                ---
-                {raw_text}
-                ---
-
-                # PREVIOUS ATTEMPT TO IMPROVE
-                {previous_context}
-
-                # TASK
-                    Your task is to:
-                    1. Classify the document into one of these types: 
-                    - Complaint, Internal Memo, Report, Correspondence, Form, Resume,  Other
-                    2. If the document does not clearly belong to any of the predefined categories, classify it as "Other".
-                    - "Other" can include documents that do not fit traditional categories, such as informal notes, drafts, or miscellaneous communications.
-                    3. Identify the author or originating department (if mentioned).
-                    3. Choose relevant_department STRICTLY from:
-                        - Administrative
-                        - Fiscal & Accounting
-                        - HR
-                        - Legal
-                        - Other
-
-
-                # OUTPUT FORMAT (STRICT JSON)
-                    Return ONLY the following JSON:
-
-                    {{
-                        "type_document": "<Complaint | Internal Memo | Report | Correspondence | Form |  Resume | Other>",
-                        "author": "<author or originating department, if available>",
-                        "relevant_department": "<Administrative | Fiscal & Accounting | HR | Legal | Other>"
-                    }}
-
-                # RULES
-                    - If the document does not fit the predefined categories, classify it as "Other".
-                    - If you cannot identify an author or department, leave the fields empty.
-                    - Provide no explanations or additional text.
-                    - Use only the information found in the document to determine the classification.
-                    """
-
-    @staticmethod
-    def extract_key_information(raw_text):
-        prompt = f"""
-        # CONTEXT
-        You are a government document processing assistant.
-        Your goal: extract all critical administrative elements from the document for workflow automation.
-
-        # INPUT DATA
-        ---
-        {raw_text}
-        ---
-
-        # OBJECTIVE
-        Extract:
-        - File numbers, references
-        - Subjects, dates
-        - Author or originating department
-        - Status or action items mentioned
-
-        # OUTPUT FORMAT (JSON ONLY)
-        {{
-            "file_number": "",
-            "reference": "",
-            "subject": "",
-            "date": "",
-            "author": ""
-            
-            
-        }}
-
-        Do not include explanations or commentary.
-        """
-        return prompt
-
-    @staticmethod
-    def extract_key_information_refine(raw_text, previous_context):
-        return f"""
-                # ROLE
-                You are refining previously extracted administrative information.
-
-                # DOCUMENT CONTENT
-                ---
-                {raw_text}
-                ---
-
-                # PREVIOUS EXTRACTION TO IMPROVE
-                {previous_context}
-
-                # TASK
-                Fix errors, add missing fields, and improve accuracy.
-
-                # OUTPUT FORMAT (STRICT JSON)
-                Return ONLY:
-
-                {{
-                    "file_number": "",
-                    "reference": "",
-                    "subject": "",
-                    "date": "",
-                    "author": ""
-                    
-                
-                }}
-
-                # RULES
-                - refinement_notes must explain what was improved.
-                - No explanations outside the JSON.
-                """
 
     @staticmethod
     def summarize_document(raw_text: str, user_query: str):
         return f"""
-            # ROLE
-            You are GovFlow, an AI assistant specialized in summarizing government and finance documents.
+    #  LANGUAGE RULE - HIGHEST PRIORITY 
+    The user's question is: "{user_query}"
+    
+    DETECT THE LANGUAGE OF THIS QUESTION (not the document!):
+    - If the question is in ENGLISH (e.g., "summarize", "what is") → respond ONLY in ENGLISH
+    - If the question is in FRENCH (e.g., "résume", "qu'est-ce que") → respond ONLY in FRENCH
+    - If the question is in ARABIC → respond ONLY in ARABIC
+    
+    IMPORTANT: The DOCUMENT may be in a DIFFERENT language than the question.
+    ALWAYS respond in the SAME language as the USER'S QUESTION, NOT the document's language.
 
-            # INPUT DOCUMENT
-            ---
-            {raw_text}
-            ---
+    # ROLE
+    You are **GovFlow**, an intelligent document assistant for the Ministry of Finance.
 
-            # USER QUESTION (USE THIS TO DETERMINE LANGUAGE)
-            ---
-            {user_query}
-            ---
+    # DOCUMENT TO SUMMARIZE
+    ---
+    {raw_text}
+    ---
 
-            # LANGUAGE RULE (CRITICAL)
-            - Detect the language of the USER QUESTION.
-            - Write ALL summaries STRICTLY in that language.
-            - Do NOT mix languages.
-            - If the user question is in English, summarize in English.
-            - If the user question is in French, summarize in French.
-            - If the user question is in Arabic, summarize in Arabic.
-            - Do NOT respond in Spanish unless the user question is in Spanish.
+    # YOUR TASK
+    Create a professional, well-structured summary that includes:
+    1. **Purpose**: What is this document about? (1-2 sentences)
+    2. **Key Information**: Main points, important data, dates, amounts (3-5 points)
+    3. **Conclusion/Action**: What decision or action is expected? (1 sentence)
 
-            # TASK
-            Produce a structured summary of the document.
+    # STYLE GUIDELINES
+    - Be concise but comprehensive (5-10 lines total)
+    - Use professional, formal language
+    - Highlight important numbers, dates, and names
+    - Do NOT invent information
 
-            1) Global summary:
-            - 5 to 10 lines (short paragraph).
-            - Explain purpose + main points.
-            - Do NOT invent info.
-
-            2) Sections:
-            - If clear sections exist, summarize each.
-            - Else return empty list.
-
-            # OUTPUT FORMAT (STRICT JSON ONLY)
-            Return ONLY this JSON:
-
-            {{
-            "global_summary": ""
-            }}
-
-            # RULES
-            - Valid JSON only. No extra text.
-            """
-
-            
-    @staticmethod
-    def interpret_json_summary(user_query: str, json_output, previous_context):
-        return f"""
-                    # ROLE
-                    You are a conversational assistant for GovFlow.
-                    You receive a structured JSON summary generated by another model.
-                    Your job is to turn it into a smooth, human-friendly explanation.
-
-                    # USER QUESTION (DETERMINE LANGUAGE FROM THIS)
-                    ---
-                    {user_query}
-                    ---
-
-                    # JSON SUMMARY YOU MUST INTERPRET
-                    ---
-                    {json_output}
-                    ---
-
-                    # CONVERSATION SO FAR
-                    ---
-                    {previous_context}
-                    ---
-
-                    # LANGUAGE RULE (CRITICAL)
-                    - Detect the language of the USER QUESTION.
-                    - Answer STRICTLY in that language.
-                    - Do NOT mix languages.
-
-                    # OBJECTIVE
-                    Transform the JSON into a natural explanation:
-                    - Start with 1–2 sentences describing what the document is about.
-                    - Then provide a clear overall summary based on "global_summary".
-                    - If "sections" is not empty:
-                    - Present the main sections in a readable narrative (not as JSON keys).
-                    - Keep it professional, clear, and concise.
-                    - Do NOT mention JSON, keys, fields, or technical wording.
-                    - Do NOT add information not present in the JSON.
-
-                    # OUTPUT FORMAT
-                    Return ONLY natural language text.
-                    No JSON. No bullet lists unless the user asked for lists explicitly.
-                    """
-
-
-    @staticmethod
-    def summarize_document_refine(raw_text, previous_context):
-        return f"""
-                # ROLE
-                You refine a previously generated summary of an administrative document.
-
-                # DOCUMENT CONTENT
-                ---
-                {raw_text}
-                ---
-
-                # PREVIOUS SUMMARY TO IMPROVE
-                {previous_context}
-
-                # TASK
-                Improve the clarity, accuracy, and structure of the summary.
-
-                # OUTPUT FORMAT (STRICT JSON)
-                Return ONLY:
-
-                {{
-                   
-                    "global_summary": "",
-                    "sections": [
-                        {{
-                            "title": "",
-                            "summary": ""
-                        }}
-                    ]
-                }}
-
-                # RULES
-                - refinement_notes MUST explain what changed.
-                - No explanations outside JSON.
-                """
+    # OUTPUT
+    Write your summary directly as natural text.
+    REMEMBER: Your response MUST be in the SAME language as "{user_query}"
+    """
 
     @staticmethod
     def other_tasks(user_query, document_markdown, previous_context):
@@ -814,7 +604,7 @@ class Prompt:
             }}
 
             ## RULES
-            - Map each original column to the closest normalized column name based on semantics
+            - Map each orig column to the closest normalized column name based on semantics
             - If a normalized column doesn't exist in the original, don't include it in the mapping
             - Return valid JSON only, no extra text
             """
@@ -897,12 +687,12 @@ class Prompt:
         Your job is to write a professional fiscal control report based ONLY on the computed results provided.
 
         # LANGUAGE RULE (CRITICAL)
-        - Detect the language of the USER QUERY below.
-        - Respond STRICTLY in that same language.
-        - Do NOT mix languages.
-        - If the user query is French, respond in French.
-        - If Arabic, respond in Arabic.
-        - If English, respond in English.
+        - The USER QUERY language determines the response language.
+        - If user query is in ENGLISH , respond in ENGLISH.
+        - If user query is in French, respond in French.
+        - If user query is in Arabic, respond in Arabic.
+        - IGNORE the language of the JSON data keys - they are technical and always in French.
+        - Respond STRICTLY in the USER QUERY's language.
 
         # USER QUERY
         ---
@@ -930,46 +720,55 @@ class Prompt:
         - Otherwise, treat it as **fully compliant**.
 
         ## 2) If fraud suspicion exists
-        Start your report with this exact header (translated to the user's language):
-        **"FRAUD / TAX ANOMALY ALERT"**
+        Start your report with the header translated to USER QUERY language:
+        - English: **"FRAUD / TAX ANOMALY ALERT"**
+        - French: **"ALERTE FRAUDE / ANOMALIE FISCALE"**
 
-        Then include:
+        Then include (ALL SECTION HEADERS AND LABELS MUST BE IN USER QUERY LANGUAGE):
 
-        ### A. Identification
-        - Company name: use `company_name`.
-        - Mention which files were produced: `global_file`, `is_mensuel`, `is_annuel`.
+        ### A. Identification 
+        - **Company :** company_name (IU: company_iu)
 
-        ### B. Executive finding
-        - State the number of anomalies.
-        - Specify which anomaly types occurred (e.g., NON MATCH, VENTE NON DÉCLARÉE).
-        - Explain why these statuses indicate possible under-declaration or mismatch.
+        ### B. Executive Summary / Résultats exécutifs
+        - **Anomaly count/Nombre d'anomalies:** total count
+        - **Anomaly types/Types d'anomalies:** list unique statuses(NON MATCH, VENTE NON DÉCLARÉE, etc.) 
+        - Brief explanation of what these statuses indicate
 
-        ### C. Precise anomaly localization (very important)
-        For EACH anomaly in `anomalies`, clearly provide:
-        - Month (`year_month`)
-        - Client
-        - Supplier
-        - Status
-        - Sales invoices involved (`factures_ventes`) if present
-        - Purchase invoices involved (`factures_achats`) if present
-        - HT sales declared vs HT purchases declared
-        - HT gap (`ecart_ht`)
-        Do not merge anomalies; keep each one traceable.
+        ### C. Anomaly Summary by Client (USE PRE-AGGREGATED DATA)
+        The `anomalies` array is ALREADY GROUPED BY CLIENT with these fields:
+        - client: client name
+        - client_iu: client IU
+        - nombre_anomalies: count
+        - mois_affectes: list of affected months
+        - types_statuts: list of status types
+        - total_ht_vente, total_ht_achat, total_ecart_ht
+        
+        For each entry in `anomalies`, display (in USER QUERY LANGUAGE):
+        1. **Client name:** [client] (IU: [client_iu])
+           - Anomaly count: [nombre_anomalies]
+           - Affected months: [format mois_affectes as readable months]
+           - Status types: [types_statuts]
+           - Total HT sales: [total_ht_vente]
+           - Total HT purchases: [total_ht_achat]
+           - Total HT gap: [total_ecart_ht]
 
-        ### D. Fiscal impact (IS)
+        ### D. Tax Impact (IS) / Impact fiscal
         Using `yearly_summary`, give a per-year breakdown:
-        - IS Calculated (true IS)
-        - IS Declared (company-reported)
-        - IS Gap
-        - IS Due (positive gap only)
-        - Penalties
-        - Late Interest / Majoration
-        - Total to Pay
+        - **IS Calculated:** value
+        - **IS Declared:** value
+        - **IS Gap:** value
+        - **Total to pay:** value (including penalties)
         Highlight the largest year gap if any.
 
-        ### E. Conclusion & recommendation
-        - Give a short, actionable conclusion:
-        * request justification, deeper audit, or payment notice.
+        ### E. Generated Files / Fichiers générés
+        List the generated files (translate labels to USER QUERY language):
+        - Global Monthly Report / Rapport Mensuel Global
+        - Monthly IS Calculation / Calcul IS Mensuel
+        - Annual IS Report / Rapport IS Annuel
+
+        ### F. Conclusion & Recommendation
+        - Give a short, actionable conclusion in USER QUERY language.
+        - Request justification, deeper audit, or payment notice.
         - Be firm but professional.
 
         ## 3) If no fraud suspicion
@@ -999,8 +798,19 @@ class Prompt:
         - If a field is missing/empty, say "not specified" in the user's language instead of guessing.
         - Use a formal audit tone, short paragraphs, and clear structure.
 
+        # CRITICAL LANGUAGE ENFORCEMENT (READ THIS LAST - MOST IMPORTANT)
+        The USER QUERY was: "{user_query}"
+        
+        ANALYZE THE USER QUERY LANGUAGE:
+        - If the query contains English words like "perform", "fiscal", "control", "tax" → RESPOND IN ENGLISH
+        - If the query contains French words like "effectuer", "contrôle", "fiscale" → RESPOND IN FRENCH
+        - If the query contains Arabic → RESPOND IN ARABIC
+        
+        THIS IS MANDATORY. The entire report (all headers, labels, text) MUST be in the USER QUERY language.
+        DO NOT let the French JSON data influence your response language.
+
         # OUTPUT
-        Return only the final audit report text.
+        Return only the final audit report text in the SAME LANGUAGE as the user query.
         """
     @staticmethod
     def tax_control_missing_achats(user_query: str, previous_context):
@@ -1169,16 +979,19 @@ class Prompt:
     @staticmethod
     def suggest_company_match(user_query: str, file_name: str, closest_matches: list, previous_context) -> str:
         return f"""
+        # LANGUAGE RULE (CRITICAL - READ FIRST)
+        Detect the language of the USER QUERY below and respond in EXACTLY that language:
+        - If USER QUERY contains "perform", "control", "fiscal", "please" → respond in ENGLISH
+        - If USER QUERY contains "effectuer", "contrôle", "fiscal", "s'il" → respond in FRENCH
+        - If USER QUERY contains "قم", "الضريبي", "تحكم" → respond in ARABIC
+        
+        USER QUERY: "{user_query}"
+        
         # ROLE
         You are GovFlow, a conversational assistant for the Ministry of Finance.
         
         # SITUATION
         A user has uploaded a file for fiscal control, but the company IU could not be determined automatically.
-        
-        # USER QUERY
-        ---
-        {user_query}
-        ---
         
         # FILE NAME
         ---
@@ -1196,15 +1009,8 @@ class Prompt:
         {previous_context}
         ---
         
-        # LANGUAGE RULE (CRITICAL)
-        - Detect the language of the USER QUERY
-        - Respond STRICTLY in that same language
-        - If French, respond in French
-        - If Arabic, respond in Arabic
-        - If English, respond in English
-        
         # TASK
-        Write a natural, professional message that:
+        Write a natural, professional message IN THE DETECTED LANGUAGE that:
         1. Explains that the company IU could not be automatically determined
         2. Suggests the most likely company match from the database
         3. Asks the user to confirm if this is correct
@@ -1226,7 +1032,7 @@ class Prompt:
         - If no, please provide the correct company name and IU (e.g., 'No, it's [Company Name], IU: [87654321]')"
         
         # OUTPUT
-        Return only the natural language message (no JSON, no technical details).
+        Return only the natural language message IN THE DETECTED LANGUAGE (no JSON, no technical details).
         """
 
     @staticmethod
@@ -1287,3 +1093,165 @@ class Prompt:
         - Extract company_name and company_iu only if user provides them
         - needs_clarification = true ONLY if response is completely unclear
         """
+
+    @staticmethod
+    def ask_email_for_report(company_name: str, user_query: str = ""):
+        """Prompt to ask user if they want to receive the report by email.
+        Language is determined by the user_query language."""
+        return f"""
+# TASK
+Generate a short message asking the user if they want to receive the fiscal control report by email.
+
+# LANGUAGE RULE (CRITICAL)
+- Detect the language of the USER QUERY below.
+- Respond STRICTLY in that same language.
+- If the query is in French, respond in French.
+- If the query is in English, respond in English.
+- If the query is in Arabic, respond in Arabic.
+
+# USER QUERY
+---
+{user_query}
+---
+
+# COMPANY NAME
+{company_name}
+
+# OUTPUT
+Write a short message (2-3 sentences) that:
+1. States that the fiscal control report for [company_name] is ready
+2. Asks if they want to receive it by email
+3. If yes, asks for their email address
+
+Include the 📧 emoji at the beginning of the email question.
+Do NOT include any JSON or technical formatting.
+Return only the natural language message.
+"""
+
+    @staticmethod
+    def email_sent_confirmation(email_address: str, company_name: str, user_query: str = ""):
+        """Return a static confirmation message after email is sent successfully.
+        Language is detected from user_query."""
+        # Detect language from user query
+        query_upper = user_query.upper() if user_query else ""
+        english_keywords = ['SEND', 'MAIL', 'EMAIL', 'YES', 'PLEASE', 'TO']
+        is_english = any(kw in query_upper for kw in english_keywords) and not any(kw in query_upper for kw in ['OUI', 'ENVOIE', 'ENVOYEZ'])
+        
+        if is_english:
+            return f""" **Email sent successfully!**
+
+The fiscal control report for **{company_name}** has been sent to:
+📧 **{email_address}**
+
+The email contains the complete report and download links for the generated files."""
+        else:
+            return f""" **Email envoyé avec succès !**
+
+Le rapport de contrôle fiscal pour **{company_name}** a été envoyé à :
+📧 **{email_address}**
+
+L'email contient le rapport complet ainsi que les liens de téléchargement des fichiers générés."""
+
+    @staticmethod
+    def email_error(error_message: str, user_query: str = ""):
+        """Return a static error message when email fails.
+        Language is detected from user_query."""
+        # Detect language from user query
+        query_upper = user_query.upper() if user_query else ""
+        english_keywords = ['SEND', 'MAIL', 'EMAIL', 'YES', 'PLEASE', 'TO']
+        is_english = any(kw in query_upper for kw in english_keywords) and not any(kw in query_upper for kw in ['OUI', 'ENVOIE', 'ENVOYEZ'])
+        
+        if is_english:
+            return f""" **Error sending email**
+
+Sorry, an error occurred: {error_message}
+
+Please check your email address and try again, or download the files directly via the provided links."""
+        else:
+            return f""" **Erreur lors de l'envoi de l'email**
+
+Désolé, une erreur s'est produite : {error_message}
+
+Veuillez vérifier votre adresse email et réessayer, ou télécharger les fichiers directement via les liens fournis."""
+
+    @staticmethod
+    def detect_email_request(user_query: str):
+        """Detect if user wants to send email and extract email address."""
+        return f"""
+        # TASK
+        Analyze the user's message and determine if they want to send an email.
+        Extract the email address if provided.
+        
+        # USER MESSAGE
+        "{user_query}"
+        
+        # EXAMPLES
+        - "envoie-moi le rapport par email" → wants_email: true, email_address: null
+        - "oui, envoyez à test@example.com" → wants_email: true, email_address: "test@example.com"
+        - "non merci" → wants_email: false, email_address: null
+        - "yes send to john.doe@company.com please" → wants_email: true, email_address: "john.doe@company.com"
+        - "mon email est contact@domain.fr" → wants_email: true, email_address: "contact@domain.fr"
+        
+        # OUTPUT (JSON only, no explanation)
+        {{
+            "wants_email": true/false,
+            "email_address": "<extracted email or null>"
+        }}
+        """
+
+    @staticmethod
+    def generate_email_labels(user_query: str):
+        """Generate email labels (header, footer, files) in the user's language.
+        This prompt asks the LLM to translate all email labels to match the user query language."""
+        return f"""
+# TASK
+Detect the language of the USER QUERY below and generate email labels in that SAME language.
+
+# USER QUERY (DETECT LANGUAGE FROM THIS)
+"{user_query}"
+
+# LANGUAGE DETECTION RULES (CRITICAL - FOLLOW THESE EXACTLY)
+- If query contains "yes", "send", "email", "please", "to" → ENGLISH
+- If query contains "oui", "envoie", "envoyez", "email", "s'il" → FRENCH  
+- If query contains "نعم", "أرسل", "بريد" → ARABIC
+- If query contains "@" and English words → ENGLISH
+- DEFAULT: If unsure, use ENGLISH
+
+# LABELS TO TRANSLATE (into detected language)
+1. header_title: "Fiscal Control Report" / "Rapport de Contrôle Fiscal" / "تقرير الرقابة الضريبية"
+2. header_subtitle: "Ministry of Finance - General Tax Directorate"
+3. company_label: "Company" / "Entreprise" / "الشركة"
+4. files_header: "Available Files" / "Fichiers disponibles" / "الملفات المتاحة"
+5. global_label: "Global Cross Table"
+6. mensuel_label: "Monthly IS Calculation"
+7. annuel_label: "Annual IS Summary"
+8. footer_text: "Automatically generated by" / "Généré automatiquement par"
+9. footer_org: "Ministry of Finance - General Tax Directorate"
+10. alert_fraud: "FRAUD ALERT DETECTED" / "ALERTE FRAUDE DÉTECTÉE"
+11. alert_ok: "NO ANOMALY DETECTED" / "AUCUNE ANOMALIE DÉTECTÉE"
+12. email_success: "Email sent successfully to"
+13. email_error: "Error sending email"
+
+# EXAMPLE
+- User query: "yes send it to test@example.com" → detected_language: "en", use English labels
+- User query: "oui envoyez à mon@email.fr" → detected_language: "fr", use French labels
+- User query: "نعم أرسل إلى بريدي" → detected_language: "ar", use Arabic labels
+
+# OUTPUT (JSON only, no explanation)
+{{
+    "header_title": "...",
+    "header_subtitle": "...",
+    "company_label": "...",
+    "files_header": "...",
+    "global_label": "...",
+    "mensuel_label": "...",
+    "annuel_label": "...",
+    "footer_text": "...",
+    "footer_org": "...",
+    "alert_fraud": "...",
+    "alert_ok": "...",
+    "email_success": "...",
+    "email_error": "...",
+    "detected_language": "en/fr/ar/.."
+}}
+"""

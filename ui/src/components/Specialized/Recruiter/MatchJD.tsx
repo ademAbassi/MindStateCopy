@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { uploadJDAndMatch, createJDFromTextAndMatch } from '../../../api/recruter/jobDescription';
+import React, { useState, useRef } from 'react';
+import { uploadJDAndMatch, createJDFromTextAndMatch } from '../../../api/recruiter/jobDescription';
 import { JDMatchResponse } from './types';
 import ProfileMatchResults from './ProfileMatchResults';
 import './MatchJD.css';
 
-const MatchJD: React.FC = () => {
+const MatchJD: React.FC<{ onReset: () => void }> = ({ onReset }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [jobText, setJobText] = useState<string>('');
   const [topN, setTopN] = useState<number>(10);
@@ -12,7 +12,11 @@ const MatchJD: React.FC = () => {
   const [matchResults, setMatchResults] = useState<JDMatchResponse | null>(null);
   const [error, setError] = useState<string>('');
   const [dragActive, setDragActive] = useState(false);
-  const [activeTab, setActiveTab] = useState<'file' | 'text'>('file');
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const MIN_CANDIDATES = 1;
+  const MAX_CANDIDATES = 10;
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -28,70 +32,81 @@ const MatchJD: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-
+    // Don't allow file drop if text is present
+  if (jobText.trim().length > 0) {
+    return;
+  }
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
-      const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
-      
-      if (allowedTypes.includes(file.type)) {
-        setSelectedFile(file);
-        setError('');
-      } else {
-        setError('Please upload a PDF, DOCX, or TXT file');
-      }
+      validateAndSetFile(file);
+    }
+  };
+
+  const handleZoneClick = () => {
+    if (jobText.trim().length > 0) {
+    return;
+  }
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+      validateAndSetFile(file);
+    }
+    if (e.target.value) e.target.value = '';
+  };
+
+  const validateAndSetFile = (file: File) => {
+    const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+    
+    if (allowedTypes.includes(file.type)) {
+      setSelectedFile(file);
+      setError('');
+    } else {
+      setError('Format non pris en charge. Veuillez télécharger un PDF, DOCX ou TXT.');
+    }
+  };
+
+  const handleMatch = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    // Determine which API to call based on what's available
+    if (!selectedFile && (!jobText.trim() || jobText.trim().length < 50)) {
+      setError('Veuillez télécharger un fichier ou coller au moins 50 caractères de description.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
       
-      if (allowedTypes.includes(file.type)) {
-        setSelectedFile(file);
-        setError('');
+      let results;
+      if (selectedFile) {
+        // Prioritize file upload if both are present
+        results = await uploadJDAndMatch(selectedFile, topN);
       } else {
-        setError('Please upload a PDF, DOCX, or TXT file');
+        // Use text if no file is uploaded
+        results = await createJDFromTextAndMatch(jobText, topN);
       }
-    }
-  };
-
-  const handleFileMatch = async () => {
-    if (!selectedFile) {
-      setError('Please select a file first');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError('');
-      const results = await uploadJDAndMatch(selectedFile, topN);
+      
       setMatchResults(results);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to match Job Description. Please try again.');
+      setError(err.response?.data?.detail || "Une erreur s'est produite lors de l'analyse.");
       console.error('Match error:', err);
     } finally {
       setLoading(false);
     }
   };
+  const handleClearText = () => {
+  setJobText('');
+};
 
-  const handleTextMatch = async () => {
-    if (!jobText.trim() || jobText.trim().length < 50) {
-      setError('Please enter at least 50 characters of job description text');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError('');
-      const results = await createJDFromTextAndMatch(jobText, topN);
-      setMatchResults(results);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to match Job Description. Please try again.');
-      console.error('Match error:', err);
-    } finally {
-      setLoading(false);
-    }
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedFile(null);
   };
 
   const handleReset = () => {
@@ -104,350 +119,151 @@ const MatchJD: React.FC = () => {
 
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  const getSliderBackground = () => {
+    const percentage = ((topN - MIN_CANDIDATES) / (MAX_CANDIDATES - MIN_CANDIDATES)) * 100;
+    return `linear-gradient(to right, rgba(156, 73, 228, 1) ${percentage}%, #e0e0e0 ${percentage}%)`;
   };
 
   if (matchResults) {
     return (
-      <div className="match-jd-container">
+      <div className="match-jd-wrapper">
         <ProfileMatchResults results={matchResults} onReset={handleReset} />
       </div>
     );
   }
 
   return (
-    <div className="match-jd-container">
-      <div className="page-header">
-        <div className="header-content">
-          <h1 className="page-title">Match Job Description</h1>
-          <p className="page-subtitle">Upload a job description or paste text to find matching candidates</p>
+    <div className="match-jd-wrapper">
+      <div className="jd-header">
+        <button className="back-button" onClick={onReset}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <h1>Importez une description de poste et trouvez les meilleurs candidats</h1>
+      </div>
+
+      <div className="jd-card">
+        
+        {/* Upload Zone */}
+        <div 
+  className={`upload-zone ${dragActive ? 'drag-active' : ''} ${jobText.trim().length > 0 ? 'disabled' : ''}`}
+  onDragEnter={jobText.trim().length > 0 ? undefined : handleDrag}
+  onDragLeave={jobText.trim().length > 0 ? undefined : handleDrag}
+  onDragOver={jobText.trim().length > 0 ? undefined : handleDrag}
+  onDrop={jobText.trim().length > 0 ? undefined : handleDrop}
+  onClick={jobText.trim().length > 0 ? undefined : handleZoneClick}
+>
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            onChange={handleFileChange}
+            className="hidden-input"
+          />
+
+          {!selectedFile ? (
+            <div className="upload-empty-state">
+              <div className="upload-icon">
+                <svg width="27" height="34" viewBox="0 0 27 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M13.3333 0L13.5283 0.0116666C13.9004 0.0555397 14.2468 0.223465 14.5116 0.488352C14.7765 0.753238 14.9445 1.09964 14.9883 1.47167L15 1.66667V8.33333L15.0083 8.58333C15.068 9.37695 15.4096 10.123 15.9714 10.6867C16.5333 11.2504 17.2782 11.5944 18.0717 11.6567L18.3333 11.6667H25L25.195 11.6783C25.567 11.7222 25.9134 11.8901 26.1783 12.155C26.4432 12.4199 26.6111 12.7663 26.655 13.1383L26.6667 13.3333V28.3333C26.6667 29.6087 26.1795 30.8359 25.3045 31.7638C24.4296 32.6917 23.2332 33.2502 21.96 33.325L21.6667 33.3333H5C3.72465 33.3334 2.49748 32.8461 1.56957 31.9712C0.641655 31.0963 0.0831541 29.8998 0.00833353 28.6267L7.76741e-09 28.3333V5C-7.10362e-05 3.72465 0.487209 2.49748 1.36214 1.56957C2.23707 0.641655 3.43351 0.0831541 4.70667 0.00833352L5 0H13.3333ZM9.16667 13.3333C8.0616 13.3333 7.00179 13.7723 6.22039 14.5537C5.43899 15.3351 5 16.3949 5 17.5V22.5C5 23.6051 5.43899 24.6649 6.22039 25.4463C7.00179 26.2277 8.0616 26.6667 9.16667 26.6667C10.2717 26.6667 11.3315 26.2277 12.1129 25.4463C12.8943 24.6649 13.3333 23.6051 13.3333 22.5C13.3333 22.058 13.1577 21.634 12.8452 21.3215C12.5326 21.0089 12.1087 20.8333 11.6667 20.8333C11.2246 20.8333 10.8007 21.0089 10.4882 21.3215C10.1756 21.634 10 22.058 10 22.5C10 22.721 9.9122 22.933 9.75592 23.0893C9.59964 23.2455 9.38768 23.3333 9.16667 23.3333C8.94565 23.3333 8.73369 23.2455 8.57741 23.0893C8.42113 22.933 8.33333 22.721 8.33333 22.5V17.5C8.33333 17.279 8.42113 17.067 8.57741 16.9107C8.73369 16.7545 8.94565 16.6667 9.16667 16.6667C9.38768 16.6667 9.59964 16.7545 9.75592 16.9107C9.9122 17.067 10 17.279 10 17.5C10 17.942 10.1756 18.3659 10.4882 18.6785C10.8007 18.9911 11.2246 19.1667 11.6667 19.1667C12.1087 19.1667 12.5326 18.9911 12.8452 18.6785C13.1577 18.3659 13.3333 17.942 13.3333 17.5C13.3333 16.9528 13.2256 16.411 13.0162 15.9055C12.8068 15.4 12.4999 14.9406 12.1129 14.5537C11.726 14.1668 11.2667 13.8599 10.7612 13.6505C10.2557 13.4411 9.71384 13.3333 9.16667 13.3333ZM20.405 13.3833C19.9762 13.2759 19.5224 13.3433 19.1432 13.5705C18.7641 13.7977 18.4908 14.1662 18.3833 14.595L17.5 18.1267L16.6167 14.595C16.5648 14.3813 16.4711 14.1801 16.3411 14.0028C16.211 13.8255 16.0472 13.6757 15.859 13.562C15.6708 13.4482 15.462 13.3729 15.2446 13.3403C15.0271 13.3076 14.8054 13.3183 14.5921 13.3717C14.3788 13.4252 14.1782 13.5203 14.0019 13.6516C13.8255 13.7829 13.6768 13.9478 13.5645 14.1368C13.4521 14.3258 13.3783 14.5351 13.3472 14.7528C13.3161 14.9704 13.3284 15.1921 13.3833 15.405L15.8833 25.405C16.3033 27.0883 18.6967 27.0883 19.1167 25.405L21.6167 15.405C21.7241 14.9762 21.6567 14.5224 21.4295 14.1432C21.2023 13.7641 20.8338 13.4908 20.405 13.3833ZM18.3317 1.665L25 8.33333H18.3333L18.3317 1.665Z" fill="#BB8DFE"/>
+                </svg>
+              </div>
+              <h3>Glissez une description de poste ici ou cliquez pour parcourir</h3>
+              <p>Formats pris en charge : PDF, DOCX, TXT (10 Mo max)</p>
+            </div>
+          ) : (
+            <div className="file-selected-state" onClick={(e) => e.stopPropagation()}>
+              <div className="pdf-icon">
+                <svg width="42" height="42" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3.59961 3.6C3.59961 2.64522 3.97889 1.72955 4.65402 1.05442C5.32916 0.379285 6.24483 0 7.19961 0L21.5996 0L32.3996 10.8V32.4C32.3996 33.3548 32.0203 34.2705 31.3452 34.9456C30.6701 35.6207 29.7544 36 28.7996 36H7.19961C6.24483 36 5.32916 35.6207 4.65402 34.9456C3.97889 34.2705 3.59961 33.3548 3.59961 32.4V3.6Z" fill="#D92D20"/>
+                  <path opacity="0.3" d="M21.5996 0L32.3996 10.8H25.1996C24.2448 10.8 23.3292 10.4207 22.654 9.74558C21.9789 9.07045 21.5996 8.15478 21.5996 7.2V0Z" fill="white"/>
+                  <path d="M22.5673 22.675C21.6682 22.675 20.5441 22.8316 20.1769 22.8865C18.6541 21.2971 18.2212 20.3935 18.124 20.1523C18.5137 19.0994 18.7354 17.9918 18.781 16.87C18.8125 16.042 18.637 15.4219 18.2599 15.0295C18.1352 14.8991 17.9859 14.7947 17.8206 14.7223C17.6553 14.6498 17.4773 14.6108 17.2969 14.6074C16.8379 14.6074 16.0684 14.8396 16.0684 16.3921C16.0684 17.7403 16.6966 19.1704 16.8703 19.5394C15.955 22.2034 14.9731 24.0277 14.7643 24.403C11.0869 25.7872 10.7998 27.1264 10.7998 27.5053C10.7998 28.1875 11.2858 28.5943 12.0985 28.5943C14.074 28.5943 15.8776 25.2769 16.1755 24.7009C17.5795 24.142 19.4569 23.7955 19.9348 23.7127C21.3046 25.0177 22.8877 25.3651 23.5456 25.3651C24.0406 25.3651 25.1998 25.3651 25.1998 24.1735C25.1998 23.0665 23.7814 22.675 22.5673 22.675ZM22.4719 23.4571C23.5384 23.4571 23.821 23.8099 23.821 23.9971C23.821 24.1141 23.776 24.4957 23.2045 24.4957C22.6915 24.4957 21.8059 24.1987 20.9347 23.5561C21.4444 23.4894 21.9579 23.4563 22.4719 23.4571ZM17.2402 15.3661C17.3374 15.3661 17.4022 15.3967 17.4544 15.4705C17.7613 15.8962 17.5138 17.2885 17.2132 18.3775C16.9216 17.4433 16.7038 16.0105 17.0107 15.5065C17.071 15.4075 17.1394 15.3661 17.2402 15.3661ZM16.7218 23.7019C17.1088 22.9207 17.5408 21.7831 17.7775 21.1405C18.2491 21.9298 18.8845 22.6642 19.2517 23.0611C18.1087 23.3023 17.242 23.5435 16.7218 23.7019ZM11.5684 27.6097C11.5432 27.5791 11.5387 27.5152 11.5585 27.4387C11.5981 27.2794 11.9059 26.4847 14.1289 25.4911C13.8112 25.9924 13.3135 26.7088 12.7663 27.2443C12.382 27.6043 12.0823 27.787 11.8753 27.787C11.8015 27.787 11.6998 27.7672 11.5684 27.6097Z" fill="white"/>
+                </svg>
+              </div>
+              <div className="file-details">
+                <span className="file-name">{selectedFile.name}</span>
+                <span className="file-size">{formatFileSize(selectedFile.size)}</span>
+              </div>
+              <button className="delete-file-btn" onClick={handleDelete}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M19 7L18.1327 19.1425C18.0579 20.1891 17.187 21 16.1378 21H7.86224C6.81296 21 5.94208 20.1891 5.86732 19.1425L5 7M10 11V17M14 11V17M15 7V4C15 3.44772 14.5523 3 14 3H10C9.44772 3 9 3.44772 9 4V7M4 7H20" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          )}
         </div>
-      </div>
 
-      <div className="tab-container">
-        <button
-          className={`tab-btn ${activeTab === 'file' ? 'active' : ''}`}
-          onClick={() => setActiveTab('file')}
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M4 4C4 2.89543 4.89543 2 6 2H14C15.1046 2 16 2.89543 16 4V16C16 17.1046 15.1046 18 14 18H6C4.89543 18 4 17.1046 4 16V4Z" />
-          </svg>
-          <span>Upload File</span>
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'text' ? 'active' : ''}`}
-          onClick={() => setActiveTab('text')}
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M3 5C3 3.89543 3.89543 3 5 3H15C16.1046 3 17 3.89543 17 5V15C17 16.1046 16.1046 17 15 17H5C3.89543 17 3 16.1046 3 15V5Z" />
-            <path d="M6 7H14M6 10H14M6 13H11" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <span>Paste Text</span>
-        </button>
-      </div>
-
-      <div className="match-section">
-        {activeTab === 'file' ? (
-          <div className="upload-card">
-            <div className="upload-header">
-              <div className="upload-icon-container">
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <path
-                    d="M24 8V28M24 8L16 16M24 8L32 16"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M8 32V38C8 39.1046 8.89543 40 10 40H38C39.1046 40 40 39.1046 40 38V32"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <h2 className="upload-title">Upload Job Description</h2>
-              <p className="upload-description">Upload a PDF, DOCX, or TXT file to find matching candidates</p>
+        {/* Text Input Section */}
+        <div className="text-input-section">
+          <h3 className="section-title">Coller la description de l'offre</h3>
+          <p className="section-subtitle">Saisissez ou collez directement le texte de la description du poste</p>
+          
+          <div className="text-area-container">
+            <textarea
+  className="text-input-area"
+  placeholder="Exemple :&#10;&#10;Nous recherchons un Développeur Full Stack Senior ayant plus de 5 ans d'expérience en React, Node.js et PostgreSQL. Le candidat idéal doit posséder de solides compétences en résolution de problèmes et une expérience avec les plateformes cloud telles qu'AWS ou Azure..."
+  value={jobText}
+  onChange={(e) => setJobText(e.target.value)}
+  rows={8}
+  onClick={(e) => e.stopPropagation()}
+  disabled={selectedFile !== null}
+/>
+            <div className="char-count">
+              {jobText.length} / 50 caractères minimum
             </div>
-
-            <div
-              className={`drop-zone ${dragActive ? 'drag-active' : ''} ${selectedFile ? 'has-file' : ''}`}
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleDrop}
-            >
-              {selectedFile ? (
-                <div className="file-preview">
-                  <div className="file-icon">
-                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                      <path
-                        d="M15 20H25M15 26.6667H25M28.3333 35H11.6667C9.82572 35 8.33333 33.5076 8.33333 31.6667V8.33333C8.33333 6.49238 9.82572 5 11.6667 5H20.976C21.4391 5 21.8832 5.18405 22.2115 5.51149L31.2356 14.5356C31.5631 14.8631 31.7471 15.3072 31.7471 15.7703V31.6667C31.7471 33.5076 30.2547 35 28.4138 35H28.3333Z"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <div className="file-info">
-                    <p className="file-name">{selectedFile.name}</p>
-                    <p className="file-size">{formatFileSize(selectedFile.size)}</p>
-                  </div>
-                  <button className="remove-file-btn" onClick={() => setSelectedFile(null)}>
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M6 6L14 14M6 14L14 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div className="drop-icon">
-                    <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                      <circle cx="32" cy="32" r="32" fill="url(#uploadGradient)" opacity="0.1" />
-                      <path
-                        d="M32 20V40M32 20L24 28M32 20L40 28"
-                        stroke="url(#uploadGradient)"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M18 40V46C18 47.1046 18.8954 48 20 48H44C45.1046 48 46 47.1046 46 46V40"
-                        stroke="url(#uploadGradient)"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                      <defs>
-                        <linearGradient id="uploadGradient" x1="0" y1="0" x2="64" y2="64">
-                          <stop offset="0%" stopColor="#667eea" />
-                          <stop offset="100%" stopColor="#764ba2" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                  </div>
-                  <h3 className="drop-title">Drag & drop your job description here</h3>
-                  <p className="drop-subtitle">or</p>
-                  <label className="browse-btn">
-                    <input
-                      type="file"
-                      accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-                      onChange={handleFileChange}
-                      style={{ display: 'none' }}
-                    />
-                    Browse Files
-                  </label>
-                  <p className="drop-hint">Supported formats: PDF, DOCX, TXT (Max 10MB)</p>
-                </>
-              )}
-            </div>
-
-            {error && (
-              <div className="error-message">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M10 18C14.4183 18 18 14.4183 18 10C18 5.58172 14.4183 2 10 2C5.58172 2 2 5.58172 2 10C2 14.4183 5.58172 18 10 18ZM8.70711 7.29289C8.31658 6.90237 7.68342 6.90237 7.29289 7.29289C6.90237 7.68342 6.90237 8.31658 7.29289 8.70711L8.58579 10L7.29289 11.2929C6.90237 11.6834 6.90237 12.3166 7.29289 12.7071C7.68342 13.0976 8.31658 13.0976 8.70711 12.7071L10 11.4142L11.2929 12.7071C11.6834 13.0976 12.3166 13.0976 12.7071 12.7071C13.0976 12.3166 13.0976 11.6834 12.7071 11.2929L11.4142 10L12.7071 8.70711C13.0976 8.31658 13.0976 7.68342 12.7071 7.29289C12.3166 6.90237 11.6834 6.90237 11.2929 7.29289L10 8.58579L8.70711 7.29289Z"
-                  />
-                </svg>
-                <span>{typeof error === 'string' ? error : JSON.stringify(error)}</span>
-              </div>
-            )}
-
-            <div className="settings-section">
-              <label className="settings-label">
-                <span>Number of Top Matches</span>
-                <div className="input-with-slider">
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={topN}
-                    onChange={(e) => setTopN(Number(e.target.value))}
-                    className="number-input"
-                  />
-                  <input
-                    type="range"
-                    min="1"
-                    max="50"
-                    value={topN}
-                    onChange={(e) => setTopN(Number(e.target.value))}
-                    className="slider-input"
-                  />
-                </div>
-              </label>
-            </div>
-
-            <button
-              className="match-button"
-              onClick={handleFileMatch}
-              disabled={!selectedFile || loading}
-            >
-              {loading ? (
-                <>
-                  <div className="button-spinner"></div>
-                  <span>Analyzing Job Description...</span>
-                </>
-              ) : (
-                <>
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10 2L12.5 7.5L18 8.5L14 13L15.5 18.5L10 15.5L4.5 18.5L6 13L2 8.5L7.5 7.5L10 2Z" />
-                  </svg>
-                  <span>Find Matches</span>
-                </>
-              )}
-            </button>
+            {jobText.trim().length > 0 && (
+  <button className="clear-text-btn" onClick={handleClearText}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+    <span>Effacer le texte</span>
+  </button>
+)}
           </div>
-        ) : (
-          <div className="text-card">
-            <div className="text-header">
-              <div className="text-icon-container">
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <path
-                    d="M8 12C8 9.79086 9.79086 8 12 8H36C38.2091 8 40 9.79086 40 12V36C40 38.2091 38.2091 40 36 40H12C9.79086 40 8 38.2091 8 36V12Z"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                  />
-                  <path d="M14 16H34M14 24H34M14 32H26" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                </svg>
-              </div>
-              <h2 className="text-title">Paste Job Description</h2>
-              <p className="text-description">Enter or paste the job description text directly</p>
+        </div>
+
+        {error && <div className="error-text">{error}</div>}
+
+        {/* Controls Footer */}
+        <div className="controls-footer">
+          
+          <div className="slider-group">
+            <div className="slider-text">
+              <span className="slider-label">Nombre de meilleurs candidats</span>
+              <p className="slider-description">L'IA va identifier les {topN} meilleures candidats pour ce poste</p>
             </div>
-
-            <div className="text-input-container">
-              <textarea
-                className="text-input"
-                placeholder="Paste your job description here... (minimum 50 characters)
-
-Example:
-We are looking for a Senior Full Stack Developer with 5+ years of experience in React, Node.js, and PostgreSQL. The ideal candidate should have strong problem-solving skills and experience with cloud platforms like AWS or Azure..."
-                value={jobText}
-                onChange={(e) => setJobText(e.target.value)}
-                rows={15}
+            <div className="slider-container-inline">
+              <input
+                type="range"
+                min={MIN_CANDIDATES}
+                max={MAX_CANDIDATES}
+                value={topN}
+                onChange={(e) => setTopN(Number(e.target.value))}
+                className="custom-range"
+                style={{ background: getSliderBackground() }}
+                onClick={(e) => e.stopPropagation()} 
               />
-              <div className="char-count">
-                {jobText.length} / 50 minimum characters
-              </div>
             </div>
-
-            {error && (
-              <div className="error-message">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M10 18C14.4183 18 18 14.4183 18 10C18 5.58172 14.4183 2 10 2C5.58172 2 2 5.58172 2 10C2 14.4183 5.58172 18 10 18ZM8.70711 7.29289C8.31658 6.90237 7.68342 6.90237 7.29289 7.29289C6.90237 7.68342 6.90237 8.31658 7.29289 8.70711L8.58579 10L7.29289 11.2929C6.90237 11.6834 6.90237 12.3166 7.29289 12.7071C7.68342 13.0976 8.31658 13.0976 8.70711 12.7071L10 11.4142L11.2929 12.7071C11.6834 13.0976 12.3166 13.0976 12.7071 12.7071C13.0976 12.3166 13.0976 11.6834 12.7071 11.2929L11.4142 10L12.7071 8.70711C13.0976 8.31658 13.0976 7.68342 12.7071 7.29289C12.3166 6.90237 11.6834 6.90237 11.2929 7.29289L10 8.58579L8.70711 7.29289Z"
-                  />
-                </svg>
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="settings-section">
-              <label className="settings-label">
-                <span>Number of Top Matches</span>
-                <div className="input-with-slider">
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={topN}
-                    onChange={(e) => setTopN(Number(e.target.value))}
-                    className="number-input"
-                  />
-                  <input
-                    type="range"
-                    min="1"
-                    max="50"
-                    value={topN}
-                    onChange={(e) => setTopN(Number(e.target.value))}
-                    className="slider-input"
-                  />
-                </div>
-              </label>
-            </div>
-
-            <button
-              className="match-button"
-              onClick={handleTextMatch}
-              disabled={!jobText.trim() || jobText.trim().length < 50 || loading}
+            <div className="slider-value-badge">{topN}</div>
+          </div>
+          
+          <div className="action-container">
+            <button 
+              className={`analyze-btn ${(selectedFile || (jobText.trim().length >= 50)) ? 'active' : ''} ${loading ? 'loading' : ''}`}
+              onClick={handleMatch}
+              disabled={(!selectedFile && (!jobText.trim() || jobText.trim().length < 50)) || loading}
             >
-              {loading ? (
-                <>
-                  <div className="button-spinner"></div>
-                  <span>Analyzing Job Description...</span>
-                </>
-              ) : (
-                <>
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10 2L12.5 7.5L18 8.5L14 13L15.5 18.5L10 15.5L4.5 18.5L6 13L2 8.5L7.5 7.5L10 2Z" />
-                  </svg>
-                  <span>Find Matches</span>
-                </>
-              )}
+              {loading && <div className="loader2"></div>}
+              <span>{loading ? "Analyse en cours" : "Lancer l'analyse"}</span>
             </button>
           </div>
-        )}
-
-        <div className="info-cards">
-          <div className="info-card">
-            <div className="info-card-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <div className="info-card-content">
-              <h4>AI-Powered Matching</h4>
-              <p>Advanced algorithms match candidates based on skills and requirements</p>
-            </div>
-          </div>
-
-          <div className="info-card">
-            <div className="info-card-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M13 10V3L4 14H11V21L20 10H13Z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <div className="info-card-content">
-              <h4>Instant Results</h4>
-              <p>Get matched candidates in seconds with detailed scores</p>
-            </div>
-          </div>
-
-          <div className="info-card">
-            <div className="info-card-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M9 12L11 14L15 10M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <div className="info-card-content">
-              <h4>High Precision</h4>
-              <p>Multiple criteria ensure accurate candidate matching</p>
-            </div>
-          </div>
         </div>
+
       </div>
     </div>
   );

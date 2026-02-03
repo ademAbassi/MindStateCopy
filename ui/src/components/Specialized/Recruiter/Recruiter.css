@@ -70,9 +70,11 @@ code {
 
 /* Main content area - no fixed height, uses natural document flow */
 .main-content {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
   flex: 1; /* keep same as .app for consistent height */
   background-color: var(--color-bg-main);
-  margin-left: 280px;
+
   /* Remove overflow-y: auto to use platform's natural scroll */
 }
 .placeholder-view {

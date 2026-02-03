@@ -1,15 +1,28 @@
-from fastapi import Request
+from fastapi import Request, Depends
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 import requests
-import base64
 import os
+
+from ai.src.data.db import get_db
 from ai.src.debug import debug_request
+from ai.src.platform_core.db.models import UserModel
+from ai.src.utils import log
+from ai.src.utils.signed_urls import verify_signed_url
+
 
 WHITELIST = [
     "/docs",
     "/openapi.json",
     "/health"
+]
+
+SIGNED_URL_PATHS = [
+    "/ai/insight/generated_report.pdf",
+    "/ai/insight/generated_swot.html",
+    "/ai/insight/generated_chart.html",
+    "/ai/insight/generated_chart.png",
 ]
 
 KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")
@@ -20,54 +33,128 @@ INTROSPECT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 
 class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        #print("🔥 Middleware EXECUTING for:", request.url.path)
-        #debug_request(request)
-        # Allow OPTIONS → required for React
+        debug_request(request)
 
+        # OPTIONS always allowed
         if request.method == "OPTIONS":
             return await call_next(request)
 
         path = request.url.path
+
+        # Whitelisted paths
         if any(path.startswith(w) for w in WHITELIST):
             return await call_next(request)
 
-        # Extract token
+        # Signed URLs (skip ABAC + auth)
+        if path in SIGNED_URL_PATHS:
+            conversation_id = request.query_params.get("conversation_id")
+            expires = request.query_params.get("expires")
+            signature = request.query_params.get("sig")
+
+            if conversation_id and expires and signature:
+                if verify_signed_url(conversation_id, expires, signature):
+                    return await call_next(request)
+
+                return JSONResponse(
+                    {"detail": "Invalid or expired signed URL"},
+                    status_code=403
+                )
+
+        # Bearer token required
         auth = request.headers.get("Authorization")
         if not auth or not auth.startswith("Bearer "):
-            return JSONResponse({"detail": "Missing Bearer token"}, status_code=401)
+            return JSONResponse(
+                {"detail": "Missing Bearer token"},
+                status_code=401
+            )
 
-        token = auth.split(" ")[1]
+        token = auth.split(" ", 1)[1]
 
-        # Proper introspection (RFC7662)
         introspect_url = (
-            f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/token/introspect"
+            f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}"
+            f"/protocol/openid-connect/token/introspect"
         )
-        #print("🔍 Introspection URL:", introspect_url)
-        #print("🔍 Using client:", INTROSPECT_ID)
-        #print("🔍 Token (first 20 chars):", token[:20])
 
         try:
             resp = requests.post(
                 introspect_url,
                 data={"token": token},
-                auth=(INTROSPECT_ID, INTROSPECT_SECRET),  # BASIC AUTH!
+                auth=(INTROSPECT_ID, INTROSPECT_SECRET),
                 timeout=5
             )
         except Exception as e:
-            print(f"Introspection error: {str(e)}")
-            return JSONResponse({"detail": f"Introspection error: {str(e)}"}, status_code=401)
-        #print("🔍 Introspection status:", resp.status_code)
-        #print("🔍 Introspection body:", resp.text)
+            return JSONResponse(
+                {"detail": f"Introspection error: {str(e)}"},
+                status_code=401
+            )
 
         if resp.status_code != 200:
-            return JSONResponse({"detail": "Introspection failed"}, status_code=401)
+            return JSONResponse(
+                {"detail": "Introspection failed"},
+                status_code=401
+            )
 
         data = resp.json()
 
-        if not data.get("active"):
-            return JSONResponse({"detail": "Token inactive"}, status_code=401)
+        log.info("introspection data : %s", data)
 
-        # Save Keycloak user info
+        if not data.get("active"):
+            return JSONResponse(
+                {"detail": "Token inactive"},
+                status_code=401
+            )
+
+        # =========================
+        # 🔐 ABAC ENFORCEMENT HERE
+        # =========================
+        raw_requests = data.get("requests")
+
+        log.info("raw_requests : %s", raw_requests)
+
+        # if raw_requests is None:
+        #     return JSONResponse(
+        #         {"detail": "Missing ABAC attribute: requests"},
+        #         status_code=403
+        #     )
+
+        # try:
+        if raw_requests is not None:
+            max_requests = int(raw_requests)
+        # except (TypeError, ValueError):
+        #     return JSONResponse(
+        #         {"detail": "Invalid ABAC attribute: requests"},
+        #         status_code=403
+        #     )
+
+            log.info("max_requests : %d", max_requests)
+
+            user_id = data.get("user_id")
+
+            log.info("user_id : %s", user_id)
+
+            try:
+                db = next(get_db())
+                user = (db.query(UserModel).filter(UserModel.id == user_id).with_for_update(of=UserModel).one())
+
+                log.info("user requests : %d", user.requests)
+
+                if user.requests > max_requests:
+                    return JSONResponse(
+                        {"detail": "Request limit reached"},
+                        status_code=429
+                    )
+                else:
+                    user.requests += 1
+                    db.commit()
+                    db.close()
+
+            except Exception as e:
+                log.error("Exception : ", e)
+
+        # (Optional) consume in Redis here
+        # redis.decrby(f"user:{data['sub']}:requests", REQUEST_COST)
+
+        # Attach user to request
         request.state.user = data
 
         return await call_next(request)

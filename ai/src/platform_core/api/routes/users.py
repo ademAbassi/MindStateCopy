@@ -183,6 +183,8 @@ def create_keycloak_user(payload: AdminCreateUser) -> str:
         roles = ["user", "admin"]
     elif payload.role == "super_admin":
         roles = ["user", "admin", "super_admin"]
+    elif payload.role == "guest":
+        roles = ["guest"]
     else:
         raise HTTPException(status_code=400, detail="Invalid role")
 

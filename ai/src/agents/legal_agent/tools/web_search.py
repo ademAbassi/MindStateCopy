@@ -1,12 +1,14 @@
 # ai/src/agents/legal_agent/tools/web_search.py
+import os
+
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from openai import OpenAI
-import os
 
 from ..utils.logger import log
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_LEGAL"))
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY_LEGAL_AGENT"))
 
 
 class WebSearchInput(BaseModel):
@@ -19,7 +21,7 @@ def web_search_func(query: str) -> str:
     and returns a text summary of the results.
     """
     try:
-        log.info(f"Performing web search: {query}")
+        log.info(f"[WEB_SEARCH_TOOL] Performing web search: {query}")
 
         response = client.responses.create(
             model="gpt-4.1-mini",
@@ -29,12 +31,12 @@ def web_search_func(query: str) -> str:
 
         # Extract direct textual output
         result = response.output_text
-        log.info(f"Web search completed successfully")
+        log.info(f"[WEB_SEARCH_TOOL] Web search completed successfully")
 
         return result
 
     except Exception as e:
-        log.exception(f"Web search failed: {e}")
+        log.exception(f"[WEB_SEARCH_TOOL] Web search failed: {e}")
         return f"Web search failed: {str(e)}"
 
 

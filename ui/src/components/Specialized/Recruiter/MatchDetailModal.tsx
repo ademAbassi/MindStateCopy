@@ -1,6 +1,7 @@
 import React from 'react';
 import { MatchDetail } from './types';
-import './MatchDetailModal.css';
+import { downloadCV } from '../../../api/recruiter/cv';
+import { Download, ArrowLeft, CheckCircle2, AlertCircle, XCircle } from 'lucide-react';
 
 interface MatchDetailModalProps {
     match: MatchDetail;
@@ -8,256 +9,293 @@ interface MatchDetailModalProps {
 }
 
 const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) => {
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    };
-
     const formatScore = (score?: number) => {
         if (score === undefined || score === null) return 'N/A';
-        return `${(score * 100).toFixed(1)}%`;
+        return `${(score * 100).toFixed(0)}%`;
     };
 
-    const getScoreColor = (score?: number) => {
-        if (!score) return '#94a3b8';
-        if (score >= 0.8) return '#10b981';
-        if (score >= 0.6) return '#f59e0b';
-        return '#ef4444';
+    const getGlobalScoreColor = (value: number) => {
+        if (value < 0.5) return "rgba(208, 43, 35, 1)";
+        if (value < 0.75) return "rgba(255, 140, 0, 1)";
+        return "rgba(34, 139, 34, 1)";
+    };
+
+    const getDetailScoreColor = (value: number) => {
+        if (value < 0.5) return "rgba(238, 77, 69, 1)";
+        if (value < 0.75) return "rgba(255, 164, 10, 1)";
+        return "rgba(52, 180, 51, 1)";
+    };
+
+    const handleDownloadCV = async (cvId: number, cvResourceId?: string, cvCategory?: string) => {
+        try {
+            const filename = cvCategory
+                ? `CV_${cvCategory.replace(/\s+/g, '_')}_${cvResourceId || cvId}.pdf`
+                : `CV_${cvResourceId || cvId}.pdf`;
+
+            await downloadCV(cvId, filename);
+        } catch (error) {
+            console.error('Error downloading CV:', error);
+            const downloadUrl = `${import.meta.env.VITE_AI_URL || ''}/api/cvs/${cvId}/download`;
+            window.open(downloadUrl, '_blank');
+        }
+    };
+
+    const getRecommendationTitle = (recommendation: string): { title: string; icon: JSX.Element; color: string } => {
+        const lowerRec = recommendation.toLowerCase();
+
+        if (lowerRec.includes('go') || lowerRec.includes('meilleur')) {
+            return {
+                title: 'Votre CV correspond parfaitement à la description de l\'offre',
+                icon: <CheckCircle2 size={24} className="text-green-600" />,
+                color: 'text-green-600'
+            };
+        }
+
+        if (lowerRec.includes('challenger')) {
+            return {
+                title: 'Votre CV correspond bien à la description de l\'offre',
+                icon: <AlertCircle size={24} className="text-orange-500" />,
+                color: 'text-orange-500'
+            };
+        }
+
+        return {
+            title: 'Votre CV ne correspond pas à la description de l\'offre',
+            icon: <XCircle size={24} className="text-red-600" />,
+            color: 'text-red-600'
+        };
+    };
+
+    const parseCommentIntoList = (comment?: string): string[] => {
+        if (!comment) return [];
+        return comment
+            .split('. ')
+            .map(sentence => sentence.trim())
+            .filter(sentence => sentence.length > 0);
     };
 
     const scores = match.scores || {};
+    const recInfo = getRecommendationTitle(match.recommendation || '');
+    const commentPoints = parseCommentIntoList(match.commentaire);
+    const globalScore = scores.score_global || 0;
+    const globalScoreColor = getGlobalScoreColor(globalScore);
+
+    // Score details configuration
+    const scoreDetails = [
+        { label: 'Correspondance du Domaine', value: scores.matching_secteur },
+        { label: 'Correspondance du Position', value: scores.category_match_score },
+        { label: 'Correspondance du Séniorité', value: scores.matching_seniorite },
+        { label: 'Compétences globale', value: scores.matching_competences_global },
+        { label: 'Compétences de base', value: scores.matching_competences_principales },
+        { label: 'Compétences complémentaires', value: scores.matching_competences_peripheriques },
+    ];
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal-container" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header">
-                    <div className="modal-title-section">
-                        <div className="modal-icon">
-                            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                                <path d="M13 7L11 12L13 17M17 12H7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="2" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h2 className="modal-title">Match Details</h2>
-                            <p className="modal-subtitle">Match ID: {match.match_id}</p>
-                        </div>
-                    </div>
-                    <button className="modal-close-btn" onClick={onClose}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path d="M18 6L6 18M6 6L18 18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+        <div className="min-h-screen bg-gray-50">
+            {/* Header */}
+            <div className="bg-white border-b border-gray-200">
+                <div className="max-w-7xl mx-auto px-6 py-4">
+                    <button
+                        onClick={onClose}
+                        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+                    >
+                        <ArrowLeft size={20} />
+                        <span className="text-sm font-medium">Détails d'analyse</span>
                     </button>
                 </div>
+            </div>
 
-                <div className="modal-body">
-                    {/* CV and JD Summary */}
-                    <div className="match-summary">
-                        <div className="summary-section">
-                            <h3 className="section-title">CV Information</h3>
-                            <div className="detail-grid">
-                                <div className="detail-field">
-                                    <label>Resource ID</label>
-                                    <p className="resource-id">{match.cv.resource_id}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Category (Specific)</label>
-                                    <p>{match.cv.category_specific || 'N/A'}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Category (Global)</label>
-                                    <p>{match.cv.category_global || 'N/A'}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Seniority</label>
-                                    <p>{match.cv.seniorite || 'N/A'}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Years of Experience</label>
-                                    <p>{match.cv.annee_experience !== undefined ? `${match.cv.annee_experience} years` : 'N/A'}</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="summary-section">
-                            <h3 className="section-title">Job Description Information</h3>
-                            <div className="detail-grid">
-                                <div className="detail-field">
-                                    <label>Resource ID</label>
-                                    <p className="resource-id">{match.job_description.resource_id}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Position (Specific)</label>
-                                    <p>{match.job_description.category_specific || 'N/A'}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Domain (Global)</label>
-                                    <p>{match.job_description.category_global || 'N/A'}</p>
-                                </div>
-                                <div className="detail-field">
-                                    <label>Desired Seniority</label>
-                                    <p>{match.job_description.seniorite_souhaitee || 'N/A'}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Scoring Breakdown */}
-                    <div className="detail-section">
-                        <h3 className="section-title">Scoring Breakdown</h3>
-                        <div className="scores-grid">
-                            <div className="score-item">
-                                <div className="score-label">Category Match</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.category_match_score) }}>
-                                    {formatScore(scores.category_match_score)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.category_match_score || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.category_match_score)
-                                        }}
-                                    ></div>
-                                </div>
+            {/* Main Content */}
+            <div className="max-w-7xl mx-auto px-6 py-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Left Column - Main Content */}
+                    <div className="lg:col-span-2 space-y-6">
+                        {/* Recommendation Header */}
+                        <div className="bg-white rounded-lg shadow-sm p-6">
+                            <div className="flex items-start gap-3 mb-4">
+                                {recInfo.icon}
+                                <h2 className={`text-xl font-semibold ${recInfo.color}`}>
+                                    {recInfo.title}
+                                </h2>
                             </div>
 
-                            <div className="score-item">
-                                <div className="score-label">Core Skills</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.matching_competences_principales) }}>
-                                    {formatScore(scores.matching_competences_principales)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.matching_competences_principales || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.matching_competences_principales)
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
-
-                            <div className="score-item">
-                                <div className="score-label">Peripheral Skills</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.matching_competences_peripheriques) }}>
-                                    {formatScore(scores.matching_competences_peripheriques)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.matching_competences_peripheriques || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.matching_competences_peripheriques)
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
-
-                            <div className="score-item">
-                                <div className="score-label">Global Competences</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.matching_competences_global) }}>
-                                    {formatScore(scores.matching_competences_global)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.matching_competences_global || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.matching_competences_global)
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
-
-                            <div className="score-item">
-                                <div className="score-label">Seniority Match</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.matching_seniorite) }}>
-                                    {formatScore(scores.matching_seniorite)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.matching_seniorite || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.matching_seniorite)
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
-
-                            <div className="score-item">
-                                <div className="score-label">Sector Match</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.matching_secteur) }}>
-                                    {formatScore(scores.matching_secteur)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.matching_secteur || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.matching_secteur)
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
-
-                            <div className="score-item global-score">
-                                <div className="score-label">Global Score</div>
-                                <div className="score-value" style={{ color: getScoreColor(scores.score_global) }}>
-                                    {formatScore(scores.score_global)}
-                                </div>
-                                <div className="score-bar">
-                                    <div
-                                        className="score-fill"
-                                        style={{
-                                            width: `${(scores.score_global || 0) * 100}%`,
-                                            backgroundColor: getScoreColor(scores.score_global)
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Recommendation and Comments */}
-                    {(match.recommendation || match.commentaire) && (
-                        <div className="detail-section">
-                            <h3 className="section-title">Recommendation</h3>
-                            {match.recommendation && (
-                                <div className="recommendation-box">
-                                    <span className={`recommendation-badge recommendation-${match.recommendation.toLowerCase().replace(' ', '-')}`}>
-                                        {match.recommendation}
-                                    </span>
-                                </div>
-                            )}
-                            {match.commentaire && (
-                                <div className="comment-box">
-                                    <p>{match.commentaire}</p>
+                            {/* Comment Points */}
+                            {commentPoints.length > 0 && (
+                                <div className="mt-4">
+                                    <p className="text-sm text-gray-600 mb-3">
+                                        Excellent profil avec compétences très proches du besoin:
+                                    </p>
+                                    <ul className="space-y-2">
+                                        {commentPoints.map((point, index) => (
+                                            <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                                <span className="text-gray-400 mt-1">•</span>
+                                                <span>{point}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </div>
                             )}
                         </div>
-                    )}
 
-                    {/* Metadata */}
-                    <div className="detail-section">
-                        <div className="detail-field">
-                            <label>Match Created</label>
-                            <p>{formatDate(match.created_at)}</p>
+                        {/* CV Information */}
+                        <div className="bg-white rounded-lg shadow-sm p-6">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                                Informations de base de CV
+                            </h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Domaine</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.cv.category_global || 'N/A'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Position</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.cv.category_specific || 'N/A'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Séniorité</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.cv.seniorite || 'N/A'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Expérience</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.cv.annee_experience !== undefined
+                                            ? `${match.cv.annee_experience} ans`
+                                            : 'N/A'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Download CV Button */}
+                            <button
+                                onClick={() =>
+                                    handleDownloadCV(
+                                        match.cv.id,
+                                        match.cv.resource_id,
+                                        match.cv.category_specific
+                                    )
+                                }
+                                className="mt-6 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                            >
+                                <Download size={18} />
+                                <span>Télécharger CV</span>
+                            </button>
+                        </div>
+
+                        {/* Job Description Information */}
+                        <div className="bg-white rounded-lg shadow-sm p-6">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                                Informations de base de l'offre
+                            </h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Domaine</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.job_description.category_global || 'N/A'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Position</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.job_description.category_specific || 'N/A'}
+                                    </p>
+                                </div>
+                                <div className="col-span-2">
+                                    <p className="text-sm text-gray-500 mb-1">Séniorité requise</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {match.job_description.seniorite_souhaitee || 'N/A'}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div className="modal-footer">
-                    <button className="btn-secondary" onClick={onClose}>
-                        Close
-                    </button>
+                    {/* Right Column - Scores */}
+                    <div className="lg:col-span-1 space-y-6">
+                        {/* Global Score */}
+                        <div className="bg-white rounded-lg shadow-sm p-6">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-6 text-center">
+                                Score Global
+                            </h3>
+                            <div className="flex justify-center mb-6">
+                                <div className="relative w-40 h-40">
+                                    <svg className="w-40 h-40 transform -rotate-90">
+                                        <circle
+                                            cx="80"
+                                            cy="80"
+                                            r="70"
+                                            stroke="#e5e7eb"
+                                            strokeWidth="12"
+                                            fill="none"
+                                        />
+                                        <circle
+                                            cx="80"
+                                            cy="80"
+                                            r="70"
+                                            stroke={globalScoreColor}
+                                            strokeWidth="12"
+                                            fill="none"
+                                            strokeDasharray={`${2 * Math.PI * 70}`}
+                                            strokeDashoffset={`${2 * Math.PI * 70 * (1 - globalScore)}`}
+                                            strokeLinecap="round"
+                                        />
+                                    </svg>
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <span
+                                            className="text-4xl font-bold"
+                                            style={{ color: globalScoreColor }}
+                                        >
+                                            {formatScore(globalScore)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Score Details */}
+                        <div className="bg-white rounded-lg shadow-sm p-6">
+                            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                                Détails du score
+                            </h3>
+                            <div className="space-y-4">
+                                {scoreDetails.map((item, index) => {
+                                    const value = item.value || 0;
+                                    const color = getDetailScoreColor(value);
+                                    const percentage = (value * 100).toFixed(0);
+
+                                    return (
+                                        <div key={index}>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="text-sm text-gray-700">
+                                                    {item.label}
+                                                </span>
+                                                <span
+                                                    className="text-sm font-semibold"
+                                                    style={{ color }}
+                                                >
+                                                    {percentage}%
+                                                </span>
+                                            </div>
+                                            <div className="w-full bg-gray-200 rounded-full h-2">
+                                                <div
+                                                    className="h-2 rounded-full transition-all duration-300"
+                                                    style={{
+                                                        width: `${percentage}%`,
+                                                        backgroundColor: color,
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -1,173 +1,258 @@
 # ai/src/agents/insight_agent/api/routes/insight_agent.py
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
-import asyncio
-import logging
-import json
-import pandas as pd
-import altair as alt
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, HTTPException, Depends, Request, Query
+from fastapi.responses import Response, StreamingResponse
 from io import BytesIO
+from sqlalchemy.orm import Session
+from xhtml2pdf import pisa
 
+from ...api.schemas.schemas import ConversationResponse, ConversationListResponse, ChatRequest, ChatResponse, HistoryResponse
+from ...services.html_formatter import HTMLFormatter
+from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
+                                        delete_conversation, get_report, get_swot, get_chart_html, get_chart_image,
+                                        get_conversation_messages, stream_agent_response, run_agent_non_streaming)
+from ...utils.logger import log
 
+import ai.src.agents.insight_agent.tools.report as report_mod
 from ai.src.data.db import get_db
-from ai.src.agents.insight_agent.db.models import InsightChat
-from ai.src.agents.insight_agent.api.schemas.schemas import (
-    InitializeResponse,
-    TalkRequest,
-    TalkResponse, ChartSpec,
-)
-from ai.src.agents.insight_agent.agent import run_insight_agent
 
-log = logging.getLogger("insight_agent")
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
 
-# cache mémoire temporaire
-CHART_CACHE: dict[str, dict] = {}
+
+@router.post("/v2/chat", response_model=ChatResponse)
+async def start_chat(
+    request: ChatRequest,
+    http_request: Request,
+    db: Session = Depends(get_db),
+):
+    """Start a new conversation with persistent storage"""
+    log.info(f"[INSIGHT_V2] Starting new chat - user_id: {request.user_id}, streaming: {request.streaming}")
+    
+    # Update base URL for report generation
+    report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
+    
+    # Create conversation in database
+    conversation = create_conversation(user_id=request.user_id, title=request.question, db=db)
+    
+    if request.streaming:
+        log.info(f"[INSIGHT_V2] Returning streaming response")
+        return StreamingResponse(
+            stream_agent_response(conversation.id, request.question, db),
+            media_type="text/plain",
+            headers={"X-Conversation-Id": conversation.id}
+        )
+    
+    # Non-streaming mode
+    result = await run_agent_non_streaming(conversation.id, request.question, db)
+    
+    log.info(f"[INSIGHT_V2] Conversation started - id: {conversation.id}")
+    return ChatResponse(conversation_id=conversation.id, answer=result)
 
 
-@router.post("/initialize", response_model=InitializeResponse)
-def initialize(db: Session = Depends(get_db)):
-    chat = InsightChat(msgs=[])
-    db.add(chat)
-    db.commit()
-    db.refresh(chat)
-    return InitializeResponse(session_id=chat.session_id)
+@router.post("/v2/chat/{conversation_id}", response_model=ChatResponse)
+async def continue_chat(
+    conversation_id: str,
+    request: ChatRequest,
+    http_request: Request,
+    db: Session = Depends(get_db),
+):
+    """Continue an existing conversation"""
+    log.info(f"[INSIGHT_V2] Continuing chat - id: {conversation_id}, streaming: {request.streaming}")
+    
+    # Update base URL
+    report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
+    
+    # Verify ownership
+    get_conversation(conversation_id, request.user_id, db)
+    
+    if request.streaming:
+        log.info(f"[INSIGHT_V2] Returning streaming response")
+        return StreamingResponse(
+            stream_agent_response(conversation_id, request.question, db),
+            media_type="text/plain",
+            headers={"X-Conversation-Id": conversation_id}
+        )
+    
+    # Non-streaming mode
+    result = await run_agent_non_streaming(conversation_id, request.question, db)
+    
+    log.info(f"[INSIGHT_V2] Conversation continued - id: {conversation_id}")
+    return ChatResponse(conversation_id=conversation_id, answer=result)
 
 
-@router.post("/talk", response_model=TalkResponse)
-async def talk(request: TalkRequest, db: Session = Depends(get_db)):
-
-    chat = db.query(InsightChat).filter(
-        InsightChat.session_id == request.session_id
-    ).first()
-
-    if not chat:
-        raise HTTPException(status_code=404, detail="Session not found")
-
-    loop = asyncio.get_event_loop()
-    result = await loop.run_in_executor(
-        None, run_insight_agent, request.question
+@router.get("/v2/conversations", response_model=ConversationListResponse)
+def get_conversations(
+    user_id: str = Query(...),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """List conversations for a user with pagination"""
+    log.info(f"[INSIGHT_V2] Listing conversations - user_id: {user_id}")
+    
+    conversations, total = list_conversations(user_id, db, limit, offset)
+    
+    return ConversationListResponse(
+        conversations=[
+            ConversationResponse(
+                id=conv.id,
+                user_id=conv.user_id,
+                title=conv.title,
+                created_at=conv.created_at,
+                updated_at=conv.updated_at
+            )
+            for conv in conversations
+        ],
+        total=total,
+        limit=limit,
+        offset=offset
     )
 
-    # on stocke UNIQUEMENT le texte en DB
-    chat.msgs.append({
-        "question": request.question,
-        "answer": result["summary"],
-    })
-    db.commit()
 
-    # 🧠 stockage mémoire de la chart (PAS DB)
-    if result["chart_data"]:
-        CHART_CACHE[request.session_id] = result["chart_data"]
-
-    answer = result["summary"].strip()
-
-    # ajout du lien cliquable
-    if result["chart_data"]:
-        answer += (
-            "\n\n"
-            "==================== CHART VISUALIZATION ====================\n\n"
-            f"http://127.0.0.1:8000/ai/insight/chart?session_id={request.session_id}\n"
-        )
-
-    return TalkResponse(answer=answer)
+@router.get("/v2/conversations/{conversation_id}/messages", response_model=HistoryResponse)
+def get_messages(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Get all messages from a conversation"""
+    log.info(f"[INSIGHT_V2] Getting messages - conversation_id: {conversation_id}")
+    
+    # Verify ownership
+    get_conversation(conversation_id, user_id, db)
+    
+    return get_conversation_messages(conversation_id)
 
 
-@router.get("/chart")
-def get_chart(session_id: str):
-    # Retrieve the data (which is a Python dict, not a JSON string)
-    chart_data_dict = CHART_CACHE.get(session_id)
+@router.delete("/v2/conversations/{conversation_id}", status_code=204)
+def delete_conversation_endpoint(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Delete a conversation"""
+    log.info(f"[INSIGHT_V2] Deleting conversation - id: {conversation_id}")
+    
+    delete_conversation(conversation_id, user_id, db)
+    
+    return None
 
-    if not chart_data_dict:
-        raise HTTPException(status_code=404, detail="Chart data not found")
 
-    # Reconstruct ChartSpec from cached dict
-    spec = ChartSpec.model_validate(chart_data_dict)
+@router.get("/generated_report.pdf")
+def get_generated_report(
+        conversation_id: str = None,
+        download: bool = False,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated report as HTML (view) or PDF (download)"""
+    log.info(f"[INSIGHT_V2] Serving report - conversation_id: {conversation_id}, download: {download}")
 
-    # =====================================================
-    # 🔒 VALIDATION — UNE SEULE THÉMATIQUE PAR GRAPHE
-    # =====================================================
-    if not spec.theme or not spec.theme.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Chart theme is missing"
-        )
+    html_content = None
 
-    # (préparé pour extension future)
-    themes = {spec.theme}
+    if conversation_id:
+        html_content = get_report(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded report from database - conversation_id: {conversation_id}")
 
-    if len(themes) != 1:
-        raise HTTPException(
-            status_code=400,
-            detail="Chart must represent exactly one thematic dimension"
-        )
+    if not html_content:
+        log.warning("[INSIGHT_V2] Report content not found")
+        raise HTTPException(status_code=404, detail="Report content not found")
 
-    # Validation minimale des points
-    if len(spec.data_points) < 2:
-        raise HTTPException(
-            status_code=400,
-            detail="Chart must contain at least two data points"
-        )
+    if download:
+        sanitized_html = HTMLFormatter.clean_html_for_pdf(html_content)
 
-    labels = [dp.label for dp in spec.data_points]
-    if len(set(labels)) != len(labels):
-        raise HTTPException(
-            status_code=400,
-            detail="Duplicate labels detected in chart data"
-        )
+        pdf_buffer = BytesIO()
+        try:
+            pisa_status = pisa.CreatePDF(sanitized_html, dest=pdf_buffer)
+            if pisa_status.err:
+                log.error(f"[INSIGHT_V2] Pisa Error: {pisa_status.err}")
+                raise HTTPException(status_code=500, detail="PDF conversion failed")
+        except Exception as e:
+            log.exception("[INSIGHT_V2] PDF generation crashed")
+            raise HTTPException(status_code=500, detail=f"PDF Engine Error: {str(e)}")
 
-    # =====================================================
-    # DATAFRAME
-    # =====================================================
-    data_dicts = [dp.model_dump() for dp in spec.data_points]
-    df = pd.DataFrame(data_dicts)
+        pdf_content = pdf_buffer.getvalue()
+        pdf_buffer.close()
 
-    # =====================================================
-    # BASE CHART
-    # =====================================================
-    chart = alt.Chart(df).encode(
-        x=alt.X("label:N", title=spec.x_axis_label, sort=None),
-        y=alt.Y("value:Q", title=spec.y_axis_label),
-        tooltip=["label", "value"]
-    ).properties(
-        title=spec.title,
-        width=500,
-        height=300
-    )
+        headers = {"Content-Disposition": 'attachment; filename="report.pdf"'}
+        log.info(f"[INSIGHT_V2] Returning PDF report ({len(pdf_content)} bytes)")
+        return Response(content=pdf_content, media_type="application/pdf", headers=headers)
 
-    # =====================================================
-    # MARKS PAR TYPE
-    # =====================================================
-    if spec.chart_type == "bar":
-        chart = chart.mark_bar(color="#4c78a8")
+    log.info("[INSIGHT_V2] Serving HTML report")
+    return Response(content=html_content, media_type="text/html")
 
-    elif spec.chart_type == "line":
-        chart = chart.mark_line(point=True, color="#e45756")
 
-    elif spec.chart_type == "scatter":
-        chart = chart.mark_circle(size=60)
+@router.get("/generated_swot.html")
+def get_generated_swot(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated SWOT analysis as HTML"""
+    log.info(f"[INSIGHT_V2] Serving SWOT - conversation_id: {conversation_id}")
 
-    elif spec.chart_type == "pie":
-        chart = alt.Chart(df).mark_arc().encode(
-            theta=alt.Theta("value", stack=True),
-            color=alt.Color("label"),
-            tooltip=["label", "value"]
-        ).properties(title=spec.title)
+    html_content = None
 
-    else:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported chart type: {spec.chart_type}"
-        )
+    if conversation_id:
+        html_content = get_swot(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded SWOT from database - conversation_id: {conversation_id}")
 
-    # =====================================================
-    # RENDER PNG
-    # =====================================================
-    buffer = BytesIO()
-    chart.save(buffer, format="png")
-    buffer.seek(0)
+    if not html_content:
+        log.warning("[INSIGHT_V2] SWOT content not found")
+        raise HTTPException(status_code=404, detail="SWOT content not found")
 
-    return StreamingResponse(buffer, media_type="image/png")
+    log.info("[INSIGHT_V2] Serving SWOT HTML")
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_chart.html")
+def get_generated_chart_html(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated interactive chart as HTML"""
+    log.info(f"[INSIGHT_V2] Serving chart HTML - conversation_id: {conversation_id}")
+
+    html_content = None
+
+    if conversation_id:
+        html_content = get_chart_html(conversation_id, db)
+        if html_content:
+            log.debug(f"[INSIGHT_V2] Loaded chart HTML from database - conversation_id: {conversation_id}")
+
+    if not html_content:
+        log.warning("[INSIGHT_V2] Chart HTML content not found")
+        raise HTTPException(status_code=404, detail="Chart HTML content not found")
+
+    log.info("[INSIGHT_V2] Serving chart HTML")
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/generated_chart.png")
+def get_generated_chart_image(
+        conversation_id: str = None,
+        db: Session = Depends(get_db),
+):
+    """Serves the generated static chart as PNG image"""
+    import base64
+    
+    log.info(f"[INSIGHT_V2] Serving chart PNG - conversation_id: {conversation_id}")
+
+    base64_content = None
+
+    if conversation_id:
+        base64_content = get_chart_image(conversation_id, db)
+        if base64_content:
+            log.debug(f"[INSIGHT_V2] Loaded chart image from database - conversation_id: {conversation_id}")
+
+    if not base64_content:
+        log.warning("[INSIGHT_V2] Chart image content not found")
+        raise HTTPException(status_code=404, detail="Chart image content not found")
+
+    # Decode base64 to binary
+    image_bytes = base64.b64decode(base64_content)
+
+    log.info(f"[INSIGHT_V2] Serving chart PNG ({len(image_bytes)} bytes)")
+    return Response(content=image_bytes, media_type="image/png")
+
+

@@ -26,9 +26,11 @@
 .sidebar-logo-container {
   position: fixed;
   left: 16px;
-  top: 8px; /* DÉCALÉ VERS LE HAUT de 10px à 8px */
+  top: 8px;
+  /* DÉCALÉ VERS LE HAUT de 10px à 8px */
   display: flex;
-  padding: 8px 12px; /* CHANGÉ: padding-top réduit de 12px à 8px */
+  padding: 8px 12px;
+  /* CHANGÉ: padding-top réduit de 12px à 8px */
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -41,14 +43,13 @@
   transition: all 0.3s ease;
 }
 
-/* Container logo collapsed - PLUS GRAND pour aligner avec sidebar */
+/* Container logo collapsed - MODIFIÉ pour utiliser la structure JSX */
 .sidebar-logo-container.collapsed {
-  width: 80px;
-  height: 48px;
-  padding: 8px;
-  justify-content: center;
-  align-items: center;
-  border-radius: 12px;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 /* Logo MindState - AUGMENTÉ ET CLIQUABLE */
@@ -57,13 +58,16 @@
   transition: opacity 0.2s ease, transform 0.2s ease;
   object-fit: contain;
   flex-shrink: 0;
-  cursor: pointer; /* Curseur pointeur pour indiquer que c'est cliquable */
-  margin-top: -2px; /* AJOUTÉ: Décalé légèrement vers le haut */
+  cursor: pointer;
+  /* Curseur pointeur pour indiquer que c'est cliquable */
+  margin-top: -2px;
+  /* AJOUTÉ: Décalé légèrement vers le haut */
 }
 
 /* Effet hover pour logo MindState */
 .sidebar-logo-container img:first-child:hover {
-  transform: scale(1.05); /* Léger effet d'agrandissement au survol */
+  transform: scale(1.05);
+  /* Léger effet d'agrandissement au survol */
   opacity: 0.9;
 }
 
@@ -74,20 +78,23 @@
   transition: opacity 0.2s ease, transform 0.2s ease;
   object-fit: contain;
   flex-shrink: 0;
-  cursor: pointer; /* Curseur pointeur pour indiquer que c'est cliquable */
-  margin-top: -4px; /* AJOUTÉ: Décalé légèrement vers le haut */
+  cursor: pointer;
+  /* Curseur pointeur pour indiquer que c'est cliquable */
+  margin-top: -4px;
+  /* AJOUTÉ: Décalé légèrement vers le haut */
 }
 
 /* Effet hover pour logo Inetum */
 .sidebar-logo-container img:last-child:hover {
-  transform: scale(1.05); /* Léger effet d'agrandissement au survol */
+  transform: scale(1.05);
+  /* Léger effet d'agrandissement au survol */
   opacity: 0.9;
 }
 
-.sidebar-logo-container.collapsed img:first-child,
-.sidebar-logo-container.collapsed img:last-child {
-  opacity: 0;
-  display: none;
+/* Les images sont maintenant gérées par le JSX conditionnel */
+.sidebar-logo-container.collapsed img {
+  display: block;
+  opacity: 1;
 }
 
 /* Logo de retour dans le container */
@@ -103,7 +110,7 @@
 }
 
 .sidebar-logo-container.collapsed::after {
-  display: block;
+  display: none;
 }
 
 /* ================================================
@@ -112,7 +119,8 @@
 .sidebar {
   position: fixed;
   left: 16px;
-  top: 110px; /* CONSERVÉ à 110px */
+  top: 110px;
+  /* CONSERVÉ à 110px */
   width: 264px;
   height: 990px;
   padding: 32px 12px;
@@ -130,7 +138,8 @@
 
 .sidebar.collapsed {
   width: 80px;
-  top: 110px; /* CONSERVÉ à 110px */
+  top: 110px;
+  /* CONSERVÉ à 110px */
 }
 
 .sidebar.collapsed .sidebar-main-content {
@@ -536,7 +545,7 @@
   align-items: center;
   gap: 8px;
   border-radius: 12px;
-  border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
+  border: none;
   background: var(--shades-neutrals-black-1, #FFF);
   color: var(--text-primary);
   font-weight: 600;
@@ -582,7 +591,7 @@
   height: 24px;
 }
 
-.sidebar-collapse-toggle > svg {
+.sidebar-collapse-toggle>svg {
   margin: 0 auto;
 }
 
@@ -594,6 +603,7 @@
     opacity: 0;
     transform: translateX(-8px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -603,45 +613,84 @@
 /* ================================================
    RESPONSIVE MOBILE
    ================================================ */
+/* Remove fixed positioning on mobile → becomes part of flex flow */
 @media (max-width: 768px) {
-  .sidebar-logo-container {
-    left: 12px;
-    top: 8px;
-    width: 240px;
-  }
-
   .sidebar {
-    left: 12px;
-    top: 96px;
-    width: 240px;
-    height: 900px;
+    position: relative !important;
+    width: 80px !important;
+    min-width: 80px;
+    height: auto !important;
+    padding: 0 8px;
+    border-radius: 0;
+    border-right: 1px solid #F0F0F0;
+    background: #FCFCFC;
+    align-self: flex-start; /* important */
   }
 
-  .sidebar.open {
-    transform: translateX(0);
+  /* Logo container becomes sticky at top */
+  .sidebar-logo-container {
+    position: sticky !important;
+    top: 0;
+    z-index: 10;
+    width: 80px;
+    background: #FFF;
+    padding: 12px 8px;
+    border-bottom: 1px solid #F0F0F0;
+    margin-bottom: 8px;
   }
 
-  .sidebar:not(.open) {
-    transform: translateX(-100%);
+  .sidebar-logo-container.collapsed {
+    width: 80px;
+    padding: 12px 8px;
+  }
+
+  /* Make collapsed logo smaller & centered on mobile */
+  .sidebar-logo-container img {
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  /* Force collapsed style */
+  .sidebar-link span,
+  .create-text,
+  .user-name,
+  .user-role,
+  .create-agent-btn span {
+    display: none !important;
+  }
+
+  .sidebar-link,
+  .create-agent-btn {
+    width: 64px !important;
+    justify-content: center;
+    padding: 12px 0 !important;
+    margin: 6px auto;
+  }
+
+  .create-agent-btn {
+    width: 48px !important;
   }
 
   .sidebar-collapse-toggle {
-    margin-top: 10px;
+    display: none;
   }
 
   .profile-dropdown {
-    left: 256px;
+    left: 88px !important;
   }
 
-  .language-dropdown {
-    left: calc(100% + 8px);
+  /* Main content: give space to sidebar */
+  .layout-content-wrapper {
+    margin-left: 80px !important;
+    padding: 16px 12px;
   }
 }
 
 /* ================================================
    AJUSTEMENT POUR ENLEVER L'ESPACE VERS L'APP
    ================================================ */
-body, html {
+body,
+html {
   margin: 0;
   padding: 0;
 }
@@ -651,8 +700,8 @@ body, html {
   transition: margin-left 0.3s ease;
 }
 
-.sidebar.collapsed ~ .main-content,
-.sidebar.collapsed ~ * .main-content {
+.sidebar.collapsed~.main-content,
+.sidebar.collapsed~* .main-content {
   margin-left: 108px;
 }
 
@@ -661,6 +710,7 @@ body, html {
     margin-left: 0;
   }
 }
+
 /* ================================================
    AVATAR AVEC IMAGE POUR LA SIDEBAR
    ================================================ */
@@ -672,12 +722,16 @@ body, html {
   position: absolute;
   top: 0;
   left: 0;
+
+  background-color: white;
 }
 
 /* S'assurer que le container d'avatar positionne l'image correctement */
 .user-avatar {
-  position: relative; /* AJOUTÉ */
-  overflow: hidden; /* AJOUTÉ - pour l'image */
+  position: relative;
+  /* AJOUTÉ */
+  overflow: hidden;
+  /* AJOUTÉ - pour l'image */
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -708,13 +762,13 @@ body, html {
 .profile-dropdown {
   position: absolute;
   top: 0;
-  left: 276px; 
+  left: 276px;
   z-index: 1002;
   animation: fadeIn 0.2s ease;
 }
 
 .sidebar.collapsed .profile-dropdown {
-  left: 88px; 
+  left: 88px;
 }
 
 

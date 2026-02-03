@@ -1,10 +1,10 @@
 import React from "react";
-import {BrowserRouter as Router, Route, Routes, useLocation} from "react-router-dom";
-import {AnimatePresence, motion} from "framer-motion";
-import {useEffect, useState} from "react";
-import {Navigate} from "react-router-dom";
+import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
-import WorkspaceDetail from "./components/Workspace/WorkspaceDetail";
+import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
 import TranslatorInterface from "./components/Translate/TranslateInterface";
@@ -18,6 +18,7 @@ import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgent
 import SmartDocsChat from "./components/Specialized/SmartDocs/SmartDocsChat";
 import Recruiter from "./components/Specialized/Recruiter/Recruiter";
 import LegalAgent from "./components/Specialized/LegalAgent/LegalAgent";
+import TravelAgent from "./components/Specialized/TravelAgent/TravelAgent";
 import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
@@ -30,51 +31,53 @@ import GovFlowLayout from "./components/Specialized/GovFlow/GovFlowLayout";
 import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies";
 import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
-// 🔮 Composant qui gère l’animation d’entrée/sortie de page
+import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
+import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
+import OCRScannerPage from "./components/Specialized/BankChat/OCRCardScanner";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return (
-    <motion.div
-      className="page-transition-wrapper"
-      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      // make the exiting node non-selectable & non-interactive
-      exit={{
-        opacity: 0,
-        y: -10,
-        scale: 0.985,
-        filter: "blur(8px)",
-        pointerEvents: "none",
-        userSelect: "none",
-      }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
-    >
-      {children}
-    </motion.div>
-  );
+    return (
+        <motion.div
+            className="page-transition-wrapper"
+            initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            // make the exiting node non-selectable & non-interactive
+            exit={{
+                opacity: 0,
+                y: -10,
+                scale: 0.985,
+                filter: "blur(8px)",
+                pointerEvents: "none",
+                userSelect: "none",
+            }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+        >
+            {children}
+        </motion.div>
+    );
 };
 
 
 const ProtectedRoute: React.FC<{
-  children: React.ReactNode;
-  allowedRoles: string[];
+    children: React.ReactNode;
+    allowedRoles: string[];
 }> = ({ children, allowedRoles }) => {
-  const [roles, setRoles] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+    const [roles, setRoles] = useState<string[]>([]);
+    const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (keycloak.tokenParsed && keycloak.tokenParsed.realm_access) {
-      setRoles(keycloak.tokenParsed.realm_access.roles || []);
+    useEffect(() => {
+        if (keycloak.tokenParsed && keycloak.tokenParsed.realm_access) {
+            setRoles(keycloak.tokenParsed.realm_access.roles || []);
+        }
+        setLoading(false);
+    }, []);
+
+    if (loading) {
+        return null; // Ou un <div>Chargement...</div> si tu veux afficher un loader
     }
-    setLoading(false);
-  }, []);
 
-  if (loading) {
-    return null; // Ou un <div>Chargement...</div> si tu veux afficher un loader
-  }
+    const hasRequiredRole = allowedRoles.some((role) => roles.includes(role));
 
-  const hasRequiredRole = allowedRoles.some((role) => roles.includes(role));
-
-  return hasRequiredRole ? <>{children}</> : <Navigate to="/home" replace />;
+    return hasRequiredRole ? <>{children}</> : <Navigate to="/home" replace />;
 };
 
 // 🔁 Séparation des routes pour pouvoir utiliser useLocation
@@ -85,19 +88,19 @@ const AnimatedRoutes: React.FC = () => {
         <div className="min-h-screen bg-gray-100">
             <Layout>
                 <AnimatePresence
-  mode="wait"
-  onExitComplete={() => {
-    // ensure no stray selection remains after transitions
-    const sel = window.getSelection?.();
-    sel?.removeAllRanges();
-  }}
->
+                    mode="wait"
+                    onExitComplete={() => {
+                        // ensure no stray selection remains after transitions
+                        const sel = window.getSelection?.();
+                        sel?.removeAllRanges();
+                    }}
+                >
                     <Routes location={location} key={location.pathname}>
                         <Route
                             path="/"
                             element={
                                 <PageTransition>
-                                    <Home/>
+                                    <Home />
                                 </PageTransition>
                             }
                         />
@@ -107,33 +110,40 @@ const AnimatedRoutes: React.FC = () => {
                             element={
                                 <PageTransition>
                                     <ConfigForm onCreated={() => {
-                                    }}/>
-                                </PageTransition>
-                            }
-                        />
-                        
-                        <Route
-                            path="/workspacesDefault"
-                            element={
-                                <PageTransition>
-                                    <WorkspaceDefault/>
+                                    }} />
                                 </PageTransition>
                             }
                         />
 
                         <Route
-                            path="/workspaces"
+                            path="/workspacesDefault"
                             element={
                                 <PageTransition>
-                                    <WorkspacesInterface/>
+                                    <WorkspaceDefault />
                                 </PageTransition>
                             }
                         />
-                         <Route
+                              <Route
+                            path="/ocr-scanner"
+                            element={
+                                <PageTransition>
+                                    <OCRScannerPage />
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/workspaces"
+                            element={
+                                <PageTransition>
+                                    <WorkspacesInterface />
+                                </PageTransition>
+                            }
+                        />
+                        <Route
                             path="/home"
                             element={
                                 <PageTransition>
-                                    <Home/>
+                                    <Home />
                                 </PageTransition>
                             }
                         />
@@ -142,7 +152,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/translate"
                             element={
                                 <PageTransition>
-                                    <TranslatorInterface/>
+                                    <TranslatorInterface />
                                 </PageTransition>
                             }
                         />
@@ -151,7 +161,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/convers"
                             element={
                                 <PageTransition>
-                                    <ConversationsInterface/>
+                                    <ConversationsInterface />
                                 </PageTransition>
                             }
                         />
@@ -160,57 +170,67 @@ const AnimatedRoutes: React.FC = () => {
                             path="/agents"
                             element={
                                 <PageTransition>
-                                    <AgentsList/>
+                                    <AgentsList />
                                 </PageTransition>
                             }
                         />
 
                         <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-                  <PageTransition>
-                    <AdminDashboard />
-                  </PageTransition>
-                </ProtectedRoute>
-              }
-            />
+                            path="/admin"
+                            element={
+                           <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                                    <PageTransition>
+                                        <AdminDashboard />
+                                    </PageTransition>
+                            </ProtectedRoute> 
+                            }
+                        />
 
                         <Route
                             path="/profile"
                             element={
                                 <PageTransition>
-                                    <ProfilePage userId=""/>
+                                    <ProfilePage />
                                 </PageTransition>
                             }
                         />
 
                         <Route
-              path="/superadmin"
-              element={
-                <ProtectedRoute allowedRoles={["super_admin"]}>
-                  <PageTransition>
-                    <ClientsInterface />
-                  </PageTransition>
-                </ProtectedRoute>
-              }
-            />
+                            path="/superadmin"
+                            element={
+                                <ProtectedRoute allowedRoles={["super_admin"]}>
+                                    <PageTransition>
+                                        <ClientsInterface />
+                                    </PageTransition>
+                                </ProtectedRoute>
+                            }
+                        />
 
                         <Route
                             path="/finance"
                             element={
                                 <PageTransition>
-                                    <FinanceAgentInterface/>
+                                    <FinanceAgentInterface />
                                 </PageTransition>
                             }
                         />
+                        <Route
+  path="/market-analysis"
+  element={
+ 
+      <PageTransition>
+        <InsightAgentChat />
+      </PageTransition>
+    
+  }
+/>
 
                         {/* ✅ NEW: Recruiter route */}
                         <Route
                             path="/recruiter"
                             element={
                                 <PageTransition>
-                                    <Recruiter/>
+                                    <Recruiter />
                                 </PageTransition>
                             }
                         />
@@ -219,7 +239,7 @@ const AnimatedRoutes: React.FC = () => {
                             path="/smartdocs"
                             element={
                                 <PageTransition>
-                                    <SmartDocsChat/>
+                                    <SmartDocsChat />
                                 </PageTransition>
                             }
                         />
@@ -227,35 +247,38 @@ const AnimatedRoutes: React.FC = () => {
                             path="/legal"
                             element={
                                 <PageTransition>
-                                    <LegalAgent/>
+                                    <LegalAgent />
                                 </PageTransition>
                             }
                         />
                         <Route
-    path="/govflow"
-    element={
-        <PageTransition>
-            <GovFlowLayout />
-        </PageTransition>
-    }
->
-    {/* default route: /govflow → companies */}
-    <Route index element={<GovFlowCompanies />} />
+                            path="/govflow"
+                            element={
+                                <PageTransition>
+                                    <GovFlowLayout />
+                                </PageTransition>
+                            }
+                        >
+                            {/* default route: /govflow → companies */}
+                            <Route index element={<GovFlowCompanies />} />
 
-    {/* /govflow/companies */}
-    <Route path="companies" element={<GovFlowCompanies />} />
+                            {/* /govflow/companies */}
+                            <Route path="companies" element={<GovFlowCompanies />} />
 
-    {/* /govflow/achats */}
-    <Route path="achats" element={<GovFlowAchats />} />
+                            {/* /govflow/achats */}
+                            <Route path="achats" element={<GovFlowAchats />} />
 
-    {/* /govflow/chat */}
-    <Route path="chat" element={<GovFlowChat />} />
-</Route>
+                            {/* /govflow/ventes */}
+                            <Route path="ventes" element={<GovFlowVentes />} />
+
+                            {/* /govflow/chat */}
+                            <Route path="chat" element={<GovFlowChat />} />
+                        </Route>
                         <Route
                             path="/workspaces/:workspaceId"
                             element={
                                 <PageTransition>
-                                    <WorkspaceDetail/>
+                                    <WorkspaceDashboard />
                                 </PageTransition>
                             }
                         />
@@ -263,7 +286,15 @@ const AnimatedRoutes: React.FC = () => {
                             path="/qatester"
                             element={
                                 <PageTransition>
-                                    <QATester/>
+                                    <QATester />
+                                </PageTransition>
+                            }
+                        />
+                        <Route
+                            path="/travel"
+                            element={
+                                <PageTransition>
+                                    <TravelAgent />
                                 </PageTransition>
                             }
                         />
@@ -271,18 +302,18 @@ const AnimatedRoutes: React.FC = () => {
                             path="/bank-agent"
                             element={
                                 <PageTransition>
-                                    <BankAgentLayout/>
+                                    <BankAgentLayout />
                                 </PageTransition>
                             }
                         >
                             {/* route par défaut : /bank-agent → chat */}
-                            <Route index element={<BankAgentChat/>}/>
+                            <Route index element={<BankAgentChat />} />
 
                             {/* /bank-agent/chat */}
-                            <Route path="chat" element={<BankAgentChat/>}/>
+                            <Route path="chat" element={<BankAgentChat />} />
 
                             {/* /bank-agent/workspace */}
-                            <Route path="workspace" element={<BankAgentWorkspace/>}/>
+                            <Route path="workspace" element={<BankAgentWorkspace />} />
                         </Route>
 
                         <Route
@@ -306,8 +337,8 @@ const AnimatedRoutes: React.FC = () => {
                             }
                         />
                     </Routes>
-                    
-                    
+
+
                 </AnimatePresence>
             </Layout>
         </div>
@@ -318,7 +349,7 @@ function App() {
     return (
         <Router>
             <RequireDefaultWorkspace>
-            <AnimatedRoutes/>
+                <AnimatedRoutes />
             </RequireDefaultWorkspace>
         </Router>
     );

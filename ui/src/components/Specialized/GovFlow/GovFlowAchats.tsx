@@ -1,19 +1,14 @@
-import React, { useState, useEffect,useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Upload, Trash2, Download, FileText, AlertCircle, CheckCircle, Loader2, X, Building2, FileSpreadsheet, Link as LinkIcon } from 'lucide-react';
 import {
   uploadMultipleAchats,
   getAllCompanyIU,
   getAllFiscalAchats,
-  deleteFiscalAchat
+  deleteFiscalAchat,
+  downloadFiscalFile,
+  FiscalAchatItem,
+  CompanyIUResponse
 } from '../../../api/govflowAgentService';
-
-// Type definitions
-interface CompanyIUResponse {
-  id: number;
-  company_name: string;
-  iu: string;
-  created_at: string;
-}
 
 interface UploadResult {
   file: string;
@@ -29,15 +24,6 @@ interface UploadResponse {
   results: UploadResult[];
 }
 
-interface FiscalAchatItem {
-  document_id: number;
-  original_url: string;
-  normalized_url?: string | null;
-  company_name?: string | null;
-  iu?: string | null;
-  created_at: string;
-}
-
 interface Toast {
   id: number;
   type: 'success' | 'error' | 'info';
@@ -51,7 +37,7 @@ const GovFlowAchats: React.FC = () => {
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadResults, setUploadResults] = useState<UploadResponse | null>(null);
-  
+
   const [achats, setAchats] = useState<FiscalAchatItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -122,7 +108,7 @@ const GovFlowAchats: React.FC = () => {
         selectedCompanyIu || undefined
       );
       setUploadResults(response);
-      
+
       if (response.uploaded_count > 0) {
         addToast('success', 'Import réussi', `${response.uploaded_count} fichier(s) importé(s) avec succès`);
         setFiles([]);
@@ -154,14 +140,13 @@ const GovFlowAchats: React.FC = () => {
     }
   };
 
-  const handleDownload = (url: string, filename?: string) => {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename || 'document.xlsx';
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownload = async (fileType: string, minioUrl: string, filename: string) => {
+    try {
+      await downloadFiscalFile(fileType, minioUrl, filename);
+    } catch (error) {
+      console.error('Download error:', error);
+      addToast('error', 'Erreur', 'Impossible de télécharger le fichier');
+    }
   };
 
   const extractFilename = (url: string) => {
@@ -197,21 +182,19 @@ const GovFlowAchats: React.FC = () => {
         {toasts.map(toast => (
           <div
             key={toast.id}
-            className={`flex items-start gap-3 p-4 rounded-xl shadow-2xl border backdrop-blur-sm animate-in slide-in-from-top-5 ${
-              toast.type === 'success'
-                ? 'bg-emerald-50/95 border-emerald-200'
-                : toast.type === 'error'
+            className={`flex items-start gap-3 p-4 rounded-xl shadow-2xl border backdrop-blur-sm animate-in slide-in-from-top-5 ${toast.type === 'success'
+              ? 'bg-emerald-50/95 border-emerald-200'
+              : toast.type === 'error'
                 ? 'bg-red-50/95 border-red-200'
                 : 'bg-blue-50/95 border-blue-200'
-            }`}
+              }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-              toast.type === 'success'
-                ? 'bg-emerald-100'
-                : toast.type === 'error'
+            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${toast.type === 'success'
+              ? 'bg-emerald-100'
+              : toast.type === 'error'
                 ? 'bg-red-100'
                 : 'bg-blue-100'
-            }`}>
+              }`}>
               {toast.type === 'success' ? (
                 <CheckCircle className="w-5 h-5 text-emerald-600" />
               ) : toast.type === 'error' ? (
@@ -221,36 +204,33 @@ const GovFlowAchats: React.FC = () => {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`font-semibold text-sm ${
-                toast.type === 'success'
-                  ? 'text-emerald-900'
-                  : toast.type === 'error'
+              <p className={`font-semibold text-sm ${toast.type === 'success'
+                ? 'text-emerald-900'
+                : toast.type === 'error'
                   ? 'text-red-900'
                   : 'text-blue-900'
-              }`}>
+                }`}>
                 {toast.message}
               </p>
               {toast.description && (
-                <p className={`text-xs mt-1 ${
-                  toast.type === 'success'
-                    ? 'text-emerald-700'
-                    : toast.type === 'error'
+                <p className={`text-xs mt-1 ${toast.type === 'success'
+                  ? 'text-emerald-700'
+                  : toast.type === 'error'
                     ? 'text-red-700'
                     : 'text-blue-700'
-                }`}>
+                  }`}>
                   {toast.description}
                 </p>
               )}
             </div>
             <button
               onClick={() => removeToast(toast.id)}
-              className={`flex-shrink-0 ${
-                toast.type === 'success'
-                  ? 'text-emerald-400 hover:text-emerald-600'
-                  : toast.type === 'error'
+              className={`flex-shrink-0 ${toast.type === 'success'
+                ? 'text-emerald-400 hover:text-emerald-600'
+                : toast.type === 'error'
                   ? 'text-red-400 hover:text-red-600'
                   : 'text-blue-400 hover:text-blue-600'
-              }`}
+                }`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -268,7 +248,7 @@ const GovFlowAchats: React.FC = () => {
               </h1>
               <p className="text-slate-600 mt-2">Gérez vos documents fiscaux d'achats en toute simplicité</p>
             </div>
-            
+
             <div className="flex gap-4">
               <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-4 text-white min-w-[140px]">
                 <div className="flex items-center gap-2 mb-1">
@@ -325,20 +305,20 @@ const GovFlowAchats: React.FC = () => {
 
             {/* File Input */}
             <div>
-  <label className="block text-sm font-semibold text-slate-700 mb-2">
-    Fichiers Excel (.xlsx, .xls)
-  </label>
-  <div className="relative">
-    <input
-      type="file"
-      multiple
-      accept=".xlsx,.xls"
-      onChange={handleFileChange}
-      ref={fileInputRef}
-      style={{ display: 'none' }}
-    />
-  </div>
-</div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Fichiers Excel (.xlsx, .xls)
+              </label>
+              <div className="relative">
+                <input
+                  type="file"
+                  multiple
+                  accept=".xlsx,.xls"
+                  onChange={handleFileChange}
+                  ref={fileInputRef}
+                  style={{ display: 'none' }}
+                />
+              </div>
+            </div>
 
             {/* Selected Files */}
             {files.length > 0 && (
@@ -374,22 +354,22 @@ const GovFlowAchats: React.FC = () => {
 
             {/* Upload Button */}
             <button
-  onClick={files.length > 0 ? handleUpload : () => fileInputRef.current?.click()}
-  disabled={uploading}
-  className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 disabled:from-slate-300 disabled:to-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 transition-all"
->
-  {uploading ? (
-    <>
-      <Loader2 className="w-5 h-5 animate-spin" />
-      Téléchargement en cours...
-    </>
-  ) : (
-    <>
-      <Upload className="w-5 h-5" />
-      {files.length > 0 ? 'Importer les Fichiers' : 'Sélectionner des Fichiers'}
-    </>
-  )}
-</button>
+              onClick={files.length > 0 ? handleUpload : () => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 disabled:from-slate-300 disabled:to-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25 transition-all"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Téléchargement en cours...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-5 h-5" />
+                  {files.length > 0 ? 'Importer les Fichiers' : 'Sélectionner des Fichiers'}
+                </>
+              )}
+            </button>
           </div>
 
           {/* Upload Results */}
@@ -416,16 +396,14 @@ const GovFlowAchats: React.FC = () => {
                 {uploadResults.results.map((result, idx) => (
                   <div
                     key={idx}
-                    className={`p-4 rounded-xl border-2 ${
-                      result.status === 'uploaded'
-                        ? 'bg-emerald-50 border-emerald-200'
-                        : 'bg-red-50 border-red-200'
-                    }`}
+                    className={`p-4 rounded-xl border-2 ${result.status === 'uploaded'
+                      ? 'bg-emerald-50 border-emerald-200'
+                      : 'bg-red-50 border-red-200'
+                      }`}
                   >
                     <div className="flex items-start gap-3">
-                      <FileText className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
-                        result.status === 'uploaded' ? 'text-emerald-600' : 'text-red-600'
-                      }`} />
+                      <FileText className={`w-5 h-5 mt-0.5 flex-shrink-0 ${result.status === 'uploaded' ? 'text-emerald-600' : 'text-red-600'
+                        }`} />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-slate-900 truncate">{result.file}</p>
                         {result.status === 'uploaded' ? (
@@ -481,7 +459,7 @@ const GovFlowAchats: React.FC = () => {
                       <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0">
                         <FileSpreadsheet className="w-6 h-6 text-white" />
                       </div>
-                      
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-3 mb-2">
                           <span className="inline-flex items-center px-3 py-1 rounded-lg bg-blue-100 text-blue-800 text-xs font-bold">
@@ -499,23 +477,23 @@ const GovFlowAchats: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        
+
                         <p className="text-sm text-slate-600 mb-3">
                           Créé le {formatDate(achat.created_at)}
                         </p>
 
                         <div className="flex flex-wrap gap-2">
                           <button
-                            onClick={() => handleDownload(achat.original_url, extractFilename(achat.original_url))}
+                            onClick={() => handleDownload('achats', achat.original_url, extractFilename(achat.original_url))}
                             className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-sm font-medium transition-colors"
                           >
                             <Download className="w-4 h-4" />
                             Fichier Original
                           </button>
-                          
+
                           {achat.normalized_url && (
                             <button
-                              onClick={() => handleDownload(achat.normalized_url!, extractFilename(achat.normalized_url!))}
+                              onClick={() => handleDownload('achats_normalized', achat.normalized_url!, extractFilename(achat.normalized_url!))}
                               className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-sm font-medium transition-colors"
                             >
                               <LinkIcon className="w-4 h-4" />

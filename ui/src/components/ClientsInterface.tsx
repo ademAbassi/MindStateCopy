@@ -1,10 +1,12 @@
 // src/components/Clients/ClientsInterface.tsx
-import React, { useEffect, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import "./Workspace/workspace.css"; // reuse the same styles
 import "./styles.css";
 import { useKeycloakUser } from "../auth/KeycloakProvider";
 import { Pencil, Trash2 } from "lucide-react";
 import { Client as ClientApiType } from "../types";
+import { getLLMs, getDefaultLLM,getUserEffectiveDefault, setDefaultLLM } from "../api/llms";
+import toast from 'react-hot-toast';
 import {
     getClients,
     createClient,
@@ -12,10 +14,13 @@ import {
     deleteClient,
     ClientConfig,
 } from "../api/clients";
+import { LLM } from "../types";
 
 const ClientsInterface: React.FC = () => {
-    const { isAuthenticated } = useKeycloakUser();
-
+    const { isAuthenticated, userId } = useKeycloakUser();
+    const [availableLLMs, setAvailableLLMs] = useState<LLM[]>([]);
+    const [defaultModel, setDefaultModel] = useState<string>("");
+    const [showLLMList, setShowLLMList] = useState<boolean>(false);
     const [clients, setClients] = useState<ClientApiType[]>([]);
     const [loading, setLoading] = useState(false);
     const [creating, setCreating] = useState(false);
@@ -146,7 +151,24 @@ const ClientsInterface: React.FC = () => {
             agents: "Agenten",
         },
     };
-
+    /* ----------------------------- Load LLMs ----------------------------- */
+        useEffect(() => {
+            const loadLLMs = async () => {
+                try {
+                    if (!userId) return;
+                    const [llmsData, defaultLLMData] = await Promise.all([
+                                    getLLMs(),
+                                    getDefaultLLM("global","global"),
+                                ]);
+                                setAvailableLLMs(llmsData.llms);
+                                setDefaultModel(defaultLLMData.id);
+                } catch {
+                }
+            };
+    
+            loadLLMs();
+        }, [userId]);
+        
     const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
 
     // Écoute du changement de langue
@@ -188,6 +210,35 @@ const ClientsInterface: React.FC = () => {
             setError(t.errorLoad);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleDefaultModelChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const newModel = e.target.value;
+        setDefaultModel(newModel);
+        setError(null);
+        try {
+            await setDefaultLLM({
+                scope: "global",
+                scope_id: "global",
+                model: newModel,
+            });
+        } catch (err: any) {
+            setError(err?.message || "Erreur lors de la mise à jour du modèle.");
+        }
+    };
+
+    const handleModelClick = async (modelId: string, modelName?: string) => {
+        setDefaultModel(modelId);
+        setError(null);
+        try {
+            await setDefaultLLM({ scope: 'global', scope_id: 'global', model: modelId });
+            toast.success(`Default model set to ${modelName || modelId}`);
+            setShowLLMList(false);
+        } catch (err: any) {
+            const msg = err?.message || "Erreur lors de la mise à jour du modèle.";
+            setError(msg);
+            toast.error(msg);
         }
     };
 
@@ -299,6 +350,33 @@ const ClientsInterface: React.FC = () => {
             <div className="page-header">
                 <h1>{t.title}</h1>
                 <p>{t.description}</p>
+            </div>
+            
+            {/* Default model selector (collapsible professional listing) */}
+            <div style={{ margin: '0.5rem 0' }}>
+                <div
+                    onClick={() => setShowLLMList((s) => !s)}
+                    className="w-60 p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex justify-between items-center gap-2 cursor-pointer"
+                    aria-expanded={showLLMList}
+                >
+                    <div className="inline-flex flex-col items-start">
+                        <div className="text-xs text-zinc-500">Choisir le modèle global</div>
+                        <div className="text-sm font-medium text-neutral-800">{availableLLMs.find(m => m.id === defaultModel)?.name || defaultModel || 'Aucun modèle sélectionné'}</div>
+                    </div>
+                    <div className="text-zinc-400">{showLLMList ? '▴' : '▾'}</div>
+                </div>
+
+                {showLLMList && (
+                    <div className="w-60 p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 mt-2 inline-flex flex-col justify-start items-start gap-2">
+                        <div className="self-stretch rounded-lg flex flex-col justify-start items-start gap-1">
+                            {availableLLMs.map((m) => (
+                                <div key={m.id} className={`self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2 hover:bg-neutral-50 cursor-pointer ${m.id === defaultModel ? 'bg-neutral-100' : ''}`} onClick={() => handleModelClick(m.id, m.name)}>
+                                    <div className="justify-start text-zinc-600 text-sm font-medium font-['Inter']">{m.name || m.id}</div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Create Client Button */}

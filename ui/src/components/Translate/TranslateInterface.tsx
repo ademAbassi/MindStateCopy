@@ -681,8 +681,8 @@ const TranslatorInterface: React.FC = () => {
               <div className="panel-content-wrapper">
                 <div className="placeholder-text-area">
                   <div className="placeholder-text">
-                    Ajouter du texte à traduire ou{" "}
-                    <span className="upload-link" onClick={openModal} role="button" tabIndex={0}>
+                    Ajouter du texte à traduire ou
+                    <span className="upload-link" style={{ marginLeft: 4 }} onClick={openModal} role="button" tabIndex={0}>
                       {t.uploadLink}
                     </span>
                   </div>

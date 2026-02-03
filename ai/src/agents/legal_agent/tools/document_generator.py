@@ -1,16 +1,29 @@
-# ai/src/agents/legal_agent/tools/document_saver.py
+# ai/src/agents/legal_agent/tools/document_generator.py
 import os
-from datetime import datetime
+import re
+import tempfile
 
-from pydantic import BaseModel, Field
-from langchain_core.tools import StructuredTool
+from datetime import datetime
 from docx import Document
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, Field
 
 from ..utils.logger import log
 
-OUTPUT_DIR = os.getenv("LEGAL_DOCS_OUTPUT_DIR", "./outputs")
+from ai.src.clients.object.minio_storage import upload_file, MINIO_BUCKET
+
+
+def sanitize_text(text: str) -> str:
+    """
+    Remove XML-incompatible characters from text.
+    DOCX uses XML internally and doesn't accept NULL bytes or control characters.
+    """
+    # Remove NULL bytes and control characters (except newline, tab, carriage return)
+    # Control characters are in ranges: 0x00-0x08, 0x0B-0x0C, 0x0E-0x1F
+    cleaned = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', text)
+    return cleaned
 
 
 class DocumentSaverInput(BaseModel):
@@ -34,18 +47,22 @@ def save_document_func(
         document_title: str,
         document_type: str
 ) -> str:
-    """ Save a legal document as DOCX file """
+    """Save a legal document as DOCX file to MinIO storage."""
     try:
-        log.info(f"Saving document: {document_title}")
+        log.info(f"[SAVE_DOC_TOOL] Saving document to MinIO: {document_title}")
 
-        # Create output directory if it doesn't exist
-        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        # Sanitize inputs to remove XML-incompatible characters
+        document_content = sanitize_text(document_content)
+        document_title = sanitize_text(document_title)
+        document_type = sanitize_text(document_type)
 
         # Generate filename with timestamp
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_title = document_title.replace(" ", "_").replace("/", "-")
         filename = f"{safe_title}_{timestamp}.docx"
-        filepath = os.path.join(OUTPUT_DIR, filename)
+        
+        # Object path in MinIO
+        object_name = f"legal-agent/generated-docs/{filename}"
 
         # Create DOCX document
         doc = Document()
@@ -68,16 +85,29 @@ def save_document_func(
                 p = doc.add_paragraph(paragraph.strip())
                 p.style.font.size = Pt(12)
 
-        # Save document
-        doc.save(filepath)
+        # Save to temp file then upload to MinIO
+        with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp_file:
+            temp_path = tmp_file.name
+            doc.save(temp_path)
+        
+        try:
+            # Upload to MinIO
+            upload_file(
+                file_path=temp_path,
+                object_name=object_name,
+                bucket_name=MINIO_BUCKET
+            )
+            log.info(f"[SAVE_DOC_TOOL] Document uploaded to MinIO: {object_name}")
 
-        log.info(f"Document saved successfully: {filepath}")
+        finally:
+            # Clean up temp file
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
 
-        # Build download URL - FIXED: now matches the actual API route
-        return f"The Document {filename} saved successfully!"
+        return f"Document '{filename}' saved successfully!"
 
     except Exception as e:
-        log.exception(f"Failed to save document: {e}")
+        log.exception(f"[SAVE_DOC_TOOL] Failed to save document: {e}")
         return f"Error saving document: {str(e)}"
 
 
