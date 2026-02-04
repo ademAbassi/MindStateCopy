@@ -164,8 +164,8 @@ code {
 /* main content should sit under the fixed top nav */
 .app.topnav-app .main-content {
   margin-left: 0;
-  margin-top: 72px; /* match TopNav height */
-  padding: 24px;
+  margin-top: 0;           /* ✅ plus de vide */
+  padding: 0;              /* ✅ laisse chaque page gérer son padding (AllCVs a déjà 15px 25px...) */
   flex: 1;
   background-color: var(--color-bg-main);
 }
