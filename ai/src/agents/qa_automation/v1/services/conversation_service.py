@@ -1,12 +1,14 @@
 # ai/src/agents/qa_automation/v1/services/conversation_service.py
 import json
-from typing import Optional, Tuple, List
 
+from typing import Optional, Tuple, List
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from ..db.models import QAConversation
 from ..utils.logger import log
+
+from ai.src.platform_core.services.title_service import generate_conversation_title
 
 
 def create_conversation(user_id: str, title: str, db: Session) -> QAConversation:
@@ -15,7 +17,7 @@ def create_conversation(user_id: str, title: str, db: Session) -> QAConversation
     
     conversation = QAConversation(
         user_id=user_id,
-        title=title[:50] if title else None  # First 50 chars
+        title=generate_conversation_title(title) if title else None
     )
     
     db.add(conversation)
