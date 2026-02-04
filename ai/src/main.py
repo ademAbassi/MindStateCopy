@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
-from .agents.finance_agent.api.routes.file_route import router as finance_router
+from .agents.finance_Agent2.api.routes.chat_routes import router as finance_v2_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent_v2
@@ -24,7 +24,7 @@ from .generic_agents.api import oauth_routes
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
 
-from .routes import documents, notifications, embed, usage
+from .routes import documents, email_relay, notifications, embed, usage
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .translator.api.routes import router as translator
@@ -37,7 +37,12 @@ load_dotenv()
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
 
-origins = ["http://localhost", "http://localhost:80", "http://127.0.0.1", "http://localhost:5500"]
+origins = [
+    "http://localhost",
+    "http://localhost:80",
+    "http://127.0.0.1",
+    "http://127.0.0.1:80",
+]
 
 app.add_middleware(
     CORSMiddleware,
@@ -55,9 +60,11 @@ log.info("Adding Keycloak introspection middleware")
 api_router = APIRouter(prefix="/ai")
 
 api_router.include_router(documents.router)
+api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
+log.info("Email Relay API initialized")
 
 
 # -----------        platform core          -----------
@@ -100,9 +107,9 @@ api_router.include_router(rag_admin_routes.router)
 api_router.include_router(chat_routes.router)
 log.info("Bank Agent API initialized (v2)")
 
-# finance bot agent
-api_router.include_router(finance_router)
-log.info("Finance Agent API initialized")
+# finance bot agent v2 (with LLM agent)
+api_router.include_router(finance_v2_router)
+log.info("Finance Agent V2 API initialized")
 
 # gov flow agent
 api_router.include_router(govflow_router)

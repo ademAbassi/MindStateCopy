@@ -11,12 +11,14 @@ from .state_store import get_state
 from ..db.models import LegalConversation
 from ..utils.logger import log
 
+from ai.src.platform_core.services.title_service import generate_conversation_title
+
 
 def create_conversation(user_id: str, title: str, db: Session) -> LegalConversation:
     """Create a new conversation in the database."""
     conversation = LegalConversation(
         user_id=user_id,
-        title=title[:50] if title else None  # First 50 chars
+        title=generate_conversation_title(title) if title else None
     )
     db.add(conversation)
     db.commit()

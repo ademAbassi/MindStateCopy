@@ -25,6 +25,7 @@ def _save_workspace_file(file, workspace_id: str) -> str:
 
         if hasattr(file, "file"):
             content = file.file.read()
+            file_size_bytes = len(content)
         else:
             raise ValueError("Invalid file object: expected UploadFile")
 
@@ -35,7 +36,7 @@ def _save_workspace_file(file, workspace_id: str) -> str:
         try:
             upload_file(temp_path, object_name)
             log.info(f"Workspace file uploaded to MinIO: {object_name}")
-            return object_name
+            return object_name, file_size_bytes
         finally:
             if os.path.exists(temp_path):
                 os.remove(temp_path)
@@ -56,7 +57,7 @@ def upload_file_to_workspace(db: Session, workspace_id: str, file: UploadFile, u
         raise HTTPException(status_code=404, detail="Workspace not found")
 
     # Save in MinIO under workspaces/{workspace_id}/...
-    object_name = _save_workspace_file(file, workspace_id)
+    object_name,file_size_bytes = _save_workspace_file(file, workspace_id)
 
     ws_file = WorkspaceFile(
         workspace_id=workspace_id,
@@ -64,6 +65,7 @@ def upload_file_to_workspace(db: Session, workspace_id: str, file: UploadFile, u
         content_type=file.content_type,
         object_path=object_name,
         uploaded_by=uploaded_by,
+        file_size_bytes=file_size_bytes,
     )
 
     db.add(ws_file)

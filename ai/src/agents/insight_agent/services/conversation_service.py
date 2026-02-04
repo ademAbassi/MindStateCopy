@@ -12,6 +12,7 @@ from ..tools.report import set_tool_context, clear_tool_context
 from ..utils.logger import log
 
 from ai.src.data.db import engine
+from ai.src.platform_core.services.title_service import generate_conversation_title
 
 
 def create_conversation(user_id: str, title: str, db: Session) -> InsightConversation:
@@ -20,7 +21,7 @@ def create_conversation(user_id: str, title: str, db: Session) -> InsightConvers
     
     conversation = InsightConversation(
         user_id=user_id,
-        title=title[:50] if title else None
+        title=generate_conversation_title(title) if title else None
     )
     
     db.add(conversation)

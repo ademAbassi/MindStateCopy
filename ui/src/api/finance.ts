@@ -1,4 +1,4 @@
-import {apiClient} from "./client/apiClient";
+import { apiClient, getAuthToken, buildApiUrl } from "./client/apiClient";
 
 // ---------------------------------------------
 // Types
@@ -40,29 +40,50 @@ export interface Conversation {
 }
 
 export interface StartSessionResponse {
-    session_id: string;
-    file_id: string;
-    message: string;
+    conversation_id: string;
+    response: string;
+    file_received: boolean;
+    file_info?: {
+        filename: string;
+        rows: number;
+        columns: string[];
+    };
+    charts?: ChartData[];
+}
+
+export interface ChartData {
+    id: string;
+    type: string;  // bar, line, pie, scatter, histogram, heatmap, box
+    title: string;
+    plotly_json: string;  // JSON string for Plotly rendering
 }
 
 export interface ChatResponse {
-    session_id: string;
-    result: {
-        response?: string;
-        kpis?: Record<string, any>;
-        pdf_url?: string;
+    conversation_id: string;
+    response: string;
+    file_received?: boolean;
+    kpis?: Record<string, any>;
+    charts?: ChartData[];
+    file_info?: {
+        filename: string;
+        rows: number;
+        columns: string[];
     };
 }
 
-export interface AskResponse {
-    session_id: string;
-    result: string;
-    task: string;
+export interface ConversationDetail {
+    id: string;
+    user_id: string;
+    title: string;
+    uploaded_filename?: string;
+    created_at: string;
+    updated_at: string;
 }
 
 export interface HistoryResponse {
-    session_id: string;
+    conversation_id: string;
     messages: Message[];
+    count: number;
 }
 
 export interface SessionInfo {
@@ -74,11 +95,11 @@ export interface SessionInfo {
 }
 
 // ---------------------------------------------
-// URL (backend: /ai/finance/file/...)
+// URL (backend: /ai/api/finance-agent/v2/...)
 // apiClient already adds:  http://localhost:8000/ai
 // ---------------------------------------------
 
-const API_BASE = "/api/finance_agent";
+const API_BASE = "/api/finance-agent/v2";
 
 // ---------------------------------------------
 // LOCAL STORAGE
@@ -116,168 +137,121 @@ export const deleteConversation = (
 };
 
 class FinanceAgentService {
-    async uploadFile(file: File, sheetName: string = "Sheet1"): Promise<StartSessionResponse> {
+    // Get current user ID (you may want to get this from auth context)
+    private getUserId(): string {
+        // TODO: Get from authentication context
+        return localStorage.getItem('user_id') || 'default_user';
+    }
+
+    // Start new conversation (with optional file)
+    async startSession(
+        initialMessage: string,
+        file?: File
+    ): Promise<StartSessionResponse> {
         const formData = new FormData();
-        formData.append('file', file);
-        formData.append('sheet_name', sheetName);
+        if (file) {
+            formData.append('file', file);
+        }
+        formData.append('user_id', this.getUserId());
+        formData.append('message', initialMessage);
 
         try {
-            const response = await apiClient.post(`${API_BASE}/initialize`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            });
+            const response = await apiClient.post(`${API_BASE}/chat`, formData);
             return response.data;
         } catch (error: any) {
-            throw new Error(error.response?.data?.detail || 'Erreur lors de l\'upload du fichier');
+            throw new Error(error.response?.data?.detail || 'Erreur lors de la création de la session');
         }
     }
 
-// Send message to agent
-    async sendMessage(userQuery: string, sessionId: string): Promise<ChatResponse> {
+    // Send message to agent (continue conversation)
+    async sendMessage(
+        userQuery: string,
+        conversationId: string,
+        file?: File
+    ): Promise<ChatResponse> {
         const formData = new FormData();
-        formData.append('session_id', sessionId);
-        formData.append('user_query', userQuery);
-        formData.append('sheet_name', 'Sheet1');
+        formData.append('message', userQuery);
+
+        if (file) {
+            formData.append('file', file);
+        }
 
         try {
-            const response = await apiClient.post(`${API_BASE}/ask`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            });
-
-            const askResponse: AskResponse = response.data;
-            return this.parseAgentResponse(askResponse);
-
+            const response = await apiClient.post(`${API_BASE}/chat/${conversationId}`, formData);
+            return response.data;
         } catch (error: any) {
             throw new Error(error.response?.data?.detail || 'Erreur lors de l\'envoi du message');
         }
     }
 
-// Get chat history
-    async getHistory(sessionId: string): Promise<HistoryResponse> {
+    // Get chat history
+    async getHistory(conversationId: string): Promise<HistoryResponse> {
         try {
-            const response = await apiClient.get(`${API_BASE}/history/${sessionId}`);
+            const response = await apiClient.get(`${API_BASE}/conversations/${conversationId}/history`);
             return response.data;
         } catch (error: any) {
             throw new Error(error.response?.data?.detail || 'Erreur lors de la récupération de l\'historique');
         }
     }
 
-// ✅ NOUVEAU: Get available sessions from localStorage
+    // Get available conversations from backend
     async getSessions(): Promise<SessionInfo[]> {
         try {
-            const stored = localStorage.getItem('finance_sessions');
-            if (stored) {
-                return JSON.parse(stored);
-            }
-        } catch (error) {
-            console.log('Aucune session enregistrée');
-        }
-        return [];
-    }
+            const response = await apiClient.get(`${API_BASE}/conversations`, {
+                params: {
+                    user_id: this.getUserId(),
+                    limit: 10
+                }
+            });
 
-// ✅ NOUVEAU: Save session to localStorage
-    async saveSession(session: SessionInfo): Promise<void> {
-        try {
-            const existingSessions = await this.getSessions();
-            const updatedSessions = [
-                session,
-                ...existingSessions.filter(s => s.id !== session.id)
-            ].slice(0, 10); // Garder les 10 dernières sessions
-
-            localStorage.setItem('finance_sessions', JSON.stringify(updatedSessions));
-        } catch (error) {
-            console.log('Erreur sauvegarde session');
+            // Convert backend response to SessionInfo format
+            const conversations = response.data.conversations || [];
+            return conversations.map((conv: ConversationDetail) => ({
+                id: conv.id,
+                title: conv.title,
+                preview: conv.title,
+                lastActivity: conv.updated_at,
+                messageCount: 0
+            }));
+        } catch (error: any) {
+            console.error('Erreur lors de la récupération des sessions:', error);
+            return [];
         }
     }
 
-// Check if session is active
-    async checkSession(sessionId: string): Promise<boolean> {
+    // Get specific conversation details
+    async getConversation(conversationId: string): Promise<ConversationDetail> {
         try {
-            await this.getHistory(sessionId);
+            const response = await apiClient.get(`${API_BASE}/conversations/${conversationId}`);
+            return response.data;
+        } catch (error: any) {
+            throw new Error(error.response?.data?.detail || 'Conversation non trouvée');
+        }
+    }
+
+    // Delete conversation from backend
+    async deleteConversationFromServer(conversationId: string): Promise<void> {
+        try {
+            await apiClient.delete(`${API_BASE}/conversations/${conversationId}`);
+        } catch (error: any) {
+            throw new Error(error.response?.data?.detail || 'Erreur lors de la suppression');
+        }
+    }
+
+    // Check if conversation is active
+    async checkSession(conversationId: string): Promise<boolean> {
+        try {
+            await this.getConversation(conversationId);
             return true;
         } catch {
             return false;
         }
     }
 
-// Parser intelligent des réponses de l'agent
-    private parseAgentResponse(askResponse: AskResponse): ChatResponse {
-        const {result, task} = askResponse;
-
-        const parsedResult: ChatResponse['result'] = {
-            response: result
-        };
-
-        console.log("🔍 Réponse de l'agent:", {task, result});
-
-        switch (task) {
-            case "analyse_transactions":
-                const kpis = this.extractKPIsFromResponse(result);
-                if (kpis) {
-                    parsedResult.kpis = kpis;
-                    parsedResult.response = this.cleanResponseFromJSON(result);
-                }
-                break;
-
-            case "generate_daily_report":
-                const pdfUrl = this.extractPDFUrlFromResponse(result);
-                if (pdfUrl) {
-                    parsedResult.pdf_url = pdfUrl;
-                    parsedResult.response = "📊 **Rapport PDF généré avec succès !**\n\nVotre rapport financier détaillé est prêt au format PDF.";
-                }
-                break;
-
-            case "summarize_kpis":
-                parsedResult.response = result;
-                break;
-
-            default:
-                parsedResult.response = result;
-        }
-
-        return {
-            session_id: askResponse.session_id,
-            result: parsedResult
-        };
-    }
-
-// Extraire les KPIs d'une réponse JSON
-    private extractKPIsFromResponse(response: string): Record<string, any> | null {
-        try {
-            const jsonMatch = response.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-                const jsonStr = jsonMatch[0];
-                const kpisData = JSON.parse(jsonStr);
-
-                if (typeof kpisData === 'object' && kpisData !== null) {
-                    console.log("✅ KPIs extraits:", kpisData);
-                    return kpisData;
-                }
-            }
-        } catch (error) {
-            console.log("❌ Impossible de parser les KPIs JSON:", error);
-        }
-        return null;
-    }
-
-// Nettoyer la réponse en enlevant le JSON
-    private cleanResponseFromJSON(response: string): string {
-        return response.replace(/\{[\s\S]*\}/, '').trim() || "Analyse des transactions complétée avec les KPIs ci-dessus.";
-    }
-
-// Extraire l'URL PDF de la réponse
-    private extractPDFUrlFromResponse(response: string): string | null {
-        const pdfUrlMatch = response.match(/(https?:\/\/[^\s]+\.pdf)/);
-        if (pdfUrlMatch) {
-            console.log("✅ PDF URL trouvée:", pdfUrlMatch[0]);
-            return pdfUrlMatch[0];
-        }
-
-        const urlMatch = response.match(/(https?:\/\/[^\s]+)/);
-        return urlMatch ? urlMatch[0] : null;
+    // Save session (Stub)
+    async saveSession(session: any): Promise<void> {
+        // Backend handles persistence. This is a stub to satisfy the UI interface.
+        return;
     }
 }
 

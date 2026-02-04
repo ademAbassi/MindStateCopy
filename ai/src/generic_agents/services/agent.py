@@ -53,6 +53,13 @@ async def create_generic_agent(
     if enable_file_search and vector_store_id:
         tools.append(create_file_search_tool(vector_store_id))
     
+    # Build cache-friendly system prompt
+    system_prompt = BasePrompts.build_system_prompt(
+        custom_prompt=base_prompt,
+        enable_web_search=enable_web_search,
+        enable_code_interpreter=enable_code_interpreter,
+        enable_file_search=enable_file_search,
+    )
     if enable_drive:
         # Load OneDrive/Microsoft tools using user's tokens
         if user_id and db:
@@ -60,12 +67,12 @@ async def create_generic_agent(
             tools.extend(drive_tools)
         else:
             print("[AGENT] Warning: enable_drive=True but no user_id/db provided. Skipping drive tools.")
-    
+
     # Build system prompt
     system_prompt = BasePrompts.system_prompt()
     if base_prompt:
         system_prompt += f"\n\n{base_prompt}"
-    
+
     # Add tool-specific instructions
     if enable_web_search:
         system_prompt += (
@@ -84,14 +91,14 @@ async def create_generic_agent(
             "and documents in this conversation. Use it when the user asks about content "
             "from files they've shared."
         )
-    
+
     if enable_drive:
         system_prompt += (
             "\n\nYou have access to Microsoft OneDrive integration. You can list files, "
             "search for documents, read file contents, upload files, and create folders "
             "in the user's OneDrive. Use these tools when the user asks about their OneDrive files."
         )
-    
+
     # Create agent
     agent = create_agent(
         model=llm,

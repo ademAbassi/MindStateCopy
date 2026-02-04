@@ -12,6 +12,7 @@ from ...utils.logger import log
 from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import Agent
 from ai.src.platform_core.services import workspace_service
+from ai.src.platform_core.services.title_service import generate_conversation_title
 
 
 router = APIRouter(prefix="/agents", tags=["Agents Chat"])
@@ -61,7 +62,7 @@ async def start_chat(
             client_id="mindstate",  # TODO: Get from request context
             workspace_id=workspace.id,
             agent_id=str(agent.id),
-            title=message[:50],  # Use first 50 chars as title
+            title=generate_conversation_title(message),
             enable_workspace_files=enable_workspace_files,
         )
         db.add(conversation)

@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from ..db.models import QAConversationV2
 from ..utils.logger import log
 
+from ai.src.platform_core.services.title_service import generate_conversation_title
+
 
 def create_conversation(user_id: str, title: str, db: Session) -> QAConversationV2:
     """Create a new QA V2 conversation"""
@@ -15,7 +17,7 @@ def create_conversation(user_id: str, title: str, db: Session) -> QAConversation
     
     conversation = QAConversationV2(
         user_id=user_id,
-        title=title[:50] if title else None
+        title=generate_conversation_title(title) if title else None
     )
     
     db.add(conversation)
