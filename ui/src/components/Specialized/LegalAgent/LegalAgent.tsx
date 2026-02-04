@@ -11,6 +11,7 @@ import {
   Trash2,
   FileIcon,
   Clock,
+  Menu,
 } from "lucide-react";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import {
@@ -58,7 +59,7 @@ const getFileTypeLabel = (type: string): string => {
     case "csv":
       return "Tableur";
     case "txt":
-      return "Texte";
+    return "Texte";
     case "rtf":
       return "Texte enrichi";
     default:
@@ -361,13 +362,13 @@ export default function LegalAgentChat() {
 
   if (!isAuthenticated) {
     return (
-      <div className="h-screen bg-gray-100 flex items-center justify-center">
-        <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
-          <FileText className="w-16 h-16 text-indigo-600 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+      <div className="h-screen bg-gray-100 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 text-center max-w-md w-full mx-4">
+          <FileText className="w-12 h-12 md:w-16 md:h-16 text-indigo-600 mx-auto mb-4" />
+          <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-2">
             Assistant Juridique
           </h2>
-          <p className="text-gray-600">Veuillez vous connecter pour continuer.</p>
+          <p className="text-gray-600 text-sm md:text-base">Veuillez vous connecter pour continuer.</p>
         </div>
       </div>
     );
@@ -381,7 +382,7 @@ export default function LegalAgentChat() {
           scrollbar-color: rgba(0, 0, 0, 0.4) transparent;
         }
         *::-webkit-scrollbar {
-          width: 8px;
+          width: 6px;
         }
         *::-webkit-scrollbar-track {
           background: transparent;
@@ -389,6 +390,11 @@ export default function LegalAgentChat() {
         *::-webkit-scrollbar-thumb {
           background: rgba(0, 0, 0, 0.4);
           border-radius: 4px;
+        }
+        @media (max-width: 640px) {
+          *::-webkit-scrollbar {
+            width: 4px;
+          }
         }
         .break-words {
           overflow-wrap: break-word;
@@ -403,54 +409,71 @@ export default function LegalAgentChat() {
         }
       `}</style>
 
-      <div className="h-screen bg-gray-100 p-6 flex gap-8">
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        className="lg:hidden fixed top-4 left-4 z-50 p-3 bg-indigo-600 text-white rounded-xl shadow-lg hover:bg-indigo-700 transition-colors"
+      >
+        <Menu size={20} />
+      </button>
+
+      <div className="h-screen bg-gray-100 p-3 sm:p-4 md:p-5 lg:p-6 flex gap-4 md:gap-6 lg:gap-8">
         {/* SIDEBAR */}
         <div
-          className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-            }`}
+          className={`w-72 md:w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-0 left-0 z-40 transition-transform duration-300 ease-in-out ${
+            sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          }`}
+          style={{
+            top: '0',
+            bottom: '0',
+            margin: '1rem',
+            width: 'calc(100% - 2rem)',
+            maxWidth: '320px'
+          }}
         >
-          <div className="p-5 border-b border-gray-200">
+          <div className="p-4 md:p-5 border-b border-gray-200">
             <button
               onClick={resetToNewConversation}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md"
+              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm md:text-base"
             >
               <Plus size={18} /> Nouvelle consultation
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto p-3 md:p-4 space-y-2 md:space-y-3">
             {conversations.map((conv) => (
               <div
                 key={conv.id}
                 onClick={() => loadConversation(conv.id)}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${selectedConversation === conv.id
-                  ? "bg-indigo-50 border-indigo-300"
-                  : "bg-gray-50 hover:bg-gray-100"
-                  }`}
+                className={`p-3 md:p-4 rounded-2xl border cursor-pointer transition-all group relative ${
+                  selectedConversation === conv.id
+                    ? "bg-indigo-50 border-indigo-300"
+                    : "bg-gray-50 hover:bg-gray-100"
+                }`}
               >
                 <button
                   onClick={(e) => confirmDelete(conv.id, e)}
-                  className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-2 hover:bg-gray-200 rounded-lg"
+                  className="absolute right-2 md:right-3 top-2 md:top-3 opacity-0 group-hover:opacity-100 p-1.5 md:p-2 hover:bg-gray-200 rounded-lg transition-opacity"
                 >
-                  <Trash2 size={15} className="text-gray-500" />
+                  <Trash2 size={14} className="text-gray-500" />
                 </button>
-                <div className="flex items-start gap-3 pr-10">
-                  <FileText className="text-indigo-600 mt-1" size={18} />
+                <div className="flex items-start gap-2 md:gap-3 pr-8 md:pr-10">
+                  <FileText className="text-indigo-600 mt-0.5" size={16} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-gray-900 truncate break-words">
+                    <p className="font-medium text-gray-900 truncate break-words text-sm md:text-base">
                       {conv.title}
                     </p>
                     <p className="text-xs text-gray-500 mt-1 truncate">
                       {conv.document_type || conv.stage}
                     </p>
                     <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                      <Clock size={11} /> {formatDateShort(conv.updated_at)}
+                      <Clock size={10} /> {formatDateShort(conv.updated_at)}
                     </p>
                   </div>
                 </div>
               </div>
             ))}
             {conversations.length === 0 && (
-              <p className="text-center text-gray-400 py-10 text-sm">
+              <p className="text-center text-gray-400 py-8 md:py-10 text-sm md:text-base">
                 Aucune consultation
               </p>
             )}
@@ -459,28 +482,29 @@ export default function LegalAgentChat() {
 
         {sidebarOpen && (
           <div
-            className="fixed inset-0 bg-black/40 z-20 lg:hidden"
+            className="fixed inset-0 bg-black/40 z-30 lg:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
 
         {/* CHAT */}
-        <div className="flex-1 max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-8">
-            <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex-1 w-full lg:max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+            <div className="max-w-full sm:max-w-3xl mx-auto space-y-4 md:space-y-6">
               {messages.map((msg, i) => (
                 <div
                   key={i}
                   className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-2xl px-6 py-4 rounded-2xl shadow-md break-words ${msg.role === "user"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-gray-50 border border-gray-200 text-gray-800"
-                      }`}
+                    className={`max-w-full sm:max-w-md md:max-w-2xl px-4 py-3 md:px-6 md:py-4 rounded-2xl shadow-md break-words ${
+                      msg.role === "user"
+                        ? "bg-indigo-600 text-white"
+                        : "bg-gray-50 border border-gray-200 text-gray-800"
+                    }`}
                   >
                     <div
-                      className="text-sm leading-relaxed whitespace-pre-wrap break-words"
+                      className="text-sm md:text-base leading-relaxed whitespace-pre-wrap break-words"
                       dangerouslySetInnerHTML={{
                         __html: msg.content.replace(
                           /\*\*(.*?)\*\*/g,
@@ -490,20 +514,20 @@ export default function LegalAgentChat() {
                     />
 
                     {msg.files && msg.files.length > 0 && (
-                      <div className="mt-4 pt-4 border-t border-gray-300">
-                        <div className="flex items-center gap-2 mb-3 text-gray-800">
+                      <div className="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-gray-300">
+                        <div className="flex items-center gap-2 mb-2 md:mb-3 text-gray-800">
                           <FileText className="w-4 h-4 text-black" />
                           <span className="text-sm font-medium">
                             Documents générés ({msg.files.length})
                           </span>
                         </div>
-                        <div className="space-y-3">
+                        <div className="space-y-2 md:space-y-3">
                           {msg.files.map((f, idx) => (
                             <div
                               key={idx}
                               className="flex items-center justify-between p-3 bg-gray-100 rounded-xl border border-gray-300 hover:bg-gray-200 transition-all"
                             >
-                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
                                 {getFileIcon(f.name, f.type)}
                                 <div className="min-w-0 flex-1">
                                   <div className="font-medium text-black text-sm truncate break-words">
@@ -516,7 +540,7 @@ export default function LegalAgentChat() {
                               </div>
                               <button
                                 onClick={() => downloadDocument(f.name)}
-                                className="p-2 text-gray-700 hover:bg-gray-300 rounded-lg transition flex-shrink-0 ml-2"
+                                className="p-1 md:p-2 text-gray-700 hover:bg-gray-300 rounded-lg transition flex-shrink-0 ml-1 md:ml-2"
                               >
                                 {isDownloading[f.name] ? (
                                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -537,8 +561,8 @@ export default function LegalAgentChat() {
             </div>
           </div>
 
-          <div className="border-t border-gray-200 p-6 bg-gray-50/50">
-            <div className="max-w-3xl mx-auto">
+          <div className="border-t border-gray-200 p-4 sm:p-6 bg-gray-50/50">
+            <div className="max-w-full sm:max-w-3xl mx-auto">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -548,11 +572,11 @@ export default function LegalAgentChat() {
               />
 
               {file && (
-                <div className="mb-4 p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="mb-3 md:mb-4 p-3 md:p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
+                  <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
                     {getFileIcon(file.name)}
                     <div className="min-w-0">
-                      <p className="font-medium text-gray-900 truncate break-words">
+                      <p className="font-medium text-gray-900 truncate break-words text-sm md:text-base">
                         {file.name}
                       </p>
                       <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
@@ -560,9 +584,9 @@ export default function LegalAgentChat() {
                   </div>
                   <button
                     onClick={resetFileInput}
-                    className="p-2 hover:bg-red-50 rounded-lg transition flex-shrink-0 ml-2"
+                    className="p-1 md:p-2 hover:bg-red-50 rounded-lg transition flex-shrink-0 ml-1 md:ml-2"
                   >
-                    <X className="w-5 h-5 text-red-500" />
+                    <X className="w-4 h-4 md:w-5 md:h-5 text-red-500" />
                   </button>
                 </div>
               )}
@@ -577,19 +601,20 @@ export default function LegalAgentChat() {
                   }}
                   onKeyDown={handleKeyPress}
                   placeholder="Décrivez le document juridique dont vous avez besoin..."
-                  className="flex-1 py-5 pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 break-words"
+                  className="flex-1 py-3 md:py-4 lg:py-5 pl-4 md:pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 break-words text-sm md:text-base"
                   rows={1}
-                  style={{ minHeight: "60px", maxHeight: "160px" }}
+                  style={{ minHeight: "44px", maxHeight: "160px" }}
                 />
                 <button
                   onClick={sendMessage}
                   disabled={!input.trim() || isLoading}
-                  className={`mx-4 p-3 rounded-xl transition-all ${input.trim() && !isLoading
-                    ? "bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg"
-                    : "bg-gray-300 text-gray-500"
-                    }`}
+                  className={`mx-2 md:mx-3 lg:mx-4 p-2 md:p-3 rounded-xl transition-all ${
+                    input.trim() && !isLoading
+                      ? "bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg"
+                      : "bg-gray-300 text-gray-500"
+                  }`}
                 >
-                  <Send size={22} />
+                  <Send size={20} className="md:w-5 md:h-5" />
                 </button>
               </div>
             </div>
@@ -598,35 +623,33 @@ export default function LegalAgentChat() {
       </div>
 
       {/* Delete Confirmation Modal */}
-      {
-        deleteCandidate && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
-              <div className="flex items-center gap-3 mb-4">
-                <Trash2 className="w-6 h-6 text-red-500" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Supprimer la consultation ?
-                </h3>
-              </div>
-              <p className="text-sm text-gray-600 mb-6">Cette action est irréversible.</p>
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={() => setDeleteCandidate(null)}
-                  className="px-5 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={deleteConversation}
-                  className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
-                >
-                  Supprimer
-                </button>
-              </div>
+      {deleteCandidate && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
+            <div className="flex items-center gap-3 mb-4">
+              <Trash2 className="w-6 h-6 text-red-500" />
+              <h3 className="text-lg font-semibold text-gray-900">
+                Supprimer la consultation ?
+              </h3>
+            </div>
+            <p className="text-sm text-gray-600 mb-6">Cette action est irréversible.</p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setDeleteCandidate(null)}
+                className="px-4 md:px-5 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition text-sm md:text-base"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={deleteConversation}
+                className="px-4 md:px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition text-sm md:text-base"
+              >
+                Supprimer
+              </button>
             </div>
           </div>
-        )
-      }
+        </div>
+      )}
     </>
   );
 }
