@@ -42,7 +42,7 @@ const AgentsList: React.FC = () => {
             Travel: "Agent de voyage",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
-            FinanceBot: "Finance Agent V2",
+            FinanceBot: "FinanceBot",
             GovFlow: "GovFlow",
 
             // Descriptions
@@ -83,7 +83,7 @@ const AgentsList: React.FC = () => {
             Travel: "TravelAgent",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
-            FinanceBot: "Finance Agent V2",
+            FinanceBot: "FinanceBot",
             GovFlow: "GovFlow",
 
             // Descriptions
@@ -124,7 +124,7 @@ const AgentsList: React.FC = () => {
             Travel: "ViajarAgente",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
-            FinanceBot: "Finance Agent V2",
+            FinanceBot: "FinanceBot",
             GovFlow: "GovFlow",
 
             // Descripciones
@@ -165,7 +165,7 @@ const AgentsList: React.FC = () => {
             Travel: "ReisenAgent",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
-            FinanceBot: "Finance Agent V2",
+            FinanceBot: "FinanceBot",
             GovFlow: "GovFlow",
 
             // Beschreibungen
