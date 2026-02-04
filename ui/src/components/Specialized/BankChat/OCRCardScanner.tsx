@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { jsPDF } from "jspdf";
 import { 
   ArrowLeft, 
   CheckCircle, 
@@ -31,6 +32,8 @@ const OCRScanner: React.FC<{
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  
 
   const processFileUpload = async (file: File) => {
     setUploading(true);
@@ -326,7 +329,135 @@ const IdentityForm: React.FC<{
     profession: '',
     nomMere: '',
   });
+  
+  const downloadPDF = async () => {
+    // Assuming 'formData' is your state variable holding the form inputs
+    if (!formData) return;
 
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    const contentWidth = pageWidth - margin * 2;
+
+    // --- 1. Add Logo & Copyright (Same as translate.tsx) ---
+    try {
+      const logoImg = new Image();
+      logoImg.crossOrigin = "anonymous";
+      logoImg.src = "/MSAI.png"; // Ensure this path is correct
+
+      await new Promise<void>((resolve) => {
+        logoImg.onload = () => {
+          try {
+            const logoHeightMM = 6;
+            const aspect = (logoImg.naturalWidth || logoImg.width) / (logoImg.naturalHeight || logoImg.height || 1);
+            const logoWidthMM = logoHeightMM * aspect;
+            
+            // Create high-res canvas for sharp logo
+            const scale = 3;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
+            canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
+            const ctx = canvas.getContext("2d");
+            if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+            
+            const pngDataUrl = canvas.toDataURL("image/png");
+
+            doc.setFontSize(9);
+            doc.setTextColor(107, 114, 128);
+            const copyrightText = "© Extrait généré par MindState AI - OCR Scanner";
+            const textWidth = doc.getTextWidth(copyrightText);
+
+            const spacing = 2;
+            const totalWidth = logoWidthMM + spacing + textWidth;
+            const groupX = (pageWidth - totalWidth) / 2;
+            const groupYTop = 18;
+
+            doc.addImage(pngDataUrl, "PNG", groupX, groupYTop, logoWidthMM, logoHeightMM);
+            doc.text(copyrightText, groupX + logoWidthMM + spacing, groupYTop + (logoHeightMM * 0.7));
+          } catch (e) {
+            console.error("Logo error", e);
+          }
+          resolve();
+        };
+        logoImg.onerror = () => resolve();
+      });
+    } catch (e) { /* fallback */ }
+
+    // Separator Line
+    doc.setDrawColor(229, 231, 235);
+    doc.line(margin, 35, pageWidth - margin, 35);
+
+    // --- 2. Format Form Data for PDF ---
+    // Define French labels for your keys
+    const fieldLabels: Record<string, string> = {
+      firstName: "Prénom",
+      lastName: "Nom",
+      birthDate: "Date de naissance",
+      cin: "Numéro CIN",
+      address: "Adresse",
+      gender: "Genre",
+      // Add other keys from your IdentityFormData type here
+    };
+
+    // Construct HTML string
+    const htmlContent = Object.entries(formData)
+      .map(([key, value]) => {
+        // Skip empty values or technical keys if needed
+        if (!value) return ""; 
+        const label = fieldLabels[key] || key; // Fallback to key if no label found
+        return `
+          <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
+            <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    // --- 3. Render using html2canvas (Handles Arabic/Special Chars) ---
+    const tempDiv = document.createElement("div");
+    tempDiv.style.cssText = `
+      position: absolute;
+      left: -9999px;
+      width: ${contentWidth * 3.78}px; // approx px conversion
+      font-family: 'Arial', sans-serif;
+      padding: 40px;
+      background: white;
+      direction: ltr; // Keep LTR structure for "Key : Value"
+    `;
+    
+    // Header inside the PDF content
+    tempDiv.innerHTML = `
+      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">Informations Extraites</h2>
+      <div style="font-size: 14px; line-height: 1.6;">
+        ${htmlContent}
+      </div>
+    `;
+
+    document.body.appendChild(tempDiv);
+
+    const html2canvas = (await import("html2canvas")).default;
+    const canvas = await html2canvas(tempDiv, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: "#ffffff",
+    });
+
+    document.body.removeChild(tempDiv);
+
+    const imgData = canvas.toDataURL("image/png");
+    const imgWidth = contentWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    
+    doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
+    doc.save("Identity_Card_Data.pdf");
+  };
   useEffect(() => {
     if (initialData) {
       console.log("Initial data reçu:", initialData);
@@ -507,12 +638,35 @@ const IdentityForm: React.FC<{
           Annuler
         </button>
         <button
+  onClick={downloadPDF}
+  className="flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors"
+  title="Télécharger en PDF"
+  type="button"
+>
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width="18" 
+    height="18" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round"
+  >
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+  <span>Télécharger PDF</span>
+</button>
+        {/* <button
           type="submit"
           className="px-8 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:from-blue-700 hover:to-cyan-700 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
         >
           <CheckCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
           <span>Valider et retourner au chat</span>
-        </button>
+        </button> */}
       </div>
     </form>
   );
