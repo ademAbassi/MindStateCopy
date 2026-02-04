@@ -11,13 +11,14 @@ from ..utils.logger import log
 
 from ai.src.clients.object.minio_storage import delete_file, MINIO_BUCKET
 from ai.src.data.db import get_db
+from ai.src.platform_core.services.title_service import generate_conversation_title
 
 
 def create_conversation(user_id: str, title: str, db: Session = Depends(get_db)) -> BankConversation:
     """Create a new conversation in the database."""
     conversation = BankConversation(
         user_id=user_id ,
-        title=title[:50] if title else None  # First 50 chars
+        title=generate_conversation_title(title) if title else None
     )
     db.add(conversation)
     db.commit()
