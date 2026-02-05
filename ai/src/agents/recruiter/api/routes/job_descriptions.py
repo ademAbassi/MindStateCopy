@@ -178,47 +178,6 @@ def create_job_description_from_text(
             detail=f"Failed to create Job Description: {str(e)}"
         )
 
-
-@router.delete("/{jd_id}", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
-def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
-    """
-    Delete Job Description and its associated file from storage.
-    Also removes all associated match records.
-    """
-    try:
-        jd = document_service.get_jd(jd_id, db)
-
-        if not jd:
-            log.warning(f"Job Description with id={jd_id} not found")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Job Description with id {jd_id} not found"
-            )
-
-        success = document_service.delete_jd(jd_id, db)
-
-        if success:
-            log.info(f"Job Description deleted successfully: id={jd_id}")
-            return {
-                "message": f"Job Description {jd_id} deleted successfully",
-                "id": jd_id
-            }
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to delete Job Description"
-            )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.error(f"Error deleting Job Description {jd_id}: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete Job Description: {str(e)}"
-        )
-
-
 @router.delete("/bulk", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
 def bulk_delete_job_descriptions(
     jd_ids: List[int] = Body(..., embed=True),  # body: {"jd_ids":[1,2,3]}
@@ -267,4 +226,46 @@ def bulk_delete_job_descriptions(
         "not_found": not_found,
         "failed": failed,
     }
+
+@router.delete("/{jd_id}", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
+def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
+    """
+    Delete Job Description and its associated file from storage.
+    Also removes all associated match records.
+    """
+    try:
+        jd = document_service.get_jd(jd_id, db)
+
+        if not jd:
+            log.warning(f"Job Description with id={jd_id} not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Job Description with id {jd_id} not found"
+            )
+
+        success = document_service.delete_jd(jd_id, db)
+
+        if success:
+            log.info(f"Job Description deleted successfully: id={jd_id}")
+            return {
+                "message": f"Job Description {jd_id} deleted successfully",
+                "id": jd_id
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to delete Job Description"
+            )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Error deleting Job Description {jd_id}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete Job Description: {str(e)}"
+        )
+
+
+
 

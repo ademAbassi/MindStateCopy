@@ -522,21 +522,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             />
         )}
 
-        <div className="tabs">
-          <button className={`tab ${activeTab === 'cv' ? 'active' : ''}`} onClick={() => setActiveTab('cv')}>
-            Gestion des CV
-          </button>
-          <button className={`tab ${activeTab === 'offres' ? 'active' : ''}`} onClick={() => setActiveTab('offres')}>
-            Gestion des offres
-          </button>
-          <button
-              className={`tab ${activeTab === 'historique' ? 'active' : ''}`}
-              onClick={() => setActiveTab('historique')}
-          >
-            Historique des analyses
-          </button>
-        </div>
-
         <div className="header-section">
           <div className="title-row">
             <h1 className="page-title">
@@ -1029,7 +1014,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                             uploadInputRef.current?.click();
                           }}
                       >
-                        ajouter votre premier CV
+                        ajoutez votre premier CV
                       </a>
                     </p>
                   </>
