@@ -19,7 +19,7 @@ import {
   uploadCompanyIU,
   CompanyIUCreate,
   CompanyIUResponse,
-} from "../../../api/govflowAgentService";
+} from "../../../api/govflowAgent";
 
 /* =========================
    Small Modal Portal Component

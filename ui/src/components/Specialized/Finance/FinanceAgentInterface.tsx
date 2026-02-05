@@ -9,7 +9,8 @@ import {
     Trash2,
     Clock,
     TrendingUp,
-    Paperclip
+    Paperclip,
+    Menu
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -126,7 +127,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     const valueKeys = keys.slice(1);
 
     return (
-        <div className="mt-4 p-4 bg-white rounded-2xl border border-gray-200 shadow-sm w-full h-[400px]">
+        <div className="mt-4 p-4 bg-white rounded-2xl border border-gray-200 shadow-sm w-full h-[300px] md:h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
                 {type === 'pie' ? (
                     <PieChart>
@@ -135,7 +136,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                                 name: item[nameKey],
                                 value: typeof item[valueKeys[0]] === 'number' ? item[valueKeys[0]] : parseFloat(item[valueKeys[0]]) || 0
                             }))}
-                            cx="50%" cy="50%" outerRadius={120} label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            cx="50%" cy="50%" outerRadius={80} label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                             dataKey="value"
                         >
                             {data.map((_, index) => <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
@@ -253,6 +254,7 @@ export default function FinanceAgentInterface() {
                 content: "Prêt à analyser vos données financières ! Importez votre premier fichier pour commencer.",
                 timestamp: new Date(),
             }]);
+            setSidebarOpen(false); // Fermer la sidebar sur mobile
             return;
         }
 
@@ -267,6 +269,7 @@ export default function FinanceAgentInterface() {
             }));
             setMessages(formattedMessages.length > 0 ? formattedMessages : [{ role: "assistant", content: "Session chargée", timestamp: new Date() }]);
             setSessionId(sessionIdToLoad);
+            setSidebarOpen(false); // Fermer la sidebar sur mobile
         } catch {
             setMessages([{ role: "assistant", content: "Session introuvable.", timestamp: new Date() }]);
             setSessionId(null);
@@ -624,6 +627,7 @@ export default function FinanceAgentInterface() {
             content: "Prêt à analyser vos données financières ! Importez votre premier fichier pour commencer.",
             timestamp: new Date(),
         }]);
+        setSidebarOpen(false); // Fermer la sidebar sur mobile
     };
 
     const confirmDelete = (id: string, e: React.MouseEvent) => {
@@ -655,10 +659,26 @@ export default function FinanceAgentInterface() {
                 *::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.6); }
             `}</style>
 
-            <div className="h-screen bg-gray-100 p-6 flex gap-8">
-                {/* CARD HISTORIQUE - MODIFIÉ */}
-                <div className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
-                    <div className="p-5 border-b border-gray-200">
+            <div className="h-screen bg-gray-100 p-4 md:p-6 flex gap-4 md:gap-8">
+                {/* Mobile Menu Button */}
+                <button
+                    onClick={() => setSidebarOpen(true)}
+                    className="lg:hidden fixed top-4 left-4 z-40 p-3 bg-white rounded-2xl shadow-lg border border-gray-200"
+                >
+                    <Menu size={24} className="text-gray-700" />
+                </button>
+
+                {/* CARD HISTORIQUE - RESPONSIVE */}
+                <div className={`w-full md:w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-0 left-0 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+                    {/* Mobile Header */}
+                    <div className="lg:hidden flex items-center justify-between p-4 border-b border-gray-200">
+                        <h2 className="text-lg font-semibold text-gray-900">Historique des analyses</h2>
+                        <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-xl">
+                            <X size={24} className="text-gray-600" />
+                        </button>
+                    </div>
+                    
+                    <div className="p-4 md:p-5 border-b border-gray-200">
                         <button onClick={createNewConversation} className="w-full py-3 bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white font-medium rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md">
                             <Plus size={18} /> Nouvelle analyse
                         </button>
@@ -687,17 +707,17 @@ export default function FinanceAgentInterface() {
 
                 {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-                {/* CARD CHAT - MODIFIÉ */}
-                <div className="flex-1 bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-6 md:p-8">
-                        <div className="max-w-3xl mx-auto space-y-6 w-full">
+                {/* CARD CHAT - RESPONSIVE */}
+                <div className="flex-1 bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden w-full">
+                    <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+                        <div className="max-w-3xl mx-auto space-y-4 md:space-y-6 w-full">
                             {messages.map((msg, i) => {
                                 const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
                                 return (
                                     <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                                         <div className={`max-w-full md:max-w-2xl px-4 md:px-6 py-4 rounded-2xl shadow-md ${msg.role === "user" ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white" : "bg-gray-50 border border-gray-200 text-gray-800"}`}>
                                             {msg.content && (
-                                                <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                                                <div className="text-sm md:text-base leading-relaxed whitespace-pre-wrap break-words">
                                                     {(() => {
                                                         const chartInfo = detectChartData(msg.content);
                                                         if (chartInfo && msg.role === 'assistant') {
@@ -741,7 +761,7 @@ export default function FinanceAgentInterface() {
 
                                             {msg.kpis && (
                                                 <div className="mt-4 pt-4 border-t border-white/30">
-                                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                                                         {Object.entries(msg.kpis).map(([k, v]) => (
                                                             <div key={k} className="bg-white/10 rounded-xl p-3 text-center">
                                                                 <p className="text-xs opacity-80 truncate">{k.replace(/_/g, " ")}</p>
@@ -799,30 +819,30 @@ export default function FinanceAgentInterface() {
                         </div>
                     </div>
 
-                    {/* INPUT - MODIFIÉ */}
-                    <div className="border-t border-gray-200 p-6 bg-gray-50/50">
+                    {/* INPUT - RESPONSIVE */}
+                    <div className="border-t border-gray-200 p-4 md:p-6 bg-gray-50/50">
                         <div className="max-w-3xl mx-auto w-full">
                             <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} accept=".xlsx,.xls,.csv" />
 
                             {file && (
-                                <div className="mb-4 p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
+                                <div className="mb-4 p-3 md:p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <FileSpreadsheet className="text-emerald-600 flex-shrink-0" size={20} />
+                                        <FileSpreadsheet className="text-emerald-600 flex-shrink-0" size={18} />
                                         <div className="min-w-0">
-                                            <p className="font-medium text-gray-900 truncate">{file.name}</p>
+                                            <p className="font-medium text-gray-900 truncate text-sm">{file.name}</p>
                                             <p className="text-xs text-gray-500">{(file.size / 1024 / 1024).toFixed(1)} Mo</p>
                                         </div>
                                     </div>
                                     <button onClick={resetFileInput} className="p-2 hover:bg-red-50 rounded-lg transition flex-shrink-0">
-                                        <X className="w-5 h-5 text-red-500" />
+                                        <X className="w-4 h-4 md:w-5 md:h-5 text-red-500" />
                                     </button>
                                 </div>
                             )}
 
                             <div className="bg-white border-2 border-gray-300 rounded-3xl shadow-lg focus-within:border-emerald-500 focus-within:shadow-emerald-200 transition-all flex items-center min-w-0">
                                 <button onClick={() => fileInputRef.current?.click()} disabled={uploading}
-                                    className="mx-4 p-3 text-gray-600 hover:bg-gray-100 rounded-xl transition flex-shrink-0">
-                                    {uploading ? <Loader2 className="animate-spin" size={22} /> : <Paperclip size={22} />}
+                                    className="mx-3 md:mx-4 p-2 md:p-3 text-gray-600 hover:bg-gray-100 rounded-xl transition flex-shrink-0">
+                                    {uploading ? <Loader2 className="animate-spin" size={18} /> : <Paperclip size={18} />}
                                 </button>
 
                                 <textarea
@@ -836,14 +856,14 @@ export default function FinanceAgentInterface() {
                                         }
                                     }}
                                     placeholder={sessionId ? "Posez votre question sur vos finances..." : "Commencez par importer un fichier Excel ou CSV"}
-                                    className="flex-1 py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 min-w-0"
+                                    className="flex-1 py-3 md:py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 min-w-0 text-sm md:text-base"
                                     rows={1}
-                                    style={{ minHeight: "60px", maxHeight: "160px" }}
+                                    style={{ minHeight: "44px", maxHeight: "120px" }}
                                 />
 
                                 <button onClick={sendMessage} disabled={uploading || thinking || (!input.trim() && !file)}
-                                    className={`mx-4 p-3 rounded-xl transition-all flex-shrink-0 ${input.trim() || file ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white hover:from-emerald-700 hover:to-cyan-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
-                                    <Send size={22} />
+                                    className={`mx-3 md:mx-4 p-2 md:p-3 rounded-xl transition-all flex-shrink-0 ${input.trim() || file ? "bg-gradient-to-r from-emerald-600 to-cyan-600 text-white hover:from-emerald-700 hover:to-cyan-700 shadow-lg" : "bg-gray-300 text-gray-500"}`}>
+                                    <Send size={18} />
                                 </button>
                             </div>
                         </div>
@@ -853,8 +873,8 @@ export default function FinanceAgentInterface() {
 
             {/* MODALE SUPPRESSION */}
             {deleteCandidate && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
                         <div className="flex items-center gap-3 mb-4">
                             <Trash2 className="w-6 h-6 text-red-500" />
                             <h3 className="text-lg font-semibold">Supprimer cette analyse ?</h3>
