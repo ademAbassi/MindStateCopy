@@ -551,8 +551,7 @@ export default function TravelAgentChat() {
             <div className="h-screen bg-gray-100 p-6 flex gap-8">
                 {/* SIDEBAR */}
                 <div
-                    className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-                    }`}
+                    className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
                 >
                     <div className="p-5 border-gray-200">
                         <button
