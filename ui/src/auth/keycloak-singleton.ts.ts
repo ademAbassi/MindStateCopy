@@ -1,9 +1,9 @@
 import Keycloak from "keycloak-js";
 import { Capacitor } from '@capacitor/core';
 
-let keycloakInstance: Keycloak.KeycloakInstance | null = null;
+let keycloakInstance: Keycloak | null = null;
 
-export const getKeycloak = (): Keycloak.KeycloakInstance => {
+export const getKeycloak = (): Keycloak => {
   if (!keycloakInstance) {
     const isNative = Capacitor.isNativePlatform();
     keycloakInstance = new Keycloak({

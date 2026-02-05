@@ -5,7 +5,8 @@ import { Capacitor } from '@capacitor/core';
 import CryptoJS from 'crypto-js';
 import { jwtDecode } from 'jwt-decode';
 import { getKeycloak } from "./keycloak-singleton.ts";
-
+const baseUrl = import.meta.env.VITE_AI_URL;
+console.log("AI URL from env:", baseUrl);
 const keycloak = getKeycloak();  // ← shared instance
 
 export const initKeycloak = async () => {
@@ -39,22 +40,27 @@ export const initKeycloak = async () => {
       }
 
       try {
+        const authBaseUrl = import.meta.env.VITE_AI_URL.replace('/ai', '');
+        console.log("Exchanging code at:", `${authBaseUrl}/auth/token-exchange`);
         const tokenResponse = await fetch(
-          `${keycloak.authServerUrl}/realms/${keycloak.realm}/protocol/openid-connect/token`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
-              grant_type: "authorization_code",
-              client_id: keycloak.clientId!,
-              code,
-              redirect_uri: "mindstate://callback",
-              code_verifier: codeVerifier,
-            }),
-          }
-        );
+  `${authBaseUrl}/auth/token-exchange`, // your FastAPI endpoint
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      code,
+      code_verifier: codeVerifier,
+      redirect_uri: "mindstate://callback",
+    }),
+  }
+);
 
-        const tokens = await tokenResponse.json();
+if (!tokenResponse.ok) {
+  const err = await tokenResponse.text();
+  throw new Error(`Proxy token error: ${tokenResponse.status} - ${err}`);
+}
+
+const tokens = await tokenResponse.json();
 
         if (tokens.access_token) {
           keycloak.token = tokens.access_token;

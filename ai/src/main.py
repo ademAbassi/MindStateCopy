@@ -1,7 +1,9 @@
 # ai/src/main.py
 from dotenv import load_dotenv
-from fastapi import FastAPI, APIRouter
+from fastapi import Depends, FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
+
+from ai.src.routes import authtoken
 
 from .agents.finance_Agent2.api.routes.chat_routes import router as finance_v2_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
@@ -32,17 +34,22 @@ from .utils.logger import log
 
 
 load_dotenv()
-
-
 app = FastAPI(title="MindState AI FastAPI LLM Engine")
+
+
+auth_router = APIRouter()
+auth_router.include_router(authtoken.router)
+app.include_router(auth_router)
+
+
 
 origins = [
     "http://localhost",
     "http://localhost:80",
     "http://127.0.0.1",
     "http://127.0.0.1:80",
-    "http://10.0.2.2",          # emulator origin (sometimes needed)
-    "*"
+    "http://10.0.2.2",
+    "https://localhost",          # emulator origin (sometimes needed)
 ]
 
 app.add_middleware(
@@ -55,10 +62,12 @@ app.add_middleware(
 )
 log.info("Adding CORS middleware")
 
+
 app.add_middleware(KeycloakIntrospectionMiddleware)
 log.info("Adding Keycloak introspection middleware")
 
 api_router = APIRouter(prefix="/ai")
+
 
 api_router.include_router(documents.router)
 api_router.include_router(email_relay.router)

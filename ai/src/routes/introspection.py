@@ -15,7 +15,8 @@ from ai.src.utils.signed_urls import verify_signed_url
 WHITELIST = [
     "/docs",
     "/openapi.json",
-    "/health"
+    "/health",
+    "/auth",
 ]
 
 SIGNED_URL_PATHS = [
