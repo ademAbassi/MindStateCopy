@@ -6,6 +6,7 @@ import {
   getJobDescriptionById,
   findProfilesForJD,
   bulkDeleteJobDescriptions,
+  uploadJobDescription, // ✅ POST add JD (sans matching)
 } from '../../../api/recruiter/jobDescription';
 
 import {
@@ -104,7 +105,10 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   // selection
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState(false)
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+
+  // upload
+  const [isUploading, setIsUploading] = useState(false);
 
   // pagination
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -145,8 +149,15 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   const domaineChipRef = useRef<HTMLDivElement>(null);
   const positionChipRef = useRef<HTMLDivElement>(null);
 
-  // (optionnel) bouton Ajouter offre
+  // input upload
   const uploadInputRef = useRef<HTMLInputElement>(null);
+
+  // ✅ même action pour bouton + lien
+  const openOfferPicker = (e?: React.SyntheticEvent) => {
+    if (e) e.preventDefault();
+    if (loading || isUploading) return;
+    uploadInputRef.current?.click();
+  };
 
   const formatAjouteLe = (dt: any) => {
     if (!dt) return '-';
@@ -166,33 +177,15 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
         (jd as any).filename ??
         (jd as any).fileName ??
         (jd as any).nom_fichier ??
-        `JD_${jd.id}.txt`;
+        `JD_${(jd as any).id}.txt`;
 
-    const position =
-        (jd as any).category_specific ??
-        (jd as any).position ??
-        '-';
-
-    const domaine =
-        (jd as any).category_global ??
-        (jd as any).domaine ??
-        '-';
-
-    const stackPrincipal =
-        (jd as any).stack_principal ??
-        (jd as any).stack ??
-        '-';
-
-    const senioriteRequise =
-        (jd as any).seniorite_souhaitee ??
-        (jd as any).seniorite ??
-        '-';
+    const position = (jd as any).category_specific ?? (jd as any).position ?? '-';
+    const domaine = (jd as any).category_global ?? (jd as any).domaine ?? '-';
+    const stackPrincipal = (jd as any).stack_principal ?? (jd as any).stack ?? '-';
+    const senioriteRequise = (jd as any).seniorite_souhaitee ?? (jd as any).seniorite ?? '-';
 
     const createdAt =
-        (jd as any).created_at ??
-        (jd as any).createdAt ??
-        (jd as any).ajoute_le ??
-        null;
+        (jd as any).created_at ?? (jd as any).createdAt ?? (jd as any).ajoute_le ?? null;
 
     return {
       id: (jd as any).id,
@@ -245,12 +238,10 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
     }
   };
 
-  // delete : ici sans endpoint (safe compile). Tu peux brancher ton delete API ensuite.
   const handleDeleteJDLocal = async (jdId: number) => {
     const ok = window.confirm('Voulez-vous vraiment supprimer cette offre ?');
     if (!ok) return;
 
-    // TODO: appeler ton endpoint delete si tu en as un, puis reload
     setRows((prev) => prev.filter((r) => r.id !== jdId));
     setSelectedRows((prev) => prev.filter((id) => id !== jdId));
   };
@@ -384,33 +375,32 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
 
     try {
       setIsBulkDeleting(true);
-
-      // ✅ API bulk delete (tu l'as importée)
       await bulkDeleteJobDescriptions(selectedRows);
 
-      // refresh UI
       setRows((prev) => prev.filter((r) => !selectedRows.includes(r.id)));
       setSelectedRows([]);
       setShowDeleteModal(false);
     } catch (error) {
-      console.error("BULK DELETE ERROR:", error);
-      alert("Échec de suppression des offres sélectionnées.");
+      console.error('BULK DELETE ERROR:', error);
+      alert('Échec de suppression des offres sélectionnées.');
     } finally {
       setIsBulkDeleting(false);
     }
   };
 
-
-  // filters UI handlers (identique AllCVs)
+  // filters UI handlers
   const handleFilterToggle = () => setShowFilterDropdown((prev) => !prev);
 
   const handleEnableFilter = (filterName: keyof typeof enabledFilters) => {
     setEnabledFilters((prev) => ({ ...prev, [filterName]: !prev[filterName] }));
 
     if (!enabledFilters[filterName]) {
-      if (filterName === 'seniorite') setActiveFilters((prev) => ({ ...prev, seniorite: defaultSenioriteLabel }));
-      if (filterName === 'domaine') setActiveFilters((prev) => ({ ...prev, domaine: defaultDomaineLabel }));
-      if (filterName === 'position') setActiveFilters((prev) => ({ ...prev, position: defaultPositionLabel }));
+      if (filterName === 'seniorite')
+        setActiveFilters((prev) => ({ ...prev, seniorite: defaultSenioriteLabel }));
+      if (filterName === 'domaine')
+        setActiveFilters((prev) => ({ ...prev, domaine: defaultDomaineLabel }));
+      if (filterName === 'position')
+        setActiveFilters((prev) => ({ ...prev, position: defaultPositionLabel }));
     }
   };
 
@@ -463,7 +453,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
     setActiveRowMenu(null);
   };
 
-  // top CTA: Matcher offre (comme AllCVs)
+  // top CTA: Matcher offre
   const handleTopMatch = () => {
     if (selectedRows.length === 0) {
       alert('Sélectionne au moins une offre pour lancer le matching.');
@@ -472,14 +462,29 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
     handleMatch(selectedRows[0]);
   };
 
+  // ✅ POST add JD (sans matching) puis GET reload
   const handleUploadOffers = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    // TODO: brancher ton endpoint upload si dispo
-    console.log('UPLOAD OFFERS FILES:', Array.from(files));
-    e.target.value = '';
-    await loadJDs();
+    const fileList = Array.from(files);
+
+    try {
+      setIsUploading(true);
+
+      // POST pour chaque fichier (en parallèle)
+      await Promise.all(fileList.map((file) => uploadJobDescription(file, true)));
+
+      // refresh UI (GET)
+      await loadJDs();
+    } catch (err) {
+      console.error('UPLOAD OFFERS ERROR:', err);
+      alert("Échec de l'ajout de l'offre.");
+    } finally {
+      // reset input pour pouvoir re-sélectionner le même fichier
+      e.target.value = '';
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -513,52 +518,26 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                 </div>
 
                 <div className="modal-description">
-                  Cette action est irréversible et effacera définitivement toutes les analyses
-                  et correspondances associées à ces offres.
+                  Cette action est irréversible et effacera définitivement toutes les analyses et correspondances associées à
+                  ces offres.
                 </div>
 
                 <div className="modal-actions">
-                  <button
-                      className="modal-btn modal-btn-cancel"
-                      onClick={handleCancelDelete}
-                      disabled={isBulkDeleting}
-                  >
+                  <button className="modal-btn modal-btn-cancel" onClick={handleCancelDelete} disabled={isBulkDeleting}>
                     Annuler
                   </button>
 
-                  <button
-                      className="modal-btn modal-btn-confirm"
-                      onClick={handleConfirmDelete}
-                      disabled={isBulkDeleting}
-                  >
-                    {isBulkDeleting ? "Suppression..." : "Oui, Supprimer"}
+                  <button className="modal-btn modal-btn-confirm" onClick={handleConfirmDelete} disabled={isBulkDeleting}>
+                    {isBulkDeleting ? 'Suppression...' : 'Oui, Supprimer'}
                   </button>
                 </div>
               </div>
             </div>
         )}
 
-
         {showJDModal && selectedJD && (
-            <JDDetailModal
-                jd={selectedJD}
-                onClose={() => setShowJDModal(false)}
-                onDelete={loadJDs}
-            />
+            <JDDetailModal jd={selectedJD} onClose={() => setShowJDModal(false)} onDelete={loadJDs} />
         )}
-
-        {/* Tabs */}
-        <div className="tabs">
-          <button className={`tab ${activeTab === 'cv' ? 'active' : ''}`} onClick={() => setActiveTab('cv')}>
-            Gestion des CV
-          </button>
-          <button className={`tab ${activeTab === 'offres' ? 'active' : ''}`} onClick={() => setActiveTab('offres')}>
-            Gestion des offres
-          </button>
-          <button className={`tab ${activeTab === 'historique' ? 'active' : ''}`} onClick={() => setActiveTab('historique')}>
-            Historique des analyses
-          </button>
-        </div>
 
         {/* Header */}
         <div className="header-section">
@@ -572,10 +551,10 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                 <circle cx="8" cy="5" r="0.75" fill="#9CA3AF" />
               </svg>
             </span>
-              {loading && <span className="results-count">(chargement...)</span>}
+              {(loading || isUploading) && <span className="results-count">(chargement...)</span>}
             </h1>
 
-            <button className="btn-primary" onClick={handleTopMatch} disabled={loading || matchingJdId !== null}>
+            <button className="btn-primary" onClick={handleTopMatch} disabled={loading || isUploading || matchingJdId !== null}>
               {matchingJdId ? 'Matching...' : 'Matcher offre'}
             </button>
           </div>
@@ -763,12 +742,12 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
             )}
 
             {/* Ajouter offre */}
-            <button className="btn-add" onClick={() => uploadInputRef.current?.click()} disabled={loading}>
+            <button className="btn-add" onClick={openOfferPicker} disabled={loading || isUploading}>
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <path d="M8 3V13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
                 <path d="M3 8H13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-              Ajouter offre
+              {isUploading ? 'Ajout...' : 'Ajouter offre'}
             </button>
           </div>
         </div>
@@ -780,7 +759,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
             </div>
         ) : hasData ? (
             <>
-              {/* Selection bar (identique AllCVs, n’apparaît que si sélection) */}
+              {/* Selection bar */}
               {hasSelection && (
                   <div className="selection-bar">
                     <div className="selection-info">
@@ -832,12 +811,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                   <tr>
                     <th className="col-nom">
                       <div className="jd-name-header">
-                        <input
-                            type="checkbox"
-                            checked={isAllSelected}
-                            onChange={handleSelectAll}
-                            className="checkbox"
-                        />
+                        <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} className="checkbox" />
                         <span>Nom de fichier</span>
                       </div>
                     </th>
@@ -869,12 +843,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                                 strokeWidth="1.5"
                                 strokeLinejoin="round"
                             />
-                            <path
-                                d="M14 3v6h6"
-                                stroke="#9CA3AF"
-                                strokeWidth="1.5"
-                                strokeLinejoin="round"
-                            />
+                            <path d="M14 3v6h6" stroke="#9CA3AF" strokeWidth="1.5" strokeLinejoin="round" />
                           </svg>
                         </span>
                             <span className="file-name-text">{row.nomFichier}</span>
@@ -907,17 +876,11 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                                     <span>{matchingJdId === row.id ? 'Matching...' : 'Matcher offre'}</span>
                                   </button>
 
-                                  <button
-                                      className="row-action-item row-action-view"
-                                      onClick={() => handleRowAction('view-details', row.id)}
-                                  >
+                                  <button className="row-action-item row-action-view" onClick={() => handleRowAction('view-details', row.id)}>
                                     <span>Consulter les détails de l’offre</span>
                                   </button>
 
-                                  <button
-                                      className="row-action-item row-action-delete"
-                                      onClick={() => handleRowAction('delete', row.id)}
-                                  >
+                                  <button className="row-action-item row-action-delete" onClick={() => handleRowAction('delete', row.id)}>
                                     <span>Supprimer offre</span>
                                   </button>
                                 </div>
@@ -949,11 +912,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
 
                   <div className="rows-per-page">
                     <span>Lignes par page:</span>
-                    <select
-                        value={rowsPerPage}
-                        onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                        className="rows-select"
-                    >
+                    <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="rows-select">
                       <option value={10}>10</option>
                       <option value={20}>20</option>
                       <option value={50}>50</option>
@@ -974,17 +933,19 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                   </button>
 
                   {pageItems.map((it, idx) =>
-                      it === 'ellipsis' ? (
-                          <span key={`e-${idx}`} className="pagination-ellipsis">…</span>
-                      ) : (
-                          <button
-                              key={it}
-                              className={`pagination-num ${it === safeCurrentPage ? 'active' : ''}`}
-                              onClick={() => setCurrentPage(it)}
-                          >
-                            {it}
-                          </button>
-                      )
+                          it === 'ellipsis' ? (
+                              <span key={`e-${idx}`} className="pagination-ellipsis">
+                    …
+                  </span>
+                          ) : (
+                              <button
+                                  key={it}
+                                  className={`pagination-num ${it === safeCurrentPage ? 'active' : ''}`}
+                                  onClick={() => setCurrentPage(it)}
+                              >
+                                {it}
+                              </button>
+                          )
                   )}
 
                   <button
@@ -1010,8 +971,14 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
                   <path d="M16 32H26" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               </div>
-              <p className="empty-title">Il n'y a pas d’offres à afficher !</p>
-              <p className="empty-subtitle">Commencez par ajouter votre première offre</p>
+
+              <p className="empty-title">Il n&apos;y a pas d’offres à afficher !</p>
+              <p className="empty-subtitle">
+                Commencez et{' '}
+                <a href="#" className="link" onClick={openOfferPicker}>
+                  ajoutez votre première offre
+                </a>
+              </p>
             </div>
         )}
       </div>

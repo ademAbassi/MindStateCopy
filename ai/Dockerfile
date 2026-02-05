@@ -26,20 +26,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxcomposite1 \
     libxdamage1 \
     libxrandr2 \
+    fonts-liberation \
+    nodejs \
+    npm \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Chrome for Selenium/PDF generation
-RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg \
-    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list \
+# -----------------------------
+# Google Chrome Stable (v2)
+# -----------------------------
+RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub \
+    | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg \
+    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] \
+    http://dl.google.com/linux/chrome/deb/ stable main" \
+    > /etc/apt/sources.list.d/google-chrome.list \
     && apt-get update \
-    && apt-get install -y google-chrome-stable --no-install-recommends \
+    && apt-get install -y google-chrome-stable \
     && rm -rf /var/lib/apt/lists/*
-
-# Install ChromeDriver
-RUN CHROME_DRIVER_VERSION=$(curl -sS chromedriver.storage.googleapis.com/LATEST_RELEASE) \
-    && wget -O /tmp/chromedriver.zip https://chromedriver.storage.googleapis.com/$CHROME_DRIVER_VERSION/chromedriver_linux64.zip \
-    && unzip /tmp/chromedriver.zip chromedriver -d /usr/local/bin/ \
-    && rm /tmp/chromedriver.zip
 
 # -----------------------------
 # Environment variables
@@ -62,7 +64,7 @@ COPY ./Pipfile.lock /app
 
 RUN pip install --upgrade pip setuptools wheel
 RUN pip install --no-cache-dir pipenv
-RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --system
+RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --deploy --system
 
 # -----------------------------
 # Expose API
@@ -73,10 +75,10 @@ EXPOSE 8000
 # Start Chrome (v2) + API
 # -----------------------------
 CMD google-chrome-stable \
-    --headless \
-    --disable-gpu \
-    --no-sandbox \
-    --disable-dev-shm-usage \
-    --remote-debugging-address=0.0.0.0 \
-    --remote-debugging-port=9222 \
+      --headless \
+      --disable-gpu \
+      --no-sandbox \
+      --disable-dev-shm-usage \
+      --remote-debugging-address=0.0.0.0 \
+      --remote-debugging-port=9222 \
     & uvicorn ai.src.main:app --host 0.0.0.0 --port 8000

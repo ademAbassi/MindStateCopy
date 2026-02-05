@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
-from .agents.finance_Agent2.api.routes.chat_routes import router as finance_v2_router
+from .agents.finance_agent_2.api.routes.chat_routes import router as finance_v2_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent_v2
