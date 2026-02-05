@@ -7,9 +7,9 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 import httpx
 
-from ai.src.data.database import get_db
+from ai.src.auth.keycloak import keycloak_openid
+from ai.src.data.db import get_db
 from ai.src.generic_agents.services.token_service import TokenService
-from ai.src.keycloak_client import keycloak_openid
 
 
 router = APIRouter(prefix="/oauth", tags=["oauth"])
