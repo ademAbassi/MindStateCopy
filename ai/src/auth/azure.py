@@ -30,7 +30,7 @@ def get_azure_token(
     r = requests.post(url, data=data)
     r.raise_for_status()
 
-    log.info("azure token: %s", r)
+    log.info("azure token : %s", r)
 
     return r.json()
 
@@ -54,11 +54,11 @@ def refresh_azure_token(
     r = requests.post(url, data=data)
     r.raise_for_status()
 
-    log.info("azure token: %s", r)
+    log.info("azure token : %s", r)
 
     return r.json()
 
-# https://mindstateai139.sharepoint.com/
+# Example : https://mindstateai139.sharepoint.com/
 # site = get_sharepoint_site(
 #     azure_access_token,
 #     hostname="mindstateai139.sharepoint.com",
@@ -72,4 +72,25 @@ def get_sharepoint_site(azure_access_token, hostname, site_path):
 
     r = requests.get(url, headers=headers)
     r.raise_for_status()
+
+    log.info("azure site : %s", r)
+
     return r.json()
+
+def list_documents(azure_access_token, site_id):
+    url = f"https://graph.microsoft.com/v1.0/sites/{site_id}/drive/root/children"
+    headers = {"Authorization": f"Bearer {azure_access_token}"}
+
+    r = requests.get(url, headers=headers)
+    r.raise_for_status()
+
+    log.info("azure documents : %s", r)
+
+    return r.json()["value"]
+
+def download_file(azure_access_token, download_url):
+    headers = {"Authorization": f"Bearer {azure_access_token}"}
+    r = requests.get(download_url, headers=headers)
+    r.raise_for_status()
+    return r.content
+
