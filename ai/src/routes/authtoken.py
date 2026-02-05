@@ -17,7 +17,7 @@ async def exchange_token(req: TokenExchangeRequest):
 
     data = {
         "grant_type": "authorization_code",
-        "client_id": "mindstate-ui",  # or from env / request
+        "client_id": os.getenv("KEYCLOAK_CLIENT_ID"),  # or from env / request
         "code": req.code,
         "redirect_uri": req.redirect_uri,
         "code_verifier": req.code_verifier,

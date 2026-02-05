@@ -4,9 +4,7 @@ import { getKeycloak } from "../../auth/keycloak-singleton.ts";
 
 const isNative = Capacitor.isNativePlatform();
 
-const baseURL = isNative
-  ? 'http://10.0.2.2:8000/ai'
-  : import.meta.env.VITE_AI_URL || 'http://localhost:8000/ai';
+const baseURL = import.meta.env.VITE_AI_URL;
 
 export const apiClient = axios.create({
   baseURL,

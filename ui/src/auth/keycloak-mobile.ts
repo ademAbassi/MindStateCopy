@@ -113,7 +113,7 @@ export const login = async () => {
     const state = CryptoJS.lib.WordArray.random(16).toString(CryptoJS.enc.Hex);
     const nonce = CryptoJS.lib.WordArray.random(16).toString(CryptoJS.enc.Hex);
 
-    const baseUrl = 'http://10.0.2.2:8080';
+    const baseUrl = import.meta.env.VITE_KEYCLOAK_URL;
     const realm = keycloak.realm;
     const clientId = keycloak.clientId;
     const redirectUri = 'mindstate://callback';
