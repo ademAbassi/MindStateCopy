@@ -12,7 +12,8 @@ import {
     ChevronRight,
     Plus,
     Download,
-    ExternalLink
+    ExternalLink,
+    Menu
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -449,6 +450,9 @@ const InsightAgentInterface: React.FC = () => {
     }>({});
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
+    // État pour la sidebar responsive
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
@@ -562,6 +566,8 @@ const InsightAgentInterface: React.FC = () => {
                 timestamp: new Date(),
             }
         ]);
+        setSidebarOpen(false); // Fermer la sidebar sur mobile
+        
         // Refresh conversation list from server
         if (userId) {
             try {
@@ -631,6 +637,7 @@ const InsightAgentInterface: React.FC = () => {
             setReportAvailable(null);
         } finally {
             setLoadingHistory(false);
+            setSidebarOpen(false); // Fermer la sidebar sur mobile
         }
     };
 
@@ -900,8 +907,24 @@ const InsightAgentInterface: React.FC = () => {
 
             {/* Container principal */}
             <div className="insight-agent-container">
-                {/* SIDEBAR HISTORIQUE */}
-                <div className="conversations-sidebar-new">
+                {/* Mobile Menu Button */}
+                <button
+                    onClick={() => setSidebarOpen(true)}
+                    className="lg:hidden fixed top-4 left-4 z-40 p-3 bg-white rounded-2xl shadow-lg border border-gray-200"
+                >
+                    <Menu size={24} className="text-gray-700" />
+                </button>
+
+                {/* SIDEBAR HISTORIQUE - RESPONSIVE */}
+                <div className={`conversations-sidebar-new fixed lg:static inset-y-0 left-0 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+                    {/* Mobile Header */}
+                    <div className="lg:hidden flex items-center justify-between p-4 border-b border-gray-200 bg-white">
+                        <h2 className="text-lg font-semibold text-gray-900">{t.history}</h2>
+                        <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-xl">
+                            <X size={24} className="text-gray-600" />
+                        </button>
+                    </div>
+
                     {/* Header */}
                     <div className="sidebar-header">
                         <h2 className="sidebar-title">{t.history}</h2>
@@ -1020,20 +1043,22 @@ const InsightAgentInterface: React.FC = () => {
                     </div>
                 </div>
 
-                {/* CONTENEUR DROITE */}
+                {/* Overlay pour mobile */}
+                {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+
+                {/* CONTENEUR DROITE - RESPONSIVE */}
                 <div className="insight-chat-container">
                     {/* ZONE CHAT PRINCIPALE */}
                     <div className="chat-area">
-                        {/* HEADER du chat principal */}
+                        {/* HEADER du chat principal - RESPONSIVE */}
                         <div className="chat-header">
                             <div className="header-content">
                                 <div className="header-left">
                                     <div className="chat-title">
                                         {t.agentTitle}
                                     </div>
-                              
                                 </div>
-                                {/* VERSION ORIGINALE : Affiche toujours les boutons si rapport disponible */}
+                                {/* VERSION RESPONSIVE : Boutons adaptés */}
                                 {reportAvailable && (
                                     <div className="header-buttons">
                                         <button
@@ -1042,9 +1067,10 @@ const InsightAgentInterface: React.FC = () => {
                                             className="view-report-btn"
                                         >
                                             <ExternalLink className="report-icon" />
-                                            <span className="report-btn-text">
+                                            <span className="report-btn-text hidden sm:inline">
                                                 {t.viewReport}
                                             </span>
+                                            <span className="sm:hidden">Voir</span>
                                         </button>
                                         <button
                                             onClick={() => handleDownload("rapport-insight.pdf")}
@@ -1054,16 +1080,18 @@ const InsightAgentInterface: React.FC = () => {
                                             {downloadingFiles.has("rapport-insight.pdf") || downloading ? (
                                                 <>
                                                     <Loader2 className="download-icon loading" />
-                                                    <span className="download-btn-text">
+                                                    <span className="download-btn-text hidden sm:inline">
                                                         {t.downloading}
                                                     </span>
+                                                    <span className="sm:hidden">...</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <Download className="download-icon" />
-                                                    <span className="download-btn-text">
+                                                    <span className="download-btn-text hidden sm:inline">
                                                         {t.downloadPDF}
                                                     </span>
+                                                    <span className="sm:hidden">PDF</span>
                                                 </>
                                             )}
                                         </button>
@@ -1095,7 +1123,7 @@ const InsightAgentInterface: React.FC = () => {
                                             >
                                                 <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"} ${shouldAvatarAlignWithLastLine ? 'items-baseline' : ''}`}>
                                                     {/* Avatar */}
-                                                    <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                    <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""} hidden sm:flex`}>
                                                         {msg.role === "user" ? (
                                                             profileImage ? (
                                                                 <img
@@ -1141,7 +1169,7 @@ const InsightAgentInterface: React.FC = () => {
                             )}
                         </div>
 
-                        {/* INPUT */}
+                        {/* INPUT - RESPONSIVE */}
                         <div className="message-input-container">
                             <div className="input-content">
                                 <div className="input-left-section">
@@ -1153,6 +1181,7 @@ const InsightAgentInterface: React.FC = () => {
                                         placeholder={t.inputPlaceholder}
                                         className="message-textarea"
                                         rows={1}
+                                        style={{ minHeight: "44px", maxHeight: "120px" }}
                                     />
                                 </div>
 
