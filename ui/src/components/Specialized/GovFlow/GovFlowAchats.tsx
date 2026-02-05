@@ -8,7 +8,7 @@ import {
   downloadFiscalFile,
   FiscalAchatItem,
   CompanyIUResponse
-} from '../../../api/govflowAgentService';
+} from '../../../api/govflowAgent';
 
 interface UploadResult {
   file: string;

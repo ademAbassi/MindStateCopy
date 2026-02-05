@@ -41,7 +41,7 @@ import {
   TestCase,
   TestResult,
   Message,
-} from "../../../api/qaAgentService";
+} from "../../../api/qaAgent";
 
 type Tab = "chat" | "testcases" | "selenium" | "history" | "results";
 
