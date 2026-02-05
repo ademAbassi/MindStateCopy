@@ -620,7 +620,7 @@
     width: 80px !important;
     min-width: 80px;
     height: auto !important;
-    padding: 0 8px;
+    padding: 8px 8px;
     border-radius: 0;
     border-right: 1px solid #F0F0F0;
     background: #FCFCFC;
@@ -629,14 +629,15 @@
 
   /* Logo container becomes sticky at top */
   .sidebar-logo-container {
-    position: sticky !important;
-    top: 0;
+    position: fixed !important;
+    top: 4px;
+    left: 8px;
     z-index: 10;
     width: 80px;
     background: #FFF;
-    padding: 12px 8px;
+    padding: 4px 4px;
     border-bottom: 1px solid #F0F0F0;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
 
   .sidebar-logo-container.collapsed {
