@@ -56,6 +56,7 @@ oci-cli = "*"
 utils = "*"
 plotly = "*"
 kaleido = "*"
+langchain-anthropic = "*"
 
 [dev-packages]
 pytest = "*"
