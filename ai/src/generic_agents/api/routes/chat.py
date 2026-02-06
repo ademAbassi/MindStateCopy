@@ -1,5 +1,5 @@
 # ai/src/generic_agents/api/routes/chat.py
-from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/agents", tags=["Agents Chat"])
 
 @router.post("/{agent_id}/chat")
 async def start_chat(
+    request: Request,  # ADD: To access headers
     agent_id: str,
     user_id: str = Form(...),
     message: str = Form(...),
@@ -86,6 +87,17 @@ async def start_chat(
                 db=db
             )
         
+        
+        # Extract Keycloak token from Authorization header (for Microsoft integration)
+        keycloak_token = None
+        if enable_drive:
+            auth_header = request.headers.get("Authorization")
+            if auth_header and auth_header.startswith("Bearer "):
+                keycloak_token = auth_header.split(" ", 1)[1]
+                log.info(f"[CHAT] Extracted Keycloak token for drive integration")
+            else:
+                log.warning(f"[CHAT] Drive enabled but no Authorization header found")
+        
         # 6. Create LangChain agent
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
@@ -97,6 +109,7 @@ async def start_chat(
             enable_drive=enable_drive,
             streaming=streaming,
             user_id=user_id,
+            keycloak_token=keycloak_token,  # Pass token for Microsoft integration
         )
         
         # 7. Run agent - streaming or regular
@@ -142,6 +155,7 @@ async def start_chat(
 
 @router.post("/{agent_id}/chat/{conversation_id}")
 async def continue_chat(
+    request: Request,  # ADD: To access headers
     agent_id: str,
     conversation_id: str,
     user_id: str = Form(...),
@@ -197,6 +211,17 @@ async def continue_chat(
             db=db
         )
         
+        
+        # Extract Keycloak token from Authorization header (for Microsoft integration)
+        keycloak_token = None
+        if enable_drive:
+            auth_header = request.headers.get("Authorization")
+            if auth_header and auth_header.startswith("Bearer "):
+                keycloak_token = auth_header.split(" ", 1)[1]
+                log.info(f"[CHAT] Extracted Keycloak token for drive integration")
+            else:
+                log.warning(f"[CHAT] Drive enabled but no Authorization header found")
+        
         # 6. Create LangChain agent
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
@@ -208,6 +233,7 @@ async def continue_chat(
             enable_drive=enable_drive,
             streaming=streaming,
             user_id=user_id,
+            keycloak_token=keycloak_token,  # Pass token for Microsoft integration
         )
         
         # 7. Run agent - streaming or regular

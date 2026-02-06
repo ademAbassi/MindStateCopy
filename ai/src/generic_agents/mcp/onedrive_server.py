@@ -87,6 +87,38 @@ class OneDriveClient:
             response = await client.post(url, json=data, headers=self.headers, timeout=30)
             response.raise_for_status()
             return response.json()
+    
+    # ===== SharePoint Methods =====
+    
+    async def get_sharepoint_sites(self, search_query: Optional[str] = None) -> Dict:
+        """Search for SharePoint sites."""
+        if search_query:
+            url = f"{self.base_url}/sites?search={search_query}"
+        else:
+            url = f"{self.base_url}/sites?search=*"
+        
+        async with httpx.AsyncClient() as client:
+            response = await client.get(url, headers=self.headers, timeout=30)
+            response.raise_for_status()
+            return response.json()
+    
+    async def get_site_drives(self, site_id: str) -> Dict:
+        """Get all drives (document libraries) in a SharePoint site."""
+        url = f"{self.base_url}/sites/{site_id}/drives"
+        
+        async with httpx.AsyncClient() as client:
+            response = await client.get(url, headers=self.headers, timeout=30)
+            response.raise_for_status()
+            return response.json()
+    
+    async def list_drive_items(self, site_id: str, drive_id: str, folder_path: str = "root") -> Dict:
+        """List items in a SharePoint drive (document library)."""
+        url = f"{self.base_url}/sites/{site_id}/drives/{drive_id}/{folder_path}/children"
+        
+        async with httpx.AsyncClient() as client:
+            response = await client.get(url, headers=self.headers, timeout=30)
+            response.raise_for_status()
+            return response.json()
 
 
 # Global client instance (set by initialize)
@@ -198,6 +230,57 @@ async def handle_list_tools() -> list[types.Tool]:
                 },
                 "required": ["name"]
             }
+        ),
+        # SharePoint Tools
+        types.Tool(
+            name="sharepoint_get_sites",
+            description="Search for SharePoint sites in the organization",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "search_query": {
+                        "type": "string",
+                        "description": "Optional search query (e.g., 'Finance', 'HR'). If not provided, returns all sites."
+                    }
+                }
+            }
+        ),
+        types.Tool(
+            name="sharepoint_get_drives",
+            description="Get all document libraries (drives) in a SharePoint site",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "site_id": {
+                        "type": "string",
+                        "description": "The ID of the SharePoint site"
+                    }
+                },
+                "required": ["site_id"]
+            }
+        ),
+        types.Tool(
+            name="sharepoint_list_drive_items",
+            description="List documents and folders in a SharePoint document library",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "site_id": {
+                        "type": "string",
+                        "description": "The ID of the SharePoint site"
+                    },
+                    "drive_id": {
+                        "type": "string",
+                        "description": "The ID of the drive (document library)"
+                    },
+                    "folder_path": {
+                        "type": "string",
+                        "description": "Path to folder (default: 'root')",
+                        "default": "root"
+                    }
+                },
+                "required": ["site_id", "drive_id"]
+            }
         )
     ]
 
@@ -299,6 +382,60 @@ async def handle_call_tool(
                 type="text",
                 text=f"Folder created successfully!\nName: {result['name']}\nID: {result['id']}"
             )]
+        
+        # SharePoint Tools
+        elif name == "sharepoint_get_sites":
+            search_query = arguments.get("search_query")
+            result = await client.get_sharepoint_sites(search_query)
+            
+            sites = result.get('value', [])
+            if not sites:
+                return [types.TextContent(type="text", text="No SharePoint sites found.")]
+            
+            site_list = []
+            for site in sites:
+                site_list.append(f"- {site.get('displayName', 'Unknown')} (ID: {site['id']})")
+            
+            return [types.TextContent(type="text", text=f"SharePoint Sites:\n" + "\n".join(site_list))]
+        
+        elif name == "sharepoint_get_drives":
+            site_id = arguments.get("site_id")
+            if not site_id:
+                return [types.TextContent(type="text", text="Error: site_id parameter is required")]
+            
+            result = await client.get_site_drives(site_id)
+            drives = result.get('value', [])
+            
+            if not drives:
+                return [types.TextContent(type="text", text="No document libraries found in this site.")]
+            
+            drive_list = []
+            for drive in drives:
+                drive_list.append(f"- {drive.get('name', 'Unknown')} (ID: {drive['id']})")
+            
+            return [types.TextContent(type="text", text=f"Document Libraries:\n" + "\n".join(drive_list))]
+        
+        elif name == "sharepoint_list_drive_items":
+            site_id = arguments.get("site_id")
+            drive_id = arguments.get("drive_id")
+            folder_path = arguments.get("folder_path", "root")
+            
+            if not site_id or not drive_id:
+                return [types.TextContent(type="text", text="Error: site_id and drive_id parameters are required")]
+            
+            result = await client.list_drive_items(site_id, drive_id, folder_path)
+            items = result.get('value', [])
+            
+            if not items:
+                return [types.TextContent(type="text", text="No items found in this location.")]
+            
+            item_list = []
+            for item in items:
+                item_type = "Folder" if 'folder' in item else "File"
+                size = item.get('size', 0)
+                item_list.append(f"- [{item_type}] {item['name']} (ID: {item['id']}, Size: {size} bytes)")
+            
+            return [types.TextContent(type="text", text=f"Items in {folder_path}:\n" + "\n".join(item_list))]
             
         raise ValueError(f"Unknown tool: {name}")
 

@@ -13,7 +13,8 @@ from ai.src.generic_agents.services.token_service import TokenService
 async def get_integration_tools(
     user_id: str,
     db: Session,
-    providers: Optional[List[str]] = None
+    providers: Optional[List[str]] = None,
+    keycloak_token: Optional[str] = None
 ) -> List[BaseTool]:
     """
     Connect to MCP servers and load tools for specified providers.
@@ -22,10 +23,13 @@ async def get_integration_tools(
         user_id: Keycloak user ID (for token retrieval)
         db: Database session
         providers: List of provider names (default: all authorized providers)
+        keycloak_token: Keycloak access token (for token exchange with Microsoft)
         
     Returns:
         List of LangChain BaseTool instances
     """
+    from ai.src.generic_agents.services.keycloak_exchange import exchange_token_for_azure
+    
     token_service = TokenService(db)
     
     # If no providers specified, get all authorized providers
@@ -35,17 +39,31 @@ async def get_integration_tools(
     all_tools = []
     
     for provider in providers:
-        # Get user's token for this provider
-        token_data = token_service.get_user_token(user_id, provider, auto_refresh=True)
-        
-        if not token_data:
-            print(f"No token found for user {user_id} and provider {provider}")
-            continue
-        
         try:
             if provider == 'microsoft':
-                tools = await _load_onedrive_tools(token_data['access_token'])
-                all_tools.extend(tools)
+                # Use Keycloak Token Exchange for Microsoft (stateless)
+                if keycloak_token:
+                    print(f"[MCP_CLIENT] Using Keycloak Token Exchange for Microsoft")
+                    token_response = await exchange_token_for_azure(keycloak_token)
+                    azure_access_token = token_response.get('access_token')
+                    
+                    if not azure_access_token:
+                        print(f"[MCP_CLIENT] Token exchange failed - no access_token returned")
+                        continue
+                    
+                    tools = await _load_onedrive_tools(azure_access_token)
+                    all_tools.extend(tools)
+                else:
+                    # Fallback: Try database token (backward compatibility)
+                    print(f"[MCP_CLIENT] WARNING: No keycloak_token provided, falling back to DB token")
+                    token_data = token_service.get_user_token(user_id, provider, auto_refresh=True)
+                    
+                    if not token_data:
+                        print(f"[MCP_CLIENT] No token found for user {user_id} and provider {provider}")
+                        continue
+                    
+                    tools = await _load_onedrive_tools(token_data['access_token'])
+                    all_tools.extend(tools)
             # Add more providers here (slack, teams, etc.)
             else:
                 print(f"Unsupported provider: {provider}")

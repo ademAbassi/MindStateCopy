@@ -33,6 +33,7 @@ async def create_generic_agent(
     streaming: bool = True,
     user_id: Optional[str] = None,
     db: Optional[Session] = None,
+    keycloak_token: Optional[str] = None,
 ):
     """ Create a generic LangChain agent with configurable tools """
     # Initialize LLM via factory
@@ -72,7 +73,12 @@ async def create_generic_agent(
     if enable_drive:
         # Load OneDrive/Microsoft tools using user's tokens
         if user_id and db:
-            drive_tools = await get_integration_tools(user_id, db, providers=['microsoft'])
+            drive_tools = await get_integration_tools(
+                user_id=user_id, 
+                db=db, 
+                providers=['microsoft'],
+                keycloak_token=keycloak_token  # Pass token for exchange
+            )
             tools.extend(drive_tools)
         else:
             print("[AGENT] Warning: enable_drive=True but no user_id/db provided. Skipping drive tools.")

@@ -131,6 +131,7 @@ async def create_agent_instance(
     enable_drive: bool = False,
     streaming: bool = True,
     user_id: Optional[str] = None,
+    keycloak_token: Optional[str] = None,
 ):
     """
     Create LangChain agent instance with configured tools.
@@ -143,6 +144,7 @@ async def create_agent_instance(
         enable_code_interpreter: Enable code interpreter tool
         db: Database session
         streaming: Enable token streaming
+        keycloak_token: Keycloak token for Microsoft integration
         
     Returns:
         Configured LangChain agent instance
@@ -165,6 +167,7 @@ async def create_agent_instance(
         streaming=streaming,
         user_id=user_id,
         db=db,
+        keycloak_token=keycloak_token,  # Pass token for Microsoft integration
     )
     
     return agent_instance
