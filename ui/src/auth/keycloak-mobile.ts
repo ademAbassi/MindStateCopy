@@ -20,7 +20,7 @@ export const initKeycloak = async () => {
 
   if (isNative) {
     App.addListener("appUrlOpen", async (event) => {
-      const redirectUri = 'mindstate://callback';
+      const redirectUri = import.meta.env.VITE_REDIRECT_URI;
       if (!event.url.startsWith(redirectUri)) return;
 
       const urlObj = new URL(event.url);
@@ -44,7 +44,7 @@ export const initKeycloak = async () => {
         const authBaseUrl = import.meta.env.VITE_AI_URL.replace('/ai', '');
         console.log("Exchanging code at:", `${authBaseUrl}/auth/token-exchange`);
         const tokenResponse = await fetch(
-          `${authBaseUrl}/auth/token-exchange`,
+          `${authBaseUrl}/auth/token-exchange`, // your FastAPI endpoint
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -58,7 +58,7 @@ export const initKeycloak = async () => {
 
         if (!tokenResponse.ok) {
           const err = await tokenResponse.text();
-          throw new Error(`Proxy token error: ${ tokenResponse.status } - ${ err } `);
+          throw new Error(`Proxy token error: ${tokenResponse.status} - ${err}`);
         }
 
         const tokens = await tokenResponse.json();
@@ -119,15 +119,15 @@ export const login = async () => {
     const clientId = keycloak.clientId;
     const redirectUri = 'mindstate://callback';
 
-    const loginUrl = `${ baseUrl } /realms/${ realm } /protocol/openid - connect / auth` +
-      `? client_id = ${ encodeURIComponent(clientId!) } ` +
-      `& redirect_uri=${ encodeURIComponent(redirectUri) } ` +
-      `& response_type=code` +
-      `& scope=openid` +
-      `& state=${ encodeURIComponent(state) } ` +
-      `& nonce=${ encodeURIComponent(nonce) } ` +
-      `& code_challenge_method=S256` +
-      `& code_challenge=${ encodeURIComponent(codeChallenge) } `;
+    const loginUrl = `${baseUrl}/realms/${realm}/protocol/openid-connect/auth` +
+      `?client_id=${encodeURIComponent(clientId!)}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&response_type=code` +
+      `&scope=openid` +
+      `&state=${encodeURIComponent(state)}` +
+      `&nonce=${encodeURIComponent(nonce)}` +
+      `&code_challenge_method=S256` +
+      `&code_challenge=${encodeURIComponent(codeChallenge)}`;
 
     console.log('Opening PKCE login URL:', loginUrl);
     console.log('Verifier (save for exchange):', codeVerifier);
