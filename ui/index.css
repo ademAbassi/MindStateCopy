@@ -62,6 +62,7 @@ body,
     min-height: 100%;
     height: auto;
     overflow-y: auto;
+    background-color: #FCFCFC;
 }
 
 /* IMPORTANT: no @apply with arbitrary values here */
