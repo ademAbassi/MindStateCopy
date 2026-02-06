@@ -33,7 +33,7 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Main Content */}
       <div className={`flex-1 flex flex-col layout-content-wrapper min-w-0 ${hideSidebar ? "no-sidebar" : ""}`}>
-        <main className="flex-1 bg-white relative z-10 overflow-x-hidden">{children}</main>
+        <main className="flex-1 relative z-10 overflow-x-hidden">{children}</main>
       </div>
     </div>
   );
