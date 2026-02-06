@@ -4,6 +4,7 @@ import { getCVs, getCVById, findOpportunities, uploadMultipleCVs, deleteCV, bulk
 import { CVSummary, CVDetail, CVListResponse, CVMatchResponse } from './types';
 import { CVDetailsModal } from './CvDetailsCard';
 
+
 type PageItem = number | 'ellipsis';
 
 const range = (start: number, end: number) => {
@@ -97,6 +98,20 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
   const [selectedCV, setSelectedCV] = useState<CVDetail | null>(null);
   const [showCVModal, setShowCVModal] = useState(false);
+
+  const [toast, setToast] = useState<{ open: boolean; message: string }>({
+    open: false,
+    message: '',
+  });
+
+  const showToast = (message: string) => {
+    setToast({ open: true, message });
+  };
+
+  const hideToast = () => {
+    setToast((prev) => ({ ...prev, open: false }));
+  };
+
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
@@ -225,16 +240,25 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
     try {
       setMatchingCvId(cvId);
+
+      showToast('Analyse de CV en cours...');
+
       const results = await findOpportunities(cvId);
       console.log('MATCH RESULT:', results);
 
       if (onMatch) onMatch(results);
     } catch (error) {
       console.error('MATCH ERROR:', error);
+
+      showToast("Une erreur s'est produite. Réessayez.");
+      window.setTimeout(() => hideToast(), 3000);
     } finally {
       setMatchingCvId(null);
+
+      hideToast();
     }
   };
+
 
   useEffect(() => {
     loadCVs();
@@ -453,6 +477,38 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             onChange={handleUploadCVs}
             style={{ display: 'none' }}
         />
+
+        {toast.open && (
+            <div className="custom-toast" role="status" aria-live="polite">
+              <div className="custom-toast-spinner" aria-hidden="true">
+                {/* Spinner type “spark” comme ta capture */}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 2v3" />
+                    <path d="M12 19v3" />
+                    <path d="M4.22 4.22l2.12 2.12" />
+                    <path d="M17.66 17.66l2.12 2.12" />
+                    <path d="M2 12h3" />
+                    <path d="M19 12h3" />
+                    <path d="M4.22 19.78l2.12-2.12" />
+                    <path d="M17.66 6.34l2.12-2.12" />
+                  </g>
+                </svg>
+              </div>
+
+              <span className="custom-toast-text">{toast.message}</span>
+
+              <button
+                  type="button"
+                  className="custom-toast-close"
+                  onClick={hideToast}
+                  aria-label="Fermer"
+              >
+                ×
+              </button>
+            </div>
+        )}
+
         {showDeleteModal && (
             <div
                 className="modal-overlay"
@@ -907,7 +963,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                                       onClick={() => handleRowAction('find-offers', row.id)}
                                       disabled={matchingCvId === row.id}
                                   >
-                                    <span>{matchingCvId === row.id ? 'Recherche...' : 'Trouver des offres'}</span>
+                                    <span>Trouver des offres</span>
                                   </button>
 
                                   <button
