@@ -11,7 +11,7 @@ import {
   type CompanyIUResponse,
   type GovFlowMessage,
   type GovFlowHistoryResponse
-} from '../../../api/govflowAgentService';
+} from '../../../api/govflowAgent';
 import ReactMarkdown from 'react-markdown';
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 

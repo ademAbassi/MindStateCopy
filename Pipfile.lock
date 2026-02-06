@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "0cc1c168be2ad826ca667d4582d773e8589a95f9df3c4da5a899ff230eabdf85"
+            "sha256": "ba072d1faaf579ff46d71bbe5b4eb399f2e58f8fcb1b556e664411c9717a0b1b"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -210,6 +210,14 @@
             ],
             "markers": "python_version >= '3.8'",
             "version": "==0.7.0"
+        },
+        "anthropic": {
+            "hashes": [
+                "sha256:76fd6f2ab36033a5294d58182a5f712dab9573c3a54413a275ecdf29e727c1e0",
+                "sha256:a19d78ff6fff9e05d211e3a936051cd5b9462f0eac043d2d45b2372f455d11cd"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==0.77.1"
         },
         "anyio": {
             "hashes": [
@@ -825,6 +833,14 @@
             ],
             "markers": "python_version >= '3.10'",
             "version": "==2.8.0"
+        },
+        "docstring-parser": {
+            "hashes": [
+                "sha256:583de4a309722b3315439bb31d64ba3eebada841f2e2cee23b99df001434c912",
+                "sha256:cf2569abd23dce8099b300f9b4fa8191e9582dda731fd533daf54c4551658708"
+            ],
+            "markers": "python_version >= '3.8'",
+            "version": "==0.17.0"
         },
         "email-validator": {
             "hashes": [
@@ -1643,6 +1659,15 @@
             "index": "pypi",
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
             "version": "==1.2.8"
+        },
+        "langchain-anthropic": {
+            "hashes": [
+                "sha256:1fc28cf8037c30597ee6172fc2ff9e345efe8149a8c2a39897b1eebba2948322",
+                "sha256:4f3d7a4a7729ab1aeaf62d32c87d4d227c1b5421668ca9e3734562b383470b07"
+            ],
+            "index": "pypi",
+            "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
+            "version": "==1.3.1"
         },
         "langchain-classic": {
             "hashes": [

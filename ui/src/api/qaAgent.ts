@@ -58,7 +58,7 @@ export interface HistoryResponse {
 
 // ============== Service ==============
 
-class QAAgentService {
+class QaAgent {
   private useV2 = false;
 
   constructor(useV2 = false) {
@@ -176,8 +176,8 @@ class QAAgentService {
 }
 
 // Export singleton instances
-export const qaAgentService = new QAAgentService(false);   // V1 (Selenium)
-export const qaAgentServiceV2 = new QAAgentService(true);  // V2 (MCP)
+export const qaAgentService = new QaAgent(false);   // V1 (Selenium)
+export const qaAgentServiceV2 = new QaAgent(true);  // V2 (MCP)
 
 // Export class for custom instances
-export { QAAgentService };
+export { QaAgent };
