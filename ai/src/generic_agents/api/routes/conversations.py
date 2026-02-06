@@ -19,7 +19,6 @@ def get_conversation_messages(
 ):
     """
     Get all messages from a conversation using SQLChatMessageHistory.
-    
     Returns messages from the generic_agent_history table.
     """
     try:
