@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: docker-ui.preprodmindstate.cloud/mindstate-ui/ui
+  repository: docker-ui.preprodmindstate.cloud/mindstate-ui/ui-mobile
   tag: latest
   pullPolicy: Always
 

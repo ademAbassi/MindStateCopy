@@ -44,24 +44,24 @@ export const initKeycloak = async () => {
         const authBaseUrl = import.meta.env.VITE_AI_URL.replace('/ai', '');
         console.log("Exchanging code at:", `${authBaseUrl}/auth/token-exchange`);
         const tokenResponse = await fetch(
-  `${authBaseUrl}/auth/token-exchange`, // your FastAPI endpoint
-  {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      code,
-      code_verifier: codeVerifier,
-      redirect_uri: redirectUri,
-    }),
-  }
-);
+          yaseUrl}/auth/token - exchange`, // your FastAPI endpoint
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code,
+              code_verifier: codeVerifier,
+              redirect_uri: redirectUri,
+            }),
+          }
+        );
 
-if (!tokenResponse.ok) {
-  const err = await tokenResponse.text();
-  throw new Error(`Proxy token error: ${tokenResponse.status} - ${err}`);
-}
+        if (!tokenResponse.ok) {
+          const err = await tokenResponse.text();
+          throw new Error(`Proxy token error: ${ tokenResponse.status } - ${ err } `);
+        }
 
-const tokens = await tokenResponse.json();
+        const tokens = await tokenResponse.json();
 
         if (tokens.access_token) {
           keycloak.token = tokens.access_token;
@@ -119,15 +119,15 @@ export const login = async () => {
     const clientId = keycloak.clientId;
     const redirectUri = 'mindstate://callback';
 
-    const loginUrl = `${baseUrl}/realms/${realm}/protocol/openid-connect/auth` +
-      `?client_id=${encodeURIComponent(clientId!)}` +
-      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
-      `&response_type=code` +
-      `&scope=openid` +
-      `&state=${encodeURIComponent(state)}` +
-      `&nonce=${encodeURIComponent(nonce)}` +
-      `&code_challenge_method=S256` +
-      `&code_challenge=${encodeURIComponent(codeChallenge)}`;
+    const loginUrl = `${ baseUrl } /realms/${ realm } /protocol/openid - connect / auth` +
+      `? client_id = ${ encodeURIComponent(clientId!) } ` +
+      `& redirect_uri=${ encodeURIComponent(redirectUri) } ` +
+      `& response_type=code` +
+      `& scope=openid` +
+      `& state=${ encodeURIComponent(state) } ` +
+      `& nonce=${ encodeURIComponent(nonce) } ` +
+      `& code_challenge_method=S256` +
+      `& code_challenge=${ encodeURIComponent(codeChallenge) } `;
 
     console.log('Opening PKCE login URL:', loginUrl);
     console.log('Verifier (save for exchange):', codeVerifier);
