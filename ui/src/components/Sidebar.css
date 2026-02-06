@@ -118,6 +118,8 @@
    ================================================ */
 .sidebar {
   position: relative !important;
+  /* CONSERVÉ à 90px */
+  top: 90px;
   left: 16px;
   padding: 32px 12px;
   display: flex;
@@ -134,8 +136,8 @@
 
 .sidebar.collapsed {
   width: 80px;
-  top: 110px;
-  /* CONSERVÉ à 110px */
+  /* CONSERVÉ à 90px */
+  top: 90px;
 }
 
 .sidebar.collapsed .sidebar-main-content {
@@ -511,6 +513,7 @@
   transition: all 0.3s ease;
   width: 240px;
   justify-content: flex-start;
+  position: relative;
 }
 
 .sidebar.collapsed .sidebar-link {
