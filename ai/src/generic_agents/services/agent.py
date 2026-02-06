@@ -4,7 +4,6 @@ from typing import List, Optional
 from dotenv import load_dotenv
 
 from langchain.agents import create_agent
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import BaseMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
@@ -16,10 +15,10 @@ from ...generic_agents.tools.web_search import web_search_tool
 from ...generic_agents.tools.code_interpreter import code_interpreter_tool
 from ...generic_agents.tools.file_search import create_file_search_tool
 from ...generic_agents.mcp.client import get_integration_tools
+from ...generic_agents.services.llm_factory import get_llm, is_claude_model
+from ...generic_agents.utils.logger import log
 
 load_dotenv()
-
-OPENAI_API_KEY_GENERIC_AGENT = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
 
 
 async def create_generic_agent(
@@ -36,29 +35,39 @@ async def create_generic_agent(
     db: Optional[Session] = None,
 ):
     """ Create a generic LangChain agent with configurable tools """
-    # Initialize LLM
-    llm = ChatOpenAI(
-        model=model,
-        api_key=OPENAI_API_KEY_GENERIC_AGENT,
-        temperature=temperature,
-        streaming=streaming,
-    )
+    # Initialize LLM via factory
+    llm = get_llm(model=model, temperature=temperature, streaming=streaming)
+
+    # Check if using Claude (some tools are OpenAI-only)
+    using_claude = is_claude_model(model)
     
     # Build tools list based on configuration
     tools = []
+
+    # Web search works with all providers
     if enable_web_search:
         tools.append(web_search_tool)
+
+    # Code interpreter and file search are OpenAI-only
     if enable_code_interpreter:
-        tools.append(code_interpreter_tool)
+        if using_claude:
+            log.info("[AGENT] Code interpreter disabled - not compatible with Claude")
+        else:
+            tools.append(code_interpreter_tool)
+
     if enable_file_search and vector_store_id:
-        tools.append(create_file_search_tool(vector_store_id))
+        if using_claude:
+            log.info("[AGENT] File search disabled - not compatible with Claude")
+        else:
+            tools.append(create_file_search_tool(vector_store_id))
     
     # Build cache-friendly system prompt
+    # For Claude, don't mention disabled tools in the prompt
     system_prompt = BasePrompts.build_system_prompt(
         custom_prompt=base_prompt,
         enable_web_search=enable_web_search,
-        enable_code_interpreter=enable_code_interpreter,
-        enable_file_search=enable_file_search,
+        enable_code_interpreter=enable_code_interpreter and not using_claude,
+        enable_file_search=enable_file_search and not using_claude,
     )
     if enable_drive:
         # Load OneDrive/Microsoft tools using user's tokens

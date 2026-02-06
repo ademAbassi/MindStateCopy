@@ -1,24 +1,23 @@
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import {
-    FileText,
-    Loader2,
-    Paperclip,
-    Send,
-    X,
     AlertCircle,
     CheckCircle,
-    Search,
     ChevronDown,
     ChevronRight,
-    Plus,
     Download,
-    ExternalLink
+    ExternalLink,
+    Loader2,
+    Menu,
+    Plus,
+    Search,
+    Send,
+    X
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { insightAgentService } from "../../../api/insight";
-import { useKeycloakUser } from "../../../auth/KeycloakProvider";
-import { getUser } from "../../../api/users";
+import {insightAgentService} from "../../../api/insight";
+import {useKeycloakUser} from "../../../auth/KeycloakProvider";
+import {getUser} from "../../../api/users";
 import "./InsightAgentInterface.css";
 
 interface InsightAgentSession {
@@ -43,7 +42,7 @@ interface SessionInfo {
 }
 
 // Avatar pour l'utilisateur
-const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; initials?: string }) => {
+const UserAvatar = ({profileImage, initials = "U"}: { profileImage?: string; initials?: string }) => {
     return (
         <div className="user-avatar-container">
             {profileImage ? (
@@ -64,9 +63,11 @@ const InsightAvatar = () => (
     <div className="insight-avatar">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
             <g clipPath="url(#clip0_1966_1783)">
-                <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" 
-                      stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M21 21L16.65 16.65" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path
+                    d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z"
+                    stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M21 21L16.65 16.65" stroke="white" strokeWidth="2" strokeLinecap="round"
+                      strokeLinejoin="round"/>
                 <path d="M11 8V14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M8 11H14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </g>
@@ -86,14 +87,14 @@ const ConversationItem: React.FC<{
     onSelect: () => void;
     onDelete: (e: React.MouseEvent) => void;
     t: any;
-}> = ({ session, isActive, onSelect, onDelete, t }) => {
+}> = ({session, isActive, onSelect, onDelete, t}) => {
     return (
         <div
             className={`conversation-item-new ${isActive ? 'active' : ''}`}
             onClick={onSelect}
         >
             <div className="conversation-item-content">
-                {isActive && <div className="conversation-indicator" />}
+                {isActive && <div className="conversation-indicator"/>}
                 <div className="conversation-title-text">{session.title || t.noTitle}</div>
             </div>
 
@@ -105,9 +106,9 @@ const ConversationItem: React.FC<{
                     onDelete(e);
                 }}
             >
-                <div className="menu-dot" />
-                <div className="menu-dot" />
-                <div className="menu-dot" />
+                <div className="menu-dot"/>
+                <div className="menu-dot"/>
+                <div className="menu-dot"/>
             </button>
         </div>
     );
@@ -168,13 +169,19 @@ const groupSessionsByDate = (sessions: SessionInfo[], t: any) => {
 const ThreeDotsIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
         <g clipPath="url(#clip0_1648_14095)">
-            <path d="M11 12C11 12.2652 11.1054 12.5196 11.2929 12.7071C11.4804 12.8946 11.7348 13 12 13C12.2652 13 12.5196 12.8946 12.7071 12.7071C12.8946 12.5196 13 12.2652 13 12C13 11.7348 12.8946 11.4804 12.7071 11.2929C12.5196 11.1054 12.2652 11 12 11C11.7348 11 11.4804 11.1054 11.2929 11.2929C11.1054 11.4804 11 11.7348 11 12Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M11 19C11 19.2652 11.1054 19.5196 11.2929 19.7071C11.4804 19.8946 11.7348 20 12 20C12.2652 20 12.5196 19.8946 12.7071 19.7071C12.8946 19.5196 13 19.2652 13 19C13 18.7348 12.8946 18.4804 12.7071 18.2929C12.5196 18.1054 12.2652 18 12 18C11.7348 18 11.4804 18.1054 11.2929 18.2929C11.1054 18.4804 11 18.7348 11 19Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M11 5C11 5.26522 11.1054 5.51957 11.2929 5.70711C11.4804 5.89464 11.7348 6 12 6C12.2652 6 12.5196 5.89464 12.7071 5.70711C12.8946 5.51957 13 5.26522 13 5C13 4.73478 12.8946 4.48043 12.7071 4.29289C12.5196 4.10536 12.2652 4 12 4C11.7348 4 11.4804 4.10536 11.2929 4.29289C11.1054 4.48043 11 4.73478 11 5Z" stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+                d="M11 12C11 12.2652 11.1054 12.5196 11.2929 12.7071C11.4804 12.8946 11.7348 13 12 13C12.2652 13 12.5196 12.8946 12.7071 12.7071C12.8946 12.5196 13 12.2652 13 12C13 11.7348 12.8946 11.4804 12.7071 11.2929C12.5196 11.1054 12.2652 11 12 11C11.7348 11 11.4804 11.1054 11.2929 11.2929C11.1054 11.4804 11 11.7348 11 12Z"
+                stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path
+                d="M11 19C11 19.2652 11.1054 19.5196 11.2929 19.7071C11.4804 19.8946 11.7348 20 12 20C12.2652 20 12.5196 19.8946 12.7071 19.7071C12.8946 19.5196 13 19.2652 13 19C13 18.7348 12.8946 18.4804 12.7071 18.2929C12.5196 18.1054 12.2652 18 12 18C11.7348 18 11.4804 18.1054 11.2929 18.2929C11.1054 18.4804 11 18.7348 11 19Z"
+                stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path
+                d="M11 5C11 5.26522 11.1054 5.51957 11.2929 5.70711C11.4804 5.89464 11.7348 6 12 6C12.2652 6 12.5196 5.89464 12.7071 5.70711C12.8946 5.51957 13 5.26522 13 5C13 4.73478 12.8946 4.48043 12.7071 4.29289C12.5196 4.10536 12.2652 4 12 4C11.7348 4 11.4804 4.10536 11.2929 4.29289C11.1054 4.48043 11 4.73478 11 5Z"
+                stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </g>
         <defs>
             <clipPath id="clip0_1648_14095">
-                <rect width="24" height="24" fill="white" />
+                <rect width="24" height="24" fill="white"/>
             </clipPath>
         </defs>
     </svg>
@@ -182,7 +189,7 @@ const ThreeDotsIcon = () => (
 
 const InsightAgentInterface: React.FC = () => {
     // Auth
-    const { userId, isAuthenticated } = useKeycloakUser();
+    const {userId, isAuthenticated} = useKeycloakUser();
 
     // État pour la langue actuelle
     const [currentLanguage, setCurrentLanguage] = useState(() => {
@@ -200,7 +207,7 @@ const InsightAgentInterface: React.FC = () => {
             noConversationsSubtitle: "Démarrez votre première analyse<br />dans le panneau de droite.",
             deleteAll: "Supprimer toutes les analyses",
             loading: "Chargement...",
-            
+
             // Groupes de dates
             today: "Aujourd'hui",
             yesterday: "Hier",
@@ -209,23 +216,23 @@ const InsightAgentInterface: React.FC = () => {
             thisMonth: "Ce mois-ci",
             lastMonth: "Mois dernier",
             older: "Plus ancien",
-            
+
             // Chat interface
             agentTitle: "Insight Agent",
             statusReady: "Prêt à analyser",
             viewReport: "Voir le rapport",
             downloading: "Téléchargement...",
             downloadPDF: "Télécharger PDF",
-            
+
             // Messages
             welcomeMessage: "**👋 Bonjour ! Je suis votre assistant en analyse stratégique.**\n",
             newSessionMessage: "**Nouvelle session d'analyse**\n\nPosez-moi votre question ou demandez une analyse complète pour générer un rapport.",
             loadedSessionMessage: "**Session d'analyse chargée**\n\nVous pouvez continuer votre analyse ou demander un rapport complet.",
             notFoundMessage: "⚠️ Analyse introuvable\n\nCréons une nouvelle analyse pour commencer.",
-            
+
             // Input
             inputPlaceholder: "Décrivez votre demande d'analyse ou posez votre question...",
-            
+
             // Notifications
             allDeletedSuccess: "Toutes les analyses ont été supprimées",
             deleteError: "Erreur lors de la suppression",
@@ -233,10 +240,10 @@ const InsightAgentInterface: React.FC = () => {
             downloadError: "Échec du téléchargement",
             popupError: "Impossible d'ouvrir une nouvelle fenêtre. Vérifiez vos paramètres de bloqueur de pop-up.",
             htmlError: "Impossible de charger la vue HTML",
-            
+
             // Confirmations
             deleteConfirmation: "Voulez-vous vraiment supprimer cette analyse ?",
-            
+
             // Autres
             noTitle: "Analyse sans titre",
             serviceError: "Service temporairement indisponible. Veuillez réessayer.",
@@ -250,7 +257,7 @@ const InsightAgentInterface: React.FC = () => {
             noConversationsSubtitle: "Start your first analysis<br />in the right panel.",
             deleteAll: "Delete all analyses",
             loading: "Loading...",
-            
+
             // Date groups
             today: "Today",
             yesterday: "Yesterday",
@@ -259,23 +266,23 @@ const InsightAgentInterface: React.FC = () => {
             thisMonth: "This month",
             lastMonth: "Last month",
             older: "Older",
-            
+
             // Chat interface
             agentTitle: "Insight Agent",
             statusReady: "Ready to analyze",
             viewReport: "View report",
             downloading: "Downloading...",
             downloadPDF: "Download PDF",
-            
+
             // Messages
             welcomeMessage: "**👋 Hello! I am your strategic analysis assistant.**\n",
             newSessionMessage: "**New analysis session**\n\nAsk me your question or request a complete analysis to generate a report.",
             loadedSessionMessage: "**Analysis session loaded**\n\nYou can continue your analysis or request a complete report.",
             notFoundMessage: "⚠️ Analysis not found\n\nLet's create a new analysis to get started.",
-            
+
             // Input
             inputPlaceholder: "Describe your analysis request or ask your question...",
-            
+
             // Notifications
             allDeletedSuccess: "All analyses have been deleted",
             deleteError: "Error during deletion",
@@ -283,10 +290,10 @@ const InsightAgentInterface: React.FC = () => {
             downloadError: "Download failed",
             popupError: "Unable to open a new window. Check your pop-up blocker settings.",
             htmlError: "Unable to load HTML view",
-            
+
             // Confirmations
             deleteConfirmation: "Do you really want to delete this analysis?",
-            
+
             // Others
             noTitle: "Untitled analysis",
             serviceError: "Service temporarily unavailable. Please try again.",
@@ -300,7 +307,7 @@ const InsightAgentInterface: React.FC = () => {
             noConversationsSubtitle: "Inicie su primer análisis<br />en el panel derecho.",
             deleteAll: "Eliminar todos los análisis",
             loading: "Cargando...",
-            
+
             // Grupos de fechas
             today: "Hoy",
             yesterday: "Ayer",
@@ -309,23 +316,23 @@ const InsightAgentInterface: React.FC = () => {
             thisMonth: "Este mes",
             lastMonth: "Mes pasado",
             older: "Más antiguo",
-            
+
             // Interfaz de chat
             agentTitle: "Insight Agent",
             statusReady: "Listo para analizar",
             viewReport: "Ver informe",
             downloading: "Descargando...",
             downloadPDF: "Descargar PDF",
-            
+
             // Mensajes
             welcomeMessage: "**👋 ¡Hola! Soy tu asistente de análisis estratégico.**\n",
             newSessionMessage: "**Nueva sesión de análisis**\n\nHazme tu pregunta o solicita un análisis completo para generar un informe.",
             loadedSessionMessage: "**Sesión de análisis cargada**\n\nPuedes continuar tu análisis o solicitar un informe completo.",
             notFoundMessage: "⚠️ Análisis no encontrado\n\nCreemos un nuevo análisis para comenzar.",
-            
+
             // Input
             inputPlaceholder: "Describe tu solicitud de análisis o haz tu pregunta...",
-            
+
             // Notificaciones
             allDeletedSuccess: "Todos los análisis han sido eliminados",
             deleteError: "Error durante la eliminación",
@@ -333,10 +340,10 @@ const InsightAgentInterface: React.FC = () => {
             downloadError: "Error en la descarga",
             popupError: "No se puede abrir una nueva ventana. Verifica la configuración de bloqueador de ventanas emergentes.",
             htmlError: "No se puede cargar la vista HTML",
-            
+
             // Confirmaciones
             deleteConfirmation: "¿Realmente quieres eliminar este análisis?",
-            
+
             // Otros
             noTitle: "Análisis sin título",
             serviceError: "Servicio temporalmente no disponible. Por favor, inténtalo de nuevo.",
@@ -350,7 +357,7 @@ const InsightAgentInterface: React.FC = () => {
             noConversationsSubtitle: "Starten Sie Ihre erste Analyse<br />im rechten Bereich.",
             deleteAll: "Alle Analysen löschen",
             loading: "Wird geladen...",
-            
+
             // Datumsgruppen
             today: "Heute",
             yesterday: "Gestern",
@@ -359,23 +366,23 @@ const InsightAgentInterface: React.FC = () => {
             thisMonth: "Diesen Monat",
             lastMonth: "Letzten Monat",
             older: "Älter",
-            
+
             // Chat-Oberfläche
             agentTitle: "Insight Agent",
             statusReady: "Bereit zur Analyse",
             viewReport: "Bericht anzeigen",
             downloading: "Wird heruntergeladen...",
             downloadPDF: "PDF herunterladen",
-            
+
             // Nachrichten
             welcomeMessage: "**👋 Hallo! Ich bin Ihr strategischer Analyse-Assistent.**\n",
             newSessionMessage: "**Neue Analysesitzung**\n\nStellen Sie mir Ihre Frage oder fordern Sie eine vollständige Analyse an, um einen Bericht zu erstellen.",
             loadedSessionMessage: "**Analysesitzung geladen**\n\nSie können Ihre Analyse fortsetzen oder einen vollständigen Bericht anfordern.",
             notFoundMessage: "⚠️ Analyse nicht gefunden\n\nLassen Sie uns eine neue Analyse erstellen, um zu beginnen.",
-            
+
             // Input
             inputPlaceholder: "Beschreiben Sie Ihre Analyseanfrage oder stellen Sie Ihre Frage...",
-            
+
             // Benachrichtigungen
             allDeletedSuccess: "Alle Analysen wurden gelöscht",
             deleteError: "Fehler beim Löschen",
@@ -383,10 +390,10 @@ const InsightAgentInterface: React.FC = () => {
             downloadError: "Download fehlgeschlagen",
             popupError: "Kann kein neues Fenster öffnen. Überprüfen Sie Ihre Popup-Blocker-Einstellungen.",
             htmlError: "HTML-Ansicht kann nicht geladen werden",
-            
+
             // Bestätigungen
             deleteConfirmation: "Möchten Sie diese Analyse wirklich löschen?",
-            
+
             // Andere
             noTitle: "Analyse ohne Titel",
             serviceError: "Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
@@ -441,7 +448,7 @@ const InsightAgentInterface: React.FC = () => {
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
     const [reportAvailable, setReportAvailable] = useState<string | null>(null);
     const [downloading, setDownloading] = useState(false);
-    
+
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
         firstName?: string;
@@ -449,10 +456,13 @@ const InsightAgentInterface: React.FC = () => {
     }>({});
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
+    // État pour la sidebar responsive
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
-    
+
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
         if (!userProfile.firstName && !userProfile.lastName) return 'U';
@@ -466,7 +476,7 @@ const InsightAgentInterface: React.FC = () => {
     }, [userId, currentLanguage]);
 
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messages, thinking]);
 
     // Mettre à jour le message initial quand la langue change
@@ -482,7 +492,7 @@ const InsightAgentInterface: React.FC = () => {
                 },
             ]);
         }
-        
+
         // Mettre à jour les groupes expandés
         setExpandedGroups(new Set([t.today]));
     }, [currentLanguage, t.welcomeMessage, t.today]);
@@ -526,7 +536,7 @@ const InsightAgentInterface: React.FC = () => {
     };
 
     const showNotification = (type: "success" | "error", message: string) => {
-        setNotification({ type, message });
+        setNotification({type, message});
         setTimeout(() => setNotification(null), 5000);
     };
 
@@ -562,6 +572,8 @@ const InsightAgentInterface: React.FC = () => {
                 timestamp: new Date(),
             }
         ]);
+        setSidebarOpen(false); // Fermer la sidebar sur mobile
+
         // Refresh conversation list from server
         if (userId) {
             try {
@@ -611,7 +623,7 @@ const InsightAgentInterface: React.FC = () => {
             }
 
             setConversationId(conversationIdToLoad);
-            
+
             // Vérifier si un rapport est disponible
             try {
                 const hasReport = await insightAgentService.checkReportAvailable(conversationIdToLoad);
@@ -631,6 +643,7 @@ const InsightAgentInterface: React.FC = () => {
             setReportAvailable(null);
         } finally {
             setLoadingHistory(false);
+            setSidebarOpen(false); // Fermer la sidebar sur mobile
         }
     };
 
@@ -753,9 +766,9 @@ const InsightAgentInterface: React.FC = () => {
 
             if (!conversationId) {
                 result = await insightAgentService.createConversation(
-                    userId, 
-                    userMsg, 
-                    true, 
+                    userId,
+                    userMsg,
+                    true,
                     onStreamChunk
                 );
                 // Set the conversation ID from the response (if available)
@@ -764,10 +777,10 @@ const InsightAgentInterface: React.FC = () => {
                 }
             } else {
                 result = await insightAgentService.continueConversation(
-                    userId, 
-                    userMsg, 
-                    conversationId, 
-                    true, 
+                    userId,
+                    userMsg,
+                    conversationId,
+                    true,
                     onStreamChunk
                 );
             }
@@ -884,24 +897,41 @@ const InsightAgentInterface: React.FC = () => {
             {notification && (
                 <div className={`notification ${notification.type}`}>
                     {notification.type === "success" ? (
-                        <CheckCircle className="notification-icon" />
+                        <CheckCircle className="notification-icon"/>
                     ) : (
-                        <AlertCircle className="notification-icon" />
+                        <AlertCircle className="notification-icon"/>
                     )}
                     <span className="notification-message">{notification.message}</span>
                     <button
                         onClick={() => setNotification(null)}
                         className="notification-close"
                     >
-                        <X className="close-icon" />
+                        <X className="close-icon"/>
                     </button>
                 </div>
             )}
 
             {/* Container principal */}
             <div className="insight-agent-container">
-                {/* SIDEBAR HISTORIQUE */}
-                <div className="conversations-sidebar-new">
+                {/* Mobile Menu Button */}
+                <button
+                    onClick={() => setSidebarOpen(true)}
+                    className="lg:hidden fixed top-4 left-4 z-40 p-3 bg-white rounded-2xl shadow-lg border border-gray-200"
+                >
+                    <Menu size={24} className="text-gray-700"/>
+                </button>
+
+                {/* SIDEBAR HISTORIQUE - RESPONSIVE */}
+                <div
+                    className={`conversations-sidebar-new fixed lg:static inset-y-0 left-0 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+                    {/* Mobile Header */}
+                    <div className="lg:hidden flex items-center justify-between p-4 border-b border-gray-200 bg-white">
+                        <h2 className="text-lg font-semibold text-gray-900">{t.history}</h2>
+                        <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-xl">
+                            <X size={24} className="text-gray-600"/>
+                        </button>
+                    </div>
+
                     {/* Header */}
                     <div className="sidebar-header">
                         <h2 className="sidebar-title">{t.history}</h2>
@@ -910,7 +940,7 @@ const InsightAgentInterface: React.FC = () => {
                                 className="history-menu-button"
                                 onClick={() => setShowHistoryMenu(!showHistoryMenu)}
                             >
-                                <ThreeDotsIcon />
+                                <ThreeDotsIcon/>
                             </button>
 
                             {/* Menu déroulant */}
@@ -920,17 +950,27 @@ const InsightAgentInterface: React.FC = () => {
                                         onClick={deleteAllConversations}
                                         className="menu-delete-btn"
                                     >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                             viewBox="0 0 20 20" fill="none">
                                             <g clipPath="url(#clip0_1703_10495)">
-                                                <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5"
+                                                      strokeLinecap="round" strokeLinejoin="round"/>
+                                                <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5"
+                                                      strokeLinecap="round" strokeLinejoin="round"/>
+                                                <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5"
+                                                      strokeLinecap="round" strokeLinejoin="round"/>
+                                                <path
+                                                    d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335"
+                                                    stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round"
+                                                    strokeLinejoin="round"/>
+                                                <path
+                                                    d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333"
+                                                    stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round"
+                                                    strokeLinejoin="round"/>
                                             </g>
                                             <defs>
                                                 <clipPath id="clip0_1703_10495">
-                                                    <rect width="20" height="20" fill="white" />
+                                                    <rect width="20" height="20" fill="white"/>
                                                 </clipPath>
                                             </defs>
                                         </svg>
@@ -952,7 +992,7 @@ const InsightAgentInterface: React.FC = () => {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="search-input"
                             />
-                            <Search className="search-icon" size={20} color="#595959" />
+                            <Search className="search-icon" size={20} color="#595959"/>
                         </div>
 
                         {/* Bouton Nouvelle Analyse */}
@@ -961,7 +1001,7 @@ const InsightAgentInterface: React.FC = () => {
                             className="new-conversation-button"
                             onClick={() => loadSession("new")}
                         >
-                            <Plus size={20} strokeWidth={2.5} />
+                            <Plus size={20} strokeWidth={2.5}/>
                             <span>{t.newAnalysis}</span>
                         </button>
 
@@ -972,9 +1012,9 @@ const InsightAgentInterface: React.FC = () => {
                                     <div className="empty-title">
                                         {t.noConversationsTitle}
                                     </div>
-                                    <div 
+                                    <div
                                         className="empty-subtitle"
-                                        dangerouslySetInnerHTML={{ __html: t.noConversationsSubtitle }}
+                                        dangerouslySetInnerHTML={{__html: t.noConversationsSubtitle}}
                                     />
                                 </div>
                             ) : (
@@ -991,9 +1031,9 @@ const InsightAgentInterface: React.FC = () => {
                                                     <span className="group-title">{groupName}</span>
                                                     <button type="button" className="group-toggle-btn">
                                                         {isExpanded ? (
-                                                            <ChevronDown size={18} />
+                                                            <ChevronDown size={18}/>
                                                         ) : (
-                                                            <ChevronRight size={18} />
+                                                            <ChevronRight size={18}/>
                                                         )}
                                                     </button>
                                                 </div>
@@ -1020,20 +1060,23 @@ const InsightAgentInterface: React.FC = () => {
                     </div>
                 </div>
 
-                {/* CONTENEUR DROITE */}
+                {/* Overlay pour mobile */}
+                {sidebarOpen &&
+                    <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)}/>}
+
+                {/* CONTENEUR DROITE - RESPONSIVE */}
                 <div className="insight-chat-container">
                     {/* ZONE CHAT PRINCIPALE */}
                     <div className="chat-area">
-                        {/* HEADER du chat principal */}
+                        {/* HEADER du chat principal - RESPONSIVE */}
                         <div className="chat-header">
                             <div className="header-content">
                                 <div className="header-left">
                                     <div className="chat-title">
                                         {t.agentTitle}
                                     </div>
-                              
                                 </div>
-                                {/* VERSION ORIGINALE : Affiche toujours les boutons si rapport disponible */}
+                                {/* VERSION RESPONSIVE : Boutons adaptés */}
                                 {reportAvailable && (
                                     <div className="header-buttons">
                                         <button
@@ -1041,10 +1084,11 @@ const InsightAgentInterface: React.FC = () => {
                                             disabled={downloading || thinking}
                                             className="view-report-btn"
                                         >
-                                            <ExternalLink className="report-icon" />
-                                            <span className="report-btn-text">
+                                            <ExternalLink className="report-icon"/>
+                                            <span className="report-btn-text hidden sm:inline">
                                                 {t.viewReport}
                                             </span>
+                                            <span className="sm:hidden">Voir</span>
                                         </button>
                                         <button
                                             onClick={() => handleDownload("rapport-insight.pdf")}
@@ -1053,17 +1097,19 @@ const InsightAgentInterface: React.FC = () => {
                                         >
                                             {downloadingFiles.has("rapport-insight.pdf") || downloading ? (
                                                 <>
-                                                    <Loader2 className="download-icon loading" />
-                                                    <span className="download-btn-text">
+                                                    <Loader2 className="download-icon loading"/>
+                                                    <span className="download-btn-text hidden sm:inline">
                                                         {t.downloading}
                                                     </span>
+                                                    <span className="sm:hidden">...</span>
                                                 </>
                                             ) : (
                                                 <>
-                                                    <Download className="download-icon" />
-                                                    <span className="download-btn-text">
+                                                    <Download className="download-icon"/>
+                                                    <span className="download-btn-text hidden sm:inline">
                                                         {t.downloadPDF}
                                                     </span>
+                                                    <span className="sm:hidden">PDF</span>
                                                 </>
                                             )}
                                         </button>
@@ -1077,7 +1123,7 @@ const InsightAgentInterface: React.FC = () => {
                             {loadingHistory ? (
                                 <div className="loading-container">
                                     <div className="loading-spinner">
-                                        <Loader2 className="spinner-icon" />
+                                        <Loader2 className="spinner-icon"/>
                                         <span className="loading-text">{t.loading}</span>
                                     </div>
                                 </div>
@@ -1093,9 +1139,11 @@ const InsightAgentInterface: React.FC = () => {
                                                 key={i}
                                                 className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
                                             >
-                                                <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"} ${shouldAvatarAlignWithLastLine ? 'items-baseline' : ''}`}>
+                                                <div
+                                                    className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"} ${shouldAvatarAlignWithLastLine ? 'items-baseline' : ''}`}>
                                                     {/* Avatar */}
-                                                    <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                    <div
+                                                        className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""} hidden sm:flex`}>
                                                         {msg.role === "user" ? (
                                                             profileImage ? (
                                                                 <img
@@ -1104,12 +1152,13 @@ const InsightAgentInterface: React.FC = () => {
                                                                     className="avatar-image-in-message"
                                                                 />
                                                             ) : (
-                                                                <div className="avatar-initials-in-message user-avatar-initials">
+                                                                <div
+                                                                    className="avatar-initials-in-message user-avatar-initials">
                                                                     {getInitialsFromName()}
                                                                 </div>
                                                             )
                                                         ) : (
-                                                            <InsightAvatar />
+                                                            <InsightAvatar/>
                                                         )}
                                                     </div>
 
@@ -1141,7 +1190,7 @@ const InsightAgentInterface: React.FC = () => {
                             )}
                         </div>
 
-                        {/* INPUT */}
+                        {/* INPUT - RESPONSIVE */}
                         <div className="message-input-container">
                             <div className="input-content">
                                 <div className="input-left-section">
@@ -1153,6 +1202,7 @@ const InsightAgentInterface: React.FC = () => {
                                         placeholder={t.inputPlaceholder}
                                         className="message-textarea"
                                         rows={1}
+                                        style={{minHeight: "44px", maxHeight: "120px"}}
                                     />
                                 </div>
 
@@ -1163,9 +1213,9 @@ const InsightAgentInterface: React.FC = () => {
                                     title="Envoyer le message"
                                 >
                                     {thinking ? (
-                                        <Loader2 className="send-icon loading" />
+                                        <Loader2 className="send-icon loading"/>
                                     ) : (
-                                        <Send className="send-icon" />
+                                        <Send className="send-icon"/>
                                     )}
                                 </button>
                             </div>
