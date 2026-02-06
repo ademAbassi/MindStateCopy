@@ -41,8 +41,24 @@ export const initKeycloak = async () => {
       }
 
       try {
-        const authBaseUrl = import.meta.env.VITE_AI_URL.replace('/ai', '');
-        console.log("Exchanging code at:", `${authBaseUrl}/auth/token-exchange`);
+        // Get the AI URL from environment
+        const aiUrl = import.meta.env.VITE_AI_URL;
+        console.log("AI URL from env:", aiUrl);
+
+        // Parse the URL properly to get protocol and host
+        let authBaseUrl: string;
+        try {
+          const url = new URL(aiUrl);
+          authBaseUrl = `${url.protocol}//${url.host}`;
+        } catch (e) {
+          console.error("Failed to parse VITE_AI_URL:", aiUrl, e);
+          // Fallback to string replace if URL parsing fails
+          authBaseUrl = aiUrl.replace('/ai', '');
+        }
+
+        console.log("Auth base URL:", authBaseUrl);
+        console.log("Token exchange URL:", `${authBaseUrl}/auth/token-exchange`);
+
         const tokenResponse = await fetch(
           `${authBaseUrl}/auth/token-exchange`, // your FastAPI endpoint
           {

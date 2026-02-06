@@ -7,6 +7,7 @@ import { initKeycloak, login } from "./auth/keycloak-mobile";   // ← new impor
 import "../index.css";
 import "leaflet/dist/leaflet.css";
 import { Crypto } from '@peculiar/webcrypto';
+import "./debug-env";  // ← Debug environment variables
 
 if (typeof window !== 'undefined') {
   const hasCrypto = !!window.crypto;
@@ -33,17 +34,17 @@ initKeycloak()
     console.log("🔑 Keycloak initialized. Authenticated:", kc.authenticated);
 
     setInterval(() => {
-      kc.updateToken(30).catch(() => {});
+      kc.updateToken(30).catch(() => { });
     }, 60000);
 
     console.log("Rendering React root now");
     ReactDOM.createRoot(rootElement).render(
       // <React.StrictMode>   ← keep commented if you want
-        <QueryClientProvider client={queryClient}>
-          <KeycloakProvider>
-            <App />
-          </KeycloakProvider>
-        </QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <KeycloakProvider>
+          <App />
+        </KeycloakProvider>
+      </QueryClientProvider>
       // </React.StrictMode>
     );
     console.log("React render called");
