@@ -20,9 +20,6 @@ AVAILABLE_MODELS = [
     "gpt-5.2",
     # Anthropic Claude Models
     "claude-sonnet-4-5",
-    "claude-3-5-sonnet-latest",
-    "claude-3-5-haiku-latest",
-    "claude-3-opus-latest",
 ]
 
 HARDCODED_FALLBACK = "gpt-4o-mini" 
