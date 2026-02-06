@@ -222,7 +222,6 @@ export default function ConfigForm({
         align-items: center;
         justify-content: center;
         padding: 2rem 1rem;
-        background: #f9fafb;
     }
 
     .config-form-container {
