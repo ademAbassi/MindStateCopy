@@ -117,15 +117,16 @@
    SIDEBAR (sans le logo) - ESPACE AVEC LE CONTAINER LOGO AUGMENTÉ
    ================================================ */
 .sidebar {
-  position: relative !important;
+  position: relative;
   /* CONSERVÉ à 90px */
   top: 90px;
   left: 16px;
+  height: auto;
   padding: 32px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: flex-end;
+  align-self: flex-start; /* important */
   border-radius: 16px;
   border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
   background: var(--shades-neutrals-black-2, #FCFCFC);
@@ -222,7 +223,6 @@
   font-weight: bold;
   font-size: 16px;
   flex-shrink: 0;
-  overflow: hidden;
   transition: all 0.3s ease;
 }
 
@@ -616,10 +616,10 @@
 /* Remove fixed positioning on mobile → becomes part of flex flow */
 @media (max-width: 768px) {
   .sidebar {
-    position: relative !important;
-    width: 80px !important;
+    position: relative;
+    width: 80px;
     min-width: 80px;
-    height: auto !important;
+    height: auto;
     padding: 8px 8px;
     border-radius: 0;
     border-right: 1px solid #F0F0F0;
@@ -631,7 +631,7 @@
 
   /* Logo container becomes sticky at top */
   .sidebar-logo-container {
-    position: fixed !important;
+    position: fixed;
     top: 4px;
     left: 8px;
     z-index: 10;
