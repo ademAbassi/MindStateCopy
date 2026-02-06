@@ -8,7 +8,8 @@
     --gray: #A0AEC0;
     --light-gray: #E2E8F0;
     --bg-light: #F7FAFC;
-    --white: #fff;
+    --bg-main: #FCFCFC;
+    --white: #FFF;
 
     /* Brand */
     --gradient-primary: linear-gradient(135deg, #7B61FF, #ff35c9);
