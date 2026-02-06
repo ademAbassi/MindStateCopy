@@ -107,7 +107,8 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  width: 491px;
+  width: 100%;
+  min-width: 0;
 }
 
 .match-card:hover {
