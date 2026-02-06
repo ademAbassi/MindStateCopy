@@ -1,7 +1,8 @@
 .match-results-container {
-  padding: 32px;
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
+  padding: 30px;
+
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -90,8 +91,9 @@
 }
 .matches-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(491px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 3 colonnes */
   gap: 24px;
+  align-items: start;
 }
 
 /* Card Styles */
@@ -490,8 +492,20 @@
     justify-content: center;
   }
 
-  .matches-grid {
-    grid-template-columns: 1fr;
+  .match-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 0.5px solid #e5e7eb;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    width: 100%;        /* IMPORTANT: plus de width fixe */
+    max-width: 491px;   /* optionnel: garde le look de la maquette */
+    justify-self: stretch;
   }
 
   .match-card {
@@ -528,4 +542,21 @@
   align-items: flex-start !important;   /* ensures children (title/subtitle) align left */
   text-align: left;            /* fallback for text alignment */
   flex: 1;                     /* ← Key addition: lets it grow to fill space, pushing button firmly right */             /* optional: prevents it from taking too much space if titles are long */
+}
+
+/* Breakpoints: 2 colonnes puis 1 colonne */
+@media (max-width: 1400px) {
+  .matches-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .matches-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .match-card {
+    max-width: none;
+  }
 }

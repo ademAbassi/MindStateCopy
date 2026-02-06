@@ -128,9 +128,6 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
             {results?.total_matches_found} correspondance(s) trouvée(s) sur {results?.total_opportunities_analyzed} opportunité(s) analysée(s)
           </p>
         </div>
-        <button className="reset-btn" onClick={onReset}>
-          <span>Nouveau Match</span>
-        </button>
       </div>
 
       {results?.matches.length === 0 ? (

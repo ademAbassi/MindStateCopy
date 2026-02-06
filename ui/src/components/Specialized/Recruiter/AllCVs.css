@@ -1602,3 +1602,36 @@ body {
   background: #F3F4F6;
   color: #6B7280;
 }
+
+@keyframes toastSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.custom-toast.toast-enter {
+  animation: toastSlideInRight 180ms ease-out;
+}
+
+@keyframes toastSlideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toastSlideOutRight {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(16px); }
+}
+
+.custom-toast.toast-enter {
+  animation: toastSlideInRight 180ms ease-out;
+}
+
+.custom-toast.toast-exit {
+  animation: toastSlideOutRight 180ms ease-in;
+}

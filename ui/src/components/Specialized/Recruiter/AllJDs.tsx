@@ -118,6 +118,28 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
 
+
+  const [toast, setToast] = useState<{
+    open: boolean;
+    message: string;
+    visible: boolean;
+  }>({
+    open: false,
+    message: '',
+    visible: false,
+  });
+
+  const showToast = (message: string) => {
+    setToast({ open: true, visible: true, message });
+  };
+
+  const hideToast = () => {
+    setToast((prev) => ({ ...prev, open: false }));
+    window.setTimeout(() => {
+      setToast((prev) => ({ ...prev, visible: false }));
+    }, 180);
+  };
+
   const [enabledFilters, setEnabledFilters] = useState({
     seniorite: false,
     domaine: false,
@@ -229,12 +251,19 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   const handleMatch = async (jdId: number) => {
     try {
       setMatchingJdId(jdId);
+
+      showToast("Analyse de l'offre en cours...");
+
       const results: JDMatchResponse = await findProfilesForJD(jdId);
       onMatch(results);
     } catch (e) {
       console.error('PROFILE MATCH ERROR:', e);
+
+      showToast("Une erreur s'est produite. Réessayez.");
+      window.setTimeout(() => hideToast(), 3000);
     } finally {
       setMatchingJdId(null);
+      hideToast();
     }
   };
 
@@ -498,6 +527,37 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
             style={{ display: 'none' }}
         />
 
+        {toast.visible && (
+            <div className={`custom-toast ${toast.open ? 'toast-enter' : 'toast-exit'}`} role="status" aria-live="polite">
+              <div className="custom-toast-spinner" aria-hidden="true">
+                {/* Spinner type “spark” */}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 2v3" />
+                    <path d="M12 19v3" />
+                    <path d="M4.22 4.22l2.12 2.12" />
+                    <path d="M17.66 17.66l2.12 2.12" />
+                    <path d="M2 12h3" />
+                    <path d="M19 12h3" />
+                    <path d="M4.22 19.78l2.12-2.12" />
+                    <path d="M17.66 6.34l2.12-2.12" />
+                  </g>
+                </svg>
+              </div>
+
+              <span className="custom-toast-text">{toast.message}</span>
+
+              <button
+                  type="button"
+                  className="custom-toast-close"
+                  onClick={hideToast}
+                  aria-label="Fermer"
+              >
+                ×
+              </button>
+            </div>
+        )}
+
         {showDeleteModal && (
             <div
                 className="modal-overlay"
@@ -555,7 +615,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
             </h1>
 
             <button className="btn-primary" onClick={handleTopMatch} disabled={loading || isUploading || matchingJdId !== null}>
-              {matchingJdId ? 'Matching...' : 'Matcher offre'}
+              Matcher offre
             </button>
           </div>
 

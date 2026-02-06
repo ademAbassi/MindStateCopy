@@ -99,17 +99,26 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   const [selectedCV, setSelectedCV] = useState<CVDetail | null>(null);
   const [showCVModal, setShowCVModal] = useState(false);
 
-  const [toast, setToast] = useState<{ open: boolean; message: string }>({
+  const [toast, setToast] = useState<{
+    open: boolean;
+    message: string;
+    visible: boolean;
+  }>({
     open: false,
     message: '',
+    visible: false,
   });
 
   const showToast = (message: string) => {
-    setToast({ open: true, message });
+    setToast({ open: true, visible: true, message });
   };
 
   const hideToast = () => {
+
     setToast((prev) => ({ ...prev, open: false }));
+    window.setTimeout(() => {
+      setToast((prev) => ({ ...prev, visible: false }));
+    }, 180);
   };
 
 
@@ -236,19 +245,16 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   };
 
   const handleMatch = async (cvId: number) => {
-    console.log('CALLING MATCH API FOR:', cvId);
 
     try {
       setMatchingCvId(cvId);
 
-      showToast('Analyse de CV en cours...');
+      showToast('Analyse du CV en cours...');
 
       const results = await findOpportunities(cvId);
-      console.log('MATCH RESULT:', results);
 
       if (onMatch) onMatch(results);
     } catch (error) {
-      console.error('MATCH ERROR:', error);
 
       showToast("Une erreur s'est produite. Réessayez.");
       window.setTimeout(() => hideToast(), 3000);
@@ -478,8 +484,8 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             style={{ display: 'none' }}
         />
 
-        {toast.open && (
-            <div className="custom-toast" role="status" aria-live="polite">
+        {toast.visible && (
+            <div className={`custom-toast ${toast.open ? 'toast-enter' : 'toast-exit'}`} role="status" aria-live="polite">
               <div className="custom-toast-spinner" aria-hidden="true">
                 {/* Spinner type “spark” comme ta capture */}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
