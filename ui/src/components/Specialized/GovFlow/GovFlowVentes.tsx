@@ -8,7 +8,7 @@ import {
   CompanyIUResponse,
   getAllCompanyIU,
   uploadMultipleVentes,
-} from '../../../api/govflowAgentService';
+} from '../../../api/govflowAgent';
 
 interface UploadResult {
   file: string;
