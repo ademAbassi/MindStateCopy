@@ -436,11 +436,12 @@ const WorkspacesInterface: React.FC = () => {
                                 {editing ? "Modifier l'espace" : "Créer un nouvel espace"}
                             </div>
                             <button
-                                className="relative overflow-hidden hover:opacity-70 transition-opacity p-2 rounded-full hover:bg-gray-100"
+                                className="relative flex items-center justify-center rounded-full
+           hover:bg-gray-100 hover:opacity-70 transition-opacity"
                                 style={{ width: 32, height: 32 }}
                                 onClick={handleCloseModal}
                             >
-                                <IconX 
+                                <IconX
                                     className="w-6 h-6 sm:w-7 sm:h-7"
                                     style={{ color: '#BFBFBF' }}
                                     stroke={1.5}
