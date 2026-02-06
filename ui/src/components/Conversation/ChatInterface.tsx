@@ -3,7 +3,7 @@ import {FileIcon} from "@untitledui/file-icons";
 import {createPortal} from "react-dom";
 import toast from "react-hot-toast";
 import {IconX} from "@tabler/icons-react";
-import {FaCheck, FaCopy, FaStop, FaTimes} from "react-icons/fa";
+import {FaCheck, FaCopy, FaDownload, FaStop, FaTimes} from "react-icons/fa";
 import {createAgent, getAgentsByUser, sendMessage} from "../../api/agents";
 import {deleteConversation, getConversationMessages} from "../../api/conversations";
 import {getLLMs, getUserEffectiveDefault, setDefaultLLM} from "../../api/llms";
@@ -797,6 +797,7 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
     className
 }) => {
     const [copied, setCopied] = useState(false);
+    const [downloaded, setDownloaded] = useState(false);
 
     const handleCopy = () => {
         const code = String(children).replace(/\n$/, '');
@@ -805,6 +806,62 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
             setTimeout(() => setCopied(false), 2000);
         });
     };
+
+    // 🆕 Download handler - plain code file
+const handleDownload = () => {
+    const code = String(children).replace(/\n$/, '');
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : 'txt';
+    
+    // Map language names to proper file extensions
+    const extensionMap: { [key: string]: string } = {
+        'javascript': 'js',
+        'typescript': 'ts',
+        'typescriptreact': 'tsx',
+        'javascriptreact': 'jsx',
+        'python': 'py',
+        'java': 'java',
+        'csharp': 'cs',
+        'cpp': 'cpp',
+        'c': 'c',
+        'php': 'php',
+        'ruby': 'rb',
+        'go': 'go',
+        'rust': 'rs',
+        'swift': 'swift',
+        'kotlin': 'kt',
+        'scala': 'scala',
+        'html': 'html',
+        'css': 'css',
+        'scss': 'scss',
+        'json': 'json',
+        'xml': 'xml',
+        'yaml': 'yaml',
+        'yml': 'yml',
+        'markdown': 'md',
+        'sql': 'sql',
+        'bash': 'sh',
+        'shell': 'sh',
+        'powershell': 'ps1',
+        'text': 'txt',
+    };
+
+    const extension = extensionMap[language.toLowerCase()] || 'txt';
+    
+    // Download as plain text file
+    const blob = new Blob([code], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `code.${extension}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    setDownloaded(true);
+    setTimeout(() => setDownloaded(false), 2000);
+};
 
     const match = /language-(\w+)/.exec(className || '');
     const language = match ? match[1] : 'text';
@@ -840,33 +897,66 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
                 >
                     {language}
                 </span>
-                <button
-                    className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
-                    style={{
-                        backgroundColor: '#3e3e42',
-                        color: '#cccccc'
-                    }}
-                    onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#505050';
-                    }}
-                    onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '#3e3e42';
-                    }}
-                    onClick={handleCopy}
-                    title={copied ? "Copié !" : "Copier le code"}
-                >
-                    {copied ? (
-                        <>
-                            <FaCheck className="w-3 h-3" />
-                            <span>Copié !</span>
-                        </>
-                    ) : (
-                        <>
-                            <FaCopy className="w-3 h-3" />
-                            <span>Copier</span>
-                        </>
-                    )}
-                </button>
+                {/* 🆕 Button group */}
+                <div className="flex items-center gap-2">
+                    {/* Copy button */}
+                    <button
+                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                        style={{
+                            backgroundColor: '#3e3e42',
+                            color: '#cccccc'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#505050';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#3e3e42';
+                        }}
+                        onClick={handleCopy}
+                        title={copied ? "Copié !" : "Copier le code"}
+                    >
+                        {copied ? (
+                            <>
+                                <FaCheck className="w-3 h-3" />
+                                <span>Copié !</span>
+                            </>
+                        ) : (
+                            <>
+                                <FaCopy className="w-3 h-3" />
+                                <span>Copier</span>
+                            </>
+                        )}
+                    </button>
+
+                    {/* 🆕 Download button */}
+                    <button
+                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                        style={{
+                            backgroundColor: '#3e3e42',
+                            color: '#cccccc'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#505050';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#3e3e42';
+                        }}
+                        onClick={handleDownload}
+                        title={downloaded ? "Téléchargé !" : "Télécharger le code"}
+                    >
+                        {downloaded ? (
+                            <>
+                                <FaCheck className="w-3 h-3" />
+                                <span>Téléchargé !</span>
+                            </>
+                        ) : (
+                            <>
+                                <FaDownload className="w-3 h-3" />
+                                <span>Télécharger</span>
+                            </>
+                        )}
+                    </button>
+                </div>
             </div>
 
             {/* Code with syntax highlighting - PDF safe */}
@@ -894,6 +984,17 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
     );
 };
 
+// 🆕 Helper function for HTML escaping
+function escapeHtml(text: string): string {
+    const map: { [key: string]: string } = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, (m) => map[m]);
+}
 
 // Chart Renderer Component
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) => {
