@@ -822,10 +822,19 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 <table className="cv-table">
                   <thead>
                   <tr>
-                    <th className="checkbox-cell">
-                      <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} className="checkbox" />
+                    {/* ✅ On met le checkbox "select all" DANS la colonne Nom (pattern AllJDs) */}
+                    <th className="col-nom">
+                      <div className="cv-name-header">
+                        <input
+                            type="checkbox"
+                            checked={isAllSelected}
+                            onChange={handleSelectAll}
+                            className="checkbox"
+                        />
+                        <span>Nom de fichier</span>
+                      </div>
                     </th>
-                    <th className="col-nom">Nom</th>
+
                     <th className="col-position">Position</th>
                     <th className="col-domaine">Domaine</th>
                     <th className="col-seniorite">Séniorité</th>
@@ -834,27 +843,50 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                     <th className="col-actions"></th>
                   </tr>
                   </thead>
+
                   <tbody>
                   {paginatedData.map((row) => (
                       <tr key={row.id} className={selectedRows.includes(row.id) ? 'selected' : ''}>
-                        <td className="checkbox-cell">
-                          <input
-                              type="checkbox"
-                              checked={selectedRows.includes(row.id)}
-                              onChange={() => handleSelectRow(row.id)}
-                              className="checkbox"
-                          />
-                        </td>
+                        {/* ✅ On met le checkbox de ligne + icône + texte DANS la colonne Nom */}
                         <td className="col-nom">
-                          <span className="file-name-text">{row.nom}</span>
+                          <div className="cv-name-cell">
+                            <input
+                                type="checkbox"
+                                checked={selectedRows.includes(row.id)}
+                                onChange={() => handleSelectRow(row.id)}
+                                className="checkbox"
+                            />
+
+                            <span className="cv-file-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path
+                      d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"
+                      stroke="#9CA3AF"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                  />
+                  <path
+                      d="M14 3v6h6"
+                      stroke="#9CA3AF"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+
+                            <span className="file-name-text">{row.nom}</span>
+                          </div>
                         </td>
+
                         <td className="col-position">{row.position}</td>
                         <td className="col-domaine">{row.domaine}</td>
+
                         <td className="col-seniorite">
-        <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
-          {row.seniorite.toUpperCase?.() ?? row.seniorite}
-        </span>
+            <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
+              {row.seniorite.toUpperCase?.() ?? row.seniorite}
+            </span>
                         </td>
+
                         <td className="col-experience">{row.experience}</td>
                         <td className="col-date">{row.ajouteLe}</td>
 
@@ -900,8 +932,12 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
                   {Array.from({ length: Math.max(0, rowsPerPage - paginatedData.length) }).map((_, i) => (
                       <tr key={`empty-${safeCurrentPage}-${i}`} className="empty-row" aria-hidden="true">
-                        <td className="checkbox-cell" />
-                        <td className="col-nom">&nbsp;</td>
+                        <td className="col-nom">
+                          <div className="cv-name-cell">
+                            <span className="cv-file-icon" aria-hidden="true" />
+                            &nbsp;
+                          </div>
+                        </td>
                         <td className="col-position">&nbsp;</td>
                         <td className="col-domaine">&nbsp;</td>
                         <td className="col-seniorite">&nbsp;</td>
@@ -911,9 +947,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                       </tr>
                   ))}
                   </tbody>
-
                 </table>
               </div>
+
 
               <div className="pagination">
                 <div className="pagination-info">

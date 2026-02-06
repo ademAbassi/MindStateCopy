@@ -1487,3 +1487,51 @@ body {
   padding: 10px 16px !important;
   border-radius: 10px !important;
 }
+
+.cv-name-header{
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  column-gap: 10px;
+}
+.cv-name-header .checkbox{
+  opacity: 1 !important;
+  margin: 0;
+  justify-self: center;
+}
+
+.cv-name-cell{
+  display: grid;
+  grid-template-columns: 28px 18px 1fr; /* checkbox | icon | text */
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+}
+
+.cv-name-cell .checkbox{
+  margin: 0;
+  justify-self: center;
+  opacity: 0; /* hidden by default */
+}
+
+.cv-table tbody tr:hover .cv-name-cell .checkbox,
+.cv-table tbody tr.selected .cv-name-cell .checkbox{
+  opacity: 1;
+}
+
+.cv-file-icon{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  justify-self: center;
+}
+
+.cv-name-cell .file-name-text{
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
