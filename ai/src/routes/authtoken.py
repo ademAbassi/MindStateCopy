@@ -8,7 +8,7 @@ router = APIRouter(prefix="/auth")
 class TokenExchangeRequest(BaseModel):
     code: str
     code_verifier: str
-    redirect_uri: str = "mindstate://callback"
+    redirect_uri: str = os.getenv("VITE_REDIRECT_URI")  # Default redirect URI from env
 
 @router.post("/token-exchange")
 async def exchange_token(req: TokenExchangeRequest):

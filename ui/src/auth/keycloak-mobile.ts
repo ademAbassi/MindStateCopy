@@ -20,7 +20,8 @@ export const initKeycloak = async () => {
 
   if (isNative) {
     App.addListener("appUrlOpen", async (event) => {
-      if (!event.url.startsWith("mindstate://callback")) return;
+      const redirectUri = import.meta.env.VITE_REDIRECT_URI ;
+      if (!event.url.startsWith(redirectUri)) return;
 
       const urlObj = new URL(event.url);
       const code = urlObj.searchParams.get("code");
@@ -50,7 +51,7 @@ export const initKeycloak = async () => {
     body: JSON.stringify({
       code,
       code_verifier: codeVerifier,
-      redirect_uri: "mindstate://callback",
+      redirect_uri: redirectUri,
     }),
   }
 );
