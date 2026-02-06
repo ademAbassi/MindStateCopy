@@ -340,7 +340,7 @@ const ClientsInterface: React.FC = () => {
     return (
         <div>
             {/* Page Header */}
-            <div className="page-header m-3">
+            <div className="page-header">
                 <h1>{t.title}</h1>
                 <p>{t.description}</p>
             </div>

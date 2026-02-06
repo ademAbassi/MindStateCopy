@@ -14,13 +14,10 @@ import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useNavigate } from "react-router-dom";
 import {
     IconPlus,
-    IconFiles,
-    IconBrain,
     IconDotsVertical,
     IconPencil,
     IconTrash,
     IconX,
-    IconFolderOpen,
 } from "@tabler/icons-react";
 import DeleteWorkspaceModal from "./Deleteworkspacemodal";
 
