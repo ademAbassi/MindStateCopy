@@ -54,7 +54,7 @@
 
 /* Logo MindState - AUGMENTÉ ET CLIQUABLE */
 .sidebar-logo-container img:first-child {
-  height: 42px;
+  height: 48px;
   transition: opacity 0.2s ease, transform 0.2s ease;
   object-fit: contain;
   flex-shrink: 0;
@@ -73,7 +73,7 @@
 
 /* Logo Inetum - BEAUCOUP PLUS GRAND ET CLIQUABLE */
 .sidebar-logo-container img:last-child {
-  height: 72px;
+  height: 48px;
   max-width: 160px;
   transition: opacity 0.2s ease, transform 0.2s ease;
   object-fit: contain;
@@ -117,17 +117,16 @@
    SIDEBAR (sans le logo) - ESPACE AVEC LE CONTAINER LOGO AUGMENTÉ
    ================================================ */
 .sidebar {
-  position: fixed;
+  position: relative;
+  /* CONSERVÉ à 90px */
+  top: 90px;
   left: 16px;
-  top: 110px;
-  /* CONSERVÉ à 110px */
-  width: 264px;
-  height: 990px;
+  height: auto;
   padding: 32px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: flex-end;
+  align-self: flex-start; /* important */
   border-radius: 16px;
   border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
   background: var(--shades-neutrals-black-2, #FCFCFC);
@@ -138,8 +137,8 @@
 
 .sidebar.collapsed {
   width: 80px;
-  top: 110px;
-  /* CONSERVÉ à 110px */
+  /* CONSERVÉ à 90px */
+  top: 90px;
 }
 
 .sidebar.collapsed .sidebar-main-content {
@@ -210,7 +209,9 @@
 /* ================================================
    AVATAR - CERCLE AVEC LETTRE COMME AVANT
    ================================================ */
+/* S'assurer que le container d'avatar positionne l'image correctement */
 .user-avatar {
+  position: relative;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -222,8 +223,6 @@
   font-weight: bold;
   font-size: 16px;
   flex-shrink: 0;
-  position: relative;
-  overflow: hidden;
   transition: all 0.3s ease;
 }
 
@@ -514,6 +513,7 @@
   transition: all 0.3s ease;
   width: 240px;
   justify-content: flex-start;
+  position: relative;
 }
 
 .sidebar.collapsed .sidebar-link {
@@ -616,20 +616,22 @@
 /* Remove fixed positioning on mobile → becomes part of flex flow */
 @media (max-width: 768px) {
   .sidebar {
-    position: relative !important;
-    width: 80px !important;
+    position: relative;
+    width: 80px;
     min-width: 80px;
-    height: auto !important;
+    height: auto;
     padding: 8px 8px;
     border-radius: 0;
     border-right: 1px solid #F0F0F0;
     background: #FCFCFC;
     align-self: flex-start; /* important */
+    border-radius: 16px;
+    border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
   }
 
   /* Logo container becomes sticky at top */
   .sidebar-logo-container {
-    position: fixed !important;
+    position: fixed;
     top: 4px;
     left: 8px;
     z-index: 10;
@@ -723,28 +725,7 @@ html {
   position: absolute;
   top: 0;
   left: 0;
-
   background-color: white;
-}
-
-/* S'assurer que le container d'avatar positionne l'image correctement */
-.user-avatar {
-  position: relative;
-  /* AJOUTÉ */
-  overflow: hidden;
-  /* AJOUTÉ - pour l'image */
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--avatar-bg);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 16px;
-  flex-shrink: 0;
-  transition: all 0.3s ease;
 }
 
 /* CHANGÉ : Garde le fond coloré en mode collapsed seulement si pas d'image */

@@ -213,11 +213,11 @@
         },
         "anthropic": {
             "hashes": [
-                "sha256:76fd6f2ab36033a5294d58182a5f712dab9573c3a54413a275ecdf29e727c1e0",
-                "sha256:a19d78ff6fff9e05d211e3a936051cd5b9462f0eac043d2d45b2372f455d11cd"
+                "sha256:2a9887d2e99d1b0f9fe08857a1e9fe5d2d4030455dbf9ac65aab052e2efaeac4",
+                "sha256:55fd978ab9b049c61857463f4c4e9e092b24f892519c6d8078cee1713d8af06e"
             ],
             "markers": "python_version >= '3.9'",
-            "version": "==0.77.1"
+            "version": "==0.78.0"
         },
         "anyio": {
             "hashes": [
@@ -877,12 +877,12 @@
         },
         "fastapi": {
             "hashes": [
-                "sha256:1cc179e1cef10a6be60ffe429f79b829dce99d8de32d7acb7e6c8dfdf7f2645a",
-                "sha256:aebd93f9716ee3b4f4fcfe13ffb7cf308d99c9f3ab5622d8877441072561582d"
+                "sha256:55bfd9490ca0125707d80e785583c2dc57840bb66e3a0bbc087d20c364964dc0",
+                "sha256:7db9eb891866ac3a08e03f844b99e343a2c1cc41247e68e006c90b38d2464ea1"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.9'",
-            "version": "==0.128.0"
+            "version": "==0.128.2"
         },
         "fonttools": {
             "hashes": [
@@ -1783,11 +1783,11 @@
         },
         "langgraph-sdk": {
             "hashes": [
-                "sha256:a52ebaf09d91143e55378bb2d0b033ed98f57f48c9ad35c8f81493b88705fc7b",
-                "sha256:c34c3dce3b6848755eb61f0c94369d1ba04aceeb1b76015db1ea7362c544fb26"
+                "sha256:a8055464027c70ff7b454c0d67caec9a91c6a2bc75c66d023d3ce48773a2a774",
+                "sha256:eb73a2fb57a4167aeb31efeaf0c4daecd2cf0c942e8a376670fd1cc636992f49"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==0.3.3"
+            "version": "==0.3.4"
         },
         "langsmith": {
             "hashes": [
@@ -2158,12 +2158,12 @@
         },
         "mistralai": {
             "hashes": [
-                "sha256:0731e8204ab0ff7571a29f722b6547f2ca72541685e3ad426cd2946dba8b84fa",
-                "sha256:c362ccd8840448bf3dba7c88ebd9683d076f0288298dd87a51e4cbdee6eafac1"
+                "sha256:38149a598eab7ed4b876c92e6e1c89d31fe01935bbf19314549fd32b21a1135f",
+                "sha256:a5873d456b7920782f716d60593d4db32c9510b13fc98908081b9f36427e0e5a"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==1.11.1"
+            "version": "==1.12.0"
         },
         "multidict": {
             "hashes": [
