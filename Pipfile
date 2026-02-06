@@ -57,6 +57,7 @@ utils = "*"
 plotly = "*"
 kaleido = "*"
 langchain-anthropic = "*"
+langchain-xai = "*"
 
 [dev-packages]
 pytest = "*"

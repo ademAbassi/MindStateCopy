@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "ba072d1faaf579ff46d71bbe5b4eb399f2e58f8fcb1b556e664411c9717a0b1b"
+            "sha256": "4cf158b2b5a145cfdad4de96817435146c0033a0fb69cbcd989ac33bd9295abf"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1747,6 +1747,15 @@
             ],
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
             "version": "==1.1.0"
+        },
+        "langchain-xai": {
+            "hashes": [
+                "sha256:5d88d31ae078b211eb341d238cc6518818b8e8816efdfc4d98e5e14767629639",
+                "sha256:f7bab093d2256efa2079a1d2df32cd3a6432118f3e6d0beca110111d0f2a8ec7"
+            ],
+            "index": "pypi",
+            "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
+            "version": "==1.2.2"
         },
         "langgraph": {
             "hashes": [
