@@ -20,6 +20,8 @@ AVAILABLE_MODELS = [
     "gpt-5.2",
     # Anthropic Claude Models
     "claude-sonnet-4-5",
+    # xAI Grok Models
+    "grok-4-1-fast-reasoning",
 ]
 
 HARDCODED_FALLBACK = "gpt-4o-mini" 

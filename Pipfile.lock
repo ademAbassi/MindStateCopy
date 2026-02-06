@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "ba072d1faaf579ff46d71bbe5b4eb399f2e58f8fcb1b556e664411c9717a0b1b"
+            "sha256": "4cf158b2b5a145cfdad4de96817435146c0033a0fb69cbcd989ac33bd9295abf"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1688,12 +1688,12 @@
         },
         "langchain-core": {
             "hashes": [
-                "sha256:76d933c3f4cfd8484d8131c39bf25f562e2df4d0d5fe3218e05ff773210713b6",
-                "sha256:c732301272d63cfbcd75d114540257678627878f11b87046241272a25ba12ea7"
+                "sha256:7e5ecba5ed7a65852e8d5288e9ceeba05340fa9baf32baf672818b497bbaea8f",
+                "sha256:a3768febc762307241d153b0f8bc58fd4b70c0ff077fda3274606741fca3f5a7"
             ],
             "index": "pypi",
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
-            "version": "==1.2.8"
+            "version": "==1.2.9"
         },
         "langchain-experimental": {
             "hashes": [
@@ -1748,6 +1748,15 @@
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
             "version": "==1.1.0"
         },
+        "langchain-xai": {
+            "hashes": [
+                "sha256:5d88d31ae078b211eb341d238cc6518818b8e8816efdfc4d98e5e14767629639",
+                "sha256:f7bab093d2256efa2079a1d2df32cd3a6432118f3e6d0beca110111d0f2a8ec7"
+            ],
+            "index": "pypi",
+            "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
+            "version": "==1.2.2"
+        },
         "langgraph": {
             "hashes": [
                 "sha256:0cfdfee51e6e8cfe503ecc7367c73933437c505b03fa10a85c710975c8182d9a",
@@ -1782,11 +1791,11 @@
         },
         "langsmith": {
             "hashes": [
-                "sha256:3a7eb7155f2839dc729a5aa5b0bfc4aa1cb617b09a2290cf77031041271a7cdf",
-                "sha256:d17da18aeef15fdb4c3baec348bad64056591d785629cd5ba4846fd93cab166b"
+                "sha256:86ba521e042397f6fbb79d63991df9d5f7b6a6dd6a6323d4f92131291478dcff",
+                "sha256:aae04cec6e6d8e133f63ba71c332ce0fbd2cda95260db7746ff4c3b6a3c41db1"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==0.6.8"
+            "version": "==0.6.9"
         },
         "logistro": {
             "hashes": [
@@ -2420,12 +2429,12 @@
         },
         "openai": {
             "hashes": [
-                "sha256:42eaa22ca0d8ded4367a77374104d7a2feafee5bd60a107c3c11b5243a11cd12",
-                "sha256:5f46643a8f42899a84e80c38838135d7038e7718333ce61396994f887b09a59b"
+                "sha256:47224b74bd20f30c6b0a6a329505243cb2f26d5cf84d9f8d0825ff8b35e9c999",
+                "sha256:4f393fd886ca35e113aac7ff239bcd578b81d8f104f5aedc7d3693eb2af1d338"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.9'",
-            "version": "==2.16.0"
+            "version": "==2.17.0"
         },
         "openpyxl": {
             "hashes": [
