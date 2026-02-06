@@ -356,7 +356,7 @@ const ClientsInterface: React.FC = () => {
             <div style={{ margin: '0.5rem 0' }}>
                 <div
                     onClick={() => setShowLLMList((s) => !s)}
-                    className="w-60 p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex justify-between items-center gap-2 cursor-pointer"
+                    className=" m-4 w-60 p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex justify-between items-center gap-2 cursor-pointer"
                     aria-expanded={showLLMList}
                 >
                     <div className="inline-flex flex-col items-start">
