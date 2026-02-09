@@ -18,7 +18,6 @@ const MainContainer = styled.div`
   width: 100%;
   margin: 0 auto;
   padding: 16px 20px 60px 20px;
-  background: white;
   font-family: 'Inter', sans-serif;
   box-sizing: border-box;
   overflow-x: hidden; /* Ajouté pour empêcher le scroll horizontal */
