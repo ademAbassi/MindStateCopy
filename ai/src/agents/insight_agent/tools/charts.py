@@ -12,17 +12,120 @@ import matplotlib.pyplot as plt
 
 from dotenv import load_dotenv
 from langchain.tools import tool
-
+from ..agent.prompts import MARKET_NAME_PROMPT,STRUCTURED_EXTRACTION_PROMPT
 from ..utils.logger import log
 from ai.src.utils.signed_urls import sign_url
+from ..agent.llm_client import tools_llm
+from langchain_tavily import TavilySearch
+from ..services.chart_generator import ChartGenerator
 
 load_dotenv()
+import os
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY_INSIGHT_AGENT")
+
 
 # Base URL from environment
 BASE_URL = os.getenv("BASE_URL")
 
 
-def _save_chart_html_to_db(html_content: str):
+@tool
+def show_graphics(user_query: str) -> str:
+    """
+    Automated deep research and multiple graphics generation for a topic.
+    Use this when the user asks for "graphics", "charts", "visualizations" in plural,
+    or general visual insights about a market/topic.
+    """
+
+
+    log.info(f"[REPORT_TOOL] Generating multiple graphics for: {user_query}")
+
+    # 0. CLEAR PREVIOUS CHARTS (to avoid mix-up in gallery)
+    from ..services.conversation_service import clear_conversation_charts
+    from ..tools.report import _CURRENT_DB_SESSION, _CURRENT_CONVERSATION_ID
+    if _CURRENT_DB_SESSION:
+        clear_conversation_charts(_CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION)
+
+    # 1. MARKET CONTEXT
+    market_prompt = MARKET_NAME_PROMPT.format(user_query=user_query)
+    market_name = tools_llm.invoke(market_prompt).content.strip()
+
+    # 2. SEARCH & DISCOVERY (Abridged research for speed)
+    tavily = TavilySearch(
+        api_key=TAVILY_API_KEY,
+        search_depth="advanced",
+        include_raw_content=True,
+        max_results=15)
+    raw_texts = []
+
+    # 3 specialized queries for rapid data gathering
+    queries = [
+        f"{user_query} market share and funding stats 2024",
+        f"{user_query} competitors revenue valuation",
+        f"{user_query} regional growth and timeline data"
+    ]
+
+    for q in queries:
+        try:
+            result = tavily.invoke({"query": q})
+            if isinstance(result, dict) and "results" in result:
+                for res in result["results"]:
+                    if res.get("raw_content"):
+                        raw_texts.append(res['raw_content'][:2000])
+        except Exception:
+            continue
+
+    web_corpus = "\n\n".join(raw_texts)[:40000]
+    if not web_corpus.strip():
+        return f"❌ No data found to generate graphics for '{user_query}'"
+
+    # 3. STRUCTURED DATA EXTRACTION
+    extraction_prompt = STRUCTURED_EXTRACTION_PROMPT.format(web_corpus=web_corpus)
+    try:
+        content = tools_llm.invoke(extraction_prompt).content.strip()
+        start_idx = content.find('{')
+        end_idx = content.rfind('}') + 1
+        json_str = content[start_idx:end_idx]
+        extracted = json.loads(json_str)
+    except Exception as e:
+        log.error(f"[REPORT_TOOL] Graphics extraction failed: {e}")
+        return "❌ Failed to extract enough data for visualization."
+
+    # 4. GENERATE ALL APPLICABLE CHARTS
+    chart_files = ChartGenerator.generate_all_charts(extracted)
+
+    if not chart_files:
+        return f"⚠️ Researched '{user_query}' but couldn't find enough numeric data to build charts."
+
+    # 5. SAVE TO DATABASE
+    from ..services.conversation_service import save_chart
+    from ..tools.report import _CURRENT_DB_SESSION
+
+    if _CURRENT_DB_SESSION:
+        for title, b64_img, insight in chart_files:
+            # save_chart handles duplicate prevention if needed, but here we want to save all unique ones
+            save_chart(_CURRENT_CONVERSATION_ID, b64_img, 'image', _CURRENT_DB_SESSION, title=title)
+            log.debug(f"[REPORT_TOOL] Saved chart to gallery: {title}")
+    else:
+        log.warning("[REPORT_TOOL] No DB session to save multiple graphics")
+
+    # 5. RETURN GALLERY LINK
+    if _CURRENT_CONVERSATION_ID:
+        gallery_url = sign_url(
+            f"{BASE_URL}/ai/insight/generated_chart.html",
+            _CURRENT_CONVERSATION_ID
+        )
+
+        try:
+            webbrowser.open(gallery_url)
+        except Exception:
+            pass
+
+        return f"✅ **Successfully generated {len(chart_files)} graphics!**\n\n[View Visualizations Gallery]({gallery_url})"
+
+    return f"✅ Generated {len(chart_files)} graphics, but gallery link is unavailable without session."
+
+
+def _save_chart_html_to_db(html_content: str, title: str = "Interactive Chart"):
     """Save interactive chart HTML to database using current context."""
     from ..tools.report import _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
 
@@ -31,8 +134,8 @@ def _save_chart_html_to_db(html_content: str):
         return False
 
     try:
-        from ..services.conversation_service import save_chart_html
-        save_chart_html(_CURRENT_CONVERSATION_ID, html_content, _CURRENT_DB_SESSION)
+        from ..services.conversation_service import save_chart
+        save_chart(_CURRENT_CONVERSATION_ID, html_content, 'html', _CURRENT_DB_SESSION, title=title)
         log.info(f"[CHARTS_TOOL] Chart HTML saved to DB - conversation_id: {_CURRENT_CONVERSATION_ID}")
         return True
     except Exception as e:
@@ -40,7 +143,7 @@ def _save_chart_html_to_db(html_content: str):
         return False
 
 
-def _save_chart_image_to_db(base64_content: str):
+def _save_chart_image_to_db(base64_content: str, title: str = "Static Chart"):
     """Save static chart image (base64) to database using current context."""
     from ..tools.report import _CURRENT_CONVERSATION_ID, _CURRENT_DB_SESSION
 
@@ -49,8 +152,8 @@ def _save_chart_image_to_db(base64_content: str):
         return False
 
     try:
-        from ..services.conversation_service import save_chart_image
-        save_chart_image(_CURRENT_CONVERSATION_ID, base64_content, _CURRENT_DB_SESSION)
+        from ..services.conversation_service import save_chart
+        save_chart(_CURRENT_CONVERSATION_ID, base64_content, 'image', _CURRENT_DB_SESSION, title=title)
         log.info(f"[CHARTS_TOOL] Chart image saved to DB - conversation_id: {_CURRENT_CONVERSATION_ID}")
         return True
     except Exception as e:
@@ -115,7 +218,7 @@ def show_graph(data_json: str, title: str = "Scraped Data", chart_type: str = "l
         buffer.close()
 
         # Save to database
-        _save_chart_image_to_db(base64_image)
+        _save_chart_image_to_db(base64_image, title=title)
 
         # Build signed URL
         if _CURRENT_CONVERSATION_ID:
@@ -176,7 +279,7 @@ def run_altair_code(code: str) -> str:
         html_content = chart.to_html()
 
         # Save to database
-        _save_chart_html_to_db(html_content)
+        _save_chart_html_to_db(html_content, title="Interactive Altair Chart")
 
         # Build signed URL
         if _CURRENT_CONVERSATION_ID:

@@ -21,6 +21,7 @@ class ChartGenerator:
         fig.savefig(buf, format='png', bbox_inches='tight')
         buf.seek(0)
         img_str = base64.b64encode(buf.read()).decode('utf-8')
+        plt.clf() # Clear figure
         plt.close(fig)
         return f"data:image/png;base64,{img_str}"
 
@@ -104,6 +105,8 @@ class ChartGenerator:
             return None
 
         try:
+            plt.figure(figsize=(7, 7))
+            df = pd.DataFrame(share_data)
             plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90, colors=['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'])
             plt.title('Market Share Acquisition Distribution')
             plt.axis('equal')

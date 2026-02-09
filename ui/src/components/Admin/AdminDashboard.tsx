@@ -556,7 +556,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* === Add User Modal === */}
         {showForm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="m-5 flex items-center justify-center z-50">
             <div className="bg-white rounded-2xl p-8 w-full max-w-lg shadow-lg relative">
               <h3 className="text-xl font-bold mb-4 text-[color:var(--primary-purple)]">
                 {t.addUser}

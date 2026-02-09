@@ -6,6 +6,7 @@ from sqlalchemy import text
 from ai.src.data.db import get_db
 from ai.src.generic_agents.db.models import Conversation
 from ai.src.generic_agents.services.agent import get_chat_history
+from ai.src.generic_agents.services import file_service
 from ai.src.generic_agents.utils.logger import log
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -19,7 +20,6 @@ def get_conversation_messages(
 ):
     """
     Get all messages from a conversation using SQLChatMessageHistory.
-    
     Returns messages from the generic_agent_history table.
     """
     try:
@@ -72,9 +72,10 @@ def delete_conversation(
     Delete a conversation and all its messages.
     
     Removes:
+    - OpenAI files (from conversation.openai_file_ids)
+    - OpenAI vector store (conversation.vector_store_id)
     - All messages from generic_agent_history table
     - Conversation record
-    - Note: Vector store files remain (cleanup could be added)
     """
     try:
         log.info(f"[CONVERSATIONS] Deleting conversation: {conversation_id}")
@@ -88,7 +89,27 @@ def delete_conversation(
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
         
-        # 3. Delete messages from generic_agent_history
+        # 3. Cleanup OpenAI resources (best-effort, don't block delete on failure)
+        try:
+            # Delete OpenAI files
+            for file_id in (conversation.openai_file_ids or []):
+                try:
+                    file_service.delete_file(file_id)
+                    log.info(f"[CONVERSATIONS] Deleted OpenAI file: {file_id}")
+                except Exception as e:
+                    log.info(f"[CONVERSATIONS] Failed to delete OpenAI file {file_id}: {e}")
+            
+            # Delete vector store
+            if conversation.vector_store_id:
+                try:
+                    file_service.delete_vector_store(conversation.vector_store_id)
+                    log.info(f"[CONVERSATIONS] Deleted vector store: {conversation.vector_store_id}")
+                except Exception as e:
+                    log.info(f"[CONVERSATIONS] Failed to delete vector store: {e}")
+        except Exception as e:
+            log.info(f"[CONVERSATIONS] OpenAI cleanup failed: {e}")
+        
+        # 4. Delete messages from generic_agent_history
         # SQLChatMessageHistory doesn't have a delete method, so we use raw SQL
         delete_messages_query = text(
             "DELETE FROM generic_agent_history WHERE session_id = :session_id"
@@ -97,7 +118,7 @@ def delete_conversation(
         messages_deleted = result.rowcount
         log.info(f"[CONVERSATIONS] Deleted {messages_deleted} messages from history")
         
-        # 4. Delete conversation record
+        # 5. Delete conversation record
         db.delete(conversation)
         db.commit()
         
