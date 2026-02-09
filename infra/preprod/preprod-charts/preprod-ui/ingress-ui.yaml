@@ -12,7 +12,13 @@ metadata:
     nginx.ingress.kubernetes.io/client-body-buffer-size: "16m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-    cert-manager.io/cluster-issuer: "preprodmindstate-letsencrypt-preprod"  
+    cert-manager.io/cluster-issuer: "preprodmindstate-letsencrypt-preprod"
+    # CORS configuration for mobile app
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "https://localhost,capacitor://localhost,ionic://localhost,https://ai.preprodmindstate.cloud"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,X-CustomHeader,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization,X-Conversation-Id"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
   labels:
     app: ui-preprod
 spec:

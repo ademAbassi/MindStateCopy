@@ -44,12 +44,20 @@ app.include_router(auth_router)
 
 
 origins = [
+    # Local development
     "http://localhost",
     "http://localhost:80",
     "http://127.0.0.1",
     "http://127.0.0.1:80",
     "http://10.0.2.2",
-    "https://localhost",          # emulator origin (sometimes needed)
+    "https://localhost",  # Capacitor WebView uses this!
+    
+    # Mobile app origins
+    "capacitor://localhost",
+    "ionic://localhost",
+    
+    # Production/Preprod
+    "https://ai.preprodmindstate.cloud",
 ]
 
 app.add_middleware(
