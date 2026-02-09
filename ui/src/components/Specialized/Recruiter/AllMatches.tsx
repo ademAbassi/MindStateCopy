@@ -1,10 +1,26 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./AllMatches.css";
 
+import { getCVById } from "../../../api/recruiter/cv";
+import { getJobDescriptionById } from "../../../api/recruiter/jobDescription";
 import { listMatches, getMatchById } from "../../../api/recruiter/matches";
-import { MatchDetail, MatchSummary } from "./types";
+
+import {
+    MatchSummary,
+    MatchDetailEnriched,
+    CVDetail,
+    JobDescriptionDetail,
+} from "./types";
+
 import MatchDetailModal from "./MatchDetailModal";
-import { AlertCircle, ChevronLeft, ChevronRight, Check, X, Search } from "lucide-react";
+import {
+    AlertCircle,
+    ChevronLeft,
+    ChevronRight,
+    Check,
+    X,
+    Search,
+} from "lucide-react";
 
 const AllMatches: React.FC = () => {
     const [matches, setMatches] = useState<MatchSummary[]>([]);
@@ -13,11 +29,17 @@ const AllMatches: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const [filters, setFilters] = useState({ min_score: "", recommendation: "" });
 
-    const [selectedMatch, setSelectedMatch] = useState<MatchDetail | null>(null);
+    const [selectedMatch, setSelectedMatch] = useState<MatchDetailEnriched | null>(
+        null
+    );
     const [showDetail, setShowDetail] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(6);
+
+    // Caches légers pour éviter de refetch les mêmes CV/JD plusieurs fois (pour la liste)
+    const [cvCache, setCvCache] = useState<Record<number, CVDetail | null>>({});
+    const [jdCache, setJdCache] = useState<Record<number, JobDescriptionDetail | null>>({});
 
     useEffect(() => {
         loadMatches();
@@ -36,10 +58,21 @@ const AllMatches: React.FC = () => {
                     params.min_score = scoreValue / 100;
                 }
             }
-            if (filters.recommendation) params.recommendation = filters.recommendation;
+
+            /**
+             * IMPORTANT:
+             * Le filtre recommendation UI ("Meilleur match / À challenger / Non pertinent")
+             * est calculé côté front via le score.
+             * Donc on ne l'envoie pas au backend ici (sinon mismatch possible).
+             */
+                // if (filters.recommendation) params.recommendation = filters.recommendation;
 
             const data = await listMatches(params);
             setMatches(data);
+
+            // Précharger la page 1 (évite les "—" au premier rendu)
+            const firstPage = data.slice(0, itemsPerPage);
+            await Promise.all([preloadCvs(firstPage), preloadJds(firstPage)]);
         } catch (e) {
             console.error("Error loading matches:", e);
         } finally {
@@ -47,13 +80,98 @@ const AllMatches: React.FC = () => {
         }
     };
 
+    const preloadCvs = async (pageMatches: MatchSummary[]) => {
+        const idsToFetch = Array.from(
+            new Set(
+                pageMatches
+                    .map((m) => m.cv_id)
+                    .filter((id) => typeof id === "number" && cvCache[id] === undefined)
+            )
+        );
+
+        if (idsToFetch.length === 0) return;
+
+        try {
+            const results = await Promise.all(
+                idsToFetch.map(async (id) => {
+                    try {
+                        const cv = await getCVById(id);
+                        return { id, cv };
+                    } catch {
+                        return { id, cv: null };
+                    }
+                })
+            );
+
+            setCvCache((prev) => {
+                const next = { ...prev };
+                for (const r of results) next[r.id] = r.cv;
+                return next;
+            });
+        } catch (e) {
+            console.error("Error preloading CVs:", e);
+        }
+    };
+
+    const preloadJds = async (pageMatches: MatchSummary[]) => {
+        const idsToFetch = Array.from(
+            new Set(
+                pageMatches
+                    .map((m) => m.jd_id)
+                    .filter((id) => typeof id === "number" && jdCache[id] === undefined)
+            )
+        );
+
+        if (idsToFetch.length === 0) return;
+
+        try {
+            const results = await Promise.all(
+                idsToFetch.map(async (id) => {
+                    try {
+                        const jd = await getJobDescriptionById(id);
+                        return { id, jd };
+                    } catch {
+                        return { id, jd: null };
+                    }
+                })
+            );
+
+            setJdCache((prev) => {
+                const next = { ...prev };
+                for (const r of results) next[r.id] = r.jd;
+                return next;
+            });
+        } catch (e) {
+            console.error("Error preloading JDs:", e);
+        }
+    };
+
     const handleViewMatch = async (matchId: number) => {
         try {
+            setLoading(true);
+
             const detail = await getMatchById(matchId);
-            setSelectedMatch(detail);
+
+            const cvId = detail?.cv?.id;
+            const jdId = detail?.job_description?.id;
+
+            const [cvFull, jdFull] = await Promise.all([
+                cvId ? getCVById(cvId) : Promise.resolve(null),
+                jdId ? getJobDescriptionById(jdId) : Promise.resolve(null),
+            ]);
+
+            const enriched: MatchDetailEnriched = {
+                ...detail,
+                cv_full: cvFull ?? undefined,
+                job_description_full: jdFull ?? undefined,
+            };
+
+            setSelectedMatch(enriched);
             setShowDetail(true);
         } catch (e) {
             console.error("Error loading match details:", e);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -70,46 +188,15 @@ const AllMatches: React.FC = () => {
 
     const uniqueRecommendations = ["Meilleur match", "À challenger", "Non pertinent"];
 
-    const filteredMatches = useMemo(() => {
-        return matches.filter((m) => {
-            const q = searchTerm.trim().toLowerCase();
-
-            // Filtre par recherche texte
-            if (q) {
-                const matchesSearch =
-                    m.cv_category?.toLowerCase().includes(q) ||
-                    m.jd_title?.toLowerCase().includes(q) ||
-                    m.cv_resource_id?.toLowerCase().includes(q) ||
-                    m.jd_resource_id?.toLowerCase().includes(q);
-                if (!matchesSearch) return false;
-            }
-
-            // Filtre par score minimum (côté client aussi pour réactivité)
-            if (filters.min_score) {
-                const minScore = parseFloat(filters.min_score);
-                if (!isNaN(minScore)) {
-                    const scorePct = Math.round(m.score_global * 100);
-                    if (scorePct < minScore) return false;
-                }
-            }
-
-            return true;
-        });
-    }, [matches, searchTerm, filters.min_score]);
-
-    // Pagination
-    const totalPages = Math.max(1, Math.ceil(filteredMatches.length / itemsPerPage));
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const currentMatches = filteredMatches.slice(startIndex, endIndex);
-
     const getMetricColor = (value: number) => {
         if (value < 0.5) return "#D02B23";
         if (value < 0.75) return "#FF8C00";
         return "#228B22";
     };
 
-    const getRecommendationConfigByScore = (score: number): {
+    const getRecommendationConfigByScore = (
+        score: number
+    ): {
         label: string;
         color: string;
         bgColor: string;
@@ -141,16 +228,60 @@ const AllMatches: React.FC = () => {
         };
     };
 
+    const filteredMatches = useMemo(() => {
+        return matches.filter((m) => {
+            const q = searchTerm.trim().toLowerCase();
+
+            if (q) {
+                const matchesSearch =
+                    m.cv_category?.toLowerCase().includes(q) ||
+                    m.jd_title?.toLowerCase().includes(q) ||
+                    m.cv_resource_id?.toLowerCase().includes(q) ||
+                    m.jd_resource_id?.toLowerCase().includes(q);
+                if (!matchesSearch) return false;
+            }
+
+            if (filters.min_score) {
+                const minScore = parseFloat(filters.min_score);
+                if (!isNaN(minScore)) {
+                    const scorePct = Math.round((m.score_global ?? 0) * 100);
+                    if (scorePct < minScore) return false;
+                }
+            }
+
+            if (filters.recommendation) {
+                const label = getRecommendationConfigByScore(m.score_global ?? 0).label;
+                if (label !== filters.recommendation) return false;
+            }
+
+            return true;
+        });
+    }, [matches, searchTerm, filters.min_score, filters.recommendation]);
+
+    // Pagination
+    const totalPages = Math.max(1, Math.ceil(filteredMatches.length / itemsPerPage));
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentMatches = filteredMatches.slice(startIndex, endIndex);
+
+    // Précharger CV + JD de la page courante
+    useEffect(() => {
+        Promise.all([preloadCvs(currentMatches), preloadJds(currentMatches)]).catch(() => {});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentPage, itemsPerPage, filteredMatches.length]);
+
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
-        return date.toLocaleString("fr-FR", {
-            month: "long",
-            day: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-        }).replace(",", ",");
+        return date
+            .toLocaleString("fr-FR", {
+                month: "long",
+                day: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+            })
+            .replace(",", ",");
     };
 
     const pageButtons = useMemo(() => {
@@ -162,17 +293,23 @@ const AllMatches: React.FC = () => {
     const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const raw = e.target.value;
 
-        // Autoriser le champ vide
         if (raw === "") {
             setFilters({ ...filters, min_score: "" });
             return;
         }
 
-        // Accepter uniquement des nombres entiers entre 0 et 100
         const num = parseInt(raw, 10);
         if (!isNaN(num) && num >= 0 && num <= 100) {
             setFilters({ ...filters, min_score: String(num) });
         }
+    };
+
+    const formatExperience = (years?: number) => {
+        if (years === undefined || years === null) return "—";
+        const n = Number(years);
+        if (Number.isNaN(n)) return "—";
+        if (n === 1) return "1 année d'expérience";
+        return `${n} années d'expérience`;
     };
 
     if (showDetail && selectedMatch) {
@@ -201,7 +338,9 @@ const AllMatches: React.FC = () => {
                             <select
                                 className="am-select"
                                 value={filters.recommendation}
-                                onChange={(e) => setFilters({ ...filters, recommendation: e.target.value })}
+                                onChange={(e) =>
+                                    setFilters({ ...filters, recommendation: e.target.value })
+                                }
                             >
                                 <option value="">Toutes les recommandations</option>
                                 {uniqueRecommendations.map((rec) => (
@@ -236,7 +375,9 @@ const AllMatches: React.FC = () => {
                     ) : filteredMatches.length === 0 ? (
                         <div className="am-empty">
                             <div className="am-emptyTitle">Aucune analyse trouvée</div>
-                            <div className="am-emptyText">Essayez d'ajuster vos filtres de recherche</div>
+                            <div className="am-emptyText">
+                                Essayez d&apos;ajuster vos filtres de recherche
+                            </div>
                         </div>
                     ) : (
                         <>
@@ -254,13 +395,26 @@ const AllMatches: React.FC = () => {
 
                                     <tbody>
                                     {currentMatches.map((match) => {
-                                        const rec = getRecommendationConfigByScore(match.score_global);
-                                        const scoreColor = getMetricColor(match.score_global);
-                                        const scorePct = Math.round(match.score_global * 100);
+                                        const score = match.score_global ?? 0;
+                                        const rec = getRecommendationConfigByScore(score);
+                                        const scoreColor = getMetricColor(score);
+                                        const scorePct = Math.round(score * 100);
 
                                         const r = 20;
                                         const C = 2 * Math.PI * r;
-                                        const offset = C * (1 - match.score_global);
+                                        const offset = C * (1 - score);
+
+                                        // CV (via cache)
+                                        const cv = cvCache[match.cv_id];
+                                        const cvCategorySpecific = cv?.category_specific ?? "—";
+                                        const cvSeniorite = cv?.seniorite ?? "—";
+                                        const cvExperience = formatExperience(cv?.annee_experience);
+
+                                        // JD (via cache) -> ce que tu as demandé
+                                        const jd = jdCache[match.jd_id];
+                                        const jdCategoryGlobal = jd?.category_global ?? "—";
+                                        const jdCategorySpecific = jd?.category_specific ?? "—";
+                                        const jdSeniorite = jd?.seniorite_souhaitee ?? "—";
 
                                         return (
                                             <tr
@@ -272,27 +426,43 @@ const AllMatches: React.FC = () => {
                                             >
                                                 <td>
                                                     <div className="am-cell">
-                                                        <div className="am-kicker">{match.cv_category || "Data Scientist / IA"}</div>
-                                                        <div className="am-main">{match.cv_title || "ML Engineer / AI Specialist"}</div>
-                                                        <div className="am-sub">{match.cv_level || "Junior, 1 année d'expérience"}</div>
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    <div className="am-cell">
-                                                        <div className="am-kicker">{match.jd_title || "Data Scientist / IA"}</div>
-                                                        <div className="am-main">{match.jd_category || "ML Engineer / AI Specialist"}</div>
+                                                        <div className="am-kicker">
+                                                            {match.cv_category ?? "—"}
+                                                        </div>
+                                                        <div className="am-main">{cvCategorySpecific}</div>
                                                         <div className="am-sub">
-                                                            {match.jd_level ||
-                                                                "Junior, 0-2 ans d'expérience, stage ou projet significatif acce..."}
+                                                            {cvSeniorite}, {cvExperience}
                                                         </div>
                                                     </div>
                                                 </td>
 
                                                 <td>
+                                                    <div className="am-cell">
+                                                        {/* ✅ jd_title -> category_global */}
+                                                        <div className="am-kicker">{jdCategoryGlobal}</div>
+
+                                                        {/* ✅ jd_resource_id (ou jd_title) -> category_specific */}
+                                                        <div className="am-main">{jdCategorySpecific}</div>
+
+                                                        {/* ✅ jd_id -> seniorite_souhaitee */}
+                                                        <div className="am-sub">{jdSeniorite}</div>
+                                                    </div>
+                                                </td>
+
+                                                <td>
                                                     <div className="am-donut">
-                                                        <svg width="52" height="52" viewBox="0 0 52 52" className="am-donutSvg">
-                                                            <circle cx="26" cy="26" r={r} className="am-donutTrack" />
+                                                        <svg
+                                                            width="52"
+                                                            height="52"
+                                                            viewBox="0 0 52 52"
+                                                            className="am-donutSvg"
+                                                        >
+                                                            <circle
+                                                                cx="26"
+                                                                cy="26"
+                                                                r={r}
+                                                                className="am-donutTrack"
+                                                            />
                                                             <circle
                                                                 cx="26"
                                                                 cy="26"
@@ -305,20 +475,26 @@ const AllMatches: React.FC = () => {
                                                                 }}
                                                             />
                                                         </svg>
-                                                        <span className="am-donutText" style={{ color: scoreColor }}>
-                                                            {scorePct}%
-                                                        </span>
+                                                        <span
+                                                            className="am-donutText"
+                                                            style={{ color: scoreColor }}
+                                                        >
+                                {scorePct}%
+                              </span>
                                                     </div>
                                                 </td>
 
                                                 <td>
-                                                    <span
-                                                        className="am-badge"
-                                                        style={{ color: rec.color, backgroundColor: rec.bgColor }}
-                                                    >
-                                                        <span className="am-badgeIcon">{rec.icon}</span>
-                                                        {rec.label}
-                                                    </span>
+                            <span
+                                className="am-badge"
+                                style={{
+                                    color: rec.color,
+                                    backgroundColor: rec.bgColor,
+                                }}
+                            >
+                              <span className="am-badgeIcon">{rec.icon}</span>
+                                {rec.label}
+                            </span>
                                                 </td>
 
                                                 <td className="am-date">{formatDate(match.created_at)}</td>
@@ -331,12 +507,15 @@ const AllMatches: React.FC = () => {
 
                             <div className="am-footer">
                                 <div className="am-footerLeft">
-                                    <span>
-                                        {filteredMatches.length === 0
-                                            ? "0-0"
-                                            : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`}{" "}
-                                        sur {filteredMatches.length}
-                                    </span>
+                  <span>
+                    {filteredMatches.length === 0
+                        ? "0-0"
+                        : `${startIndex + 1}-${Math.min(
+                            endIndex,
+                            filteredMatches.length
+                        )}`}{" "}
+                      sur {filteredMatches.length}
+                  </span>
 
                                     <span className="am-sep">|</span>
 
@@ -369,7 +548,9 @@ const AllMatches: React.FC = () => {
                                     {pageButtons.map((p) => (
                                         <button
                                             key={p}
-                                            className={`am-pageBtn ${p === currentPage ? "is-active" : ""}`}
+                                            className={`am-pageBtn ${
+                                                p === currentPage ? "is-active" : ""
+                                            }`}
                                             onClick={() => setCurrentPage(p)}
                                         >
                                             {p}
@@ -378,7 +559,9 @@ const AllMatches: React.FC = () => {
 
                                     <button
                                         className="am-pageBtn am-pageIcon"
-                                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                        onClick={() =>
+                                            setCurrentPage((p) => Math.min(totalPages, p + 1))
+                                        }
                                         disabled={currentPage === totalPages}
                                         aria-label="Next page"
                                     >
