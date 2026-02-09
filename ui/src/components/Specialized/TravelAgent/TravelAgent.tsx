@@ -263,7 +263,7 @@ export default function TravelAgentChat() {
     // Load bookings on mount
     useEffect(() => {
         if (isAuthenticated && userId) {
-            loadConversations();
+            loadAllConversations();
         }
     }, [isAuthenticated, userId]);
 
@@ -271,7 +271,7 @@ export default function TravelAgentChat() {
     // API Functions
     // ============================================
 
-    const loadConversations = useCallback(async () => {
+    const loadAllConversations = useCallback(async () => {
         if (!userId) return;
         try {
             const response = await travelAgentService.listConversations(userId);
@@ -398,7 +398,7 @@ export default function TravelAgentChat() {
                 }
 
                 // Reload bookings to show new one in sidebar
-                await loadConversations();
+                await loadAllConversations();
 
             } else {
                 // Continue existing conversation with streaming
@@ -864,7 +864,7 @@ export default function TravelAgentChat() {
 
                 {/* CHAT */}
                 <div
-                    className="flex-1 max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+                    className="flex-1 max-w-5xl bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto p-8">
                         <div className="max-w-3xl mx-auto space-y-6">
                             {messages.map((msg, i) => (
