@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 import requests
 import os
+import jwt
 
 from ai.src.data.db import get_db
 from ai.src.debug import debug_request
@@ -104,6 +105,22 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
                 {"detail": "Token inactive"},
                 status_code=401
             )
+
+        # Decode JWT to extract user claims (sub, email, names)
+        # Introspection doesn't return these, but we need them for onboard
+        try:
+            # Decode without verifying signature (already verified via introspection)
+            decoded = jwt.decode(token, options={"verify_signature": False})
+            # Add claims to introspection data
+            data["user_id"] = decoded.get("sub")  # For backward compatibility
+            data["sub"] = decoded.get("sub")
+            data["email"] = decoded.get("email")
+            data["given_name"] = decoded.get("given_name")
+            data["family_name"] = decoded.get("family_name")
+            log.info(f"[JWT] Extracted user_id={decoded.get('sub')}, email={decoded.get('email')}")
+        except Exception as e:
+            log.warning(f"[JWT] Failed to decode token: {e}")
+            # Continue anyway - introspection already succeeded
 
         # =========================
         # 🔐 ABAC ENFORCEMENT HERE
