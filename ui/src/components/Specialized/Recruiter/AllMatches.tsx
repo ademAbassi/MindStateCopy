@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, JSX} from 'react';
 import { listMatches } from '../../../api/recruiter/matches';
 import { getMatchById } from '../../../api/recruiter/matches';
 import { MatchSummary, MatchDetail } from './types';
@@ -82,16 +82,21 @@ const AllMatches: React.FC = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentMatches = filteredMatches.slice(startIndex, endIndex);
 
-    const getMetricColor = (value: number) => {
-        if (value < 0.5) return "rgba(208, 43, 35, 1)";
-        if (value < 0.75) return "rgba(255, 140, 0, 1)";
+    const getMetricColor = (value: number | undefined) => {
+        if (value && value < 0.5) return "rgba(208, 43, 35, 1)";
+        if (value && value < 0.75) return "rgba(255, 140, 0, 1)";
         return "rgba(34, 139, 34, 1)";
     };
 
-    const getRecommendationConfig = (recommendation: string): { label: string; color: string; bgColor: string; icon: JSX.Element } => {
-        const lowerRec = recommendation.toLowerCase();
+    const getRecommendationConfig = (recommendation: string | undefined): {
+        label: string;
+        color: string;
+        bgColor: string;
+        icon: React.JSX.Element
+    } => {
+        const lowerRec = recommendation?.toLowerCase();
         
-        if (lowerRec.includes('go') || lowerRec.includes('top')) {
+        if (lowerRec?.includes('go') || lowerRec?.includes('top')) {
             return {
                 label: 'Meilleur match',
                 color: 'rgba(34, 139, 34, 1)',
@@ -100,7 +105,7 @@ const AllMatches: React.FC = () => {
             };
         }
         
-        if (lowerRec.includes('challenger')) {
+        if (lowerRec?.includes('challenger')) {
             return {
                 label: 'À challenger',
                 color: 'rgba(255, 140, 0, 1)',

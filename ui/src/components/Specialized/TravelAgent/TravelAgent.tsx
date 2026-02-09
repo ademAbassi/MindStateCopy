@@ -780,11 +780,11 @@ export default function TravelAgentChat() {
 
                                         setIsSavingClient(true);
 
-                                        const payload = {
+                                        const payload : Partial<Client> = {
                                             first_name: newClient.firstName.trim(),
                                             last_name: newClient.lastName.trim(),
-                                            phone: newClient.phone || null,
-                                            email: newClient.email || null,
+                                            phone: newClient.phone,
+                                            email: newClient.email,
                                             user_id: userId!,
                                         };
 
