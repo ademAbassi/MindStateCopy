@@ -510,7 +510,7 @@ export default function TravelAgentChat() {
                 <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
                     <FileText className="w-16 h-16 text-indigo-600 mx-auto mb-4"/>
                     <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                        Assistant Juridique
+                        Assistant de voyage
                     </h2>
                     <p className="text-gray-600">Veuillez vous connecter pour continuer.</p>
                 </div>
@@ -548,7 +548,7 @@ export default function TravelAgentChat() {
         }
       `}</style>
 
-            <div className="h-screen bg-gray-100 p-6 flex gap-8">
+            <div className="h-screen p-6 flex gap-8">
                 {/* SIDEBAR */}
                 <div
                     className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
@@ -947,7 +947,7 @@ export default function TravelAgentChat() {
                         </h3>
                     </div>
                     */}
-                    <div className="flex-1 min-h-0 relative z-0">
+                    <div className="flex-1 min-h-0 relative z-0 bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden">
                         <TravelMap locations={mapLocations} autoFit/>
                     </div>
                 </div>
