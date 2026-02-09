@@ -147,6 +147,31 @@ export default function TravelAgentChat() {
 
     const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
     const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+    const [clientApiError, setClientApiError] = useState<string | null>(null);
+    const [isSavingClient, setIsSavingClient] = useState(false);
+
+    const validateClient = () => {
+        const errors: Record<string, string> = {};
+
+        if (!newClient.firstName.trim()) errors.firstName = "Prénom obligatoire";
+        if (!newClient.lastName.trim()) errors.lastName = "Nom obligatoire";
+
+        if (!newClient.phone) {
+            errors.phone = "Téléphone obligatoire";
+        } else if (newClient.phone.length < 6) {
+            errors.phone = "Téléphone invalide";
+        }
+
+        if (!newClient.email) {
+            errors.email = "Email obligatoire";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newClient.email)) {
+            errors.email = "Email invalide";
+        }
+
+        setClientErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
 
     useEffect(() => {
         if (clientToEdit) {
@@ -685,6 +710,9 @@ export default function TravelAgentChat() {
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.firstName && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.firstName}</p>
+                                )}
 
                                 <input
                                     type="text"
@@ -695,6 +723,9 @@ export default function TravelAgentChat() {
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.lastName && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.lastName}</p>
+                                )}
 
                                 <input
                                     type="tel"
@@ -705,6 +736,9 @@ export default function TravelAgentChat() {
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.phone && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.phone}</p>
+                                )}
 
                                 <input
                                     type="email"
@@ -715,49 +749,76 @@ export default function TravelAgentChat() {
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.email && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.email}</p>
+                                )}
                             </div>
+
+                            {clientApiError && (
+                                <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                                    {clientApiError}
+                                </div>
+                            )}
 
                             <div className="flex justify-end gap-3 mt-6">
                                 <button
-                                    onClick={() => setOpenNewClientModal(false)}
+                                    onClick={() => {
+                                        setOpenNewClientModal(false);
+                                        setClientErrors({});
+                                    }}
                                     className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
                                 >
                                     Annuler
                                 </button>
-
                                 <button
-                                    onClick={() => {
+                                    disabled={isSavingClient}
+                                    onClick={async () => {
+                                        setClientApiError(null);
+
+                                        if (!validateClient()) return;
+
+                                        setIsSavingClient(true);
+
                                         const payload = {
-                                            first_name: newClient.firstName,
-                                            last_name: newClient.lastName,
-                                            phone: newClient.phone,
-                                            email: newClient.email,
+                                            first_name: newClient.firstName.trim(),
+                                            last_name: newClient.lastName.trim(),
+                                            phone: newClient.phone || null,
+                                            email: newClient.email || null,
                                             user_id: userId!,
                                         };
 
-                                        const action = clientToEdit
-                                            ? clientService.update(clientToEdit.id, payload)
-                                            : clientService.create(payload);
+                                        try {
+                                            const saved = clientToEdit
+                                                ? await clientService.update(clientToEdit.id, payload)
+                                                : await clientService.create(payload);
 
-                                        action
-                                            .then((saved) => {
-                                                setClients(prev =>
-                                                    clientToEdit
-                                                        ? prev.map(c => (c.id === saved.id ? saved : c))
-                                                        : [saved, ...prev]
-                                                );
-                                                setSelectedClient(saved);
-                                            })
-                                            .finally(() => {
-                                                setClientToEdit(null);
-                                                setOpenNewClientModal(false);
-                                                setNewClient({firstName: "", lastName: "", phone: "", email: ""});
-                                            });
+                                            setClients(prev =>
+                                                clientToEdit
+                                                    ? prev.map(c => (c.id === saved.id ? saved : c))
+                                                    : [saved, ...prev]
+                                            );
+
+                                            setSelectedClient(saved);
+                                            setOpenNewClientModal(false);
+                                            setClientToEdit(null);
+                                            setNewClient({firstName: "", lastName: "", phone: "", email: ""});
+                                            setClientErrors({});
+                                        } catch (err: any) {
+                                            console.error(err);
+                                            setClientApiError(
+                                                err?.response?.data?.message || "Erreur lors de l'enregistrement du client"
+                                            );
+                                        } finally {
+                                            setIsSavingClient(false);
+                                        }
                                     }}
-
-                                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                                    className={`px-5 py-2.5 rounded-lg transition text-white ${
+                                        isSavingClient
+                                            ? "bg-gray-400 cursor-not-allowed"
+                                            : "bg-indigo-600 hover:bg-indigo-700"
+                                    }`}
                                 >
-                                    Sauvegarder
+                                    {isSavingClient ? "Enregistrement..." : "Sauvegarder"}
                                 </button>
                             </div>
                         </div>
@@ -947,7 +1008,8 @@ export default function TravelAgentChat() {
                         </h3>
                     </div>
                     */}
-                    <div className="flex-1 min-h-0 relative z-0 bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden">
+                    <div
+                        className="flex-1 min-h-0 relative z-0 bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden">
                         <TravelMap locations={mapLocations} autoFit/>
                     </div>
                 </div>
