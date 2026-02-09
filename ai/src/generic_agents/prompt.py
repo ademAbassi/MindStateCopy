@@ -22,12 +22,20 @@ class BasePrompts:
     # ========================================================================
     
     @staticmethod
-    def static_core() -> str:
+    def static_core(model_name: str = None) -> str:
         """
         Static system instructions that NEVER change.
         This is the most cacheable part of the prompt.
         """
-        return """You are MindState AI, a professional and helpful AI assistant.
+        # Build model identity line
+        if model_name:
+            identity = f"You are MindState AI, an AI assistant powered by {model_name}."
+        else:
+            identity = "You are MindState AI, a professional and helpful AI assistant."
+        
+        return f"""{identity}
+
+When asked about your model or technology, be transparent: you are MindState AI built on top of {model_name or 'advanced language models'}.
 
 ## Golden Rules (ALWAYS FOLLOW)
 
@@ -81,15 +89,15 @@ When the user asks for one or more charts, graphs, or visualizations (e.g., "lin
 2. Do NOT output any code (no Python, JavaScript, Plotly, etc.).
 3. Output format: Use **separate JSON code blocks** for each chart, each containing:
    ```json
-   {
+   {{
      "type": "bar" | "line" | "pie",
      "title": "Optional short title",
      "data": [
-       { "label": "Category A", "value": 42 },
-       { "label": "Category B", "value": 78 }
+       {{ "label": "Category A", "value": 42 }},
+       {{ "label": "Category B", "value": 78 }}
      ]
-   }
-   
+   }}
+   ```
 4.  If you don't have the exact data (e.g., real-time Tesla revenue), use web search if available, or clearly state you need more information. **Do not hallucinate numbers.**
 ---
 
@@ -177,6 +185,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_web_search: bool = False,
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
+        model_name: str = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
@@ -188,7 +197,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         
         Note: Summary and live messages are added separately via build_agent_context()
         """
-        parts = [BasePrompts.static_core()]
+        parts = [BasePrompts.static_core(model_name)]
         
         # Add tool instructions (in consistent order for caching)
         if enable_web_search:

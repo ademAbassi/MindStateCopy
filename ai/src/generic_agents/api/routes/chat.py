@@ -52,7 +52,7 @@ async def start_chat(
         log.info(f"[CHAT] Using workspace: {workspace.id}")
         
         # 2. Ensure agent exists
-        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id, message)
+        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id)
         log.info(f"[CHAT] Using agent: {agent.id}")
         
         # 3. Create new conversation
@@ -139,7 +139,6 @@ async def start_chat(
 
 @router.post("/{agent_id}/chat/{conversation_id}")
 async def continue_chat(
-    agent_id: str,
     conversation_id: str,
     user_id: str = Form(...),
     message: str = Form(...),

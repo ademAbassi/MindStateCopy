@@ -1,5 +1,4 @@
 # ai/src/generic_agents/services/agent.py
-import os
 from typing import List, Optional
 from dotenv import load_dotenv
 
@@ -62,6 +61,7 @@ def create_generic_agent(
         enable_web_search=enable_web_search,
         enable_code_interpreter=enable_code_interpreter and not using_non_openai,
         enable_file_search=enable_file_search and not using_non_openai,
+        model_name=model,
     )
     
     # Create agent
