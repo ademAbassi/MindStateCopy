@@ -22,7 +22,7 @@ class JobDescription(Base):
     secteurs_cibles = Column(JSON)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
-    matches = relationship("Match", back_populates="job_description")
+    matches = relationship("Match", back_populates="job_description", cascade="all, delete-orphan")
 
 
 class CV(Base):
@@ -30,6 +30,9 @@ class CV(Base):
 
     id = Column(Integer, primary_key=True)
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
+    email = Column(String, nullable=True)  # Candidate email for duplicate detection
+    name = Column(String, nullable=True)   # Candidate full name
+    phone = Column(String, nullable=True)  # Candidate phone number
     file_path = Column(String, nullable=True)
     raw_text = Column(Text, nullable=False)
     analysis_json = Column(JSON, nullable=True)
