@@ -24,12 +24,22 @@ async def exchange_token(req: TokenExchangeRequest):
         "code_verifier": req.code_verifier,
     }
 
+    # Log the request details (hide sensitive data)
+    print(f"[TOKEN-EXCHANGE] URL: {token_url}")
+    print(f"[TOKEN-EXCHANGE] client_id: {req.client_id}")
+    print(f"[TOKEN-EXCHANGE] redirect_uri: {req.redirect_uri}")
+    print(f"[TOKEN-EXCHANGE] code: {req.code[:20]}...")
+    print(f"[TOKEN-EXCHANGE] code_verifier: {req.code_verifier[:20]}...")
+
     async with httpx.AsyncClient() as client:
         try:
             resp = await client.post(token_url, data=data, timeout=10)
+            print(f"[TOKEN-EXCHANGE] Response status: {resp.status_code}")
             resp.raise_for_status()
             return resp.json()
         except httpx.HTTPStatusError as e:
+            print(f"[TOKEN-EXCHANGE] ERROR: {e.response.status_code} - {e.response.text}")
             raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
         except Exception as e:
+            print(f"[TOKEN-EXCHANGE] EXCEPTION: {str(e)}")
             raise HTTPException(status_code=500, detail=str(e))
