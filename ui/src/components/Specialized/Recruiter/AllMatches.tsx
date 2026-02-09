@@ -29,7 +29,13 @@ const AllMatches: React.FC = () => {
             setLoading(true);
             const params: any = {};
 
-            if (filters.min_score) params.min_score = parseFloat(filters.min_score);
+            // Convertir le score de pourcentage (0-100) en décimal (0-1) pour l'API
+            if (filters.min_score) {
+                const scoreValue = parseFloat(filters.min_score);
+                if (!isNaN(scoreValue)) {
+                    params.min_score = scoreValue / 100;
+                }
+            }
             if (filters.recommendation) params.recommendation = filters.recommendation;
 
             const data = await listMatches(params);
@@ -56,33 +62,40 @@ const AllMatches: React.FC = () => {
         setSelectedMatch(null);
     };
 
-    const handleApplyFilters = () => {
+    useEffect(() => {
         setCurrentPage(1);
         loadMatches();
-    };
-
-    const handleReset = () => {
-        setFilters({ min_score: "", recommendation: "" });
-        setSearchTerm("");
-        setCurrentPage(1);
-        setTimeout(loadMatches, 50);
-    };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filters.recommendation, filters.min_score]);
 
     const uniqueRecommendations = ["Meilleur match", "À challenger", "Non pertinent"];
 
     const filteredMatches = useMemo(() => {
         return matches.filter((m) => {
             const q = searchTerm.trim().toLowerCase();
-            if (!q) return true;
 
-            return (
-                m.cv_category?.toLowerCase().includes(q) ||
-                m.jd_title?.toLowerCase().includes(q) ||
-                m.cv_resource_id?.toLowerCase().includes(q) ||
-                m.jd_resource_id?.toLowerCase().includes(q)
-            );
+            // Filtre par recherche texte
+            if (q) {
+                const matchesSearch =
+                    m.cv_category?.toLowerCase().includes(q) ||
+                    m.jd_title?.toLowerCase().includes(q) ||
+                    m.cv_resource_id?.toLowerCase().includes(q) ||
+                    m.jd_resource_id?.toLowerCase().includes(q);
+                if (!matchesSearch) return false;
+            }
+
+            // Filtre par score minimum (côté client aussi pour réactivité)
+            if (filters.min_score) {
+                const minScore = parseFloat(filters.min_score);
+                if (!isNaN(minScore)) {
+                    const scorePct = Math.round(m.score_global * 100);
+                    if (scorePct < minScore) return false;
+                }
+            }
+
+            return true;
         });
-    }, [matches, searchTerm]);
+    }, [matches, searchTerm, filters.min_score]);
 
     // Pagination
     const totalPages = Math.max(1, Math.ceil(filteredMatches.length / itemsPerPage));
@@ -91,9 +104,9 @@ const AllMatches: React.FC = () => {
     const currentMatches = filteredMatches.slice(startIndex, endIndex);
 
     const getMetricColor = (value: number) => {
-        if (value < 0.5) return "#D02B23"; // red
-        if (value < 0.75) return "#FF8C00"; // orange
-        return "#228B22"; // green
+        if (value < 0.5) return "#D02B23";
+        if (value < 0.75) return "#FF8C00";
+        return "#228B22";
     };
 
     const getRecommendationConfigByScore = (score: number): {
@@ -102,7 +115,6 @@ const AllMatches: React.FC = () => {
         bgColor: string;
         icon: JSX.Element;
     } => {
-        // rouge
         if (score < 0.5) {
             return {
                 label: "Non pertinent",
@@ -112,45 +124,56 @@ const AllMatches: React.FC = () => {
             };
         }
 
-        // orange
         if (score < 0.75) {
             return {
-                label: "à challenger",
+                label: "À challenger",
                 color: "#FF8C00",
                 bgColor: "#FFF5EA",
                 icon: <AlertCircle size={14} />,
             };
         }
 
-        // vert
         return {
-            label: "Meilleur Match",
+            label: "Meilleur match",
             color: "#228B22",
             bgColor: "#E6F8E4",
             icon: <Check size={14} />,
         };
     };
 
-
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
-
-        // Exemple: "14 janvier 2026 à 13:12"
         return date.toLocaleString("fr-FR", {
-            day: "2-digit",
             month: "long",
+            day: "2-digit",
             year: "numeric",
             hour: "2-digit",
             minute: "2-digit",
-            hour12: false,
-        }).replace(" ", " ");
+            hour12: true,
+        }).replace(",", ",");
     };
 
     const pageButtons = useMemo(() => {
-        // Style capture: 1 2 3 (simple) -> on garde compact
         const max = Math.min(totalPages, 7);
         return Array.from({ length: max }, (_, i) => i + 1);
     }, [totalPages]);
+
+    // Gérer la saisie du score : uniquement des nombres entre 0 et 100
+    const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const raw = e.target.value;
+
+        // Autoriser le champ vide
+        if (raw === "") {
+            setFilters({ ...filters, min_score: "" });
+            return;
+        }
+
+        // Accepter uniquement des nombres entiers entre 0 et 100
+        const num = parseInt(raw, 10);
+        if (!isNaN(num) && num >= 0 && num <= 100) {
+            setFilters({ ...filters, min_score: String(num) });
+        }
+    };
 
     if (showDetail && selectedMatch) {
         return <MatchDetailModal match={selectedMatch} onClose={handleCloseDetail} />;
@@ -189,17 +212,18 @@ const AllMatches: React.FC = () => {
                             </select>
                         </div>
 
-                        <input
-                            className="am-input am-minScore"
-                            type="number"
-                            placeholder="Min score (0.0 - 1.0)"
-                            value={filters.min_score}
-                            onChange={(e) => setFilters({ ...filters, min_score: e.target.value })}
-                            min="0"
-                            max="1"
-                            step="0.1"
-                        />
-                        
+                        <div className="am-minScoreWrap">
+                            <input
+                                className="am-input am-minScore"
+                                type="number"
+                                placeholder="Min score (0 - 100)"
+                                value={filters.min_score}
+                                onChange={handleScoreChange}
+                                min="0"
+                                max="100"
+                                step="1"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -216,101 +240,103 @@ const AllMatches: React.FC = () => {
                         </div>
                     ) : (
                         <>
-                            <table className="am-table">
-                                <thead>
-                                <tr>
-                                    <th>Informations de base de CV</th>
-                                    <th>Informations de base de l'offre</th>
-                                    <th className="am-thCenter">Score global</th>
-                                    <th className="am-thCenter">Recommendation</th>
-                                    <th className="am-thCenter">Créée le</th>
-                                </tr>
-                                </thead>
+                            <div className="am-tableWrap">
+                                <table className="am-table">
+                                    <thead>
+                                    <tr>
+                                        <th>Informations de base de CV</th>
+                                        <th>Informations de base de l'offre</th>
+                                        <th>Score global</th>
+                                        <th>Recommendation</th>
+                                        <th>Créée le</th>
+                                    </tr>
+                                    </thead>
 
-                                <tbody>
-                                {currentMatches.map((match) => {
-                                    const rec = getRecommendationConfigByScore(match.score_global);
-                                    const scoreColor = getMetricColor(match.score_global);
-                                    const scorePct = Math.round(match.score_global * 100);
+                                    <tbody>
+                                    {currentMatches.map((match) => {
+                                        const rec = getRecommendationConfigByScore(match.score_global);
+                                        const scoreColor = getMetricColor(match.score_global);
+                                        const scorePct = Math.round(match.score_global * 100);
 
-                                    const r = 22;
-                                    const C = 2 * Math.PI * r;
-                                    const offset = C * (1 - match.score_global);
+                                        const r = 20;
+                                        const C = 2 * Math.PI * r;
+                                        const offset = C * (1 - match.score_global);
 
-                                    return (
-                                        <tr
-                                            key={match.match_id}
-                                            className="am-row"
-                                            onClick={() => handleViewMatch(match.match_id)}
-                                            role="button"
-                                            tabIndex={0}
-                                        >
-                                            <td>
-                                                <div className="am-cell">
-                                                    <div className="am-kicker">{match.cv_category || "Data Scientist / IA"}</div>
-                                                    <div className="am-main">{match.cv_title || "ML Engineer / AI Specialist"}</div>
-                                                    <div className="am-sub">{match.cv_level || "Junior, 1 année d'expérience"}</div>
-                                                </div>
-                                            </td>
-
-                                            <td>
-                                                <div className="am-cell">
-                                                    <div className="am-kicker">{match.jd_title || "Data Scientist / IA"}</div>
-                                                    <div className="am-main">{match.jd_category || "ML Engineer / AI Specialist"}</div>
-                                                    <div className="am-sub">
-                                                        {match.jd_level ||
-                                                            "Junior, 0-2 ans d'expérience, stage ou projet significatif acc..."}
+                                        return (
+                                            <tr
+                                                key={match.match_id}
+                                                className="am-row"
+                                                onClick={() => handleViewMatch(match.match_id)}
+                                                role="button"
+                                                tabIndex={0}
+                                            >
+                                                <td>
+                                                    <div className="am-cell">
+                                                        <div className="am-kicker">{match.cv_category || "Data Scientist / IA"}</div>
+                                                        <div className="am-main">{match.cv_title || "ML Engineer / AI Specialist"}</div>
+                                                        <div className="am-sub">{match.cv_level || "Junior, 1 année d'expérience"}</div>
                                                     </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            <td className="am-tdCenter">
-                                                <div className="am-donut">
-                                                    <svg width="54" height="54" viewBox="0 0 54 54" className="am-donutSvg">
-                                                        <circle cx="27" cy="27" r={r} className="am-donutTrack" />
-                                                        <circle
-                                                            cx="27"
-                                                            cy="27"
-                                                            r={r}
-                                                            className="am-donutValue"
-                                                            style={{
-                                                                stroke: scoreColor,
-                                                                strokeDasharray: `${C}`,
-                                                                strokeDashoffset: `${offset}`,
-                                                            }}
-                                                        />
-                                                    </svg>
-                                                    <div className="am-donutText" style={{ color: scoreColor }}>
-                                                        {scorePct}%
+                                                <td>
+                                                    <div className="am-cell">
+                                                        <div className="am-kicker">{match.jd_title || "Data Scientist / IA"}</div>
+                                                        <div className="am-main">{match.jd_category || "ML Engineer / AI Specialist"}</div>
+                                                        <div className="am-sub">
+                                                            {match.jd_level ||
+                                                                "Junior, 0-2 ans d'expérience, stage ou projet significatif acce..."}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            <td className="am-tdCenter">
-                          <span
-                              className="am-badge"
-                              style={{ color: rec.color, backgroundColor: rec.bgColor }}
-                          >
-  <span className="am-badgeIcon">{rec.icon}</span>
-                              {rec.label}
-</span>
-                                            </td>
+                                                <td>
+                                                    <div className="am-donut">
+                                                        <svg width="52" height="52" viewBox="0 0 52 52" className="am-donutSvg">
+                                                            <circle cx="26" cy="26" r={r} className="am-donutTrack" />
+                                                            <circle
+                                                                cx="26"
+                                                                cy="26"
+                                                                r={r}
+                                                                className="am-donutValue"
+                                                                style={{
+                                                                    stroke: scoreColor,
+                                                                    strokeDasharray: `${C}`,
+                                                                    strokeDashoffset: `${offset}`,
+                                                                }}
+                                                            />
+                                                        </svg>
+                                                        <span className="am-donutText" style={{ color: scoreColor }}>
+                                                            {scorePct}%
+                                                        </span>
+                                                    </div>
+                                                </td>
 
-                                            <td className="am-tdCenter am-date">{formatDate(match.created_at)}</td>
-                                        </tr>
-                                    );
-                                })}
-                                </tbody>
-                            </table>
+                                                <td>
+                                                    <span
+                                                        className="am-badge"
+                                                        style={{ color: rec.color, backgroundColor: rec.bgColor }}
+                                                    >
+                                                        <span className="am-badgeIcon">{rec.icon}</span>
+                                                        {rec.label}
+                                                    </span>
+                                                </td>
+
+                                                <td className="am-date">{formatDate(match.created_at)}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                    </tbody>
+                                </table>
+                            </div>
 
                             <div className="am-footer">
                                 <div className="am-footerLeft">
-                  <span>
-                    {filteredMatches.length === 0
-                        ? "0-0"
-                        : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`}{" "}
-                      sur {filteredMatches.length}
-                  </span>
+                                    <span>
+                                        {filteredMatches.length === 0
+                                            ? "0-0"
+                                            : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`}{" "}
+                                        sur {filteredMatches.length}
+                                    </span>
 
                                     <span className="am-sep">|</span>
 

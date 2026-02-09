@@ -22,7 +22,6 @@ const getPageItems = (
 
   const totalPageNumbers = boundaryCount * 2 + siblingCount * 2 + 3;
 
-  // si peu de pages -> on affiche tout
   if (total <= totalPageNumbers) return range(1, total);
 
   const startPages = range(1, boundaryCount);
@@ -114,13 +113,11 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   };
 
   const hideToast = () => {
-
     setToast((prev) => ({ ...prev, open: false }));
     window.setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
     }, 180);
   };
-
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
@@ -193,7 +190,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
       setRows(mapped);
     } catch (error) {
       console.error('Error loading CVs:', error);
-      setRows([]); // ✅ pas de fallback mock
+      setRows([]);
     } finally {
       setLoading(false);
     }
@@ -233,7 +230,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     try {
       setLoading(true);
       await deleteCV(cvId);
-
       setRows((prev) => prev.filter((r) => r.id !== cvId));
       setSelectedRows((prev) => prev.filter((id) => id !== cvId));
     } catch (error) {
@@ -245,26 +241,19 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
   };
 
   const handleMatch = async (cvId: number) => {
-
     try {
       setMatchingCvId(cvId);
-
       showToast('Analyse du CV en cours...');
-
       const results = await findOpportunities(cvId);
-
       if (onMatch) onMatch(results);
     } catch (error) {
-
       showToast("Une erreur s'est produite. Réessayez.");
       window.setTimeout(() => hideToast(), 3000);
     } finally {
       setMatchingCvId(null);
-
       hideToast();
     }
   };
-
 
   useEffect(() => {
     loadCVs();
@@ -315,7 +304,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     return getPageItems(safeCurrentPage, totalPages, 1, 1);
   }, [safeCurrentPage, totalPages]);
 
-
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -347,7 +335,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
     setSelectedRows([]);
     setCurrentPage(1);
   }, [activeFilters, searchQuery, rowsPerPage]);
-
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
@@ -390,10 +377,12 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
       setIsBulkDeleting(false);
     }
   };
+
   const handleCancelDelete = () => {
     if (isBulkDeleting) return;
     setShowDeleteModal(false);
   };
+
   const handleFilterToggle = () => setShowFilterDropdown((prev) => !prev);
 
   const handleEnableFilter = (filterName: keyof typeof enabledFilters) => {
@@ -470,9 +459,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
   const activeFilterCount = getActiveFilterCount();
 
-
-
-
   return (
       <div className="all-cvs-test">
         <input
@@ -487,7 +473,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
         {toast.visible && (
             <div className={`custom-toast ${toast.open ? 'toast-enter' : 'toast-exit'}`} role="status" aria-live="polite">
               <div className="custom-toast-spinner" aria-hidden="true">
-                {/* Spinner type “spark” comme ta capture */}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M12 2v3" />
@@ -501,9 +486,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                   </g>
                 </svg>
               </div>
-
               <span className="custom-toast-text">{toast.message}</span>
-
               <button
                   type="button"
                   className="custom-toast-close"
@@ -522,7 +505,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 aria-modal="true"
                 aria-labelledby="bulk-delete-title"
                 onMouseDown={(e) => {
-                  // click en dehors de la carte => fermer
                   if (e.target === e.currentTarget) handleCancelDelete();
                 }}
             >
@@ -530,16 +512,13 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 <div className="modal-icon" aria-hidden="true">
                   <div className="warning-badge">!</div>
                 </div>
-
                 <div id="bulk-delete-title" className="modal-title">
                   Supprimer les CVs sélectionnés ?
                 </div>
-
                 <div className="modal-description">
                   Cette action est irréversible et effacera définitivement toutes les analyses
                   et profils associés à ces fichiers.
                 </div>
-
                 <div className="modal-actions">
                   <button
                       className="modal-btn modal-btn-cancel"
@@ -548,7 +527,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                   >
                     Annuler
                   </button>
-
                   <button
                       className="modal-btn modal-btn-confirm"
                       onClick={handleConfirmDelete}
@@ -561,8 +539,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             </div>
         )}
 
-
-
         {showCVModal && selectedCV && (
             <CVDetailsModal
                 open={showCVModal}
@@ -574,7 +550,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 }}
                 onDownload={(cv) => {
                   const url = (cv as any)?.file_url || (cv as any)?.download_url || (cv as any)?.pdf_url;
-
                   if (url) {
                     window.open(url, '_blank');
                   } else {
@@ -589,17 +564,16 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             <h1 className="page-title">
               Tous les CV
               <span className="info-icon">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="8" r="7" stroke="#9CA3AF" strokeWidth="1.5" />
-                <path d="M8 7V11" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" />
-                <circle cx="8" cy="5" r="0.75" fill="#9CA3AF" />
-              </svg>
-            </span>
-              {loading && <span className="results-count">(chargement...)</span>}
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="7" stroke="#9CA3AF" strokeWidth="1.5" />
+                  <path d="M8 7V11" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" />
+                  <circle cx="8" cy="5" r="0.75" fill="#9CA3AF" />
+                </svg>
+              </span>
               {hasActiveFilters && !loading && (
                   <span className="results-count">
-                ({totalItems} résultat{totalItems !== 1 ? 's' : ''})
-              </span>
+                    ({totalItems} résultat{totalItems !== 1 ? 's' : ''})
+                  </span>
               )}
             </h1>
 
@@ -694,21 +668,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                     {!isDefaultFilter('seniorite') && <span className="filter-chip-label">Séniorité: </span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('seniorite')}</span>
                     <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
-                      <path
-                          d="M4 6L8 10L12 6"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                      />
+                      <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <button
-                        className="filter-chip-remove"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveFilter('seniorite');
-                        }}
-                    >
+                    <button className="filter-chip-remove" onClick={(e) => { e.stopPropagation(); handleRemoveFilter('seniorite'); }}>
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                         <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                         <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -718,11 +680,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                   {filterDropdownState.seniorite && (
                       <div className="filter-chip-dropdown">
                         {senioriteOptions.map((option) => (
-                            <div
-                                key={option}
-                                className={`filter-chip-option ${activeFilters.seniorite === option ? 'selected' : ''}`}
-                                onClick={() => handleFilterValueSelect('seniorite', option)}
-                            >
+                            <div key={option} className={`filter-chip-option ${activeFilters.seniorite === option ? 'selected' : ''}`} onClick={() => handleFilterValueSelect('seniorite', option)}>
                               {option}
                             </div>
                         ))}
@@ -740,21 +698,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                     {!isDefaultFilter('domaine') && <span className="filter-chip-label">Domaine: </span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('domaine')}</span>
                     <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
-                      <path
-                          d="M4 6L8 10L12 6"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                      />
+                      <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <button
-                        className="filter-chip-remove"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveFilter('domaine');
-                        }}
-                    >
+                    <button className="filter-chip-remove" onClick={(e) => { e.stopPropagation(); handleRemoveFilter('domaine'); }}>
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                         <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                         <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -764,11 +710,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                   {filterDropdownState.domaine && (
                       <div className="filter-chip-dropdown">
                         {domaineOptions.map((option) => (
-                            <div
-                                key={option}
-                                className={`filter-chip-option ${activeFilters.domaine === option ? 'selected' : ''}`}
-                                onClick={() => handleFilterValueSelect('domaine', option)}
-                            >
+                            <div key={option} className={`filter-chip-option ${activeFilters.domaine === option ? 'selected' : ''}`} onClick={() => handleFilterValueSelect('domaine', option)}>
                               {option}
                             </div>
                         ))}
@@ -786,36 +728,19 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                     {!isDefaultFilter('position') && <span className="filter-chip-label">Position: </span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('position')}</span>
                     <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
-                      <path
-                          d="M4 6L8 10L12 6"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                      />
+                      <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <button
-                        className="filter-chip-remove"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveFilter('position');
-                        }}
-                    >
+                    <button className="filter-chip-remove" onClick={(e) => { e.stopPropagation(); handleRemoveFilter('position'); }}>
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                         <path d="M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                         <path d="M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                       </svg>
                     </button>
                   </div>
-
                   {filterDropdownState.position && (
                       <div className="filter-chip-dropdown filter-chip-dropdown-wide">
                         {positionOptions.map((option) => (
-                            <div
-                                key={option}
-                                className={`filter-chip-option ${activeFilters.position === option ? 'selected' : ''}`}
-                                onClick={() => handleFilterValueSelect('position', option)}
-                            >
+                            <div key={option} className={`filter-chip-option ${activeFilters.position === option ? 'selected' : ''}`} onClick={() => handleFilterValueSelect('position', option)}>
                               {option}
                             </div>
                         ))}
@@ -834,16 +759,22 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
           </div>
         </div>
 
-        {hasData ? (
+        {/* ─── Loading state (même style que AllMatches / AllJDs) ─── */}
+        {loading ? (
+            <div className="cv-loading-state">
+              <div className="cv-loading-spinner" />
+              <div className="cv-loading-text">Chargement des CV...</div>
+            </div>
+        ) : hasData ? (
             <>
               {hasSelection && (
                   <div className="selection-bar">
                     <div className="selection-info">
                       <input type="checkbox" className="checkbox selection-indicator" checked readOnly tabIndex={-1} />
                       <span>
-                  {selectedRows.length} élément{selectedRows.length > 1 ? 's' : ''} sélectionné
+                        {selectedRows.length} élément{selectedRows.length > 1 ? 's' : ''} sélectionné
                         {selectedRows.length > 1 ? 's' : ''}
-                </span>
+                      </span>
                     </div>
                     <button className="selection-action" onClick={handleSelectAllClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
@@ -853,21 +784,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                     </button>
                     <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                        <path
-                            d="M4 6V13C4 13.5523 4.44772 14 5 14H11C11.5523 14 12 13.5523 12 13V6"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
+                        <path d="M4 6V13C4 13.5523 4.44772 14 5 14H11C11.5523 14 12 13.5523 12 13V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M3 4H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                        <path
-                            d="M6 4V3C6 2.44772 6.44772 2 7 2H9C9.55228 2 10 2.44772 10 3V4"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
+                        <path d="M6 4V3C6 2.44772 6.44772 2 7 2H9C9.55228 2 10 2.44772 10 3V4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                       <span>Supprimer tout</span>
                     </button>
@@ -884,19 +803,12 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 <table className="cv-table">
                   <thead>
                   <tr>
-                    {/* ✅ On met le checkbox "select all" DANS la colonne Nom (pattern AllJDs) */}
                     <th className="col-nom">
                       <div className="cv-name-header">
-                        <input
-                            type="checkbox"
-                            checked={isAllSelected}
-                            onChange={handleSelectAll}
-                            className="checkbox"
-                        />
+                        <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} className="checkbox" />
                         <span>Nom de fichier</span>
                       </div>
                     </th>
-
                     <th className="col-position">Position</th>
                     <th className="col-domaine">Domaine</th>
                     <th className="col-seniorite">Séniorité</th>
@@ -909,49 +821,27 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                   <tbody>
                   {paginatedData.map((row) => (
                       <tr key={row.id} className={selectedRows.includes(row.id) ? 'selected' : ''}>
-                        {/* ✅ On met le checkbox de ligne + icône + texte DANS la colonne Nom */}
                         <td className="col-nom">
                           <div className="cv-name-cell">
-                            <input
-                                type="checkbox"
-                                checked={selectedRows.includes(row.id)}
-                                onChange={() => handleSelectRow(row.id)}
-                                className="checkbox"
-                            />
-
+                            <input type="checkbox" checked={selectedRows.includes(row.id)} onChange={() => handleSelectRow(row.id)} className="checkbox" />
                             <span className="cv-file-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path
-                      d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"
-                      stroke="#9CA3AF"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                  />
-                  <path
-                      d="M14 3v6h6"
-                      stroke="#9CA3AF"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="#9CA3AF" strokeWidth="1.5" strokeLinejoin="round" />
+                                <path d="M14 3v6h6" stroke="#9CA3AF" strokeWidth="1.5" strokeLinejoin="round" />
+                              </svg>
+                            </span>
                             <span className="file-name-text">{row.nom}</span>
                           </div>
                         </td>
-
                         <td className="col-position">{row.position}</td>
                         <td className="col-domaine">{row.domaine}</td>
-
                         <td className="col-seniorite">
-            <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
-              {row.seniorite.toUpperCase?.() ?? row.seniorite}
-            </span>
+                          <span className={`badge1 ${row.seniorite.toLowerCase?.() ?? ''}`}>
+                            {row.seniorite.toUpperCase?.() ?? row.seniorite}
+                          </span>
                         </td>
-
                         <td className="col-experience">{row.experience}</td>
                         <td className="col-date">{row.ajouteLe}</td>
-
                         <td className="col-actions">
                           <div className="row-actions-container" onMouseDown={(e) => e.stopPropagation()}>
                             <button className="btn-more" onClick={(e) => handleRowMenuToggle(e, row.id)}>
@@ -961,28 +851,15 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                                 <circle cx="2" cy="14" r="1.5" fill="#9CA3AF" />
                               </svg>
                             </button>
-
                             {activeRowMenu === row.id && (
                                 <div className="row-actions-dropdown">
-                                  <button
-                                      className="row-action-item row-action-find"
-                                      onClick={() => handleRowAction('find-offers', row.id)}
-                                      disabled={matchingCvId === row.id}
-                                  >
+                                  <button className="row-action-item row-action-find" onClick={() => handleRowAction('find-offers', row.id)} disabled={matchingCvId === row.id}>
                                     <span>Trouver des offres</span>
                                   </button>
-
-                                  <button
-                                      className="row-action-item row-action-view"
-                                      onClick={() => handleRowAction('view-details', row.id)}
-                                  >
+                                  <button className="row-action-item row-action-view" onClick={() => handleRowAction('view-details', row.id)}>
                                     <span>Consulter les détails de CV</span>
                                   </button>
-
-                                  <button
-                                      className="row-action-item row-action-delete"
-                                      onClick={() => handleRowAction('delete', row.id)}
-                                  >
+                                  <button className="row-action-item row-action-delete" onClick={() => handleRowAction('delete', row.id)}>
                                     <span>Supprimer CV</span>
                                   </button>
                                 </div>
@@ -994,12 +871,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
 
                   {Array.from({ length: Math.max(0, rowsPerPage - paginatedData.length) }).map((_, i) => (
                       <tr key={`empty-${safeCurrentPage}-${i}`} className="empty-row" aria-hidden="true">
-                        <td className="col-nom">
-                          <div className="cv-name-cell">
-                            <span className="cv-file-icon" aria-hidden="true" />
-                            &nbsp;
-                          </div>
-                        </td>
+                        <td className="col-nom"><div className="cv-name-cell"><span className="cv-file-icon" aria-hidden="true" />&nbsp;</div></td>
                         <td className="col-position">&nbsp;</td>
                         <td className="col-domaine">&nbsp;</td>
                         <td className="col-seniorite">&nbsp;</td>
@@ -1012,20 +884,12 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 </table>
               </div>
 
-
               <div className="pagination">
                 <div className="pagination-info">
-    <span>
-      {totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} sur {totalItems}
-    </span>
-
+                  <span>{totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} sur {totalItems}</span>
                   <div className="rows-per-page">
                     <span>Lignes par page:</span>
-                    <select
-                        value={rowsPerPage}
-                        onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                        className="rows-select"
-                    >
+                    <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="rows-select">
                       <option value={10}>10</option>
                       <option value={20}>20</option>
                       <option value={50}>50</option>
@@ -1034,20 +898,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                 </div>
 
                 <div className="pagination-controls">
-                  <button
-                      className="pagination-btn"
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={safeCurrentPage === 1}
-                      aria-label="Page précédente"
-                  >
+                  <button className="pagination-btn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label="Page précédente">
                     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                      <path
-                          d="M10 4L6 8L10 12"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                      />
+                      <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
 
@@ -1055,30 +908,15 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                       item === 'ellipsis' ? (
                           <span key={`e-${idx}`} className="pagination-ellipsis">…</span>
                       ) : (
-                          <button
-                              key={item}
-                              className={`pagination-num ${item === safeCurrentPage ? 'active' : ''}`}
-                              onClick={() => setCurrentPage(item)}
-                          >
+                          <button key={item} className={`pagination-num ${item === safeCurrentPage ? 'active' : ''}`} onClick={() => setCurrentPage(item)}>
                             {item}
                           </button>
                       )
                   )}
 
-                  <button
-                      className="pagination-btn"
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={safeCurrentPage === totalPages}
-                      aria-label="Page suivante"
-                  >
+                  <button className="pagination-btn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label="Page suivante">
                     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                      <path
-                          d="M6 4L10 8L6 12"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                      />
+                      <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
                 </div>
@@ -1104,14 +942,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
                     <p className="empty-title">Il n'y a pas de CV à afficher !</p>
                     <p className="empty-subtitle">
                       Commencez et{' '}
-                      <a
-                          href="#"
-                          className="link"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            uploadInputRef.current?.click();
-                          }}
-                      >
+                      <a href="#" className="link" onClick={(e) => { e.preventDefault(); uploadInputRef.current?.click(); }}>
                         ajoutez votre premier CV
                       </a>
                     </p>
