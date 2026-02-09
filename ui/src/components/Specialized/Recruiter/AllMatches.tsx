@@ -138,7 +138,7 @@ const AllMatches: React.FC = () => {
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
                 <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Tous les analyses</h1>
+                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Toutes les analyses</h1>
                 </div>
 
                 {/* Filters */}
