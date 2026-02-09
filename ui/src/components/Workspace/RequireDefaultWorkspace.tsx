@@ -18,6 +18,14 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
 
     checkedRef.current = true;
 
+    // Skip user lookup if userId is an email (temporary workaround)
+    // The real user UUID will be available after proper onboarding
+    if (userId.includes('@')) {
+      console.log('[RequireDefaultWorkspace] Skipping user lookup for email-based userId');
+      setLoading(false);
+      return;
+    }
+
     apiClient
       .get(`/users/${userId}`)
       .then((res) => {
