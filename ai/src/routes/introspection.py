@@ -120,10 +120,10 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
                 # Add user claims to introspection data
                 data["user_id"] = userinfo.get("sub")  # For backward compatibility
                 data["sub"] = userinfo.get("sub")
-                data["email"] = userinfo.get("email")
+                data["email"] = userinfo.get("email") or data.get("username")  # Fallback to username
                 data["given_name"] = userinfo.get("given_name")
                 data["family_name"] = userinfo.get("family_name")
-                log.info(f"[USERINFO] Extracted user_id={userinfo.get('sub')}, email={userinfo.get('email')}")
+                log.info(f"[USERINFO] Extracted user_id={userinfo.get('sub')}, email={data.get('email')}")
             else:
                 log.warning(f"[USERINFO] Failed to fetch userinfo: {userinfo_resp.status_code}")
                 # Fallback: use username as email if available
