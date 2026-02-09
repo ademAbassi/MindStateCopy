@@ -64,6 +64,7 @@ const ClientsInterface: React.FC = () => {
             projects: "Projets",
             users: "Utilisateurs",
             agents: "Agents",
+            selectModel: "Choisir le modèle global"
         },
         English: {
             title: "Clients",
@@ -90,6 +91,7 @@ const ClientsInterface: React.FC = () => {
             projects: "Projects",
             users: "Users",
             agents: "Agents",
+            selectModel: "Choose the global model"
         },
         Espagnol: {
             title: "Clientes",
@@ -116,6 +118,7 @@ const ClientsInterface: React.FC = () => {
             projects: "Proyectos",
             users: "Usuarios",
             agents: "Agentes",
+            selectModel: "Elija el modelo global"
         },
         Deutsch: {
             title: "Kunden",
@@ -142,6 +145,7 @@ const ClientsInterface: React.FC = () => {
             projects: "Projekte",
             users: "Benutzer",
             agents: "Agenten",
+            selectModel: "Kies het globale model"
         },
     };
     /* ----------------------------- Load LLMs ----------------------------- */
@@ -353,7 +357,7 @@ const ClientsInterface: React.FC = () => {
                     aria-expanded={showLLMList}
                 >
                     <div className="inline-flex flex-col items-start">
-                        <div className="text-xs text-zinc-500">Choisir le modèle global</div>
+                        <div className="text-xs text-zinc-500">{t.selectModel}</div>
                         <div
                             className="text-sm font-medium text-neutral-800">{availableLLMs.find(m => m.id === defaultModel)?.name || defaultModel || 'Aucun modèle sélectionné'}</div>
                     </div>
