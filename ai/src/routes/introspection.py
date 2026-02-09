@@ -106,21 +106,35 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
                 status_code=401
             )
 
-        # Decode JWT to extract user claims (sub, email, names)
-        # Introspection doesn't return these, but we need them for onboard
+        # Get user info from Keycloak's userinfo endpoint
+        # The access token doesn't contain sub/email, so we need to fetch them
+        userinfo_url = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/userinfo"
         try:
-            # Decode without verifying signature (already verified via introspection)
-            decoded = jwt.decode(token, options={"verify_signature": False})
-            # Add claims to introspection data
-            data["user_id"] = decoded.get("sub")  # For backward compatibility
-            data["sub"] = decoded.get("sub")
-            data["email"] = decoded.get("email")
-            data["given_name"] = decoded.get("given_name")
-            data["family_name"] = decoded.get("family_name")
-            log.info(f"[JWT] Extracted user_id={decoded.get('sub')}, email={decoded.get('email')}")
+            userinfo_resp = requests.get(
+                userinfo_url,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5
+            )
+            if userinfo_resp.status_code == 200:
+                userinfo = userinfo_resp.json()
+                # Add user claims to introspection data
+                data["user_id"] = userinfo.get("sub")  # For backward compatibility
+                data["sub"] = userinfo.get("sub")
+                data["email"] = userinfo.get("email")
+                data["given_name"] = userinfo.get("given_name")
+                data["family_name"] = userinfo.get("family_name")
+                log.info(f"[USERINFO] Extracted user_id={userinfo.get('sub')}, email={userinfo.get('email')}")
+            else:
+                log.warning(f"[USERINFO] Failed to fetch userinfo: {userinfo_resp.status_code}")
+                # Fallback: use username as email if available
+                if data.get("username"):
+                    data["email"] = data["username"]
+                    log.info(f"[USERINFO] Using username as email: {data['username']}")
         except Exception as e:
-            log.warning(f"[JWT] Failed to decode token: {e}")
-            # Continue anyway - introspection already succeeded
+            log.warning(f"[USERINFO] Exception fetching userinfo: {e}")
+            # Fallback: use username as email if available
+            if data.get("username"):
+                data["email"] = data["username"]
 
         # =========================
         # 🔐 ABAC ENFORCEMENT HERE
