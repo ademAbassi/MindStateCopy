@@ -465,19 +465,54 @@ const ToolsMenuPopover: React.FC<{
   setEnableWorkspaceFiles: (v: boolean) => void;
 }> = ({ fileInputRef, webSearch, setWebSearch, codeIntegrator, setCodeIntegrator, enableWorkspaceFiles, setEnableWorkspaceFiles }) => {
   const [isOpen, setIsOpen] = useState(false);
-  // Remove local selectedItem state which was hiding logic
-
   const buttonRef = useRef<HTMLDivElement>(null);
   const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
-  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
-  const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
+  // Update position on scroll and resize
   useEffect(() => {
-    if (isOpen && buttonRef.current) {
-      setButtonRect(buttonRef.current.getBoundingClientRect());
-    }
+    if (!isOpen || !buttonRef.current) return;
+
+    const updatePosition = () => {
+      if (buttonRef.current) {
+        setButtonRect(buttonRef.current.getBoundingClientRect());
+      }
+    };
+
+    // Initial position
+    updatePosition();
+
+    // Update on scroll and resize
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
   }, [isOpen]);
-  
+
+  // Close popover when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        popoverRef.current && 
+        !popoverRef.current.contains(event.target as Node) &&
+        buttonRef.current && 
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
@@ -494,130 +529,127 @@ const ToolsMenuPopover: React.FC<{
         <PlusIconChat />
       </div>
 
-      {isOpen &&
-        createPortal(
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-            <div
-              className="fixed z-50"
-              style={{
-                bottom: buttonRect ? window.innerHeight - buttonRect.top + 12 : undefined,
-                left: buttonRect ? buttonRect.left + buttonRect.width / 2 : undefined,
-                transform: "translateX(-50%)",
-              }}
-            >
-              <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
-                <div className="self-stretch flex flex-col justify-start items-start gap-1">
-                  <div
-                    onClick={handleUploadClick}
-                    className="w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors hover:bg-neutral-50"
-                  >
-                    <div className="w-5 h-5 justify-center items-center flex">
-                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M10.22 4.28553L4.8033 9.7022C4.47178 10.0337 4.28553 10.4834 4.28553 10.9522C4.28553 11.421 4.47178 11.8707 4.8033 12.2022C5.13482 12.5337 5.58446 12.72 6.0533 12.72C6.52214 12.72 6.97178 12.5337 7.3033 12.2022L12.72 6.78553C13.383 6.12249 13.7555 5.22322 13.7555 4.28553C13.7555 3.34785 13.383 2.44858 12.72 1.78553C12.0569 1.12249 11.1576 0.75 10.22 0.75C9.28229 0.75 8.38301 1.12249 7.71997 1.78553L2.3033 7.2022C1.30874 8.19676 0.75 9.54568 0.75 10.9522C0.75 12.3587 1.30874 13.7076 2.3033 14.7022C3.29786 15.6968 4.64678 16.2555 6.0533 16.2555C7.45982 16.2555 8.80874 15.6968 9.8033 14.7022L15.22 9.28553" />
-                        <path d="M10 5.83337V14.1667" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M5.83301 10H14.1663" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                    <div className="text-neutral-600 text-sm font-medium font-['Inter'] leading-tight">Importer un fichier</div>
-                  </div>
-
-                  <div
-                    onClick={() => {
-                      setWebSearch(!webSearch);
-                      setIsOpen(false);
-                    }}
-                    className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${webSearch ? "bg-purple-100" : "hover:bg-neutral-50"
-                      }`}
-                  >
-                    <div className="w-5 h-5 flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <g clipPath="url(#clip0_web)">
-                          <path
-                            d="M2.5 10C2.5 10.9849 2.69399 11.9602 3.0709 12.8701C3.44781 13.7801 4.00026 14.6069 4.6967 15.3033C5.39314 15.9997 6.21993 16.5522 7.12987 16.9291C8.03982 17.306 9.01509 17.5 10 17.5C10.9849 17.5 11.9602 17.306 12.8701 16.9291C13.7801 16.5522 14.6069 15.9997 15.3033 15.3033C15.9997 14.6069 16.5522 13.7801 16.9291 12.8701C17.306 11.9602 17.5 10.9849 17.5 10C17.5 8.01088 16.7098 6.10322 15.3033 4.6967C13.8968 3.29018 11.9891 2.5 10 2.5C8.01088 2.5 6.10322 3.29018 4.6967 4.6967C3.29018 6.10322 2.5 8.01088 2.5 10Z"
-                            stroke={webSearch ? "#7C3AED" : "#525252"}
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M3 7.5H17"
-                            stroke={webSearch ? "#7C3AED" : "#525252"}
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M3 12.5H17"
-                            stroke={webSearch ? "#7C3AED" : "#525252"}
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M9.58176 2.5C8.17787 4.74968 7.43359 7.34822 7.43359 10C7.43359 12.6518 8.17787 15.2503 9.58176 17.5"
-                            stroke={webSearch ? "#7C3AED" : "#525252"}
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M10.418 2.5C11.8219 4.74968 12.5661 7.34822 12.5661 10C12.5661 12.6518 11.8219 15.2503 10.418 17.5"
-                            stroke={webSearch ? "#7C3AED" : "#525252"}
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </g>
-                        <defs>
-                          <clipPath id="clip0_web">
-                            <rect width="20" height="20" fill="white" />
-                          </clipPath>
-                        </defs>
-                      </svg>
-                    </div>
-
-                    <span
-                      className={`text-sm font-medium ${webSearch ? "text-purple-700" : "text-zinc-600"
-                        }`}
-                    >
-                      Recherche Web
-                    </span>
-                  </div>
-
-
-                  <div
-                    onClick={() => { setCodeIntegrator(!codeIntegrator); setIsOpen(false); }}
-                    className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${codeIntegrator ? "bg-purple-100" : "hover:bg-neutral-50"}`}
-                  >
-                    <div className="w-5 h-5 justify-center items-center flex">
-                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M5.83301 14.1666L1.66634 9.99996L5.83301 5.83329" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M14.167 5.83329L18.3337 9.99996L14.167 14.1666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                    <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Interpréteur de code</div>
-                  </div>
-                  <div
-                    onClick={() => { setEnableWorkspaceFiles(!enableWorkspaceFiles); setIsOpen(false); }}
-                    className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${enableWorkspaceFiles ? "bg-purple-100" : "hover:bg-neutral-50"}`}
-                  >
-                    <div className="w-5 h-5 justify-center items-center flex">
-                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M13.3337 8.33301H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                    <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Fichiers Workspace</div>
-                  </div>
+      {isOpen && buttonRect && createPortal(
+        <div
+          ref={popoverRef}
+          className="fixed z-50"
+          style={{
+            top: buttonRect.bottom + 8,
+            left: buttonRect.left,
+            transform: 'translateX(0)',
+          }}
+        >
+          <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
+            <div className="self-stretch flex flex-col justify-start items-start gap-1">
+              <div
+                onClick={handleUploadClick}
+                className="w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors hover:bg-neutral-50"
+              >
+                <div className="w-5 h-5 justify-center items-center flex">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M10.22 4.28553L4.8033 9.7022C4.47178 10.0337 4.28553 10.4834 4.28553 10.9522C4.28553 11.421 4.47178 11.8707 4.8033 12.2022C5.13482 12.5337 5.58446 12.72 6.0533 12.72C6.52214 12.72 6.97178 12.5337 7.3033 12.2022L12.72 6.78553C13.383 6.12249 13.7555 5.22322 13.7555 4.28553C13.7555 3.34785 13.383 2.44858 12.72 1.78553C12.0569 1.12249 11.1576 0.75 10.22 0.75C9.28229 0.75 8.38301 1.12249 7.71997 1.78553L2.3033 7.2022C1.30874 8.19676 0.75 9.54568 0.75 10.9522C0.75 12.3587 1.30874 13.7076 2.3033 14.7022C3.29786 15.6968 4.64678 16.2555 6.0533 16.2555C7.45982 16.2555 8.80874 15.6968 9.8033 14.7022L15.22 9.28553" />
+                    <path d="M10 5.83337V14.1667" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M5.83301 10H14.1663" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
+                <div className="text-neutral-600 text-sm font-medium font-['Inter'] leading-tight">Importer un fichier</div>
+              </div>
+
+              <div
+                onClick={() => {
+                  setWebSearch(!webSearch);
+                  setIsOpen(false);
+                }}
+                className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${webSearch ? "bg-purple-100" : "hover:bg-neutral-50"
+                  }`}
+              >
+                <div className="w-5 h-5 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <g clipPath="url(#clip0_web)">
+                      <path
+                        d="M2.5 10C2.5 10.9849 2.69399 11.9602 3.0709 12.8701C3.44781 13.7801 4.00026 14.6069 4.6967 15.3033C5.39314 15.9997 6.21993 16.5522 7.12987 16.9291C8.03982 17.306 9.01509 17.5 10 17.5C10.9849 17.5 11.9602 17.306 12.8701 16.9291C13.7801 16.5522 14.6069 15.9997 15.3033 15.3033C15.9997 14.6069 16.5522 13.7801 16.9291 12.8701C17.306 11.9602 17.5 10.9849 17.5 10C17.5 8.01088 16.7098 6.10322 15.3033 4.6967C13.8968 3.29018 11.9891 2.5 10 2.5C8.01088 2.5 6.10322 3.29018 4.6967 4.6967C3.29018 6.10322 2.5 8.01088 2.5 10Z"
+                        stroke={webSearch ? "#7C3AED" : "#525252"}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M3 7.5H17"
+                        stroke={webSearch ? "#7C3AED" : "#525252"}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M3 12.5H17"
+                        stroke={webSearch ? "#7C3AED" : "#525252"}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M9.58176 2.5C8.17787 4.74968 7.43359 7.34822 7.43359 10C7.43359 12.6518 8.17787 15.2503 9.58176 17.5"
+                        stroke={webSearch ? "#7C3AED" : "#525252"}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M10.418 2.5C11.8219 4.74968 12.5661 7.34822 12.5661 10C12.5661 12.6518 11.8219 15.2503 10.418 17.5"
+                        stroke={webSearch ? "#7C3AED" : "#525252"}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </g>
+                    <defs>
+                      <clipPath id="clip0_web">
+                        <rect width="20" height="20" fill="white" />
+                      </clipPath>
+                    </defs>
+                  </svg>
+                </div>
+
+                <span
+                  className={`text-sm font-medium ${webSearch ? "text-purple-700" : "text-zinc-600"
+                    }`}
+                >
+                  Recherche Web
+                </span>
+              </div>
+
+
+              <div
+                onClick={() => { setCodeIntegrator(!codeIntegrator); setIsOpen(false); }}
+                className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${codeIntegrator ? "bg-purple-100" : "hover:bg-neutral-50"}`}
+              >
+                <div className="w-5 h-5 justify-center items-center flex">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M5.83301 14.1666L1.66634 9.99996L5.83301 5.83329" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M14.167 5.83329L18.3337 9.99996L14.167 14.1666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Interpréteur de code</div>
+              </div>
+              <div
+                onClick={() => { setEnableWorkspaceFiles(!enableWorkspaceFiles); setIsOpen(false); }}
+                className={`w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors ${enableWorkspaceFiles ? "bg-purple-100" : "hover:bg-neutral-50"}`}
+              >
+                <div className="w-5 h-5 justify-center items-center flex">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M13.3337 8.33301H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Fichiers Workspace</div>
               </div>
             </div>
-          </>,
-          document.body
-        )}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
@@ -641,8 +673,10 @@ const ModelSelectPopover: React.FC<{
     const [llms, setLlms] = useState<LLM[]>([]);
     const [loading, setLoading] = useState(true);
     const buttonRef = useRef<HTMLDivElement>(null);
-    const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
+    const [buttonPosition, setButtonPosition] = useState<{ top: number; left: number } | null>(null);
 
+    // Load LLMs
     useEffect(() => {
       const load = async () => {
         try {
@@ -669,10 +703,51 @@ const ModelSelectPopover: React.FC<{
       load();
     }, [setSelectedModelId, setSelectedModelName, userId]);
 
+    // Update position on scroll/resize when popover is open
     useEffect(() => {
-      if (isOpen && buttonRef.current) {
-        setButtonRect(buttonRef.current.getBoundingClientRect());
+      if (!isOpen || !buttonRef.current) return;
+
+      const updatePosition = () => {
+        const rect = buttonRef.current!.getBoundingClientRect();
+        setButtonPosition({
+          top: rect.bottom + 8,
+          left: rect.left
+        });
+      };
+
+      // Initial position
+      updatePosition();
+
+      // Update on scroll and resize
+      window.addEventListener('scroll', updatePosition, true);
+      window.addEventListener('resize', updatePosition);
+      
+      return () => {
+        window.removeEventListener('scroll', updatePosition, true);
+        window.removeEventListener('resize', updatePosition);
+      };
+    }, [isOpen]);
+
+    // Close popover when clicking outside
+    useEffect(() => {
+      const handleClickOutside = (event: MouseEvent) => {
+        if (
+          popoverRef.current && 
+          !popoverRef.current.contains(event.target as Node) &&
+          buttonRef.current && 
+          !buttonRef.current.contains(event.target as Node)
+        ) {
+          setIsOpen(false);
+        }
+      };
+
+      if (isOpen) {
+        document.addEventListener('mousedown', handleClickOutside);
       }
+      
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
     }, [isOpen]);
 
     const handleModelSelect = async (modelId: string, modelName: string) => {
@@ -706,17 +781,21 @@ const ModelSelectPopover: React.FC<{
           <ChevronDownIcon />
         </div>
 
-        {isOpen &&
+        {isOpen && buttonPosition &&
           createPortal(
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+              <div 
+                className="fixed inset-0 z-40" 
+                onClick={() => setIsOpen(false)} 
+              />
               <div
+                ref={popoverRef}
                 className="fixed z-50 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300"
                 style={{
                   width: "260px",
                   padding: "12px",
-                  top: buttonRect ? buttonRect.bottom + 8 : undefined,
-                  left: buttonRect ? buttonRect.left : undefined,
+                  top: buttonPosition.top,
+                  left: buttonPosition.left,
                 }}
               >
                 <div className="self-stretch flex flex-col justify-start items-start gap-1">
@@ -753,6 +832,303 @@ const ModelSelectPopover: React.FC<{
       </div>
     );
   };
+  const FileMenuPopover: React.FC<{
+  file: WorkspaceFile;
+  onDownload: () => void;
+  onDelete: () => void;
+  isDeleting: boolean;
+}> = ({ file, onDownload, onDelete, isDeleting }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [buttonPosition, setButtonPosition] = useState<{ top: number; left: number } | null>(null);
+
+  // Update position on scroll/resize when popover is open
+  useEffect(() => {
+    if (!isOpen || !buttonRef.current) return;
+
+    const updatePosition = () => {
+      const rect = buttonRef.current!.getBoundingClientRect();
+      setButtonPosition({
+        top: rect.bottom + 4,
+        left: rect.right - 160 // Align right edge with button
+      });
+    };
+
+    // Initial position
+    updatePosition();
+
+    // Update on scroll and resize
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen]);
+
+  // Close popover when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        popoverRef.current && 
+        !popoverRef.current.contains(event.target as Node) &&
+        buttonRef.current && 
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  return (
+    <div style={{ position: "relative", display: "inline-block" }}>
+      <button
+        ref={buttonRef}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsOpen(!isOpen);
+        }}
+        style={{
+          background: "none",
+          border: "none",
+          padding: "4px",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div style={{ display: "flex", gap: 4, rotate: "90deg" }}>
+          <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
+          <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
+          <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
+        </div>
+      </button>
+
+      {isOpen && buttonPosition &&
+        createPortal(
+          <>
+            <div 
+              className="fixed inset-0 z-40" 
+              onClick={() => setIsOpen(false)} 
+              style={{ zIndex: 9998 }}
+            />
+            <div
+              ref={popoverRef}
+              className="fixed z-50 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden"
+              style={{
+                width: "160px",
+                top: buttonPosition.top,
+                left: buttonPosition.left,
+                zIndex: 9999,
+              }}
+            >
+              <button
+                onClick={() => {
+                  onDownload();
+                  setIsOpen(false);
+                }}
+                style={{
+                  width: "100%",
+                  padding: "12px 16px",
+                  background: "none",
+                  border: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  color: "#52525B",
+                  cursor: "pointer",
+                  fontSize: 14,
+                  fontFamily: "'Inter', sans-serif",
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#FAFAFA"}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+              >
+                <DownloadIcon />
+                Télécharger
+              </button>
+              <button
+                onClick={() => {
+                  onDelete();
+                  setIsOpen(false);
+                }}
+                disabled={isDeleting}
+                style={{
+                  width: "100%",
+                  padding: "12px 16px",
+                  background: "none",
+                  border: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  color: isDeleting ? "#9CA3AF" : "#DC2626",
+                  cursor: isDeleting ? "not-allowed" : "pointer",
+                  fontSize: 14,
+                  fontFamily: "'Inter', sans-serif",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isDeleting) {
+                    e.currentTarget.style.backgroundColor = "#FEF2F2";
+                  }
+                }}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+              >
+                <IconTrash size={16} />
+                {isDeleting ? "Suppression..." : "Supprimer"}
+              </button>
+            </div>
+          </>,
+          document.body
+        )}
+    </div>
+  );
+};
+const AgentMenuPopover: React.FC<{
+  agent: Agent;
+  onEdit: () => void;
+  onDelete: () => void;
+  onOpenConversation?: () => void;
+}> = ({ agent, onEdit, onDelete, onOpenConversation }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [buttonPosition, setButtonPosition] = useState<{ top: number; left: number } | null>(null);
+
+  // Update position on scroll/resize when popover is open
+  useEffect(() => {
+    if (!isOpen || !buttonRef.current) return;
+
+    const updatePosition = () => {
+      const rect = buttonRef.current!.getBoundingClientRect();
+      setButtonPosition({
+        top: rect.bottom + 8,
+        left: rect.right - 160 // Align right edge with button
+      });
+    };
+
+    // Initial position
+    updatePosition();
+
+    // Update on scroll and resize
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen]);
+
+  // Close popover when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        popoverRef.current && 
+        !popoverRef.current.contains(event.target as Node) &&
+        buttonRef.current && 
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  return (
+    <div style={{ position: "relative" }}>
+      {/* Bouton trois points ultra minimaliste */}
+      <div
+        ref={buttonRef}
+        className="flex flex-col items-center justify-center gap-1 cursor-pointer p-1"
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsOpen(!isOpen);
+        }}
+      >
+        <div className="w-1 h-1 bg-gray-400 rounded-full" />
+        <div className="w-1 h-1 bg-gray-400 rounded-full" />
+        <div className="w-1 h-1 bg-gray-400 rounded-full" />
+      </div>
+
+      {isOpen && buttonPosition &&
+        createPortal(
+          <>
+            <div 
+              className="fixed inset-0 z-40" 
+              onClick={() => setIsOpen(false)} 
+              style={{ zIndex: 9998 }}
+            />
+            <div
+              ref={popoverRef}
+              className="fixed z-50 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden"
+              style={{
+                width: "200px",
+                top: buttonPosition.top,
+                left: buttonPosition.left,
+                zIndex: 9999,
+              }}
+            >
+              {onOpenConversation && (
+                <button
+                  onClick={() => {
+                    onOpenConversation();
+                    setIsOpen(false);
+                  }}
+                  className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ marginRight: "4px" }}>
+                    <path d="M8 3.33337V12.6667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M3.33301 8H12.6663" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  Ouvrir la conversation
+                </button>
+              )}
+              
+              <button
+                onClick={() => {
+                  onEdit();
+                  setIsOpen(false);
+                }}
+                className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
+              >
+                <IconPencil size={16} />
+                Modifier
+              </button>
+              
+              <button
+                onClick={() => {
+                  onDelete();
+                  setIsOpen(false);
+                }}
+                className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors text-sm"
+              >
+                <IconTrash size={16} />
+                Supprimer
+              </button>
+            </div>
+          </>,
+          document.body
+        )}
+    </div>
+  );
+};
 const getFileIcon = (contentType: string | undefined, filename: string) => {
   const type = contentType?.toLowerCase() || '';
   const ext = filename.split('.').pop()?.toLowerCase() || '';
@@ -1309,7 +1685,6 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   const [fileCount, setFileCount] = useState(0);
   const [agentCount, setAgentCount] = useState(0);
   const [openFileMenuId, setOpenFileMenuId] = useState<string | null>(null);
-  const [openAgentMenuId, setOpenAgentMenuId] = useState<string | null>(null);
   const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
@@ -1496,7 +1871,6 @@ useEffect(() => {
   useEffect(() => {
     const handler = () => {
       setOpenFileMenuId(null);
-      setOpenAgentMenuId(null);
     };
     document.addEventListener("click", handler);
     return () => document.removeEventListener("click", handler);
@@ -1522,9 +1896,11 @@ useEffect(() => {
       .then((r) => {
         setFiles(r.files || []);
         setFileCount(r.count ?? r.files?.length ?? 0);
+        console.log("Workspace files:", r);
       })
       .catch(console.error)
       .finally(() => setLoadingFiles(false));
+
   }, [workspaceId]);
 
   // Copied from ChatInterface to ensure consistency
@@ -1570,20 +1946,20 @@ useEffect(() => {
     }
   };
 
-  const handleDeleteFile = async (fileId: string) => {
-    if (!workspaceId) return;
-    setDeletingFileId(fileId);
-    try {
-      await deleteWorkspaceFile(workspaceId, fileId);
-      setFiles((p) => p.filter((f) => f.id !== fileId));
-      setFileCount((p) => Math.max(p - 1, 0));
-      toast.success("Supprimé !");
-    } catch (err: any) {
-      toast.error(err.message || "Erreur");
-    } finally {
-      setDeletingFileId(null);
-    }
-  };
+const handleDeleteFile = async (fileId: string) => {
+  if (!workspaceId) return;
+  setDeletingFileId(fileId);
+  try {
+    await deleteWorkspaceFile(workspaceId, fileId);
+    setFiles((p) => p.filter((f) => f.id !== fileId));
+    setFileCount((p) => Math.max(p - 1, 0));
+    toast.success("Supprimé !");
+  } catch (err: any) {
+    toast.error(err.message || "Erreur");
+  } finally {
+    setDeletingFileId(null);
+  }
+};
 
   const handleDownloadFile = async (file: WorkspaceFile) => {
     if (!workspaceId) return;
@@ -1610,13 +1986,13 @@ useEffect(() => {
   const handleEditAgent = (a: Agent) => {
     setEditingAgent(a);
     setIsAgentModalOpen(true);
-    setOpenAgentMenuId(null);
+    
   };
 
   const handleDeleteAgent = (id: string, name: string) => {
     setDeleteTarget({ type: "agent", id, name });
     setDeleteModalOpen(true);
-    setOpenAgentMenuId(null);
+   
   };
 
   const confirmDelete = async () => {
@@ -1983,7 +2359,7 @@ const cancelSpeechRecording = () => {
   return "A";
 };
   return (
-    <div style={{ width: "100%", minHeight: "100vh", padding: 24, background: "#fff", fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ width: "100%", minHeight: "100vh", padding: 24, fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
         {/* Header removed from here, renders in Dashboard */}
 
@@ -2595,7 +2971,7 @@ const cancelSpeechRecording = () => {
     borderRadius: "50%", 
     overflow: "hidden", 
     position: "relative",
-    backgroundColor: "#7C3AED"  // fond violet par défaut (fallback)
+    backgroundColor: "white"  // fond violet par défaut (fallback)
   }}
 >
   {/* Photo de profil si elle existe */}
@@ -2848,17 +3224,11 @@ const cancelSpeechRecording = () => {
                           </div>
 
                           {/* Trois points — version ultra minimaliste sans SVG */}
-                          <div
-                            className="flex flex-col items-center justify-center gap-1 cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenAgentMenuId(openAgentMenuId === agent.id ? null : agent.id);
-                            }}
-                          >
-                            <div className="w-1 h-1 bg-gray-400 rounded-full" />
-                            <div className="w-1 h-1 bg-gray-400 rounded-full" />
-                            <div className="w-1 h-1 bg-gray-400 rounded-full" />
-                          </div>
+                      <AgentMenuPopover
+  agent={agent}
+  onEdit={() => handleEditAgent(agent)}
+  onDelete={() => handleDeleteAgent(agent.id, agent.name)}
+/>
                         </div>
 
                         {/* Bouton Ouvrir la conversation */}
@@ -2872,36 +3242,7 @@ const cancelSpeechRecording = () => {
       Ouvrir la conversation
     </button>*/}
 
-                        {/* Menu contextuel (Modifier / Supprimer) */}
-                        {openAgentMenuId === agent.id && createPortal(
-                          <div className="fixed inset-0 z-[9998]" onClick={() => setOpenAgentMenuId(null)}>
-                            <div
-                              className="absolute bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
-                              style={{
-                                top: (document.querySelector(`[data-agent="${agent.id}"]`) as HTMLElement)?.getBoundingClientRect().bottom + 8 || 0,
-                                right: window.innerWidth - ((document.querySelector(`[data-agent="${agent.id}"]`) as HTMLElement)?.getBoundingClientRect().right || 0),
-                                minWidth: 160,
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                onClick={() => handleEditAgent(agent)}
-                                className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors"
-                              >
-                                <IconPencil size={16} />
-                                Modifier
-                              </button>
-                              <button
-                                onClick={() => handleDeleteAgent(agent.id, agent.name)}
-                                className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors"
-                              >
-                                <IconTrash size={16} />
-                                Supprimer
-                              </button>
-                            </div>
-                          </div>,
-                          document.body
-                        )}
+                   
                         <div data-agent={agent.id} className="absolute w-0 h-0 pointer-events-none" />
                       </div>
                     ))}
@@ -2987,85 +3328,17 @@ const cancelSpeechRecording = () => {
                             </td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
-                              {formatFileSize(file.file_size_bytes || file.size_in_bytes || file.size || 0)}
+                              {formatFileSize(file.file_size_bytes || 0)}
                             </td>
-                            <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
-                              <div style={{ position: "relative", display: "inline-block" }}>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenFileMenuId(openFileMenuId === file.id ? null : file.id);
-                                  }}
-                                >
-                                  <div style={{ display: "flex", gap: 4, rotate: "90deg" }}>
-                                    <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
-                                    <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
-                                    <div style={{ width: 4, height: 4, background: "#D6D3D1", borderRadius: "50%" }} />
-                                  </div>
-                                </button>
-                                {openFileMenuId === file.id && createPortal(
-                                  <div style={{ position: "fixed", inset: 0, zIndex: 9998 }} onClick={() => setOpenFileMenuId(null)}>
-                                    <div
-                                      style={{
-                                        position: "absolute",
-                                        top: (document.querySelector(`[data-file="${file.id}"]`) as HTMLElement)?.getBoundingClientRect().bottom || 0,
-                                        left: (document.querySelector(`[data-file="${file.id}"]`) as HTMLElement)?.getBoundingClientRect().right || 0 - 160,
-                                        width: 160,
-                                        background: "#fff",
-                                        borderRadius: 12,
-                                        boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
-                                        border: "1px solid #f0f0f0",
-                                      }}
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <button
-                                        onClick={() => {
-                                          handleDownloadFile(file);
-                                          setOpenFileMenuId(null);
-                                        }}
-                                        style={{
-                                          width: "100%",
-                                          padding: "12px 16px",
-                                          background: "none",
-                                          border: "none",
-                                          display: "flex",
-                                          alignItems: "center",
-                                          gap: 8,
-                                          color: "#52525B",
-                                          cursor: "pointer",
-                                        }}
-                                      >
-                                        <DownloadIcon />
-                                        Télécharger
-                                      </button>
-                                      <button
-                                        onClick={() => {
-                                          handleDeleteFile(file.id);
-                                          setOpenFileMenuId(null);
-                                        }}
-                                        disabled={deletingFileId === file.id}
-                                        style={{
-                                          width: "100%",
-                                          padding: "12px 16px",
-                                          background: "none",
-                                          border: "none",
-                                          display: "flex",
-                                          alignItems: "center",
-                                          gap: 8,
-                                          color: "#DC2626",
-                                          cursor: "pointer",
-                                        }}
-                                      >
-                                        <IconTrash size={16} />
-                                        {deletingFileId === file.id ? "Suppression..." : "Supprimer"}
-                                      </button>
-                                    </div>
-                                  </div>,
-                                  document.body
-                                )}
-                                <div data-file={file.id} style={{ position: "absolute", width: 1, height: 1 }} />
-                              </div>
-                            </td>
+                     <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
+  <FileMenuPopover
+    file={file}
+    onDownload={() => handleDownloadFile(file)}
+    onDelete={() => handleDeleteFile(file.id)}
+    isDeleting={deletingFileId === file.id}
+  />
+</td>
+
                           </tr>
                         ))}
                       </tbody>

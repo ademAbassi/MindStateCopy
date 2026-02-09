@@ -54,6 +54,10 @@ langchain-mcp-adapters = "*"
 xhtml2pdf = "*"
 oci-cli = "*"
 utils = "*"
+plotly = "*"
+kaleido = "*"
+langchain-anthropic = "*"
+langchain-xai = "*"
 
 [dev-packages]
 pytest = "*"

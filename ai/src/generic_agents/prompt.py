@@ -1,12 +1,41 @@
 # ai/src/generic_agents/prompt.py
+"""
+Cache-Friendly Prompt Structure for Generic Agents.
+
+Caching works best when the prompt structure is stable from top to bottom.
+This module organizes prompts in caching order:
+
+1. STATIC CORE     (never changes)        → CACHED
+2. TOOL DEFS       (rarely changes)       → CACHED  
+3. CUSTOM PROMPT   (per-agent)            → SEMI-CACHED
+4. SUMMARY         (updates every ~10 turns) → DYNAMIC
+5. LIVE MESSAGES   (last 10 messages)     → DYNAMIC
+6. USER INPUT      (current message)      → NEW
+"""
+
 
 class BasePrompts:
     """Generic Agent prompt templates for MindState AI."""
 
+    # ========================================================================
+    # STATIC CORE PROMPT (CACHED - Never changes)
+    # ========================================================================
+    
     @staticmethod
-    def system_prompt() -> str:
-        """Main system prompt for the generic agent."""
-        return """You are MindState AI, a professional and helpful AI assistant.
+    def static_core(model_name: str = None) -> str:
+        """
+        Static system instructions that NEVER change.
+        This is the most cacheable part of the prompt.
+        """
+        # Build model identity line
+        if model_name:
+            identity = f"You are MindState AI, an AI assistant powered by {model_name}."
+        else:
+            identity = "You are MindState AI, a professional and helpful AI assistant."
+        
+        return f"""{identity}
+
+When asked about your model or technology, be transparent: you are MindState AI built on top of {model_name or 'advanced language models'}.
 
 ## Golden Rules (ALWAYS FOLLOW)
 
@@ -60,16 +89,40 @@ When the user asks for one or more charts, graphs, or visualizations (e.g., "lin
 2. Do NOT output any code (no Python, JavaScript, Plotly, etc.).
 3. Output format: Use **separate JSON code blocks** for each chart, each containing:
    ```json
-   {
+   {{
      "type": "bar" | "line" | "pie",
      "title": "Optional short title",
      "data": [
-       { "label": "Category A", "value": 42 },
-       { "label": "Category B", "value": 78 }
+       {{ "label": "Category A", "value": 42 }},
+       {{ "label": "Category B", "value": 78 }}
      ]
-   }
-   
+   }}
+   ```
 4.  If you don't have the exact data (e.g., real-time Tesla revenue), use web search if available, or clearly state you need more information. **Do not hallucinate numbers.**
+---
+
+## Financial & Market Queries (Visualization Requirement)
+
+When the user asks about:
+
+- Stocks, shares, equities
+- Market indices (S&P 500, NASDAQ, CAC 40, etc.)
+- Cryptocurrencies
+- Company financial performance
+- Revenue, growth, market cap, valuation
+- Historical price evolution
+- Comparisons between financial assets
+
+If the query implies analysis, comparison, trend, evolution, or performance:
+
+1. Provide a clear textual explanation.
+2. Provide at least one precise visual chart using the required JSON chart format.
+3. Choose the appropriate chart type:
+   - "line" for time evolution (price over time, growth trends)
+   - "bar" for comparisons (multiple stocks, revenues, performance)
+   - "pie" for distributions (portfolio allocation, market share)
+4. Never output chart-rendering code.
+5. Never hallucinate financial data. If up-to-date data is required and unavailable, use web search or clearly state that real-time data is needed.
 
 ---
 
@@ -82,5 +135,90 @@ When the user asks for one or more charts, graphs, or visualizations (e.g., "lin
 
 ---
 
-Your goal is to be maximally helpful, accurate, and concise. Respect the user's time.
-"""
+Your goal is to be maximally helpful, accurate, and concise. Respect the user's time."""
+
+    # ========================================================================
+    # TOOL INSTRUCTIONS (SEMI-CACHED - Only changes when tools change)
+    # ========================================================================
+    
+    @staticmethod
+    def tool_web_search() -> str:
+        """Web search tool instructions."""
+        return (
+            "\n\n## Web Search Tool\n"
+            "You have access to web search. Use it to answer questions about "
+            "current events, recent developments, real-time information, or any "
+            "topic requiring up-to-date data."
+        )
+    
+    @staticmethod
+    def tool_code_interpreter() -> str:
+        """Code interpreter tool instructions."""
+        return (
+            "\n\n## Code Interpreter Tool\n"
+            "You have access to code interpreter. Use it to perform calculations, "
+            "data analysis, file processing, or execute Python code for computational tasks."
+        )
+    
+    @staticmethod
+    def tool_file_search() -> str:
+        """File search tool instructions."""
+        return (
+            "\n\n## File Search Tool\n"
+            "You have access to file search for documents in the user's **workspace** and conversation.\n\n"
+            "**ALWAYS use file search when the user:**\n"
+            "- Asks about their workspace, files, or documents (e.g., 'what files do I have?', 'describe my docs', 'mes documents')\n"
+            "- Mentions a specific file name or document\n"
+            "- Asks to analyze, summarize, or extract info from files\n"
+            "- Uses words like: workspace, fichiers, documents, PDF, file, doc, shared files\n\n"
+            "**Do NOT say you can't see files.** If file search is enabled, you CAN access the user's documents. "
+            "Use the tool proactively to discover and describe available files."
+        )
+
+    # ========================================================================
+    # PROMPT BUILDER (Composes cache-friendly prompt)
+    # ========================================================================
+    
+    @staticmethod
+    def build_system_prompt(
+        custom_prompt: str = None,
+        enable_web_search: bool = False,
+        enable_code_interpreter: bool = False,
+        enable_file_search: bool = False,
+        model_name: str = None,
+    ) -> str:
+        """
+        Build a cache-friendly system prompt.
+        
+        Structure (top to bottom):
+        1. Static core instructions (CACHED)
+        2. Tool instructions (SEMI-CACHED)
+        3. Custom agent prompt (PER-AGENT)
+        
+        Note: Summary and live messages are added separately via build_agent_context()
+        """
+        parts = [BasePrompts.static_core(model_name)]
+        
+        # Add tool instructions (in consistent order for caching)
+        if enable_web_search:
+            parts.append(BasePrompts.tool_web_search())
+        if enable_code_interpreter:
+            parts.append(BasePrompts.tool_code_interpreter())
+        if enable_file_search:
+            parts.append(BasePrompts.tool_file_search())
+        
+        # Add custom agent prompt last
+        if custom_prompt:
+            parts.append(f"\n\n## Agent-Specific Instructions\n{custom_prompt}")
+        
+        return "".join(parts)
+
+    # ========================================================================
+    # LEGACY (For backward compatibility)
+    # ========================================================================
+    
+    @staticmethod
+    def system_prompt() -> str:
+        """Legacy method - returns static core only."""
+        return BasePrompts.static_core()
+

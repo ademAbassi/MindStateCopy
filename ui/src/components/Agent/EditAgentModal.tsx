@@ -1,166 +1,232 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { AgentConfig } from "../../types";
+import { updateAgent } from "../../api/agents";
 import { FiX } from "react-icons/fi";
+import toast from "react-hot-toast";
 
-interface Props {
-    agent: AgentConfig | null;
-    onClose: () => void;
-    onSubmit: (updated: Partial<AgentConfig>) => void;
+interface EditAgentModalProps {
+  agent: AgentConfig | null;
+  onClose: () => void;
+  onSubmit: (updatedData: Partial<AgentConfig>) => void;
 }
 
-const EditAgentModal: React.FC<Props> = ({ agent, onClose, onSubmit }) => {
-    const [form, setForm] = useState<Partial<AgentConfig>>({});
+const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmit }) => {
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    basePrompt: "",
+    temperature: 0.7,
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    useEffect(() => {
-        if (agent) {
-            setForm({
-                name: agent.name,
-                description: agent.description,
-                basePrompt: agent.basePrompt,
-                temperature: agent.temperature,
-                clientId: agent.clientId,
-                workspaceId: agent.workspaceId,
-            });
-        }
-    }, [agent]);
+  useEffect(() => {
+    if (agent) {
+      setFormData({
+        name: agent.name || "",
+        description: agent.description || "",
+        basePrompt: agent.basePrompt || "",
+        temperature: agent.temperature ?? 0.7,
+      });
+    }
+  }, [agent]);
 
-    if (!agent) return null;
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === "temperature" ? parseFloat(value) : value,
+    }));
+  };
 
-    const handleChange = (
-        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => {
-        const { name, value } = e.target;
-        setForm((prev) => ({ ...prev, [name]: value }));
-    };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agent?.id) return;
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        onSubmit(form);
-    };
+    setIsSubmitting(true);
+    try {
+      const numericId = Number(agent.id);
+      if (Number.isNaN(numericId)) throw new Error("ID invalide");
 
-    return (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+      const payload = {
+        name: formData.name,
+        description: formData.description,
+        base_prompt: formData.basePrompt,
+        temperature: formData.temperature,
+        client_id: agent.clientId,
+        workspace_id: agent.workspaceId,
+      };
 
-            {/* MODAL */}
-            <div className="relative bg-white shadow-2xl rounded-2xl p-8 w-full max-w-xl animate-fadeIn">
+      await updateAgent(numericId, payload);
+      onSubmit(formData);
+      onClose();
+      toast.success("Agent modifié avec succès !");
+    } catch (err: any) {
+      toast.error(err?.message || "Erreur lors de la mise à jour");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-                {/* CLOSE ICON */}
-                <button
-                    onClick={onClose}
-                    className="
-    absolute top-4 right-4
-    flex items-center justify-center
-    w-10 h-10
-    rounded-full
-    bg-red-500
-    text-white
-    hover:bg-red-600
-    transition-transform duration-200
-    hover:scale-105
-    focus:outline-none focus:ring-2 focus:ring-red-400
-  "
-                >
-                    <FiX size={20} />
-                </button>
+  if (!agent) return null;
 
-
-                {/* TITLE */}
-                <h2 className="text-2xl font-bold text-center text-[color:var(--primary-purple)] mb-6">
-                    Edit AI Agent
-                </h2>
-
-                <form onSubmit={handleSubmit} className="space-y-5">
-
-                    {/* NAME */}
-                    <input
-                        name="name"
-                        placeholder="Agent name"
-                        value={form.name || ""}
-                        onChange={handleChange}
-                        className="w-full bg-[color:var(--gray-light)] rounded-xl p-3 shadow-sm
-                        text-[color:var(--black-soft)] focus:ring-2 focus:ring-[color:var(--primary-purple)]"
-                        required
-                    />
-
-                    {/* DESCRIPTION */}
-                    <input
-                        name="description"
-                        placeholder="Description"
-                        value={form.description || ""}
-                        onChange={handleChange}
-                        className="w-full bg-[color:var(--gray-light)] rounded-xl p-3 shadow-sm
-                        text-[color:var(--black-soft)] focus:ring-2 focus:ring-[color:var(--primary-purple)]"
-                    />
-
-                    {/* BASE PROMPT */}
-                    <textarea
-                        name="basePrompt"
-                        placeholder="Base system prompt (agent personality)"
-                        value={form.basePrompt || ""}
-                        onChange={handleChange}
-                        className="w-full bg-[color:var(--gray-light)] rounded-xl p-3 h-28 shadow-sm
-                        text-[color:var(--black-soft)] focus:ring-2 focus:ring-[color:var(--primary-purple)]"
-                    />
-
-                    {/* CLIENT ID */}
-                    <input
-                        name="clientId"
-                        placeholder="Client ID"
-                        value={form.clientId || ""}
-                        onChange={handleChange}
-                        className="w-full bg-[color:var(--gray-light)] rounded-xl p-3 shadow-sm
-                        text-[color:var(--black-soft)] focus:ring-2 focus:ring-[color:var(--primary-purple)]"
-                    />
-
-                    {/* WORKSPACE ID */}
-                    <input
-                        name="workspaceId"
-                        placeholder="Workspace ID"
-                        value={form.workspaceId || ""}
-                        onChange={handleChange}
-                        className="w-full bg-[color:var(--gray-light)] rounded-xl p-3 shadow-sm
-                        text-[color:var(--black-soft)] focus:ring-2 focus:ring-[color:var(--primary-purple)]"
-                    />
-
-                    {/* TEMPERATURE */}
-                    <div className="mt-4">
-                        <label className="block text-sm font-semibold text-gray-700">
-                            Temperature
-                        </label>
-
-                        <div className="flex items-center gap-4">
-                            <input
-                                type="range"
-                                min="0"
-                                max="1"
-                                step="0.01"
-                                name="temperature"
-                                value={form.temperature ?? 0.7}
-                                onChange={handleChange}
-                                className="w-full accent-[color:var(--primary-purple)]
-                                bg-gradient-to-r from-[color:var(--gray-light)]
-                                to-[color:var(--primary-purple)] h-2 rounded-full"
-                            />
-                            <span className="text-sm font-medium text-[color:var(--primary-purple)] w-10 text-right">
-                                {Number(form.temperature || 0).toFixed(2)}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* SUBMIT BUTTON */}
-                    <button
-                        type="submit"
-                        className="w-full py-3 rounded-xl font-semibold text-white
-                        bg-[color:var(--primary-purple)] hover:scale-105 hover:shadow-lg
-                        transition-transform"
-                    >
-                        Save Changes
-                    </button>
-
-                </form>
-            </div>
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 overflow-hidden">
+      {/* Overlay avec overflow hidden pour empêcher tout scroll */}
+      <div 
+        className="fixed inset-0" 
+        onClick={onClose}
+      />
+      
+      {/* Modal centrée sans scroll */}
+      <div
+        className="relative w-[480px] max-h-[85vh] bg-white rounded-2xl shadow-[0px_0px_20px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 flex flex-col mx-4"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          height: "auto",
+          overflow: "visible",
+        }}
+      >
+        {/* Header */}
+        <div className="px-6 py-5 flex items-center justify-between border-b border-zinc-200">
+          <div className="text-neutral-800 text-2xl font-semibold font-['Inter']">
+            Modifier l'agent
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            <FiX size={24} />
+          </button>
         </div>
-    );
+
+        {/* Contenu complet sans scroll */}
+        <div className="px-6 py-5 flex-1">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {/* Nom */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-1">
+                <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                  Nom de l'agent
+                </span>
+                <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
+              </div>
+              <input
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                required
+                placeholder="Entrer le nom de l'agent"
+                className="w-full h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+              />
+            </div>
+
+            {/* Description */}
+            <div className="flex flex-col gap-3">
+              <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                Description
+              </div>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows={3}
+                placeholder="Entrer la description"
+                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+              />
+            </div>
+
+            {/* Invite système */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-1">
+                <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                  Invite du système de base
+                </span>
+                <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
+              </div>
+              <textarea
+                name="basePrompt"
+                value={formData.basePrompt}
+                onChange={handleChange}
+                required
+                rows={3}
+                placeholder="Entrer l'invite"
+                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+              />
+            </div>
+
+            {/* Créativité */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                  Créativité
+                </div>
+                <div className="text-neutral-800 text-sm font-medium font-['Inter'] leading-5">
+                  {formData.temperature.toFixed(1)}
+                </div>
+              </div>
+              <div className="w-full h-5 bg-neutral-100 rounded-full relative overflow-hidden">
+                {/* Barre mauve */}
+                <div
+                  className="absolute inset-y-0 left-0 bg-[#7C3AED] rounded-full transition-all duration-200"
+                  style={{ width: `${formData.temperature * 100}%` }}
+                />
+                {/* Cercle blanc */}
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 w-8 h-8 bg-white rounded-full shadow-[0px_0px_4px_0px_rgba(0,0,0,0.25)] pointer-events-none transition-all duration-200"
+                  style={{
+                    left: `calc(${formData.temperature * 100}% - 16px)`,
+                  }}
+                />
+                {/* Input invisible pour le drag */}
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  name="temperature"
+                  value={formData.temperature}
+                  onChange={handleChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                />
+              </div>
+            </div>
+
+            {/* Boutons */}
+            <div className="flex gap-3 pt-4 mt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 px-4 py-3 bg-neutral-50 rounded-2xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 flex justify-center items-center text-zinc-700 text-base font-semibold font-['Inter'] transition-all duration-200 hover:bg-neutral-100"
+                style={{ borderRadius: "16px" }}
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || !formData.name.trim() || !formData.basePrompt.trim()}
+                className="flex-1 px-4 py-3 rounded-2xl flex justify-center items-center text-white text-base font-semibold font-['Inter'] disabled:opacity-50 transition-all duration-200"
+                style={{
+                  borderRadius: "16px",
+                  backgroundColor: "#7A1ECB",
+                  opacity: (formData.name.trim() && formData.basePrompt.trim()) ? 1 : 0.5
+                }}
+              >
+                {isSubmitting ? "En cours..." : "Enregistrer"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {/* CSS pour empêcher le scroll du body */}
+      <style jsx global>{`
+        body {
+          overflow: hidden !important;
+        }
+      `}</style>
+    </div>
+  );
 };
 
 export default EditAgentModal;

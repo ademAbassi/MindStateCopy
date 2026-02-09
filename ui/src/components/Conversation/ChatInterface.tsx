@@ -3,7 +3,7 @@ import {FileIcon} from "@untitledui/file-icons";
 import {createPortal} from "react-dom";
 import toast from "react-hot-toast";
 import {IconX} from "@tabler/icons-react";
-import {FaCheck, FaCopy, FaStop, FaTimes} from "react-icons/fa";
+import {FaCheck, FaCopy, FaDownload, FaStop, FaTimes} from "react-icons/fa";
 import {createAgent, getAgentsByUser, sendMessage} from "../../api/agents";
 import {deleteConversation, getConversationMessages} from "../../api/conversations";
 import {getLLMs, getUserEffectiveDefault, setDefaultLLM} from "../../api/llms";
@@ -14,6 +14,8 @@ import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import NoMessages from "../../../lastfav.png";
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import {
     Bar,
     BarChart,
@@ -724,9 +726,78 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
     return 'Fichier';
 };
 
-// Code Block with Copy Button Component
-const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, className}) => {
+// Custom theme with only RGB/HEX colors (PDF-safe)
+const pdfSafeTheme = {
+    'code[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+    },
+    'pre[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+        padding: '1em',
+        margin: '0',
+        overflow: 'auto',
+    },
+    'comment': { color: '#6A9955' },
+    'prolog': { color: '#6A9955' },
+    'doctype': { color: '#6A9955' },
+    'cdata': { color: '#6A9955' },
+    'punctuation': { color: '#d4d4d4' },
+    'property': { color: '#9CDCFE' },
+    'tag': { color: '#569CD6' },
+    'boolean': { color: '#569CD6' },
+    'number': { color: '#B5CEA8' },
+    'constant': { color: '#9CDCFE' },
+    'symbol': { color: '#9CDCFE' },
+    'deleted': { color: '#CE9178' },
+    'selector': { color: '#D7BA7D' },
+    'attr-name': { color: '#9CDCFE' },
+    'string': { color: '#CE9178' },
+    'char': { color: '#CE9178' },
+    'builtin': { color: '#4EC9B0' },
+    'inserted': { color: '#B5CEA8' },
+    'operator': { color: '#d4d4d4' },
+    'entity': { color: '#569CD6' },
+    'url': { color: '#CE9178' },
+    'variable': { color: '#9CDCFE' },
+    'atrule': { color: '#C586C0' },
+    'attr-value': { color: '#CE9178' },
+    'function': { color: '#DCDCAA' },
+    'class-name': { color: '#4EC9B0' },
+    'keyword': { color: '#569CD6' },
+    'regex': { color: '#D16969' },
+    'important': { color: '#569CD6', fontWeight: 'bold' },
+    'bold': { fontWeight: 'bold' },
+    'italic': { fontStyle: 'italic' },
+};
+
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({
+    children,
+    className
+}) => {
     const [copied, setCopied] = useState(false);
+    const [downloaded, setDownloaded] = useState(false);
 
     const handleCopy = () => {
         const code = String(children).replace(/\n$/, '');
@@ -736,28 +807,194 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, c
         });
     };
 
-    // Check if it's a code block (pre) or inline code
+    // 🆕 Download handler - plain code file
+const handleDownload = () => {
+    const code = String(children).replace(/\n$/, '');
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : 'txt';
+    
+    // Map language names to proper file extensions
+    const extensionMap: { [key: string]: string } = {
+        'javascript': 'js',
+        'typescript': 'ts',
+        'typescriptreact': 'tsx',
+        'javascriptreact': 'jsx',
+        'python': 'py',
+        'java': 'java',
+        'csharp': 'cs',
+        'cpp': 'cpp',
+        'c': 'c',
+        'php': 'php',
+        'ruby': 'rb',
+        'go': 'go',
+        'rust': 'rs',
+        'swift': 'swift',
+        'kotlin': 'kt',
+        'scala': 'scala',
+        'html': 'html',
+        'css': 'css',
+        'scss': 'scss',
+        'json': 'json',
+        'xml': 'xml',
+        'yaml': 'yaml',
+        'yml': 'yml',
+        'markdown': 'md',
+        'sql': 'sql',
+        'bash': 'sh',
+        'shell': 'sh',
+        'powershell': 'ps1',
+        'text': 'txt',
+    };
+
+    const extension = extensionMap[language.toLowerCase()] || 'txt';
+    
+    // Download as plain text file
+    const blob = new Blob([code], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `code.${extension}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    setDownloaded(true);
+    setTimeout(() => setDownloaded(false), 2000);
+};
+
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : 'text';
     const isCodeBlock = className?.includes('language-');
 
     if (!isCodeBlock) {
-        return <code className={className}>{children}</code>;
+        return (
+            <code 
+                className="px-1.5 py-0.5 rounded text-sm"
+                style={{ 
+                    backgroundColor: '#1e1e1e', 
+                    color: '#d4d4d4' 
+                }}
+            >
+                {children}
+            </code>
+        );
     }
 
     return (
-        <div className="code-block-wrapper">
-            <button
-                className="copy-code-btn"
-                onClick={handleCopy}
-                title={copied ? "Copié !" : "Copier le code"}
+        <div className="relative group my-4 rounded-lg overflow-hidden">
+            {/* Language badge */}
+            <div 
+                className="flex items-center justify-between px-4 py-2 border-b"
+                style={{
+                    backgroundColor: '#252526',
+                    borderBottomColor: '#3e3e42'
+                }}
             >
-                {copied ? <FaCheck/> : <FaCopy/>}
-            </button>
-            <pre>
-                <code className={className}>{children}</code>
-            </pre>
+                <span 
+                    className="text-xs font-semibold uppercase"
+                    style={{ color: '#858585' }}
+                >
+                    {language}
+                </span>
+                {/* 🆕 Button group */}
+                <div className="flex items-center gap-2">
+                    {/* Copy button */}
+                    <button
+                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                        style={{
+                            backgroundColor: '#3e3e42',
+                            color: '#cccccc'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#505050';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#3e3e42';
+                        }}
+                        onClick={handleCopy}
+                        title={copied ? "Copié !" : "Copier le code"}
+                    >
+                        {copied ? (
+                            <>
+                                <FaCheck className="w-3 h-3" />
+                                <span>Copié !</span>
+                            </>
+                        ) : (
+                            <>
+                                <FaCopy className="w-3 h-3" />
+                                <span>Copier</span>
+                            </>
+                        )}
+                    </button>
+
+                    {/* 🆕 Download button */}
+                    <button
+                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                        style={{
+                            backgroundColor: '#3e3e42',
+                            color: '#cccccc'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#505050';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#3e3e42';
+                        }}
+                        onClick={handleDownload}
+                        title={downloaded ? "Téléchargé !" : "Télécharger le code"}
+                    >
+                        {downloaded ? (
+                            <>
+                                <FaCheck className="w-3 h-3" />
+                                <span>Téléchargé !</span>
+                            </>
+                        ) : (
+                            <>
+                                <FaDownload className="w-3 h-3" />
+                                <span>Télécharger</span>
+                            </>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            {/* Code with syntax highlighting - PDF safe */}
+            <SyntaxHighlighter
+                language={language}
+                style={pdfSafeTheme}
+                customStyle={{
+                    margin: 0,
+                    padding: '1rem',
+                    fontSize: '0.875rem',
+                    lineHeight: '1.5',
+                    backgroundColor: '#1e1e1e',
+                }}
+                showLineNumbers={true}
+                wrapLines={true}
+                lineNumberStyle={{
+                    color: '#858585',
+                    paddingRight: '1em',
+                    userSelect: 'none',
+                }}
+            >
+                {String(children).replace(/\n$/, '')}
+            </SyntaxHighlighter>
         </div>
     );
 };
+
+// 🆕 Helper function for HTML escaping
+function escapeHtml(text: string): string {
+    const map: { [key: string]: string } = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, (m) => map[m]);
+}
 
 // Chart Renderer Component
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) => {
@@ -1091,6 +1328,124 @@ const MicrophoneIcon: React.FC = () => (
         <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
+// Après les autres définitions de composants (après MicrophoneIcon, SendIcon)
+// et AVANT export default function ChatInterface
+
+type Integration = 'teams' | 'github' | 'slack' | 'outlook' | 'sharepoint';
+interface IntegrationButtonProps {
+  type: Integration;
+}
+
+const IntegrationButton: React.FC<IntegrationButtonProps> = ({ type }) => {
+  const config: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
+    teams: {
+      label: "Microsoft Teams",
+      url: "https://teams.microsoft.com",
+      content: (
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/0/07/Microsoft_Office_Teams_(2025%E2%80%93present).svg"
+          alt="Microsoft Teams"
+          width={32}
+          height={32}
+          style={{ display: 'block' }}
+          onError={(e) => {
+            e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-teams.png";
+          }}
+        />
+      )
+    },
+    github: {
+      label: "GitHub",
+      url: "https://github.com",
+      content: (
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/9/91/Octicons-mark-github.svg"
+          alt="GitHub"
+          width={32}
+          height={32}
+          style={{ display: 'block' }}
+        />
+      )
+    },
+    slack: {
+      label: "Slack",
+      url: "https://slack.com",
+      content: (
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_Logo.svg"
+          alt="Slack"
+          width={32}
+          height={32}
+          style={{ display: 'block' }}
+          onError={(e) => {
+            e.currentTarget.src = "https://img.icons8.com/color/96/slack-new.png";
+          }}
+        />
+      )
+    },
+    outlook: {
+      label: "Outlook",
+      url: "https://outlook.live.com",
+      content: (
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/b/b3/Microsoft_Outlook_logo_%282024%E2%80%932025%29.svg"
+          alt="Microsoft Outlook"
+          width={32}
+          height={32}
+          style={{ display: 'block' }}
+          onError={(e) => {
+            e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-outlook.png";
+          }}
+        />
+      )
+    },
+    sharepoint: {
+      label: "SharePoint",
+      url: "https://sharepoint.com",
+      content: (
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/2/28/Microsoft_Office_SharePoint_%282025%E2%80%93present%29.svg"
+          alt="Microsoft SharePoint"
+          width={32}
+          height={32}
+          style={{ display: 'block' }}
+          onError={(e) => {
+            e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-sharepoint.png";
+          }}
+        />
+      )
+    },
+  };
+
+  const { label, url, content } = config[type];
+
+  return (
+    <button
+      type="button"
+      title={label}
+      onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+      style={{
+        background: 'none',
+        border: 'none',
+        padding: '4px',
+        borderRadius: '6px',
+        cursor: 'pointer',
+        opacity: 0.9,
+        transition: 'opacity 0.18s ease, transform 0.18s ease',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.opacity = '1';
+        e.currentTarget.style.transform = 'scale(1.12)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.opacity = '0.9';
+        e.currentTarget.style.transform = 'scale(1)';
+      }}
+    >
+      {content}
+    </button>
+  );
+};
 
 // Send Icon
 const SendIcon: React.FC = () => (
@@ -1661,7 +2016,25 @@ export default function ChatInterface({
             const bubbleEl = el as HTMLElement;
             bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
         });
-
+        // Fix code blocks for PDF (remove any oklch colors)
+clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
+    const element = el as HTMLElement;
+    
+    // Force PDF-safe colors
+    const computedStyle = window.getComputedStyle(element);
+    const bgColor = computedStyle.backgroundColor;
+    const textColor = computedStyle.color;
+    
+    // Convert oklch to rgb if needed (fallback to defaults)
+    if (bgColor.includes('oklch') || bgColor === 'transparent') {
+        element.style.backgroundColor = '#1e1e1e';
+    }
+    if (textColor.includes('oklch')) {
+        element.style.color = '#d4d4d4';
+    }
+    
+    element.style.pageBreakInside = "auto";
+});
         // Fix text content (enforce wrapping and visibility)
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
@@ -1675,6 +2048,14 @@ export default function ChatInterface({
             el.style.height = "auto";
             el.style.maxHeight = "none";
         });
+
+        // Fix code blocks for PDF - BEFORE other pre/code fixes
+clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
+    const element = el as HTMLElement;
+    element.style.backgroundColor = '#1e1e1e';
+    element.style.color = '#d4d4d4';
+    element.style.border = '1px solid #3e3e42';
+});
 
         // Fix code blocks
         clone.querySelectorAll("pre").forEach((pre) => {
@@ -2239,56 +2620,61 @@ export default function ChatInterface({
                                 <span className="header-workspace-name">{displayedWorkspaceName} :</span>
                                 <span className="header-conversation-subject">{getConversationSubject()}</span>
                             </div>
-                            <div className="header-right">
-                                {/* LLM Selector */}
-                                {/* LLM Selector */}
+                      <div className="header-right">
+  {/* Icônes d'intégration */}
+  <div style={{
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    marginRight: '12px',
+  }}>
+    <IntegrationButton type="teams" />
+    <IntegrationButton type="github" />
+    <IntegrationButton type="slack" />
+    <IntegrationButton type="outlook" />
+    <IntegrationButton type="sharepoint" />
+  </div>
 
-
-                                {/* Three dots menu */}
-                                <div className="header-menu" ref={headerMenuRef}>
-                                    <button
-                                        className="header-menu-btn"
-                                        onClick={() => setShowHeaderMenu(!showHeaderMenu)}
-                                    >
-                                        <ThreeDotsIcon/>
-                                    </button>
-                                    {showHeaderMenu && (
-                                        <div className="header-menu-dropdown">
-                                            <div
-                                                className="header-menu-item"
-                                                onClick={() => {
-                                                    handleDownloadPDF();
-                                                    setShowHeaderMenu(false);
-                                                }}
-                                            >
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                                                     stroke="#595959" strokeWidth="2" strokeLinecap="round"
-                                                     strokeLinejoin="round">
-                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                                    <polyline points="7 10 12 15 17 10"></polyline>
-                                                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                                                </svg>
-                                                <span>Télécharger</span>
-                                            </div>
-                                            <div
-                                                className="header-menu-item delete"
-                                                onClick={handleDeleteConversation}
-                                            >
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                                                     stroke="#DC2626" strokeWidth="2" strokeLinecap="round"
-                                                     strokeLinejoin="round">
-                                                    <polyline points="3 6 5 6 21 6"></polyline>
-                                                    <path
-                                                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                                                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                                                </svg>
-                                                <span>Supprimer</span>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
+  {/* Menu trois points */}
+  <div className="header-menu" ref={headerMenuRef}>
+    <button
+      className="header-menu-btn"
+      onClick={() => setShowHeaderMenu(!showHeaderMenu)}
+    >
+      <ThreeDotsIcon/>
+    </button>
+    {showHeaderMenu && (
+      <div className="header-menu-dropdown">
+        <div
+          className="header-menu-item"
+          onClick={() => {
+            handleDownloadPDF();
+            setShowHeaderMenu(false);
+          }}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Télécharger</span>
+        </div>
+        <div
+          className="header-menu-item delete"
+          onClick={handleDeleteConversation}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+          <span>Supprimer</span>
+        </div>
+      </div>
+    )}
+  </div>
+</div>
                         </div>
                     ) : null}
 

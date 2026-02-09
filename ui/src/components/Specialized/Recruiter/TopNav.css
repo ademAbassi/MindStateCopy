@@ -1,220 +1,75 @@
-/* ================================
-   TOP NAVBAR
-================================ */
-.topnav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  background-color: var(--color-bg-sidebar);
-  box-shadow: var(--shadow-lg);
-  z-index: 50;
-}
 
-/* ================================
-   LEFT (LOGO + HAMBURGER)
-================================ */
-.topnav-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.logo-text {
-  font-weight: 700;
-  color: var(--color-text-white);
-}
-
-/* ================================
-   CENTER NAVIGATION
-================================ */
-.topnav-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px; /* ✅ spacing between nav items */
-  flex: 1;
-}
-
-/* ================================
-   NAV LINKS
-================================ */
-.nav-link {
-  background: transparent;
-  border: none;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--color-text-light);
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.nav-link:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-white);
-}
-
-.nav-link.active {
-  background: var(--gradient-primary);
-  color: white;
-  box-shadow: var(--shadow-md);
-}
-
-/* ================================
-   DROPDOWN WRAPPER (IMPORTANT)
-================================ */
-.nav-dropdown {
-  position: relative; /* ✅ anchors dropdown under item */
-  display: inline-flex;
-  align-items: center;
-}
-
-/* Hover buffer to prevent flicker */
-.nav-dropdown::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: 10px;
-}
-
-/* ================================
-   CHEVRON ICON
-================================ */
-.chev {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 8px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg); /* ⬇ CLOSED */
-  transition: transform var(--transition-fast);
-  opacity: 0.9;
-}
-
-.chev.rot {
-  transform: rotate(-135deg); /* ⬆ OPEN */
-}
-
-/* ================================
-   DROPDOWN MENU
-================================ */
-.dropdown-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px; /* ✅ spacing between items */
-  padding: 12px;
-  background: linear-gradient(135deg, #667eea, #764ba2); /* ✅ not grey/white */
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  z-index: 60;
-}
-
-/* ================================
-   DROPDOWN ITEMS
-================================ */
-.dropdown-menu button {
-  background: transparent;
-  border: none;
-  padding: 10px 14px;
-  text-align: left;
-  font-weight: 600;
+.topnav--tabs-only .tab {
+  padding: 10px 20px;
+  border: none !important;
+  border-bottom: none !important;
   border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  color: white;
-  transition: background var(--transition-fast);
+  font-family: 'Inter', sans-serif;
+  background: transparent;
+  color: #6B7280;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: none !important;
 }
 
-.dropdown-menu button:hover {
-  background: rgba(255, 255, 255, 0.12);
+.topnav--tabs-only .tab:hover {
+  background-color: #FAF7FF;
+  color: #7A1ECB;
 }
 
-/* ================================
-   RIGHT (USER)
-================================ */
-.topnav-right {
+.topnav--tabs-only .tab:active {
+  transform: scale(0.96);
+}
+
+.topnav--tabs-only .tab:focus,
+.topnav--tabs-only .tab:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.topnav--tabs-only .tab.active {
+  background-color: #FAF7FF;
+  color: #7A1ECB;
+  font-weight: 500;
+  animation: tabActivateTopNav 0.3s ease;
+}
+
+@keyframes tabActivateTopNav {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Header minimal + même padding que tes pages */
+.topnav.topnav--tabs-only {
+  width: 100%;
+  background: #ffffff;          /* comme sur la capture */
+  border: none;
+  box-shadow: none;
+
+  /* IMPORTANT: mêmes marges que ton layout de page */
+  padding: 15px 25px 10px 25px;
+
+  /* alignement à gauche */
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+
+  /* petit espace avant le contenu "Toutes les offres" */
+  margin: 0 0 12px 0;
+}
+
+/* Tabs alignés à gauche (pas de centrage) */
+.topnav--tabs-only .tabs {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.user-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--gradient-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 700;
-}
-
-/* ================================
-   MOBILE RESPONSIVE
-================================ */
-@media (max-width: 880px) {
-  .hamburger {
-    display: inline-flex;
-  }
-
-  .topnav-center {
-    position: fixed;
-    top: 72px;
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px;
-    background: var(--color-bg-main);
-    box-shadow: var(--shadow-lg);
-    opacity: 0;
-    transform: translateY(-10px);
-    pointer-events: none;
-    transition: opacity var(--transition-fast), transform var(--transition-fast);
-  }
-
-  .topnav-center.open {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  .dropdown-menu {
-    position: relative;
-    top: 0;
-    left: 0;
-    background: transparent;
-    box-shadow: none;
-    padding-left: 16px;
-  }
-
-  .dropdown-menu button {
-    color: var(--color-text-primary);
-  }
+  justify-content: flex-start;
+  gap: 14px;       /* espacement proche de la capture */
+  margin: 0;
+  padding: 0;
 }

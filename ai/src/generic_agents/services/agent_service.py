@@ -11,7 +11,6 @@ def ensure_agent(
     agent_id: str,
     workspace_id: str,
     user_id: str,
-    message: str
 ) -> Agent:
     """ Ensure an agent exists, using default agent if none specified """
     
