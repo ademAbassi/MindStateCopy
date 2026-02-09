@@ -19,6 +19,7 @@ async def exchange_token(req: TokenExchangeRequest):
     data = {
         "grant_type": "authorization_code",
         "client_id": req.client_id,
+        "client_secret": os.getenv("KEYCLOAK_CLIENT_SECRET"),  # Required for confidential clients
         "code": req.code,
         "redirect_uri": req.redirect_uri,
         "code_verifier": req.code_verifier,
@@ -30,6 +31,7 @@ async def exchange_token(req: TokenExchangeRequest):
     print(f"[TOKEN-EXCHANGE] redirect_uri: {req.redirect_uri}")
     print(f"[TOKEN-EXCHANGE] code: {req.code[:20]}...")
     print(f"[TOKEN-EXCHANGE] code_verifier: {req.code_verifier[:20]}...")
+    print(f"[TOKEN-EXCHANGE] has_client_secret: {bool(os.getenv('KEYCLOAK_CLIENT_SECRET'))}")
 
     async with httpx.AsyncClient() as client:
         try:
