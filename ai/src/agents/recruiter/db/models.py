@@ -30,6 +30,7 @@ class CV(Base):
 
     id = Column(Integer, primary_key=True)
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
+    email = Column(String, nullable=True)  # Candidate email for duplicate detection
     file_path = Column(String, nullable=True)
     raw_text = Column(Text, nullable=False)
     analysis_json = Column(JSON, nullable=True)

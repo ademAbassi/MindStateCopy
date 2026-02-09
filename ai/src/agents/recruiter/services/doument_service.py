@@ -53,6 +53,7 @@ class DocumentService:
 
                 # Apply analysis to CV
                 cv.analysis_json = analysis
+                cv.email = analysis.get("email")
                 cv.category_specific = analysis.get("catégorie_spécifique")
                 cv.category_global = analysis.get("catégorie_globale")
                 cv.stack_principal = analysis.get("stack_principal")
