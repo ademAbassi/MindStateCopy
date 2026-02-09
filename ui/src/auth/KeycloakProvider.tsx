@@ -52,36 +52,12 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setToken(keycloak.token || null);
 
     const parsed = keycloak.tokenParsed || {};
+    // Use username (email) as userId since sub is not in the token
+    // The backend will use the actual Keycloak user ID
+    const username = parsed.preferred_username || parsed.username;
+    setUserId(username || null);
+    setEmail(parsed.email || username || null);
     setRoles(parsed.realm_access?.roles || []);
-
-    // Fetch user info from Keycloak userinfo endpoint
-    // The access token doesn't contain sub/email, so we need to fetch them
-    try {
-      const response = await fetch(
-        `${keycloak.authServerUrl}/realms/${keycloak.realm}/protocol/openid-connect/userinfo`,
-        {
-          headers: {
-            Authorization: `Bearer ${keycloak.token}`,
-          },
-        }
-      );
-
-      if (response.ok) {
-        const userInfo = await response.json();
-        console.log("[PROVIDER] Userinfo fetched:", userInfo);
-        setUserId(userInfo.sub || null);
-        setEmail(userInfo.email || parsed.preferred_username || null);
-      } else {
-        console.warn("[PROVIDER] Failed to fetch userinfo, using parsed token");
-        setUserId(parsed.sub || parsed.user_id || null);
-        setEmail(parsed.email || parsed.preferred_username || null);
-      }
-    } catch (err) {
-      console.error("[PROVIDER] Error fetching userinfo:", err);
-      // Fallback to parsed token
-      setUserId(parsed.sub || parsed.user_id || null);
-      setEmail(parsed.email || parsed.preferred_username || null);
-    }
 
     apiClient.post("/users/onboard").catch((err) => {
       console.error("onboard error:", err?.response?.data ?? err);
