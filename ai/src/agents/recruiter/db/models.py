@@ -22,7 +22,7 @@ class JobDescription(Base):
     secteurs_cibles = Column(JSON)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
-    matches = relationship("Match", back_populates="job_description")
+    matches = relationship("Match", back_populates="job_description", cascade="all, delete-orphan")
 
 
 class CV(Base):
