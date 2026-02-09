@@ -31,6 +31,23 @@ spec:
   - host: ai.preprodmindstate.cloud
     http:
       paths:
+      # Route /auth to AI backend
+      - path: /auth
+        pathType: Prefix
+        backend:
+          service:
+            name: ai-preprod
+            port:
+              number: 8000
+      # Route /ai to AI backend
+      - path: /ai
+        pathType: Prefix
+        backend:
+          service:
+            name: ai-preprod
+            port:
+              number: 8000
+      # Everything else goes to UI
       - path: /
         pathType: Prefix
         backend:
