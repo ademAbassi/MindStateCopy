@@ -4,10 +4,10 @@ const config: CapacitorConfig = {
   appId: 'com.mindstate.app',
   appName: 'Mindstate App',
   webDir: 'dist',
-  // server: {
-  //   url: 'http://10.0.2.2:80',   // ← replace with your real local IP
-  //   cleartext: true
-  // }
+  server: {
+    url: 'https://ui.preprodmindstate.cloud',
+    cleartext: false  // HTTPS, so no need for cleartext
+  }
   // android: {
   //   allowMixedContent: true   // ← this is the key line (allows HTTP fetch from HTTPS WebView)
   // }
