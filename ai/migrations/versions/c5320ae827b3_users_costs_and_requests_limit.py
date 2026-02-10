@@ -3,6 +3,7 @@
 Revision ID: c5320ae827b3
 Revises: 1dc57dde02e5
 Create Date: 2026-02-10 14:19:08.945097
+
 """
 from typing import Sequence, Union
 
@@ -26,7 +27,7 @@ def upgrade() -> None:
         "users",
         "costs",
         existing_type=sa.Integer(),
-        type_=sa.Float(precision=53),
+        type_=sa.Float(precision=53),  # double precision
         postgresql_using="costs::double precision",
         nullable=False,
     )
@@ -58,9 +59,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Remove added columns
     op.drop_column("users", "requests_limit")
     op.drop_column("users", "costs_limit")
 
+    # Revert costs back to INTEGER
     op.alter_column(
         "users",
         "costs",
