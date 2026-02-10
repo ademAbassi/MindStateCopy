@@ -153,6 +153,7 @@ const TranslatorInterface: React.FC = () => {
       continueBtn: "Continuer",
       downloadPDF: "Télécharger en PDF",
       charCounter: "/5000",
+      addText: "Ajouter du texte à traduire ou"
     },
     English: {
       title: "AI Translator",
@@ -172,6 +173,7 @@ const TranslatorInterface: React.FC = () => {
       continueBtn: "Continue",
       downloadPDF: "Download as PDF",
       charCounter: "/5000",
+      addText: "Add text to translate or"
     },
     Espagnol: {
       title: "Traductor IA",
@@ -191,6 +193,7 @@ const TranslatorInterface: React.FC = () => {
       continueBtn: "Continuar",
       downloadPDF: "Descargar como PDF",
       charCounter: "/5000",
+      addText: "Añadir texto para traducir o"
     },
     Deutsch: {
       title: "KI-Übersetzer",
@@ -210,6 +213,7 @@ const TranslatorInterface: React.FC = () => {
       continueBtn: "Weiter",
       downloadPDF: "Als PDF herunterladen",
       charCounter: "/5000",
+      addText: "Voeg tekst toe om te vertalen of"
     },
   };
 
@@ -681,7 +685,7 @@ const TranslatorInterface: React.FC = () => {
               <div className="panel-content-wrapper">
                 <div className="placeholder-text-area">
                   <div className="placeholder-text">
-                    Ajouter du texte à traduire ou
+                    {t.addText}
                     <span className="upload-link" style={{ marginLeft: 4 }} onClick={openModal} role="button" tabIndex={0}>
                       {t.uploadLink}
                     </span>
