@@ -186,7 +186,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
         <div className="header-content">
           <h1 className="page-title">Résultats de Matching</h1>
           <p className="page-subtitle">
-            {deduplicatedMatches.length} profil(s) trouvé(s) 
+            {deduplicatedMatches.length} profil{deduplicatedMatches.length > 1 ? 's' : ''} trouvé{deduplicatedMatches.length > 1 ? 's' : ''} 
           </p>
         </div>
       </div>
