@@ -35,6 +35,9 @@ from ai.src.data.db import get_db
 
 router = APIRouter(prefix="/api/finance-agent/v2", tags=["Finance Agent V2"])
 
+# Backward compatibility router for old path
+router_legacy = APIRouter(prefix="/api/finance_agent", tags=["Finance Agent (Legacy)"])
+
 
 def extract_charts_for_response(conversation_id: str) -> List[ChartData]:
     """Extract charts generated during this request."""
@@ -300,3 +303,21 @@ async def get_chart(conversation_id: str, filename: str):
         chart_path = fallback_path
         
     return FileResponse(chart_path)
+# Backward compatibility endpoint for old frontend
+@router_legacy.post("/initialize", response_model=ChatResponse)
+async def initialize_legacy(
+    user_id: str = Form(...),
+    message: str = Form(...),
+    file: Annotated[
+        UploadFile | SkipJsonSchema[None],
+        File(description="Optional Excel/CSV file to upload for analysis"),
+        BeforeValidator(empty_str_to_none),
+    ] = None,
+    streaming: Optional[bool] = Form(False),
+    db: Session = Depends(get_db),
+):
+    """
+    Legacy endpoint for backward compatibility with old frontend.
+    Redirects to the new /chat endpoint logic.
+    """
+    return await start_chat(user_id=user_id, message=message, file=file, streaming=streaming, db=db)
