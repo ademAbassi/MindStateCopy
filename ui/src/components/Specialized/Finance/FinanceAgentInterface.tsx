@@ -358,6 +358,41 @@ const extractPdfUrlFromContent = (content?: string): string | null => {
     return null;
 };
 
+// Cartes d'actions rapides
+const QuickActionCards = ({ onActionClick }: { onActionClick: (action: string) => void }) => (
+    <div className="grid grid-cols-2 gap-4 max-w-2xl">
+        <button
+            onClick={() => onActionClick("Analyser un état financier")}
+            className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
+        >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <span className="text-sm text-gray-700">Détection des Risques</span>
+        </button>
+
+
+
+
+        <button
+            onClick={() => onActionClick("Audit financier")}
+            className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
+        >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <span className="text-sm text-gray-700">Audit des Ratios</span>
+        </button>
+
+
+    </div>
+);
+
 export default function FinanceAgentInterface() {
     // Auth
     const { userId, isAuthenticated } = useKeycloakUser();
@@ -366,7 +401,7 @@ export default function FinanceAgentInterface() {
     const [messages, setMessages] = useState<Message[]>([
         {
             role: "assistant",
-            content: "Bienvenue dans Finance Agent - Intelligence Pro 👋\n\nJe suis votre assistant financier.",
+            content: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
             timestamp: new Date(),
         },
     ]);
@@ -386,6 +421,8 @@ export default function FinanceAgentInterface() {
     } | null>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
     const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+    const [isFirstUserMessage, setIsFirstUserMessage] = useState(true);
+    const [showWelcomeScreen, setShowWelcomeScreen] = useState(true);
 
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
@@ -419,7 +456,7 @@ export default function FinanceAgentInterface() {
             noConversations: "Aucune analyse trouvée !",
             startConversation: "Démarrez votre première analyse<br />dans le panneau de droite.",
             deleteAllConversations: "Supprimer toutes les analyses",
-            welcomeMessage: "Bienvenue dans Finance Agent - Intelligence Pro 👋\n\nJe suis votre assistant financier. ",
+            welcomeMessage: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
             placeholder: "Posez votre question financière ici...",
             agentTitle: "Agent Financier",
             thinking: "Analyse en cours...",
@@ -436,8 +473,8 @@ export default function FinanceAgentInterface() {
             uploadSuccess: "uploadé avec succès",
             deleteSuccess: "supprimé",
             errorLoading: "Impossible de charger les analyses",
-            errorDeleting: "Erreur lors de la suppression",
-            ragActive: "Intelligence Pro"
+            errorDeleting: "Erreur lors de la suppression"
+
         },
         'English': {
             loading: "Loading...",
@@ -454,7 +491,7 @@ export default function FinanceAgentInterface() {
             noConversations: "No analysis found!",
             startConversation: "Start your first analysis<br />in the right panel.",
             deleteAllConversations: "Delete all analysis",
-            welcomeMessage: "Welcome to Finance Agent - Pro Intelligence 👋\n\nI'm your financial assistant. You can send me your Excel files (.xlsx, .xls, .csv) for analysis, or ask me your financial questions directly!",
+            welcomeMessage: "Welcome to Finance Agent - Pro Intelligence 👋",
             placeholder: "Ask your financial question here...",
             agentTitle: "Financial Agent",
             thinking: "Analysis in progress...",
@@ -612,6 +649,8 @@ export default function FinanceAgentInterface() {
     const createNewSession = async () => {
         setShowHistorySidebar(false);
         setSessionId(null);
+        setIsFirstUserMessage(true);
+        setShowWelcomeScreen(true);
         setMessages([{
             role: "assistant",
             content: t.welcomeMessage,
@@ -627,6 +666,8 @@ export default function FinanceAgentInterface() {
         }
 
         setShowHistorySidebar(false);
+        setIsFirstUserMessage(false);
+        setShowWelcomeScreen(false);
 
         try {
             const history = await financeAgentService.getHistory(sessionIdToLoad);
@@ -849,6 +890,7 @@ export default function FinanceAgentInterface() {
         if (!file || uploading) return;
 
         setUploading(true);
+        setShowWelcomeScreen(false);
 
         const userMsg: Message = {
             role: "user",
@@ -922,6 +964,13 @@ export default function FinanceAgentInterface() {
 
     const sendMessage = async () => {
         if ((!input.trim() && !file) || uploading || thinking) return;
+
+        // Si c'est le premier message utilisateur, on active le loading
+        if (isFirstUserMessage) {
+            setIsFirstUserMessage(false);
+        }
+
+        setShowWelcomeScreen(false);
 
         if (file) {
             await handleFileUpload(input.trim());
@@ -1016,6 +1065,24 @@ export default function FinanceAgentInterface() {
         }
     };
 
+    const handleQuickAction = (action: string) => {
+        // 1. Écrire l'action dans la zone de texte
+        setInput(action);
+
+        // 2. NE PAS cacher l'écran d'accueil (enlever cette ligne)
+        // setShowWelcomeScreen(false); ← RETIRER CETTE LIGNE
+
+        // 3. Optionnel : Mettre le focus sur le textarea
+        setTimeout(() => {
+            if (textareaRef.current) {
+                textareaRef.current.focus();
+                // Placer le curseur à la fin du texte
+                const length = action.length;
+                textareaRef.current.selectionStart = length;
+                textareaRef.current.selectionEnd = length;
+            }
+        }, 50);
+    };
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files?.[0]) {
             const selectedFile = e.target.files[0];
@@ -1438,28 +1505,28 @@ export default function FinanceAgentInterface() {
             position: relative;
         }
 
-        .messages-container::before {
-            content: '';
-            position: absolute;
-            width: 300px;
-            height: 200px;
-            background: radial-gradient(
-                circle,
-                rgba(5, 150, 105, 0.6) 0%,
-                rgba(5, 150, 105, 0.4) 30%,
-                rgba(5, 150, 105, 0.2) 50%,
-                transparent 70%
-            );
-            border-radius: 50%;
-            filter: blur(60px);
-            opacity: 0;
-            top: 20%;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 0;
-            pointer-events: none;
-            transition: opacity 0.5s ease;
-        }
+   .messages-container::before {
+    content: '';
+    position: absolute;
+    width: 300px;
+    height: 200px;
+    background: radial-gradient(
+        circle,
+        rgba(5, 150, 105, 0.6) 0%,
+        rgba(5, 150, 105, 0.4) 30%,
+        rgba(5, 150, 105, 0.2) 50%,
+        transparent 70%
+    );
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0;
+    top: 20%; 
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
 
         .messages-container:has(> :nth-child(2))::before {
             opacity: 0;
@@ -1856,61 +1923,61 @@ export default function FinanceAgentInterface() {
             animation: spin 1s linear infinite;
         }
 
-    /* BOUTON HISTORIQUE À DROITE - SANS BOX */
-.floating-history-button {
-    position: absolute;
-    right: 24px;
-    top: 35px;
-    z-index: 30;
-    width: 48px;
-    height: 48px;
-    background: transparent !important; /* Changé de white à transparent */
-    border: none !important; /* Supprimé la bordure */
-    border-radius: 50%; /* Rond au lieu de 12px */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: none !important; /* Supprimé l'ombre */
-}
+        /* BOUTON HISTORIQUE À DROITE - SANS BOX */
+        .floating-history-button {
+            position: absolute;
+            right: 24px;
+            top: 35px;
+            z-index: 30;
+            width: 48px;
+            height: 48px;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: none !important;
+        }
 
-.floating-history-button:hover {
-    background: rgba(245, 245, 245, 0.8) !important; /* Fond très léger au survol */
-    transform: translateY(-2px);
-}
+        .floating-history-button:hover {
+            background: rgba(245, 245, 245, 0.8) !important;
+            transform: translateY(-2px);
+        }
 
-.floating-history-button:active {
-    transform: translateY(0);
-}
+        .floating-history-button:active {
+            transform: translateY(0);
+        }
 
-    /* BOUTON NOUVELLE CONVERSATION À DROITE */
-.floating-new-conversation-button {
-    position: absolute;
-    right: 80px; /* Espacement de 32px depuis le bouton historique (48px + 32px) */
-    top: 35px;
-    z-index: 30;
-    width: 48px;
-    height: 48px;
-    background: transparent !important;
-    border: none !important;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: none !important;
-}
+        /* BOUTON NOUVELLE CONVERSATION À DROITE */
+        .floating-new-conversation-button {
+            position: absolute;
+            right: 80px;
+            top: 35px;
+            z-index: 30;
+            width: 48px;
+            height: 48px;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: none !important;
+        }
 
-.floating-new-conversation-button:hover {
-    background: rgba(245, 245, 245, 0.8) !important;
-    transform: translateY(-2px);
-}
+        .floating-new-conversation-button:hover {
+            background: rgba(245, 245, 245, 0.8) !important;
+            transform: translateY(-2px);
+        }
 
-.floating-new-conversation-button:active {
-    transform: translateY(0);
-}
+        .floating-new-conversation-button:active {
+            transform: translateY(0);
+        }
         
         .history-overlay {
             position: fixed;
@@ -2062,6 +2129,104 @@ export default function FinanceAgentInterface() {
                 transform: scale(1);
                 opacity: 1;
             }
+        }
+
+        /* Styles pour le loader d'avatar utilisateur */
+        .avatar-loader-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 150, 105, 0.7);
+            border-radius: 50%;
+        }
+
+        .avatar-image-in-message.opacity-30 {
+            opacity: 0.3;
+        }
+
+        .avatar-initials-in-message.opacity-30 {
+            opacity: 0.3;
+        }
+
+        .avatar-loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Styles pour l'écran d'accueil */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            text-align: center;
+        }
+
+        .welcome-glow {
+            position: absolute;
+            width: 600px;
+            height: 300px;
+            background: radial-gradient(
+                ellipse,
+                rgba(5, 150, 105, 0.8) 0%,
+                rgba(5, 150, 105, 0.6) 20%,
+                rgba(5, 150, 105, 0.4) 40%,
+                rgba(5, 150, 105, 0.2) 60%,
+                transparent 80%
+            );
+            filter: blur(80px);
+            opacity: 1;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .welcome-avatar-container {
+            position: relative;
+            display: flex;
+            items-center: center;
+            justify-content: center;
+            margin-bottom: 48px;
+        }
+
+        .welcome-avatar {
+            position: relative;
+            z-index: 10;
+            width: 64px;
+            height: 64px;
+            border-radius: 32px;
+            background: #007C9F;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 124, 159, 0.3);
+        }
+
+        .welcome-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #262626;
+            margin-bottom: 8px;
+        }
+
+        .welcome-subtitle {
+            font-size: 16px;
+            color: #595959;
+            margin-bottom: 48px;
+        }
+
+        .quick-actions-container {
+            width: 100%;
+            max-width: 600px;
         }
     `;
 
@@ -2247,170 +2412,232 @@ export default function FinanceAgentInterface() {
 
                         {/* ZONE MESSAGES */}
                         <div className="messages-container" ref={messagesEndRef}>
-                            <div className="space-y-6 pb-4">
-                                {messages.map((msg, i) => {
-                                    const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
-                                    const chartInfo = msg.content ? detectChartData(msg.content) : null;
-                                    const isFirstMessage = i === 0;
-                                    const isLastMessage = i === messages.length - 1;
+                            {showWelcomeScreen ? (
+                                /* ÉCRAN D'ACCUEIL AVEC CARTES D'ACTIONS RAPIDES */
+                                <div className="welcome-screen">
+                                    <div className="welcome-glow"></div>
 
-                                    return (
-                                        <div
-                                            key={i}
-                                            className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
-                                        >
-                                            <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
-                                                {/* Avatar */}
-                                                <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
-                                                    {msg.role === "user" ? (
-                                                        profileImage ? (
-                                                            <img
-                                                                src={profileImage}
-                                                                alt="Profile"
-                                                                className="avatar-image-in-message"
-                                                            />
-                                                        ) : (
-                                                            <div className="avatar-initials-in-message user-avatar-initials">
-                                                                {getInitialsFromName()}
-                                                            </div>
-                                                        )
-                                                    ) : (
-                                                        <FinanceAgentAvatar />
-                                                    )}
-                                                </div>
+                                    <div className="welcome-avatar-container">
+                                        <div className="welcome-avatar">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 38 38" fill="none">
+                                                <g clipPath="url(#clip0_1434_3452)">
+                                                    <path d="M14.25 19V12.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
+                                                          strokeLinejoin="round" />
+                                                    <path d="M23.75 19V15.8333" stroke="white" strokeWidth="2.5" strokeLinecap="round"
+                                                          strokeLinejoin="round" />
+                                                    <path d="M19 19V17.4167" stroke="white" strokeWidth="2.5" strokeLinecap="round"
+                                                          strokeLinejoin="round" />
+                                                    <path d="M4.75 6.33334H33.25" stroke="white" strokeWidth="2" strokeLinecap="round"
+                                                          strokeLinejoin="round" />
+                                                    <path
+                                                        d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334"
+                                                        stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                    <path d="M19 25.3333V31.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
+                                                          strokeLinejoin="round" />
+                                                    <path d="M14.25 31.6667H23.75" stroke="white" strokeWidth="2.5" strokeLinecap="round"
+                                                          strokeLinejoin="round" />
+                                                </g>
+                                                <defs>
+                                                    <clipPath id="clip0_1434_3452">
+                                                        <rect width="38" height="38" fill="white" />
+                                                    </clipPath>
+                                                </defs>
+                                            </svg>
+                                        </div>
+                                    </div>
 
-                                                {/* Message */}
-                                                <div className="message-bubble-container">
-                                                    {msg.role === "user" ? (
-                                                        <div className="user-message-bubble">
-                                                            {msg.file && (
-                                                                renderFileInMessage(msg.file.name, msg.file.size)
-                                                            )}
-                                                            {msg.content && (
-                                                                <div className="user-message-content">
-                                                                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    ) : (
-                                                        <div className="assistant-message-bubble">
-                                                            <div className="assistant-content">
-                                                                {/* Afficher le loader si c'est le dernier message et le bot est en train de réfléchir */}
-                                                                {thinking && isLastMessage ? (
-                                                                    <div className="typing-loader">
-                                                                        <div className="typing-dots">
-                                                                            <div className="typing-dot"></div>
-                                                                            <div className="typing-dot"></div>
-                                                                            <div className="typing-dot"></div>
+                                    <h2 className="welcome-title">
+                                        Bienvenue dans votre Espace d'Intelligence Financière !
+                                    </h2>
+                                    <p className="welcome-subtitle">Comment puis-je vous aider aujourd'hui ?</p>
+
+                                    <div className="quick-actions-container">
+                                        <QuickActionCards onActionClick={handleQuickAction} />
+                                    </div>
+                                </div>
+                            ) : (
+                                /* MESSAGES NORMAUX */
+                                <div className="space-y-6 pb-4">
+                                    {messages.map((msg, i) => {
+                                        const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
+                                        const chartInfo = msg.content ? detectChartData(msg.content) : null;
+                                        const isFirstMessage = i === 0;
+                                        const isLastMessage = i === messages.length - 1;
+                                        const isFirstUserMsgAndThinking = isFirstUserMessage && thinking && msg.role === "user" && isLastMessage;
+
+                                        return (
+                                            <div
+                                                key={i}
+                                                className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
+                                            >
+                                                <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
+                                                    {/* Avatar */}
+                                                    <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                        {msg.role === "user" ? (
+                                                            <>
+                                                                {/* Afficher le loader pour le premier message utilisateur en cours d'envoi */}
+                                                                {isFirstUserMsgAndThinking ? (
+                                                                    <div className="relative w-full h-full flex items-center justify-center">
+                                                                        <div className="avatar-loader-overlay">
+                                                                            <div className="avatar-loading-spinner"></div>
                                                                         </div>
-                                                                        <span className="text-sm text-gray-600 ml-2">
-                                                                            {t.thinking}
-                                                                        </span>
+                                                                        {profileImage ? (
+                                                                            <img
+                                                                                src={profileImage}
+                                                                                alt="Profile"
+                                                                                className="avatar-image-in-message opacity-30"
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="avatar-initials-in-message user-avatar-initials opacity-30">
+                                                                                {getInitialsFromName()}
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 ) : (
                                                                     <>
-                                                                        {/* Premier message (bienvenue) centré */}
-                                                                        {isFirstMessage ? (
-                                                                            <div className="welcome-message-centered">
-                                                                                {msg.content}
-                                                                            </div>
+                                                                        {profileImage ? (
+                                                                            <img
+                                                                                src={profileImage}
+                                                                                alt="Profile"
+                                                                                className="avatar-image-in-message"
+                                                                            />
                                                                         ) : (
-                                                                            <>
-                                                                                {(() => {
-                                                                                    if (chartInfo) {
-                                                                                        const textWithoutChart = msg.content?.replace(/```json[\s\S]*?```/gi, '').trim() || '';
-                                                                                        return (
-                                                                                            <>
-                                                                                                {textWithoutChart && (
-                                                                                                    <ReactMarkdown
-                                                                                                        remarkPlugins={[remarkGfm]}
-                                                                                                        components={{
-                                                                                                            code: CodeBlock as any
-                                                                                                        }}
-                                                                                                    >
-                                                                                                        {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
-                                                                                                    </ReactMarkdown>
-                                                                                                )}
-                                                                                                <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
-                                                                                            </>
-                                                                                        );
-                                                                                    }
-                                                                                    return (
-                                                                                        <ReactMarkdown
-                                                                                            remarkPlugins={[remarkGfm]}
-                                                                                            components={{
-                                                                                                code: CodeBlock as any
-                                                                                            }}
-                                                                                        >
-                                                                                            {msg.content?.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '') || ''}
-                                                                                        </ReactMarkdown>
-                                                                                    );
-                                                                                })()}
-                                                                            </>
-                                                                        )}
-
-                                                                        {msg.kpis && !isFirstMessage && (
-                                                                            <div className="mt-4 pt-4 border-t border-gray-200">
-                                                                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                                                                    {Object.entries(msg.kpis).map(([k, v]) => (
-                                                                                        <div key={k} className="bg-emerald-50 rounded-xl p-3 text-center">
-                                                                                            <p className="text-xs text-emerald-700 truncate">{k.replace(/_/g, " ")}</p>
-                                                                                            <p className="text-lg font-bold text-emerald-800">
-                                                                                                {typeof v === "number" ? (k.includes("percent") ? `${v.toFixed(1)}%` : v.toLocaleString()) : v}
-                                                                                            </p>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                            </div>
-                                                                        )}
-
-                                                                        {msg.charts && !isFirstMessage && msg.charts.length > 0 && (
-                                                                            <div className="mt-4 space-y-4">
-                                                                                {msg.charts.map((chart) => (
-                                                                                    <PlotlyChart
-                                                                                        key={chart.id}
-                                                                                        plotlyJson={chart.plotly_json}
-                                                                                        title={chart.title}
-                                                                                        className="!bg-white/95"
-                                                                                    />
-                                                                                ))}
-                                                                            </div>
-                                                                        )}
-
-                                                                        {pdfLink && !isFirstMessage && (
-                                                                            <div className="mt-4 pt-4 border-t border-gray-200 text-center">
-                                                                                <button onClick={() => handleDownload(pdfLink, `Rapport_Finance_${new Date().toISOString().split('T')[0]}.pdf`, msg.kpis)}
-                                                                                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition">
-                                                                                    <Download size={18} /> Télécharger le rapport PDF
-                                                                                </button>
+                                                                            <div className="avatar-initials-in-message user-avatar-initials">
+                                                                                {getInitialsFromName()}
                                                                             </div>
                                                                         )}
                                                                     </>
                                                                 )}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
+                                                            </>
+                                                        ) : (
+                                                            <FinanceAgentAvatar />
+                                                        )}
+                                                    </div>
 
-                                {uploading && (
-                                    <div className="flex justify-start">
-                                        <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
-                                            <div className="flex items-center gap-4">
-                                                <div className="flex space-x-2">
-                                                    {[0, 150, 300].map(d => <div key={d} className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
+                                                    {/* Message */}
+                                                    <div className="message-bubble-container">
+                                                        {msg.role === "user" ? (
+                                                            <div className="user-message-bubble">
+                                                                {msg.file && (
+                                                                    renderFileInMessage(msg.file.name, msg.file.size)
+                                                                )}
+                                                                {msg.content && (
+                                                                    <div className="user-message-content">
+                                                                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        ) : (
+                                                            <div className="assistant-message-bubble">
+                                                                <div className="assistant-content">
+                                                                    {/* Afficher le loader si c'est le dernier message et le bot est en train de réfléchir */}
+                                                                    {thinking && isLastMessage ? (
+                                                                        <div className="typing-loader">
+                                                                            <div className="typing-dots">
+                                                                                <div className="typing-dot"></div>
+                                                                                <div className="typing-dot"></div>
+                                                                                <div className="typing-dot"></div>
+                                                                            </div>
+                                                                            <span className="text-sm text-gray-600 ml-2">
+                                                                                {t.thinking}
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <>
+                                                                            {(() => {
+                                                                                if (chartInfo) {
+                                                                                    const textWithoutChart = msg.content?.replace(/```json[\s\S]*?```/gi, '').trim() || '';
+                                                                                    return (
+                                                                                        <>
+                                                                                            {textWithoutChart && (
+                                                                                                <ReactMarkdown
+                                                                                                    remarkPlugins={[remarkGfm]}
+                                                                                                    components={{
+                                                                                                        code: CodeBlock as any
+                                                                                                    }}
+                                                                                                >
+                                                                                                    {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
+                                                                                                </ReactMarkdown>
+                                                                                            )}
+                                                                                            <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
+                                                                                        </>
+                                                                                    );
+                                                                                }
+                                                                                return (
+                                                                                    <ReactMarkdown
+                                                                                        remarkPlugins={[remarkGfm]}
+                                                                                        components={{
+                                                                                            code: CodeBlock as any
+                                                                                        }}
+                                                                                    >
+                                                                                        {msg.content?.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '') || ''}
+                                                                                    </ReactMarkdown>
+                                                                                );
+                                                                            })()}
+                                                                        </>
+                                                                    )}
+
+                                                                    {msg.kpis && !isFirstMessage && (
+                                                                        <div className="mt-4 pt-4 border-t border-gray-200">
+                                                                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                                                {Object.entries(msg.kpis).map(([k, v]) => (
+                                                                                    <div key={k} className="bg-emerald-50 rounded-xl p-3 text-center">
+                                                                                        <p className="text-xs text-emerald-700 truncate">{k.replace(/_/g, " ")}</p>
+                                                                                        <p className="text-lg font-bold text-emerald-800">
+                                                                                            {typeof v === "number" ? (k.includes("percent") ? `${v.toFixed(1)}%` : v.toLocaleString()) : v}
+                                                                                        </p>
+                                                                                    </div>
+                                                                                ))}
+                                                                            </div>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {msg.charts && !isFirstMessage && msg.charts.length > 0 && (
+                                                                        <div className="mt-4 space-y-4">
+                                                                            {msg.charts.map((chart) => (
+                                                                                <PlotlyChart
+                                                                                    key={chart.id}
+                                                                                    plotlyJson={chart.plotly_json}
+                                                                                    title={chart.title}
+                                                                                    className="!bg-white/95"
+                                                                                />
+                                                                            ))}
+                                                                        </div>
+                                                                    )}
+
+                                                                    {pdfLink && !isFirstMessage && (
+                                                                        <div className="mt-4 pt-4 border-t border-gray-200 text-center">
+                                                                            <button onClick={() => handleDownload(pdfLink, `Rapport_Finance_${new Date().toISOString().split('T')[0]}.pdf`, msg.kpis)}
+                                                                                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition">
+                                                                                <Download size={18} /> Télécharger le rapport PDF
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                                <span className="text-gray-600">
-                                                    {t.processing}
-                                                </span>
+                                            </div>
+                                        );
+                                    })}
+
+                                    {uploading && (
+                                        <div className="flex justify-start">
+                                            <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="flex space-x-2">
+                                                        {[0, 150, 300].map(d => <div key={d} className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
+                                                    </div>
+                                                    <span className="text-gray-600">
+                                                        {t.processing}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                )}
-                            </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         {/* INPUT - ZONE DE TEXTE IDENTIQUE */}
