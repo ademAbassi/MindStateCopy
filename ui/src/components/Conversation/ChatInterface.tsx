@@ -1581,6 +1581,8 @@ export default function ChatInterface({
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
     const [agentLocked, setAgentLocked] = useState(false);
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
+    const [conversationTitle, setConversationTitle] = useState("Sujet de la conversation");
+
     const lastPromptRef = useRef<string>("");
     // Check speech recognition support
     useEffect(() => {
@@ -1858,6 +1860,7 @@ export default function ChatInterface({
             setIsLoadingMessages(true);
             try {
                 const data = await getConversationMessages(targetId, userId);
+                setConversationTitle(data.title || "Sujet de la conversation");
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
@@ -2633,7 +2636,7 @@ clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
                         <div className="chat-header-new">
                             <div className="header-left">
                                 <span className="header-workspace-name">{displayedWorkspaceName} :</span>
-                                <span className="header-conversation-subject">{getConversationSubject()}</span>
+                                <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
                       <div className="header-right">
   {/* Icônes d'intégration */}
