@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   ChevronDown,
   ChevronRight,
+  Menu,
 } from "lucide-react";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import { getUser } from "../../../api/users";
@@ -674,7 +675,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
                 title="Historique"
               >
-                <HistoryIcon />
+                <Menu />
               </button>
             </div>
           </div>

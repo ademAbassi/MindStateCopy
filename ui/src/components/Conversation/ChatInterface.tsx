@@ -1,4 +1,4 @@
-import React, {ChangeEvent, KeyboardEvent, useCallback, useEffect, useRef, useState,} from "react";
+import React, {ChangeEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
 import {FileIcon} from "@untitledui/file-icons";
 import {createPortal} from "react-dom";
 import toast from "react-hot-toast";
@@ -1524,11 +1524,26 @@ export default function ChatInterface({
 
     // Profile image for the current user (used in user message bubbles)
     const [profileImage, setProfileImage] = useState<string | null>(null);
+    const [userProfile, setUserProfile] = useState<{
+            firstName?: string;
+            lastName?: string;
+        }>({});
 
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
+    const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
     const fetchUserProfile = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
         try {
             const data = await getUser(userId);
+            setUserProfile({
+                    firstName: data.first_name,
+                    lastName: data.last_name,
+                });
             setProfileImage((data as any).profile_image_url || null);
         } catch (err) {
             console.error("ChatInterface: failed to fetch user profile", err);
@@ -2840,19 +2855,23 @@ clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
                                                                             borderRadius: 1000
                                                                         }}/>
                                                                     ) : (
-                                                                        <div style={{
-                                                                            width: 40,
-                                                                            height: 40,
-                                                                            display: 'flex',
-                                                                            alignItems: 'center',
-                                                                            justifyContent: 'center',
-                                                                            borderRadius: 1000,
-                                                                            background: '#E5E7EB',
-                                                                            color: '#374151',
-                                                                            fontWeight: 600
-                                                                        }}>
-                                                                            {(userId || 'U')[0].toUpperCase()}
-                                                                        </div>
+                                                                        <div
+    aria-label={`User initials: ${initials}`}
+    style={{
+      width: 40,
+      height: 40,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 1000,
+      background: '#E5E7EB',
+      color: '#374151',
+      fontWeight: 600,
+      userSelect: 'none',
+    }}
+  >
+    {initials}
+  </div>
                                                                     )}
                                                                 </div>
                                                             </div>
