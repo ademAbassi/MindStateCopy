@@ -77,9 +77,10 @@ interface FilterDropdownState {
 
 interface AllCVsProps {
   onMatch?: (result: CVMatchResponse) => void;
+  onNavigate?: () => void;
 }
 
-const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
+const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
   const [activeTab, setActiveTab] = useState('cv');
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -580,11 +581,11 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch }) => {
             <button
                 className="btn-primary"
                 onClick={() => {
-                  if (selectedRows.length === 0) {
-                    alert('Sélectionne au moins un CV pour lancer la recherche.');
-                    return;
+                  if (selectedRows.length > 0) {
+                    handleMatch(selectedRows[0]);
+                  } else {
+                    if (onNavigate) onNavigate();
                   }
-                  handleMatch(selectedRows[0]);
                 }}
                 disabled={loading || matchingCvId !== null}
             >

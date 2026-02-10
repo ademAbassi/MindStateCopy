@@ -87,13 +87,14 @@ interface FilterDropdownState {
 
 interface AllJDsProps {
   onMatch: (result: JDMatchResponse) => void;
+  onNavigate?: () => void;
 }
 
 const defaultSenioriteLabel = 'Toute séniorité';
 const defaultDomaineLabel = 'Tous les domaines';
 const defaultPositionLabel = 'Toutes les positions';
 
-const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
+const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
   const [activeTab, setActiveTab] = useState<'cv' | 'offres' | 'historique'>('offres');
 
   const [loading, setLoading] = useState(false);
@@ -458,11 +459,11 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch }) => {
   };
 
   const handleTopMatch = () => {
-    if (selectedRows.length === 0) {
-      alert('Sélectionne au moins une offre pour lancer le matching.');
-      return;
+    if (selectedRows.length > 0) {
+      handleMatch(selectedRows[0]);
+    } else {
+      if (onNavigate) onNavigate();
     }
-    handleMatch(selectedRows[0]);
   };
 
   const handleUploadOffers = async (e: React.ChangeEvent<HTMLInputElement>) => {

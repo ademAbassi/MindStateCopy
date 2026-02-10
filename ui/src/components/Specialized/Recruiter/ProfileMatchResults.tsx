@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, ArrowUpRight, TrendingUp, AlertCircle, X, ArrowRight, ArrowDown, TrendingDown } from 'lucide-react';
-import './MatchResults.css';
-import { JobDescriptionDetail } from './types';
-import { getJobDescriptionById } from '../../../api/recruiter/jobDescription';
+import './ProfileMatchResults.css';
 import { downloadCV } from '../../../api/recruiter/cv';
 import { Download } from "lucide-react";
 interface Match {
@@ -122,6 +120,11 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
   return (
     <div className="match-results-container">
       <div className="results-header">
+        <button className="reset-btn" onClick={onReset} type="button" aria-label="Retour">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
         <div className="header-content">
           <h1 className="page-title">Résultats de Matching</h1>
           <p className="page-subtitle">

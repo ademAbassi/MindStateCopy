@@ -6,6 +6,7 @@ import AllJDs from './AllJDs';
 import MatchJD from './MatchJD';
 import AllMatches from './AllMatches';
 import ProfileMatchResults from './ProfileMatchResults';
+import FindOffers from './FindOffers';
 import './Recruiter.css';
 import TopNav from './TopNav';
 import { CVMatchResponse, JDMatchResponse } from './types';
@@ -35,6 +36,10 @@ function Recruiter() {
               setMatchResult(result);
               setActiveView('match-cv');
             }}
+            onNavigate={() => {
+              setMatchResult(null);
+              setActiveView('match-cv');
+            }}
           />
         );
 
@@ -50,7 +55,15 @@ function Recruiter() {
         );
 
       case 'all-jds':
-        return <AllJDs onMatch={handleJDsMatch} />;
+        return (
+          <AllJDs
+            onMatch={handleJDsMatch}
+            onNavigate={() => {
+              setJdMatchResult(null);
+              setActiveView('match-jd');
+            }}
+          />
+        );
 
       case 'profile-match-results':
         // This view is used when you click "Find CV" from AllJDs
@@ -78,10 +91,16 @@ function Recruiter() {
       case 'all-matches':
         return <AllMatches />;
 
+
+        
+
+
       default:
         return <Dashboard />;
     }
   };
+
+
 
   return (
 
