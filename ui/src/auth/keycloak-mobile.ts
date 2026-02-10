@@ -104,6 +104,53 @@ export const initKeycloak = async () => {
             }
           }
 
+          // Override updateToken to proxy refresh through backend (needs client_secret)
+          keycloak.updateToken = async (minValidity: number): Promise<boolean> => {
+            if (!keycloak.refreshToken) return false;
+
+            const parsed = keycloak.tokenParsed;
+            if (parsed?.exp) {
+              const now = Math.floor(Date.now() / 1000);
+              if (parsed.exp - now > minValidity) return false; // still valid
+            }
+
+            console.log("[REFRESH] Refreshing token via backend proxy");
+            try {
+              const refreshResp = await fetch(
+                `${authBaseUrl}/auth/token-refresh`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    refresh_token: keycloak.refreshToken,
+                  }),
+                }
+              );
+
+              if (!refreshResp.ok) {
+                console.error("[REFRESH] Failed:", refreshResp.status);
+                return false;
+              }
+
+              const newTokens = await refreshResp.json();
+              keycloak.token = newTokens.access_token;
+              keycloak.refreshToken = newTokens.refresh_token || keycloak.refreshToken;
+              keycloak.idToken = newTokens.id_token || keycloak.idToken;
+              keycloak.tokenParsed = jwtDecode(newTokens.access_token);
+
+              if (newTokens.id_token) {
+                keycloak.idTokenParsed = jwtDecode(newTokens.id_token);
+              }
+
+              console.log("[REFRESH] Token refreshed successfully");
+              window.dispatchEvent(new Event("keycloak-auth-changed"));
+              return true;
+            } catch (err) {
+              console.error("[REFRESH] Error:", err);
+              return false;
+            }
+          };
+
           console.log("Authenticated set to true – dispatching event");
           window.dispatchEvent(new Event("keycloak-auth-changed"));
 
