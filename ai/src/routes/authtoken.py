@@ -51,22 +51,25 @@ async def exchange_token(req: TokenExchangeRequest):
 
 class TokenRefreshRequest(BaseModel):
     refresh_token: str
-    client_id: str = os.getenv("KEYCLOAK_CLIENT_ID")
+    client_id: str = "mindstate-ui"  # Public client, same as token exchange
 
 @router.post("/token-refresh")
 async def refresh_token(req: TokenRefreshRequest):
     keycloak_base = os.getenv("KEYCLOAK_URL")
     token_url = f"{keycloak_base}/realms/{os.getenv('KEYCLOAK_REALM')}/protocol/openid-connect/token"
 
+    # For public clients (mindstate-ui), we DON'T send client_secret
+    # The refresh_token itself provides the security
     data = {
         "grant_type": "refresh_token",
-        "client_id": req.client_id,
-        "client_secret": os.getenv("KEYCLOAK_CLIENT_SECRET"),
+        "client_id": req.client_id,  # mindstate-ui (public client)
+        # NO client_secret for public clients!
         "refresh_token": req.refresh_token,
     }
 
     print(f"[TOKEN-REFRESH] URL: {token_url}")
     print(f"[TOKEN-REFRESH] client_id: {req.client_id}")
+    print(f"[TOKEN-REFRESH] using public client (no client_secret)")
 
     async with httpx.AsyncClient() as client:
         try:
