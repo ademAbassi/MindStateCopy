@@ -88,15 +88,47 @@ const formatDateShort = (dateString: string) => {
 // ============================================
 
 const NewConversationIcon = () => (
-  <svg width="16" height="2" viewBox="0 0 16 2" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M1 1H15" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_532_11257)">
+<path d="M12 5V19" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M5 12H19" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_532_11257">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+
+);
+
+const NewConversationIcon2 = () => (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_525_9093)">
+<path d="M10 4.16797V15.8346" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4.16602 10H15.8327" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_525_9093">
+<rect width="20" height="20" fill="white"/>
+</clipPath>
+</defs>
+</svg>
 );
 
 const HistoryIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M1 9.08796C1.22409 6.88802 2.25026 4.84757 3.88273 3.35593C5.5152 1.86428 7.63969 1.02584 9.85088 1.00059C12.0621 0.975332 14.2052 1.76502 15.8713 3.21899C17.5374 4.67296 18.6099 6.68944 18.8842 8.88369C19.1585 11.0779 18.6153 13.2964 17.3584 15.1157C16.1014 16.9351 14.2186 18.228 12.0693 18.7478C9.91992 19.2676 7.65441 18.9779 5.705 17.934C3.75558 16.8901 2.25872 15.1651 1.5 13.088M1 18.088V13.088H6" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_532_11261)">
+<path d="M12 8V12L14 14" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M3.05078 10.9981C3.27487 8.79817 4.30105 6.75773 5.93351 5.26608C7.56598 3.77443 9.69048 2.936 11.9017 2.91074C14.1128 2.88549 16.2559 3.67518 17.922 5.12915C19.5882 6.58312 20.6607 8.59959 20.935 10.7938C21.2092 12.9881 20.6661 15.2065 19.4091 17.0259C18.1522 18.8452 16.2694 20.1382 14.1201 20.658C11.9707 21.1778 9.70519 20.8881 7.75578 19.8442C5.80636 18.8003 4.3095 17.0752 3.55078 14.9981M3.05078 19.9981V14.9981H8.05078" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_532_11261">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+
 );
 
 const AssistantIcon = () => (
@@ -477,7 +509,7 @@ export default function LegalAgentChat() {
               onClick={resetToNewConversation}
               className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm"
             >
-              <NewConversationIcon /> Nouvelle consultation
+              <NewConversationIcon2 /> Nouvelle consultation
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -545,7 +577,7 @@ export default function LegalAgentChat() {
           </div>
 
           {/* MESSAGES */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto p-6" style={{paddingTop: '60px'}}>
             {messages.length === 0 ? (
               /* WELCOME SCREEN */
               <div className="h-full flex flex-col items-center justify-center">
@@ -598,20 +630,6 @@ export default function LegalAgentChat() {
                 
                 <div className="grid grid-cols-2 gap-4 max-w-2xl">
                   <button 
-                    onClick={() => setInput("Analyser un contrat")}
-                    className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="text-sm text-gray-700">Analyser un contrat</span>
-                  </button>
-                  
-                  <button 
                     onClick={() => setInput("Rédiger un acte")}
                     className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
                   >
@@ -622,16 +640,6 @@ export default function LegalAgentChat() {
                     <span className="text-sm text-gray-700">Rédiger un acte</span>
                   </button>
                   
-                  <button 
-                    onClick={() => setInput("Audit de conformité")}
-                    className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="text-sm text-gray-700">Audit de conformité</span>
-                  </button>
                   
                   <button 
                     onClick={() => setInput("Question juridique")}
@@ -776,10 +784,6 @@ export default function LegalAgentChat() {
               )}
 
               <div className="bg-[#F5F5F5] border border-gray-200 rounded-xl flex items-center p-3 focus-within:bg-white transition-colors">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className="ml-1 mr-3 flex-shrink-0">
-                  <path d="M17.5 8.33333H2.5C1.57953 8.33333 0.833336 9.07953 0.833336 10V17.5C0.833336 18.4205 1.57953 19.1667 2.5 19.1667H17.5C18.4205 19.1667 19.1667 18.4205 19.1667 17.5V10C19.1667 9.07953 18.4205 8.33333 17.5 8.33333Z" stroke="#8B8B8B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M5.83334 8.33333V5C5.83334 3.89493 6.27233 2.83512 7.05373 2.05372C7.83513 1.27232 8.89494 0.833328 10 0.833328C11.1051 0.833328 12.1649 1.27232 12.9463 2.05372C13.7277 2.83512 14.1667 3.89493 14.1667 5V8.33333" stroke="#8B8B8B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
                 <textarea
                   ref={textareaRef}
                   value={input}
