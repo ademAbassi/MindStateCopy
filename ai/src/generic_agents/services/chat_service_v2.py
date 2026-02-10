@@ -1,5 +1,5 @@
 # ai/src/generic_agents/services/chat_service_v2.py
-from typing import List
+from typing import List, Optional
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, BaseMessage
@@ -137,6 +137,8 @@ async def create_agent_instance(
     Create LangChain agent instance with configured tools.
     
     Args:
+        user_id:
+        enable_drive:
         agent: Agent database object
         model: LLM model name
         conversation_id: ID of the conversation
@@ -155,7 +157,7 @@ async def create_agent_instance(
     
     log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Drive:{enable_drive}, Streaming:{streaming}")
     
-    agent_instance = await create_generic_agent(
+    agent_instance = create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
         base_prompt=agent.base_prompt,

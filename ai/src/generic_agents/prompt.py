@@ -175,6 +175,23 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "Use the tool proactively to discover and describe available files."
         )
 
+    @staticmethod
+    def tool_drive() -> str:
+        """OneDrive/SharePoint integration tool instructions."""
+        return (
+            "\n\n## Microsoft OneDrive & SharePoint Integration\n"
+            "You have access to the user's Microsoft OneDrive and SharePoint. "
+            "Available operations:\n"
+            "- **List files**: Browse the user's OneDrive root folder\n"
+            "- **Search files**: Find documents by name or content\n"
+            "- **Read files**: Download and display file contents\n"
+            "- **Upload files**: Create new text files in OneDrive\n"
+            "- **Create folders**: Organize files into folders\n"
+            "- **SharePoint**: Browse sites, document libraries, and their contents\n\n"
+            "Use these tools when the user asks about their OneDrive files, "
+            "SharePoint documents, or wants to interact with their cloud storage."
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
@@ -185,6 +202,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_web_search: bool = False,
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
+        enable_drive: bool = False,
         model_name: str = None,
     ) -> str:
         """
@@ -206,6 +224,8 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             parts.append(BasePrompts.tool_code_interpreter())
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
+        if enable_drive:
+            parts.append(BasePrompts.tool_drive())
         
         # Add custom agent prompt last
         if custom_prompt:

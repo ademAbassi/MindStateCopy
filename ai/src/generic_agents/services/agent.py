@@ -19,27 +19,27 @@ from ...generic_agents.utils.logger import log
 load_dotenv()
 
 
-async def create_generic_agent(
-    model: str,
-    temperature: float = 0.7,
-    base_prompt: Optional[str] = None,
-    enable_web_search: bool = False,
-    enable_code_interpreter: bool = False,
-    enable_file_search: bool = False,
-    enable_drive: bool = False,
-    vector_store_id: Optional[str] = None,
-    streaming: bool = True,
-    user_id: Optional[str] = None,
-    db: Optional[Session] = None,
-    keycloak_token: Optional[str] = None,
+def create_generic_agent(
+        model: str,
+        temperature: float = 0.7,
+        base_prompt: Optional[str] = None,
+        enable_web_search: bool = False,
+        enable_code_interpreter: bool = False,
+        enable_file_search: bool = False,
+        enable_drive: bool = False,
+        vector_store_id: Optional[str] = None,
+        streaming: bool = True,
+        user_id: Optional[str] = None,
+        db: Optional[Session] = None,
+        keycloak_token: Optional[str] = None,
 ):
     """ Create a generic LangChain agent with configurable tools """
     # Initialize LLM via factory
     llm = get_llm(model=model, temperature=temperature, streaming=streaming)
-    
+
     # Check if using non-OpenAI provider (some tools are OpenAI-only)
     using_non_openai = is_claude_model(model) or is_grok_model(model)
-    
+
     # Build tools list based on configuration
     tools = []
 
@@ -59,7 +59,22 @@ async def create_generic_agent(
             log.info("[AGENT] File search disabled - OpenAI-only tool")
         else:
             tools.append(create_file_search_tool(vector_store_id))
-    
+
+    # Load MCP drive tools (if enabled)
+    if enable_drive:
+        if user_id and db:
+            log.info("[AGENT] Loading OneDrive/Microsoft MCP tools")
+            drive_tools = get_integration_tools(
+                user_id=user_id,
+                db=db,
+                providers=['microsoft'],
+                keycloak_token=keycloak_token
+            )
+            tools.extend(drive_tools)
+            log.info(f"[AGENT] Loaded {len(drive_tools)} drive tools")
+        else:
+            log.info("[AGENT] Warning: enable_drive=True but no user_id/db provided. Skipping drive tools.")
+
     # Build cache-friendly system prompt
     # For non-OpenAI providers, don't mention disabled tools in the prompt
     system_prompt = BasePrompts.build_system_prompt(
@@ -67,51 +82,9 @@ async def create_generic_agent(
         enable_web_search=enable_web_search,
         enable_code_interpreter=enable_code_interpreter and not using_non_openai,
         enable_file_search=enable_file_search and not using_non_openai,
+        enable_drive=enable_drive,
         model_name=model,
     )
-    if enable_drive:
-        # Load OneDrive/Microsoft tools using user's tokens
-        if user_id and db:
-            drive_tools = await get_integration_tools(
-                user_id=user_id,
-                db=db,
-                providers=['microsoft'],
-                keycloak_token=keycloak_token  # Pass token for exchange
-            )
-            tools.extend(drive_tools)
-        else:
-            print("[AGENT] Warning: enable_drive=True but no user_id/db provided. Skipping drive tools.")
-
-    # Build system prompt
-    system_prompt = BasePrompts.system_prompt()
-    if base_prompt:
-        system_prompt += f"\n\n{base_prompt}"
-
-    # Add tool-specific instructions
-    if enable_web_search:
-        system_prompt += (
-            "\n\nYou have access to web search. Use it to answer questions about "
-            "current events, recent developments, real-time information, or any "
-            "topic requiring up-to-date data."
-        )
-    if enable_code_interpreter:
-        system_prompt += (
-            "\n\nYou have access to code interpreter. Use it to perform calculations, "
-            "data analysis, file processing, or execute Python code for computational tasks."
-        )
-    if enable_file_search:
-        system_prompt += (
-            "\n\nYou have access to file search. Use it to search through uploaded files "
-            "and documents in this conversation. Use it when the user asks about content "
-            "from files they've shared."
-        )
-
-    if enable_drive:
-        system_prompt += (
-            "\n\nYou have access to Microsoft OneDrive integration. You can list files, "
-            "search for documents, read file contents, upload files, and create folders "
-            "in the user's OneDrive. Use these tools when the user asks about their OneDrive files."
-        )
 
     # Create agent
     agent = create_agent(
@@ -119,13 +92,13 @@ async def create_generic_agent(
         tools=tools,
         system_prompt=system_prompt,
     )
-    
+
     return agent
 
 
-async def run_agent(agent, messages: List[BaseMessage]):
+def run_agent(agent, messages: List[BaseMessage]):
     """ Run the agent with the full conversation history """
-    result = await agent.ainvoke({"messages": messages})
+    result = agent.invoke({"messages": messages})
     return result
 
 
