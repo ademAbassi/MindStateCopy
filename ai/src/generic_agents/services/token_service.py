@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_
 import httpx
 
-from ai.src.generic_agents.db.user_oauth_tokens import UserOAuthToken
+from ai.src.generic_agents.db.models import UserOAuthToken
 
 
 class TokenService:
