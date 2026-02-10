@@ -403,7 +403,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Erreur suppression",
             updateError: "Erreur mise à jour",
             noDescription: "Aucune description disponible.",
-            formatAccepted: "Format de fichier accepté: .docs"
+            formatAccepted: "Format de fichier accepté: .DOCX"
         },
         'English': {
             loading: "Loading...",
@@ -463,7 +463,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Error deleting",
             updateError: "Error updating",
             noDescription: "No description available.",
-            formatAccepted: "Accepted file format: .PDF"
+            formatAccepted: "Accepted file format: .DOCX"
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -523,7 +523,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Error al eliminar",
             updateError: "Error al actualizar",
             noDescription: "No hay descripción disponible.",
-            formatAccepted: "Formato de archivo aceptado: .PDF"
+            formatAccepted: "Formato de archivo aceptado: .DOCX"
         },
         'Deutsch': {
             loading: "Lädt...",
@@ -583,7 +583,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Fehler beim Löschen",
             updateError: "Fehler beim Aktualisieren",
             noDescription: "Keine Beschreibung verfügbar.",
-            formatAccepted: "Akzeptiertes Dateiformat: .PDF"
+            formatAccepted: "Akzeptiertes Dateiformat: .DOCX"
         }
     };
 
