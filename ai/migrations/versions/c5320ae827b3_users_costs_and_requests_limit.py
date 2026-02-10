@@ -11,11 +11,14 @@ from alembic import op
 import sqlalchemy as sa
 
 
-# revision identifiers, used by Alembic.
-revision: str = 'c5320ae827b3'
-down_revision: Union[str, Sequence[str], None] = '1dc57dde02e5'
+revision: str = "c5320ae827b3"
+down_revision: Union[str, Sequence[str], None] = "1dc57dde02e5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
+
+
+DEFAULT_COST_LIMIT = 5.0
+DEFAULT_REQUESTS_LIMIT = 1000
 
 
 def upgrade() -> None:
@@ -29,16 +32,30 @@ def upgrade() -> None:
         nullable=False,
     )
 
-    # Add new columns
+    # Add columns WITH DEFAULTS
     op.add_column(
         "users",
-        sa.Column("costs_limit", sa.Float(precision=53), nullable=True),
+        sa.Column(
+            "costs_limit",
+            sa.Float(precision=53),
+            nullable=False,
+            server_default=str(DEFAULT_COST_LIMIT),
+        ),
     )
 
     op.add_column(
         "users",
-        sa.Column("requests_limit", sa.Integer(), nullable=True),
+        sa.Column(
+            "requests_limit",
+            sa.Integer(),
+            nullable=False,
+            server_default=str(DEFAULT_REQUESTS_LIMIT),
+        ),
     )
+
+    # Optional: remove server defaults after backfill (good practice)
+    op.alter_column("users", "costs_limit", server_default=None)
+    op.alter_column("users", "requests_limit", server_default=None)
 
 
 def downgrade() -> None:
