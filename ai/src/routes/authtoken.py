@@ -8,18 +8,20 @@ router = APIRouter(prefix="/auth")
 class TokenExchangeRequest(BaseModel):
     code: str
     code_verifier: str
-    redirect_uri: str = os.getenv("VITE_REDIRECT_URI")
-    client_id: str = os.getenv("KEYCLOAK_CLIENT_ID")
+    redirect_uri: str
+    client_id: str = "mindstate-ui"  # Public client, no secret needed (uses PKCE)
 
 @router.post("/token-exchange")
 async def exchange_token(req: TokenExchangeRequest):
     keycloak_base = os.getenv("KEYCLOAK_URL")
     token_url = f"{keycloak_base}/realms/{os.getenv('KEYCLOAK_REALM')}/protocol/openid-connect/token"
 
+    # For public clients (mindstate-ui), we DON'T send client_secret
+    # PKCE code_verifier is the security mechanism
     data = {
         "grant_type": "authorization_code",
-        "client_id": req.client_id,
-        "client_secret": os.getenv("KEYCLOAK_CLIENT_SECRET"),  # Required for confidential clients
+        "client_id": req.client_id,  # mindstate-ui (public client)
+        # NO client_secret for public clients!
         "code": req.code,
         "redirect_uri": req.redirect_uri,
         "code_verifier": req.code_verifier,
@@ -31,7 +33,7 @@ async def exchange_token(req: TokenExchangeRequest):
     print(f"[TOKEN-EXCHANGE] redirect_uri: {req.redirect_uri}")
     print(f"[TOKEN-EXCHANGE] code: {req.code[:20]}...")
     print(f"[TOKEN-EXCHANGE] code_verifier: {req.code_verifier[:20]}...")
-    print(f"[TOKEN-EXCHANGE] has_client_secret: {bool(os.getenv('KEYCLOAK_CLIENT_SECRET'))}")
+    print(f"[TOKEN-EXCHANGE] using public client (no client_secret)")
 
     async with httpx.AsyncClient() as client:
         try:
