@@ -89,9 +89,19 @@ export const initKeycloak = async () => {
 
           try {
             keycloak.tokenParsed = jwtDecode(tokens.access_token);
-            console.log('Decoded token:', keycloak.tokenParsed);
+            console.log('Decoded access token:', keycloak.tokenParsed);
           } catch (e) {
             console.error('JWT decode failed:', e);
+          }
+
+          // Also decode id_token which contains user claims (sub, email, preferred_username)
+          if (tokens.id_token) {
+            try {
+              keycloak.idTokenParsed = jwtDecode(tokens.id_token);
+              console.log('Decoded id_token:', keycloak.idTokenParsed);
+            } catch (e) {
+              console.error('id_token decode failed:', e);
+            }
           }
 
           console.log("Authenticated set to true – dispatching event");

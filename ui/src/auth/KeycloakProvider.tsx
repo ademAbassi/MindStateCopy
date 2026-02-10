@@ -52,11 +52,13 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setToken(keycloak.token || null);
 
     const parsed = keycloak.tokenParsed || {};
-    // Use username (email) as userId since sub is not in the token
-    // The backend will use the actual Keycloak user ID
-    const username = parsed.preferred_username || parsed.username;
-    setUserId(username || null);
-    setEmail(parsed.email || username || null);
+    // id_token contains user claims (sub, email, preferred_username)
+    // access_token does NOT contain these claims
+    const idParsed = keycloak.idTokenParsed || {};
+    console.log("[PROVIDER] idTokenParsed:", idParsed);
+
+    setUserId(idParsed.sub || parsed.sub || null);
+    setEmail(idParsed.email || idParsed.preferred_username || parsed.email || null);
     setRoles(parsed.realm_access?.roles || []);
 
     apiClient.post("/users/onboard").catch((err) => {
