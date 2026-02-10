@@ -135,6 +135,8 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
                                                               }) => {
     const [tab, setTab] = useState<"competences" | "experiences" | "education" | "langues">("competences");
     const [openExpIndexes, setOpenExpIndexes] = useState<number[]>([]);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
     const toggleExperience = (idx: number) => {
         setOpenExpIndexes((prev) =>
             prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
@@ -304,6 +306,54 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
 
     return (
         <div className="cvdetails-overlay" onClick={onClose} role="dialog" aria-modal="true">
+            {showDeleteConfirm && (
+                <div
+                    className="modal-overlay"
+                    role="dialog"
+                    aria-modal="true"
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget) {
+                            if (!isDeleting) setShowDeleteConfirm(false);
+                        }
+                    }}
+                    style={{ zIndex: 1100 }}
+                >
+                    <div className="modal-card modal-card--bulk" onMouseDown={(e) => e.stopPropagation()}>
+                        <div className="modal-icon" aria-hidden="true">
+                            <div className="warning-badge">!</div>
+                        </div>
+                        <div className="modal-title">
+                            Supprimer ce CV ?
+                        </div>
+                        <div className="modal-description">
+                            Cette action est irréversible et effacera définitivement toutes les analyses
+                            et profils associés à ce fichier.
+                        </div>
+                        <div className="modal-actions">
+                            <button
+                                className="modal-btn modal-btn-cancel"
+                                onClick={() => !isDeleting && setShowDeleteConfirm(false)}
+                                disabled={isDeleting}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                className="modal-btn modal-btn-confirm"
+                                onClick={() => {
+                                    if (cvId) {
+                                        setIsDeleting(true);
+                                        onDelete?.(cvId);
+                                    }
+                                }}
+                                disabled={isDeleting}
+                            >
+                                {isDeleting ? 'Suppression...' : 'Oui, Supprimer'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <div className="cvdetails-modal" onClick={(e) => e.stopPropagation()}>
                 <div className="cvdetails-header">
                     <div className="cvdetails-title">{headerTitle}</div>
@@ -312,8 +362,8 @@ export const CVDetailsModal: React.FC<CVDetailsModalProps> = ({
                         <button
                             className="cvdetails-icon-btn cvdetails-icon-btn-danger"
                             title="Supprimer"
-                            onClick={() => cvId && onDelete?.(cvId)}
-                            disabled={!cvId}
+                            onClick={() => cvId && setShowDeleteConfirm(true)}
+                            disabled={!cvId || isDeleting}
                             type="button"
                         >
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
