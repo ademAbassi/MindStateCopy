@@ -877,12 +877,12 @@
         },
         "fastapi": {
             "hashes": [
-                "sha256:a7173579fc162d6471e3c6fbd9a4b7610c7a3b367bcacf6c4f90d5d022cab711",
-                "sha256:bceec0de8aa6564599c5bcc0593b0d287703562c848271fca8546fd2c87bf4dd"
+                "sha256:0cb3946557e792d731b26a42b04912f16367e3c3135ea8290f620e234f2b604f",
+                "sha256:bb1c1ef87d6086a7132d0ab60869d6f1ee67283b20fbf84ec0003bd335099509"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.9'",
-            "version": "==0.128.5"
+            "version": "==0.128.6"
         },
         "fonttools": {
             "hashes": [
@@ -1724,12 +1724,12 @@
         },
         "langchain-openai": {
             "hashes": [
-                "sha256:34e9cd686aac1a120d6472804422792bf8080a2103b5d21ee450c9e42d053815",
-                "sha256:f5ec31961ed24777548b63a5fe313548bc6e0eb9730d6552b8c6418765254c81"
+                "sha256:3ff66966812a2362a8ccbcad24b517708f39c42471517abe77b07adc818a2c22",
+                "sha256:c37d99eac78700cca2bef8d503cf367065685e1ac4cbdf674056046f3bebf118"
             ],
             "index": "pypi",
             "markers": "python_full_version >= '3.10.0' and python_full_version < '4.0.0'",
-            "version": "==1.1.7"
+            "version": "==1.1.8"
         },
         "langchain-tavily": {
             "hashes": [
@@ -1791,11 +1791,11 @@
         },
         "langsmith": {
             "hashes": [
-                "sha256:86ba521e042397f6fbb79d63991df9d5f7b6a6dd6a6323d4f92131291478dcff",
-                "sha256:aae04cec6e6d8e133f63ba71c332ce0fbd2cda95260db7746ff4c3b6a3c41db1"
+                "sha256:92cfa54253d35417184c297ad25bfd921d95f15d60a1ca75f14d4e7acd152a29",
+                "sha256:e3fec2f97f7c5192f192f4873d6a076b8c6469768022323dded07087d8cb70a4"
             ],
             "markers": "python_version >= '3.10'",
-            "version": "==0.6.9"
+            "version": "==0.7.1"
         },
         "logistro": {
             "hashes": [
@@ -2429,12 +2429,12 @@
         },
         "openai": {
             "hashes": [
-                "sha256:47224b74bd20f30c6b0a6a329505243cb2f26d5cf84d9f8d0825ff8b35e9c999",
-                "sha256:4f393fd886ca35e113aac7ff239bcd578b81d8f104f5aedc7d3693eb2af1d338"
+                "sha256:5018d3bcb6651c5aac90e6d0bf9da5cde1bdd23749f67b45b37c522b6e6353af",
+                "sha256:538f97e1c77a00e3a99507688c878cda7e9e63031807ba425c68478854d48b30"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.9'",
-            "version": "==2.17.0"
+            "version": "==2.18.0"
         },
         "openpyxl": {
             "hashes": [
@@ -2717,11 +2717,11 @@
         },
         "parso": {
             "hashes": [
-                "sha256:034d7354a9a018bdce352f48b2a8a450f05e9d6ee85db84764e9b6bd96dafe5a",
-                "sha256:646204b5ee239c396d040b90f9e272e9a8017c630092bf59980beb62fd033887"
+                "sha256:2b9a0332696df97d454fa67b81618fd69c35a7b90327cbe6ba5c92d2c68a7bfd",
+                "sha256:2c549f800b70a5c4952197248825584cb00f033b29c692671d3bf08bf380baff"
             ],
             "markers": "python_version >= '3.6'",
-            "version": "==0.8.5"
+            "version": "==0.8.6"
         },
         "pdf2image": {
             "hashes": [
