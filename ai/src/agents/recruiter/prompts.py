@@ -255,6 +255,9 @@ class Prompt:
         9.- Fournir tous les **Secteurs d'expérience** ➡ depuis la majorité des entreprises mentionnées au niveau des expériences (ex : Orange ➡ Télécom, BNP ➡ Banque).
         10.- Fournir les différentes langues maitrisées par le candidat.
         11.- Fournir les différents diplomes du candidat et leurs années d'obtention.
+        12.- Fournir l'**email** du candidat s'il est présent dans le CV (pour détection des doublons).
+        13.- Fournir le **nom complet** du candidat (prénom + nom).
+        14.- Fournir le **numéro de téléphone** du candidat s'il est présent.
 
         **Exemple de réponse attendue **:           
 
@@ -266,6 +269,9 @@ class Prompt:
                       "Analyse": [
                       {{
                         "id": {resource_id}
+                        "email": "string (candidat email or null if not found)",
+                        "name": "string (nom complet du candidat)",
+                        "phone": "string (numéro de téléphone or null if not found)",
                         "catégorie_spécifique": "string",
                         "catégorie_globale":"string",
                         "stack_principal: "string",

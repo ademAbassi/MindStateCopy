@@ -54,7 +54,7 @@ async def start_chat(
         log.info(f"[CHAT] Using workspace: {workspace.id}")
         
         # 2. Ensure agent exists
-        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id, message)
+        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id)
         log.info(f"[CHAT] Using agent: {agent.id}")
         
         # 3. Create new conversation
@@ -87,7 +87,7 @@ async def start_chat(
                 db=db
             )
         
-        
+
         # Extract Keycloak token from Authorization header (for Microsoft integration)
         keycloak_token = None
         if enable_drive:
@@ -97,7 +97,7 @@ async def start_chat(
                 log.info(f"[CHAT] Extracted Keycloak token for drive integration")
             else:
                 log.warning(f"[CHAT] Drive enabled but no Authorization header found")
-        
+
         # 6. Create LangChain agent
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
@@ -156,7 +156,6 @@ async def start_chat(
 @router.post("/{agent_id}/chat/{conversation_id}")
 async def continue_chat(
     request: Request,  # ADD: To access headers
-    agent_id: str,
     conversation_id: str,
     user_id: str = Form(...),
     message: str = Form(...),
@@ -211,7 +210,7 @@ async def continue_chat(
             db=db
         )
         
-        
+
         # Extract Keycloak token from Authorization header (for Microsoft integration)
         keycloak_token = None
         if enable_drive:
@@ -221,7 +220,7 @@ async def continue_chat(
                 log.info(f"[CHAT] Extracted Keycloak token for drive integration")
             else:
                 log.warning(f"[CHAT] Drive enabled but no Authorization header found")
-        
+
         # 6. Create LangChain agent
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,

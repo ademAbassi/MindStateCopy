@@ -237,12 +237,23 @@ async def stream_agent_response(
         {"messages": context},
         version="v2"
     ):
-        # Look for LLM stream events with token content
         if event["event"] == "on_chat_model_stream":
             chunk = event["data"].get("chunk")
             if chunk and hasattr(chunk, "content") and chunk.content:
-                full_response += chunk.content
-                yield chunk.content
+                # Handle both string (OpenAI) and list (Claude/Anthropic) content types
+                content = chunk.content
+                if isinstance(content, list):
+                    # Claude returns content blocks as list, extract text from each
+                    text_content = "".join(
+                        block.get("text", "") if isinstance(block, dict) else str(block)
+                        for block in content
+                    )
+                else:
+                    text_content = content
+                
+                if text_content:
+                    full_response += text_content
+                    yield text_content
     
     # Save AI response to history AFTER streaming completes
     if full_response:

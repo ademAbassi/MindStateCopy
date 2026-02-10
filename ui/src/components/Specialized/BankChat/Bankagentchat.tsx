@@ -11,14 +11,17 @@ import {
     ChevronDown,
     ChevronRight,
     Plus,
-    CreditCard 
+    CreditCard,
+    History,
+    FileUp,
+    Scan
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import keycloak from "../../../auth/keycloak";
-import OCRCardScanner from "./OCRCardScanner"; 
-import { IdCard } from 'lucide-react'; 
+import OCRCardScanner from "./OCRCardScanner";
+import { IdCard } from 'lucide-react';
 
 import {
     startConversation,
@@ -64,13 +67,13 @@ interface RagDocument {
     size_kb: number;
 }
 interface IdentityCardData {
-  firstName: string;
-  lastName: string;
-  birthDate: string;
-  cardNumber: string;
-  nationality: string;
-  address?: string;
-  expirationDate?: string;
+    firstName: string;
+    lastName: string;
+    birthDate: string;
+    cardNumber: string;
+    nationality: string;
+    address?: string;
+    expirationDate?: string;
 }
 
 // Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
@@ -285,7 +288,7 @@ const BankAgentChat: React.FC = () => {
     // Auth
     const { userId, isAuthenticated } = useKeycloakUser();
 
-    const navigate = useNavigate(); 
+    const navigate = useNavigate();
 
     const [messages, setMessages] = useState<Message[]>([
         {
@@ -315,7 +318,10 @@ const BankAgentChat: React.FC = () => {
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
     const [showOCRScanner, setShowOCRScanner] = useState(false);
-const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
+    const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
+    const [showHistorySidebar, setShowHistorySidebar] = useState(false);
+    const [showPlusMenu, setShowPlusMenu] = useState(false);
+
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
         firstName?: string;
@@ -335,6 +341,7 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
     const ragFileInputRef = useRef<HTMLInputElement>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
     const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+    const plusMenuRef = useRef<HTMLDivElement>(null); // Référence pour le menu "+"
 
     // Traductions pour chaque langue
     const translations = {
@@ -395,7 +402,8 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
             conversationNotFound: "Conversation introuvable",
             deleteError: "Erreur suppression",
             updateError: "Erreur mise à jour",
-            noDescription: "Aucune description disponible."
+            noDescription: "Aucune description disponible.",
+            formatAccepted: "Format de fichier accepté: .docs"
         },
         'English': {
             loading: "Loading...",
@@ -454,7 +462,8 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
             conversationNotFound: "Conversation not found",
             deleteError: "Error deleting",
             updateError: "Error updating",
-            noDescription: "No description available."
+            noDescription: "No description available.",
+            formatAccepted: "Accepted file format: .PDF"
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -484,7 +493,7 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
             cancel: "Cancelar",
             delete: "Eliminar",
             welcomeMessage: "¡Hola! 👋 ¿Cómo puedo ayudarte hoy? ¡Envíame tus preguntas o documentos para comenzar!",
-            placeholder: "Haga su pregunta bancaria aquí...",
+            placeholder: "Haga su pregunta bancaire aquí...",
             uploadError: "Solo se aceptan archivos PDF",
             uploadSuccess: "subido exitosamente",
             deleteSuccess: "eliminado",
@@ -513,7 +522,8 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
             conversationNotFound: "Conversación no encontrada",
             deleteError: "Error al eliminar",
             updateError: "Error al actualizar",
-            noDescription: "No hay descripción disponible."
+            noDescription: "No hay descripción disponible.",
+            formatAccepted: "Formato de archivo aceptado: .PDF"
         },
         'Deutsch': {
             loading: "Lädt...",
@@ -572,7 +582,8 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
             conversationNotFound: "Konversation nicht gefunden",
             deleteError: "Fehler beim Löschen",
             updateError: "Fehler beim Aktualisieren",
-            noDescription: "Keine Beschreibung verfügbar."
+            noDescription: "Keine Beschreibung verfügbar.",
+            formatAccepted: "Akzeptiertes Dateiformat: .PDF"
         }
     };
 
@@ -586,6 +597,20 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
         const last = userProfile.lastName?.charAt(0) || '';
         return (first + last).toUpperCase() || 'U';
     };
+
+    // Effet pour fermer le menu "+" quand on clique en dehors
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
+                setShowPlusMenu(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
 
     useEffect(() => {
         const handleStorageChange = () => {
@@ -734,27 +759,27 @@ const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
         setTimeout(() => setNotification(null), 5000);
     };
     const handleOCRScanComplete = (data: IdentityCardData) => {
-  setScannedData(data);
-  
-  // Notification
-  showNotification("success", `Carte de ${data.firstName} ${data.lastName} scannée avec succès !`);
-  
-  // Formater les données pour le chat
-  const formattedData = `
-Données carte d'identité scannée :
-• Nom : ${data.lastName} ${data.firstName}
-• Date de naissance : ${data.birthDate}
-• N° carte : ${data.cardNumber}
-• Nationalité : ${data.nationality}
-${data.address ? `• Adresse : ${data.address}` : ''}
-`.trim();
-  
-  // Mettre dans l'input
-  setInput(formattedData);
-  
-  // Fermer le scanner
-  setShowOCRScanner(false);
-};
+        setScannedData(data);
+
+        // Notification
+        showNotification("success", `Carte de ${data.firstName} ${data.lastName} scannée avec succès !`);
+
+        // Formater les données pour le chat
+        const formattedData = `
+    Données carte d'identité scannée :
+    • Nom : ${data.lastName} ${data.firstName}
+    • Date de naissance : ${data.birthDate}
+    • N° carte : ${data.cardNumber}
+    • Nationalité : ${data.nationality}
+    ${data.address ? `• Adresse : ${data.address}` : ''}
+    `.trim();
+
+        // Mettre dans l'input
+        setInput(formattedData);
+
+        // Fermer le scanner
+        setShowOCRScanner(false);
+    };
 
     const toggleGroup = (groupName: string) => {
         setExpandedGroups(prev => {
@@ -780,6 +805,8 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
 
     const createNewSession = async () => {
         setShowDocuments(false);
+        setShowHistorySidebar(false);
+        setShowPlusMenu(false);
         setConversationId(null);
         setMessages([
             {
@@ -815,6 +842,9 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         if (!userId) return;
 
         setShowDocuments(false);
+        setShowHistorySidebar(false);
+        setShowPlusMenu(false);
+
         setLoadingHistory(true);
 
         try {
@@ -887,7 +917,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             ]);
         }
     };
-    
+
     const deleteAllConversations = async () => {
         if (!userId) return;
 
@@ -947,7 +977,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         const assistantMessageId = Date.now(); // ID unique pour le message
         setMessages(prev => [...prev, {
             role: "assistant",
-            content: "", 
+            content: "",
             timestamp: new Date(),
             id: assistantMessageId, // Ajouter un ID pour le retrouver
         }]);
@@ -966,10 +996,10 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                 // Mettre à jour le dernier message assistant
                 setMessages(prev => {
                     const updated = [...prev];
-                    const lastAssistantIndex = updated.findIndex(msg => 
+                    const lastAssistantIndex = updated.findIndex(msg =>
                         msg.role === "assistant" && msg.id === assistantMessageId
                     );
-                    
+
                     if (lastAssistantIndex !== -1) {
                         updated[lastAssistantIndex] = {
                             ...updated[lastAssistantIndex],
@@ -996,10 +1026,10 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                 // Remplacer le message assistant avec le fichier
                 setMessages(prev => {
                     const updated = [...prev];
-                    const lastAssistantIndex = updated.findIndex(msg => 
+                    const lastAssistantIndex = updated.findIndex(msg =>
                         msg.role === "assistant" && msg.id === assistantMessageId
                     );
-                    
+
                     if (lastAssistantIndex !== -1) {
                         updated[lastAssistantIndex] = {
                             ...updated[lastAssistantIndex],
@@ -1024,10 +1054,10 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
 
                         setMessages(prev => {
                             const updated = [...prev];
-                            const lastAssistantIndex = updated.findIndex(msg => 
+                            const lastAssistantIndex = updated.findIndex(msg =>
                                 msg.role === "assistant" && msg.id === assistantMessageId
                             );
-                            
+
                             if (lastAssistantIndex !== -1) {
                                 updated[lastAssistantIndex] = {
                                     ...updated[lastAssistantIndex],
@@ -1061,10 +1091,10 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             const errorMsg = error.message || t.serviceUnavailable;
             setMessages(prev => {
                 const updated = [...prev];
-                const lastAssistantIndex = updated.findIndex(msg => 
+                const lastAssistantIndex = updated.findIndex(msg =>
                     msg.role === "assistant" && msg.id === assistantMessageId
                 );
-                
+
                 if (lastAssistantIndex !== -1) {
                     updated[lastAssistantIndex] = {
                         ...updated[lastAssistantIndex],
@@ -1169,7 +1199,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             e.target.value = "";
         }
     };
-    
+
     const handleDownload = async (url: string, filename: string) => {
         if (downloadingFiles.has(filename)) return;
 
@@ -1275,19 +1305,27 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
 
     // Ajout du CSS inline
     const styles = `
-        .conversations-sidebar-new {
-            width: 320px;
-            min-width: 320px;
-            max-width: 320px;
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #F0F0F0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: all 0.3s ease;
-            height: 100%;
-        }
+.conversations-sidebar-new {
+    width: 320px;
+    min-width: 320px;
+    max-width: 320px;
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #F0F0F0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    height: 96%;
+    position: absolute;
+    right: 0;
+    top: 16px; /* ← AJOUTER ICI (16px, 24px, 32px, etc.) */
+    z-index: 40;
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1); 
+    transform: translateX(${showHistorySidebar ? '0' : '100%'});
+    opacity: ${showHistorySidebar ? '1' : '0'};
+    visibility: ${showHistorySidebar ? 'visible' : 'hidden'};
+}
 
         .sidebar-header {
             min-height: 49px;
@@ -1557,43 +1595,47 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             gap: 8px;
             padding-top: 24px;
             overflow: hidden;
+            position: relative;
         }
 
-        .chat-area {
-            flex: 1;
-            background: #ffffff;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            border-radius: 16px;
-            border: 1px solid #F0F0F0;
-            margin: 0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-            height: 100%;
-        }
+  .chat-area {
+    flex: 1;
+    background: #ffffff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    border: 1px solid #F0F0F0;
+    margin: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    height: 100%;
+    transition: margin-right 0.3s ease; /* ← CHANGÉ: de margin-left à margin-right */
+    margin-right: ${showHistorySidebar ? '320px' : '0'}; /* ← CHANGÉ: de margin-left à margin-right */
+}
 
-        .message-input-container {
-            display: flex;
-            width: 100%;
-            max-width: 1000px;
-            padding: 24px;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 12px;
-            border-radius: 12px;
-            border: 1px solid #9CC0FF;
-            background: var(--shades-neutrals-black-1, #FFF);
-            margin: 0 auto 24px auto;
-            box-sizing: border-box;
-        }
-
-        .input-content {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            gap: 12px;
-        }
+        /* NOUVEAU STYLE DE LA ZONE DE TEXTE GRISE */
+.message-input-container {
+    display: flex;
+    width: 100%;
+    max-width: 1000px;
+    padding: 5px;  
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    border-radius: 16px;
+    background: #F5F5F5;
+    margin: 0 auto 24px auto;
+    box-sizing: border-box;
+    position: relative;
+    border: 1px solid #E5E5E5;
+}
+.input-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 12px;
+}
 
         .input-left-section {
             display: flex;
@@ -1603,10 +1645,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         }
 
         .file-attach-button {
-            padding: 12px;
-            background: #F5F5F5;
-            border: none;
-            border-radius: 10px;
+            background: none;
             cursor: pointer;
             transition: all 0.2s ease;
             display: flex;
@@ -1616,7 +1655,8 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         }
 
         .file-attach-button:hover {
-            background: #E8F0FF;
+            background: #F0F0F0;
+            border-color: #BFBFBF;
         }
 
         .message-textarea {
@@ -1640,26 +1680,24 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         }
 
         .message-textarea::placeholder {
-            color: #8C8C8C;
+            color: #8c8c8c;
             font-weight: 400;
         }
 
-        .send-button {
-            padding: 12px;
-            background: #0053E0;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 48px;
-            min-height: 48px;
-            box-shadow: 0 2px 4px rgba(0, 83, 224, 0.2);
-            flex-shrink: 0;
-        }
-
+      .send-button {
+    width: 48px;
+    height: 48px;
+    background: #0053E0;
+    border: none;
+    border-radius: 50%; /* CHANGÉ DE 12px À 50% POUR UN CERCLE */
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 83, 224, 0.2);
+    flex-shrink: 0;
+}
         .send-button:hover:not(:disabled) {
             background: #0047C4;
             transform: translateY(-1px);
@@ -1671,31 +1709,95 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             cursor: not-allowed;
         }
 
-        .input-hint {
+      
+     .input-info-text {
+    position: absolute;
+    left: 16px;
+    bottom: 80px; /* Changé de -24px à 16px pour être À L'INTÉRIEUR */
+    color: #8C8C8C;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+}
+        .info-icon {
+            color: #BFBFBF;
+            font-size: 10px;
+        }
+
+        .info-text {
             color: #8C8C8C;
-            font-size: 12px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 400;
-            margin-top: 4px;
-            width: 100%;
-            text-align: left;
         }
 
-        .input-wrapper {
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            padding: 0 24px;
-            box-sizing: border-box;
-        }
+     .input-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 0 24px;
+    box-sizing: border-box;
+    position: relative;
+}
 
-        .messages-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 24px;
-            min-height: 0;
-        }
+.messages-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    min-height: 0;
+    position: relative;
+}
 
+.messages-container::before {
+    content: '';
+    position: absolute;
+    width: 300px;   
+    height: 200px;  
+    background: radial-gradient(
+        circle,
+        rgba(0, 83, 224, 0.6) 0%,
+        rgba(0, 83, 224, 0.4) 30%,
+        rgba(0, 83, 224, 0.2) 50%,
+        transparent 70%
+    );
+    border-radius: 50%;
+    filter: blur(60px); /* PLUS PETIT : 60px au lieu de 80px */
+    opacity: 0;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+
+.messages-container:has(> :nth-child(2))::before {
+    opacity: 0;
+}
+
+.messages-container:has(.message-wrapper:only-child)::before {
+    opacity: 0.8;
+    animation: floatBlue 8s ease-in-out infinite;
+}
+
+@keyframes floatBlue {
+    0%, 100% {
+        transform: translateX(-50%) scale(1);
+    }
+    50% {
+        transform: translateX(-50%) scale(1.05);
+    }
+}
+
+.message-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
+.messages-container::-webkit-scrollbar {
+    display: none; /* Pour Chrome, Safari, Opera */
+}
         .main-container {
             overflow: hidden;
             max-width: 100%;
@@ -1715,12 +1817,14 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         .assistant-message-wrapper {
             align-items: flex-start;
         }
-.message-content {
-    display: flex;
-    gap: 12px;
-    max-width: 80%;
-    align-items: center; 
-}
+        
+        .message-content {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+            align-items: flex-start;
+        }
+        
         .user-message {
             justify-content: flex-end;
         }
@@ -1729,23 +1833,24 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             justify-content: flex-start;
         }
 
-        .message-avatar {
-            flex-shrink: 0;
-              margin-top: 0;
-            width: 40px;
-            height: 40px;
-            border-radius: 20px;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justifyContent: center;
-            background: #F0F0F0;
-            box-shadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25);
-        }
+    .message-avatar {
+    flex-shrink: 0;
+    margin-top: 0px; /* CHANGE de 8px à 0px pour aligner */
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F0F0F0;
+    box-shadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25);
+}
 
         .user-message-avatar {
             background: #0053E0;
             order: 1;
+            margin-top: 8px;
         }
 
         .avatar-image-in-message {
@@ -1763,13 +1868,10 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
         .user-avatar-initials {
             color: white;
         }
-
-      .message-bubble-container {
+.message-bubble-container {
     max-width: calc(100% - 52px);
-   
-    margin-top: 2px;
+    margin-top: 0px;
 }
-
         /* Messages utilisateur en gris */
         .user-message-bubble {
             background: transparent;
@@ -1793,13 +1895,12 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             border: none;
         }
 
-       .assistant-content {
-    font-size: 14px;
-    line-height: 1.5;
-    color: #262626;
-    /* AJOUTE: */
-    padding-top: 4px;
-}
+        .assistant-content {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #262626;
+            padding-top: 4px;
+        }
         
         .welcome-message {
             font-size: 14px;
@@ -1875,7 +1976,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             gap: 12px;
             padding: 12px;
             background: white;
-            border: 1px solid #9CC0FF;
+            border: 1px solid #D9D9D9;
             border-radius: 12px;
             width: fit-content;
             max-width: 100%;
@@ -1888,7 +1989,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             gap: 12px;
             padding: 12px;
             background: white;
-            border: 1px solid #9CC0FF;
+            border: 1px solid #D9D9D9;
             border-radius: 12px;
             margin-bottom: 8px;
             width: fit-content;
@@ -1977,132 +2078,426 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
             font-family: 'Inter', sans-serif;
             text-align: center;
         }
-/* Menu déroulant historique */
-.history-menu {
+        
+        /* Menu déroulant historique */
+        .history-menu {
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 4px;
+            z-index: 50;
+            display: inline-flex;
+            padding: 6px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            border-radius: 8px;
+            border: 0.7px solid #D9D9D9;
+            background: #FFF;
+            box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.06);
+            min-width: 140px;
+        }
+
+        .menu-delete-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 6px;
+            border-radius: 4px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .delete-text {
+            color: #D02B23;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .menu-delete-btn:hover {
+            background: #FEF2F2;
+        }
+
+        .delete-text {
+            color: #D02B23;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        /* Animation de spin pour le chargement */
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Transition douce pour les changements d'état */
+        .transition-all {
+            transition-property: all;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 300ms;
+        }
+
+        /* Styles pour les états du bouton */
+        .bg-\[008500\] {
+            background-color: #008500;
+        }
+
+        .cursor-not-allowed {
+            cursor: not-allowed;
+        }
+
+        .bg-gray-400 {
+            background-color: #9CA3AF;
+        }
+
+        /* Arrondi spécifique pour le bouton "Téléchargé" */
+        .rounded-\[16px\] {
+            border-radius: 16px;
+        }
+        
+        .tooltip-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip-container:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #262626;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 100;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #262626 transparent transparent transparent;
+        }
+        
+        /* Bouton flottant pour ouvrir l'historique */
+        .floating-history-button {
+            position: absolute;
+            left: 24px;
+            top: 24px;
+            z-index: 30;
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #F0F0F0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .floating-history-button:hover {
+            background: #F5F5F5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .floating-history-button.active {
+            background: #0053E0;
+            color: white;
+        }
+        
+        .floating-history-button.active:hover {
+            background: #0047C4;
+        }
+        
+        /* Bouton pour scanner une carte */
+        .card-scan-button {
+            position: absolute;
+            left: 88px;
+            top: 24px;
+            z-index: 30;
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #F0F0F0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-scan-button:hover {
+            background: #F5F5F5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Overlay pour l'historique */
+        .history-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 35;
+            display: ${showHistorySidebar ? 'block' : 'none'};
+        }
+        
+     /* Bouton "+" flottant - Version icône seule */
+/* Bouton "+" flottant - Version icône seule */
+.floating-plus-button {
+    /* Reset COMPLET */
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    outline: none !important;
+    
+    /* Position seulement - MODIFIÉ POUR DÉCALER VERS LE BAS */
     position: absolute;
-    right: 0;
-    top: 100%;
-    margin-top: 4px;
-    z-index: 50;
-    display: inline-flex;
-    padding: 6px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    border-radius: 8px;
-    border: 0.7px solid #D9D9D9;
-    background: #FFF;
-    box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.06);
-    min-width: 140px;
+    right: 45px; /* Ajuste selon tes besoins (plus grand = plus à gauche) */
+    top: 50px; /* Ajuste selon tes besoins (plus grand = plus bas) */
+    z-index: 30;
+    
+    /* Ajuste la taille selon l'icône SVG */
+    width: 24px; /* Même largeur que ton SVG */
+    height: 24px; /* Même hauteur que ton SVG */
+    
+    /* Pas de flex, juste un conteneur simple */
+    display: block;
+    cursor: pointer;
+    
+    /* Pas de transition sur background */
+    transition: transform 0.2s ease;
+    
+    /* Supprime TOUS les coins arrondis */
+    border-radius: 0;
 }
 
-.menu-delete-btn {
+/* Pas de fond au survol - seulement un effet subtil */
+.floating-plus-button:hover {
+    background: transparent !important;
+    transform: scale(1.1); /* Agrandissement léger au lieu de fond */
+}
+
+.floating-plus-button:hover svg {
+    stroke: #0053E0; /* Change la couleur de l'icône au survol */
+}
+
+.floating-plus-button.active svg {
+    stroke: #0053E0; /* Ou la couleur que tu veux pour l'état actif */
+}
+
+/* Style pour le SVG */
+.floating-plus-button svg {
+    display: block;
     width: 100%;
+    height: 100%;
+    stroke: #333333; /* Couleur par défaut de l'icône */
+    transition: stroke 0.2s ease;
+}
+        
+        /* Menu "+" */
+        .plus-menu {
+            position: absolute;
+            right: 24px;
+            top: 88px;
+            z-index: 50;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #F0F0F0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            min-width: 200px;
+            overflow: hidden;
+            animation: slideDown 0.2s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .plus-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: white;
+            border: none;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #454545;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .plus-menu-item:hover {
+            background: #F5F5F5;
+        }
+        
+        .plus-menu-item:not(:last-child) {
+            border-bottom: 1px solid #F0F0F0;
+        }
+        
+        .plus-menu-icon {
+            color: #595959;
+            width: 20px;
+            height: 20px;
+        }
+            /* Styles pour centrer uniquement le premier message quand il n'y a qu'un seul message */
+.messages-container:has(.message-wrapper:only-child) {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 6px;
-    border-radius: 4px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    justify-content: center;
+    min-height: 60vh;
 }
 
-.delete-text {
-    color: #D02B23;
-    font-size: 12px;
-    font-family: 'Inter', sans-serif;
-    font-weight: 500;
-    white-space: nowrap;
+.messages-container:has(.message-wrapper:only-child) .message-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    margin-bottom: 0;
 }
 
-.menu-delete-btn:hover {
-    background: #FEF2F2;
+.messages-container:has(.message-wrapper:only-child) .message-content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 100%;
 }
 
-.delete-text {
-    color: #D02B23;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    font-weight: 500;
-    white-space: nowrap;
+.messages-container:has(.message-wrapper:only-child) 
+.message-bubble-container {
+    max-width: 600px;
+    margin-top: -20px; /* Changé de 20px à 10px (ou même 0px) pour monter */
+    display: flex;
+    justify-content: center;
 }
-    /* Animation de spin pour le chargement */
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.messages-container:has(.message-wrapper:only-child) 
+.message-avatar {
+    margin-bottom: 16px;
 }
 
-.animate-spin {
-    animation: spin 1s linear infinite;
+.messages-container:has(.message-wrapper:only-child) .assistant-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-top: 20px;
+}
+    /* ========== SOLUTION SIMPLE POUR MASQUER LES SCROLL INUTILES ========== */
+
+/* 1. Masquer la barre de défilement dans la zone des messages quand pas besoin */
+.messages-container {
+    overflow-y: auto;
 }
 
-/* Transition douce pour les changements d'état */
-.transition-all {
-    transition-property: all;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 300ms;
+/* Quand il n'y a qu'un seul message (le message de bienvenue), masquer le scroll */
+.messages-container:only-child .message-wrapper:only-child {
+    overflow-y: hidden !important;
 }
 
-/* Styles pour les états du bouton */
-.bg-\[008500\] {
-    background-color: #008500;
+.conversations-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    /* AJOUTE CES 3 LIGNES CI-DESSOUS */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
-.cursor-not-allowed {
-    cursor: not-allowed;
+.conversations-scroll::-webkit-scrollbar {
+    display: none;
+}
+/* Quand pas de conversations, pas besoin de scroll */
+.conversations-scroll:empty {
+    overflow-y: hidden;
 }
 
-.bg-gray-400 {
-    background-color: #9CA3AF;
+/* 3. Pour la liste des documents RAG */
+.flex-1.overflow-y-auto {
+    max-height: 50vh; /* Limite la hauteur */
 }
 
-/* Arrondi spécifique pour le bouton "Téléchargé" */
-.rounded-\[16px\] {
-    border-radius: 16px;
+/* Quand pas de documents, pas de scroll */
+.flex-1.overflow-y-auto:has(.h-full:only-child) {
+    overflow-y: hidden;
 }
-     .tooltip-container {
-    position: relative;
-    display: inline-block;
-  }
-  
-  .tooltip-container:hover .tooltip-text {
-    visibility: visible;
-    opacity: 1;
-  }
-  
-  .tooltip-text {
-    visibility: hidden;
-    opacity: 0;
-    position: absolute;
-    bottom: 125%;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #262626;
-    color: white;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    white-space: nowrap;
-    z-index: 100;
-    transition: opacity 0.3s;
-  }
-  
-  .tooltip-text::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    margin-left: -5px;
-    border-width: 5px;
-    border-style: solid;
-    border-color: #262626 transparent transparent transparent;
-  }
+
+/* 4. Style des scrollbars (toujours visibles mais discrètes) */
+.messages-container::-webkit-scrollbar,
+.conversations-scroll::-webkit-scrollbar,
+.flex-1.overflow-y-auto::-webkit-scrollbar {
+    width: 4px;
+}
+
+.messages-container::-webkit-scrollbar-track,
+.conversations-scroll::-webkit-scrollbar-track,
+.flex-1.overflow-y-auto::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 2px;
+}
+
+.messages-container::-webkit-scrollbar-thumb,
+.conversations-scroll::-webkit-scrollbar-thumb,
+.flex-1.overflow-y-auto::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 2px;
+}
+
+.messages-container::-webkit-scrollbar-thumb:hover,
+.conversations-scroll::-webkit-scrollbar-thumb:hover,
+.flex-1.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
+}
+            
     `;
 
     return (
@@ -2114,7 +2509,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                 <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
                     ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
                     : "bg-red-50/95 border-red-300 text-red-800"
-                    }`}>
+                }`}>
                     {notification.type === "success" ? (
                         <CheckCircle className="w-5 h-5 flex-shrink-0" />
                     ) : (
@@ -2167,6 +2562,62 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
 
             {/* Container principal */}
             <div className="conversations-container">
+                {/* Bouton flottant pour ouvrir l'historique */}
+
+
+                {/* Bouton flottant "+" */}
+                {/* Bouton flottant "+" - CACHÉ QUAND UN AUTRE PANNEAU EST OUVERT */}
+                {!showDocuments && !showHistorySidebar && !showOCRScanner && (
+                    <button
+                        className={`floating-plus-button ${showPlusMenu ? 'active' : ''}`}
+                        onClick={() => setShowPlusMenu(!showPlusMenu)}
+                        title="Menu rapide"
+                    >
+                        <Plus className="w-6 h-6" />
+                    </button>
+                )}
+
+                {/* Menu "+" */}
+                {showPlusMenu && (
+                    <div className="plus-menu" ref={plusMenuRef}>
+                        <button
+                            className="plus-menu-item"
+                            onClick={() => {
+                                setShowDocuments(true);
+                                setShowPlusMenu(false);
+                            }}
+                        >
+                            <FileUp className="plus-menu-icon" />
+                            Gérer document
+                        </button>
+                        <button
+                            className="plus-menu-item"
+                            onClick={() => {
+                                setShowHistorySidebar(true);
+                                setShowPlusMenu(false);
+                            }}
+                        >
+                            <History className="plus-menu-icon" />
+                            Historique
+                        </button>
+                        <button
+                            className="plus-menu-item"
+                            onClick={() => navigate('/ocr-scanner')}
+                        >
+                            <Scan className="plus-menu-icon" />
+                            Scanner
+                        </button>
+                    </div>
+                )}
+
+                {/* Overlay pour fermer l'historique en cliquant à côté */}
+                {showHistorySidebar && (
+                    <div
+                        className="history-overlay"
+                        onClick={() => setShowHistorySidebar(false)}
+                    />
+                )}
+
                 {/* SIDEBAR HISTORIQUE */}
                 <div className="conversations-sidebar-new">
                     {/* Header */}
@@ -2239,7 +2690,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                                     <div className="text-lg font-medium text-[#595959]">
                                         {t.noConversations}
                                     </div>
-                                    <div 
+                                    <div
                                         className="text-[16px] font-medium text-[#BFBFBF] text-center max-w-[298px]"
                                         dangerouslySetInnerHTML={{ __html: t.startConversation }}
                                     />
@@ -2291,7 +2742,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                 <div className="flex-1 h-full relative">
                     {/* ZONE CHAT PRINCIPALE */}
                     <div className="chat-area">
-                        {/* HEADER du chat principal */}
+                        {/* HEADER du chat principal - MODIFIÉ pour retirer le bouton "Gérer les documents" */}
                         <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
@@ -2305,15 +2756,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                                         </div>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={() => setShowDocuments(!showDocuments)}
-                                    className="px-4 py-3 bg-[#FCFCFC] border border-[#D9D9D9] rounded-2xl hover:bg-[#F5F5F5] transition-colors flex items-center gap-3"
-                                >
-                                    <ManageDocumentsIcon />
-                                    <span className="text-[16px] font-semibold text-[#454545]">
-                                        {t.manageDocuments}
-                                    </span>
-                                </button>
+                                {/* LE BOUTON "GÉRER LES DOCUMENTS" A ÉTÉ RETIRÉ DU HEADER */}
                             </div>
                         </div>
 
@@ -2470,7 +2913,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                                                                                     : downloadedFiles.has(msg.filename || "")
                                                                                         ? "bg-[#008500]"
                                                                                         : "bg-blue-700 hover:bg-blue-800"
-                                                                                    }`}
+                                                                                }`}
                                                                             >
                                                                                 {downloadingFiles.has(msg.filename || "") ? (
                                                                                     // Animation de chargement avec icône blanche
@@ -2548,47 +2991,37 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                             )}
                         </div>
 
-                        {/* INPUT */}
+                        {/* INPUT - ZONE DE TEXTE MODIFIÉE */}
                         <div className="message-input-container">
                             <div className="input-content">
-                           <div className="input-left-section">
-  {/* Bouton Attacher fichier */}
-  <button
-    onClick={() => fileInputRef.current?.click()}
-    className="file-attach-button"
-    title="Attacher un fichier"
-  >
-    <Paperclip className="w-5 h-5 text-[#595959]" />
-  </button>
-  
-  {/* NOUVEAU BOUTON SCANNER CARTE */}
-<button
-    onClick={() => navigate('/ocr-scanner')}
-    className="file-attach-button"
-    title="Scanner une carte d'identité"
-    style={{ marginLeft: '4px' }}
->
-    <CreditCard className="w-5 h-5 text-[#595959]" />
-</button>
-  
-  <input
-    ref={fileInputRef}
-    type="file"
-    className="hidden"
-    accept=".doc,.docx"
-    onChange={handleFileChange}
-  />
+                                <div className="input-left-section">
+                                    {/* Bouton Attacher fichier */}
+                                    <button
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="file-attach-button"
+                                        title="Attacher un fichier"
+                                    >
+                                        <Paperclip className="w-5 h-5 text-[#595959]" />
+                                    </button>
 
-  <textarea
-    ref={textareaRef}
-    value={input}
-    onChange={handleInputChange}
-    onKeyPress={handleKeyPress}
-    placeholder={t.placeholder}
-    className="message-textarea"
-    rows={1}
-  />
-</div>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        className="hidden"
+                                        accept=".doc,.docx"
+                                        onChange={handleFileChange}
+                                    />
+
+                                    <textarea
+                                        ref={textareaRef}
+                                        value={input}
+                                        onChange={handleInputChange}
+                                        onKeyPress={handleKeyPress}
+                                        placeholder={t.placeholder}
+                                        className="message-textarea"
+                                        rows={1}
+                                    />
+                                </div>
 
                                 <button
                                     onClick={sendMessage}
@@ -2626,9 +3059,12 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                                 </div>
                             )}
 
-                            <div className="input-hint"></div>
+                            {/* NOUVEAU TEXTE D'INFORMATION EN BAS */}
+                            <div className="input-info-text">
+                                <span className="info-icon">ⓘ</span>
+                                <span className="info-text">{t.formatAccepted}</span>
+                            </div>
                         </div>
-
                     </div>
 
                     {/* Panel documents */}
@@ -2642,7 +3078,6 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                                             <div className="text-xl font-semibold text-[#262626]">
                                                 {t.agentDocuments}
                                             </div>
-
                                         </div>
                                         <button
                                             onClick={() => setShowDocuments(false)}
@@ -2725,7 +3160,7 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                                                 <div className="text-lg font-medium text-[#595959] mb-2">
                                                     {t.noDocuments}
                                                 </div>
-                                                <div 
+                                                <div
                                                     className="text-[16px] font-normal text-[#BFBFBF] text-center max-w-[298px]"
                                                     dangerouslySetInnerHTML={{ __html: t.uploadFirst }}
                                                 />
@@ -2786,15 +3221,15 @@ ${data.address ? `• Adresse : ${data.address}` : ''}
                     )}
                 </div>
             </div>
-                {showOCRScanner && (
-      <OCRCardScanner
-        isOpen={showOCRScanner}
-        onScanComplete={handleOCRScanComplete}
-        onClose={() => setShowOCRScanner(false)}
-      />
-    )}
+
+            {showOCRScanner && (
+                <OCRCardScanner
+                    isOpen={showOCRScanner}
+                    onScanComplete={handleOCRScanComplete}
+                    onClose={() => setShowOCRScanner(false)}
+                />
+            )}
         </div>
-        
     );
 };
 

@@ -2,7 +2,8 @@
 import uuid
 
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, Text
+from sqlalchemy import Column, Integer, String, DateTime, Text, ForeignKey
+from sqlalchemy.orm import relationship
 
 from ai.src.data.db import Base
 
@@ -24,6 +25,23 @@ class InsightConversation(Base, TimestampMixin):
     latest_swot_html = Column(Text, nullable=True)
     latest_chart_html = Column(Text, nullable=True)  # Interactive Altair charts
     latest_chart_image = Column(Text, nullable=True)  # Static charts as base64 PNG
+
+    # Relationships
+    charts = relationship("InsightChart", back_populates="conversation", cascade="all, delete-orphan")
+
+
+class InsightChart(Base, TimestampMixin):
+    """Stored charts for a conversation."""
+    __tablename__ = "insight_charts"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    conversation_id = Column(String, ForeignKey("insight_conversations.id"), nullable=False, index=True)
+    title = Column(String, nullable=True)
+    chart_type = Column(String, nullable=False) # 'html' or 'image'
+    content = Column(Text, nullable=False) # HTML string or Base64 string
+
+    # Relationships
+    conversation = relationship("InsightConversation", back_populates="charts")
 
 
 class InsightChatHistory(Base):

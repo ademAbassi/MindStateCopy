@@ -18,8 +18,12 @@ class FileHandler:
 
     def __init__(self):
         """Initialize file handler and ensure MinIO bucket exists."""
-        ensure_bucket_exists()
-        log.info("MinIO storage initialized")
+        try:
+            ensure_bucket_exists()
+            log.info("MinIO storage initialized")
+        except Exception as e:
+            log.error(f"Failed to initialize MinIO storage: {e}")
+            log.warning("FileHandler operating without MinIO connection")
 
     @staticmethod
     def save_uploaded_file(file, file_type: Literal["jd", "cv"]) -> str:

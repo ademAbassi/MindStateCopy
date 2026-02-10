@@ -1,10 +1,14 @@
 # ai/src/agents/insight_agent/tools/web_search.py
+from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 
 from ..agent.llm_client import streaming_llm
 from ..agent.prompts import DATA_EXTRACTION_PROMPT
 from ..utils.logger import log
+import os
+load_dotenv()
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY_INSIGHT_AGENT")
 
 
 @tool
@@ -16,6 +20,7 @@ def web_search(query: str) -> str:
     log.info(f"Executing web search for query: {query}")
     
     tavily = TavilySearch(
+        api_key=TAVILY_API_KEY,
         search_depth="advanced",
         include_raw_content=True,
         max_results=5,
