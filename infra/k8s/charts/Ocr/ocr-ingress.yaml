@@ -1,34 +1,31 @@
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: qari-ocr
-  namespace: mindstate-preprod-llm
+  name: ocr
+  namespace: mindstate-ocr
   annotations:
     kubernetes.io/ingress.class: nginx
-    cert-manager.io/cluster-issuer: "preprodmindstate-letsencrypt-preprod"
+    cert-manager.io/cluster-issuer: mindstate-letsencrypt-prod
 
-    # IMPORTANT for large OCR payloads
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "600"     
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"     
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "600"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
-
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
 spec:
   tls:
     - hosts:
-        - ocr.preprodmindstate.cloud
-      secretName: ocr-preprod-tls
+        - ocr.mindstate.tech
+      secretName: ocr-mindstate-tls
 
   rules:
-    - host: ocr.preprodmindstate.cloud
+    - host: ocr.mindstate.tech
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: qari-ocr
+                name: ocr
                 port:
                   number: 8000
