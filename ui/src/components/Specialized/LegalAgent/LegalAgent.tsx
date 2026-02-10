@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Send,
   FileText,
@@ -10,6 +10,10 @@ import {
   Trash2,
   FileIcon,
   Clock,
+  MoreHorizontal,
+  ChevronDown,
+  ChevronRight,
+  Menu,
 } from "lucide-react";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import { getUser } from "../../../api/users";
@@ -88,15 +92,47 @@ const formatDateShort = (dateString: string) => {
 // ============================================
 
 const NewConversationIcon = () => (
-  <svg width="16" height="2" viewBox="0 0 16 2" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M1 1H15" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_532_11257)">
+<path d="M12 5V19" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M5 12H19" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_532_11257">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+
+);
+
+const NewConversationIcon2 = () => (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_525_9093)">
+<path d="M10 4.16797V15.8346" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4.16602 10H15.8327" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_525_9093">
+<rect width="20" height="20" fill="white"/>
+</clipPath>
+</defs>
+</svg>
 );
 
 const HistoryIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M1 9.08796C1.22409 6.88802 2.25026 4.84757 3.88273 3.35593C5.5152 1.86428 7.63969 1.02584 9.85088 1.00059C12.0621 0.975332 14.2052 1.76502 15.8713 3.21899C17.5374 4.67296 18.6099 6.68944 18.8842 8.88369C19.1585 11.0779 18.6153 13.2964 17.3584 15.1157C16.1014 16.9351 14.2186 18.228 12.0693 18.7478C9.91992 19.2676 7.65441 18.9779 5.705 17.934C3.75558 16.8901 2.25872 15.1651 1.5 13.088M1 18.088V13.088H6" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_532_11261)">
+<path d="M12 8V12L14 14" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M3.05078 10.9981C3.27487 8.79817 4.30105 6.75773 5.93351 5.26608C7.56598 3.77443 9.69048 2.936 11.9017 2.91074C14.1128 2.88549 16.2559 3.67518 17.922 5.12915C19.5882 6.58312 20.6607 8.59959 20.935 10.7938C21.2092 12.9881 20.6661 15.2065 19.4091 17.0259C18.1522 18.8452 16.2694 20.1382 14.1201 20.658C11.9707 21.1778 9.70519 20.8881 7.75578 19.8442C5.80636 18.8003 4.3095 17.0752 3.55078 14.9981M3.05078 19.9981V14.9981H8.05078" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<clipPath id="clip0_532_11261">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+
 );
 
 const AssistantIcon = () => (
@@ -137,6 +173,9 @@ export default function LegalAgentChat() {
   // Auth
   const { userId, isAuthenticated } = useKeycloakUser();
 
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+
   // State
   const [messages, setMessages] = useState<LegalMessage[]>([]);
   const [input, setInput] = useState("");
@@ -153,6 +192,84 @@ export default function LegalAgentChat() {
   const [streamingText, setStreamingText] = useState("");
   const [profileImage, setProfileImage] = useState<string | null>(null);
 
+  
+
+  const [userProfile, setUserProfile] = useState<{
+            firstName?: string;
+            lastName?: string;
+        }>({});
+
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
+    const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
+
+    
+  const toggleGroup = (groupName: string) => {
+  setExpandedGroups(prev => {
+    const newSet = new Set(prev);
+    if (newSet.has(groupName)) {
+      newSet.delete(groupName);
+    } else {
+      newSet.add(groupName);
+    }
+    return newSet;
+  });
+};
+
+//histiry groups
+const groupConversationsByDate = (conversations: ConversationResponse[]) => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const thisWeekStart = new Date(today);
+  thisWeekStart.setDate(today.getDate() - today.getDay());
+
+  const lastWeekStart = new Date(thisWeekStart);
+  lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+  const groups: { [key: string]: ConversationResponse[] } = {
+    "Aujourd'hui": [],
+    "Hier": [],
+    "Cette semaine": [],
+    "Semaine dernière": [],
+    "Ce mois-ci": [],
+    "Mois dernier": [],
+    "Plus ancien": []
+  };
+
+  conversations.forEach(conv => {
+    const convDate = new Date(conv.updated_at);
+    const convDateOnly = new Date(convDate.getFullYear(), convDate.getMonth(), convDate.getDate());
+
+    if (convDateOnly.getTime() === today.getTime()) {
+      groups["Aujourd'hui"].push(conv);
+    } else if (convDateOnly.getTime() === yesterday.getTime()) {
+      groups["Hier"].push(conv);
+    } else if (convDate >= thisWeekStart && convDate < today) {
+      groups["Cette semaine"].push(conv);
+    } else if (convDate >= lastWeekStart && convDate < thisWeekStart) {
+      groups["Semaine dernière"].push(conv);
+    } else if (convDate >= thisMonthStart && convDate < thisWeekStart) {
+      groups["Ce mois-ci"].push(conv);
+    } else if (convDate >= lastMonthStart && convDate < thisMonthStart) {
+      groups["Mois dernier"].push(conv);
+    } else {
+      groups["Plus ancien"].push(conv);
+    }
+  });
+
+  // Remove empty groups
+  return Object.entries(groups).filter(([_, convs]) => convs.length > 0);
+};
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -179,6 +296,10 @@ export default function LegalAgentChat() {
     if (!isAuthenticated || !userId) return;
     try {
       const data = await getUser(userId);
+      setUserProfile({
+                    firstName: data.first_name,
+                    lastName: data.last_name,
+                });
       setProfileImage((data as any).profile_image_url || null);
     } catch (err) {
       console.error("ChatInterface: failed to fetch user profile", err);
@@ -188,11 +309,12 @@ export default function LegalAgentChat() {
   const loadConversations = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await legalAgentServiceV2.listConversations(userId);
-      setConversations(response.conversations);
-    } catch (error) {
-      console.error("Failed to load conversations:", error);
-    }
+  const response = await legalAgentServiceV2.listConversations(userId);
+  const sorted = response.conversations.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+  setConversations(sorted);
+} catch (error) {
+  console.error("Failed to load conversations:", error);
+}
   }, [userId]);
 
   const loadConversation = async (id: string) => {
@@ -477,48 +599,81 @@ export default function LegalAgentChat() {
               onClick={resetToNewConversation}
               className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm"
             >
-              <NewConversationIcon /> Nouvelle consultation
+              <NewConversationIcon2 /> Nouvelle consultation
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {conversations.map((conv) => (
-              <div
-                key={conv.id}
-                onClick={() => loadConversation(conv.id)}
-                className={`p-4 rounded-xl border cursor-pointer transition-all group relative ${
-                  selectedConversation === conv.id
-                    ? "bg-indigo-50 border-indigo-300"
-                    : "bg-gray-50 hover:bg-gray-100 border-gray-200"
-                }`}
-              >
-                <button
-                  onClick={(e) => confirmDelete(conv.id, e)}
-                  className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-2 hover:bg-gray-200 rounded-lg transition-opacity"
+          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+  {(() => {
+    const groupedConversations = groupConversationsByDate(conversations);
+    return groupedConversations.map(([label, group]) => {
+      const isExpanded = expandedGroups.has(label);
+      return (
+        <div key={label}>
+          <div 
+            className="text-sm font-medium text-gray-500 mb-2 flex items-center justify-between cursor-pointer"
+            onClick={() => toggleGroup(label)}
+          >
+            {label}
+            {isExpanded ? <ChevronDown size={16} className="text-gray-500" /> : <ChevronRight size={16} className="text-gray-500" />}
+          </div>
+          {isExpanded && (
+            <div className="space-y-3">
+              {group.map((conv) => (
+                <div
+                  key={conv.id}
+                  onClick={() => loadConversation(conv.id)}
+                  className={`p-3 rounded-xl cursor-pointer transition-all group relative ${
+                    selectedConversation === conv.id
+                      ? 'bg-[#F0F0F0]'
+                      : 'hover:bg-gray-100'
+                  }`}
                 >
-                  <Trash2 size={14} className="text-gray-500" />
-                </button>
-                <div className="flex items-start gap-3 pr-10">
-                  <FileText className="text-indigo-600 mt-0.5 flex-shrink-0" size={16} />
-                  <div className="min-w-0 flex-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenuId(openMenuId === conv.id ? null : conv.id);
+                    }}
+                    className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
+                  >
+                    <MoreHorizontal size={16} className="text-gray-500" />
+                  </button>
+                  {openMenuId === conv.id && (
+                    <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteCandidate(conv.id);
+                          setOpenMenuId(null);
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full"
+                      >
+                        <Trash2 size={14} />
+                        Supprimer
+                      </button>
+                    </div>
+                  )}
+                  <div className="pr-10">
                     <p className="font-medium text-gray-900 truncate break-words text-sm">
                       {conv.title}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1 truncate">
-                      {conv.document_type || conv.stage}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                      <Clock size={10} /> {formatDateShort(conv.updated_at)}
+                    <p className="text-xs text-gray-400 mt-1">
+                      {formatDateShort(conv.updated_at)}
                     </p>
                   </div>
                 </div>
-              </div>
-            ))}
-            {conversations.length === 0 && (
-              <p className="text-center text-gray-400 py-10 text-sm">
-                Aucune consultation trouvée !
-              </p>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    });
+  })()}
+  {conversations.length === 0 && (
+    <p className="text-center text-gray-400 py-10 text-sm">
+      Aucune consultation trouvée !
+    </p>
+  )}
+</div>
         </div>
 
         {/* MAIN CHAT */}
@@ -539,13 +694,13 @@ export default function LegalAgentChat() {
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
                 title="Historique"
               >
-                <HistoryIcon />
+                <Menu />
               </button>
             </div>
           </div>
 
           {/* MESSAGES */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto p-6" style={{paddingTop: '60px'}}>
             {messages.length === 0 ? (
               /* WELCOME SCREEN */
               <div className="h-full flex flex-col items-center justify-center">
@@ -598,20 +753,6 @@ export default function LegalAgentChat() {
                 
                 <div className="grid grid-cols-2 gap-4 max-w-2xl">
                   <button 
-                    onClick={() => setInput("Analyser un contrat")}
-                    className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="text-sm text-gray-700">Analyser un contrat</span>
-                  </button>
-                  
-                  <button 
                     onClick={() => setInput("Rédiger un acte")}
                     className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
                   >
@@ -622,16 +763,6 @@ export default function LegalAgentChat() {
                     <span className="text-sm text-gray-700">Rédiger un acte</span>
                   </button>
                   
-                  <button 
-                    onClick={() => setInput("Audit de conformité")}
-                    className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="text-sm text-gray-700">Audit de conformité</span>
-                  </button>
                   
                   <button 
                     onClick={() => setInput("Question juridique")}
@@ -730,9 +861,23 @@ export default function LegalAgentChat() {
                             className="w-10 h-10 rounded-full"
                           />
                         ) : (
-                          <div className="w-10 h-10 flex items-center justify-center rounded-full bg-[#E5E7EB] text-[#374151] font-semibold">
-                            {(userId || 'U')[0].toUpperCase()}
-                          </div>
+                          <div
+    aria-label={`User initials: ${initials}`}
+    style={{
+      width: 40,
+      height: 40,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 1000,
+      background: '#E5E7EB',
+      color: '#374151',
+      fontWeight: 600,
+      userSelect: 'none',
+    }}
+  >
+    {initials}
+  </div>
                         )}
                       </div>
                     )}
@@ -776,10 +921,6 @@ export default function LegalAgentChat() {
               )}
 
               <div className="bg-[#F5F5F5] border border-gray-200 rounded-xl flex items-center p-3 focus-within:bg-white transition-colors">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className="ml-1 mr-3 flex-shrink-0">
-                  <path d="M17.5 8.33333H2.5C1.57953 8.33333 0.833336 9.07953 0.833336 10V17.5C0.833336 18.4205 1.57953 19.1667 2.5 19.1667H17.5C18.4205 19.1667 19.1667 18.4205 19.1667 17.5V10C19.1667 9.07953 18.4205 8.33333 17.5 8.33333Z" stroke="#8B8B8B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M5.83334 8.33333V5C5.83334 3.89493 6.27233 2.83512 7.05373 2.05372C7.83513 1.27232 8.89494 0.833328 10 0.833328C11.1051 0.833328 12.1649 1.27232 12.9463 2.05372C13.7277 2.83512 14.1667 3.89493 14.1667 5V8.33333" stroke="#8B8B8B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
                 <textarea
                   ref={textareaRef}
                   value={input}
@@ -805,10 +946,6 @@ export default function LegalAgentChat() {
                   <Send size={18} />
                 </button>
               </div>
-              
-              <p className="text-xs text-gray-400 mt-2 text-center">
-                Formats de fichiers acceptés : Word (.docx)
-              </p>
             </div>
           </div>
         </div>

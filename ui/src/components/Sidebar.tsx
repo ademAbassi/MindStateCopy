@@ -94,15 +94,28 @@ const Sidebar: React.FC = () => {
     const canSeeAdmin = isAdmin || isSuperAdmin;
 
     // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
-    const getFirstName = () => {
-        // prefer backend first_name
-        if (apiUser?.first_name) return apiUser.first_name.charAt(0).toUpperCase();
-        // fallback to keycloak tokenParsed
-        if (!userProfile) return "A";
-        if (userProfile.given_name) return userProfile.given_name.charAt(0).toUpperCase();
-        if ((userProfile as any).preferred_username) return (userProfile as any).preferred_username.charAt(0).toUpperCase();
-        return "A";
-    };
+    const getInitials = () => {
+    // 1️⃣ Prefer backend user (apiUser)
+    if (apiUser?.first_name || apiUser?.last_name) {
+        const first = apiUser.first_name?.charAt(0) || "";
+        const last = apiUser.last_name?.charAt(0) || "";
+        return (first + last).toUpperCase() || "A";
+    }
+
+    // 2️⃣ Fallback to Keycloak tokenParsed
+    if (!userProfile) return "A";
+
+    const first =
+        userProfile.given_name?.charAt(0) ||
+        (userProfile as any).preferred_username?.charAt(0) ||
+        "";
+
+    const last =
+        userProfile.family_name?.charAt(0) || "";
+
+    return (first + last).toUpperCase() || "A";
+};
+
 
     // helper: full name — prefer backend values, fallback to keycloak
     const getFullName = () => {
@@ -308,7 +321,7 @@ const Sidebar: React.FC = () => {
                                         className="avatar-image-sidebar"
                                     />
                                 ) : (
-                                    <span className="avatar-text">{getFirstName()}</span>
+                                    <span className="avatar-text">{getInitials()}</span>
                                 )}
                             </div>
                             <div className="user-info">

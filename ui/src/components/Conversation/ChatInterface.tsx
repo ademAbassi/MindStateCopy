@@ -1,6 +1,6 @@
-import React, { ChangeEvent, KeyboardEvent, useCallback, useEffect, useRef, useState, } from "react";
-import { FileIcon } from "@untitledui/file-icons";
-import { createPortal } from "react-dom";
+import React, {ChangeEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
+import {FileIcon} from "@untitledui/file-icons";
+import {createPortal} from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
@@ -1524,11 +1524,26 @@ export default function ChatInterface({
 
     // Profile image for the current user (used in user message bubbles)
     const [profileImage, setProfileImage] = useState<string | null>(null);
+    const [userProfile, setUserProfile] = useState<{
+            firstName?: string;
+            lastName?: string;
+        }>({});
 
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
+    const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
     const fetchUserProfile = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
         try {
             const data = await getUser(userId);
+            setUserProfile({
+                    firstName: data.first_name,
+                    lastName: data.last_name,
+                });
             setProfileImage((data as any).profile_image_url || null);
         } catch (err) {
             console.error("ChatInterface: failed to fetch user profile", err);
@@ -1566,6 +1581,8 @@ export default function ChatInterface({
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
     const [agentLocked, setAgentLocked] = useState(false);
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
+    const [conversationTitle, setConversationTitle] = useState("Sujet de la conversation");
+
     const lastPromptRef = useRef<string>("");
     // Check speech recognition support
     useEffect(() => {
@@ -1843,6 +1860,7 @@ export default function ChatInterface({
             setIsLoadingMessages(true);
             try {
                 const data = await getConversationMessages(targetId, userId);
+                setConversationTitle(data.title || "Sujet de la conversation");
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
@@ -2619,7 +2637,7 @@ export default function ChatInterface({
                         <div className="chat-header-new">
                             <div className="header-left">
                                 <span className="header-workspace-name">{displayedWorkspaceName} :</span>
-                                <span className="header-conversation-subject">{getConversationSubject()}</span>
+                                <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
                             <div className="header-right">
                                 {/* Icônes d'intégration */}
@@ -2841,19 +2859,23 @@ export default function ChatInterface({
                                                                             borderRadius: 1000
                                                                         }} />
                                                                     ) : (
-                                                                        <div style={{
-                                                                            width: 40,
-                                                                            height: 40,
-                                                                            display: 'flex',
-                                                                            alignItems: 'center',
-                                                                            justifyContent: 'center',
-                                                                            borderRadius: 1000,
-                                                                            background: '#E5E7EB',
-                                                                            color: '#374151',
-                                                                            fontWeight: 600
-                                                                        }}>
-                                                                            {(userId || 'U')[0].toUpperCase()}
-                                                                        </div>
+                                                                        <div
+    aria-label={`User initials: ${initials}`}
+    style={{
+      width: 40,
+      height: 40,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 1000,
+      background: '#E5E7EB',
+      color: '#374151',
+      fontWeight: 600,
+      userSelect: 'none',
+    }}
+  >
+    {initials}
+  </div>
                                                                     )}
                                                                 </div>
                                                             </div>
