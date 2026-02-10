@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, ArrowUpRight, TrendingUp, AlertCircle, X, ArrowRight, ArrowDown, TrendingDown } from 'lucide-react';
-import './MatchResults.css';
-import { JobDescriptionDetail } from './types';
-import { getJobDescriptionById } from '../../../api/recruiter/jobDescription';
-import { downloadCV } from '../../../api/recruiter/cv';
+import './ProfileMatchResults.css';
+import { downloadCV, getCVById } from '../../../api/recruiter/cv';
 import { Download } from "lucide-react";
 interface Match {
   jd_id: number;
@@ -38,13 +36,71 @@ interface MatchResultsProps {
 
 const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
-  const toggleExpand = (jdId: number) => {
+  const [deduplicatedMatches, setDeduplicatedMatches] = useState<Match[]>([]);
+  const [deduplicating, setDeduplicating] = useState(true);
+
+  useEffect(() => {
+    const deduplicateMatches = async () => {
+      if (!results?.matches || results.matches.length === 0) {
+        setDeduplicatedMatches([]);
+        setDeduplicating(false);
+        return;
+      }
+
+      try {
+        // Fetch CV details for all matches in parallel
+        const cvDetails = await Promise.all(
+          results.matches.map(async (match) => {
+            try {
+              const cv = await getCVById(match.cv_id);
+              return {
+                match,
+                name: (cv.name || '').trim().toLowerCase(),
+                email: (cv.email || '').trim().toLowerCase(),
+                phone: (cv.phone || '').trim().replace(/\s+/g, ''),
+              };
+            } catch {
+              // If we can't fetch CV details, treat it as unique
+              return {
+                match,
+                name: '',
+                email: '',
+                phone: `__unknown_${match.cv_id}`,
+              };
+            }
+          })
+        );
+
+        // Build dedup map: group by (name + email + phone), keep the one with highest score_global
+        const dedupMap = new Map<string, Match>();
+        for (const { match, name, email, phone } of cvDetails) {
+          const key = `${name}||${email}||${phone}`;
+          const existing = dedupMap.get(key);
+          if (!existing || match.score_global > existing.score_global) {
+            dedupMap.set(key, match);
+          }
+        }
+
+        setDeduplicatedMatches(Array.from(dedupMap.values()));
+      } catch {
+        // Fallback: show all matches without dedup
+        setDeduplicatedMatches(results.matches);
+      } finally {
+        setDeduplicating(false);
+      }
+    };
+
+    setDeduplicating(true);
+    deduplicateMatches();
+  }, [results]);
+
+  const toggleExpand = (cvId: number) => {
     setExpandedCards(prev => {
       const newSet = new Set(prev);
-      if (newSet.has(jdId)) {
-        newSet.delete(jdId);
+      if (newSet.has(cvId)) {
+        newSet.delete(cvId);
       } else {
-        newSet.add(jdId);
+        newSet.add(cvId);
       }
       return newSet;
     });
@@ -122,18 +178,22 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
   return (
     <div className="match-results-container">
       <div className="results-header">
+        <button className="reset-btn" onClick={onReset} type="button" aria-label="Retour">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
         <div className="header-content">
           <h1 className="page-title">Résultats de Matching</h1>
           <p className="page-subtitle">
-            {results?.total_matches_found} correspondance(s) trouvée(s) sur {results?.total_opportunities_analyzed} opportunité(s) analysée(s)
+            {deduplicatedMatches.length} profil{deduplicatedMatches.length > 1 ? 's' : ''} trouvé{deduplicatedMatches.length > 1 ? 's' : ''} 
           </p>
         </div>
-        <button className="reset-btn" onClick={onReset}>
-          <span>Nouveau Match</span>
-        </button>
       </div>
 
-      {results?.matches.length === 0 ? (
+      {deduplicating ? (
+        <div className="no-matches" />
+      ) : deduplicatedMatches.length === 0 ? (
         <div className="no-matches">
           <div className="no-matches-icon">
             <svg 
@@ -172,13 +232,13 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
         </div>
       ) : (
         <div className="matches-grid">
-          {results?.matches.map((match) => {
+          {deduplicatedMatches.map((match) => {
             const scoreLevel = getScoreLevel(match.score_global);
             const recommendationConfig = getRecommendationConfig(match.recommendation);
-            const isExpanded = expandedCards.has(match.jd_id);
+            const isExpanded = expandedCards.has(match.cv_id);
             
             return (
-              <div key={match.jd_id} className="match-card">
+              <div key={match.cv_id} className="match-card">
                 {/* Header */}
                 <div className="card-header">
                   <h3 className="job-title">{match.cv_category || `Poste #${match.jd_id}`}</h3>
@@ -332,7 +392,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
                   <button 
                     className="justification-toggle"
                     onClick={() => {
-                      toggleExpand(match.jd_id);
+                      toggleExpand(match.cv_id);
                     }}
                   >
                     <span className="justification-label">Justification IA</span>

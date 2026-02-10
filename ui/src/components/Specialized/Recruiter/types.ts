@@ -173,3 +173,8 @@ export interface MatchDetail {
   recommendation?: string;
   commentaire?: string;
 }
+
+export type MatchDetailEnriched = MatchDetail & {
+  cv_full?: CVDetail;
+  job_description_full?: JobDescriptionDetail;
+};
