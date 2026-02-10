@@ -403,7 +403,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Erreur suppression",
             updateError: "Erreur mise à jour",
             noDescription: "Aucune description disponible.",
-            formatAccepted: "Format de fichier accepté: .DOCX"
+            formatAccepted: "Format de fichier accepté: .docs"
         },
         'English': {
             loading: "Loading...",
@@ -463,7 +463,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Error deleting",
             updateError: "Error updating",
             noDescription: "No description available.",
-            formatAccepted: "Accepted file format: .DOCX"
+            formatAccepted: "Accepted file format: .PDF"
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -523,7 +523,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Error al eliminar",
             updateError: "Error al actualizar",
             noDescription: "No hay descripción disponible.",
-            formatAccepted: "Formato de archivo aceptado: .DOCX"
+            formatAccepted: "Formato de archivo aceptado: .PDF"
         },
         'Deutsch': {
             loading: "Lädt...",
@@ -583,7 +583,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Fehler beim Löschen",
             updateError: "Fehler beim Aktualisieren",
             noDescription: "Keine Beschreibung verfügbar.",
-            formatAccepted: "Akzeptiertes Dateiformat: .DOCX"
+            formatAccepted: "Akzeptiertes Dateiformat: .PDF"
         }
     };
 
@@ -642,8 +642,35 @@ const BankAgentChat: React.FC = () => {
     }, [userId, currentLanguage]);
 
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, streaming, uploading]);
+        const scrollToBottom = () => {
+            const messagesContainer = document.querySelector('.messages-container');
+            if (messagesContainer) {
+                if (streaming || uploading) {
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                }
+                else {
+                    const isAtBottom =
+                        Math.abs(messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight) < 100;
+
+                    if (isAtBottom) {
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                }
+            }
+        };
+
+        const timeoutId = setTimeout(scrollToBottom, 50);
+
+        let intervalId: NodeJS.Timeout;
+        if (streaming) {
+            intervalId = setInterval(scrollToBottom, 300);
+        }
+
+        return () => {
+            clearTimeout(timeoutId);
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [messages, streaming, uploading]); // Déclenché sur ces changements
 
     useEffect(() => {
         if (showDocuments) {
