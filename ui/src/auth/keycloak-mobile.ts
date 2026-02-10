@@ -78,6 +78,8 @@ export const initKeycloak = async () => {
         }
 
         const tokens = await tokenResponse.json();
+        console.log('Token exchange response keys:', Object.keys(tokens));
+        console.log('Has id_token:', !!tokens.id_token);
 
         if (tokens.access_token) {
           keycloak.token = tokens.access_token;
@@ -196,7 +198,7 @@ export const login = async () => {
       `?client_id=${encodeURIComponent(clientId!)}` +
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
       `&response_type=code` +
-      `&scope=openid` +
+      `&scope=${encodeURIComponent('openid email profile')}` +
       `&state=${encodeURIComponent(state)}` +
       `&nonce=${encodeURIComponent(nonce)}` +
       `&code_challenge_method=S256` +
