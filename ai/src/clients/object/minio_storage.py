@@ -5,7 +5,8 @@ from minio.credentials import StaticProvider
 from typing import List, Optional
 
 # --- Configuration from environment ---
-MINIO_URL = os.getenv("MINIO_URL")
+MINIO_URL = os.getenv("MINIO_URL")  # Internal URL for K8s (e.g., minio.mindstate-preprod.svc.cluster.local:9000)
+MINIO_EXTERNAL_URL = os.getenv("MINIO_EXTERNAL_URL")  # External URL for presigned URLs (e.g., https://s3.preprodmindstate.cloud)
 MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY")
 MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
 MINIO_BUCKET = os.getenv("MINIO_BUCKET")
@@ -20,7 +21,7 @@ minio_client = Minio(
 
 # --- Ensure bucket exists ---
 def ensure_bucket_exists(bucket_name: str = MINIO_BUCKET):
-    """Create the bucket if it doesn’t exist."""
+    """Create the bucket if it doesn't exist."""
     if not minio_client.bucket_exists(bucket_name=bucket_name):
         minio_client.make_bucket(bucket_name=bucket_name)
 
@@ -66,14 +67,28 @@ def delete_file(object_name: str, bucket_name: str = MINIO_BUCKET):
 def get_presigned_url(object_name: str, expires=3600, bucket_name: str = MINIO_BUCKET) -> str:
     """
     Get a temporary presigned URL for accessing an object.
+    If MINIO_EXTERNAL_URL is set, replaces the internal URL with the external one.
     """
-    #return minio_client.presigned_get_object(bucket_name, object_name, expires=expires)
     from datetime import timedelta
-    return minio_client.presigned_get_object(
+    
+    # Generate presigned URL using internal endpoint
+    presigned_url = minio_client.presigned_get_object(
         bucket_name=bucket_name,
         object_name=object_name,
-        expires=timedelta(seconds=expires)   # <-- convert int to timedelta
+        expires=timedelta(seconds=expires)
     )
+    
+    # Replace internal URL with external URL if configured
+    if MINIO_EXTERNAL_URL and MINIO_URL:
+        # Build the internal URL pattern (http or https based on MINIO_SECURE)
+        protocol = "https" if MINIO_SECURE else "http"
+        internal_url_prefix = f"{protocol}://{MINIO_URL}"
+        
+        # Replace with external URL
+        if presigned_url.startswith(internal_url_prefix):
+            presigned_url = presigned_url.replace(internal_url_prefix, MINIO_EXTERNAL_URL, 1)
+    
+    return presigned_url
 
 def object_exists(object_name: str, bucket_name: str = MINIO_BUCKET) -> bool:
     """
