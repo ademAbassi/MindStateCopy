@@ -1226,7 +1226,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
             disabled={disabled}
             className={`px-2 sm:px-3 py-1.5 sm:py-2 text-white rounded text-xs font-medium transition flex items-center gap-1 ${colorClasses[color]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
         >
-            {Icon.displayName === 'Loader2' && disabled ? (
+            {Icon === Loader2 && disabled ? (
                 <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 animate-spin"/>
             ) : (
                 <Icon className="w-3 h-3 sm:w-4 sm:h-4"/>

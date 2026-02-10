@@ -403,7 +403,7 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Erreur suppression",
             updateError: "Erreur mise à jour",
             noDescription: "Aucune description disponible.",
-            formatAccepted: "Format de fichier accepté: .PDF"
+            formatAccepted: "Format de fichier accepté: .docs"
         },
         'English': {
             loading: "Loading...",
