@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Send,
   FileText,
@@ -192,7 +192,22 @@ export default function LegalAgentChat() {
   const [streamingText, setStreamingText] = useState("");
   const [profileImage, setProfileImage] = useState<string | null>(null);
 
+  
 
+  const [userProfile, setUserProfile] = useState<{
+            firstName?: string;
+            lastName?: string;
+        }>({});
+
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
+    const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
+
+    
   const toggleGroup = (groupName: string) => {
   setExpandedGroups(prev => {
     const newSet = new Set(prev);
@@ -281,6 +296,10 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     if (!isAuthenticated || !userId) return;
     try {
       const data = await getUser(userId);
+      setUserProfile({
+                    firstName: data.first_name,
+                    lastName: data.last_name,
+                });
       setProfileImage((data as any).profile_image_url || null);
     } catch (err) {
       console.error("ChatInterface: failed to fetch user profile", err);
@@ -842,9 +861,23 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                             className="w-10 h-10 rounded-full"
                           />
                         ) : (
-                          <div className="w-10 h-10 flex items-center justify-center rounded-full bg-[#E5E7EB] text-[#374151] font-semibold">
-                            {(userId || 'U')[0].toUpperCase()}
-                          </div>
+                          <div
+    aria-label={`User initials: ${initials}`}
+    style={{
+      width: 40,
+      height: 40,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 1000,
+      background: '#E5E7EB',
+      color: '#374151',
+      fontWeight: 600,
+      userSelect: 'none',
+    }}
+  >
+    {initials}
+  </div>
                         )}
                       </div>
                     )}
