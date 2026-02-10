@@ -10,6 +10,9 @@ import {
   Trash2,
   FileIcon,
   Clock,
+  MoreHorizontal,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import { getUser } from "../../../api/users";
@@ -169,6 +172,9 @@ export default function LegalAgentChat() {
   // Auth
   const { userId, isAuthenticated } = useKeycloakUser();
 
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+
   // State
   const [messages, setMessages] = useState<LegalMessage[]>([]);
   const [input, setInput] = useState("");
@@ -185,6 +191,69 @@ export default function LegalAgentChat() {
   const [streamingText, setStreamingText] = useState("");
   const [profileImage, setProfileImage] = useState<string | null>(null);
 
+
+  const toggleGroup = (groupName: string) => {
+  setExpandedGroups(prev => {
+    const newSet = new Set(prev);
+    if (newSet.has(groupName)) {
+      newSet.delete(groupName);
+    } else {
+      newSet.add(groupName);
+    }
+    return newSet;
+  });
+};
+
+//histiry groups
+const groupConversationsByDate = (conversations: ConversationResponse[]) => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const thisWeekStart = new Date(today);
+  thisWeekStart.setDate(today.getDate() - today.getDay());
+
+  const lastWeekStart = new Date(thisWeekStart);
+  lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+  const groups: { [key: string]: ConversationResponse[] } = {
+    "Aujourd'hui": [],
+    "Hier": [],
+    "Cette semaine": [],
+    "Semaine dernière": [],
+    "Ce mois-ci": [],
+    "Mois dernier": [],
+    "Plus ancien": []
+  };
+
+  conversations.forEach(conv => {
+    const convDate = new Date(conv.updated_at);
+    const convDateOnly = new Date(convDate.getFullYear(), convDate.getMonth(), convDate.getDate());
+
+    if (convDateOnly.getTime() === today.getTime()) {
+      groups["Aujourd'hui"].push(conv);
+    } else if (convDateOnly.getTime() === yesterday.getTime()) {
+      groups["Hier"].push(conv);
+    } else if (convDate >= thisWeekStart && convDate < today) {
+      groups["Cette semaine"].push(conv);
+    } else if (convDate >= lastWeekStart && convDate < thisWeekStart) {
+      groups["Semaine dernière"].push(conv);
+    } else if (convDate >= thisMonthStart && convDate < thisWeekStart) {
+      groups["Ce mois-ci"].push(conv);
+    } else if (convDate >= lastMonthStart && convDate < thisMonthStart) {
+      groups["Mois dernier"].push(conv);
+    } else {
+      groups["Plus ancien"].push(conv);
+    }
+  });
+
+  // Remove empty groups
+  return Object.entries(groups).filter(([_, convs]) => convs.length > 0);
+};
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -220,11 +289,12 @@ export default function LegalAgentChat() {
   const loadConversations = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await legalAgentServiceV2.listConversations(userId);
-      setConversations(response.conversations);
-    } catch (error) {
-      console.error("Failed to load conversations:", error);
-    }
+  const response = await legalAgentServiceV2.listConversations(userId);
+  const sorted = response.conversations.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+  setConversations(sorted);
+} catch (error) {
+  console.error("Failed to load conversations:", error);
+}
   }, [userId]);
 
   const loadConversation = async (id: string) => {
@@ -512,45 +582,78 @@ export default function LegalAgentChat() {
               <NewConversationIcon2 /> Nouvelle consultation
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {conversations.map((conv) => (
-              <div
-                key={conv.id}
-                onClick={() => loadConversation(conv.id)}
-                className={`p-4 rounded-xl border cursor-pointer transition-all group relative ${
-                  selectedConversation === conv.id
-                    ? "bg-indigo-50 border-indigo-300"
-                    : "bg-gray-50 hover:bg-gray-100 border-gray-200"
-                }`}
-              >
-                <button
-                  onClick={(e) => confirmDelete(conv.id, e)}
-                  className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-2 hover:bg-gray-200 rounded-lg transition-opacity"
+          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+  {(() => {
+    const groupedConversations = groupConversationsByDate(conversations);
+    return groupedConversations.map(([label, group]) => {
+      const isExpanded = expandedGroups.has(label);
+      return (
+        <div key={label}>
+          <div 
+            className="text-sm font-medium text-gray-500 mb-2 flex items-center justify-between cursor-pointer"
+            onClick={() => toggleGroup(label)}
+          >
+            {label}
+            {isExpanded ? <ChevronDown size={16} className="text-gray-500" /> : <ChevronRight size={16} className="text-gray-500" />}
+          </div>
+          {isExpanded && (
+            <div className="space-y-3">
+              {group.map((conv) => (
+                <div
+                  key={conv.id}
+                  onClick={() => loadConversation(conv.id)}
+                  className={`p-3 rounded-xl cursor-pointer transition-all group relative ${
+                    selectedConversation === conv.id
+                      ? 'bg-[#F0F0F0]'
+                      : 'hover:bg-gray-100'
+                  }`}
                 >
-                  <Trash2 size={14} className="text-gray-500" />
-                </button>
-                <div className="flex items-start gap-3 pr-10">
-                  <FileText className="text-indigo-600 mt-0.5 flex-shrink-0" size={16} />
-                  <div className="min-w-0 flex-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenuId(openMenuId === conv.id ? null : conv.id);
+                    }}
+                    className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
+                  >
+                    <MoreHorizontal size={16} className="text-gray-500" />
+                  </button>
+                  {openMenuId === conv.id && (
+                    <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteCandidate(conv.id);
+                          setOpenMenuId(null);
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full"
+                      >
+                        <Trash2 size={14} />
+                        Supprimer
+                      </button>
+                    </div>
+                  )}
+                  <div className="pr-10">
                     <p className="font-medium text-gray-900 truncate break-words text-sm">
                       {conv.title}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1 truncate">
-                      {conv.document_type || conv.stage}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                      <Clock size={10} /> {formatDateShort(conv.updated_at)}
+                    <p className="text-xs text-gray-400 mt-1">
+                      {formatDateShort(conv.updated_at)}
                     </p>
                   </div>
                 </div>
-              </div>
-            ))}
-            {conversations.length === 0 && (
-              <p className="text-center text-gray-400 py-10 text-sm">
-                Aucune consultation trouvée !
-              </p>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    });
+  })()}
+  {conversations.length === 0 && (
+    <p className="text-center text-gray-400 py-10 text-sm">
+      Aucune consultation trouvée !
+    </p>
+  )}
+</div>
         </div>
 
         {/* MAIN CHAT */}
@@ -809,10 +912,6 @@ export default function LegalAgentChat() {
                   <Send size={18} />
                 </button>
               </div>
-              
-              <p className="text-xs text-gray-400 mt-2 text-center">
-                Formats de fichiers acceptés : Word (.docx)
-              </p>
             </div>
           </div>
         </div>
