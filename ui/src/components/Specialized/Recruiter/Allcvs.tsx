@@ -87,6 +87,8 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [singleDeleteId, setSingleDeleteId] = useState<number | null>(null);
+  const [isSingleDeleting, setIsSingleDeleting] = useState(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRowMenu, setActiveRowMenu] = useState<number | null>(null);
@@ -224,21 +226,29 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
     }
   };
 
-  const handleDeleteCV = async (cvId: number) => {
-    const ok = window.confirm('Voulez-vous vraiment supprimer ce CV ?');
-    if (!ok) return;
+  const handleDeleteCV = (cvId: number) => {
+    setSingleDeleteId(cvId);
+  };
 
+  const handleConfirmSingleDelete = async () => {
+    if (singleDeleteId === null) return;
     try {
-      setLoading(true);
-      await deleteCV(cvId);
-      setRows((prev) => prev.filter((r) => r.id !== cvId));
-      setSelectedRows((prev) => prev.filter((id) => id !== cvId));
+      setIsSingleDeleting(true);
+      await deleteCV(singleDeleteId);
+      setRows((prev) => prev.filter((r) => r.id !== singleDeleteId));
+      setSelectedRows((prev) => prev.filter((id) => id !== singleDeleteId));
+      setSingleDeleteId(null);
     } catch (error) {
       console.error('DELETE CV ERROR:', error);
       alert('Échec de suppression du CV.');
     } finally {
-      setLoading(false);
+      setIsSingleDeleting(false);
     }
+  };
+
+  const handleCancelSingleDelete = () => {
+    if (isSingleDeleting) return;
+    setSingleDeleteId(null);
   };
 
   const handleMatch = async (cvId: number) => {
@@ -534,6 +544,47 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       disabled={isBulkDeleting}
                   >
                     {isBulkDeleting ? "Suppression..." : "Oui, Supprimer"}
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
+
+        {singleDeleteId !== null && (
+            <div
+                className="modal-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="single-delete-title"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) handleCancelSingleDelete();
+                }}
+            >
+              <div className="modal-card modal-card--bulk" onMouseDown={(e) => e.stopPropagation()}>
+                <div className="modal-icon" aria-hidden="true">
+                  <div className="warning-badge">!</div>
+                </div>
+                <div id="single-delete-title" className="modal-title">
+                  Supprimer ce CV ?
+                </div>
+                <div className="modal-description">
+                  Cette action est irréversible et effacera définitivement toutes les analyses
+                  et profils associés à ce fichier.
+                </div>
+                <div className="modal-actions">
+                  <button
+                      className="modal-btn modal-btn-cancel"
+                      onClick={handleCancelSingleDelete}
+                      disabled={isSingleDeleting}
+                  >
+                    Annuler
+                  </button>
+                  <button
+                      className="modal-btn modal-btn-confirm"
+                      onClick={handleConfirmSingleDelete}
+                      disabled={isSingleDeleting}
+                  >
+                    {isSingleDeleting ? "Suppression..." : "Oui, Supprimer"}
                   </button>
                 </div>
               </div>

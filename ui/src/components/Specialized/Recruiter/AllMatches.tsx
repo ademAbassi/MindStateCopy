@@ -15,12 +15,43 @@ import {
 import MatchDetailModal from "./MatchDetailModal";
 import {
     AlertCircle,
-    ChevronLeft,
-    ChevronRight,
     Check,
     X,
     Search,
 } from "lucide-react";
+
+type PageItem = number | 'ellipsis';
+
+const range = (start: number, end: number) => {
+    const len = end - start + 1;
+    return Array.from({ length: len }, (_, i) => start + i);
+};
+
+const getPageItems = (
+    current: number,
+    total: number,
+    siblingCount = 1,
+    boundaryCount = 1
+): PageItem[] => {
+    if (total <= 0) return [];
+    const totalPageNumbers = boundaryCount * 2 + siblingCount * 2 + 3;
+    if (total <= totalPageNumbers) return range(1, total);
+    const startPages = range(1, boundaryCount);
+    const endPages = range(total - boundaryCount + 1, total);
+    const leftSiblingIndex = Math.max(current - siblingCount, boundaryCount + 2);
+    const rightSiblingIndex = Math.min(current + siblingCount, total - boundaryCount - 1);
+    const shouldShowLeftEllipsis = leftSiblingIndex > boundaryCount + 2;
+    const shouldShowRightEllipsis = rightSiblingIndex < total - boundaryCount - 1;
+    const items: PageItem[] = [];
+    items.push(...startPages);
+    if (shouldShowLeftEllipsis) items.push('ellipsis');
+    else items.push(boundaryCount + 1);
+    items.push(...range(leftSiblingIndex, rightSiblingIndex));
+    if (shouldShowRightEllipsis) items.push('ellipsis');
+    else items.push(total - boundaryCount);
+    items.push(...endPages);
+    return items.filter((v, i, arr) => i === 0 || v !== arr[i - 1]);
+};
 
 const AllMatches: React.FC = () => {
     const [matches, setMatches] = useState<MatchSummary[]>([]);
@@ -35,7 +66,7 @@ const AllMatches: React.FC = () => {
     const [showDetail, setShowDetail] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(6);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     // Caches légers pour éviter de refetch les mêmes CV/JD plusieurs fois (pour la liste)
     const [cvCache, setCvCache] = useState<Record<number, CVDetail | null>>({});
@@ -284,10 +315,11 @@ const AllMatches: React.FC = () => {
             .replace(",", ",");
     };
 
-    const pageButtons = useMemo(() => {
-        const max = Math.min(totalPages, 7);
-        return Array.from({ length: max }, (_, i) => i + 1);
-    }, [totalPages]);
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+
+    const pageItems = useMemo(() => {
+        return getPageItems(safeCurrentPage, totalPages, 1, 1);
+    }, [safeCurrentPage, totalPages]);
 
     // Gérer la saisie du score : uniquement des nombres entre 0 et 100
     const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -504,74 +536,56 @@ const AllMatches: React.FC = () => {
                                     </tbody>
                                 </table>
                             </div>
-
-                            <div className="am-footer">
-                                <div className="am-footerLeft">
-                  <span>
-                    {filteredMatches.length === 0
-                        ? "0-0"
-                        : `${startIndex + 1}-${Math.min(
-                            endIndex,
-                            filteredMatches.length
-                        )}`}{" "}
-                      sur {filteredMatches.length}
-                  </span>
-
-                                    <span className="am-sep">|</span>
-
-                                    <span>Lignes par page:</span>
-                                    <select
-                                        className="am-select am-selectSmall"
-                                        value={itemsPerPage}
-                                        onChange={(e) => {
-                                            setItemsPerPage(Number(e.target.value));
-                                            setCurrentPage(1);
-                                        }}
-                                    >
-                                        <option value={6}>6</option>
-                                        <option value={10}>10</option>
-                                        <option value={20}>20</option>
-                                        <option value={50}>50</option>
-                                    </select>
-                                </div>
-
-                                <div className="am-pagination">
-                                    <button
-                                        className="am-pageBtn am-pageIcon"
-                                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                        disabled={currentPage === 1}
-                                        aria-label="Previous page"
-                                    >
-                                        <ChevronLeft size={16} />
-                                    </button>
-
-                                    {pageButtons.map((p) => (
-                                        <button
-                                            key={p}
-                                            className={`am-pageBtn ${
-                                                p === currentPage ? "is-active" : ""
-                                            }`}
-                                            onClick={() => setCurrentPage(p)}
-                                        >
-                                            {p}
-                                        </button>
-                                    ))}
-
-                                    <button
-                                        className="am-pageBtn am-pageIcon"
-                                        onClick={() =>
-                                            setCurrentPage((p) => Math.min(totalPages, p + 1))
-                                        }
-                                        disabled={currentPage === totalPages}
-                                        aria-label="Next page"
-                                    >
-                                        <ChevronRight size={16} />
-                                    </button>
-                                </div>
-                            </div>
                         </>
                     )}
                 </div>
+
+                {filteredMatches.length > 0 && (
+                    <div className="am-footer">
+                        <div className="am-footerLeft">
+                            <span>{filteredMatches.length === 0 ? '0-0' : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`} sur {filteredMatches.length}</span>
+                            <div className="am-rowsPerPage">
+                                <span>Lignes par page:</span>
+                                <select
+                                    value={itemsPerPage}
+                                    onChange={(e) => {
+                                        setItemsPerPage(Number(e.target.value));
+                                        setCurrentPage(1);
+                                    }}
+                                    className="am-rowsSelect"
+                                >
+                                    <option value={10}>10</option>
+                                    <option value={20}>20</option>
+                                    <option value={50}>50</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="am-pagination">
+                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label="Page précédente">
+                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                                    <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            </button>
+
+                            {pageItems.map((item, idx) =>
+                                item === 'ellipsis' ? (
+                                    <span key={`e-${idx}`} className="am-ellipsis">…</span>
+                                ) : (
+                                    <button key={item} className={`am-pageNum ${item === safeCurrentPage ? 'is-active' : ''}`} onClick={() => setCurrentPage(item)}>
+                                        {item}
+                                    </button>
+                                )
+                            )}
+
+                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label="Page suivante">
+                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

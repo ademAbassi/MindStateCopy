@@ -6,6 +6,7 @@ import {
   getJobDescriptionById,
   findProfilesForJD,
   bulkDeleteJobDescriptions,
+  deleteJobDescription,
   uploadJobDescription,
 } from '../../../api/recruiter/jobDescription';
 
@@ -104,6 +105,8 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [singleDeleteId, setSingleDeleteId] = useState<number | null>(null);
+  const [isSingleDeleting, setIsSingleDeleting] = useState(false);
 
   const [isUploading, setIsUploading] = useState(false);
 
@@ -253,11 +256,29 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
     }
   };
 
-  const handleDeleteJDLocal = async (jdId: number) => {
-    const ok = window.confirm('Voulez-vous vraiment supprimer cette offre ?');
-    if (!ok) return;
-    setRows((prev) => prev.filter((r) => r.id !== jdId));
-    setSelectedRows((prev) => prev.filter((id) => id !== jdId));
+  const handleDeleteJDLocal = (jdId: number) => {
+    setSingleDeleteId(jdId);
+  };
+
+  const handleConfirmSingleDelete = async () => {
+    if (singleDeleteId === null) return;
+    try {
+      setIsSingleDeleting(true);
+      await deleteJobDescription(singleDeleteId);
+      setRows((prev) => prev.filter((r) => r.id !== singleDeleteId));
+      setSelectedRows((prev) => prev.filter((id) => id !== singleDeleteId));
+      setSingleDeleteId(null);
+    } catch (error) {
+      console.error('DELETE JD ERROR:', error);
+      alert('Échec de suppression de l\'offre.');
+    } finally {
+      setIsSingleDeleting(false);
+    }
+  };
+
+  const handleCancelSingleDelete = () => {
+    if (isSingleDeleting) return;
+    setSingleDeleteId(null);
   };
 
   const senioriteOptions = useMemo(() => {
@@ -551,6 +572,39 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                   </button>
                   <button className="modal-btn modal-btn-confirm" onClick={handleConfirmDelete} disabled={isBulkDeleting}>
                     {isBulkDeleting ? 'Suppression...' : 'Oui, Supprimer'}
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
+
+        {singleDeleteId !== null && (
+            <div
+                className="modal-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="single-delete-title"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) handleCancelSingleDelete();
+                }}
+            >
+              <div className="modal-card modal-card--bulk" onMouseDown={(e) => e.stopPropagation()}>
+                <div className="modal-icon" aria-hidden="true">
+                  <div className="warning-badge">!</div>
+                </div>
+                <div id="single-delete-title" className="modal-title">
+                  Supprimer cette offre ?
+                </div>
+                <div className="modal-description">
+                  Cette action est irréversible et effacera définitivement toutes les analyses et correspondances
+                  associées à cette offre.
+                </div>
+                <div className="modal-actions">
+                  <button className="modal-btn modal-btn-cancel" onClick={handleCancelSingleDelete} disabled={isSingleDeleting}>
+                    Annuler
+                  </button>
+                  <button className="modal-btn modal-btn-confirm" onClick={handleConfirmSingleDelete} disabled={isSingleDeleting}>
+                    {isSingleDeleting ? 'Suppression...' : 'Oui, Supprimer'}
                   </button>
                 </div>
               </div>

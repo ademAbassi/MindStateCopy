@@ -128,7 +128,7 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
           </svg>
         </button>
         <div className="header-content">
-          <h1 className="page-title">Résultatsss de Matching</h1>
+          <h1 className="page-title">Résultats de Matching</h1>
           <p className="page-subtitle">
             {results?.total_matches_found} correspondance(s) trouvée(s) sur {results?.total_opportunities_analyzed} opportunité(s) analysée(s)
           </p>

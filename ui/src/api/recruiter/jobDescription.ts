@@ -96,3 +96,37 @@ export const bulkDeleteJobDescriptions = async (jdIds: number[]) => {
 
     return res.data;
 };
+
+export const downloadJobDescription = async (jdId: number, displayName?: string) => {
+    const qs = displayName ? `?filename=${encodeURIComponent(displayName)}` : "";
+
+    const res = await apiClient.get(`/api/job-descriptions/${jdId}/download${qs}`, {
+        responseType: "blob",
+    });
+
+    const contentDisposition = res.headers?.["content-disposition"] || res.headers?.["Content-Disposition"];
+    let filename = displayName || `job_description_${jdId}`;
+
+    if (contentDisposition) {
+        const match = /filename\*=UTF-8''([^;]+)|filename="([^"]+)"/i.exec(contentDisposition);
+        const extracted = match?.[1] || match?.[2];
+        if (extracted) filename = decodeURIComponent(extracted);
+    }
+
+    const blob = new Blob([res.data], { type: res.data?.type || "application/octet-stream" });
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    return { ok: true, filename };
+};
+
+
+
