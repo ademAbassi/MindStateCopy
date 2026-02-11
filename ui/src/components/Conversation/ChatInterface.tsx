@@ -124,7 +124,7 @@ const chatTranslations = {
         uploadingLabel: "Téléversement...",
         removeFileTitle: "Annuler le fichier",
         fileLabel: "Fichier",
-        inputHint: "Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne",
+        inputHint: "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne",
         copyCodeTitle: "Copier le code",
         copiedTitle: "Copié !",
         copyLabel: "Copier",
@@ -138,7 +138,7 @@ const chatTranslations = {
         emptyStateSubtitle: "Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.",
         removeAgentAria: "Supprimer l'agent sélectionné",
         inputPlaceholderWithAgent: "Décrivez la mission de votre agent...",
-        inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou lui mentionner @agent...",
+        inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou mentionnez-le avec @agent...",
         conversationSubjectDefault: "Sujet de la conversation",
     },
     English: {
