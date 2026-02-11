@@ -134,6 +134,7 @@ const chatTranslations = {
         deleteLabel: "Supprimer",
         workspaceFallback: "Pas d'espace sélectionné",
         emptyStateAlt: "Aucun message",
+        emptyStateTitle: "Démarrons ! Quel sujet souhaitez-vous aborder ?",
         emptyStateSubtitle: "Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.",
         removeAgentAria: "Supprimer l'agent sélectionné",
         inputPlaceholderWithAgent: "Décrivez la mission de votre agent...",
@@ -189,6 +190,7 @@ const chatTranslations = {
         deleteLabel: "Delete",
         workspaceFallback: "No workspace selected",
         emptyStateAlt: "No messages",
+        emptyStateTitle: "Let's get started! What topic would you like to discuss?",
         emptyStateSubtitle: "Select an agent and a model, then type your message to start.",
         removeAgentAria: "Remove selected agent",
         inputPlaceholderWithAgent: "Describe your agent's mission...",
@@ -244,6 +246,7 @@ const chatTranslations = {
         deleteLabel: "Eliminar",
         workspaceFallback: "No hay espacio seleccionado",
         emptyStateAlt: "Sin mensajes",
+        emptyStateTitle: "¡Empecemos! ¿Qué tema desea abordar?",
         emptyStateSubtitle: "Seleccione un agente y un modelo, luego escriba su mensaje para comenzar.",
         removeAgentAria: "Eliminar el agente seleccionado",
         inputPlaceholderWithAgent: "Describa la misión de su agente...",
@@ -299,6 +302,7 @@ const chatTranslations = {
         deleteLabel: "Löschen",
         workspaceFallback: "Kein Arbeitsbereich ausgewählt",
         emptyStateAlt: "Keine Nachrichten",
+        emptyStateTitle: "Los geht's! Welches Thema möchten Sie besprechen?",
         emptyStateSubtitle: "Wählen Sie einen Agenten und ein Modell, und geben Sie dann Ihre Nachricht ein, um zu beginnen.",
         removeAgentAria: "Ausgewählten Agenten entfernen",
         inputPlaceholderWithAgent: "Beschreiben Sie die Aufgabe Ihres Agenten...",
@@ -2986,9 +2990,7 @@ export default function ChatInterface({
                                         alt={t.emptyStateAlt}
                                         className="empty-image-modern"
                                     />
-                                    <h3 className="empty-title-modern">
-                                        Démarrons ! Quel sujet souhaitez-vous aborder ?
-                                    </h3>
+                                      <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
                                     <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
                                 </div>
                             ) : (
