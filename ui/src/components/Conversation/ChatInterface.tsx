@@ -80,6 +80,238 @@ const mapToUntitledType = (file: File): UntitledFileType => {
     }
 };
 
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const chatTranslations = {
+    Français: {
+        agentModalTitle: "Créer un agent",
+        agentNameLabel: "Nom de l'agent",
+        agentNamePlaceholder: "Entrer le nom de l'agent",
+        agentDescriptionLabel: "Description",
+        agentDescriptionPlaceholder: "Entrer la description",
+        agentBasePromptLabel: "Invite du système de base",
+        agentBasePromptPlaceholder: "Entrer l'invite",
+        agentWorkspaceLabel: "Espace de travail",
+        agentWorkspaceFallback: "Espace actuel",
+        creativityLabel: "Créativité",
+        cancel: "Annuler",
+        create: "Créer",
+        creating: "En cours...",
+        agentCreatedToast: "Agent créé !",
+        agentCreateErrorToast: "Erreur lors de la création",
+        agentCreatedSuccessToast: "Agent créé avec succès !",
+        deleteConversationError: "Impossible de supprimer la conversation.",
+        loadConversationError: "Impossible de charger cette conversation.",
+        speechStartError: "Impossible de démarrer la reconnaissance vocale.",
+        speechConnectionError: "Erreur de connexion aux services de reconnaissance vocale.",
+        speechNetworkError: "Erreur réseau persistante : la reconnaissance vocale nécessite une connexion internet stable.",
+        speechRecognitionError: "Erreur de reconnaissance vocale : {error}. Veuillez réessayer.",
+        agentsLoadError: "Erreur de chargement des agents.",
+        pdfError: "Erreur lors de la génération du PDF",
+        sendMessageError: "Erreur lors de l'envoi du message.",
+        speechPlaceholder: "Parlez maintenant...",
+        loadingConversation: "Chargement de la conversation...",
+        addAgentMenu: "Créer un agent",
+        addFilesMenu: "Ajouter fichiers/images",
+        webSearchMenu: "Recherche Web",
+        codeInterpreterMenu: "Interpréteur de code",
+        workspaceFilesMenu: "Fichiers de l'espace",
+        noModelsAvailable: "Aucun modèle disponible",
+        stopRecordingTitle: "Arrêter l'enregistrement",
+        startRecordingTitle: "Reconnaissance vocale",
+        uploadingLabel: "Téléversement...",
+        removeFileTitle: "Annuler le fichier",
+        fileLabel: "Fichier",
+        inputHint: "Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne",
+        copyCodeTitle: "Copier le code",
+        copiedTitle: "Copié !",
+        copyLabel: "Copier",
+        downloadCodeTitle: "Télécharger le code",
+        downloadedTitle: "Téléchargé !",
+        downloadLabel: "Télécharger",
+        deleteLabel: "Supprimer",
+        workspaceFallback: "Pas d'espace sélectionné",
+        emptyStateAlt: "Aucun message",
+        emptyStateSubtitle: "Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.",
+        removeAgentAria: "Supprimer l'agent sélectionné",
+        inputPlaceholderWithAgent: "Décrivez la mission de votre agent...",
+        inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou lui mentionner @agent...",
+        conversationSubjectDefault: "Sujet de la conversation",
+    },
+    English: {
+        agentModalTitle: "Create an agent",
+        agentNameLabel: "Agent name",
+        agentNamePlaceholder: "Enter the agent name",
+        agentDescriptionLabel: "Description",
+        agentDescriptionPlaceholder: "Enter the description",
+        agentBasePromptLabel: "Base system prompt",
+        agentBasePromptPlaceholder: "Enter the prompt",
+        agentWorkspaceLabel: "Workspace",
+        agentWorkspaceFallback: "Current workspace",
+        creativityLabel: "Creativity",
+        cancel: "Cancel",
+        create: "Create",
+        creating: "Creating...",
+        agentCreatedToast: "Agent created!",
+        agentCreateErrorToast: "Error while creating",
+        agentCreatedSuccessToast: "Agent created successfully!",
+        deleteConversationError: "Unable to delete the conversation.",
+        loadConversationError: "Unable to load this conversation.",
+        speechStartError: "Unable to start speech recognition.",
+        speechConnectionError: "Connection error to speech recognition services.",
+        speechNetworkError: "Persistent network error: speech recognition requires a stable internet connection.",
+        speechRecognitionError: "Speech recognition error: {error}. Please try again.",
+        agentsLoadError: "Error loading agents.",
+        pdfError: "Error generating PDF",
+        sendMessageError: "Error sending message.",
+        speechPlaceholder: "Speak now...",
+        loadingConversation: "Loading conversation...",
+        addAgentMenu: "Create an agent",
+        addFilesMenu: "Add files/images",
+        webSearchMenu: "Web search",
+        codeInterpreterMenu: "Code Interpreter",
+        workspaceFilesMenu: "Workspace files",
+        noModelsAvailable: "No models available",
+        stopRecordingTitle: "Stop recording",
+        startRecordingTitle: "Speech recognition",
+        uploadingLabel: "Uploading...",
+        removeFileTitle: "Remove file",
+        fileLabel: "File",
+        inputHint: "Press Enter to send, Shift + Enter for a new line",
+        copyCodeTitle: "Copy code",
+        copiedTitle: "Copied!",
+        copyLabel: "Copy",
+        downloadCodeTitle: "Download code",
+        downloadedTitle: "Downloaded!",
+        downloadLabel: "Download",
+        deleteLabel: "Delete",
+        workspaceFallback: "No workspace selected",
+        emptyStateAlt: "No messages",
+        emptyStateSubtitle: "Select an agent and a model, then type your message to start.",
+        removeAgentAria: "Remove selected agent",
+        inputPlaceholderWithAgent: "Describe your agent's mission...",
+        inputPlaceholderNoAgent: "Describe your agent's mission or mention @agent...",
+        conversationSubjectDefault: "Conversation subject",
+    },
+    Espagnol: {
+        agentModalTitle: "Crear un agente",
+        agentNameLabel: "Nombre del agente",
+        agentNamePlaceholder: "Ingrese el nombre del agente",
+        agentDescriptionLabel: "Descripción",
+        agentDescriptionPlaceholder: "Ingrese la descripción",
+        agentBasePromptLabel: "Prompt del sistema base",
+        agentBasePromptPlaceholder: "Ingrese el prompt",
+        agentWorkspaceLabel: "Espacio de trabajo",
+        agentWorkspaceFallback: "Espacio actual",
+        creativityLabel: "Creatividad",
+        cancel: "Cancelar",
+        create: "Crear",
+        creating: "Creando...",
+        agentCreatedToast: "¡Agente creado!",
+        agentCreateErrorToast: "Error al crear",
+        agentCreatedSuccessToast: "¡Agente creado con éxito!",
+        deleteConversationError: "No se pudo eliminar la conversación.",
+        loadConversationError: "No se pudo cargar esta conversación.",
+        speechStartError: "No se pudo iniciar el reconocimiento de voz.",
+        speechConnectionError: "Error de conexión a los servicios de reconocimiento de voz.",
+        speechNetworkError: "Error de red persistente: el reconocimiento de voz requiere una conexión estable.",
+        speechRecognitionError: "Error de reconocimiento de voz: {error}. Inténtelo de nuevo.",
+        agentsLoadError: "Error al cargar los agentes.",
+        pdfError: "Error al generar el PDF",
+        sendMessageError: "Error al enviar el mensaje.",
+        speechPlaceholder: "Hable ahora...",
+        loadingConversation: "Cargando la conversación...",
+        addAgentMenu: "Crear un agente",
+        addFilesMenu: "Agregar archivos/imágenes",
+        webSearchMenu: "Búsqueda web",
+        codeInterpreterMenu: "Intérprete de código",
+        workspaceFilesMenu: "Archivos del espacio",
+        noModelsAvailable: "No hay modelos disponibles",
+        stopRecordingTitle: "Detener grabación",
+        startRecordingTitle: "Reconocimiento de voz",
+        uploadingLabel: "Cargando...",
+        removeFileTitle: "Quitar archivo",
+        fileLabel: "Archivo",
+        inputHint: "Pulse Enter para enviar, Shift + Enter para una nueva línea",
+        copyCodeTitle: "Copiar código",
+        copiedTitle: "¡Copiado!",
+        copyLabel: "Copiar",
+        downloadCodeTitle: "Descargar código",
+        downloadedTitle: "¡Descargado!",
+        downloadLabel: "Descargar",
+        deleteLabel: "Eliminar",
+        workspaceFallback: "No hay espacio seleccionado",
+        emptyStateAlt: "Sin mensajes",
+        emptyStateSubtitle: "Seleccione un agente y un modelo, luego escriba su mensaje para comenzar.",
+        removeAgentAria: "Eliminar el agente seleccionado",
+        inputPlaceholderWithAgent: "Describa la misión de su agente...",
+        inputPlaceholderNoAgent: "Describa la misión de su agente o mencione @agent...",
+        conversationSubjectDefault: "Asunto de la conversación",
+    },
+    Deutsch: {
+        agentModalTitle: "Agent erstellen",
+        agentNameLabel: "Agentenname",
+        agentNamePlaceholder: "Agentennamen eingeben",
+        agentDescriptionLabel: "Beschreibung",
+        agentDescriptionPlaceholder: "Beschreibung eingeben",
+        agentBasePromptLabel: "Basis-Systemprompt",
+        agentBasePromptPlaceholder: "Prompt eingeben",
+        agentWorkspaceLabel: "Arbeitsbereich",
+        agentWorkspaceFallback: "Aktueller Arbeitsbereich",
+        creativityLabel: "Kreativität",
+        cancel: "Abbrechen",
+        create: "Erstellen",
+        creating: "Wird erstellt...",
+        agentCreatedToast: "Agent erstellt!",
+        agentCreateErrorToast: "Fehler beim Erstellen",
+        agentCreatedSuccessToast: "Agent erfolgreich erstellt!",
+        deleteConversationError: "Unterhaltung konnte nicht gelöscht werden.",
+        loadConversationError: "Diese Unterhaltung konnte nicht geladen werden.",
+        speechStartError: "Spracherkennung konnte nicht gestartet werden.",
+        speechConnectionError: "Verbindungsfehler bei den Spracherkennungsdiensten.",
+        speechNetworkError: "Anhaltender Netzwerkfehler: Spracherkennung benötigt eine stabile Internetverbindung.",
+        speechRecognitionError: "Spracherkennungsfehler: {error}. Bitte erneut versuchen.",
+        agentsLoadError: "Fehler beim Laden der Agenten.",
+        pdfError: "Fehler beim Generieren der PDF",
+        sendMessageError: "Fehler beim Senden der Nachricht.",
+        speechPlaceholder: "Sprechen Sie jetzt...",
+        loadingConversation: "Unterhaltung wird geladen...",
+        addAgentMenu: "Agent erstellen",
+        addFilesMenu: "Dateien/Bilder hinzufügen",
+        webSearchMenu: "Websuche",
+        codeInterpreterMenu: "Code-Interpreter",
+        workspaceFilesMenu: "Arbeitsbereichsdateien",
+        noModelsAvailable: "Keine Modelle verfügbar",
+        stopRecordingTitle: "Aufnahme stoppen",
+        startRecordingTitle: "Spracherkennung",
+        uploadingLabel: "Hochladen...",
+        removeFileTitle: "Datei entfernen",
+        fileLabel: "Datei",
+        inputHint: "Enter zum Senden, Shift + Enter für eine neue Zeile",
+        copyCodeTitle: "Code kopieren",
+        copiedTitle: "Kopiert!",
+        copyLabel: "Kopieren",
+        downloadCodeTitle: "Code herunterladen",
+        downloadedTitle: "Heruntergeladen!",
+        downloadLabel: "Herunterladen",
+        deleteLabel: "Löschen",
+        workspaceFallback: "Kein Arbeitsbereich ausgewählt",
+        emptyStateAlt: "Keine Nachrichten",
+        emptyStateSubtitle: "Wählen Sie einen Agenten und ein Modell, und geben Sie dann Ihre Nachricht ein, um zu beginnen.",
+        removeAgentAria: "Ausgewählten Agenten entfernen",
+        inputPlaceholderWithAgent: "Beschreiben Sie die Aufgabe Ihres Agenten...",
+        inputPlaceholderNoAgent: "Beschreiben Sie die Aufgabe Ihres Agenten oder erwähnen Sie @agent...",
+        conversationSubjectDefault: "Gesprächsthema",
+    },
+};
+
+const getChatTranslations = (language?: string) => {
+    const key = language || getSelectedLanguage();
+    return chatTranslations[key as keyof typeof chatTranslations] || chatTranslations.Français;
+};
+
 //agent config modal
 
 interface AgentModalProps {
@@ -89,6 +321,7 @@ interface AgentModalProps {
     workspaceName: string;
     userId: string;
     onAgentCreated: (agent: any) => void;
+    language: string;
 }
 
 const AgentModal: React.FC<AgentModalProps> = ({
@@ -98,7 +331,9 @@ const AgentModal: React.FC<AgentModalProps> = ({
     workspaceName,
     userId,
     onAgentCreated,
+    language,
 }) => {
+    const t = getChatTranslations(language);
     const [agent, setAgent] = useState<AgentConfig>({
         name: "",
         description: "",
@@ -126,11 +361,11 @@ const AgentModal: React.FC<AgentModalProps> = ({
         setIsSubmitting(true);
         try {
             const res = await createAgent({ ...agent, userId });
-            toast.success("Agent créé !");
+            toast.success(t.agentCreatedToast);
             onAgentCreated(res);
             onClose();
         } catch (err: any) {
-            toast.error(err?.message || "Erreur lors de la création");
+            toast.error(err?.message || t.agentCreateErrorToast);
         } finally {
             setIsSubmitting(false);
         }
@@ -174,7 +409,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                     }}
                 >
                     <span style={{ color: "#262626", fontSize: 24, fontWeight: 600 }}>
-                        Créer un agent
+                        {t.agentModalTitle}
                     </span>
                     <button
                         style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }}
@@ -186,12 +421,12 @@ const AgentModal: React.FC<AgentModalProps> = ({
                 <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-                            Nom de l'agent <span style={{ color: "#F87171" }}>*</span>
+                            {t.agentNameLabel} <span style={{ color: "#F87171" }}>*</span>
                         </label>
                         <input
                             type="text"
                             name="name"
-                            placeholder="Entrer le nom de l'agent"
+                            placeholder={t.agentNamePlaceholder}
                             value={agent.name}
                             onChange={handleChange}
                             required
@@ -210,11 +445,11 @@ const AgentModal: React.FC<AgentModalProps> = ({
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-                            Description
+                            {t.agentDescriptionLabel}
                         </label>
                         <textarea
                             name="description"
-                            placeholder="Entrer la description"
+                            placeholder={t.agentDescriptionPlaceholder}
                             value={agent.description}
                             onChange={handleChange}
                             rows={2}
@@ -233,11 +468,11 @@ const AgentModal: React.FC<AgentModalProps> = ({
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-                            Invite du système de base <span style={{ color: "#F87171" }}>*</span>
+                            {t.agentBasePromptLabel} <span style={{ color: "#F87171" }}>*</span>
                         </label>
                         <textarea
                             name="basePrompt"
-                            placeholder="Entrer l'invite"
+                            placeholder={t.agentBasePromptPlaceholder}
                             value={agent.basePrompt}
                             onChange={handleChange}
                             required
@@ -257,7 +492,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-                            Espace de travail
+                            {t.agentWorkspaceLabel}
                         </label>
                         <div
                             style={{
@@ -274,13 +509,13 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                 boxSizing: "border-box",
                             }}
                         >
-                            {workspaceName || "Espace actuel"}
+                            {workspaceName || t.agentWorkspaceFallback}
                         </div>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                             <span style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-                                Créativité
+                                {t.creativityLabel}
                             </span>
                             <span style={{ color: "#262626", fontSize: 14, fontWeight: 500 }}>
                                 {agent.temperature.toFixed(1)}
@@ -346,7 +581,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                 cursor: "pointer",
                             }}
                         >
-                            Annuler
+                            {t.cancel}
                         </button>
                         <button
                             type="submit"
@@ -364,7 +599,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                 opacity: isSubmitting ? 0.5 : 1,
                             }}
                         >
-                            {isSubmitting ? "En cours..." : "Créer"}
+                            {isSubmitting ? t.creating : t.create}
                         </button>
                     </div>
                 </form>
@@ -714,6 +949,7 @@ const normalizeNewlines = (text: string): string => {
 
 // Helper function to get file type label
 const getFileTypeLabel = (contentType: string, filename: string): string => {
+    const t = getChatTranslations();
     const ext = filename.split('.').pop()?.toUpperCase() || '';
 
     if (contentType.startsWith('image/')) return 'Image';
@@ -723,7 +959,7 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
     if (contentType.includes('powerpoint') || contentType.includes('presentation')) return 'PowerPoint';
     if (contentType.startsWith('text/')) return 'Texte';
     if (ext) return ext;
-    return 'Fichier';
+    return t.fileLabel;
 };
 
 // Custom theme with only RGB/HEX colors (PDF-safe)
@@ -913,17 +1149,17 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
                             e.currentTarget.style.backgroundColor = '#3e3e42';
                         }}
                         onClick={handleCopy}
-                        title={copied ? "Copié !" : "Copier le code"}
+                        title={copied ? t.copiedTitle : t.copyCodeTitle}
                     >
                         {copied ? (
                             <>
                                 <FaCheck className="w-3 h-3" />
-                                <span>Copié !</span>
+                                <span>{t.copiedTitle}</span>
                             </>
                         ) : (
                             <>
                                 <FaCopy className="w-3 h-3" />
-                                <span>Copier</span>
+                                <span>{t.copyLabel}</span>
                             </>
                         )}
                     </button>
@@ -942,17 +1178,17 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
                             e.currentTarget.style.backgroundColor = '#3e3e42';
                         }}
                         onClick={handleDownload}
-                        title={downloaded ? "Téléchargé !" : "Télécharger le code"}
+                        title={downloaded ? t.downloadedTitle : t.downloadCodeTitle}
                     >
                         {downloaded ? (
                             <>
                                 <FaCheck className="w-3 h-3" />
-                                <span>Téléchargé !</span>
+                                <span>{t.downloadedTitle}</span>
                             </>
                         ) : (
                             <>
                                 <FaDownload className="w-3 h-3" />
-                                <span>Télécharger</span>
+                                <span>{t.downloadLabel}</span>
                             </>
                         )}
                     </button>
@@ -1150,6 +1386,7 @@ interface FileAttachmentCardProps {
 }
 
 const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspaceId, isUserMessage }) => {
+    const t = getChatTranslations();
     // Create a temporary File object for the icon
     const tempFile = new File([], file.filename, { type: file.content_type });
 
@@ -1464,7 +1701,7 @@ export default function ChatInterface({
     conversationId,
     onConversationCreated,
     workspaceId,
-    workspaceName = "Pas d'espace sélectionné", // valeur par défaut
+    workspaceName = "", // valeur par défaut
     workspaceNameFromParent,                   // ← nouveau prop
     onConversationDeleted,
     headerSlot,              // ← nouveau callback
@@ -1478,6 +1715,29 @@ export default function ChatInterface({
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
     const { userId, isAuthenticated } = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const t = getChatTranslations(currentLanguage);
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
@@ -1511,7 +1771,7 @@ export default function ChatInterface({
         conversationId || null
     );
     // Nom d’espace affiché : priorité au nom réel passé par le parent
-    const displayedWorkspaceName = workspaceNameFromParent || workspaceName;
+    const displayedWorkspaceName = workspaceNameFromParent || workspaceName || t.workspaceFallback;
 
     // NEW: local workspace id that can be auto-created from backend
     const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
@@ -1581,7 +1841,7 @@ export default function ChatInterface({
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
     const [agentLocked, setAgentLocked] = useState(false);
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
-    const [conversationTitle, setConversationTitle] = useState("Sujet de la conversation");
+    const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
 
     const lastPromptRef = useRef<string>("");
     // Check speech recognition support
@@ -1608,7 +1868,7 @@ export default function ChatInterface({
             setShowHeaderMenu(false);
         } catch (err: any) {
             console.error("Erreur suppression conversation:", err);
-            setError(err?.message || "Impossible de supprimer la conversation.");
+            setError(err?.message || t.deleteConversationError);
         }
     };
     // Cleanup on unmount
@@ -1731,7 +1991,7 @@ export default function ChatInterface({
                             console.error("Retry failed:", e);
                             isRetrying = false;
                             stopRecording();
-                            setError("Erreur de connexion aux services de reconnaissance vocale.");
+                            setError(t.speechConnectionError);
                         }
                     }
                 }, 1000);
@@ -1741,9 +2001,9 @@ export default function ChatInterface({
             if (event.error === 'not-allowed') {
                 setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
             } else if (event.error === 'network') {
-                setError("Erreur réseau persistante : la reconnaissance vocale nécessite une connexion internet stable.");
+                setError(t.speechNetworkError);
             } else if (event.error !== 'aborted') {
-                setError(`Erreur de reconnaissance vocale : ${event.error}. Veuillez réessayer.`);
+                setError(t.speechRecognitionError.replace("{error}", event.error));
             }
             stopRecording();
         };
@@ -1764,7 +2024,7 @@ export default function ChatInterface({
         try {
             recognition.start();
         } catch (err) {
-            setError("Impossible de démarrer la reconnaissance vocale.");
+            setError(t.speechStartError);
         }
     };
 
@@ -1860,7 +2120,7 @@ export default function ChatInterface({
             setIsLoadingMessages(true);
             try {
                 const data = await getConversationMessages(targetId, userId);
-                setConversationTitle(data.title || "Sujet de la conversation");
+            setConversationTitle(data.title || t.conversationSubjectDefault);
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
@@ -1892,7 +2152,7 @@ export default function ChatInterface({
                 }
             } catch (err) {
                 console.error('[ChatInterface] Failed to load conversation messages:', err);
-                setError("Impossible de charger cette conversation.");
+                setError(t.loadConversationError);
             } finally {
                 setIsLoadingMessages(false);
             }
@@ -1947,7 +2207,7 @@ export default function ChatInterface({
                     }
                 }
             } catch {
-                setError("Erreur de chargement des agents.");
+                setError(t.agentsLoadError);
                 setAgents([]);
             }
         };
@@ -2199,7 +2459,7 @@ export default function ChatInterface({
             await html2pdf().set(opt).from(clone).save();
         } catch (error) {
             console.error("Error generating PDF:", error);
-            setError("Erreur lors de la génération du PDF");
+            setError(t.pdfError);
         } finally {
             cloneContainer.innerHTML = "";
         }
@@ -2543,7 +2803,7 @@ export default function ChatInterface({
                 }
                 return trimmed;
             });
-            setError(err?.message || "Erreur lors de l'envoi du message.");
+            setError(err?.message || t.sendMessageError);
         } finally {
             setIsSending(false);
             setIsAssistantTyping(false);
@@ -2684,7 +2944,7 @@ export default function ChatInterface({
                                                     <polyline points="7 10 12 15 17 10"></polyline>
                                                     <line x1="12" y1="15" x2="12" y2="3"></line>
                                                 </svg>
-                                                <span>Télécharger</span>
+                                                <span>{t.downloadLabel}</span>
                                             </div>
                                             <div
                                                 className="header-menu-item delete"
@@ -2696,7 +2956,7 @@ export default function ChatInterface({
                                                     <line x1="10" y1="11" x2="10" y2="17"></line>
                                                     <line x1="14" y1="11" x2="14" y2="17"></line>
                                                 </svg>
-                                                <span>Supprimer</span>
+                                                <span>{t.deleteLabel}</span>
                                             </div>
                                         </div>
                                     )}
@@ -2717,21 +2977,19 @@ export default function ChatInterface({
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
                                     <div className="loading-spinner-modern"></div>
-                                    <p>Chargement de la conversation...</p>
+                                    <p>{t.loadingConversation}</p>
                                 </div>
                             ) : messages.length === 0 ? (
                                 <div className="empty-state-modern">
                                     <img
                                         src={NoMessages}
-                                        alt="Aucun message"
+                                        alt={t.emptyStateAlt}
                                         className="empty-image-modern"
                                     />
                                     <h3 className="empty-title-modern">
                                         Démarrons ! Quel sujet souhaitez-vous aborder ?
                                     </h3>
-                                    <p className="empty-subtitle-modern">
-                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
-                                    </p>
+                                    <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
                                 </div>
                             ) : (
                                 <>
@@ -2944,7 +3202,7 @@ export default function ChatInterface({
                                                 <span className="speech-interim-text">{interimText}</span>
                                             </>
                                         ) : (
-                                            <span className="speech-placeholder">Parlez maintenant...</span>
+                                            <span className="speech-placeholder">{t.speechPlaceholder}</span>
                                         )}
                                     </div>
 
@@ -3009,7 +3267,7 @@ export default function ChatInterface({
                                             type="button"
                                             className="agent-remove-btn"
                                             onClick={removeSelectedAgent}
-                                            aria-label="Supprimer l'agent sélectionné"
+                                            aria-label={t.removeAgentAria}
                                         >
                                             <FaTimes />
                                         </button>
@@ -3019,11 +3277,11 @@ export default function ChatInterface({
 
                             <textarea
                                 ref={inputRef}
-                                placeholder={
-                                    selectedAgent
-                                        ? "Décrivez la mission de votre agent..."
-                                        : "Décrivez la mission de votre agent ou lui mentionner @agent..."
-                                }
+                                  placeholder={
+                                      selectedAgent
+                                          ? t.inputPlaceholderWithAgent
+                                          : t.inputPlaceholderNoAgent
+                                  }
                                 value={input}
                                 onChange={handleInputChange}
                                 onKeyDown={handleInputKeyDown}
@@ -3057,11 +3315,11 @@ export default function ChatInterface({
                                                 }}
                                             >
                                                 <CreateAgentIcon />
-                                                <span>Créer un agent</span>
+                                                <span>{t.addAgentMenu}</span>
                                             </div>
                                             <div className="plus-menu-item" onClick={handleFileUploadClick}>
                                                 <AddFilesIcon />
-                                                <span>Ajouter fichiers/images</span>
+                                                <span>{t.addFilesMenu}</span>
                                             </div>
                                             <div
                                                 className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
@@ -3070,7 +3328,7 @@ export default function ChatInterface({
                                                 }}
                                             >
                                                 <WebSearchIcon active={webSearchEnabled} />
-                                                <span>Recherche Web</span>
+                                                <span>{t.webSearchMenu}</span>
                                             </div>
                                             <div
                                                 className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
@@ -3099,7 +3357,7 @@ export default function ChatInterface({
                                                         strokeLinejoin="round"
                                                     />
                                                 </svg>
-                                                <span>Code Interpreter</span>
+                                                <span>{t.codeInterpreterMenu}</span>
                                             </div>
                                             <div
                                                 className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
@@ -3128,7 +3386,7 @@ export default function ChatInterface({
                                                         strokeLinejoin="round"
                                                     />
                                                 </svg>
-                                                <span>Workspace Files</span>
+                                                <span>{t.workspaceFilesMenu}</span>
                                             </div>
                                         </div>
                                     )}
@@ -3191,8 +3449,7 @@ export default function ChatInterface({
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div className="model-dropdown-item disabled">Aucun modèle
-                                                    disponible</div>
+                                                <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
                                             )}
                                         </div>
                                     )}
@@ -3205,7 +3462,7 @@ export default function ChatInterface({
                                         onClick={isRecording ? stopRecording : startRecording}
                                         disabled={isSending}
                                         type="button"
-                                        title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+                                        title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
                                     >
                                         {isRecording ? <FaStop /> : <MicrophoneIcon />}
                                     </button>
@@ -3281,7 +3538,7 @@ export default function ChatInterface({
                                             {selectedFile
                                                 ? formatFileSize(selectedFile.size)
                                                 : isUploading
-                                                    ? "Téléversement..."
+                                                    ? t.uploadingLabel
                                                     : ""}
                                         </div>
                                     </div>
@@ -3305,7 +3562,7 @@ export default function ChatInterface({
                                         }}
                                         onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
                                         onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
-                                        title="Annuler le fichier"
+                                        title={t.removeFileTitle}
                                     >
                                         <FaTimes size={16} />
                                     </button>
@@ -3314,9 +3571,7 @@ export default function ChatInterface({
                         )}
 
                         {/* Hint Text */}
-                        <div className="input-hint-new">
-                            Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-                        </div>
+                        <div className="input-hint-new">{t.inputHint}</div>
 
                         <input
                             type="file"
@@ -3347,10 +3602,11 @@ export default function ChatInterface({
                 workspaceId={effectiveWorkspaceId || ""}
                 workspaceName={displayedWorkspaceName}
                 userId={userId || ""}
+                language={currentLanguage}
                 onAgentCreated={(newAgent) => {
                     // Optionnel : sélectionner automatiquement le nouvel agent créé
                     setSelectedAgent(String(newAgent.id));
-                    toast.success("Agent créé avec succès !");
+                    toast.success(t.agentCreatedSuccessToast);
                 }}
             />
         </div>

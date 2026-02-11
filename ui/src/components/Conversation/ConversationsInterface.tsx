@@ -24,14 +24,126 @@ interface Workspace {
     description?: string;
 }
 
+const translations = {
+    Français: {
+        historyTitle: "Historique",
+        collapseTitle: "Réduire",
+        expandTitle: "Développer",
+        searchPlaceholder: "Rechercher une conversation...",
+        newConversation: "Nouvelle conversation",
+        loading: "Chargement...",
+        loadingConversations: "Chargement des conversations...",
+        noConversationsSearch: "Aucune conversation trouvée.",
+        noConversationsWorkspace: "Aucune conversation pour cet espace.",
+        untitledConversation: "Conversation sans titre",
+        deleteError: "Erreur lors de la suppression.",
+        workspaceSelectedError: "Impossible de charger l'espace de travail sélectionné.",
+        workspaceDefaultError: "Impossible de charger l'espace de travail par défaut.",
+        conversationsLoadError: "Impossible de charger les conversations.",
+        groups: {
+            today: "Aujourd'hui",
+            yesterday: "Hier",
+            thisWeek: "Cette semaine",
+            lastWeek: "Semaine dernière",
+            thisMonth: "Ce mois-ci",
+            lastMonth: "Mois dernier",
+            older: "Plus ancien",
+        },
+    },
+    English: {
+        historyTitle: "History",
+        collapseTitle: "Collapse",
+        expandTitle: "Expand",
+        searchPlaceholder: "Search a conversation...",
+        newConversation: "New conversation",
+        loading: "Loading...",
+        loadingConversations: "Loading conversations...",
+        noConversationsSearch: "No conversations found.",
+        noConversationsWorkspace: "No conversations for this workspace.",
+        untitledConversation: "Untitled conversation",
+        deleteError: "Error while deleting.",
+        workspaceSelectedError: "Unable to load the selected workspace.",
+        workspaceDefaultError: "Unable to load the default workspace.",
+        conversationsLoadError: "Unable to load conversations.",
+        groups: {
+            today: "Today",
+            yesterday: "Yesterday",
+            thisWeek: "This week",
+            lastWeek: "Last week",
+            thisMonth: "This month",
+            lastMonth: "Last month",
+            older: "Older",
+        },
+    },
+    Espagnol: {
+        historyTitle: "Historial",
+        collapseTitle: "Colapsar",
+        expandTitle: "Expandir",
+        searchPlaceholder: "Buscar una conversación...",
+        newConversation: "Nueva conversación",
+        loading: "Cargando...",
+        loadingConversations: "Cargando conversaciones...",
+        noConversationsSearch: "No se encontraron conversaciones.",
+        noConversationsWorkspace: "No hay conversaciones para este espacio.",
+        untitledConversation: "Conversación sin título",
+        deleteError: "Error al eliminar.",
+        workspaceSelectedError: "No se pudo cargar el espacio seleccionado.",
+        workspaceDefaultError: "No se pudo cargar el espacio predeterminado.",
+        conversationsLoadError: "No se pudieron cargar las conversaciones.",
+        groups: {
+            today: "Hoy",
+            yesterday: "Ayer",
+            thisWeek: "Esta semana",
+            lastWeek: "La semana pasada",
+            thisMonth: "Este mes",
+            lastMonth: "El mes pasado",
+            older: "Más antiguo",
+        },
+    },
+    Deutsch: {
+        historyTitle: "Verlauf",
+        collapseTitle: "Einklappen",
+        expandTitle: "Ausklappen",
+        searchPlaceholder: "Gespräch suchen...",
+        newConversation: "Neue Unterhaltung",
+        loading: "Wird geladen...",
+        loadingConversations: "Unterhaltungen werden geladen...",
+        noConversationsSearch: "Keine Unterhaltungen gefunden.",
+        noConversationsWorkspace: "Keine Unterhaltungen für diesen Arbeitsbereich.",
+        untitledConversation: "Unbenannte Unterhaltung",
+        deleteError: "Fehler beim Löschen.",
+        workspaceSelectedError: "Der ausgewählte Arbeitsbereich konnte nicht geladen werden.",
+        workspaceDefaultError: "Der Standardarbeitsbereich konnte nicht geladen werden.",
+        conversationsLoadError: "Unterhaltungen konnten nicht geladen werden.",
+        groups: {
+            today: "Heute",
+            yesterday: "Gestern",
+            thisWeek: "Diese Woche",
+            lastWeek: "Letzte Woche",
+            thisMonth: "Diesen Monat",
+            lastMonth: "Letzten Monat",
+            older: "Älter",
+        },
+    },
+};
+
+const localeMap: Record<string, string> = {
+    Français: "fr-FR",
+    English: "en-US",
+    Espagnol: "es-ES",
+    Deutsch: "de-DE",
+};
+
 // Conversation Item Component
 const ConversationItem: React.FC<{
     conv: Conversation;
     isActive: boolean;
     onSelect: () => void;
     onDelete: () => void;
-}> = ({conv, isActive, onSelect, onDelete}) => {
-    const time = new Date(conv.updated_at || conv.created_at).toLocaleTimeString('fr-FR', {
+    locale: string;
+    untitledLabel: string;
+}> = ({conv, isActive, onSelect, onDelete, locale, untitledLabel}) => {
+    const time = new Date(conv.updated_at || conv.created_at).toLocaleTimeString(locale, {
         hour: '2-digit',
         minute: '2-digit'
     });
@@ -54,7 +166,7 @@ const ConversationItem: React.FC<{
         >
             <div className="conversation-item-content">
                 {isActive && <div className="conversation-indicator"/>}
-                <div className="conversation-title-text">{conv.title || "Conversation sans titre"}</div>
+                <div className="conversation-title-text">{conv.title || untitledLabel}</div>
             </div>
 
             <button
@@ -91,13 +203,13 @@ const groupConversationsByDate = (conversations: Conversation[]) => {
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
     const groups: { [key: string]: Conversation[] } = {
-        "Aujourd'hui": [],
-        "Hier": [],
-        "Cette semaine": [],
-        "Semaine dernière": [],
-        "Ce mois-ci": [],
-        "Mois dernier": [],
-        "Plus ancien": []
+        today: [],
+        yesterday: [],
+        thisWeek: [],
+        lastWeek: [],
+        thisMonth: [],
+        lastMonth: [],
+        older: []
     };
 
     conversations.forEach(conv => {
@@ -105,19 +217,19 @@ const groupConversationsByDate = (conversations: Conversation[]) => {
         const convDateOnly = new Date(convDate.getFullYear(), convDate.getMonth(), convDate.getDate());
 
         if (convDateOnly.getTime() === today.getTime()) {
-            groups["Aujourd'hui"].push(conv);
+            groups.today.push(conv);
         } else if (convDateOnly.getTime() === yesterday.getTime()) {
-            groups["Hier"].push(conv);
+            groups.yesterday.push(conv);
         } else if (convDate >= thisWeekStart && convDate < today) {
-            groups["Cette semaine"].push(conv);
+            groups.thisWeek.push(conv);
         } else if (convDate >= lastWeekStart && convDate < thisWeekStart) {
-            groups["Semaine dernière"].push(conv);
+            groups.lastWeek.push(conv);
         } else if (convDate >= thisMonthStart && convDate < thisWeekStart) {
-            groups["Ce mois-ci"].push(conv);
+            groups.thisMonth.push(conv);
         } else if (convDate >= lastMonthStart && convDate < thisMonthStart) {
-            groups["Mois dernier"].push(conv);
+            groups.lastMonth.push(conv);
         } else {
-            groups["Plus ancien"].push(conv);
+            groups.older.push(conv);
         }
     });
 
@@ -129,6 +241,9 @@ const ConversationsInterface: React.FC = () => {
     const location = useLocation();
     const {agentId, workspaceId, prompt} = (location.state as any) || {};
     const {userId, isAuthenticated} = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
 
     const [showAgentModal, setShowAgentModal] = useState(false);
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -152,7 +267,12 @@ const ConversationsInterface: React.FC = () => {
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
     // Track which groups are expanded
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["today"]));
+    const t = useMemo(
+        () => translations[currentLanguage as keyof typeof translations] || translations.Français,
+        [currentLanguage]
+    );
+    const locale = localeMap[currentLanguage] || "fr-FR";
 
     const toggleGroup = (groupName: string) => {
         setExpandedGroups(prev => {
@@ -165,7 +285,7 @@ const ConversationsInterface: React.FC = () => {
             return newSet;
         });
     };
-    useEffect(() => {
+useEffect(() => {
   const mq = window.matchMedia('(max-width: 1024px)');
 
   const handler = (e: MediaQueryListEvent | MediaQueryList) => {
@@ -193,6 +313,27 @@ const ConversationsInterface: React.FC = () => {
   };
 }, []);
 
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
     const openDeleteModal = (id: string) => {
         setConversationToDelete(id);
         setShowDeleteModal(true);
@@ -213,7 +354,7 @@ const ConversationsInterface: React.FC = () => {
                 setChatKey(prev => prev + 1);
             }
         } catch (err) {
-            alert("Erreur lors de la suppression.");
+            alert(t.deleteError);
         } finally {
             setShowDeleteModal(false);
             setConversationToDelete(null);
@@ -228,7 +369,7 @@ const ConversationsInterface: React.FC = () => {
                 const data = await getWorkspace(workspaceId);
                 setDefaultWorkspace(data);
             } catch (err: any) {
-                const message = err?.message || "Impossible de charger l'espace de travail sélectionné.";
+                const message = err?.message || t.workspaceSelectedError;
                 setWorkspaceError(message);
             } finally {
                 setLoadingWorkspace(false);
@@ -244,12 +385,12 @@ const ConversationsInterface: React.FC = () => {
             const data = await getDefaultWorkspace(userId);
             setDefaultWorkspace(data);
         } catch (err: any) {
-            const message = err?.message || "Impossible de charger l'espace de travail par défaut.";
+            const message = err?.message || t.workspaceDefaultError;
             setWorkspaceError(message);
         } finally {
             setLoadingWorkspace(false);
         }
-    }, [userId, workspaceId]);
+    }, [userId, workspaceId, t]);
 
     const fetchConversations = useCallback(async () => {
         if (!userId || !defaultWorkspace) {
@@ -279,12 +420,12 @@ const ConversationsInterface: React.FC = () => {
                 setConversations([]);
             }
         } catch (err) {
-            const message = err instanceof Error ? err.message : "Impossible de charger les conversations.";
+            const message = err instanceof Error ? err.message : t.conversationsLoadError;
             setConversationError(message);
         } finally {
             setLoadingConversations(false);
         }
-    }, [userId, defaultWorkspace]);
+    }, [userId, defaultWorkspace, t]);
 
     useEffect(() => {
         fetchDefaultWorkspace();
@@ -327,12 +468,12 @@ const ConversationsInterface: React.FC = () => {
                         <>
                             {/* Header */}
                             <div className="sidebar-header">
-                                <h2 className="sidebar-title">Historique</h2>
+                                <h2 className="sidebar-title">{t.historyTitle}</h2>
                                 <button
                                     type="button"
                                     className="sidebar-collapse-btn"
                                     onClick={() => setIsSidebarCollapsed(true)}
-                                    title="Réduire"
+                                    title={t.collapseTitle}
                                 >
                                     <ChevronsLeft size={20}/>
                                 </button>
@@ -345,7 +486,7 @@ const ConversationsInterface: React.FC = () => {
                                     <Search className="search-icon2" size={20} color="#595959"/>
                                     <input
                                         type="text"
-                                        placeholder="Rechercher une conversation..."
+                                        placeholder={t.searchPlaceholder}
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         className="search-input2"
@@ -378,28 +519,29 @@ const ConversationsInterface: React.FC = () => {
     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "#7A1ECB"}
 >
     <Plus size={20} strokeWidth={2.5} color="white"/>
-    <span>Nouvelle conversation</span>
+    <span>{t.newConversation}</span>
 </button>
                                 {/* Loading/Error States */}
-                                {loadingWorkspace && <p className="status-text">Chargement...</p>}
+                                {loadingWorkspace && <p className="status-text">{t.loading}</p>}
                                 {workspaceError && <p className="error-text">❌ {workspaceError}</p>}
 
                                 {/* Conversations List */}
                                 {defaultWorkspace && (
                                     <div className="conversations-scroll">
                                         {loadingConversations &&
-                                            <p className="status-text">Chargement des conversations...</p>}
+                                            <p className="status-text">{t.loadingConversations}</p>}
                                         {conversationError && <p className="error-text">❌ {conversationError}</p>}
 
                                         {!loadingConversations && !conversationError && filteredConversations.length === 0 && (
                                             <p className="no-conversations-text">
-                                                {searchQuery ? "Aucune conversation trouvée." : "Aucune conversation pour cet espace."}
+                                                {searchQuery ? t.noConversationsSearch : t.noConversationsWorkspace}
                                             </p>
                                         )}
 
                                         {/* Grouped Conversations */}
                                         <div className="grouped-conversations">
                                             {groupedConversations.map(([groupName, groupConvs]) => {
+                                                const groupTitle = t.groups[groupName as keyof typeof t.groups];
                                                 const isExpanded = expandedGroups.has(groupName);
 
                                                 return (
@@ -408,7 +550,7 @@ const ConversationsInterface: React.FC = () => {
                                                             className="group-header"
                                                             onClick={() => toggleGroup(groupName)}
                                                         >
-                                                            <span className="group-title">{groupName}</span>
+                                                            <span className="group-title">{groupTitle}</span>
                                                             <button type="button" className="group-toggle-btn">
                                                                 {isExpanded ? (
                                                                     <ChevronDown size={18}/>
@@ -424,6 +566,8 @@ const ConversationsInterface: React.FC = () => {
     key={conv.id}
     conv={conv}
     isActive={selectedConversationId === conv.id}
+    locale={locale}
+    untitledLabel={t.untitledConversation}
     onSelect={() => {
         setSelectedConversationId(conv.id);
         setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
@@ -449,7 +593,7 @@ const ConversationsInterface: React.FC = () => {
                                 type="button"
                                 className="sidebar-expand-btn"
                                 onClick={() => setIsSidebarCollapsed(false)}
-                                title="Développer"
+                                title={t.expandTitle}
                             >
                                 <ChevronsLeft size={20} style={{transform: 'rotate(180deg)'}}/>
                             </button>
