@@ -100,8 +100,8 @@ class Workspace(Base, TimestampMixin):
     )
 
 
-class OpenAIUsage(Base, TimestampMixin):
-    __tablename__ = "openai_usage"
+class LlmUsage(Base, TimestampMixin):
+    __tablename__ = "llm_usage"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(String, index=True, nullable=False)

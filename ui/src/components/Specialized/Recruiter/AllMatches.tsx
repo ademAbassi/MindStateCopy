@@ -19,6 +19,7 @@ import {
     X,
     Search,
 } from "lucide-react";
+import { useRecruiterLanguage } from "./recruiterI18n";
 
 type PageItem = number | 'ellipsis';
 
@@ -53,7 +54,108 @@ const getPageItems = (
     return items.filter((v, i, arr) => i === 0 || v !== arr[i - 1]);
 };
 
+const matchesTranslations = {
+    Français: {
+        pageTitle: "Toutes les analyses",
+        searchPlaceholder: "Rechercher par CV/Offre, domaine ou ID",
+        recommendationAll: "Toutes les recommandations",
+        recommendationBest: "Meilleur match",
+        recommendationReview: "À challenger",
+        recommendationNo: "Non pertinent",
+        minScorePlaceholder: "Min score (0 - 100)",
+        loadingText: "Chargement des analyses...",
+        emptyTitle: "Aucune analyse trouvée",
+        emptySubtitle: "Essayez d'ajuster vos filtres de recherche",
+        cvBaseInfo: "Informations de base de CV",
+        jdBaseInfo: "Informations de base de l'offre",
+        globalScore: "Score global",
+        recommendationHeader: "Recommandation",
+        createdAt: "Créée le",
+        paginationOf: "sur",
+        rowsPerPage: "Lignes par page:",
+        prevPage: "Page précédente",
+        nextPage: "Page suivante",
+        experienceSingle: "1 année d'expérience",
+        experiencePlural: "{count} années d'expérience",
+    },
+    English: {
+        pageTitle: "All analyses",
+        searchPlaceholder: "Search by CV/offer, domain, or ID",
+        recommendationAll: "All recommendations",
+        recommendationBest: "Best match",
+        recommendationReview: "Needs review",
+        recommendationNo: "Not relevant",
+        minScorePlaceholder: "Min score (0 - 100)",
+        loadingText: "Loading analyses...",
+        emptyTitle: "No analyses found",
+        emptySubtitle: "Try adjusting your search filters",
+        cvBaseInfo: "CV base info",
+        jdBaseInfo: "Offer base info",
+        globalScore: "Global score",
+        recommendationHeader: "Recommendation",
+        createdAt: "Created on",
+        paginationOf: "of",
+        rowsPerPage: "Rows per page:",
+        prevPage: "Previous page",
+        nextPage: "Next page",
+        experienceSingle: "1 year of experience",
+        experiencePlural: "{count} years of experience",
+    },
+    Espagnol: {
+        pageTitle: "Todos los análisis",
+        searchPlaceholder: "Buscar por CV/oferta, dominio o ID",
+        recommendationAll: "Todas las recomendaciones",
+        recommendationBest: "Mejor coincidencia",
+        recommendationReview: "Para revisar",
+        recommendationNo: "No relevante",
+        minScorePlaceholder: "Puntuación mín. (0 - 100)",
+        loadingText: "Cargando análisis...",
+        emptyTitle: "No se encontraron análisis",
+        emptySubtitle: "Intenta ajustar tus filtros de búsqueda",
+        cvBaseInfo: "Información base del CV",
+        jdBaseInfo: "Información base de la oferta",
+        globalScore: "Puntuación global",
+        recommendationHeader: "Recomendación",
+        createdAt: "Creado el",
+        paginationOf: "de",
+        rowsPerPage: "Filas por página:",
+        prevPage: "Página anterior",
+        nextPage: "Página siguiente",
+        experienceSingle: "1 año de experiencia",
+        experiencePlural: "{count} años de experiencia",
+    },
+    Deutsch: {
+        pageTitle: "Alle Analysen",
+        searchPlaceholder: "Suche nach CV/Angebot, Bereich oder ID",
+        recommendationAll: "Alle Empfehlungen",
+        recommendationBest: "Beste Übereinstimmung",
+        recommendationReview: "Zu prüfen",
+        recommendationNo: "Nicht relevant",
+        minScorePlaceholder: "Min. Score (0 - 100)",
+        loadingText: "Analysen werden geladen...",
+        emptyTitle: "Keine Analysen gefunden",
+        emptySubtitle: "Passen Sie Ihre Suchfilter an",
+        cvBaseInfo: "CV-Grunddaten",
+        jdBaseInfo: "Angebotsgrunddaten",
+        globalScore: "Gesamtscore",
+        recommendationHeader: "Empfehlung",
+        createdAt: "Erstellt am",
+        paginationOf: "von",
+        rowsPerPage: "Zeilen pro Seite:",
+        prevPage: "Vorherige Seite",
+        nextPage: "Nächste Seite",
+        experienceSingle: "1 Jahr Berufserfahrung",
+        experiencePlural: "{count} Jahre Berufserfahrung",
+    },
+};
+
+const getMatchesTranslations = (language: string) => {
+    return matchesTranslations[language as keyof typeof matchesTranslations] || matchesTranslations.Français;
+};
+
 const AllMatches: React.FC = () => {
+    const currentLanguage = useRecruiterLanguage();
+    const t = useMemo(() => getMatchesTranslations(currentLanguage), [currentLanguage]);
     const [matches, setMatches] = useState<MatchSummary[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -217,7 +319,7 @@ const AllMatches: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filters.recommendation, filters.min_score]);
 
-    const uniqueRecommendations = ["Meilleur match", "À challenger", "Non pertinent"];
+    const uniqueRecommendations = [t.recommendationBest, t.recommendationReview, t.recommendationNo];
 
     const getMetricColor = (value: number) => {
         if (value < 0.5) return "#D02B23";
@@ -235,7 +337,7 @@ const AllMatches: React.FC = () => {
     } => {
         if (score < 0.5) {
             return {
-                label: "Non pertinent",
+                label: t.recommendationNo,
                 color: "#D02B23",
                 bgColor: "#FFF5F3",
                 icon: <X size={14} />,
@@ -244,7 +346,7 @@ const AllMatches: React.FC = () => {
 
         if (score < 0.75) {
             return {
-                label: "À challenger",
+                label: t.recommendationReview,
                 color: "#FF8C00",
                 bgColor: "#FFF5EA",
                 icon: <AlertCircle size={14} />,
@@ -252,7 +354,7 @@ const AllMatches: React.FC = () => {
         }
 
         return {
-            label: "Meilleur match",
+            label: t.recommendationBest,
             color: "#228B22",
             bgColor: "#E6F8E4",
             icon: <Check size={14} />,
@@ -340,8 +442,8 @@ const AllMatches: React.FC = () => {
         if (years === undefined || years === null) return "—";
         const n = Number(years);
         if (Number.isNaN(n)) return "—";
-        if (n === 1) return "1 année d'expérience";
-        return `${n} années d'expérience`;
+        if (n === 1) return t.experienceSingle;
+        return t.experiencePlural.replace("{count}", String(n));
     };
 
     if (showDetail && selectedMatch) {
@@ -352,7 +454,7 @@ const AllMatches: React.FC = () => {
         <div className="am-page">
             <div className="am-container">
                 <div className="am-header">
-                    <h1 className="am-title">Toutes les analyses</h1>
+                    <h1 className="am-title">{t.pageTitle}</h1>
 
                     <div className="am-filters">
                         <div className="am-search">
@@ -360,7 +462,7 @@ const AllMatches: React.FC = () => {
                             <input
                                 className="am-input"
                                 type="text"
-                                placeholder="Rechercher par CV/Offre, domaine ou ID"
+                                placeholder={t.searchPlaceholder}
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -374,7 +476,7 @@ const AllMatches: React.FC = () => {
                                     setFilters({ ...filters, recommendation: e.target.value })
                                 }
                             >
-                                <option value="">Toutes les recommandations</option>
+                                <option value="">{t.recommendationAll}</option>
                                 {uniqueRecommendations.map((rec) => (
                                     <option key={rec} value={rec}>
                                         {rec}
@@ -387,7 +489,7 @@ const AllMatches: React.FC = () => {
                             <input
                                 className="am-input am-minScore"
                                 type="number"
-                                placeholder="Min score (0 - 100)"
+                                placeholder={t.minScorePlaceholder}
                                 value={filters.min_score}
                                 onChange={handleScoreChange}
                                 min="0"
@@ -402,13 +504,13 @@ const AllMatches: React.FC = () => {
                     {loading ? (
                         <div className="am-loading">
                             <div className="am-spinner" />
-                            <div className="am-loadingText">Chargement des analyses...</div>
+                            <div className="am-loadingText">{t.loadingText}</div>
                         </div>
                     ) : filteredMatches.length === 0 ? (
                         <div className="am-empty">
-                            <div className="am-emptyTitle">Aucune analyse trouvée</div>
+                            <div className="am-emptyTitle">{t.emptyTitle}</div>
                             <div className="am-emptyText">
-                                Essayez d&apos;ajuster vos filtres de recherche
+                                {t.emptySubtitle}
                             </div>
                         </div>
                     ) : (
@@ -417,11 +519,11 @@ const AllMatches: React.FC = () => {
                                 <table className="am-table">
                                     <thead>
                                     <tr>
-                                        <th>Informations de base de CV</th>
-                                        <th>Informations de base de l'offre</th>
-                                        <th>Score global</th>
-                                        <th>Recommendation</th>
-                                        <th>Créée le</th>
+                                        <th>{t.cvBaseInfo}</th>
+                                        <th>{t.jdBaseInfo}</th>
+                                        <th>{t.globalScore}</th>
+                                        <th>{t.recommendationHeader}</th>
+                                        <th>{t.createdAt}</th>
                                     </tr>
                                     </thead>
 
@@ -543,9 +645,9 @@ const AllMatches: React.FC = () => {
                 {filteredMatches.length > 0 && (
                     <div className="am-footer">
                         <div className="am-footerLeft">
-                            <span>{filteredMatches.length === 0 ? '0-0' : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`} sur {filteredMatches.length}</span>
+                            <span>{filteredMatches.length === 0 ? '0-0' : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`} {t.paginationOf} {filteredMatches.length}</span>
                             <div className="am-rowsPerPage">
-                                <span>Lignes par page:</span>
+                                <span>{t.rowsPerPage}</span>
                                 <select
                                     value={itemsPerPage}
                                     onChange={(e) => {
@@ -562,7 +664,7 @@ const AllMatches: React.FC = () => {
                         </div>
 
                         <div className="am-pagination">
-                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label="Page précédente">
+                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label={t.prevPage}>
                                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                                     <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
@@ -578,7 +680,7 @@ const AllMatches: React.FC = () => {
                                 )
                             )}
 
-                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label="Page suivante">
+                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label={t.nextPage}>
                                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                                     <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>

@@ -15,7 +15,8 @@ import {
   Loader2,
   Server
 } from 'lucide-react';
-import { ocrService, combineFrontAndBackData, OCRResponseData, IdentityFormData, UploadResponse } from '../../../api/ocrService';
+import { ocrService, OCRResponseData, IdentityFormData, UploadResponse ,combineFrontAndBackData} from '../../../api/ocrService';
+import STBForm from './STBForm';
 
 type IdentityCardData = OCRResponseData;
 
@@ -475,7 +476,6 @@ const IdentityForm: React.FC<{
   return (
       <form onSubmit={handleSubmit} className="space-y-8">
         <div className="space-y-6">
-          {/* Section 1: Infos recto (toujours présentes) */}
           <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
@@ -624,7 +624,6 @@ const IdentityForm: React.FC<{
               </div>
           )}
 
-          {/* Nationalité (toujours fixe) */}
           <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
             <div className="space-y-2">
               <label className="block text-sm font-medium text-gray-700">Nationalité *</label>
@@ -705,6 +704,9 @@ const OCRScannerPage: React.FC = () => {
 };
 
 
+  // État pour la banque sélectionnée
+  const [selectedBank, setSelectedBank] = useState<string | null>(null);
+
   useEffect(() => {
     const testApi = async () => {
       setApiStatus('checking');
@@ -729,6 +731,10 @@ const OCRScannerPage: React.FC = () => {
 
     // Refresh connection status every 30 seconds
     const interval = setInterval(testApi, 30000);
+
+    // Nettoyer localStorage au départ
+    localStorage.removeItem('selectedBank');
+
     return () => clearInterval(interval);
   }, []);
   
@@ -737,6 +743,16 @@ const OCRScannerPage: React.FC = () => {
 
   const data = response.data; // data.side === 'front' | 'back'
   setUploadMessage(response.message || null);
+  const handleFileUploaded = (message?: string) => {
+    setUploadMessage(message || null);
+    setShowForm(true);
+
+    // Récupérer la banque depuis localStorage
+    const bank = localStorage.getItem('selectedBank');
+    if (bank) {
+      setSelectedBank(bank);
+    }
+  };
 
   // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
   if (!frontData && !backData) {
@@ -785,7 +801,7 @@ const OCRScannerPage: React.FC = () => {
   const handleFormSubmit = (formData: IdentityFormData) => {
     console.log("Formulaire soumis:", formData);
 
-    navigate(location.state?.from || '/bank-chat', {
+    navigate('/bank-agent/chat', {
       state: {
         formData: {
           ...formData,
@@ -794,7 +810,8 @@ const OCRScannerPage: React.FC = () => {
           fileUploaded: !!scannedData,
           ocrData: scannedData,
           uploadMessage,
-          apiStatus
+          apiStatus,
+          bank: selectedBank || 'Générique'
         }
       }
     });
@@ -859,14 +876,144 @@ const OCRScannerPage: React.FC = () => {
               <div className="space-y-8 animate-fadeIn">
                 <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
                   <div className="flex items-center justify-between mb-8">
-                    <div>
-                      <h2 className="text-2xl font-bold text-gray-900">Scanner votre document</h2>
-                      <p className="text-gray-600">Étape 1 - Capture de votre carte d'identité</p>
+                    <div className="flex items-center gap-8">
+                      <div>
+                        <h2 className="text-2xl font-bold text-gray-900">Scanner votre document</h2>
+                        <p className="text-gray-600">Étape 1 - Capture de votre carte d'identité</p>
+                      </div>
+
+                      {/* Section logos des banques */}
+                      <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
+                        <span className="text-sm text-gray-500 font-medium">Partenaires :</span>
+                        <div className="flex items-center gap-4">
+                          {/* Logo STB - Bouton cliquable */}
+                          <button
+                              onClick={() => {
+                                localStorage.setItem('selectedBank', 'stb');
+                                setSelectedBank('stb');
+                                if (showForm) {
+                                  setShowForm(true);
+                                }
+                              }}
+                              className={`group transition-all hover:scale-105 focus:outline-none ${
+                                  selectedBank === 'stb' ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+                              }`}
+                              title="STB - Société Tunisienne de Banque"
+                          >
+                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                              <img
+                                  src="/stb.jpg"
+                                  alt="STB"
+                                  className="w-full h-auto max-h-12 object-contain"
+                              />
+                            </div>
+                          </button>
+
+                          {/* Logo BH - Bouton cliquable */}
+                          <button
+                              onClick={() => {
+                                localStorage.setItem('selectedBank', 'bh');
+                                setSelectedBank('bh');
+                                if (showForm) {
+                                  setShowForm(true);
+                                }
+                              }}
+                              className={`group transition-all hover:scale-105 focus:outline-none ${
+                                  selectedBank === 'bh' ? 'ring-2 ring-green-500 ring-offset-2' : ''
+                              }`}
+                              title="BH - Banque de l'Habitat"
+                          >
+                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                              <img
+                                  src="/BH_BANK.png"
+                                  alt="BH"
+                                  className="w-full h-auto max-h-12 object-contain"
+                              />
+                            </div>
+                          </button>
+
+                          {/* Logo ATB - Bouton cliquable */}
+                          <button
+                              onClick={() => {
+                                localStorage.setItem('selectedBank', 'atb');
+                                setSelectedBank('atb');
+                                if (showForm) {
+                                  setShowForm(true);
+                                }
+                              }}
+                              className={`group transition-all hover:scale-105 focus:outline-none ${
+                                  selectedBank === 'atb' ? 'ring-2 ring-purple-500 ring-offset-2' : ''
+                              }`}
+                              title="ATB - Arab Tunisian Bank"
+                          >
+                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                              <img
+                                  src="/atb.png"
+                                  alt="ATB"
+                                  className="w-full h-auto max-h-12 object-contain"
+                              />
+                            </div>
+                          </button>
+
+                          {/* Bouton "Aucune banque" */}
+                          <button
+                              onClick={() => {
+                                localStorage.removeItem('selectedBank');
+                                setSelectedBank(null);
+                                if (showForm) {
+                                  setShowForm(true);
+                                }
+                              }}
+                              className={`text-sm px-3 py-1 rounded-lg transition-colors ${
+                                  selectedBank === null
+                                      ? 'bg-gray-100 text-gray-700 border border-gray-300'
+                                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                              }`}
+                              title="Formulaire générique"
+                          >
+                            Générique
+                          </button>
+                        </div>
+                      </div>
                     </div>
+
                     <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
                       Étape {currentSide === 'front' ? '1' : '2'}/3
                     </div>
                   </div>
+
+                  {/* Indicateur de banque sélectionnée */}
+                  {selectedBank && (
+                      <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300">
+                              <img
+                                  src={
+                                    selectedBank === 'stb' ? '/stb.jpg' :
+                                        selectedBank === 'bh' ? '/BH_BANK.png' :
+                                            selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
+                                  }
+                                  alt={selectedBank}
+                                  className="w-full h-full object-contain"
+                              />
+                            </div>
+                            <div>
+                              <p className="font-medium text-blue-800">
+                                {selectedBank === 'stb' ? 'Société Tunisienne de Banque (STB)' :
+                                    selectedBank === 'bh' ? 'Banque de l\'Habitat (BH)' :
+                                        selectedBank === 'atb' ? 'Arab Tunisian Bank (ATB)' : 'Banque générique'}
+                              </p>
+                              <p className="text-sm text-blue-600">
+                                {selectedBank === 'stb'
+                                    ? 'Formulaire spécifique STB avec champs optimisés'
+                                    : 'Formulaire standard'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                  )}
 
                   <OCRScanner
     
@@ -879,22 +1026,25 @@ const OCRScannerPage: React.FC = () => {
           ) : (
               <div className="animate-fadeIn">
                 <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
-                  {/* 1. BOUTON "RETOUR AU SCANNER" AU-DESSUS */}
-                  {/* <div className="mb-4">
+                  {/* Bouton retour */}
+                  <div className="mb-4">
                     <button
                         type="button"
                         onClick={() => {
                           setShowForm(false);
                           setScannedData(null);
+                          setUploadMessage(null);
+                          setSelectedBank(null);
+                          localStorage.removeItem('selectedBank');
                         }}
                         className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
                     >
                       <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                       <span>Retour au scanner</span>
                     </button>
-                  </div> */}
+                  </div> 
 
-                  {/* 2. EN-TÊTE PRINCIPAL AVEC TITRE ET STATUT API */}
+                  {/* En-tête principal */}
                   <div className="flex items-center justify-between mb-8">
                     <div>
                       <h2 className="text-2xl font-bold text-gray-900">Vérification des informations</h2>
@@ -909,6 +1059,49 @@ const OCRScannerPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Badge de banque sélectionnée */}
+                  {selectedBank && (
+                      <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300 shadow-sm">
+                              <img
+                                  src={
+                                    selectedBank === 'stb' ? '/stb.jpg' :
+                                        selectedBank === 'bh' ? '/BH_BANK.png' :
+                                            selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
+                                  }
+                                  alt={selectedBank}
+                                  className="w-full h-full object-contain"
+                              />
+                            </div>
+                            <div>
+                              <p className="font-bold text-blue-900">
+                                {selectedBank === 'stb' ? 'FORMULAIRE STB' :
+                                    selectedBank === 'bh' ? 'FORMULAIRE BH' :
+                                        selectedBank === 'atb' ? 'FORMULAIRE ATB' : 'FORMULAIRE GÉNÉRIQUE'}
+                              </p>
+                              <p className="text-sm text-blue-700">
+                                {selectedBank === 'stb'
+                                    ? 'Formulaire spécifique Société Tunisienne de Banque'
+                                    : 'Formulaire standard'}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                              onClick={() => {
+                                setSelectedBank(null);
+                                localStorage.removeItem('selectedBank');
+                              }}
+                              className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
+                          >
+                            Changer
+                          </button>
+                        </div>
+                      </div>
+                  )}
+
+                  {/* Données OCR extraites */}
                   {scannedData ? (
                       <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
                         <div className="flex items-center gap-3 mb-4">
@@ -1004,16 +1197,53 @@ const OCRScannerPage: React.FC = () => {
                       </div>
                   )}
 
-                  <IdentityForm
-                      initialData={scannedData ?
-                          ocrService.transformToFormData(scannedData)
-                          : undefined}
-                      onSubmit={handleFormSubmit}
-                      onBack={() => {
-                        setShowForm(false);
-                        setScannedData(null);
-                      }}
-                  />
+                  {/* Formulaire conditionnel */}
+                  {selectedBank === 'stb' ? (
+                      <STBForm
+                          scannedData={scannedData}
+                          initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}
+                          onSubmit={(data) => {
+                            console.log("Formulaire STB soumis:", data);
+                            navigate('/bank-agent/chat', {
+                              state: {
+                                formData: {
+                                  ...data,
+                                  bank: 'STB',
+                                  source: 'ocr-scanner',
+                                  timestamp: new Date().toISOString(),
+                                  fileUploaded: !!scannedData,
+                                  ocrData: scannedData,
+                                  uploadMessage,
+                                  apiStatus
+                                }
+                              }
+                            });
+                            localStorage.removeItem('selectedBank');
+                            setSelectedBank(null);
+                          }}
+                          onBack={() => {
+                            setShowForm(false);
+                            setScannedData(null);
+                            setUploadMessage(null);
+                            setSelectedBank(null);
+                            localStorage.removeItem('selectedBank');
+                          }}
+                      />
+                  ) : (
+                      <IdentityForm
+                          initialData={scannedData ?
+                              ocrService.transformToFormData(scannedData)
+                              : undefined}
+                          onSubmit={handleFormSubmit}
+                          onBack={() => {
+                            setShowForm(false);
+                            setScannedData(null);
+                            setUploadMessage(null);
+                            setSelectedBank(null);
+                            localStorage.removeItem('selectedBank');
+                          }}
+                      />
+                  )}
                 </div>
               </div>
           )}

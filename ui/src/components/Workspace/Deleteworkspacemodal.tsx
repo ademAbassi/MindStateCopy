@@ -1,5 +1,5 @@
 // src/components/Workspaces/DeleteWorkspaceModal.tsx
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconAlertTriangleFilled ,IconAlertCircleFilled} from "@tabler/icons-react";
 
@@ -16,6 +16,60 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
     onClose,
     onConfirm,
 }) => {
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    const translations = {
+        Français: {
+            title: "Supprimer l'espace de travail ?",
+            description: "Cette action est définitive ! Vous ne pourrez pas récupérer cette conversation",
+            cancel: "Non, Garde-le",
+            confirm: "Oui, Supprimer",
+        },
+        English: {
+            title: "Delete this workspace?",
+            description: "This action is final! You will not be able to recover this conversation",
+            cancel: "No, keep it",
+            confirm: "Yes, delete",
+        },
+        Espagnol: {
+            title: "¿Eliminar el espacio de trabajo?",
+            description: "¡Esta acción es definitiva! No podrá recuperar esta conversación",
+            cancel: "No, conservarlo",
+            confirm: "Sí, eliminar",
+        },
+        Deutsch: {
+            title: "Arbeitsbereich löschen?",
+            description: "Diese Aktion ist endgültig! Sie können diese Unterhaltung nicht wiederherstellen",
+            cancel: "Nein, behalten",
+            confirm: "Ja, löschen",
+        },
+    };
+
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
     if (!isOpen) return null;
 
     return createPortal(
@@ -69,7 +123,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                             letterSpacing: '-0.04em',
                         }}
                     >
-                        Supprimer l'espace de travail ?
+                        {t.title}
                     </div>
 
                     {/* Description */}
@@ -83,9 +137,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                             lineHeight: 1.4,
                         }}
                     >
-                        Cette action est définitive !
-                        <br />
-                        Vous ne pourrez pas récupérer cette conversation
+                        {t.description}
                     </div>
                 </div>
 
@@ -120,7 +172,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                                 lineHeight: '20px',
                             }}
                         >
-                            Non, Garde-le
+                            {t.cancel}
                         </span>
                     </button>
 
@@ -147,7 +199,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                                 fontWeight: '600',
                             }}
                         >
-                            Oui, Supprimer
+                            {t.confirm}
                         </span>
                     </button>
                 </div>

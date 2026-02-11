@@ -70,8 +70,9 @@ async def start_chat(
         log.info(f"[CHAT] Created conversation: {conversation.id}")
         
         # 4. Handle file upload (if provided)
+        file_metadata = None
         if file:
-            await chat_service_v2.handle_file_upload_to_conversation(
+            file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
                 db=db
@@ -104,7 +105,10 @@ async def start_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    file_metadata=file_metadata,
+                    user_id=user_id,
+                    model=model
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -114,7 +118,10 @@ async def start_chat(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message,
-                db=db
+                db=db,
+                file_metadata=file_metadata,
+                user_id=user_id,
+                model=model
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
@@ -132,7 +139,7 @@ async def start_chat(
             }
         
     except Exception as e:
-        log.info(f"[CHAT] Failed to start conversation: {str(e)}")
+        log.error(f"[CHAT] Failed to start conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
@@ -178,8 +185,9 @@ async def continue_chat(
             raise HTTPException(status_code=404, detail="Agent not found")
         
         # 4. Handle file upload (if provided)
+        file_metadata = None
         if file:
-            await chat_service_v2.handle_file_upload_to_conversation(
+            file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
                 db=db
@@ -211,7 +219,10 @@ async def continue_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    file_metadata=file_metadata,
+                    user_id=user_id,
+                    model=model
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -221,7 +232,10 @@ async def continue_chat(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message,
-                db=db
+                db=db,
+                file_metadata=file_metadata,
+                user_id=user_id,
+                model=model
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
@@ -241,6 +255,6 @@ async def continue_chat(
     except HTTPException:
         raise
     except Exception as e:
-        log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
+        log.error(f"[CHAT] Failed to continue conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")

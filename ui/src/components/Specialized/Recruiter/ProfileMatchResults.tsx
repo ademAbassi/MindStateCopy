@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronDown, ChevronUp, ArrowUpRight, TrendingUp, AlertCircle, X, ArrowRight, ArrowDown, TrendingDown } from 'lucide-react';
 import './ProfileMatchResults.css';
 import { downloadCV, getCVById } from '../../../api/recruiter/cv';
 import { Download } from "lucide-react";
+import { useRecruiterLanguage } from './recruiterI18n';
 interface Match {
   jd_id: number;
   jd_title: string;
@@ -34,7 +35,124 @@ interface MatchResultsProps {
   onReset: () => void;
 }
 
+const profileMatchTranslations = {
+  Français: {
+    backLabel: "Retour",
+    title: "Résultats de Matching",
+    profileSingle: "profil trouvé",
+    profilePlural: "profils trouvés",
+    noMatchTitle: "Aucune correspondance trouvée",
+    noMatchSubtitle: "Essayez d'ajuster vos critères ou téléchargez un autre CV",
+    high: "Élevé",
+    medium: "Moyen",
+    low: "Faible",
+    recommendationTop: "Top profil",
+    recommendationReview: "À challenger",
+    recommendationNo: "Non pertinent",
+    positionFallback: "Poste #{id}",
+    prefilterSuccess: "Préfiltre réussi",
+    prefilterFail: "Préfiltre échoué",
+    scoreGlobal: "Score Global",
+    recommendation: "Recommandation",
+    domain: "Domaine",
+    seniority: "Séniorité",
+    sector: "Secteur",
+    mainSkills: "Compétences principales",
+    secondarySkills: "Compétences périphériques",
+    globalSkills: "Compétences globales",
+    aiJustification: "Justification IA",
+    downloadCv: "Télécharger CV",
+  },
+  English: {
+    backLabel: "Back",
+    title: "Matching Results",
+    profileSingle: "profile found",
+    profilePlural: "profiles found",
+    noMatchTitle: "No matches found",
+    noMatchSubtitle: "Try adjusting your criteria or upload another CV",
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+    recommendationTop: "Top profile",
+    recommendationReview: "Needs review",
+    recommendationNo: "Not relevant",
+    positionFallback: "Role #{id}",
+    prefilterSuccess: "Prefilter passed",
+    prefilterFail: "Prefilter failed",
+    scoreGlobal: "Global score",
+    recommendation: "Recommendation",
+    domain: "Domain",
+    seniority: "Seniority",
+    sector: "Sector",
+    mainSkills: "Main skills",
+    secondarySkills: "Secondary skills",
+    globalSkills: "Overall skills",
+    aiJustification: "AI justification",
+    downloadCv: "Download CV",
+  },
+  Espagnol: {
+    backLabel: "Volver",
+    title: "Resultados de emparejamiento",
+    profileSingle: "perfil encontrado",
+    profilePlural: "perfiles encontrados",
+    noMatchTitle: "No se encontraron coincidencias",
+    noMatchSubtitle: "Intenta ajustar tus criterios o sube otro CV",
+    high: "Alto",
+    medium: "Medio",
+    low: "Bajo",
+    recommendationTop: "Perfil top",
+    recommendationReview: "Para revisar",
+    recommendationNo: "No relevante",
+    positionFallback: "Puesto #{id}",
+    prefilterSuccess: "Prefiltro superado",
+    prefilterFail: "Prefiltro fallido",
+    scoreGlobal: "Puntuación global",
+    recommendation: "Recomendación",
+    domain: "Dominio",
+    seniority: "Senioridad",
+    sector: "Sector",
+    mainSkills: "Habilidades principales",
+    secondarySkills: "Habilidades secundarias",
+    globalSkills: "Habilidades globales",
+    aiJustification: "Justificación IA",
+    downloadCv: "Descargar CV",
+  },
+  Deutsch: {
+    backLabel: "Zurück",
+    title: "Matching-Ergebnisse",
+    profileSingle: "Profil gefunden",
+    profilePlural: "Profile gefunden",
+    noMatchTitle: "Keine Treffer gefunden",
+    noMatchSubtitle: "Passen Sie Ihre Kriterien an oder laden Sie ein anderes CV hoch",
+    high: "Hoch",
+    medium: "Mittel",
+    low: "Niedrig",
+    recommendationTop: "Top-Profil",
+    recommendationReview: "Zu prüfen",
+    recommendationNo: "Nicht relevant",
+    positionFallback: "Position #{id}",
+    prefilterSuccess: "Vorfilter bestanden",
+    prefilterFail: "Vorfilter nicht bestanden",
+    scoreGlobal: "Gesamtscore",
+    recommendation: "Empfehlung",
+    domain: "Bereich",
+    seniority: "Seniorität",
+    sector: "Branche",
+    mainSkills: "Hauptkompetenzen",
+    secondarySkills: "Nebenkompetenzen",
+    globalSkills: "Gesamtkompetenzen",
+    aiJustification: "KI-Begründung",
+    downloadCv: "CV herunterladen",
+  },
+};
+
+const getProfileMatchTranslations = (language: string) => {
+  return profileMatchTranslations[language as keyof typeof profileMatchTranslations] || profileMatchTranslations.Français;
+};
+
 const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
+  const currentLanguage = useRecruiterLanguage();
+  const t = useMemo(() => getProfileMatchTranslations(currentLanguage), [currentLanguage]);
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
   const [deduplicatedMatches, setDeduplicatedMatches] = useState<Match[]>([]);
   const [deduplicating, setDeduplicating] = useState(true);
@@ -122,17 +240,17 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
   };
   const getScoreLevel = (score: number): { label: string; color: string; icon: JSX.Element } => {
     if (score >= 0.75) return { 
-      label: 'Élevé', 
+      label: t.high, 
       color: 'high',
       icon: <TrendingUp size={14} />
     };
     if (score >= 0.50) return { 
-      label: 'Moyen', 
+      label: t.medium, 
       color: 'medium',
       icon: <ArrowRight size={14} />
     };
     return { 
-      label: 'Faible', 
+      label: t.low, 
       color: 'low',
       icon: <TrendingDown size={14}/>
     };
@@ -148,7 +266,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
     
     if (lowerRec.includes('go') || lowerRec.includes('top')) {
       return {
-        label: 'Top profil',
+        label: t.recommendationTop,
         color: 'top-profil',
         icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
       };
@@ -156,14 +274,14 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
     
     if (lowerRec.includes('challenger')) {
       return {
-        label: 'À challenger',
+        label: t.recommendationReview,
         color: 'challenger',
         icon: <AlertCircle size={14} />
       };
     }
     
     return {
-      label: 'Non pertinent',
+      label: t.recommendationNo,
       color: 'non-pertinent',
       icon: <X size={14} />
     };
@@ -178,15 +296,15 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
   return (
     <div className="match-results-container">
       <div className="results-header">
-        <button className="reset-btn" onClick={onReset} type="button" aria-label="Retour">
+        <button className="reset-btn" onClick={onReset} type="button" aria-label={t.backLabel}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
         <div className="header-content">
-          <h1 className="page-title">Résultats de Matching</h1>
+          <h1 className="page-title">{t.title}</h1>
           <p className="page-subtitle">
-            {deduplicatedMatches.length} profil{deduplicatedMatches.length > 1 ? 's' : ''} trouvé{deduplicatedMatches.length > 1 ? 's' : ''} 
+            {deduplicatedMatches.length} {deduplicatedMatches.length > 1 ? t.profilePlural : t.profileSingle}
           </p>
         </div>
       </div>
@@ -227,8 +345,8 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
 
             </svg>
           </div>
-          <h3>Aucune correspondance trouvée</h3>
-          <p>Essayez d'ajuster vos critères ou téléchargez un autre CV</p>
+          <h3>{t.noMatchTitle}</h3>
+          <p>{t.noMatchSubtitle}</p>
         </div>
       ) : (
         <div className="matches-grid">
@@ -241,9 +359,9 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
               <div key={match.cv_id} className="match-card">
                 {/* Header */}
                 <div className="card-header">
-                  <h3 className="job-title">{match.cv_category || `Poste #${match.jd_id}`}</h3>
+                  <h3 className="job-title">{match.cv_category || t.positionFallback.replace("{id}", String(match.jd_id))}</h3>
                   <span className={`prefilter-badge ${match.passed_prefilter ? 'success' : 'warning'}`}>
-                    {match.passed_prefilter ? 'Préfiltre réussi' : 'Préfiltre échoué'}
+                    {match.passed_prefilter ? t.prefilterSuccess : t.prefilterFail}
                   </span>
                 </div>
 
@@ -276,7 +394,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
                       </svg>
                     </div>
                     <div className="score-info">
-  <span className="score-label-text">Score Global</span>
+  <span className="score-label-text">{t.scoreGlobal}</span>
   <div className="score-percentage-row">
     <span className="score-percentage">{(match.score_global * 100).toFixed(1)}%</span>
     <div className={`score-level-badge ${scoreLevel.color}`}>
@@ -289,7 +407,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
 
                   {/* Recommendation */}
                   <div className="recommendation-container">
-                    <span className="recommendation-label">Recommendation</span>
+                    <span className="recommendation-label">{t.recommendation}</span>
                     <div className={`recommendation-badge ${recommendationConfig.color}`}>
                       {recommendationConfig.icon}
                       <span>{recommendationConfig.label}</span>
@@ -301,7 +419,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
                 <div className="metrics-section">
                   {/* Domaine */}
                   <div className="metric-row">
-                    <span className="metric-label">Domaine</span>
+                    <span className="metric-label">{t.domain}</span>
                     <div className="metric-bar-container">
                       <div className="metric-bar">
                         <div 
@@ -315,7 +433,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
 
                   {/* Séniorité */}
                   <div className="metric-row">
-                    <span className="metric-label">Séniorité</span>
+                    <span className="metric-label">{t.seniority}</span>
                     <div className="metric-bar-container">
                       <div className="metric-bar">
                         <div 
@@ -329,7 +447,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
 
                   {/* Secteur */}
                   <div className="metric-row">
-                    <span className="metric-label">Secteur</span>
+                    <span className="metric-label">{t.sector}</span>
                     <div className="metric-bar-container">
                       <div className="metric-bar">
                         <div 
@@ -346,7 +464,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
                 <div className="competences-section">
                   {/* Compétences principales */}
                   <div className="competence-row">
-                    <span className="competence-label">Compétences principales</span>
+                    <span className="competence-label">{t.mainSkills}</span>
                     <div className="competence-bar-container">
                       <div className="competence-bar">
                         <div 
@@ -360,7 +478,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
 
                   {/* Compétences périphériques */}
                   <div className="competence-row">
-                    <span className="competence-label">Compétences périphériques</span>
+                    <span className="competence-label">{t.secondarySkills}</span>
                     <div className="competence-bar-container">
                       <div className="competence-bar">
                         <div 
@@ -374,7 +492,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
 
                   {/* Compétences globales */}
                   <div className="competence-row">
-                    <span className="competence-label">Compétences globales</span>
+                    <span className="competence-label">{t.globalSkills}</span>
                     <div className="competence-bar-container">
                       <div className="competence-bar">
                         <div 
@@ -395,7 +513,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
                       toggleExpand(match.cv_id);
                     }}
                   >
-                    <span className="justification-label">Justification IA</span>
+                    <span className="justification-label">{t.aiJustification}</span>
                     {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                   </button>
                   {isExpanded && (
@@ -415,7 +533,7 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
         handleDownloadCV(match.cv_id, match.cv_resource_id, match.cv_category)
       }
     >
-      <span>Télécharger CV</span>
+      <span>{t.downloadCv}</span>
       <Download size={18} className="ml-2" />
     </button>
               </div>

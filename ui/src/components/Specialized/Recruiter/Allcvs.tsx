@@ -3,6 +3,7 @@ import './AllCVs.css';
 import { getCVs, getCVById, findOpportunities, uploadMultipleCVs, deleteCV, bulkDeleteCVs } from '../../../api/recruiter/cv';
 import { CVSummary, CVDetail, CVListResponse, CVMatchResponse } from './types';
 import { CVDetailsModal } from './CvDetailsCard';
+import { useRecruiterLanguage } from './recruiterI18n';
 
 
 type PageItem = number | 'ellipsis';
@@ -61,7 +62,236 @@ interface CVData {
   ajouteLe: string;
 }
 
-const senioriteOptions = ['Toute séniorité', 'Junior', 'Senior'];
+const cvTranslations = {
+  Français: {
+    seniorityAll: "Toute séniorité",
+    seniorityJunior: "Junior",
+    senioritySenior: "Senior",
+    domainAll: "Tous les domaines",
+    positionAll: "Toutes les positions",
+    yearSingle: "1 an",
+    yearPlural: "{count} ans",
+    toastAnalyzing: "Analyse du CV en cours...",
+    toastError: "Une erreur s'est produite. Réessayez.",
+    deleteCvError: "Échec de suppression du CV.",
+    deleteBulkError: "Échec de suppression des CV sélectionnés.",
+    toastCloseLabel: "Fermer",
+    deleteBulkTitle: "Supprimer les CVs sélectionnés ?",
+    deleteSingleTitle: "Supprimer ce CV ?",
+    deleteDescription:
+      "Cette action est irréversible et effacera définitivement toutes les analyses et profils associés à ces fichiers.",
+    deleteSingleDescription:
+      "Cette action est irréversible et effacera définitivement toutes les analyses et profils associés à ce fichier.",
+    cancel: "Annuler",
+    deleteConfirm: "Oui, Supprimer",
+    deleting: "Suppression...",
+    filters: "Filtres",
+    seniority: "Séniorité",
+    domain: "Domaine",
+    position: "Position",
+    addCv: "Ajouter CV",
+    loading: "Chargement des CV...",
+    selectionSingle: "{count} élément sélectionné",
+    selectionPlural: "{count} éléments sélectionnés",
+    selectAll: "Sélectionner tout",
+    deleteAll: "Supprimer tout",
+    fileName: "Nom de fichier",
+    experience: "Expérience",
+    addedOn: "Ajouté le",
+    findOffers: "Trouver des offres",
+    viewDetails: "Consulter les détails de CV",
+    deleteCv: "Supprimer CV",
+    rowsPerPage: "Lignes par page:",
+    paginationOf: "sur",
+    prevPage: "Page précédente",
+    nextPage: "Page suivante",
+    pageTitle: "Tous les CV",
+    resultSingle: "résultat",
+    resultPlural: "résultats",
+    searchPlaceholder: "Rechercher par nom, domaine ou position..",
+    downloadUrlMissing: "URL de téléchargement introuvable (file_url / download_url / pdf_url).",
+    emptyFilteredTitle: "Aucun CV ne correspond à vos filtres",
+    emptyFilteredSubtitle: "Essayez de modifier vos critères de recherche",
+    emptyTitle: "Il n'y a pas de CV à afficher !",
+    emptySubtitlePrefix: "Commencez et ",
+    emptyCta: "ajoutez votre premier CV",
+    seniorityLabel: "Séniorité: ",
+    domainLabel: "Domaine: ",
+    positionLabel: "Position: ",
+  },
+  English: {
+    seniorityAll: "All seniorities",
+    seniorityJunior: "Junior",
+    senioritySenior: "Senior",
+    domainAll: "All domains",
+    positionAll: "All positions",
+    yearSingle: "1 year",
+    yearPlural: "{count} years",
+    toastAnalyzing: "Analyzing CV...",
+    toastError: "An error occurred. Please try again.",
+    deleteCvError: "Failed to delete the CV.",
+    deleteBulkError: "Failed to delete selected CVs.",
+    toastCloseLabel: "Close",
+    deleteBulkTitle: "Delete selected CVs?",
+    deleteSingleTitle: "Delete this CV?",
+    deleteDescription:
+      "This action is irreversible and will permanently remove all analyses and profiles associated with these files.",
+    deleteSingleDescription:
+      "This action is irreversible and will permanently remove all analyses and profiles associated with this file.",
+    cancel: "Cancel",
+    deleteConfirm: "Yes, delete",
+    deleting: "Deleting...",
+    filters: "Filters",
+    seniority: "Seniority",
+    domain: "Domain",
+    position: "Position",
+    addCv: "Add CV",
+    loading: "Loading CVs...",
+    selectionSingle: "{count} item selected",
+    selectionPlural: "{count} items selected",
+    selectAll: "Select all",
+    deleteAll: "Delete all",
+    fileName: "File name",
+    experience: "Experience",
+    addedOn: "Added on",
+    findOffers: "Find offers",
+    viewDetails: "View CV details",
+    deleteCv: "Delete CV",
+    rowsPerPage: "Rows per page:",
+    paginationOf: "of",
+    prevPage: "Previous page",
+    nextPage: "Next page",
+    pageTitle: "All CVs",
+    resultSingle: "result",
+    resultPlural: "results",
+    searchPlaceholder: "Search by name, domain, or position..",
+    downloadUrlMissing: "Download URL not found (file_url / download_url / pdf_url).",
+    emptyFilteredTitle: "No CV matches your filters",
+    emptyFilteredSubtitle: "Try adjusting your search criteria",
+    emptyTitle: "There are no CVs to display!",
+    emptySubtitlePrefix: "Get started and ",
+    emptyCta: "add your first CV",
+    seniorityLabel: "Seniority: ",
+    domainLabel: "Domain: ",
+    positionLabel: "Position: ",
+  },
+  Espagnol: {
+    seniorityAll: "Todas las senioridades",
+    seniorityJunior: "Junior",
+    senioritySenior: "Senior",
+    domainAll: "Todos los dominios",
+    positionAll: "Todas las posiciones",
+    yearSingle: "1 año",
+    yearPlural: "{count} años",
+    toastAnalyzing: "Analizando CV...",
+    toastError: "Ocurrió un error. Inténtalo de nuevo.",
+    deleteCvError: "No se pudo eliminar el CV.",
+    deleteBulkError: "No se pudieron eliminar los CV seleccionados.",
+    toastCloseLabel: "Cerrar",
+    deleteBulkTitle: "¿Eliminar los CV seleccionados?",
+    deleteSingleTitle: "¿Eliminar este CV?",
+    deleteDescription:
+      "Esta acción es irreversible y eliminará definitivamente todos los análisis y perfiles asociados a estos archivos.",
+    deleteSingleDescription:
+      "Esta acción es irreversible y eliminará definitivamente todos los análisis y perfiles asociados a este archivo.",
+    cancel: "Cancelar",
+    deleteConfirm: "Sí, eliminar",
+    deleting: "Eliminando...",
+    filters: "Filtros",
+    seniority: "Senioridad",
+    domain: "Dominio",
+    position: "Posición",
+    addCv: "Agregar CV",
+    loading: "Cargando CVs...",
+    selectionSingle: "{count} elemento seleccionado",
+    selectionPlural: "{count} elementos seleccionados",
+    selectAll: "Seleccionar todo",
+    deleteAll: "Eliminar todo",
+    fileName: "Nombre de archivo",
+    experience: "Experiencia",
+    addedOn: "Agregado el",
+    findOffers: "Buscar ofertas",
+    viewDetails: "Ver detalles del CV",
+    deleteCv: "Eliminar CV",
+    rowsPerPage: "Filas por página:",
+    paginationOf: "de",
+    prevPage: "Página anterior",
+    nextPage: "Página siguiente",
+    pageTitle: "Todos los CV",
+    resultSingle: "resultado",
+    resultPlural: "resultados",
+    searchPlaceholder: "Buscar por nombre, dominio o posición..",
+    downloadUrlMissing: "URL de descarga no encontrada (file_url / download_url / pdf_url).",
+    emptyFilteredTitle: "Ningún CV coincide con tus filtros",
+    emptyFilteredSubtitle: "Intenta ajustar tus criterios de búsqueda",
+    emptyTitle: "¡No hay CVs para mostrar!",
+    emptySubtitlePrefix: "Comienza y ",
+    emptyCta: "agrega tu primer CV",
+    seniorityLabel: "Senioridad: ",
+    domainLabel: "Dominio: ",
+    positionLabel: "Posición: ",
+  },
+  Deutsch: {
+    seniorityAll: "Alle Senioritäten",
+    seniorityJunior: "Junior",
+    senioritySenior: "Senior",
+    domainAll: "Alle Bereiche",
+    positionAll: "Alle Positionen",
+    yearSingle: "1 Jahr",
+    yearPlural: "{count} Jahre",
+    toastAnalyzing: "CV wird analysiert...",
+    toastError: "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    deleteCvError: "CV konnte nicht gelöscht werden.",
+    deleteBulkError: "Ausgewählte CVs konnten nicht gelöscht werden.",
+    toastCloseLabel: "Schließen",
+    deleteBulkTitle: "Ausgewählte CVs löschen?",
+    deleteSingleTitle: "Dieses CV löschen?",
+    deleteDescription:
+      "Diese Aktion ist irreversibel und löscht dauerhaft alle Analysen und Profile, die mit diesen Dateien verbunden sind.",
+    deleteSingleDescription:
+      "Diese Aktion ist irreversibel und löscht dauerhaft alle Analysen und Profile, die mit dieser Datei verbunden sind.",
+    cancel: "Abbrechen",
+    deleteConfirm: "Ja, löschen",
+    deleting: "Wird gelöscht...",
+    filters: "Filter",
+    seniority: "Seniorität",
+    domain: "Bereich",
+    position: "Position",
+    addCv: "CV hinzufügen",
+    loading: "CVs werden geladen...",
+    selectionSingle: "{count} Element ausgewählt",
+    selectionPlural: "{count} Elemente ausgewählt",
+    selectAll: "Alle auswählen",
+    deleteAll: "Alle löschen",
+    fileName: "Dateiname",
+    experience: "Erfahrung",
+    addedOn: "Hinzugefügt am",
+    findOffers: "Angebote finden",
+    viewDetails: "CV-Details ansehen",
+    deleteCv: "CV löschen",
+    rowsPerPage: "Zeilen pro Seite:",
+    paginationOf: "von",
+    prevPage: "Vorherige Seite",
+    nextPage: "Nächste Seite",
+    pageTitle: "Alle CVs",
+    resultSingle: "Ergebnis",
+    resultPlural: "Ergebnisse",
+    searchPlaceholder: "Suche nach Name, Bereich oder Position..",
+    downloadUrlMissing: "Download-URL nicht gefunden (file_url / download_url / pdf_url).",
+    emptyFilteredTitle: "Kein CV passt zu Ihren Filtern",
+    emptyFilteredSubtitle: "Versuchen Sie, Ihre Suchkriterien anzupassen",
+    emptyTitle: "Es gibt keine CVs zum Anzeigen!",
+    emptySubtitlePrefix: "Starten Sie und ",
+    emptyCta: "fügen Sie Ihr erstes CV hinzu",
+    seniorityLabel: "Seniorität: ",
+    domainLabel: "Bereich: ",
+    positionLabel: "Position: ",
+  },
+};
+
+const getCvTranslations = (language: string) => {
+  return cvTranslations[language as keyof typeof cvTranslations] || cvTranslations.Français;
+};
 
 interface ActiveFilters {
   seniorite: string | null;
@@ -81,6 +311,8 @@ interface AllCVsProps {
 }
 
 const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
+  const currentLanguage = useRecruiterLanguage();
+  const t = useMemo(() => getCvTranslations(currentLanguage), [currentLanguage]);
   const [activeTab, setActiveTab] = useState('cv');
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -147,20 +379,26 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
   const domaineChipRef = useRef<HTMLDivElement>(null);
   const positionChipRef = useRef<HTMLDivElement>(null);
 
+  const senioriteOptions = useMemo(
+      () => [t.seniorityAll, t.seniorityJunior, t.senioritySenior],
+      [t]
+  );
+
   const domaineOptions = useMemo(
-      () => ['Tous les domaines', ...Array.from(new Set(rows.map((r) => r.domaine).filter(Boolean)))],
-      [rows]
+      () => [t.domainAll, ...Array.from(new Set(rows.map((r) => r.domaine).filter(Boolean)))],
+      [rows, t.domainAll]
   );
 
   const positionOptions = useMemo(
-      () => ['Toutes les positions', ...Array.from(new Set(rows.map((r) => r.position).filter(Boolean)))],
-      [rows]
+      () => [t.positionAll, ...Array.from(new Set(rows.map((r) => r.position).filter(Boolean)))],
+      [rows, t.positionAll]
   );
 
   const formatExperience = (years: unknown) => {
     const n = Number(years);
     if (!Number.isFinite(n) || n <= 0) return '-';
-    return n === 1 ? '1 an' : `${n} ans`;
+    if (n === 1) return t.yearSingle;
+    return t.yearPlural.replace("{count}", String(n));
   };
 
   const mapSummaryToRow = (cv: CVSummary): CVData => {
@@ -240,7 +478,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
       setSingleDeleteId(null);
     } catch (error) {
       console.error('DELETE CV ERROR:', error);
-      alert('Échec de suppression du CV.');
+      alert(t.deleteCvError);
     } finally {
       setIsSingleDeleting(false);
     }
@@ -254,11 +492,11 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
   const handleMatch = async (cvId: number) => {
     try {
       setMatchingCvId(cvId);
-      showToast('Analyse du CV en cours...');
+      showToast(t.toastAnalyzing);
       const results = await findOpportunities(cvId);
       if (onMatch) onMatch(results);
     } catch (error) {
-      showToast("Une erreur s'est produite. Réessayez.");
+      showToast(t.toastError);
       window.setTimeout(() => hideToast(), 3000);
     } finally {
       setMatchingCvId(null);
@@ -282,15 +520,15 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
         if (!matchesSearch) return false;
       }
 
-      if (activeFilters.seniorite && activeFilters.seniorite !== 'Toute séniorité') {
+      if (activeFilters.seniorite && activeFilters.seniorite !== t.seniorityAll) {
         if (item.seniorite !== activeFilters.seniorite) return false;
       }
 
-      if (activeFilters.domaine && activeFilters.domaine !== 'Tous les domaines') {
+      if (activeFilters.domaine && activeFilters.domaine !== t.domainAll) {
         if (item.domaine !== activeFilters.domaine) return false;
       }
 
-      if (activeFilters.position && activeFilters.position !== 'Toutes les positions') {
+      if (activeFilters.position && activeFilters.position !== t.positionAll) {
         if (item.position !== activeFilters.position) return false;
       }
 
@@ -383,7 +621,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
       setShowDeleteModal(false);
     } catch (error) {
       console.error('BULK DELETE ERROR:', error);
-      alert("Échec de suppression des CV sélectionnés.");
+      alert(t.deleteBulkError);
     } finally {
       setIsBulkDeleting(false);
     }
@@ -400,9 +638,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
     setEnabledFilters((prev) => ({ ...prev, [filterName]: !prev[filterName] }));
 
     if (!enabledFilters[filterName]) {
-      if (filterName === 'seniorite') setActiveFilters((prev) => ({ ...prev, seniorite: 'Toute séniorité' }));
-      if (filterName === 'domaine') setActiveFilters((prev) => ({ ...prev, domaine: 'Tous les domaines' }));
-      if (filterName === 'position') setActiveFilters((prev) => ({ ...prev, position: 'Toutes les positions' }));
+      if (filterName === 'seniorite') setActiveFilters((prev) => ({ ...prev, seniorite: t.seniorityAll }));
+      if (filterName === 'domaine') setActiveFilters((prev) => ({ ...prev, domaine: t.domainAll }));
+      if (filterName === 'position') setActiveFilters((prev) => ({ ...prev, position: t.positionAll }));
     }
   };
 
@@ -451,20 +689,20 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
   const getFilterDisplayValue = (filterName: keyof ActiveFilters) => activeFilters[filterName] || '';
   const isDefaultFilter = (filterName: keyof ActiveFilters) => {
     const value = activeFilters[filterName];
-    return value === 'Toute séniorité' || value === 'Tous les domaines' || value === 'Toutes les positions';
+    return value === t.seniorityAll || value === t.domainAll || value === t.positionAll;
   };
 
   const hasActiveFilters =
-      (activeFilters.seniorite && activeFilters.seniorite !== 'Toute séniorité') ||
-      (activeFilters.domaine && activeFilters.domaine !== 'Tous les domaines') ||
-      (activeFilters.position && activeFilters.position !== 'Toutes les positions') ||
+      (activeFilters.seniorite && activeFilters.seniorite !== t.seniorityAll) ||
+      (activeFilters.domaine && activeFilters.domaine !== t.domainAll) ||
+      (activeFilters.position && activeFilters.position !== t.positionAll) ||
       searchQuery !== '';
 
   const getActiveFilterCount = () => {
     let count = 0;
-    if (activeFilters.seniorite && activeFilters.seniorite !== 'Toute séniorité') count++;
-    if (activeFilters.domaine && activeFilters.domaine !== 'Tous les domaines') count++;
-    if (activeFilters.position && activeFilters.position !== 'Toutes les positions') count++;
+    if (activeFilters.seniorite && activeFilters.seniorite !== t.seniorityAll) count++;
+    if (activeFilters.domaine && activeFilters.domaine !== t.domainAll) count++;
+    if (activeFilters.position && activeFilters.position !== t.positionAll) count++;
     return count;
   };
 
@@ -502,7 +740,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                   type="button"
                   className="custom-toast-close"
                   onClick={hideToast}
-                  aria-label="Fermer"
+                  aria-label={t.toastCloseLabel}
               >
                 ×
               </button>
@@ -524,11 +762,10 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                   <div className="warning-badge">!</div>
                 </div>
                 <div id="bulk-delete-title" className="modal-title">
-                  Supprimer les CVs sélectionnés ?
+                  {t.deleteBulkTitle}
                 </div>
                 <div className="modal-description">
-                  Cette action est irréversible et effacera définitivement toutes les analyses
-                  et profils associés à ces fichiers.
+                  {t.deleteDescription}
                 </div>
                 <div className="modal-actions">
                   <button
@@ -536,14 +773,14 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       onClick={handleCancelDelete}
                       disabled={isBulkDeleting}
                   >
-                    Annuler
+                    {t.cancel}
                   </button>
                   <button
                       className="modal-btn modal-btn-confirm"
                       onClick={handleConfirmDelete}
                       disabled={isBulkDeleting}
                   >
-                    {isBulkDeleting ? "Suppression..." : "Oui, Supprimer"}
+                    {isBulkDeleting ? t.deleting : t.deleteConfirm}
                   </button>
                 </div>
               </div>
@@ -565,11 +802,10 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                   <div className="warning-badge">!</div>
                 </div>
                 <div id="single-delete-title" className="modal-title">
-                  Supprimer ce CV ?
+                  {t.deleteSingleTitle}
                 </div>
                 <div className="modal-description">
-                  Cette action est irréversible et effacera définitivement toutes les analyses
-                  et profils associés à ce fichier.
+                  {t.deleteSingleDescription}
                 </div>
                 <div className="modal-actions">
                   <button
@@ -577,14 +813,14 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       onClick={handleCancelSingleDelete}
                       disabled={isSingleDeleting}
                   >
-                    Annuler
+                    {t.cancel}
                   </button>
                   <button
                       className="modal-btn modal-btn-confirm"
                       onClick={handleConfirmSingleDelete}
                       disabled={isSingleDeleting}
                   >
-                    {isSingleDeleting ? "Suppression..." : "Oui, Supprimer"}
+                    {isSingleDeleting ? t.deleting : t.deleteConfirm}
                   </button>
                 </div>
               </div>
@@ -605,7 +841,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                   if (url) {
                     window.open(url, '_blank');
                   } else {
-                    alert('URL de téléchargement introuvable (file_url / download_url / pdf_url).');
+                    alert(t.downloadUrlMissing);
                   }
                 }}
             />
@@ -614,7 +850,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
         <div className="header-section">
           <div className="title-row">
             <h1 className="page-title">
-              Tous les CV
+              {t.pageTitle}
               <span className="info-icon">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="7" stroke="#9CA3AF" strokeWidth="1.5" />
@@ -624,7 +860,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
               </span>
               {hasActiveFilters && !loading && (
                   <span className="results-count">
-                    ({totalItems} résultat{totalItems !== 1 ? 's' : ''})
+                    ({totalItems} {totalItems === 1 ? t.resultSingle : t.resultPlural})
                   </span>
               )}
             </h1>
@@ -640,7 +876,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                 }}
                 disabled={loading || matchingCvId !== null}
             >
-              Trouver des offres
+              {t.findOffers}
             </button>
           </div>
 
@@ -652,7 +888,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
               </svg>
               <input
                   type="text"
-                  placeholder="Rechercher par nom, domaine ou position.."
+                  placeholder={t.searchPlaceholder}
                   className="search-input"
                   value={searchQuery}
                   onChange={handleSearchChange}
@@ -674,7 +910,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                   <path d="M4 8H12" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
                   <path d="M6 12H10" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
-                Filtres
+                {t.filters}
                 {activeFilterCount > 0 && <span className="filter-counter">{activeFilterCount}</span>}
               </button>
 
@@ -687,7 +923,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                           onChange={() => handleEnableFilter('seniorite')}
                           className="filter-checkbox"
                       />
-                      <span>Séniorité</span>
+                      <span>{t.seniority}</span>
                     </label>
                     <label className={`filter-option ${enabledFilters.domaine ? 'selected' : ''}`}>
                       <input
@@ -696,7 +932,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                           onChange={() => handleEnableFilter('domaine')}
                           className="filter-checkbox"
                       />
-                      <span>Domaine</span>
+                      <span>{t.domain}</span>
                     </label>
                     <label className={`filter-option ${enabledFilters.position ? 'selected' : ''}`}>
                       <input
@@ -705,7 +941,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                           onChange={() => handleEnableFilter('position')}
                           className="filter-checkbox"
                       />
-                      <span>Position</span>
+                      <span>{t.position}</span>
                     </label>
                   </div>
               )}
@@ -717,7 +953,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       className={`filter-chip ${!isDefaultFilter('seniorite') ? 'has-value' : ''}`}
                       onClick={() => handleFilterChipClick('seniorite')}
                   >
-                    {!isDefaultFilter('seniorite') && <span className="filter-chip-label">Séniorité: </span>}
+                    {!isDefaultFilter('seniorite') && <span className="filter-chip-label">{t.seniorityLabel}</span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('seniorite')}</span>
                     <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -747,7 +983,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       className={`filter-chip ${!isDefaultFilter('domaine') ? 'has-value' : ''}`}
                       onClick={() => handleFilterChipClick('domaine')}
                   >
-                    {!isDefaultFilter('domaine') && <span className="filter-chip-label">Domaine: </span>}
+                    {!isDefaultFilter('domaine') && <span className="filter-chip-label">{t.domainLabel}</span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('domaine')}</span>
                     <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -777,7 +1013,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       className={`filter-chip ${!isDefaultFilter('position') ? 'has-value' : ''}`}
                       onClick={() => handleFilterChipClick('position')}
                   >
-                    {!isDefaultFilter('position') && <span className="filter-chip-label">Position: </span>}
+                    {!isDefaultFilter('position') && <span className="filter-chip-label">{t.positionLabel}</span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('position')}</span>
                     <svg className="filter-chip-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -806,7 +1042,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                 <path d="M8 3V13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
                 <path d="M3 8H13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-              Ajouter CV
+              {t.addCv}
             </button>
           </div>
         </div>
@@ -815,7 +1051,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
         {loading ? (
             <div className="cv-loading-state">
               <div className="cv-loading-spinner" />
-              <div className="cv-loading-text">Chargement des CV...</div>
+              <div className="cv-loading-text">{t.loading}</div>
             </div>
         ) : hasData ? (
             <>
@@ -824,15 +1060,14 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                     <div className="selection-info">
                       <input type="checkbox" className="checkbox selection-indicator" checked readOnly tabIndex={-1} />
                       <span>
-                        {selectedRows.length} élément{selectedRows.length > 1 ? 's' : ''} sélectionné
-                        {selectedRows.length > 1 ? 's' : ''}
+                        {(selectedRows.length === 1 ? t.selectionSingle : t.selectionPlural).replace("{count}", String(selectedRows.length))}
                       </span>
                     </div>
                     <button className="selection-action" onClick={handleSelectAllClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                         <rect x="2" y="2" width="12" height="12" rx="3" stroke="#8C8C8C" strokeWidth="1.5" />
                       </svg>
-                      <span>Sélectionner tout</span>
+                      <span>{t.selectAll}</span>
                     </button>
                     <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
@@ -840,7 +1075,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                         <path d="M3 4H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                         <path d="M6 4V3C6 2.44772 6.44772 2 7 2H9C9.55228 2 10 2.44772 10 3V4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
-                      <span>Supprimer tout</span>
+                      <span>{t.deleteAll}</span>
                     </button>
                     <button className="selection-close" onClick={handleClearSelection}>
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
@@ -858,14 +1093,14 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                     <th className="col-nom">
                       <div className="cv-name-header">
                         <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} className="checkbox" />
-                        <span>Nom de fichier</span>
+                        <span>{t.fileName}</span>
                       </div>
                     </th>
-                    <th className="col-position">Position</th>
-                    <th className="col-domaine">Domaine</th>
-                    <th className="col-seniorite">Séniorité</th>
-                    <th className="col-experience">Expérience</th>
-                    <th className="col-date">Ajouté le</th>
+                    <th className="col-position">{t.position}</th>
+                    <th className="col-domaine">{t.domain}</th>
+                    <th className="col-seniorite">{t.seniority}</th>
+                    <th className="col-experience">{t.experience}</th>
+                    <th className="col-date">{t.addedOn}</th>
                     <th className="col-actions"></th>
                   </tr>
                   </thead>
@@ -906,13 +1141,13 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                             {activeRowMenu === row.id && (
                                 <div className="row-actions-dropdown">
                                   <button className="row-action-item row-action-find" onClick={() => handleRowAction('find-offers', row.id)} disabled={matchingCvId === row.id}>
-                                    <span>Trouver des offres</span>
+                                    <span>{t.findOffers}</span>
                                   </button>
                                   <button className="row-action-item row-action-view" onClick={() => handleRowAction('view-details', row.id)}>
-                                    <span>Consulter les détails de CV</span>
+                                    <span>{t.viewDetails}</span>
                                   </button>
                                   <button className="row-action-item row-action-delete" onClick={() => handleRowAction('delete', row.id)}>
-                                    <span>Supprimer CV</span>
+                                    <span>{t.deleteCv}</span>
                                   </button>
                                 </div>
                             )}
@@ -938,9 +1173,9 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
 
               <div className="pagination">
                 <div className="pagination-info">
-                  <span>{totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} sur {totalItems}</span>
+                  <span>{totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} {t.paginationOf} {totalItems}</span>
                   <div className="rows-per-page">
-                    <span>Lignes par page:</span>
+                    <span>{t.rowsPerPage}</span>
                     <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="rows-select">
                       <option value={10}>10</option>
                       <option value={20}>20</option>
@@ -950,7 +1185,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                 </div>
 
                 <div className="pagination-controls">
-                  <button className="pagination-btn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label="Page précédente">
+                  <button className="pagination-btn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label={t.prevPage}>
                     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -966,7 +1201,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       )
                   )}
 
-                  <button className="pagination-btn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label="Page suivante">
+                  <button className="pagination-btn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label={t.nextPage}>
                     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -986,16 +1221,16 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
               </div>
               {hasActiveFilters ? (
                   <>
-                    <p className="empty-title">Aucun CV ne correspond à vos filtres</p>
-                    <p className="empty-subtitle">Essayez de modifier vos critères de recherche</p>
+                    <p className="empty-title">{t.emptyFilteredTitle}</p>
+                    <p className="empty-subtitle">{t.emptyFilteredSubtitle}</p>
                   </>
               ) : (
                   <>
-                    <p className="empty-title">Il n'y a pas de CV à afficher !</p>
+                    <p className="empty-title">{t.emptyTitle}</p>
                     <p className="empty-subtitle">
-                      Commencez et{' '}
+                      {t.emptySubtitlePrefix}
                       <a href="#" className="link" onClick={(e) => { e.preventDefault(); uploadInputRef.current?.click(); }}>
-                        ajoutez votre premier CV
+                        {t.emptyCta}
                       </a>
                     </p>
                   </>
