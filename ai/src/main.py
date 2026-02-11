@@ -21,9 +21,12 @@ from .agents.travel_agent.api.routes.travel import router as travel_router
 
 
 from .clients.openai_middleware import OpenAIMonitorMiddleware
+
+from .clients.llm_middleware import LlmMonitorMiddleware
+
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -82,6 +85,7 @@ log.info("Platform core API initialized")
 # -----------        generic agents         -----------
 api_router.include_router(agents.router)
 api_router.include_router(llms.router)
+api_router.include_router(llm_gateway.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
@@ -153,4 +157,4 @@ log.info("Knowledge Brain Agent initialized")
 
 
 app.include_router(api_router)
-app.add_middleware(OpenAIMonitorMiddleware, db_session_factory=SessionLocal)
+app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)

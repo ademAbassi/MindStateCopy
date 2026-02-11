@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './AllJDs.css';
+import { useRecruiterLanguage } from './recruiterI18n';
 
 import {
   getJobDescriptions,
@@ -91,11 +92,255 @@ interface AllJDsProps {
   onNavigate?: () => void;
 }
 
-const defaultSenioriteLabel = 'Toute séniorité';
-const defaultDomaineLabel = 'Tous les domaines';
-const defaultPositionLabel = 'Toutes les positions';
+const jdTranslations = {
+  Français: {
+    seniorityAll: "Toute séniorité",
+    domainAll: "Tous les domaines",
+    positionAll: "Toutes les positions",
+    toastAnalyzing: "Analyse de l'offre en cours...",
+    toastError: "Une erreur s'est produite. Réessayez.",
+    deleteSingleError: "Échec de suppression de l'offre.",
+    deleteBulkError: "Échec de suppression des offres sélectionnées.",
+    uploadError: "Échec de l'ajout de l'offre.",
+    toastCloseLabel: "Fermer",
+    deleteBulkTitle: "Supprimer les offres sélectionnées ?",
+    deleteBulkDescription:
+      "Cette action est irréversible et effacera définitivement toutes les analyses et correspondances associées à ces offres.",
+    deleteSingleTitle: "Supprimer cette offre ?",
+    deleteSingleDescription:
+      "Cette action est irréversible et effacera définitivement toutes les analyses et correspondances associées à cette offre.",
+    cancel: "Annuler",
+    deleteConfirm: "Oui, Supprimer",
+    deleting: "Suppression...",
+    filters: "Filtres",
+    seniority: "Séniorité",
+    domain: "Domaine",
+    position: "Position",
+    addOffer: "Ajouter offre",
+    adding: "Ajout...",
+    loading: "Chargement des offres...",
+    selectionSingle: "{count} élément sélectionné",
+    selectionPlural: "{count} éléments sélectionnés",
+    selectAll: "Sélectionner tout",
+    deleteAll: "Supprimer tout",
+    fileName: "Nom de fichier",
+    stack: "Stack principal",
+    seniorityRequired: "Séniorité requise",
+    addedOn: "Ajouté le",
+    matchOffer: "Matcher offre",
+    matching: "Matching...",
+    viewOfferDetails: "Consulter les détails de l'offre",
+    deleteOffer: "Supprimer offre",
+    rowsPerPage: "Lignes par page:",
+    paginationOf: "sur",
+    prevPage: "Page précédente",
+    nextPage: "Page suivante",
+    emptyTitle: "Il n'y a pas d'offres à afficher !",
+    emptySubtitlePrefix: "Commencez et ",
+    emptyCta: "ajoutez votre première offre",
+    pageTitle: "Toutes les offres",
+    resultSingle: "résultat",
+    resultPlural: "résultats",
+    searchPlaceholder: "Rechercher par nom, domaine ou position..",
+    matchButton: "Matcher",
+    findProfiles: "Trouver des profils",
+    viewDetails: "Consulter les détails",
+    uploadOffer: "Ajouter une offre",
+    uploadOffers: "Ajouter des offres",
+    uploadingStatus: "ajout en cours...",
+    seniorityLabel: "Séniorité: ",
+    domainLabel: "Domaine: ",
+    positionLabel: "Position: ",
+  },
+  English: {
+    seniorityAll: "All seniorities",
+    domainAll: "All domains",
+    positionAll: "All positions",
+    toastAnalyzing: "Analyzing offer...",
+    toastError: "An error occurred. Please try again.",
+    deleteSingleError: "Failed to delete the offer.",
+    deleteBulkError: "Failed to delete selected offers.",
+    uploadError: "Failed to add the offer.",
+    toastCloseLabel: "Close",
+    deleteBulkTitle: "Delete selected offers?",
+    deleteBulkDescription:
+      "This action is irreversible and will permanently remove all analyses and matches associated with these offers.",
+    deleteSingleTitle: "Delete this offer?",
+    deleteSingleDescription:
+      "This action is irreversible and will permanently remove all analyses and matches associated with this offer.",
+    cancel: "Cancel",
+    deleteConfirm: "Yes, delete",
+    deleting: "Deleting...",
+    filters: "Filters",
+    seniority: "Seniority",
+    domain: "Domain",
+    position: "Position",
+    addOffer: "Add offer",
+    adding: "Adding...",
+    loading: "Loading offers...",
+    selectionSingle: "{count} item selected",
+    selectionPlural: "{count} items selected",
+    selectAll: "Select all",
+    deleteAll: "Delete all",
+    fileName: "File name",
+    stack: "Primary stack",
+    seniorityRequired: "Required seniority",
+    addedOn: "Added on",
+    matchOffer: "Match offer",
+    matching: "Matching...",
+    viewOfferDetails: "View offer details",
+    deleteOffer: "Delete offer",
+    rowsPerPage: "Rows per page:",
+    paginationOf: "of",
+    prevPage: "Previous page",
+    nextPage: "Next page",
+    emptyTitle: "There are no offers to display!",
+    emptySubtitlePrefix: "Get started and ",
+    emptyCta: "add your first offer",
+    pageTitle: "All offers",
+    resultSingle: "result",
+    resultPlural: "results",
+    searchPlaceholder: "Search by name, domain, or position..",
+    matchButton: "Match",
+    findProfiles: "Find profiles",
+    viewDetails: "View details",
+    uploadOffer: "Add an offer",
+    uploadOffers: "Add offers",
+    uploadingStatus: "uploading...",
+    seniorityLabel: "Seniority: ",
+    domainLabel: "Domain: ",
+    positionLabel: "Position: ",
+  },
+  Espagnol: {
+    seniorityAll: "Todas las senioridades",
+    domainAll: "Todos los dominios",
+    positionAll: "Todas las posiciones",
+    toastAnalyzing: "Analizando la oferta...",
+    toastError: "Ocurrió un error. Inténtalo de nuevo.",
+    deleteSingleError: "No se pudo eliminar la oferta.",
+    deleteBulkError: "No se pudieron eliminar las ofertas seleccionadas.",
+    uploadError: "No se pudo agregar la oferta.",
+    toastCloseLabel: "Cerrar",
+    deleteBulkTitle: "¿Eliminar las ofertas seleccionadas?",
+    deleteBulkDescription:
+      "Esta acción es irreversible y eliminará definitivamente todos los análisis y coincidencias asociadas a estas ofertas.",
+    deleteSingleTitle: "¿Eliminar esta oferta?",
+    deleteSingleDescription:
+      "Esta acción es irreversible y eliminará definitivamente todos los análisis y coincidencias asociadas a esta oferta.",
+    cancel: "Cancelar",
+    deleteConfirm: "Sí, eliminar",
+    deleting: "Eliminando...",
+    filters: "Filtros",
+    seniority: "Senioridad",
+    domain: "Dominio",
+    position: "Posición",
+    addOffer: "Agregar oferta",
+    adding: "Agregando...",
+    loading: "Cargando ofertas...",
+    selectionSingle: "{count} elemento seleccionado",
+    selectionPlural: "{count} elementos seleccionados",
+    selectAll: "Seleccionar todo",
+    deleteAll: "Eliminar todo",
+    fileName: "Nombre de archivo",
+    stack: "Stack principal",
+    seniorityRequired: "Senioridad requerida",
+    addedOn: "Agregado el",
+    matchOffer: "Emparejar oferta",
+    matching: "Emparejando...",
+    viewOfferDetails: "Ver detalles de la oferta",
+    deleteOffer: "Eliminar oferta",
+    rowsPerPage: "Filas por página:",
+    paginationOf: "de",
+    prevPage: "Página anterior",
+    nextPage: "Página siguiente",
+    emptyTitle: "¡No hay ofertas para mostrar!",
+    emptySubtitlePrefix: "Comienza y ",
+    emptyCta: "agrega tu primera oferta",
+    pageTitle: "Todas las ofertas",
+    resultSingle: "resultado",
+    resultPlural: "resultados",
+    searchPlaceholder: "Buscar por nombre, dominio o posición..",
+    matchButton: "Emparejar",
+    findProfiles: "Buscar perfiles",
+    viewDetails: "Ver detalles",
+    uploadOffer: "Agregar una oferta",
+    uploadOffers: "Agregar ofertas",
+    uploadingStatus: "agregando...",
+    seniorityLabel: "Senioridad: ",
+    domainLabel: "Dominio: ",
+    positionLabel: "Posición: ",
+  },
+  Deutsch: {
+    seniorityAll: "Alle Senioritäten",
+    domainAll: "Alle Bereiche",
+    positionAll: "Alle Positionen",
+    toastAnalyzing: "Angebot wird analysiert...",
+    toastError: "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    deleteSingleError: "Angebot konnte nicht gelöscht werden.",
+    deleteBulkError: "Ausgewählte Angebote konnten nicht gelöscht werden.",
+    uploadError: "Angebot konnte nicht hinzugefügt werden.",
+    toastCloseLabel: "Schließen",
+    deleteBulkTitle: "Ausgewählte Angebote löschen?",
+    deleteBulkDescription:
+      "Diese Aktion ist irreversibel und löscht dauerhaft alle Analysen und Matches, die mit diesen Angeboten verbunden sind.",
+    deleteSingleTitle: "Dieses Angebot löschen?",
+    deleteSingleDescription:
+      "Diese Aktion ist irreversibel und löscht dauerhaft alle Analysen und Matches, die mit diesem Angebot verbunden sind.",
+    cancel: "Abbrechen",
+    deleteConfirm: "Ja, löschen",
+    deleting: "Wird gelöscht...",
+    filters: "Filter",
+    seniority: "Seniorität",
+    domain: "Bereich",
+    position: "Position",
+    addOffer: "Angebot hinzufügen",
+    adding: "Wird hinzugefügt...",
+    loading: "Angebote werden geladen...",
+    selectionSingle: "{count} Element ausgewählt",
+    selectionPlural: "{count} Elemente ausgewählt",
+    selectAll: "Alle auswählen",
+    deleteAll: "Alle löschen",
+    fileName: "Dateiname",
+    stack: "Primärer Stack",
+    seniorityRequired: "Erforderliche Seniorität",
+    addedOn: "Hinzugefügt am",
+    matchOffer: "Angebot matchen",
+    matching: "Matching...",
+    viewOfferDetails: "Angebotsdetails ansehen",
+    deleteOffer: "Angebot löschen",
+    rowsPerPage: "Zeilen pro Seite:",
+    paginationOf: "von",
+    prevPage: "Vorherige Seite",
+    nextPage: "Nächste Seite",
+    emptyTitle: "Es gibt keine Angebote zum Anzeigen!",
+    emptySubtitlePrefix: "Starten Sie und ",
+    emptyCta: "fügen Sie Ihr erstes Angebot hinzu",
+    pageTitle: "Alle Angebote",
+    resultSingle: "Ergebnis",
+    resultPlural: "Ergebnisse",
+    searchPlaceholder: "Suche nach Name, Bereich oder Position..",
+    matchButton: "Matchen",
+    findProfiles: "Profile finden",
+    viewDetails: "Details ansehen",
+    uploadOffer: "Angebot hinzufügen",
+    uploadOffers: "Angebote hinzufügen",
+    uploadingStatus: "wird hinzugefügt...",
+    seniorityLabel: "Seniorität: ",
+    domainLabel: "Bereich: ",
+    positionLabel: "Position: ",
+  },
+};
+
+const getJdTranslations = (language: string) => {
+  return jdTranslations[language as keyof typeof jdTranslations] || jdTranslations.Français;
+};
 
 const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
+  const currentLanguage = useRecruiterLanguage();
+  const t = useMemo(() => getJdTranslations(currentLanguage), [currentLanguage]);
+  const defaultSenioriteLabel = t.seniorityAll;
+  const defaultDomaineLabel = t.domainAll;
+  const defaultPositionLabel = t.positionAll;
   const [activeTab, setActiveTab] = useState<'cv' | 'offres' | 'historique'>('offres');
 
   const [loading, setLoading] = useState(false);
@@ -243,12 +488,12 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
   const handleMatch = async (jdId: number) => {
     try {
       setMatchingJdId(jdId);
-      showToast("Analyse de l'offre en cours...");
+      showToast(t.toastAnalyzing);
       const results: JDMatchResponse = await findProfilesForJD(jdId);
       onMatch(results);
     } catch (e) {
       console.error('PROFILE MATCH ERROR:', e);
-      showToast("Une erreur s'est produite. Réessayez.");
+      showToast(t.toastError);
       window.setTimeout(() => hideToast(), 3000);
     } finally {
       setMatchingJdId(null);
@@ -270,7 +515,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
       setSingleDeleteId(null);
     } catch (error) {
       console.error('DELETE JD ERROR:', error);
-      alert('Échec de suppression de l\'offre.');
+      alert(t.deleteSingleError);
     } finally {
       setIsSingleDeleting(false);
     }
@@ -411,7 +656,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
       setShowDeleteModal(false);
     } catch (error) {
       console.error('BULK DELETE ERROR:', error);
-      alert('Échec de suppression des offres sélectionnées.');
+      alert(t.deleteBulkError);
     } finally {
       setIsBulkDeleting(false);
     }
@@ -499,7 +744,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
       await loadJDs();
     } catch (err) {
       console.error('UPLOAD OFFERS ERROR:', err);
-      alert("Échec de l'ajout de l'offre.");
+      alert(t.uploadError);
     } finally {
       e.target.value = '';
       setIsUploading(false);
@@ -538,7 +783,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                   type="button"
                   className="custom-toast-close"
                   onClick={hideToast}
-                  aria-label="Fermer"
+                  aria-label={t.toastCloseLabel}
               >
                 ×
               </button>
@@ -560,18 +805,17 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                   <div className="warning-badge">!</div>
                 </div>
                 <div id="bulk-delete-title" className="modal-title">
-                  Supprimer les offres sélectionnées ?
+                  {t.deleteBulkTitle}
                 </div>
                 <div className="modal-description">
-                  Cette action est irréversible et effacera définitivement toutes les analyses et correspondances associées à
-                  ces offres.
+                  {t.deleteBulkDescription}
                 </div>
                 <div className="modal-actions">
                   <button className="modal-btn modal-btn-cancel" onClick={handleCancelDelete} disabled={isBulkDeleting}>
-                    Annuler
+                    {t.cancel}
                   </button>
                   <button className="modal-btn modal-btn-confirm" onClick={handleConfirmDelete} disabled={isBulkDeleting}>
-                    {isBulkDeleting ? 'Suppression...' : 'Oui, Supprimer'}
+                    {isBulkDeleting ? t.deleting : t.deleteConfirm}
                   </button>
                 </div>
               </div>
@@ -593,18 +837,17 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                   <div className="warning-badge">!</div>
                 </div>
                 <div id="single-delete-title" className="modal-title">
-                  Supprimer cette offre ?
+                  {t.deleteSingleTitle}
                 </div>
                 <div className="modal-description">
-                  Cette action est irréversible et effacera définitivement toutes les analyses et correspondances
-                  associées à cette offre.
+                  {t.deleteSingleDescription}
                 </div>
                 <div className="modal-actions">
                   <button className="modal-btn modal-btn-cancel" onClick={handleCancelSingleDelete} disabled={isSingleDeleting}>
-                    Annuler
+                    {t.cancel}
                   </button>
                   <button className="modal-btn modal-btn-confirm" onClick={handleConfirmSingleDelete} disabled={isSingleDeleting}>
-                    {isSingleDeleting ? 'Suppression...' : 'Oui, Supprimer'}
+                    {isSingleDeleting ? t.deleting : t.deleteConfirm}
                   </button>
                 </div>
               </div>
@@ -619,7 +862,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
         <div className="header-section">
           <div className="title-row">
             <h1 className="page-title">
-              Toutes les offres
+              {t.pageTitle}
               <span className="info-icon">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="7" stroke="#9CA3AF" strokeWidth="1.5" />
@@ -627,11 +870,11 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                   <circle cx="8" cy="5" r="0.75" fill="#9CA3AF" />
                 </svg>
               </span>
-              {isUploading && <span className="results-count">(ajout en cours...)</span>}
+              {isUploading && <span className="results-count">({t.uploadingStatus})</span>}
             </h1>
 
             <button className="btn-primary" onClick={handleTopMatch} disabled={loading || isUploading || matchingJdId !== null}>
-              Matcher offre
+              {t.matchOffer}
             </button>
           </div>
 
@@ -643,7 +886,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
               </svg>
               <input
                   type="text"
-                  placeholder="Rechercher par nom fichier, domaine, ID..."
+                  placeholder={t.searchPlaceholder}
                   className="search-input"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -665,7 +908,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                   <path d="M4 8H12" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
                   <path d="M6 12H10" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
-                Filtres
+                {t.filters}
                 {activeFilterCount > 0 && <span className="filter-counter">{activeFilterCount}</span>}
               </button>
 
@@ -678,7 +921,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                           onChange={() => handleEnableFilter('seniorite')}
                           className="filter-checkbox"
                       />
-                      <span>Séniorité</span>
+                      <span>{t.seniority}</span>
                     </label>
                     <label className={`filter-option ${enabledFilters.domaine ? 'selected' : ''}`}>
                       <input
@@ -687,7 +930,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                           onChange={() => handleEnableFilter('domaine')}
                           className="filter-checkbox"
                       />
-                      <span>Domaine</span>
+                      <span>{t.domain}</span>
                     </label>
                     <label className={`filter-option ${enabledFilters.position ? 'selected' : ''}`}>
                       <input
@@ -696,7 +939,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                           onChange={() => handleEnableFilter('position')}
                           className="filter-checkbox"
                       />
-                      <span>Position</span>
+                      <span>{t.position}</span>
                     </label>
                   </div>
               )}
@@ -709,7 +952,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                       className={`filter-chip ${!isDefaultFilter('seniorite') ? 'has-value' : ''}`}
                       onClick={() => handleFilterChipClick('seniorite')}
                   >
-                    {!isDefaultFilter('seniorite') && <span className="filter-chip-label">Séniorité: </span>}
+                    {!isDefaultFilter('seniorite') && <span className="filter-chip-label">{t.seniorityLabel}</span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('seniorite')}</span>
                     <button
                         className="filter-chip-remove"
@@ -747,7 +990,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                       className={`filter-chip ${!isDefaultFilter('domaine') ? 'has-value' : ''}`}
                       onClick={() => handleFilterChipClick('domaine')}
                   >
-                    {!isDefaultFilter('domaine') && <span className="filter-chip-label">Domaine: </span>}
+                    {!isDefaultFilter('domaine') && <span className="filter-chip-label">{t.domainLabel}</span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('domaine')}</span>
                     <button
                         className="filter-chip-remove"
@@ -785,7 +1028,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                       className={`filter-chip ${!isDefaultFilter('position') ? 'has-value' : ''}`}
                       onClick={() => handleFilterChipClick('position')}
                   >
-                    {!isDefaultFilter('position') && <span className="filter-chip-label">Position: </span>}
+                    {!isDefaultFilter('position') && <span className="filter-chip-label">{t.positionLabel}</span>}
                     <span className="filter-chip-value">{getFilterDisplayValue('position')}</span>
                     <button
                         className="filter-chip-remove"
@@ -823,7 +1066,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                 <path d="M8 3V13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
                 <path d="M3 8H13" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-              {isUploading ? 'Ajout...' : 'Ajouter offre'}
+              {isUploading ? t.adding : t.addOffer}
             </button>
           </div>
         </div>
@@ -832,7 +1075,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
         {loading ? (
             <div className="jd-loading-state">
               <div className="jd-loading-spinner" />
-              <div className="jd-loading-text">Chargement des offres...</div>
+              <div className="jd-loading-text">{t.loading}</div>
             </div>
         ) : hasData ? (
             <>
@@ -842,15 +1085,14 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                     <div className="selection-info">
                       <input type="checkbox" className="checkbox selection-indicator" checked readOnly tabIndex={-1} />
                       <span>
-                        {selectedRows.length} élément{selectedRows.length > 1 ? 's' : ''} sélectionné
-                        {selectedRows.length > 1 ? 's' : ''}
+                        {(selectedRows.length === 1 ? t.selectionSingle : t.selectionPlural).replace("{count}", String(selectedRows.length))}
                       </span>
                     </div>
                     <button className="selection-action" onClick={handleSelectAllClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                         <rect x="2" y="2" width="12" height="12" rx="3" stroke="#8C8C8C" strokeWidth="1.5" />
                       </svg>
-                      <span>Sélectionner tout</span>
+                      <span>{t.selectAll}</span>
                     </button>
                     <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
@@ -870,7 +1112,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                             strokeLinejoin="round"
                         />
                       </svg>
-                      <span>Supprimer tout</span>
+                      <span>{t.deleteAll}</span>
                     </button>
                     <button className="selection-close" onClick={handleClearSelection}>
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
@@ -889,14 +1131,14 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                     <th className="col-nom">
                       <div className="jd-name-header">
                         <input type="checkbox" checked={isAllSelected} onChange={handleSelectAll} className="checkbox" />
-                        <span>Nom de fichier</span>
+                        <span>{t.fileName}</span>
                       </div>
                     </th>
-                    <th className="col-position">Position</th>
-                    <th className="col-domaine">Domaine</th>
-                    <th className="col-stack">Stack principal</th>
-                    <th className="col-seniorite-req">Séniorité requise</th>
-                    <th className="col-date">Ajouté le</th>
+                    <th className="col-position">{t.position}</th>
+                    <th className="col-domaine">{t.domain}</th>
+                    <th className="col-stack">{t.stack}</th>
+                    <th className="col-seniorite-req">{t.seniorityRequired}</th>
+                    <th className="col-date">{t.addedOn}</th>
                     <th className="col-actions" />
                   </tr>
                   </thead>
@@ -950,15 +1192,15 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                                       onClick={() => handleRowAction('match', row.id)}
                                       disabled={matchingJdId === row.id}
                                   >
-                                    <span>{matchingJdId === row.id ? 'Matching...' : 'Matcher offre'}</span>
+                                    <span>{matchingJdId === row.id ? t.matching : t.matchOffer}</span>
                                   </button>
 
                                   <button className="row-action-item row-action-view" onClick={() => handleRowAction('view-details', row.id)}>
-                                    <span>Consulter les détails de l'offre</span>
+                                    <span>{t.viewOfferDetails}</span>
                                   </button>
 
                                   <button className="row-action-item row-action-delete" onClick={() => handleRowAction('delete', row.id)}>
-                                    <span>Supprimer offre</span>
+                                    <span>{t.deleteOffer}</span>
                                   </button>
                                 </div>
                             )}
@@ -985,10 +1227,10 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
               {/* Pagination */}
               <div className="pagination">
                 <div className="pagination-info">
-                  <span>{totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} sur {totalItems}</span>
+                  <span>{totalItems === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} {t.paginationOf} {totalItems}</span>
 
                   <div className="rows-per-page">
-                    <span>Lignes par page:</span>
+                    <span>{t.rowsPerPage}</span>
                     <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="rows-select">
                       <option value={10}>10</option>
                       <option value={20}>20</option>
@@ -1002,7 +1244,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                       className="pagination-btn"
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       disabled={safeCurrentPage === 1}
-                      aria-label="Page précédente"
+                      aria-label={t.prevPage}
                   >
                     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1029,7 +1271,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                       className="pagination-btn"
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                       disabled={safeCurrentPage === totalPages}
-                      aria-label="Page suivante"
+                      aria-label={t.nextPage}
                   >
                     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
                       <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -1049,11 +1291,11 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                 </svg>
               </div>
 
-              <p className="empty-title">Il n&apos;y a pas d'offres à afficher !</p>
+              <p className="empty-title">{t.emptyTitle}</p>
               <p className="empty-subtitle">
-                Commencez et{' '}
+                {t.emptySubtitlePrefix}
                 <a href="#" className="link" onClick={openOfferPicker}>
-                  ajoutez votre première offre
+                  {t.emptyCta}
                 </a>
               </p>
             </div>

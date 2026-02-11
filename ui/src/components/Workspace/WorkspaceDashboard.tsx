@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import WorkspaceDetail, {WorkspaceDetailHandle} from "./WorkspaceDetail";
 import ChatInterface from "../Conversation/ChatInterface";
 import WorkspaceHeader from "./WorkspaceHeader";
@@ -25,6 +25,50 @@ export default function WorkspaceDashboard() {
     const [view, setView] = useState<"dashboard" | "chat">("dashboard");
     const [workspace, setWorkspace] = useState<Workspace | null>(null);
     const [loadingWs, setLoadingWs] = useState(true);
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    const translations = {
+        Français: {
+            loadError: "Impossible de charger l'espace de travail",
+        },
+        English: {
+            loadError: "Unable to load the workspace",
+        },
+        Espagnol: {
+            loadError: "No se pudo cargar el espacio de trabajo",
+        },
+        Deutsch: {
+            loadError: "Arbeitsbereich konnte nicht geladen werden",
+        },
+    };
+
+    const t = useMemo(
+        () => translations[currentLanguage as keyof typeof translations] || translations.Français,
+        [currentLanguage]
+    );
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
 
     // SIMPLIFIED: Only store context when explicitly starting chat
     const [chatContext, setChatContext] = useState<DashboardChatContext>({
@@ -49,7 +93,7 @@ export default function WorkspaceDashboard() {
             .then(setWorkspace)
             .catch((err) => {
                 console.error(err);
-                toast.error("Impossible de charger l'espace de travail");
+                toast.error(t.loadError);
             })
             .finally(() => setLoadingWs(false));
     }, [workspaceId]);

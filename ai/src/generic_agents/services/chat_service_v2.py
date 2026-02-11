@@ -1,17 +1,19 @@
 # ai/src/generic_agents/services/chat_service_v2.py
+from datetime import datetime
 from typing import List, Optional
-from fastapi import UploadFile
+from fastapi import UploadFile, HTTPException
 from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
-
 
 from ..db.models import Conversation
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
+from ..services.llm_gateway import LLMGateway
 from ..utils.logger import log
 
-from ai.src.platform_core.db.models import Agent
+from ai.src.platform_core.db.models import Agent, UserModel
+from ai.src.utils.cost import calculate_cost
 
 
 def build_agent_context(
@@ -66,7 +68,7 @@ async def handle_file_upload_to_conversation(
         file: Uploaded file from request
         conversation_id: ID of the conversation
         db: Database session
-        
+
     Returns:
         File metadata dict for attaching to user message
     """
@@ -97,7 +99,7 @@ async def handle_file_upload_to_conversation(
     chat_history.add_message(system_message)
     
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
-    
+
     # Return file metadata for attaching to user message
     return {
         "filename": file.filename,
@@ -133,6 +135,125 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
+def get_user_usage_status(user_id: str, db: Session) -> dict:
+    """
+    Get current usage status for a user.
+
+    Args:
+        user_id: User ID
+        db: Database session
+
+    Returns:
+        Dict with usage status information
+    """
+    user = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not user:
+        return {
+            'user_id': user_id,
+            'requests': 0,
+            'requests_limit': None,
+            'costs': 0.0,
+            'costs_limit': None,
+            'requests_pct': 0,
+            'costs_pct': 0
+        }
+
+    requests_pct = 0
+    if user.requests_limit and user.requests_limit > 0:
+        requests_pct = min(100, (user.requests / user.requests_limit) * 100)
+
+    costs_pct = 0
+    if user.costs_limit and user.costs_limit > 0:
+        costs_pct = min(100, (user.costs / user.costs_limit) * 100)
+
+    return {
+        'user_id': user_id,
+        'requests': user.requests,
+        'requests_limit': user.requests_limit,
+        'costs': user.costs,
+        'costs_limit': user.costs_limit,
+        'requests_pct': requests_pct,
+        'costs_pct': costs_pct
+    }
+
+
+def check_user_limits_and_update_usage(user_id: str, model: str, input_tokens: int, output_tokens: int, db: Session):
+    """
+    Check user limits and update usage statistics.
+
+    Args:
+        user_id: User ID
+        model: Model name used
+        input_tokens: Number of input tokens
+        output_tokens: Number of output tokens
+        db: Database session
+
+    Raises:
+        HTTPException: If user limits are exceeded
+    """
+    # Get user from database
+    user = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # Calculate cost
+    cost_usd = calculate_cost(model, input_tokens, output_tokens)
+
+    # Check request limits
+    if user.requests_limit is not None and user.requests >= user.requests_limit:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Request limit exceeded. Maximum allowed: {user.requests_limit}"
+        )
+
+    # Check cost limits
+    if user.costs_limit is not None and (user.costs + cost_usd) > user.costs_limit:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Cost limit exceeded. Maximum allowed: ${user.costs_limit:.2f}"
+        )
+
+    # Get current usage status before update
+    current_status = get_user_usage_status(user_id, db)
+
+    # Log before updating - for audit trail
+    log.info(f"[CHAT_SERVICE] Processing LLM usage for user {user_id} - Model: {model}, Input tokens: {input_tokens}, Output tokens: {output_tokens}")
+
+    # Build status strings
+    requests_limit_str = f"{current_status['requests_limit']}" if current_status['requests_limit'] else "unlimited"
+    costs_limit_str = f"${current_status['costs_limit']:.2f}" if current_status['costs_limit'] else "unlimited"
+
+    log.info(f"[CHAT_SERVICE] Current usage status - Requests: {current_status['requests']}/{requests_limit_str} ({current_status['requests_pct']}%), Costs: ${current_status['costs']:.6f}/{costs_limit_str} ({current_status['costs_pct']}%)")
+
+    # Update user usage
+    user.requests += 1
+    user.costs += cost_usd
+
+    # Log usage to LLM usage table
+    from ai.src.platform_core.db.models import LlmUsage
+    usage_record = LlmUsage(
+        user_id=user_id,
+        model=model,
+        usage_type="chat",
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cost_usd=cost_usd,
+        timestamp=datetime.utcnow()
+    )
+
+    db.add(usage_record)
+    db.commit()
+
+    # Detailed logging after update
+    user_requests_limit_str = f"{user.requests_limit}" if user.requests_limit else "unlimited"
+    user_costs_limit_str = f"${user.costs_limit:.2f}" if user.costs_limit else "unlimited"
+
+    log.info(f"[CHAT_SERVICE] Updated user {user_id} usage - Requests: {user.requests}/{user_requests_limit_str}, Costs: ${user.costs:.6f}/{user_costs_limit_str}")
+    log.info(f"[CHAT_SERVICE] LLM usage recorded - ID: {usage_record.id}, Model: {model}, Cost: ${cost_usd:.6f}")
+
+    return usage_record
+
+
 def create_agent_instance(
     agent: Agent,
     model: str,
@@ -143,7 +264,7 @@ def create_agent_instance(
     streaming: bool = True,
 ):
     """
-    Create LangChain agent instance with configured tools.
+    Create LangChain agent instance with configured tools using LLM Gateway.
     
     Args:
         agent: Agent database object
@@ -163,18 +284,67 @@ def create_agent_instance(
     
     log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
     
-    agent_instance = create_generic_agent(
-        model=model,
-        temperature=float(agent.temperature),
-        base_prompt=agent.base_prompt,
-        enable_web_search=enable_web_search,
-        enable_code_interpreter=enable_code_interpreter,
-        enable_file_search=enable_file_search,
-        vector_store_id=vector_store_id,
-        streaming=streaming,
-    )
-    
-    return agent_instance
+    # Create LLM instance through gateway instead of direct factory
+    llm_gateway = LLMGateway(db_session=db)
+
+    try:
+        # Validate model first
+        if not llm_gateway.validate_model(model):
+            raise HTTPException(status_code=400, detail=f"Model {model} is not available")
+
+        # Create LLM instance via gateway
+        llm_instance = llm_gateway.create_llm_instance(model, float(agent.temperature), streaming)
+
+        # Build tools list based on configuration
+        tools = []
+
+        # Web search works with all providers
+        if enable_web_search:
+            from ..tools.web_search import web_search_tool
+            tools.append(web_search_tool)
+
+        # Check if using non-OpenAI provider (some tools are OpenAI-only)
+        provider = llm_gateway.get_model_provider(model)
+        using_non_openai = provider in ["anthropic", "xai"]
+
+        # Code interpreter and file search are OpenAI-only
+        if enable_code_interpreter:
+            if using_non_openai:
+                log.info("[CHAT_SERVICE] Code interpreter disabled - OpenAI-only tool")
+            else:
+                from ..tools.code_interpreter import code_interpreter_tool
+                tools.append(code_interpreter_tool)
+
+        if enable_file_search and vector_store_id:
+            if using_non_openai:
+                log.info("[CHAT_SERVICE] File search disabled - OpenAI-only tool")
+            else:
+                from ..tools.file_search import create_file_search_tool
+                tools.append(create_file_search_tool(vector_store_id))
+
+        # Build cache-friendly system prompt
+        from ..prompt import BasePrompts
+        system_prompt = BasePrompts.build_system_prompt(
+            custom_prompt=agent.base_prompt,
+            enable_web_search=enable_web_search,
+            enable_code_interpreter=enable_code_interpreter and not using_non_openai,
+            enable_file_search=enable_file_search and not using_non_openai,
+            model_name=model,
+        )
+
+        # Create agent with gateway LLM instance
+        from langchain.agents import create_agent
+        agent_instance = create_agent(
+            model=llm_instance,
+            tools=tools,
+            system_prompt=system_prompt,
+        )
+
+        return agent_instance
+
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Failed to create agent instance: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create agent: {str(e)}")
 
 
 def run_agent_with_history(
@@ -182,13 +352,26 @@ def run_agent_with_history(
     conversation_id: str,
     message: str,
     db: Session,
-    file_metadata: Optional[dict] = None,
+    user_id: str,
+    model: str,
+    file_metadata: Optional[dict] = None
 ) -> str:
     """
     Run agent with sliding window context and save response.
     
     Uses [Summary] + [Last N Messages] instead of full history
     to prevent context overflow.
+
+    Args:
+        agent_instance: Agent instance
+        conversation_id: Conversation ID
+        message: User message
+        db: Database session
+        user_id: User ID for tracking
+        model: Model name for cost calculation
+
+    Returns:
+        str: AI response
     """
     # Get chat history
     chat_history = get_chat_history(conversation_id)
@@ -216,6 +399,41 @@ def run_agent_with_history(
     # Save AI response to history
     chat_history.add_ai_message(ai_reply)
     
+    # Calculate token usage and update user limits
+    try:
+        # Extract token usage from result
+        input_tokens = 0
+        output_tokens = 0
+
+        # Try to get token usage from response
+        if hasattr(result, 'usage_metadata'):
+            # LangChain format
+            usage_metadata = result.usage_metadata
+            input_tokens = usage_metadata.get('input_tokens', 0)
+            output_tokens = usage_metadata.get('output_tokens', 0)
+            log.info(f"[CHAT_SERVICE] Extracted token usage from LangChain metadata - Input: {input_tokens}, Output: {output_tokens}")
+        elif hasattr(result, 'response_metadata') and 'token_usage' in result.response_metadata:
+            # OpenAI format
+            token_usage = result.response_metadata['token_usage']
+            input_tokens = token_usage.get('prompt_tokens', 0)
+            output_tokens = token_usage.get('completion_tokens', 0)
+            log.info(f"[CHAT_SERVICE] Extracted token usage from OpenAI metadata - Input: {input_tokens}, Output: {output_tokens}")
+        else:
+            log.warning(f"[CHAT_SERVICE] No token usage data available in response for cost tracking")
+
+        # Check limits and update usage
+        if input_tokens > 0 or output_tokens > 0:
+            log.info(f"[CHAT_SERVICE] Processing usage update for user {user_id} - Model: {model}, Input: {input_tokens}, Output: {output_tokens}")
+            usage_record = check_user_limits_and_update_usage(user_id, model, input_tokens, output_tokens, db)
+            log.info(f"[CHAT_SERVICE] Usage update completed successfully - Record ID: {usage_record.id}")
+        else:
+            log.warning(f"[CHAT_SERVICE] Skipping usage update - No valid token data (Input: {input_tokens}, Output: {output_tokens})")
+
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Failed to update usage: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to update usage: {str(e)}")
+
     return ai_reply
 
 
@@ -224,12 +442,22 @@ async def stream_agent_response(
     conversation_id: str,
     message: str,
     db: Session,
-    file_metadata: Optional[dict] = None,
+    user_id: str,
+    model: str,
+    file_metadata: Optional[dict] = None
 ):
     """
     Async generator that streams agent response tokens.
     Uses sliding window context: [Summary] + [Last N Messages]
     Saves user message before streaming, AI response after.
+
+    Args:
+        agent_instance: Agent instance
+        conversation_id: Conversation ID
+        message: User message
+        db: Database session
+        user_id: User ID for tracking
+        model: Model name for cost calculation
     """
     # Get chat history
     chat_history = get_chat_history(conversation_id)
@@ -280,6 +508,26 @@ async def stream_agent_response(
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
         
+        # Calculate token usage and update user limits
+        try:
+            # For streaming, we need to estimate token usage since we don't have direct access
+            # We'll use a simple estimation based on character count
+            # This is a rough estimate - actual token counting would require the full response metadata
+            input_tokens = len(message) // 4  # Rough estimate: 4 chars per token
+            output_tokens = len(full_response) // 4  # Rough estimate: 4 chars per token
+
+            log.info(f"[CHAT_SERVICE] Estimated streaming token usage - Input: {input_tokens} (from {len(message)} chars), Output: {output_tokens} (from {len(full_response)} chars)")
+
+            # Check limits and update usage
+            log.info(f"[CHAT_SERVICE] Processing streaming usage update for user {user_id} - Model: {model}")
+            usage_record = check_user_limits_and_update_usage(user_id, model, input_tokens, output_tokens, db)
+            log.info(f"[CHAT_SERVICE] Streaming usage update completed - Record ID: {usage_record.id}")
+
+        except Exception as e:
+            log.error(f"[CHAT_SERVICE] Failed to update usage for streaming: {str(e)}")
+            db.rollback()
+            raise HTTPException(status_code=500, detail=f"Failed to update usage: {str(e)}")
+
         # Trigger summarization check (inline since we're already async)
         from ..services.summarizer import maybe_summarize_conversation
         try:

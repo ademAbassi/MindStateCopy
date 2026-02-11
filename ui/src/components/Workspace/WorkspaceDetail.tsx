@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
+import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -84,6 +84,342 @@ declare global {
     webkitSpeechRecognition: new () => SpeechRecognition;
   }
 }
+
+const getSelectedLanguage = () => {
+  return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const workspaceTranslations = {
+  Français: {
+    modelsLoading: "Chargement des modèles...",
+    modelsNone: "Aucun modèle disponible",
+    editAgentTitle: "Modifier l'agent",
+    createAgentTitle: "Créer un agent",
+    editWorkspaceTitle: "Modifier l'espace",
+    agentNameLabel: "Nom de l'agent",
+    agentNamePlaceholder: "Entrer le nom de l'agent",
+    agentDescriptionLabel: "Description",
+    agentDescriptionPlaceholder: "Entrer la description",
+    agentRulesLabel: "Règles et rôle de l'agent",
+    agentRulesPlaceholder: "Décrivez le prompt principal de l'agent",
+    workspaceSelectLabel: "Sélectionner un espace de travail",
+    creativityLabel: "Créativité",
+    submitting: "En cours...",
+    saveAgent: "Enregistrer",
+    createAgentAction: "Créer l'agent",
+    workspaceLabel: "Espace de travail",
+    workspaceFallback: "Espace",
+    workspaceUpdated: "Espace modifié !",
+    workspaceDeleted: "Espace supprimé !",
+    conversationDeleted: "Conversation supprimée !",
+    deleteAction: "Supprimer",
+    deletingAction: "Suppression...",
+    editAction: "Modifier",
+    historyTab: "Historique des conversations",
+    agentsTab: "Agents créés",
+    documentsTab: "Documents et médias",
+    noConversations: "Vos conversations apparaîtront ici. Lancez vos automatisations ci-dessus pour commencer.",
+    noMessage: "Aucun message",
+    noAgents: "Il n'y a pas d'agents à afficher !",
+    createFirstAgent: "Créez votre premier Agent IA",
+    automationSuffix: "et lancez une automatisation",
+    noAgentDescription: "Aucune description fournie.",
+    noDocuments: "Il n'y a pas de documents à afficher !",
+    tableName: "Nom",
+    tableAdded: "Ajouté le",
+    tableSize: "Taille",
+    deleteWorkspaceTitle: "Supprimer l'espace",
+    deleteAgentTitle: "Supprimer l'agent",
+    deleteMessage: "Voulez-vous vraiment supprimer",
+    workspaceDescriptionFallback: "Description de l'utilisation de cet espace et son fonctionnement",
+    workspaceNotFound: "Espace introuvable.",
+    addAgent: "Ajouter un agent",
+    uploading: "Téléversement...",
+    addDocument: "Ajouter un document",
+    openConversation: "Ouvrir la conversation",
+    workspaceFilesLabel: "Fichiers Workspace",
+    uploadFileAction: "Importer un fichier",
+    webSearchLabel: "Recherche Web",
+    codeInterpreterLabel: "Interpréteur de code",
+    basePromptLabel: "Invite du système de base",
+    basePromptPlaceholder: "Entrer l'invite",
+    cancelAction: "Annuler",
+    confirmAction: "Confirmer",
+    nameLabel: "Nom",
+    descriptionLabel: "Description",
+    modelUnknown: "Modèle inconnu",
+    modelError: "Erreur",
+    modelChanged: "Modèle changé pour",
+    modelChangeError: "Erreur lors du changement de modèle",
+    fileAttached: "Fichier attaché",
+    documentAdded: "Document ajouté !",
+    fileDeleted: "Supprimé !",
+    agentDeleted: "Agent supprimé !",
+    deleteError: "Erreur lors de la suppression",
+    genericError: "Erreur",
+    speechNotSupported: "La reconnaissance vocale n'est pas supportée par votre navigateur.",
+    speechServiceError: "Erreur de connexion au service vocal.",
+    speechMicDenied: "Accès au microphone refusé. Autorisez l'accès dans les paramètres.",
+    speechNetworkError: "Erreur réseau. Vérifiez votre connexion internet.",
+    speechErrorPrefix: "Erreur",
+    speechStartError: "Impossible de démarrer la reconnaissance vocale.",
+    speechStartHint: "Commencez à parler...",
+    speechRecordingTitle: "Enregistrement en cours...",
+    speechRecordingHint: "Parlez maintenant. Vos mots apparaîtront ci-dessous.",
+    speechStopTitle: "Arrêter l'enregistrement",
+    speechStartTitle: "Reconnaissance vocale",
+    inputHint: "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne",
+    inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou mentionnez-le avec @agent...",
+  },
+  English: {
+    modelsLoading: "Loading models...",
+    modelsNone: "No models available",
+    editAgentTitle: "Edit agent",
+    createAgentTitle: "Create an agent",
+    editWorkspaceTitle: "Edit workspace",
+    agentNameLabel: "Agent name",
+    agentNamePlaceholder: "Enter the agent name",
+    agentDescriptionLabel: "Description",
+    agentDescriptionPlaceholder: "Enter the description",
+    agentRulesLabel: "Agent rules and role",
+    agentRulesPlaceholder: "Describe the agent's main prompt",
+    workspaceSelectLabel: "Select a workspace",
+    creativityLabel: "Creativity",
+    submitting: "Submitting...",
+    saveAgent: "Save",
+    createAgentAction: "Create agent",
+    workspaceLabel: "Workspace",
+    workspaceFallback: "Workspace",
+    workspaceUpdated: "Workspace updated!",
+    workspaceDeleted: "Workspace deleted!",
+    conversationDeleted: "Conversation deleted!",
+    deleteAction: "Delete",
+    deletingAction: "Deleting...",
+    editAction: "Edit",
+    historyTab: "Conversation history",
+    agentsTab: "Created agents",
+    documentsTab: "Documents and media",
+    noConversations: "Your conversations will appear here. Start your automations above to begin.",
+    noMessage: "No message",
+    noAgents: "There are no agents to display!",
+    createFirstAgent: "Create your first AI Agent",
+    automationSuffix: "and start automation",
+    noAgentDescription: "No description provided.",
+    noDocuments: "There are no documents to display!",
+    tableName: "Name",
+    tableAdded: "Added on",
+    tableSize: "Size",
+    deleteWorkspaceTitle: "Delete workspace",
+    deleteAgentTitle: "Delete agent",
+    deleteMessage: "Do you really want to delete",
+    workspaceDescriptionFallback: "Description of how this workspace is used and how it works",
+    workspaceNotFound: "Workspace not found.",
+    addAgent: "Add agent",
+    uploading: "Uploading...",
+    addDocument: "Add document",
+    openConversation: "Open conversation",
+    workspaceFilesLabel: "Workspace files",
+    uploadFileAction: "Upload a file",
+    webSearchLabel: "Web search",
+    codeInterpreterLabel: "Code interpreter",
+    basePromptLabel: "Base system prompt",
+    basePromptPlaceholder: "Enter the prompt",
+    cancelAction: "Cancel",
+    confirmAction: "Confirm",
+    nameLabel: "Name",
+    descriptionLabel: "Description",
+    modelUnknown: "Unknown model",
+    modelError: "Error",
+    modelChanged: "Model changed to",
+    modelChangeError: "Error changing model",
+    fileAttached: "File attached",
+    documentAdded: "Document added!",
+    fileDeleted: "Deleted!",
+    agentDeleted: "Agent deleted!",
+    deleteError: "Error during deletion",
+    genericError: "Error",
+    speechNotSupported: "Speech recognition is not supported by your browser.",
+    speechServiceError: "Unable to connect to the speech service.",
+    speechMicDenied: "Microphone access denied. Allow access in your settings.",
+    speechNetworkError: "Network error. Check your internet connection.",
+    speechErrorPrefix: "Error",
+    speechStartError: "Unable to start speech recognition.",
+    speechStartHint: "Start speaking...",
+    speechRecordingTitle: "Recording in progress...",
+    speechRecordingHint: "Speak now. Your words will appear below.",
+    speechStopTitle: "Stop recording",
+    speechStartTitle: "Speech recognition",
+    inputHint: "Press Enter to send, Shift + Enter for a new line",
+    inputPlaceholderNoAgent: "Describe your agent's mission or mention @agent...",
+  },
+  Espagnol: {
+    modelsLoading: "Cargando modelos...",
+    modelsNone: "No hay modelos disponibles",
+    editAgentTitle: "Editar agente",
+    createAgentTitle: "Crear un agente",
+    editWorkspaceTitle: "Editar espacio",
+    agentNameLabel: "Nombre del agente",
+    agentNamePlaceholder: "Ingrese el nombre del agente",
+    agentDescriptionLabel: "Descripción",
+    agentDescriptionPlaceholder: "Ingrese la descripción",
+    agentRulesLabel: "Reglas y rol del agente",
+    agentRulesPlaceholder: "Describa el prompt principal del agente",
+    workspaceSelectLabel: "Seleccionar un espacio de trabajo",
+    creativityLabel: "Creatividad",
+    submitting: "Enviando...",
+    saveAgent: "Guardar",
+    createAgentAction: "Crear agente",
+    workspaceLabel: "Espacio de trabajo",
+    workspaceFallback: "Espacio",
+    workspaceUpdated: "¡Espacio actualizado!",
+    workspaceDeleted: "¡Espacio eliminado!",
+    conversationDeleted: "¡Conversación eliminada!",
+    deleteAction: "Eliminar",
+    deletingAction: "Eliminando...",
+    editAction: "Editar",
+    historyTab: "Historial de conversaciones",
+    agentsTab: "Agentes creados",
+    documentsTab: "Documentos y medios",
+    noConversations: "Tus conversaciones aparecerán aquí. Inicia tus automatizaciones arriba para comenzar.",
+    noMessage: "Sin mensajes",
+    noAgents: "No hay agentes para mostrar.",
+    createFirstAgent: "Cree su primer Agente IA",
+    automationSuffix: "y comience la automatización",
+    noAgentDescription: "No se proporcionó descripción.",
+    noDocuments: "No hay documentos para mostrar.",
+    tableName: "Nombre",
+    tableAdded: "Agregado el",
+    tableSize: "Tamaño",
+    deleteWorkspaceTitle: "Eliminar espacio",
+    deleteAgentTitle: "Eliminar agente",
+    deleteMessage: "¿Realmente desea eliminar",
+    workspaceDescriptionFallback: "Descripción de cómo se usa este espacio y cómo funciona",
+    workspaceNotFound: "Espacio no encontrado.",
+    addAgent: "Agregar agente",
+    uploading: "Cargando...",
+    addDocument: "Agregar documento",
+    openConversation: "Abrir conversación",
+    workspaceFilesLabel: "Archivos del espacio",
+    uploadFileAction: "Subir un archivo",
+    webSearchLabel: "Búsqueda web",
+    codeInterpreterLabel: "Intérprete de código",
+    basePromptLabel: "Prompt del sistema base",
+    basePromptPlaceholder: "Ingrese el prompt",
+    cancelAction: "Cancelar",
+    confirmAction: "Confirmar",
+    nameLabel: "Nombre",
+    descriptionLabel: "Descripción",
+    modelUnknown: "Modelo desconocido",
+    modelError: "Error",
+    modelChanged: "Modelo cambiado a",
+    modelChangeError: "Error al cambiar el modelo",
+    fileAttached: "Archivo adjunto",
+    documentAdded: "¡Documento agregado!",
+    fileDeleted: "¡Eliminado!",
+    agentDeleted: "¡Agente eliminado!",
+    deleteError: "Error al eliminar",
+    genericError: "Error",
+    speechNotSupported: "El reconocimiento de voz no es compatible con tu navegador.",
+    speechServiceError: "Error de conexión al servicio de voz.",
+    speechMicDenied: "Acceso al micrófono denegado. Permite el acceso en la configuración.",
+    speechNetworkError: "Error de red. Verifica tu conexión a internet.",
+    speechErrorPrefix: "Error",
+    speechStartError: "No se puede iniciar el reconocimiento de voz.",
+    speechStartHint: "Empieza a hablar...",
+    speechRecordingTitle: "Grabación en curso...",
+    speechRecordingHint: "Habla ahora. Tus palabras aparecerán abajo.",
+    speechStopTitle: "Detener grabación",
+    speechStartTitle: "Reconocimiento de voz",
+    inputHint: "Pulse Enter para enviar, Shift + Enter para una nueva línea",
+    inputPlaceholderNoAgent: "Describa la misión de su agente o mencione @agent...",
+  },
+  Deutsch: {
+    modelsLoading: "Modelle werden geladen...",
+    modelsNone: "Keine Modelle verfügbar",
+    editAgentTitle: "Agent bearbeiten",
+    createAgentTitle: "Agent erstellen",
+    editWorkspaceTitle: "Arbeitsbereich bearbeiten",
+    agentNameLabel: "Agentenname",
+    agentNamePlaceholder: "Agentennamen eingeben",
+    agentDescriptionLabel: "Beschreibung",
+    agentDescriptionPlaceholder: "Beschreibung eingeben",
+    agentRulesLabel: "Agentenregeln und Rolle",
+    agentRulesPlaceholder: "Beschreiben Sie den Hauptprompt des Agenten",
+    workspaceSelectLabel: "Arbeitsbereich auswählen",
+    creativityLabel: "Kreativität",
+    submitting: "Wird gesendet...",
+    saveAgent: "Speichern",
+    createAgentAction: "Agent erstellen",
+    workspaceLabel: "Arbeitsbereich",
+    workspaceFallback: "Arbeitsbereich",
+    workspaceUpdated: "Arbeitsbereich aktualisiert!",
+    workspaceDeleted: "Arbeitsbereich gelöscht!",
+    conversationDeleted: "Unterhaltung gelöscht!",
+    deleteAction: "Löschen",
+    deletingAction: "Wird gelöscht...",
+    editAction: "Bearbeiten",
+    historyTab: "Unterhaltungsverlauf",
+    agentsTab: "Erstellte Agenten",
+    documentsTab: "Dokumente und Medien",
+    noConversations: "Ihre Unterhaltungen erscheinen hier. Starten Sie oben Ihre Automatisierungen, um zu beginnen.",
+    noMessage: "Keine Nachricht",
+    noAgents: "Es gibt keine Agenten zum Anzeigen.",
+    createFirstAgent: "Erstellen Sie Ihren ersten KI-Agenten",
+    automationSuffix: "und starten Sie die Automatisierung",
+    noAgentDescription: "Keine Beschreibung vorhanden.",
+    noDocuments: "Es gibt keine Dokumente zum Anzeigen.",
+    tableName: "Name",
+    tableAdded: "Hinzugefügt am",
+    tableSize: "Größe",
+    deleteWorkspaceTitle: "Arbeitsbereich löschen",
+    deleteAgentTitle: "Agent löschen",
+    deleteMessage: "Möchten Sie wirklich löschen",
+    workspaceDescriptionFallback: "Beschreibung der Nutzung dieses Arbeitsbereichs und seiner Funktionsweise",
+    workspaceNotFound: "Arbeitsbereich nicht gefunden.",
+    addAgent: "Agent hinzufügen",
+    uploading: "Hochladen...",
+    addDocument: "Dokument hinzufügen",
+    openConversation: "Unterhaltung öffnen",
+    workspaceFilesLabel: "Arbeitsbereich-Dateien",
+    uploadFileAction: "Datei hochladen",
+    webSearchLabel: "Websuche",
+    codeInterpreterLabel: "Code-Interpreter",
+    basePromptLabel: "Basis-Systemprompt",
+    basePromptPlaceholder: "Prompt eingeben",
+    cancelAction: "Abbrechen",
+    confirmAction: "Bestätigen",
+    nameLabel: "Name",
+    descriptionLabel: "Beschreibung",
+    modelUnknown: "Unbekanntes Modell",
+    modelError: "Fehler",
+    modelChanged: "Modell gewechselt zu",
+    modelChangeError: "Fehler beim Modellwechsel",
+    fileAttached: "Datei angehängt",
+    documentAdded: "Dokument hinzugefügt!",
+    fileDeleted: "Gelöscht!",
+    agentDeleted: "Agent gelöscht!",
+    deleteError: "Fehler beim Löschen",
+    genericError: "Fehler",
+    speechNotSupported: "Spracherkennung wird von Ihrem Browser nicht unterstützt.",
+    speechServiceError: "Verbindung zum Sprachdienst fehlgeschlagen.",
+    speechMicDenied: "Mikrofonzugriff verweigert. Erlauben Sie den Zugriff in den Einstellungen.",
+    speechNetworkError: "Netzwerkfehler. Prüfen Sie Ihre Internetverbindung.",
+    speechErrorPrefix: "Fehler",
+    speechStartError: "Spracherkennung konnte nicht gestartet werden.",
+    speechStartHint: "Beginnen Sie zu sprechen...",
+    speechRecordingTitle: "Aufnahme läuft...",
+    speechRecordingHint: "Sprechen Sie jetzt. Ihre Worte erscheinen unten.",
+    speechStopTitle: "Aufnahme stoppen",
+    speechStartTitle: "Spracherkennung",
+    inputHint: "Enter zum Senden, Shift + Enter für eine neue Zeile",
+    inputPlaceholderNoAgent: "Beschreiben Sie die Aufgabe Ihres Agenten oder erwähnen Sie @agent...",
+  },
+};
+
+const getWorkspaceTranslations = (language?: string) => {
+  const key = language || getSelectedLanguage();
+  return workspaceTranslations[key as keyof typeof workspaceTranslations] || workspaceTranslations.Français;
+};
 
 const BackIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -464,6 +800,7 @@ const ToolsMenuPopover: React.FC<{
   enableWorkspaceFiles: boolean;
   setEnableWorkspaceFiles: (v: boolean) => void;
 }> = ({ fileInputRef, webSearch, setWebSearch, codeIntegrator, setCodeIntegrator, enableWorkspaceFiles, setEnableWorkspaceFiles }) => {
+  const t = getWorkspaceTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLDivElement>(null);
   const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
@@ -552,7 +889,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M5.83301 10H14.1663" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div className="text-neutral-600 text-sm font-medium font-['Inter'] leading-tight">Importer un fichier</div>
+                <div className="text-neutral-600 text-sm font-medium font-['Inter'] leading-tight">{t.uploadFileAction}</div>
               </div>
 
               <div
@@ -614,7 +951,7 @@ const ToolsMenuPopover: React.FC<{
                   className={`text-sm font-medium ${webSearch ? "text-purple-700" : "text-zinc-600"
                     }`}
                 >
-                  Recherche Web
+                  {t.webSearchLabel}
                 </span>
               </div>
 
@@ -630,7 +967,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Interpréteur de code</div>
+                <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.codeInterpreterLabel}</div>
               </div>
               <div
                 onClick={() => { setEnableWorkspaceFiles(!enableWorkspaceFiles); setIsOpen(false); }}
@@ -643,7 +980,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Fichiers Workspace</div>
+                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.workspaceFilesLabel}</div>
               </div>
             </div>
           </div>
@@ -669,6 +1006,7 @@ const ModelSelectPopover: React.FC<{
   setSelectedModelName,
   userId,
 }) => {
+    const t = getWorkspaceTranslations();
     const [isOpen, setIsOpen] = useState(false);
     const [llms, setLlms] = useState<LLM[]>([]);
     const [loading, setLoading] = useState(true);
@@ -691,12 +1029,12 @@ const ModelSelectPopover: React.FC<{
           const defaultId = def.model;
           setSelectedModelId(defaultId);
           const defaultModel = models.find((m) => m.id === defaultId);
-          setSelectedModelName(defaultModel?.name || defaultId || "Modèle inconnu");
-        } catch (err) {
-          console.error("Erreur chargement modèles :", err);
-          toast.error("Impossible de charger les modèles");
-          setSelectedModelName("Erreur");
-        } finally {
+          setSelectedModelName(defaultModel?.name || defaultId || t.modelUnknown);
+          } catch (err) {
+            console.error("Erreur chargement modèles :", err);
+            toast.error(t.genericError);
+            setSelectedModelName(t.modelError);
+          } finally {
           setLoading(false);
         }
       };
@@ -760,9 +1098,9 @@ const ModelSelectPopover: React.FC<{
           scope: "global",
           scope_id: "global"
         });
-        toast.success(`Modèle changé pour ${modelName}`);
+        toast.success(`${t.modelChanged} ${modelName}`);
       } catch (err) {
-        toast.error("Erreur lors du changement de modèle");
+        toast.error(t.modelChangeError);
       }
     };
 
@@ -799,10 +1137,10 @@ const ModelSelectPopover: React.FC<{
                 }}
               >
                 <div className="self-stretch flex flex-col justify-start items-start gap-1">
-                  {loading ? (
-                    <div className="w-full p-4 text-center text-neutral-500">Chargement des modèles...</div>
-                  ) : llms.length === 0 ? (
-                    <div className="w-full p-4 text-center text-neutral-500">Aucun modèle disponible</div>
+                    {loading ? (
+                      <div className="w-full p-4 text-center text-neutral-500">{t.modelsLoading}</div>
+                    ) : llms.length === 0 ? (
+                      <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
                   ) : (
                     llms.map((model) => (
                       <div
@@ -832,12 +1170,13 @@ const ModelSelectPopover: React.FC<{
       </div>
     );
   };
-  const FileMenuPopover: React.FC<{
+const FileMenuPopover: React.FC<{
   file: WorkspaceFile;
   onDownload: () => void;
   onDelete: () => void;
   isDeleting: boolean;
 }> = ({ file, onDownload, onDelete, isDeleting }) => {
+  const t = getWorkspaceTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -984,7 +1323,7 @@ const ModelSelectPopover: React.FC<{
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
               >
                 <IconTrash size={16} />
-                {isDeleting ? "Suppression..." : "Supprimer"}
+                  {isDeleting ? t.deletingAction : t.deleteAction}
               </button>
             </div>
           </>,
@@ -999,6 +1338,7 @@ const AgentMenuPopover: React.FC<{
   onDelete: () => void;
   onOpenConversation?: () => void;
 }> = ({ agent, onEdit, onDelete, onOpenConversation }) => {
+  const t = getWorkspaceTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -1097,9 +1437,9 @@ const AgentMenuPopover: React.FC<{
                     <path d="M8 3.33337V12.6667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                     <path d="M3.33301 8H12.6663" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
-                  Ouvrir la conversation
-                </button>
-              )}
+                    {t.openConversation}
+                  </button>
+                )}
               
               <button
                 onClick={() => {
@@ -1108,9 +1448,9 @@ const AgentMenuPopover: React.FC<{
                 }}
                 className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
               >
-                <IconPencil size={16} />
-                Modifier
-              </button>
+                  <IconPencil size={16} />
+                  {t.editAction}
+                </button>
               
               <button
                 onClick={() => {
@@ -1119,9 +1459,9 @@ const AgentMenuPopover: React.FC<{
                 }}
                 className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors text-sm"
               >
-                <IconTrash size={16} />
-                Supprimer
-              </button>
+                  <IconTrash size={16} />
+                  {t.deleteAction}
+                </button>
             </div>
           </>,
           document.body
@@ -1206,6 +1546,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
   onAgentUpdated,
   editingAgent,
 }) => {
+  const t = getWorkspaceTranslations();
   const [agent, setAgent] = useState<AgentConfig>({
     name: "",
     description: "",
@@ -1262,16 +1603,16 @@ const AgentModal: React.FC<AgentModalProps> = ({
           clientId: agent.clientId,
           workspaceId: agent.workspaceId,
         });
-        toast.success("Agent modifié !");
+        toast.success(t.editAgentTitle);
         onAgentUpdated({ ...editingAgent, ...updated });
       } else {
         const res = await createAgent({ ...agent, userId });
-        toast.success("Agent créé !");
+        toast.success(t.createAgentTitle);
         onAgentCreated(res);
       }
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || "Erreur");
+      toast.error(err?.message || t.genericError);
     } finally {
       setIsSubmitting(false);
     }
@@ -1291,7 +1632,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
         {/* Header avec X gris */}
         <div className="self-stretch flex items-center justify-between">
           <div className="text-neutral-800 text-2xl font-semibold font-['Inter']">
-            {editingAgent ? "Modifier l'agent" : "Créer un agent"}
+            {editingAgent ? t.editAgentTitle : t.createAgentTitle}
           </div>
           <button
             onClick={onClose}
@@ -1305,9 +1646,9 @@ const AgentModal: React.FC<AgentModalProps> = ({
           {/* Nom */}
           <div className="self-stretch flex flex-col gap-3">
             <div className="self-stretch flex items-center gap-1">
-              <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                Nom de l'agent
-              </span>
+                <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                  {t.agentNameLabel}
+                </span>
               <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
             </div>
             <input
@@ -1316,7 +1657,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
               value={agent.name}
               onChange={handleChange}
               required
-              placeholder="Entrer le nom de l'agent"
+              placeholder={t.agentNamePlaceholder}
               className="self-stretch h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
@@ -1324,14 +1665,14 @@ const AgentModal: React.FC<AgentModalProps> = ({
           {/* Description */}
           <div className="self-stretch flex flex-col gap-3">
             <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-              Description
+              {t.agentDescriptionLabel}
             </div>
             <textarea
               name="description"
               value={agent.description}
               onChange={handleChange}
               rows={4}
-              placeholder="Entrer la description"
+              placeholder={t.agentDescriptionPlaceholder}
               className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
@@ -1340,7 +1681,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
           <div className="self-stretch flex flex-col gap-3">
             <div className="flex items-center gap-1">
               <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                Invite du système de base
+                {t.basePromptLabel}
               </span>
               <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
             </div>
@@ -1350,20 +1691,20 @@ const AgentModal: React.FC<AgentModalProps> = ({
               onChange={handleChange}
               required
               rows={4}
-              placeholder="Entrer l'invite"
+              placeholder={t.basePromptPlaceholder}
               className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
 
-          {/* Espace de travail */}
-          <div className="self-stretch flex flex-col gap-3">
-            <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-              Espace de travail
-            </div>
-            <div className="self-stretch h-11 px-2 py-3 bg-neutral-100 rounded-xl outline outline-[0.50px] outline-zinc-300 flex items-center">
-              <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">
-                {workspaceName || "Espace"}
+          {/* Workspace */}
+            <div className="self-stretch flex flex-col gap-3">
+              <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                {t.workspaceLabel}
               </div>
+            <div className="self-stretch h-11 px-2 py-3 bg-neutral-100 rounded-xl outline outline-[0.50px] outline-zinc-300 flex items-center">
+                <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">
+                  {workspaceName || t.workspaceFallback}
+                </div>
             </div>
           </div>
 
@@ -1371,7 +1712,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
           <div className="self-stretch flex flex-col gap-3">
             <div className="self-stretch flex items-center justify-between">
               <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                Créativité
+                {t.creativityLabel}
               </div>
               <div className="text-neutral-800 text-sm font-medium font-['Inter'] leading-5">
                 {agent.temperature.toFixed(1)}
@@ -1412,7 +1753,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
               className="flex-1 px-4 py-3 bg-neutral-50 rounded-2xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 flex justify-center items-center text-zinc-700 text-base font-semibold font-['Inter'] transition-all duration-200 hover:bg-neutral-100"
               style={{ borderRadius: "16px" }}
             >
-              Annuler
+              {t.cancelAction}
             </button>
             <button
               type="submit"
@@ -1424,7 +1765,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                 opacity: isFormValid ? 1 : 0.5
               }}
             >
-              {isSubmitting ? "En cours..." : editingAgent ? "Enregistrer" : "Créer l'agent"}
+              {isSubmitting ? t.submitting : editingAgent ? t.saveAgent : t.createAgentAction}
             </button>
           </div>
         </form>
@@ -1442,6 +1783,7 @@ interface WorkspaceModalProps {
 }
 
 const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, workspace, userId, onWorkspaceUpdated }) => {
+  const t = getWorkspaceTranslations();
   const [form, setForm] = useState({ name: "", description: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -1455,11 +1797,11 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
     setIsSubmitting(true);
     try {
       const updated = await updateWorkspace(workspace.id, { name: form.name, description: form.description, user_id: userId });
-      toast.success("Espace modifié !");
+      toast.success(t.workspaceUpdated);
       onWorkspaceUpdated(updated);
       onClose();
     } catch (err: any) {
-      toast.error(err.message || "Erreur");
+      toast.error(err.message || t.genericError);
     } finally {
       setIsSubmitting(false);
     }
@@ -1470,8 +1812,8 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
       <div style={{ width: 480, padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>Modifier l'espace</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+            <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>{t.editWorkspaceTitle}</span>
           <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
             <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
           </button>
@@ -1479,7 +1821,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-              Nom <span style={{ color: "#F87171" }}>*</span>
+              {t.nameLabel} <span style={{ color: "#F87171" }}>*</span>
             </label>
             <input
               type="text"
@@ -1500,7 +1842,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
             />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>Description</label>
+            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.descriptionLabel}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -1534,7 +1876,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
                 cursor: "pointer",
               }}
             >
-              Annuler
+              {t.cancelAction}
             </button>
             <button
               type="submit"
@@ -1552,7 +1894,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
                 opacity: isSubmitting ? 0.5 : 1,
               }}
             >
-              {isSubmitting ? "..." : "Modifier"}
+              {isSubmitting ? t.submitting : t.editAction}
             </button>
           </div>
         </form>
@@ -1571,6 +1913,7 @@ interface DeleteModalProps {
 }
 
 const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClose, onConfirm }) => {
+  const t = getWorkspaceTranslations();
   if (!isOpen) return null;
 
   return createPortal(
@@ -1593,7 +1936,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
               cursor: "pointer",
             }}
           >
-            Annuler
+            {t.cancelAction}
           </button>
           <button
             onClick={onConfirm}
@@ -1609,7 +1952,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
               cursor: "pointer",
             }}
           >
-            Supprimer
+            {t.deleteAction}
           </button>
         </div>
       </div>
@@ -1619,15 +1962,16 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
 };
 
 const AgentMentionPopover: React.FC<{ agents: Agent[]; onSelect: (agentName: string) => void }> = ({ agents, onSelect }) => {
+  const t = getWorkspaceTranslations();
   if (agents.length === 0) return null;
 
   return createPortal(
     <div className="fixed z-50 bottom-32 left-1/2 -translate-x-1/2">
       <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
         <div className="self-stretch flex flex-col justify-start items-start gap-1">
-          <div className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2">
-            <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">Agents créés</div>
-          </div>
+            <div className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2">
+              <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">{t.agentsTab}</div>
+            </div>
           {agents.map((agent) => (
             <div
               key={agent.id}
@@ -1667,6 +2011,29 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   const [openConvMenuId, setOpenConvMenuId] = useState<string | null>(null);
   const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
   const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+  const t = useMemo(() => getWorkspaceTranslations(currentLanguage), [currentLanguage]);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      setCurrentLanguage(lang);
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    const interval = setInterval(() => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      if (lang !== currentLanguage) {
+        setCurrentLanguage(lang);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [currentLanguage]);
 
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -1714,7 +2081,7 @@ const animationFrameRef = useRef<number | null>(null);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
-  const [selectedModelName, setSelectedModelName] = useState<string>("Chargement...");
+  const [selectedModelName, setSelectedModelName] = useState<string>(t.modelsLoading);
   const [messages, setMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([]);
   const [isLoadingResponse, setIsLoadingResponse] = useState(false);
 
@@ -1733,7 +2100,7 @@ const animationFrameRef = useRef<number | null>(null);
     const file = e.target.files?.[0];
     if (file) {
       setChatFile(file);
-      toast.success(`Fichier "${file.name}" attaché`);
+      toast.success(`${t.fileAttached} "${file.name}"`);
     }
   };
 
@@ -1843,10 +2210,10 @@ useEffect(() => {
     try {
       await deleteConversation(id, userId);
       setConversations((prev) => prev.filter((c) => c.id !== id));
-      toast.success("Conversation supprimée !");
+        toast.success(t.conversationDeleted);
     } catch (err: any) {
       console.error(err);
-      toast.error(err?.message || "Erreur lors de la suppression");
+      toast.error(err?.message || t.deleteError);
     } finally {
       setDeletingConvId(null);
     }
@@ -1882,7 +2249,7 @@ useEffect(() => {
     listWorkspaces(userId)
       .then((d) => {
         const found = (d.workspaces || []).find((w: Workspace) => w.id === workspaceId);
-        if (!found) setError("Espace introuvable.");
+        if (!found) setError(t.workspaceNotFound);
         else setWorkspace(found);
       })
       .catch((e) => setError(e.message))
@@ -1937,9 +2304,9 @@ useEffect(() => {
       const nf = await uploadWorkspaceFile(workspaceId, file);
       setFiles((p) => [nf, ...p]);
       setFileCount((p) => p + 1);
-      toast.success("Document ajouté !");
+      toast.success(t.documentAdded);
     } catch (err: any) {
-      toast.error(err.message || "Erreur");
+      toast.error(err.message || t.genericError);
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -1953,9 +2320,9 @@ const handleDeleteFile = async (fileId: string) => {
     await deleteWorkspaceFile(workspaceId, fileId);
     setFiles((p) => p.filter((f) => f.id !== fileId));
     setFileCount((p) => Math.max(p - 1, 0));
-    toast.success("Supprimé !");
+    toast.success(t.fileDeleted);
   } catch (err: any) {
-    toast.error(err.message || "Erreur");
+    toast.error(err.message || t.genericError);
   } finally {
     setDeletingFileId(null);
   }
@@ -1963,11 +2330,11 @@ const handleDeleteFile = async (fileId: string) => {
 
   const handleDownloadFile = async (file: WorkspaceFile) => {
     if (!workspaceId) return;
-    try {
-      await downloadWorkspaceFile(workspaceId, file.id, file.filename);
-    } catch (err: any) {
-      toast.error(err.message || "Erreur");
-    }
+  try {
+    await downloadWorkspaceFile(workspaceId, file.id, file.filename);
+  } catch (err: any) {
+      toast.error(err.message || t.genericError);
+  }
   };
 
   const handleAgentCreated = (a: Agent) => {
@@ -2002,17 +2369,17 @@ const handleDeleteFile = async (fileId: string) => {
         await deleteAgent(Number(deleteTarget.id));
         setAgents((p) => p.filter((a) => a.id !== deleteTarget.id));
         setAgentCount((p) => Math.max(p - 1, 0));
-        toast.success("Agent supprimé !");
+        toast.success(t.agentDeleted);
       } catch {
-        toast.error("Erreur");
+        toast.error(t.genericError);
       }
     } else {
       try {
         await deleteWorkspace(deleteTarget.id);
-        toast.success("Espace supprimé !");
+        toast.success(t.workspaceDeleted);
         navigate("/workspaces");
       } catch {
-        toast.error("Erreur");
+        toast.error(t.genericError);
       }
     }
     setDeleteModalOpen(false);
@@ -2224,7 +2591,7 @@ const stopAudioAnalyzer = () => {
 const startRecording = () => {
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognitionAPI) {
-    setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
+    setError(t.speechNotSupported);
     return;
   }
 
@@ -2279,7 +2646,7 @@ const startRecording = () => {
             console.error("Échec de la tentative :", e);
             isRetrying = false;
             stopRecording();
-            setError("Erreur de connexion au service vocal.");
+            setError(t.speechServiceError);
           }
         }
       }, 1000);
@@ -2287,11 +2654,11 @@ const startRecording = () => {
     }
 
     if (event.error === 'not-allowed') {
-      setError("Accès au microphone refusé. Autorisez l'accès dans les paramètres.");
+      setError(t.speechMicDenied);
     } else if (event.error === 'network') {
-      setError("Erreur réseau. Vérifiez votre connexion internet.");
+      setError(t.speechNetworkError);
     } else if (event.error !== 'aborted') {
-      setError(`Erreur : ${event.error}`);
+      setError(`${t.speechErrorPrefix} : ${event.error}`);
     }
     stopRecording();
   };
@@ -2312,7 +2679,7 @@ const startRecording = () => {
   try {
     recognition.start();
   } catch (err) {
-    setError("Impossible de démarrer la reconnaissance vocale.");
+    setError(t.speechStartError);
   }
 };
 
@@ -2367,7 +2734,7 @@ const cancelSpeechRecording = () => {
           <div className="flex flex-col gap-4">
 
             <div style={{ color: "#737373", fontSize: 16, fontWeight: 500 }}>
-              {workspace?.description || "Description de l'utilisation de cet espace et son fonctionnement"}
+              {workspace?.description || t.workspaceDescriptionFallback}
             </div>
           </div>
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
@@ -2432,11 +2799,11 @@ const cancelSpeechRecording = () => {
               fontWeight: 600,
               color: '#1F2937',
             }}>
-              Enregistrement en cours...
+              {t.speechRecordingTitle}
             </span>
           </div>
           <p style={{ fontSize: '14px', color: '#6B7280' }}>
-            Parlez maintenant. Vos mots apparaîtront ci-dessous.
+            {t.speechRecordingHint}
           </p>
         </div>
 
@@ -2464,7 +2831,7 @@ const cancelSpeechRecording = () => {
             </div>
           ) : (
             <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
-              Commencez à parler...
+              {t.speechStartHint}
             </p>
           )}
         </div>
@@ -2493,7 +2860,7 @@ const cancelSpeechRecording = () => {
             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
           >
             <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
-            Annuler
+            {t.cancelAction}
           </button>
           
           <button
@@ -2527,7 +2894,7 @@ const cancelSpeechRecording = () => {
             }}
           >
             <FaCheck style={{ fontSize: '18px' }} />
-            Confirmer
+            {t.confirmAction}
           </button>
         </div>
 
@@ -2710,8 +3077,9 @@ const cancelSpeechRecording = () => {
       lineHeight: '19.2px',
     }}
   >
-    Décrivez la mission de votre agent ou mentionnez-le avec{' '}
+    {t.inputPlaceholderNoAgent.split("@agent")[0]}
     <span style={{ color: '#BB8DFE' }}>@agent</span>
+    {t.inputPlaceholderNoAgent.split("@agent")[1]}
   </div>
 )}
 
@@ -2762,7 +3130,7 @@ const cancelSpeechRecording = () => {
                 fontFamily: 'Inter',
                 fontWeight: '500',
               }}>
-                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+                {t.inputHint}
               </div>
 
               {/* Icônes en bas */}
@@ -2817,7 +3185,7 @@ const cancelSpeechRecording = () => {
         transition: 'all 0.2s',
         animation: isRecording ? 'pulse 1.5s infinite' : 'none',
       }}
-      title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
+      title={isRecording ? t.speechStopTitle : t.speechStartTitle}
       type="button"
       onMouseEnter={(e) => {
         if (!isRecording && !isSending) {
@@ -2879,7 +3247,7 @@ const cancelSpeechRecording = () => {
                 }}
               >
                 <HistoryIcon isActive={activeTab === "history"} />
-                <span style={{ color: activeTab === "history" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Historique des conversations</span>
+                <span style={{ color: activeTab === "history" ? "#7C3AED" : "#737373", fontWeight: 500 }}>{t.historyTab}</span>
               </div>
               <div
                 onClick={() => setActiveTab("agents")}
@@ -2893,7 +3261,7 @@ const cancelSpeechRecording = () => {
                 }}
               >
                 <AgentsIcon isActive={activeTab === "agents"} />
-                <span style={{ color: activeTab === "agents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Agents créés</span>
+                <span style={{ color: activeTab === "agents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>{t.agentsTab}</span>
               </div>
               <div
                 onClick={() => setActiveTab("documents")}
@@ -2907,7 +3275,7 @@ const cancelSpeechRecording = () => {
                 }}
               >
                 <DocumentsIcon isActive={activeTab === "documents"} />
-                <span style={{ color: activeTab === "documents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Documents et médias</span>
+                <span style={{ color: activeTab === "documents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>{t.documentsTab}</span>
               </div>
             </div>
 
@@ -2925,7 +3293,7 @@ const cancelSpeechRecording = () => {
                   </div>
                 ) : conversations.length === 0 ? (
                   <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    Vos conversations apparaîtront ici. Lancez vos automatisations ci-dessus pour commencer.
+                    {t.noConversations}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4">
@@ -3047,7 +3415,7 @@ const cancelSpeechRecording = () => {
                                   blockquote: ({ node, ...props }) => <blockquote style={{ margin: 0, paddingLeft: 8, borderLeft: '2px solid #ddd' }} {...props} />,
                                 }}
                               >
-                                {conv.last || "Aucun message"}
+                                {conv.last || t.noMessage}
                               </ReactMarkdown>
                             </div>
 
@@ -3124,7 +3492,7 @@ const cancelSpeechRecording = () => {
                                   onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                                 >
                                   <IconTrash size={16} />
-                                  {isDeleting ? "Suppression..." : "Supprimer"}
+                                  {isDeleting ? t.deletingAction : t.deleteAction}
                                 </div>
                               </div>
                             )}
@@ -3170,7 +3538,7 @@ const cancelSpeechRecording = () => {
                   </div>
                 ) : agents.length === 0 ? (
                   <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    <p style={{ fontSize: 18, color: "#52525B" }}>Il n'y a pas d'agents à afficher !</p>
+                    <p style={{ fontSize: 18, color: "#52525B" }}>{t.noAgents}</p>
                     <p style={{ color: "#A3A3A3" }}>
                       <button
                         onClick={() => {
@@ -3179,9 +3547,9 @@ const cancelSpeechRecording = () => {
                         }}
                         style={{ color: "#7C3AED", background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}
                       >
-                        Créez votre premier Agent IA
+                        {t.createFirstAgent}
                       </button>{" "}
-                      et lancez une automatisation
+                      {t.automationSuffix}
                     </p>
                   </div>
                 ) : (
@@ -3219,7 +3587,7 @@ const cancelSpeechRecording = () => {
                               {agent.name}
                             </div>
                             <div className="text-neutral-400 text-sm leading-5 line-clamp-3">
-                              {agent.description || "Aucune description fournie."}
+                              {agent.description || t.noAgentDescription}
                             </div>
                           </div>
 
@@ -3275,7 +3643,7 @@ const cancelSpeechRecording = () => {
                     className="hover:bg-neutral-100 transition-colors"
                   >
                     <AddDocumentIcon />
-                    {uploading ? "Téléversement..." : "Ajouter un document"}
+                    {uploading ? t.uploading : t.addDocument}
                   </button>*/}
                 </div>
                 {loadingFiles ? (
@@ -3304,7 +3672,7 @@ const cancelSpeechRecording = () => {
                         marginTop: 24,
                       }}
                     >
-                      Il n'y a pas de documents à afficher !
+                      {t.noDocuments}
                     </p>
                   </div>
 
@@ -3313,9 +3681,9 @@ const cancelSpeechRecording = () => {
                     <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 8px" }}>
                       <thead>
                         <tr>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>Nom</th>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>Ajouté le</th>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>Taille</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableName}</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableAdded}</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableSize}</th>
                           <th style={{ padding: "16px", background: "#FAFAFA" }}></th>
                         </tr>
                       </thead>
@@ -3384,8 +3752,8 @@ const cancelSpeechRecording = () => {
 
         <DeleteModal
           isOpen={deleteModalOpen}
-          title={deleteTarget?.type === "workspace" ? "Supprimer l'espace" : "Supprimer l'agent"}
-          message={`Voulez-vous vraiment supprimer "${deleteTarget?.name}" ?`}
+          title={deleteTarget?.type === "workspace" ? t.deleteWorkspaceTitle : t.deleteAgentTitle}
+          message={`${t.deleteMessage} "${deleteTarget?.name}" ?`}
           onClose={() => {
             setDeleteModalOpen(false);
             setDeleteTarget(null);

@@ -20,6 +20,9 @@ export default function ConfigForm({
 }) {
     const navigate = useNavigate();
     const {userId} = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
 
     const [agent, setAgent] = useState<AgentConfig>({
         name: "",
@@ -33,6 +36,108 @@ export default function ConfigForm({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
+
+    const translations = {
+        Français: {
+            title: "Créer un agent",
+            agentNameLabel: "Nom de l'agent",
+            agentNamePlaceholder: "Entrez le nom de l'agent",
+            descriptionLabel: "Description",
+            descriptionPlaceholder: "Entrez la description de l'agent",
+            rulesLabel: "Règles et rôle de l'agent",
+            rulesPlaceholder: "Décrivez le prompt principal de l'agent",
+            workspaceLabel: "Sélectionner un espace de travail",
+            workspaceLoading: "Chargement des espaces de travail...",
+            workspaceEmpty: "Aucun espace de travail disponible",
+            creativityLabel: "Créativité",
+            cancel: "Annuler",
+            submit: "Créer agent",
+            submitting: "Création...",
+            loadWorkspacesError: "Échec du chargement des espaces de travail",
+            createSuccess: "Agent créé avec succès !",
+            createError: "La création de l'agent a échoué",
+        },
+        English: {
+            title: "Create an agent",
+            agentNameLabel: "Agent name",
+            agentNamePlaceholder: "Enter the agent name",
+            descriptionLabel: "Description",
+            descriptionPlaceholder: "Enter the agent description",
+            rulesLabel: "Agent rules and role",
+            rulesPlaceholder: "Describe the agent's main prompt",
+            workspaceLabel: "Select a workspace",
+            workspaceLoading: "Loading workspaces...",
+            workspaceEmpty: "No workspace available",
+            creativityLabel: "Creativity",
+            cancel: "Cancel",
+            submit: "Create agent",
+            submitting: "Creating...",
+            loadWorkspacesError: "Failed to load workspaces",
+            createSuccess: "Agent created successfully!",
+            createError: "Agent creation failed",
+        },
+        Espagnol: {
+            title: "Crear un agente",
+            agentNameLabel: "Nombre del agente",
+            agentNamePlaceholder: "Ingrese el nombre del agente",
+            descriptionLabel: "Descripción",
+            descriptionPlaceholder: "Ingrese la descripción del agente",
+            rulesLabel: "Reglas y rol del agente",
+            rulesPlaceholder: "Describa el prompt principal del agente",
+            workspaceLabel: "Seleccionar un espacio de trabajo",
+            workspaceLoading: "Cargando espacios de trabajo...",
+            workspaceEmpty: "No hay espacios de trabajo disponibles",
+            creativityLabel: "Creatividad",
+            cancel: "Cancelar",
+            submit: "Crear agente",
+            submitting: "Creando...",
+            loadWorkspacesError: "Error al cargar espacios de trabajo",
+            createSuccess: "¡Agente creado con éxito!",
+            createError: "La creación del agente falló",
+        },
+        Deutsch: {
+            title: "Agent erstellen",
+            agentNameLabel: "Agentenname",
+            agentNamePlaceholder: "Agentennamen eingeben",
+            descriptionLabel: "Beschreibung",
+            descriptionPlaceholder: "Agentenbeschreibung eingeben",
+            rulesLabel: "Agentenregeln und Rolle",
+            rulesPlaceholder: "Beschreiben Sie den Hauptprompt des Agenten",
+            workspaceLabel: "Arbeitsbereich auswählen",
+            workspaceLoading: "Arbeitsbereiche werden geladen...",
+            workspaceEmpty: "Keine Arbeitsbereiche verfügbar",
+            creativityLabel: "Kreativität",
+            cancel: "Abbrechen",
+            submit: "Agent erstellen",
+            submitting: "Erstellen...",
+            loadWorkspacesError: "Arbeitsbereiche konnten nicht geladen werden",
+            createSuccess: "Agent erfolgreich erstellt!",
+            createError: "Agent konnte nicht erstellt werden",
+        },
+    };
+
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
 
     // Load workspaces for this user
     useEffect(() => {
@@ -51,12 +156,12 @@ export default function ConfigForm({
                     }));
                 }
             } catch (error: any) {
-                toast.error(error.message || "Failed to load workspaces");
+                toast.error(error.message || t.loadWorkspacesError);
             } finally {
                 setIsLoadingWorkspaces(false);
             }
         })();
-    }, [userId]);
+    }, [userId, currentLanguage]);
 
     const handleChange = (
         e: React.ChangeEvent<
@@ -79,7 +184,7 @@ export default function ConfigForm({
             const res = await createAgent(payload);
             if (onCreated && res.id) onCreated(res.id);
 
-            toast.success("Agent créé avec succès !");
+            toast.success(t.createSuccess);
             setTimeout(() => {
                 navigate("/agents");
             }, 600);
@@ -88,7 +193,7 @@ export default function ConfigForm({
             toast.error(
                 err?.response?.data?.message ||
                 err?.message ||
-                "La création de l'agent a échoué"
+                t.createError
             );
         } finally {
             setIsSubmitting(false);
@@ -99,7 +204,7 @@ export default function ConfigForm({
         <div className="config-form-wrapper">
             <div className="config-form-container">
                 <div className="form-header">
-                    <h2 className="form-title">Créer un agent</h2>
+                    <h2 className="form-title">{t.title}</h2>
                     <button
                         type="button"
                         className="close-button"
@@ -111,7 +216,7 @@ export default function ConfigForm({
 
                 <form className="form" onSubmit={handleSubmit}>
                     <div className="form-field">
-                        <label className="form-label">Nom de l'agent</label>
+                        <label className="form-label">{t.agentNameLabel}</label>
                         <input
                             required
                             className="input"
@@ -119,37 +224,37 @@ export default function ConfigForm({
                             name="name"
                             value={agent.name}
                             onChange={handleChange}
-                            placeholder="Entrez le nom de l'agent"
+                            placeholder={t.agentNamePlaceholder}
                         />
                     </div>
 
                     <div className="form-field">
-                        <label className="form-label">Description</label>
+                        <label className="form-label">{t.descriptionLabel}</label>
                         <textarea
                             className="input textarea"
                             name="description"
                             value={agent.description}
                             onChange={handleChange}
-                            placeholder="Entrez la description de l'agent"
+                            placeholder={t.descriptionPlaceholder}
                             rows={2}
                         />
                     </div>
 
                     <div className="form-field">
-                        <label className="form-label">Règles et rôle de l'agent</label>
+                        <label className="form-label">{t.rulesLabel}</label>
                         <textarea
                             required
                             className="input textarea"
                             name="basePrompt"
                             value={agent.basePrompt}
                             onChange={handleChange}
-                            placeholder="Décrivez le prompt principal de l'agent"
+                            placeholder={t.rulesPlaceholder}
                             rows={2}
                         />
                     </div>
 
                     <div className="form-field">
-                        <label className="form-label">Sélectionner un espace de travail</label>
+                        <label className="form-label">{t.workspaceLabel}</label>
                         <select
                             required
                             name="workspaceId"
@@ -157,18 +262,18 @@ export default function ConfigForm({
                             value={agent.workspaceId}
                             onChange={handleChange}
                             disabled={isLoadingWorkspaces || workspaces.length === 0}
-                        >
-                            {isLoadingWorkspaces && (
-                                <option value="">
-                                    Chargement des espaces de travail...
-                                </option>
-                            )}
+                    >
+                        {isLoadingWorkspaces && (
+                            <option value="">
+                                    {t.workspaceLoading}
+                            </option>
+                        )}
 
-                            {!isLoadingWorkspaces && workspaces.length === 0 && (
-                                <option value="">
-                                    Aucun espace de travail disponible
-                                </option>
-                            )}
+                        {!isLoadingWorkspaces && workspaces.length === 0 && (
+                            <option value="">
+                                    {t.workspaceEmpty}
+                            </option>
+                        )}
 
                             {!isLoadingWorkspaces &&
                                 workspaces.length > 0 &&
@@ -182,7 +287,7 @@ export default function ConfigForm({
 
                     <div className="form-field">
                         <div className="temperature-header">
-                            <label className="form-label">Créativité</label>
+                            <label className="form-label">{t.creativityLabel}</label>
                             <span className="temperature-value">{agent.temperature.toFixed(2)}</span>
                         </div>
                         <input
@@ -203,14 +308,14 @@ export default function ConfigForm({
                             type="button"
                             onClick={() => navigate("/agents")}
                         >
-                            Annuler
+                            {t.cancel}
                         </button>
                         <button
                             className="btn-submit"
                             type="submit"
                             disabled={isSubmitting}
                         >
-                            {isSubmitting ? "Création..." : "Créer agent"}
+                            {isSubmitting ? t.submitting : t.submit}
                         </button>
                     </div>
                 </form>
