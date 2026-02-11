@@ -124,6 +124,48 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
+def get_user_usage_status(user_id: str, db: Session) -> dict:
+    """
+    Get current usage status for a user.
+    
+    Args:
+        user_id: User ID
+        db: Database session
+        
+    Returns:
+        Dict with usage status information
+    """
+    user = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not user:
+        return {
+            'user_id': user_id,
+            'requests': 0,
+            'requests_limit': None,
+            'costs': 0.0,
+            'costs_limit': None,
+            'requests_pct': 0,
+            'costs_pct': 0
+        }
+    
+    requests_pct = 0
+    if user.requests_limit and user.requests_limit > 0:
+        requests_pct = min(100, (user.requests / user.requests_limit) * 100)
+    
+    costs_pct = 0
+    if user.costs_limit and user.costs_limit > 0:
+        costs_pct = min(100, (user.costs / user.costs_limit) * 100)
+    
+    return {
+        'user_id': user_id,
+        'requests': user.requests,
+        'requests_limit': user.requests_limit,
+        'costs': user.costs,
+        'costs_limit': user.costs_limit,
+        'requests_pct': requests_pct,
+        'costs_pct': costs_pct
+    }
+
+
 def check_user_limits_and_update_usage(user_id: str, model: str, input_tokens: int, output_tokens: int, db: Session):
     """
     Check user limits and update usage statistics.
@@ -160,6 +202,18 @@ def check_user_limits_and_update_usage(user_id: str, model: str, input_tokens: i
             detail=f"Cost limit exceeded. Maximum allowed: ${user.costs_limit:.2f}"
         )
     
+    # Get current usage status before update
+    current_status = get_user_usage_status(user_id, db)
+    
+    # Log before updating - for audit trail
+    log.info(f"[CHAT_SERVICE] Processing LLM usage for user {user_id} - Model: {model}, Input tokens: {input_tokens}, Output tokens: {output_tokens}")
+    
+    # Build status strings
+    requests_limit_str = f"{current_status['requests_limit']}" if current_status['requests_limit'] else "unlimited"
+    costs_limit_str = f"${current_status['costs_limit']:.2f}" if current_status['costs_limit'] else "unlimited"
+    
+    log.info(f"[CHAT_SERVICE] Current usage status - Requests: {current_status['requests']}/{requests_limit_str} ({current_status['requests_pct']}%), Costs: ${current_status['costs']:.6f}/{costs_limit_str} ({current_status['costs_pct']}%)")
+    
     # Update user usage
     user.requests += 1
     user.costs += cost_usd
@@ -179,7 +233,12 @@ def check_user_limits_and_update_usage(user_id: str, model: str, input_tokens: i
     db.add(usage_record)
     db.commit()
     
-    log.info(f"[CHAT_SERVICE] Updated user usage - Requests: {user.requests}, Costs: ${user.costs:.6f}")
+    # Detailed logging after update
+    user_requests_limit_str = f"{user.requests_limit}" if user.requests_limit else "unlimited"
+    user_costs_limit_str = f"${user.costs_limit:.2f}" if user.costs_limit else "unlimited"
+    
+    log.info(f"[CHAT_SERVICE] Updated user {user_id} usage - Requests: {user.requests}/{user_requests_limit_str}, Costs: ${user.costs:.6f}/{user_costs_limit_str}")
+    log.info(f"[CHAT_SERVICE] LLM usage recorded - ID: {usage_record.id}, Model: {model}, Cost: ${cost_usd:.6f}")
     
     return usage_record
 
@@ -333,20 +392,26 @@ def run_agent_with_history(
             usage_metadata = result.usage_metadata
             input_tokens = usage_metadata.get('input_tokens', 0)
             output_tokens = usage_metadata.get('output_tokens', 0)
+            log.info(f"[CHAT_SERVICE] Extracted token usage from LangChain metadata - Input: {input_tokens}, Output: {output_tokens}")
         elif hasattr(result, 'response_metadata') and 'token_usage' in result.response_metadata:
             # OpenAI format
             token_usage = result.response_metadata['token_usage']
             input_tokens = token_usage.get('prompt_tokens', 0)
             output_tokens = token_usage.get('completion_tokens', 0)
+            log.info(f"[CHAT_SERVICE] Extracted token usage from OpenAI metadata - Input: {input_tokens}, Output: {output_tokens}")
+        else:
+            log.warning(f"[CHAT_SERVICE] No token usage data available in response for cost tracking")
         
         # Check limits and update usage
         if input_tokens > 0 or output_tokens > 0:
-            check_user_limits_and_update_usage(user_id, model, input_tokens, output_tokens, db)
+            log.info(f"[CHAT_SERVICE] Processing usage update for user {user_id} - Model: {model}, Input: {input_tokens}, Output: {output_tokens}")
+            usage_record = check_user_limits_and_update_usage(user_id, model, input_tokens, output_tokens, db)
+            log.info(f"[CHAT_SERVICE] Usage update completed successfully - Record ID: {usage_record.id}")
         else:
-            log.info(f"[CHAT_SERVICE] No token usage data available for cost tracking")
+            log.warning(f"[CHAT_SERVICE] Skipping usage update - No valid token data (Input: {input_tokens}, Output: {output_tokens})")
             
     except Exception as e:
-        log.info(f"[CHAT_SERVICE] Failed to update usage: {str(e)}")
+        log.error(f"[CHAT_SERVICE] Failed to update usage: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Failed to update usage: {str(e)}")
     
@@ -424,11 +489,15 @@ async def stream_agent_response(
             input_tokens = len(message) // 4  # Rough estimate: 4 chars per token
             output_tokens = len(full_response) // 4  # Rough estimate: 4 chars per token
             
+            log.info(f"[CHAT_SERVICE] Estimated streaming token usage - Input: {input_tokens} (from {len(message)} chars), Output: {output_tokens} (from {len(full_response)} chars)")
+            
             # Check limits and update usage
-            check_user_limits_and_update_usage(user_id, model, input_tokens, output_tokens, db)
+            log.info(f"[CHAT_SERVICE] Processing streaming usage update for user {user_id} - Model: {model}")
+            usage_record = check_user_limits_and_update_usage(user_id, model, input_tokens, output_tokens, db)
+            log.info(f"[CHAT_SERVICE] Streaming usage update completed - Record ID: {usage_record.id}")
             
         except Exception as e:
-            log.info(f"[CHAT_SERVICE] Failed to update usage for streaming: {str(e)}")
+            log.error(f"[CHAT_SERVICE] Failed to update usage for streaming: {str(e)}")
             db.rollback()
             raise HTTPException(status_code=500, detail=f"Failed to update usage: {str(e)}")
         
