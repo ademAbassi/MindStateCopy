@@ -48,7 +48,15 @@ class UserModel(Base, TimestampMixin):
         nullable=True
     )
 
-      # 🔒 FINAL FK RULES
+    # 🔐 ABAC / Usage control
+    requests = Column(Integer, nullable=False, default=0)
+    requests_limit = Column(Integer, nullable=True)  # NEW
+
+    # 💰 Cost model (DOUBLE PRECISION)
+    costs = Column(Float, nullable=False, default=0.0)
+    costs_limit = Column(Float, nullable=True)       # NEW
+
+    # 🔒 FINAL FK RULES
     default_workspace_id = Column(
         String,
         ForeignKey(

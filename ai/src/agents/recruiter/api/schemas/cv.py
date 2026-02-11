@@ -44,6 +44,9 @@ class CVDetail(BaseModel):
     resource_id: str
     file_path: Optional[str] = None
     raw_text: str
+    email: Optional[str] = None
+    name: Optional[str] = None
+    phone: Optional[str] = None
     category_specific: Optional[str] = None
     category_global: Optional[str] = None
     stack_principal: Optional[str] = None

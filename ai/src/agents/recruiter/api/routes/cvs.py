@@ -1,5 +1,5 @@
 # ai/src/agents/recruiter/api/routes/cvs.py
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query, Body
 from sqlalchemy.orm import Session
 from typing import List
 import os
@@ -232,6 +232,56 @@ def upload_cv(
         )
 
 
+@router.delete("/bulk", status_code=status.HTTP_200_OK, tags=["CVs"])
+def bulk_delete_cvs(
+    cv_ids: List[int] = Body(..., embed=True),  # body: {"cv_ids":[1,2,3]}
+    db: Session = Depends(get_db)
+):
+    """
+    Bulk delete CVs and their associated file from storage.
+    Also removes all associated match records.
+    Returns a summary: deleted / not_found / failed.
+    """
+    deleted: List[int] = []
+    not_found: List[int] = []
+    failed: List[dict] = []
+
+    # remove duplicates while keeping order
+    cv_ids = list(dict.fromkeys(cv_ids))
+
+    for cv_id in cv_ids:
+        try:
+            cv = document_service.get_cv(cv_id, db)
+
+            if not cv:
+                not_found.append(cv_id)
+                continue
+
+            success = document_service.delete_cv(cv_id, db)
+
+            if success:
+                deleted.append(cv_id)
+            else:
+                failed.append({"id": cv_id, "error": "Failed to delete CV"})
+
+        except HTTPException as e:
+            failed.append({"id": cv_id, "error": e.detail})
+        except Exception as e:
+            log.error(f"Error deleting CV {cv_id}: {str(e)}")
+            failed.append({"id": cv_id, "error": str(e)})
+
+    return {
+        "message": "Bulk delete completed",
+        "requested": len(cv_ids),
+        "deleted_count": len(deleted),
+        "not_found_count": len(not_found),
+        "failed_count": len(failed),
+        "deleted": deleted,
+        "not_found": not_found,
+        "failed": failed,
+    }
+
+
 @router.delete("/{cv_id}", status_code=status.HTTP_200_OK, tags=["CVs"])
 def delete_cv(cv_id: int, db: Session = Depends(get_db)):
     """
@@ -270,3 +320,8 @@ def delete_cv(cv_id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete CV: {str(e)}"
         )
+
+
+
+
+

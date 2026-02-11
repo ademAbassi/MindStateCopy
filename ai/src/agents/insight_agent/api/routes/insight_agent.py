@@ -9,7 +9,8 @@ from ...api.schemas.schemas import ConversationResponse, ConversationListRespons
 from ...services.html_formatter import HTMLFormatter
 from ...services.conversation_service import (create_conversation, get_conversation, list_conversations,
                                         delete_conversation, get_report, get_swot, get_chart_html, get_chart_image,
-                                        get_conversation_messages, stream_agent_response, run_agent_non_streaming)
+                                        get_conversation_messages, stream_agent_response, run_agent_non_streaming,
+                                        get_conversation_charts)
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
@@ -210,22 +211,58 @@ def get_generated_chart_html(
         conversation_id: str = None,
         db: Session = Depends(get_db),
 ):
-    """Serves the generated interactive chart as HTML"""
-    log.info(f"[INSIGHT_V2] Serving chart HTML - conversation_id: {conversation_id}")
+    """Serves all generated charts for a conversation as an HTML gallery"""
+    log.info(f"[INSIGHT_V2] Serving charts gallery - conversation_id: {conversation_id}")
 
-    html_content = None
+    if not conversation_id:
+        raise HTTPException(status_code=400, detail="conversation_id is required")
 
-    if conversation_id:
-        html_content = get_chart_html(conversation_id, db)
-        if html_content:
-            log.debug(f"[INSIGHT_V2] Loaded chart HTML from database - conversation_id: {conversation_id}")
+    charts = get_conversation_charts(conversation_id, db)
+    
+    if not charts:
+        log.warning("[INSIGHT_V2] No charts found for conversation")
+        raise HTTPException(status_code=404, detail="No charts found for this conversation")
 
-    if not html_content:
-        log.warning("[INSIGHT_V2] Chart HTML content not found")
-        raise HTTPException(status_code=404, detail="Chart HTML content not found")
+    # Build a simple gallery HTML
+    html_parts = ["""
+    <html>
+    <head>
+        <title>Benchmark Agent - Charts Gallery</title>
+        <style>
+            body { font-family: 'Inter', sans-serif; background: #f8fafc; color: #1e293b; padding: 40px; }
+            .container { max-width: 1000px; margin: 0 auto; }
+            .chart-card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); padding: 24px; margin-bottom: 40px; }
+            h1 { font-size: 2.5rem; margin-bottom: 20px; }
+            h2 { color: #0f172a; margin-top: 0; }
+            img { max-width: 100%; height: auto; border-radius: 8px; }
+            .interactive-chart { border: none; width: 100%; height: 500px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Analysis Visualizations</h1>
+    """]
 
-    log.info("[INSIGHT_V2] Serving chart HTML")
-    return Response(content=html_content, media_type="text/html")
+    for chart in charts:
+        html_parts.append(f'<div class="chart-card">')
+        html_parts.append(f'<h2>{chart.title}</h2>')
+        
+        if chart.chart_type == 'image':
+            img_src = chart.content
+            if not img_src.startswith('data:image'):
+                img_src = f"data:image/png;base64,{img_src}"
+            html_parts.append(f'<img src="{img_src}" alt="{chart.title}">')
+        else:
+            # For Altair/HTML charts, we use an iframe or embed directly
+            # Embedding directly is easier for a gallery
+            html_parts.append(f'<div class="interactive-container">{chart.content}</div>')
+        
+        html_parts.append('</div>')
+
+    html_parts.append("</div></body></html>")
+    
+    full_html = "".join(html_parts)
+    return Response(content=full_html, media_type="text/html")
 
 
 @router.get("/generated_chart.png")

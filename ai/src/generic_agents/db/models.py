@@ -67,5 +67,6 @@ class WorkspaceFile(Base, TimestampMixin):
     object_path = Column(String, nullable=False, unique=True)
     uploaded_by = Column(String, nullable=True, index=True)
     openai_file_id = Column(String, nullable=True)  # OpenAI file ID for vector search
+    file_size_bytes = Column(Integer, nullable=True)
 
     workspace = relationship("Workspace", back_populates="files")

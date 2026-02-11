@@ -178,3 +178,14 @@ export const deleteCV = async (cvId: number) => {
     const res = await apiClient.delete(`/api/cvs/${cvId}`);
     return res.data;
 };
+
+export const bulkDeleteCVs = async (cvIds: number[]) => {
+    const res = await apiClient.request({
+        url: "/api/cvs/bulk",
+        method: "DELETE",
+        data: { cv_ids: cvIds },
+    });
+
+    return res.data;
+};
+

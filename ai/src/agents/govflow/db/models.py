@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, Date, Numeric
+from sqlalchemy import Column, ForeignKey, Integer, String, Text, DateTime, Date, Numeric , func
 
 
 from  ai.src.data.base import Base
@@ -182,3 +182,11 @@ class GovFlowHistory(Base):
     id = Column(Integer, primary_key=True, index=True)
     session_id = Column(Text, index=True)  # For easy filtering by session
     message = Column(Text)  # JSON string containing LangChain message format
+    user_id = Column(String(255), index=True, nullable=True)
+    created_at = Column(
+    DateTime(timezone=True),
+    nullable=False,
+    default=lambda: datetime.now(timezone.utc),  # Python side
+    server_default=func.now(),                # DB side ✅
+    index=True,
+)

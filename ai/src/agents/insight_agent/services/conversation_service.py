@@ -7,11 +7,12 @@ from langchain_community.chat_message_histories import SQLChatMessageHistory
 from sqlalchemy.orm import Session
 
 from ..agent.agent import create_insight_agent
-from ..db.models import InsightConversation
+from ..db.models import InsightConversation, InsightChart
 from ..tools.report import set_tool_context, clear_tool_context
 from ..utils.logger import log
 
 from ai.src.data.db import engine
+from ai.src.platform_core.services.title_service import generate_conversation_title
 
 
 def create_conversation(user_id: str, title: str, db: Session) -> InsightConversation:
@@ -20,7 +21,7 @@ def create_conversation(user_id: str, title: str, db: Session) -> InsightConvers
     
     conversation = InsightConversation(
         user_id=user_id,
-        title=title[:50] if title else None
+        title=generate_conversation_title(title) if title else None
     )
     
     db.add(conversation)
@@ -185,6 +186,55 @@ def get_chart_image(conversation_id: str, db: Session) -> Optional[str]:
     if conversation:
         return conversation.latest_chart_image
     return None
+
+
+def save_chart(
+    conversation_id: str, 
+    content: str, 
+    chart_type: str, 
+    db: Session, 
+    title: str = None
+) -> None:
+    """Save a chart (HTML or Image) to the conversation history."""
+    log.info(f"[CONVERSATION_SERVICE] Saving chart - conversation_id: {conversation_id}, type: {chart_type}")
+    
+    # 1. Update the latest pointers in InsightConversation for backward compatibility
+    conversation = db.query(InsightConversation).filter(
+        InsightConversation.id == conversation_id
+    ).first()
+    
+    if conversation:
+        if chart_type == 'html':
+            conversation.latest_chart_html = content
+        else:
+            conversation.latest_chart_image = content
+        
+        # 2. Add to InsightChart table for multiple charts support
+        chart = InsightChart(
+            conversation_id=conversation_id,
+            title=title or "Generated Chart",
+            chart_type=chart_type,
+            content=content
+        )
+        db.add(chart)
+        db.commit()
+        log.info(f"[CONVERSATION_SERVICE] Chart saved successfully - conversation_id: {conversation_id}")
+    else:
+        log.warning(f"[CONVERSATION_SERVICE] Conversation not found for chart - id: {conversation_id}")
+
+
+def get_conversation_charts(conversation_id: str, db: Session) -> List[InsightChart]:
+    """Retrieve all charts for a given conversation."""
+    return db.query(InsightChart).filter(
+        InsightChart.conversation_id == conversation_id
+    ).order_by(InsightChart.created_at.asc()).all()
+
+
+def clear_conversation_charts(conversation_id: str, db: Session) -> None:
+    """Delete all charts for a given conversation."""
+    db.query(InsightChart).filter(InsightChart.conversation_id == conversation_id).delete()
+    db.commit()
+    log.info(f"[CONVERSATION_SERVICE] Cleared charts for conversation: {conversation_id}")
 
 
 def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:

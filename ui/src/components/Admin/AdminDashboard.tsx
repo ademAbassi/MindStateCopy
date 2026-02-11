@@ -61,6 +61,7 @@ const AdminDashboard: React.FC = () => {
       userRole: "User",
       adminRole: "Admin",
       superAdminRole: "Super Admin",
+      guestRole: "Invité",
       createUser: "Créer l’utilisateur",
       creating: "Création...",
       updateUser: "Mettre à jour l’utilisateur",
@@ -100,6 +101,7 @@ const AdminDashboard: React.FC = () => {
       userRole: "User",
       adminRole: "Admin",
       superAdminRole: "Super Admin",
+      guestRole: "Guest",
       createUser: "Create User",
       creating: "Creating...",
       updateUser: "Update User",
@@ -139,6 +141,7 @@ const AdminDashboard: React.FC = () => {
       userRole: "Usuario",
       adminRole: "Admin",
       superAdminRole: "Super Admin",
+      guestRole: "Invitado",
       createUser: "Crear usuario",
       creating: "Creando...",
       updateUser: "Actualizar usuario",
@@ -178,6 +181,7 @@ const AdminDashboard: React.FC = () => {
       userRole: "Benutzer",
       adminRole: "Admin",
       superAdminRole: "Super Admin",
+      guestRole: "Gast",
       createUser: "Benutzer erstellen",
       creating: "Erstelle...",
       updateUser: "Benutzer aktualisieren",
@@ -552,7 +556,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* === Add User Modal === */}
         {showForm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="m-5 flex items-center justify-center z-50">
             <div className="bg-white rounded-2xl p-8 w-full max-w-lg shadow-lg relative">
               <h3 className="text-xl font-bold mb-4 text-[color:var(--primary-purple)]">
                 {t.addUser}
@@ -617,6 +621,7 @@ const AdminDashboard: React.FC = () => {
                     value={form.role || "user"}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                   >
+                    <option value="guest">{t.guestRole}</option>
                     <option value="user">{t.userRole}</option>
                     <option value="admin">{t.adminRole}</option>
                     {isSuperAdmin && <option value="super_admin">{t.superAdminRole}</option>}
@@ -714,6 +719,7 @@ const AdminDashboard: React.FC = () => {
                     value={form.role || "user"}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                   >
+                    <option value="guest">{t.guestRole}</option>
                     <option value="user">{t.userRole}</option>
                     <option value="admin">{t.adminRole}</option>
                     {isSuperAdmin && <option value="super_admin">{t.superAdminRole}</option>}

@@ -10,13 +10,18 @@ from ai.src.platform_core.db.models import DefaultModelSetting, UserModel
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
 AVAILABLE_MODELS = [
+    # OpenAI Models
     "gpt-4o-mini",
     "gpt-4o",
     "gpt-4.1",
     "gpt-5-mini",
     "gpt-5",
     "gpt-5.1",
-    "gpt-5.2"
+    "gpt-5.2",
+    # Anthropic Claude Models
+    "claude-sonnet-4-5",
+    # xAI Grok Models
+    "grok-4-1-fast-reasoning",
 ]
 
 HARDCODED_FALLBACK = "gpt-4o-mini" 

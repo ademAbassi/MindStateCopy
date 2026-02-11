@@ -1,10 +1,8 @@
 # ai/src/generic_agents/services/agent.py
-import os
 from typing import List, Optional
 from dotenv import load_dotenv
 
 from langchain.agents import create_agent
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import BaseMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
@@ -13,10 +11,10 @@ from ...generic_agents.prompt import BasePrompts
 from ...generic_agents.tools.web_search import web_search_tool
 from ...generic_agents.tools.code_interpreter import code_interpreter_tool
 from ...generic_agents.tools.file_search import create_file_search_tool
+from ...generic_agents.services.llm_factory import get_llm, is_claude_model, is_grok_model
+from ...generic_agents.utils.logger import log
 
 load_dotenv()
-
-OPENAI_API_KEY_GENERIC_AGENT = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
 
 
 def create_generic_agent(
@@ -30,46 +28,41 @@ def create_generic_agent(
     streaming: bool = True,
 ):
     """ Create a generic LangChain agent with configurable tools """
-    # Initialize LLM
-    llm = ChatOpenAI(
-        model=model,
-        api_key=OPENAI_API_KEY_GENERIC_AGENT,
-        temperature=temperature,
-        streaming=streaming,
-    )
+    # Initialize LLM via factory
+    llm = get_llm(model=model, temperature=temperature, streaming=streaming)
+    
+    # Check if using non-OpenAI provider (some tools are OpenAI-only)
+    using_non_openai = is_claude_model(model) or is_grok_model(model)
     
     # Build tools list based on configuration
     tools = []
+    
+    # Web search works with all providers
     if enable_web_search:
         tools.append(web_search_tool)
+    
+    # Code interpreter and file search are OpenAI-only
     if enable_code_interpreter:
-        tools.append(code_interpreter_tool)
+        if using_non_openai:
+            log.info("[AGENT] Code interpreter disabled - OpenAI-only tool")
+        else:
+            tools.append(code_interpreter_tool)
+    
     if enable_file_search and vector_store_id:
-        tools.append(create_file_search_tool(vector_store_id))
+        if using_non_openai:
+            log.info("[AGENT] File search disabled - OpenAI-only tool")
+        else:
+            tools.append(create_file_search_tool(vector_store_id))
     
-    # Build system prompt
-    system_prompt = BasePrompts.system_prompt()
-    if base_prompt:
-        system_prompt += f"\n\n{base_prompt}"
-    
-    # Add tool-specific instructions
-    if enable_web_search:
-        system_prompt += (
-            "\n\nYou have access to web search. Use it to answer questions about "
-            "current events, recent developments, real-time information, or any "
-            "topic requiring up-to-date data."
-        )
-    if enable_code_interpreter:
-        system_prompt += (
-            "\n\nYou have access to code interpreter. Use it to perform calculations, "
-            "data analysis, file processing, or execute Python code for computational tasks."
-        )
-    if enable_file_search:
-        system_prompt += (
-            "\n\nYou have access to file search. Use it to search through uploaded files "
-            "and documents in this conversation. Use it when the user asks about content "
-            "from files they've shared."
-        )
+    # Build cache-friendly system prompt
+    # For non-OpenAI providers, don't mention disabled tools in the prompt
+    system_prompt = BasePrompts.build_system_prompt(
+        custom_prompt=base_prompt,
+        enable_web_search=enable_web_search,
+        enable_code_interpreter=enable_code_interpreter and not using_non_openai,
+        enable_file_search=enable_file_search and not using_non_openai,
+        model_name=model,
+    )
     
     # Create agent
     agent = create_agent(
