@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ocrService, OCRResponseData, IdentityFormData, UploadResponse ,combineFrontAndBackData} from '../../../api/ocrService';
 import STBForm from './STBForm';
+import FormulaireATB from './FormulaireATB';
 
 type IdentityCardData = OCRResponseData;
 
@@ -126,195 +127,195 @@ const OCRScanner: React.FC<{
   const otherSide = side === 'recto' ? 'verso' : 'recto';
 
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
-          <Shield className="w-4 h-4" />
-          <span className="text-sm font-medium">Service OCR sécurisé</span>
+      <div className="space-y-6">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
+            <Shield className="w-4 h-4" />
+            <span className="text-sm font-medium">Service OCR sécurisé</span>
+          </div>
+
+          <h3 className="text-2xl font-semibold text-gray-900 mb-2">
+            Scan du {side} de votre carte d'identité
+          </h3>
+          <p className="text-gray-600 max-w-md mx-auto">
+            Téléchargez une photo claire de votre carte d'identité
+          </p>
         </div>
 
-        <h3 className="text-2xl font-semibold text-gray-900 mb-2">
-          Scan du {side} de votre carte d'identité
-        </h3>
-        <p className="text-gray-600 max-w-md mx-auto">
-          Téléchargez une photo claire de votre carte d'identité
-        </p>
-      </div>
-
-      {/* ======= Show existing previews for recto & verso (if present) ======= */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {sideFiles.recto && (
-          <div className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-4">
-            <div className="w-28 h-20 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
-              {sidePreviews.recto ? (
-                <img
-                  src={sidePreviews.recto}
-                  alt="Recto preview"
-                  className="w-full h-full object-contain"
-                  onLoad={() => {
-                    try { URL.revokeObjectURL(sidePreviews.recto as string); } catch {}
-                  }}
-                />
-              ) : (
-                <FileText className="w-8 h-8 text-blue-600" />
-              )}
-            </div>
-            <div className="flex-1">
-              <div className="font-medium text-gray-800 truncate">{sideFiles.recto.name}</div>
-              <div className="text-sm text-gray-500">Recto (face avant)</div>
-            </div>
-            {/* allow clearing recto preview from scanner if needed */}
-            <button
-              onClick={() => {
-                // clear recto (use existing retry logic but explicit)
-                setSideFiles(prev => { const c = {...prev}; delete c.recto; return c; });
-                if (sidePreviews.recto) {
-                  try { URL.revokeObjectURL(sidePreviews.recto); } catch {}
-                }
-                setSidePreviews(prev => { const c = {...prev}; delete c.recto; return c; });
-              }}
-              className="p-2 hover:bg-gray-100 rounded-lg transition"
-            >
-              <X className="w-5 h-5 text-gray-500" />
-            </button>
-          </div>
-        )}
-
-        {sideFiles.verso && (
-          <div className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-4">
-            <div className="w-28 h-20 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
-              {sidePreviews.verso ? (
-                <img
-                  src={sidePreviews.verso}
-                  alt="Verso preview"
-                  className="w-full h-full object-contain"
-                  onLoad={() => {
-                    try { URL.revokeObjectURL(sidePreviews.verso as string); } catch {}
-                  }}
-                />
-              ) : (
-                <FileText className="w-8 h-8 text-blue-600" />
-              )}
-            </div>
-            <div className="flex-1">
-              <div className="font-medium text-gray-800 truncate">{sideFiles.verso.name}</div>
-              <div className="text-sm text-gray-500">Verso (face arrière)</div>
-            </div>
-            <button
-              onClick={() => {
-                setSideFiles(prev => { const c = {...prev}; delete c.verso; return c; });
-                if (sidePreviews.verso) {
-                  try { URL.revokeObjectURL(sidePreviews.verso); } catch {}
-                }
-                setSidePreviews(prev => { const c = {...prev}; delete c.verso; return c; });
-              }}
-              className="p-2 hover:bg-gray-100 rounded-lg transition"
-            >
-              <X className="w-5 h-5 text-gray-500" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* ================= UPLOAD AREA (ALWAYS AVAILABLE) ================= */}
-      <div
-        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
-          dragOver ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
-        } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
-        onClick={() => !isDisabled && fileInputRef.current?.click()}
-        onDragOver={!isDisabled ? handleDragOver : undefined}
-        onDragLeave={!isDisabled ? handleDragLeave : undefined}
-        onDrop={!isDisabled ? handleDrop : undefined}
-      >
-        <div className="flex flex-col items-center justify-center gap-6">
-          <div className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? 'bg-blue-100 scale-110' : 'bg-blue-50'}`}>
-            {uploading ? (
-              <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-            ) : apiStatus === 'checking' ? (
-              <Server className="w-12 h-12 text-blue-600" />
-            ) : (
-              <Camera className="w-12 h-12 text-blue-600" />
-            )}
-          </div>
-
-          <div className="text-center">
-            <h4 className="font-semibold text-xl text-gray-800 mb-2">
-              {/* UX: if current side already has one file -> prompt to add the other face,
-                  otherwise default instruction */}
-              { (sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
-                ? `Ajouter l’autre face`
-                : 'Cliquez ou déposez votre fichier'
-              }
-            </h4>
-            <p className="text-gray-600 mb-3">
-              {apiStatus === 'connected'
-                ? 'Glissez-déposez votre fichier ici ou cliquez pour parcourir'
-                : 'Attente de la connexion API...'}
-            </p>
-            <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
-              <span className="px-2 py-1 bg-gray-100 rounded-full">Max 20MB</span>
-              <span className="px-2 py-1 bg-gray-100 rounded-full">JPG, PNG, PDF</span>
-            </div>
-          </div>
-
-          <button
-            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              isDisabled
-                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
-            }`}
-            disabled={isDisabled}
-          >
-            {uploading ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Traitement...
-              </>
-            ) : (
-              <>
-                <Upload className="w-5 h-5" />
-                Parcourir les fichiers
-              </>
-            )}
-          </button>
-        </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".jpg,.jpeg,.png,.pdf,.heic"
-          className="hidden"
-          onChange={handleFileInput}
-          disabled={isDisabled}
-        />
-
-        {dragOver && (
-          <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
-            <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
-              <p className="text-blue-600 font-medium">Déposez votre fichier ici</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center animate-fadeIn">
-          <div className="flex flex-col gap-2">
-            <p className="font-medium">{error}</p>
-            {error.includes('CORS') && (
-              <div className="text-sm text-red-600 mt-2 p-2 bg-red-100 rounded">
-                <p className="font-medium">Solution rapide :</p>
-                <ul className="text-left list-disc pl-4 mt-1 space-y-1">
-                  <li>Installez l'extension "Allow CORS" sur Chrome/Firefox</li>
-                  <li>Démarrez le serveur FastAPI : <code>uvicorn src.ocr.main:app --reload</code></li>
-                  <li>Vérifiez l'URL : http://localhost:8000</li>
-                </ul>
+        {/* ======= Show existing previews for recto & verso (if present) ======= */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {sideFiles.recto && (
+              <div className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-4">
+                <div className="w-28 h-20 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
+                  {sidePreviews.recto ? (
+                      <img
+                          src={sidePreviews.recto}
+                          alt="Recto preview"
+                          className="w-full h-full object-contain"
+                          onLoad={() => {
+                            try { URL.revokeObjectURL(sidePreviews.recto as string); } catch {}
+                          }}
+                      />
+                  ) : (
+                      <FileText className="w-8 h-8 text-blue-600" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="font-medium text-gray-800 truncate">{sideFiles.recto.name}</div>
+                  <div className="text-sm text-gray-500">Recto (face avant)</div>
+                </div>
+                {/* allow clearing recto preview from scanner if needed */}
+                <button
+                    onClick={() => {
+                      // clear recto (use existing retry logic but explicit)
+                      setSideFiles(prev => { const c = {...prev}; delete c.recto; return c; });
+                      if (sidePreviews.recto) {
+                        try { URL.revokeObjectURL(sidePreviews.recto); } catch {}
+                      }
+                      setSidePreviews(prev => { const c = {...prev}; delete c.recto; return c; });
+                    }}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition"
+                >
+                  <X className="w-5 h-5 text-gray-500" />
+                </button>
               </div>
-            )}
-          </div>
+          )}
+
+          {sideFiles.verso && (
+              <div className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-4">
+                <div className="w-28 h-20 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
+                  {sidePreviews.verso ? (
+                      <img
+                          src={sidePreviews.verso}
+                          alt="Verso preview"
+                          className="w-full h-full object-contain"
+                          onLoad={() => {
+                            try { URL.revokeObjectURL(sidePreviews.verso as string); } catch {}
+                          }}
+                      />
+                  ) : (
+                      <FileText className="w-8 h-8 text-blue-600" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="font-medium text-gray-800 truncate">{sideFiles.verso.name}</div>
+                  <div className="text-sm text-gray-500">Verso (face arrière)</div>
+                </div>
+                <button
+                    onClick={() => {
+                      setSideFiles(prev => { const c = {...prev}; delete c.verso; return c; });
+                      if (sidePreviews.verso) {
+                        try { URL.revokeObjectURL(sidePreviews.verso); } catch {}
+                      }
+                      setSidePreviews(prev => { const c = {...prev}; delete c.verso; return c; });
+                    }}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition"
+                >
+                  <X className="w-5 h-5 text-gray-500" />
+                </button>
+              </div>
+          )}
         </div>
-      )}
-    </div>
+
+        {/* ================= UPLOAD AREA (ALWAYS AVAILABLE) ================= */}
+        <div
+            className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
+                dragOver ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
+            } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
+            onClick={() => !isDisabled && fileInputRef.current?.click()}
+            onDragOver={!isDisabled ? handleDragOver : undefined}
+            onDragLeave={!isDisabled ? handleDragLeave : undefined}
+            onDrop={!isDisabled ? handleDrop : undefined}
+        >
+          <div className="flex flex-col items-center justify-center gap-6">
+            <div className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? 'bg-blue-100 scale-110' : 'bg-blue-50'}`}>
+              {uploading ? (
+                  <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+              ) : apiStatus === 'checking' ? (
+                  <Server className="w-12 h-12 text-blue-600" />
+              ) : (
+                  <Camera className="w-12 h-12 text-blue-600" />
+              )}
+            </div>
+
+            <div className="text-center">
+              <h4 className="font-semibold text-xl text-gray-800 mb-2">
+                {/* UX: if current side already has one file -> prompt to add the other face,
+                  otherwise default instruction */}
+                { (sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
+                    ? `Ajouter l’autre face`
+                    : 'Cliquez ou déposez votre fichier'
+                }
+              </h4>
+              <p className="text-gray-600 mb-3">
+                {apiStatus === 'connected'
+                    ? 'Glissez-déposez votre fichier ici ou cliquez pour parcourir'
+                    : 'Attente de la connexion API...'}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
+                <span className="px-2 py-1 bg-gray-100 rounded-full">Max 20MB</span>
+                <span className="px-2 py-1 bg-gray-100 rounded-full">JPG, PNG, PDF</span>
+              </div>
+            </div>
+
+            <button
+                className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                    isDisabled
+                        ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
+                }`}
+                disabled={isDisabled}
+            >
+              {uploading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Traitement...
+                  </>
+              ) : (
+                  <>
+                    <Upload className="w-5 h-5" />
+                    Parcourir les fichiers
+                  </>
+              )}
+            </button>
+          </div>
+
+          <input
+              ref={fileInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.pdf,.heic"
+              className="hidden"
+              onChange={handleFileInput}
+              disabled={isDisabled}
+          />
+
+          {dragOver && (
+              <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
+                <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
+                  <p className="text-blue-600 font-medium">Déposez votre fichier ici</p>
+                </div>
+              </div>
+          )}
+        </div>
+
+        {error && (
+            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center animate-fadeIn">
+              <div className="flex flex-col gap-2">
+                <p className="font-medium">{error}</p>
+                {error.includes('CORS') && (
+                    <div className="text-sm text-red-600 mt-2 p-2 bg-red-100 rounded">
+                      <p className="font-medium">Solution rapide :</p>
+                      <ul className="text-left list-disc pl-4 mt-1 space-y-1">
+                        <li>Installez l'extension "Allow CORS" sur Chrome/Firefox</li>
+                        <li>Démarrez le serveur FastAPI : <code>uvicorn src.ocr.main:app --reload</code></li>
+                        <li>Vérifiez l'URL : http://localhost:8000</li>
+                      </ul>
+                    </div>
+                )}
+              </div>
+            </div>
+        )}
+      </div>
   );
 };
 
@@ -600,11 +601,11 @@ const IdentityForm: React.FC<{
                       <div className="space-y-2">
                         <label className="block text-sm font-medium text-gray-700">Numéro d'empreinte</label>
                         <input
-                          type="text"
-                          name="numeroEmpreinte"
-                          value={formData.numeroEmpreinte}
-                          onChange={handleChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                            type="text"
+                            name="numeroEmpreinte"
+                            value={formData.numeroEmpreinte}
+                            onChange={handleChange}
+                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                         />
                       </div>
                   )}
@@ -612,11 +613,11 @@ const IdentityForm: React.FC<{
                       <div className="space-y-2">
                         <label className="block text-sm font-medium text-gray-700">Date d'établissement</label>
                         <input
-                          type="text"
-                          name="dateEtablissement"
-                          value={formData.dateEtablissement}
-                          onChange={handleChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                            type="text"
+                            name="dateEtablissement"
+                            value={formData.dateEtablissement}
+                            onChange={handleChange}
+                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                         />
                       </div>
                   )}
@@ -688,20 +689,20 @@ const OCRScannerPage: React.FC = () => {
   const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
   const [apiMessage, setApiMessage] = useState<string>('');
   const [currentSide, setCurrentSide] = useState<'front' | 'back'>('front');
-  
+
   const [frontDetectedSide, setFrontDetectedSide] = useState<'front' | 'back' | null>(null);
   const [backDetectedSide, setBackDetectedSide] = useState<'front' | 'back' | null>(null);
 
 
   const resetScan = () => {
-  setFrontData(null);
-  setBackData(null);
-  setFrontDetectedSide(null);
-  setBackDetectedSide(null);
-  setScannedData(null);
-  setShowForm(false);
-  setCurrentSide('front');
-};
+    setFrontData(null);
+    setBackData(null);
+    setFrontDetectedSide(null);
+    setBackDetectedSide(null);
+    setScannedData(null);
+    setShowForm(false);
+    setCurrentSide('front');
+  };
 
 
   // État pour la banque sélectionnée
@@ -737,65 +738,65 @@ const OCRScannerPage: React.FC = () => {
 
     return () => clearInterval(interval);
   }, []);
-  
+
   const handleUploadComplete = (response: UploadResponse) => {
-  if (!response.success || !response.data) return;
+    if (!response.success || !response.data) return;
 
-  const data = response.data; // data.side === 'front' | 'back'
-  setUploadMessage(response.message || null);
-  const handleFileUploaded = (message?: string) => {
-    setUploadMessage(message || null);
-    setShowForm(true);
+    const data = response.data; // data.side === 'front' | 'back'
+    setUploadMessage(response.message || null);
+    const handleFileUploaded = (message?: string) => {
+      setUploadMessage(message || null);
+      setShowForm(true);
 
-    // Récupérer la banque depuis localStorage
-    const bank = localStorage.getItem('selectedBank');
-    if (bank) {
-      setSelectedBank(bank);
+      // Récupérer la banque depuis localStorage
+      const bank = localStorage.getItem('selectedBank');
+      if (bank) {
+        setSelectedBank(bank);
+      }
+    };
+
+    // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
+    if (!frontData && !backData) {
+      setFrontData(data);
+      setFrontDetectedSide((data.side as 'front' | 'back') ?? null);
+      setCurrentSide('back'); // prompt for second image
+      return;
+    }
+
+    // ----- 2) Second upload: occupy back slot and remember detected side
+    if (frontData && !backData) {
+      setBackData(data);
+      setBackDetectedSide((data.side as 'front' | 'back') ?? null);
+
+      // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
+      // based on OCR-detected sides for each slot.
+      // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
+      const slot1 = frontData;
+      const det1 = frontDetectedSide; // could be 'front' or 'back'
+      const slot2 = data;
+      const det2 = data.side as 'front' | 'back';
+
+      // Determine actual front & back sources (fallback to slot1/slot2)
+      const actualFront = det1 === 'front' ? slot1 : (det2 === 'front' ? slot2 : slot1);
+      const actualBack  = det1 === 'back'  ? slot1 : (det2 === 'back'  ? slot2 : slot2);
+
+      const combined = combineFrontAndBackData(actualFront, actualBack);
+      setScannedData(combined);
+      setShowForm(true);
+      return;
+    }
+
+    // If we still miss the other side, switch the UI to the missing side so the
+    // user sees the upload area / button for the second image.
+    if (data.side === 'front') {
+      // front uploaded, prompt for back
+      setCurrentSide('back');
+    } else {
+      // back uploaded, prompt for front (optional). Most flows don't need this,
+      // but kept for completeness:
+      setCurrentSide('front');
     }
   };
-
-  // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
-  if (!frontData && !backData) {
-    setFrontData(data);
-    setFrontDetectedSide((data.side as 'front' | 'back') ?? null);
-    setCurrentSide('back'); // prompt for second image
-    return;
-  }
-
-  // ----- 2) Second upload: occupy back slot and remember detected side
-  if (frontData && !backData) {
-    setBackData(data);
-    setBackDetectedSide((data.side as 'front' | 'back') ?? null);
-
-    // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
-    // based on OCR-detected sides for each slot.
-    // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
-    const slot1 = frontData;
-    const det1 = frontDetectedSide; // could be 'front' or 'back'
-    const slot2 = data;
-    const det2 = data.side as 'front' | 'back';
-
-    // Determine actual front & back sources (fallback to slot1/slot2)
-    const actualFront = det1 === 'front' ? slot1 : (det2 === 'front' ? slot2 : slot1);
-    const actualBack  = det1 === 'back'  ? slot1 : (det2 === 'back'  ? slot2 : slot2);
-
-    const combined = combineFrontAndBackData(actualFront, actualBack);
-    setScannedData(combined);
-    setShowForm(true);
-    return;
-  }
-
-  // If we still miss the other side, switch the UI to the missing side so the
-  // user sees the upload area / button for the second image.
-  if (data.side === 'front') {
-    // front uploaded, prompt for back
-    setCurrentSide('back');
-  } else {
-    // back uploaded, prompt for front (optional). Most flows don't need this,
-    // but kept for completeness:
-    setCurrentSide('front');
-  }
-};
 
 
   const handleFormSubmit = (formData: IdentityFormData) => {
@@ -846,27 +847,27 @@ const OCRScannerPage: React.FC = () => {
         {/* Header */}
         <div className="w-full px-4 py-4">
           <div className="flex items-center justify-between">
-           <button
-  onClick={() => {
-    if (showForm) {
-      // 👇 FULL reset when leaving the form
-      resetScan();
-      return;
-    }
+            <button
+                onClick={() => {
+                  if (showForm) {
+                    // 👇 FULL reset when leaving the form
+                    resetScan();
+                    return;
+                  }
 
-    if (currentSide === 'front') {
-      navigate(-1);
-    } else {
-      setCurrentSide('front');
-    }
-  }}
-  className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
->
-  <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
-  <span className="font-medium text-gray-700 group-hover:text-gray-900">
+                  if (currentSide === 'front') {
+                    navigate(-1);
+                  } else {
+                    setCurrentSide('front');
+                  }
+                }}
+                className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
+              <span className="font-medium text-gray-700 group-hover:text-gray-900">
     Retour {showForm ? 'au scanner' : (currentSide === 'front' ? 'au chat' : 'à la face recto')}
   </span>
-</button>
+            </button>
 
           </div>
         </div>
@@ -1007,7 +1008,9 @@ const OCRScannerPage: React.FC = () => {
                               <p className="text-sm text-blue-600">
                                 {selectedBank === 'stb'
                                     ? 'Formulaire spécifique STB avec champs optimisés'
-                                    : 'Formulaire standard'}
+                                    : selectedBank === 'atb'
+                                        ? 'Formulaire spécifique ATB avec champs optimisés'
+                                        : 'Formulaire standard'}
                               </p>
                             </div>
                           </div>
@@ -1016,11 +1019,11 @@ const OCRScannerPage: React.FC = () => {
                   )}
 
                   <OCRScanner
-    
-    onUploadComplete={handleUploadComplete}
-    apiStatus={apiStatus}
-    side={currentSide === 'front' ? 'recto' : 'verso'}
-/>
+
+                      onUploadComplete={handleUploadComplete}
+                      apiStatus={apiStatus}
+                      side={currentSide === 'front' ? 'recto' : 'verso'}
+                  />
                 </div>
               </div>
           ) : (
@@ -1042,7 +1045,7 @@ const OCRScannerPage: React.FC = () => {
                       <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                       <span>Retour au scanner</span>
                     </button>
-                  </div> 
+                  </div>
 
                   {/* En-tête principal */}
                   <div className="flex items-center justify-between mb-8">
@@ -1084,7 +1087,9 @@ const OCRScannerPage: React.FC = () => {
                               <p className="text-sm text-blue-700">
                                 {selectedBank === 'stb'
                                     ? 'Formulaire spécifique Société Tunisienne de Banque'
-                                    : 'Formulaire standard'}
+                                    : selectedBank === 'atb'
+                                        ? 'Formulaire spécifique Arab Tunisian Bank'
+                                        : 'Formulaire standard'}
                               </p>
                             </div>
                           </div>
@@ -1209,6 +1214,37 @@ const OCRScannerPage: React.FC = () => {
                                 formData: {
                                   ...data,
                                   bank: 'STB',
+                                  source: 'ocr-scanner',
+                                  timestamp: new Date().toISOString(),
+                                  fileUploaded: !!scannedData,
+                                  ocrData: scannedData,
+                                  uploadMessage,
+                                  apiStatus
+                                }
+                              }
+                            });
+                            localStorage.removeItem('selectedBank');
+                            setSelectedBank(null);
+                          }}
+                          onBack={() => {
+                            setShowForm(false);
+                            setScannedData(null);
+                            setUploadMessage(null);
+                            setSelectedBank(null);
+                            localStorage.removeItem('selectedBank');
+                          }}
+                      />
+                  ) : selectedBank === 'atb' ? (
+                      <FormulaireATB
+                          scannedData={scannedData}
+                          initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}
+                          onSubmit={(data) => {
+                            console.log("Formulaire ATB soumis:", data);
+                            navigate('/bank-agent/chat', {
+                              state: {
+                                formData: {
+                                  ...data,
+                                  bank: 'ATB',
                                   source: 'ocr-scanner',
                                   timestamp: new Date().toISOString(),
                                   fileUploaded: !!scannedData,
