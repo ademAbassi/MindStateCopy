@@ -269,316 +269,187 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
     // ─────────────────────────────────────────────────────────────
     //                     VERSION CORRIGÉE DU PDF
     // ─────────────────────────────────────────────────────────────
-    const generatePDF = () => {
-        const doc = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'a4'
-        });
+    const generatePDF = async () => {
+    const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+    });
 
-        // Ajout de la police arabe Amiri
-        // → Remplace la ligne ci-dessous par le VRAI base64 de Amiri-Regular.ttf
-        const AMIRI_BASE64 = "AAEAAA...remplace par le base64 complet...==";
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    const contentWidth = pageWidth - margin * 2;
 
-        doc.addFileToVFS("Amiri-Regular.ttf", AMIRI_BASE64);
-        doc.addFont("Amiri-Regular.ttf", "Amiri", "normal");
+    // Build HTML content with exact same simple styling as the image
+    const htmlContent = `
+        <div style="font-family: Arial, sans-serif; padding: 20px; background: white; color: #000;">
+            <h2 style="text-align: center; font-size: 16px; margin-bottom: 5px; font-weight: bold;">FORMULAIRE D'OUVERTURE DE COMPTE - STB</h2>
+            <p style="text-align: center; font-size: 10px; margin-bottom: 20px;">Société Tunisienne de Banque</p>
+            
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">PARTIE RÉSERVÉE À LA BANQUE</h3>
+                <div style="font-size: 10px; line-height: 1.8;">
+                    <div>Agence : ${formData.agence || '.................................'}</div>
+                    <div>Code agence : ${formData.codeAgence || '.................................'}</div>
+                    <div>RIB : ${formData.rib.join(' ')}</div>
+                    <div>N° de compte : ${formData.numeroCompte || '.................................'}</div>
+                    <div>Date d'ouverture : ${formData.dateOuverture || '.................................'}</div>
+                    <div>Type de compte : ${formData.typeCompte || '.................................'}</div>
+                    <div>Nature du compte : ${formData.natureCompte || '.................................'}</div>
+                    <div>Devise : ${formData.devise || '.................................'}</div>
+                </div>
+            </div>
 
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const margin = 20;
-        let y = 30;
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">1. INFORMATIONS PERSONNELLES</h3>
+                <div style="font-size: 10px; line-height: 1.8;">
+                    <div>Nom : ${formData.nom || '.................................'}</div>
+                    ${formData.nomArabe ? `<div style="text-align: right; direction: rtl; font-size: 12px; margin: 2px 0;">${formData.nomArabe}</div>` : ''}
+                    <div>Prénom : ${formData.prenom || '.................................'}</div>
+                    ${formData.prenomArabe ? `<div style="text-align: right; direction: rtl; font-size: 12px; margin: 2px 0;">${formData.prenomArabe}</div>` : ''}
+                    <div>Date de naissance : ${formData.dateNaissance || '.................................'}</div>
+                    <div>Lieu de naissance : ${formData.lieuNaissance || '.................................'}</div>
+                    <div>Nationalité : Tunisienne</div>
+                    <div>Sexe : ${formData.sexe === 'M' ? 'Masculin' : formData.sexe === 'F' ? 'Féminin' : '.................................'}</div>
+                    <div>Situation familiale : ${formData.situationFamiliale || '.................................'}</div>
+                    <div>CIN / Passeport N° : ${formData.numeroPiece || '.................................'}</div>
+                    <div>Date de délivrance : ${formData.dateDelivrance || '.................................'}</div>
+                    <div>Lieu de délivrance : ${formData.lieuDelivrance || '.................................'}</div>
+                    <div>Date d'expiration : ${formData.dateExpiration || '.................................'}</div>
+                </div>
+            </div>
 
-        // Helpers pour texte latin et arabe
-        const latin = (text: string, x: number, yy: number, options: any = {}) => {
-            doc.setFont("helvetica", "normal");
-            doc.text(text, x, yy, options);
-        };
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">2. ADRESSE ET COORDONNÉES</h3>
+                <div style="font-size: 10px; line-height: 1.8;">
+                    <div>Adresse complète : ${formData.adresse || '.................................'}</div>
+                    <div>Ville : ${formData.ville || '.................................'}</div>
+                    <div>Code postal : ${formData.codePostal || '.................................'}</div>
+                    <div>Gouvernorat : ${formData.gouvernorat || '.................................'}</div>
+                    <div>Téléphone : ${formData.telephone || '.................................'}</div>
+                    <div>Mobile : ${formData.mobile || '.................................'}</div>
+                    <div>Email : ${formData.email || '.................................'}</div>
+                </div>
+            </div>
 
-        const arabic = (text: string, x: number, yy: number, options: any = {}) => {
-            doc.setFont("Amiri", "normal");
-            doc.text(text, x, yy, { ...options, lang: "ar" });
-        };
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">3. INFORMATIONS PROFESSIONNELLES</h3>
+                <div style="font-size: 10px; line-height: 1.8;">
+                    <div>Profession : ${formData.profession || '.................................'}</div>
+                    <div>Secteur d'activité : ${formData.secteurActivite || '.................................'}</div>
+                    <div>Employeur : ${formData.employeur || '.................................'}</div>
+                    <div>Adresse employeur : ${formData.adresseEmployeur || '.................................'}</div>
+                    <div>Téléphone professionnel : ${formData.telephoneProfessionnel || '.................................'}</div>
+                    <div>Revenus mensuels estimés : ${formData.revenusMensuels || '......'} TND</div>
+                </div>
+            </div>
 
-        // TITRE
-        doc.setFontSize(16);
-        doc.setFont("helvetica", "bold");
-        latin("FORMULAIRE D'OUVERTURE DE COMPTE ET SPECIMEN", pageWidth / 2, 20, { align: "center" });
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">4. INFORMATIONS COMPLÉMENTAIRES</h3>
+                <div style="font-size: 10px; line-height: 1.8;">
+                    <div>Statut : ${formData.statut === 'Résident' ? 'Résident' : formData.statut === 'Non Résident' ? 'Non Résident' : '.................................'}</div>
+                    <div>Pays de résidence fiscale : ${formData.paysResidenceFiscale || '.................................'}</div>
+                    <div>Disposez-vous d'autres comptes bancaires ? ${formData.autresComptes === 'Oui' ? 'Oui' : formData.autresComptes === 'Non' ? 'Non' : '.................................'}</div>
+                    ${formData.autresComptes === 'Oui' ? `<div>Si oui, précisez : ${formData.autresComptesPrecisions || '.................................'}</div>` : '<div>Si oui, précisez : .................................</div>'}
+                    <div>Objet de l'ouverture du compte : ${formData.objetOuverture || '.................................'}</div>
+                </div>
+            </div>
 
-        y = 30;
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">5. SPÉCIMEN DE SIGNATURE</h3>
+                <div style="font-size: 10px; line-height: 1.8;">
+                    <div>Signature du client :</div>
+                    <div style="margin-top: 5px;">.................................................................</div>
+                </div>
+            </div>
 
-        // PARTIE RÉSERVÉE À LA BANQUE
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("Partie reservee a la banque", margin, y);
-        y += 7;
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">DÉCLARATION</h3>
+                <div style="font-size: 10px; line-height: 1.6;">
+                    <p style="font-style: italic; margin-bottom: 15px;">Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte.</p>
+                    <div style="line-height: 1.8;">
+                        <div>Date : ${formData.dateOuverture || '.................................'}</div>
+                        <div>Signature : .................................................</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
 
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
+    const tempDiv = document.createElement("div");
+    tempDiv.style.cssText = `
+        position: absolute;
+        left: -9999px;
+        width: ${contentWidth * 3.78}px;
+        font-family: Arial, sans-serif;
+        background: white;
+    `;
 
-        latin("Agence :", margin, y);
-        latin(formData.agence || ".................................", margin + 25, y);
-        y += 6;
+    tempDiv.innerHTML = htmlContent;
+    document.body.appendChild(tempDiv);
 
-        latin("Code agence :", margin, y);
-        latin(formData.codeAgence || ".................................", margin + 35, y);
-        y += 6;
+    const html2canvas = (await import("html2canvas")).default;
+    const canvas = await html2canvas(tempDiv, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+    });
 
-        latin("RIB :", margin, y);
-        const ribStartX = margin + 20;
-        const ribBoxSize = 4.5;
-        const ribSpacing = 1;
+    document.body.removeChild(tempDiv);
 
-        for (let i = 0; i < 20; i++) {
-            const x = ribStartX + (i * (ribBoxSize + ribSpacing));
-            doc.rect(x, y - 3, ribBoxSize, ribBoxSize, "D");
-            if (formData.rib[i]) {
-                doc.setFontSize(10);
-                latin(formData.rib[i], x + 1.5, y);
+    const imgData = canvas.toDataURL("image/png");
+    const imgWidth = contentWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    let yPosition = 20;
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const remainingHeight = pageHeight - yPosition - 20;
+
+    if (imgHeight > remainingHeight) {
+        // Image needs multiple pages
+        let srcY = 0;
+        const pageContentHeight = pageHeight - 40; // margin top + bottom
+        
+        while (srcY < canvas.height) {
+            const sliceHeight = Math.min(
+                (pageContentHeight / imgWidth) * canvas.width,
+                canvas.height - srcY
+            );
+
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = canvas.width;
+            sliceCanvas.height = sliceHeight;
+            const sliceCtx = sliceCanvas.getContext('2d');
+            
+            if (sliceCtx) {
+                sliceCtx.drawImage(
+                    canvas,
+                    0, srcY,
+                    canvas.width, sliceHeight,
+                    0, 0,
+                    canvas.width, sliceHeight
+                );
+
+                const sliceImgData = sliceCanvas.toDataURL('image/png');
+                const sliceImgHeight = (sliceHeight * imgWidth) / canvas.width;
+                
+                doc.addImage(sliceImgData, 'PNG', margin, yPosition, imgWidth, sliceImgHeight);
+                
+                srcY += sliceHeight;
+                if (srcY < canvas.height) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
             }
         }
-        y += 8;
+    } else {
+        doc.addImage(imgData, "PNG", margin, yPosition, imgWidth, imgHeight);
+    }
 
-        latin("N° de compte :", margin, y);
-        latin(formData.numeroCompte || ".................................", margin + 40, y);
-        y += 6;
-
-        latin("Date d'ouverture :", margin, y);
-        latin(formData.dateOuverture || ".................................", margin + 45, y);
-        y += 6;
-
-        latin("Type de compte :", margin, y);
-        latin(formData.typeCompte || ".................................", margin + 45, y);
-        y += 6;
-
-        latin("Nature du compte :", margin, y);
-        latin(formData.natureCompte || ".................................", margin + 50, y);
-        y += 6;
-
-        latin("Devise :", margin, y);
-        latin(formData.devise || ".................................", margin + 30, y);
-        y += 10;
-
-        // 1. INFORMATIONS PERSONNELLES
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("1. Informations personnelles", margin, y);
-        y += 7;
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-
-        latin("Nom :", margin, y);
-        latin(formData.nom || ".................................", margin + 20, y);
-        if (formData.nomArabe) {
-            y += 5;
-            arabic(formData.nomArabe, pageWidth - margin, y, { align: "right" });
-            y += 1;
-        }
-        y += 6;
-
-        latin("Prenom :", margin, y);
-        latin(formData.prenom || ".................................", margin + 25, y);
-        if (formData.prenomArabe) {
-            y += 5;
-            arabic(formData.prenomArabe, pageWidth - margin, y, { align: "right" });
-            y += 1;
-        }
-        y += 6;
-
-        latin("Date de naissance :", margin, y);
-        latin(formData.dateNaissance || ".................................", margin + 50, y);
-        y += 6;
-
-        latin("Lieu de naissance :", margin, y);
-        latin(formData.lieuNaissance || ".................................", margin + 50, y);
-        y += 6;
-
-        latin("Nationalite :", margin, y);
-        latin("Tunisienne", margin + 40, y);
-        y += 6;
-
-        latin("Sexe :", margin, y);
-        if (formData.sexe === "M") {
-            latin("Masculin", margin + 25, y);
-        } else if (formData.sexe === "F") {
-            latin("Feminin", margin + 25, y);
-        } else {
-            latin(".................................", margin + 25, y);
-        }
-        y += 6;
-
-        latin("Situation familiale :", margin, y);
-        latin(formData.situationFamiliale || ".................................", margin + 55, y);
-        y += 6;
-
-        latin("CIN / Passeport N° :", margin, y);
-        latin(formData.numeroPiece || ".................................", margin + 60, y);
-        y += 6;
-
-        latin("Date de delivrance :", margin, y);
-        latin(formData.dateDelivrance || ".................................", margin + 55, y);
-        y += 6;
-
-        latin("Lieu de delivrance :", margin, y);
-        latin(formData.lieuDelivrance || ".................................", margin + 55, y);
-        y += 6;
-
-        latin("Date d expiration :", margin, y);
-        latin(formData.dateExpiration || ".................................", margin + 55, y);
-        y += 10;
-
-        // 2. ADRESSE ET COORDONNÉES
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("2. Adresse et coordonnees", margin, y);
-        y += 7;
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-
-        latin("Adresse complete :", margin, y);
-        latin(formData.adresse || ".................................", margin + 50, y);
-        y += 6;
-
-        latin("Ville :", margin, y);
-        latin(formData.ville || ".................................", margin + 25, y);
-        y += 6;
-
-        latin("Code postal :", margin, y);
-        latin(formData.codePostal || ".................................", margin + 40, y);
-        y += 6;
-
-        latin("Gouvernorat :", margin, y);
-        latin(formData.gouvernorat || ".................................", margin + 40, y);
-        y += 6;
-
-        latin("Telephone :", margin, y);
-        latin(formData.telephone || ".................................", margin + 35, y);
-        y += 6;
-
-        latin("Mobile :", margin, y);
-        latin(formData.mobile || ".................................", margin + 30, y);
-        y += 6;
-
-        latin("Email :", margin, y);
-        latin(formData.email || ".................................", margin + 25, y);
-        y += 10;
-
-        // NOUVELLE PAGE
-        doc.addPage();
-        y = 20;
-
-        // 3. INFORMATIONS PROFESSIONNELLES
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("3. Informations professionnelles", margin, y);
-        y += 7;
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-
-        latin("Profession :", margin, y);
-        latin(formData.profession || ".................................", margin + 35, y);
-        y += 6;
-
-        latin("Secteur d activite :", margin, y);
-        latin(formData.secteurActivite || ".................................", margin + 55, y);
-        y += 6;
-
-        latin("Employeur :", margin, y);
-        latin(formData.employeur || ".................................", margin + 40, y);
-        y += 6;
-
-        latin("Adresse employeur :", margin, y);
-        latin(formData.adresseEmployeur || ".................................", margin + 55, y);
-        y += 6;
-
-        latin("Telephone professionnel :", margin, y);
-        latin(formData.telephoneProfessionnel || ".................................", margin + 70, y);
-        y += 6;
-
-        latin("Revenus mensuels estimes :", margin, y);
-        latin(`${formData.revenusMensuels || "......"} TND`, margin + 70, y);
-        y += 10;
-
-        // 4. INFORMATIONS COMPLÉMENTAIRES
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("4. Informations complementaires", margin, y);
-        y += 7;
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-
-        latin("Statut :", margin, y);
-        if (formData.statut === "Résident") {
-            latin("Resident", margin + 25, y);
-        } else if (formData.statut === "Non Résident") {
-            latin("Non Resident", margin + 25, y);
-        } else {
-            latin(".................................", margin + 25, y);
-        }
-        y += 6;
-
-        latin("Pays de residence fiscale :", margin, y);
-        latin(formData.paysResidenceFiscale || ".................................", margin + 70, y);
-        y += 6;
-
-        latin("Disposez-vous d autres comptes bancaires ?", margin, y);
-        if (formData.autresComptes === "Oui") {
-            latin("Oui", margin + 110, y);
-        } else if (formData.autresComptes === "Non") {
-            latin("Non", margin + 110, y);
-        } else {
-            latin(".................................", margin + 110, y);
-        }
-        y += 6;
-
-        latin("Si oui, precisez :", margin, y);
-        latin(formData.autresComptesPrecisions || ".................................", margin + 50, y);
-        y += 6;
-
-        latin("Objet de l ouverture du compte :", margin, y);
-        latin(formData.objetOuverture || ".................................", margin + 85, y);
-        y += 10;
-
-        // 5. SPÉCIMEN DE SIGNATURE
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("5. Specimen de signature", margin, y);
-        y += 7;
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-
-        latin("Signature du client :", margin, y);
-        latin(".................................................................", margin, y + 5);
-        y += 15;
-
-        // DECLARATION
-        doc.setFontSize(11);
-        doc.setFont("helvetica", "bold");
-        latin("Declaration", margin, y);
-        y += 7;
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-
-        const declarationText = "Je soussigne(e), certifie l exactitude des informations fournies ci-dessus et declare accepter les conditions generales regissant l ouverture et le fonctionnement du compte.";
-        const splitText = doc.splitTextToSize(declarationText, 170);
-        doc.text(splitText, margin, y);
-        y += splitText.length * 5 + 8;
-
-        latin("Date :", margin, y);
-        latin(formData.dateOuverture || ".................................", margin + 25, y);
-        y += 8;
-
-        latin("Signature :", margin, y);
-        latin(".................................................", margin + 35, y);
-
-        // Nom de fichier sans caractères spéciaux problématiques
-        const fileName = `Formulaire_STB_${(formData.nom || "client").replace(/[^a-zA-Z0-9]/g, "_")}_${(formData.prenom || "").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
-        doc.save(fileName);
-    };
+    const fileName = `Formulaire_STB_${(formData.nom || "client").replace(/[^a-zA-Z0-9]/g, "_")}_${(formData.prenom || "").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
+    doc.save(fileName);
+};
 
     const gouvernoratsTunisie = [
         'Tunis', 'Ariana', 'Ben Arous', 'La Manouba', 'Nabeul', 'Zaghouan', 'Bizerte',
