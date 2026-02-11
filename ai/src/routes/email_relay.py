@@ -1,13 +1,8 @@
 import os
 
-import openai
 import requests
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-
-from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
-from ai.src.data.db import get_db
+from fastapi import APIRouter
 
 
 router = APIRouter(prefix="/send", tags=["Email Relay"])

@@ -5,7 +5,7 @@ from fastapi import Depends, Query, APIRouter
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import OpenAIUsage
+from ai.src.platform_core.db.models import LlmUsage
 
 
 router = APIRouter(prefix="/usage", tags=["Usage"])
@@ -19,16 +19,16 @@ async def get_usage(
         start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
         end_date: Optional[datetime] = Query(None, description="End date (ISO format)")
 ):
-    query = db.query(OpenAIUsage).filter(OpenAIUsage.user_id == user_id)
+    query = db.query(LlmUsage).filter(LlmUsage.user_id == user_id)
 
     if model:
-        query = query.filter(OpenAIUsage.model == model)
+        query = query.filter(LlmUsage.model == model)
     if usage_type:
-        query = query.filter(OpenAIUsage.usage_type == usage_type)
+        query = query.filter(LlmUsage.usage_type == usage_type)
     if start_date:
-        query = query.filter(OpenAIUsage.timestamp >= start_date)
+        query = query.filter(LlmUsage.timestamp >= start_date)
     if end_date:
-        query = query.filter(OpenAIUsage.timestamp <= end_date)
+        query = query.filter(LlmUsage.timestamp <= end_date)
 
     usage_records = query.all()
 
@@ -69,16 +69,16 @@ async def get_all_usage(
         start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
         end_date: Optional[datetime] = Query(None, description="End date (ISO format)")
 ):
-    query = db.query(OpenAIUsage)
+    query = db.query(LlmUsage)
 
     if model:
-        query = query.filter(OpenAIUsage.model == model)
+        query = query.filter(LlmUsage.model == model)
     if usage_type:
-        query = query.filter(OpenAIUsage.usage_type == usage_type)
+        query = query.filter(LlmUsage.usage_type == usage_type)
     if start_date:
-        query = query.filter(OpenAIUsage.timestamp >= start_date)
+        query = query.filter(LlmUsage.timestamp >= start_date)
     if end_date:
-        query = query.filter(OpenAIUsage.timestamp <= end_date)
+        query = query.filter(LlmUsage.timestamp <= end_date)
 
     usage_records = query.all()
 
