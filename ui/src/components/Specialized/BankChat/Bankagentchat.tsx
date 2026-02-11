@@ -642,8 +642,35 @@ const BankAgentChat: React.FC = () => {
     }, [userId, currentLanguage]);
 
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, streaming, uploading]);
+        const scrollToBottom = () => {
+            const messagesContainer = document.querySelector('.messages-container');
+            if (messagesContainer) {
+                if (streaming || uploading) {
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                }
+                else {
+                    const isAtBottom =
+                        Math.abs(messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight) < 100;
+
+                    if (isAtBottom) {
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                }
+            }
+        };
+
+        const timeoutId = setTimeout(scrollToBottom, 50);
+
+        let intervalId: NodeJS.Timeout;
+        if (streaming) {
+            intervalId = setInterval(scrollToBottom, 300);
+        }
+
+        return () => {
+            clearTimeout(timeoutId);
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [messages, streaming, uploading]); // Déclenché sur ces changements
 
     useEffect(() => {
         if (showDocuments) {
