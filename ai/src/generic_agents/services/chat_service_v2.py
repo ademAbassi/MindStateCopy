@@ -1,5 +1,6 @@
 # ai/src/generic_agents/services/chat_service_v2.py
-from typing import List
+from datetime import datetime
+from typing import List, Optional
 from fastapi import UploadFile, HTTPException
 from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
@@ -342,7 +343,7 @@ def create_agent_instance(
         return agent_instance
 
     except Exception as e:
-        log.info(f"[CHAT_SERVICE] Failed to create agent instance: {str(e)}")
+        log.error(f"[CHAT_SERVICE] Failed to create agent instance: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to create agent: {str(e)}")
 
 
@@ -351,9 +352,9 @@ def run_agent_with_history(
     conversation_id: str,
     message: str,
     db: Session,
-    file_metadata: Optional[dict] = None,
     user_id: str,
-    model: str
+    model: str,
+    file_metadata: Optional[dict] = None
 ) -> str:
     """
     Run agent with sliding window context and save response.
@@ -441,9 +442,9 @@ async def stream_agent_response(
     conversation_id: str,
     message: str,
     db: Session,
-    file_metadata: Optional[dict] = None,
     user_id: str,
-    model: str
+    model: str,
+    file_metadata: Optional[dict] = None
 ):
     """
     Async generator that streams agent response tokens.

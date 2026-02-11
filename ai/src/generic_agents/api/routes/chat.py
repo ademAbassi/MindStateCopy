@@ -105,7 +105,10 @@ async def start_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    file_metadata=file_metadata,
+                    user_id=user_id,
+                    model=model
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -136,7 +139,7 @@ async def start_chat(
             }
         
     except Exception as e:
-        log.info(f"[CHAT] Failed to start conversation: {str(e)}")
+        log.error(f"[CHAT] Failed to start conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
@@ -252,6 +255,6 @@ async def continue_chat(
     except HTTPException:
         raise
     except Exception as e:
-        log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
+        log.error(f"[CHAT] Failed to continue conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
