@@ -1,6 +1,6 @@
-import React, {ChangeEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
-import {FileIcon} from "@untitledui/file-icons";
-import {createPortal} from "react-dom";
+import React, { ChangeEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
+import { FileIcon } from "@untitledui/file-icons";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
@@ -1525,9 +1525,9 @@ export default function ChatInterface({
     // Profile image for the current user (used in user message bubbles)
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [userProfile, setUserProfile] = useState<{
-            firstName?: string;
-            lastName?: string;
-        }>({});
+        firstName?: string;
+        lastName?: string;
+    }>({});
 
     const getInitialsFromName = () => {
         if (!userProfile.firstName && !userProfile.lastName) return 'U';
@@ -1541,9 +1541,9 @@ export default function ChatInterface({
         try {
             const data = await getUser(userId);
             setUserProfile({
-                    firstName: data.first_name,
-                    lastName: data.last_name,
-                });
+                firstName: data.first_name,
+                lastName: data.last_name,
+            });
             setProfileImage((data as any).profile_image_url || null);
         } catch (err) {
             console.error("ChatInterface: failed to fetch user profile", err);
@@ -1864,7 +1864,16 @@ export default function ChatInterface({
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
-                        text: m.content
+                        text: m.content,
+                        // Include file metadata if present
+                        ...(m.file && {
+                            file: {
+                                id: m.file.openai_file_id || m.file.id,
+                                filename: m.file.filename,
+                                content_type: m.file.content_type,
+                                size: m.file.size,
+                            }
+                        })
                     };
                     return message;
                 });
@@ -2860,22 +2869,22 @@ export default function ChatInterface({
                                                                         }} />
                                                                     ) : (
                                                                         <div
-    aria-label={`User initials: ${initials}`}
-    style={{
-      width: 40,
-      height: 40,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 1000,
-      background: '#E5E7EB',
-      color: '#374151',
-      fontWeight: 600,
-      userSelect: 'none',
-    }}
-  >
-    {initials}
-  </div>
+                                                                            aria-label={`User initials: ${initials}`}
+                                                                            style={{
+                                                                                width: 40,
+                                                                                height: 40,
+                                                                                display: 'flex',
+                                                                                alignItems: 'center',
+                                                                                justifyContent: 'center',
+                                                                                borderRadius: 1000,
+                                                                                background: '#E5E7EB',
+                                                                                color: '#374151',
+                                                                                fontWeight: 600,
+                                                                                userSelect: 'none',
+                                                                            }}
+                                                                        >
+                                                                            {initials}
+                                                                        </div>
                                                                     )}
                                                                 </div>
                                                             </div>
