@@ -397,9 +397,8 @@ const OCRScanner: React.FC<{
   onUploadComplete: (response: UploadResponse) => void;
   apiStatus: 'checking' | 'connected' | 'error';
   side: 'recto' | 'verso';
-}> = ({ onUploadComplete, apiStatus, side }) => {
   t: OCRTranslations;
-}> = ({ onScanComplete, onFileUploaded, apiStatus, t }) => {
+}> = ({ onUploadComplete, apiStatus, side, t }) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -426,10 +425,7 @@ const OCRScanner: React.FC<{
 
       setProgress(100);
 
-      if (result.success && result.data) {
-        onScanComplete(result.data);
-        onFileUploaded(result.message);
-      } else {
+      if (!result.success || !result.data) {
         setError(result.message || t.ocrFailure);
       }
       onUploadComplete(result);
@@ -1420,6 +1416,7 @@ const OCRScannerPage: React.FC = () => {
     onUploadComplete={handleUploadComplete}
     apiStatus={apiStatus}
     side={currentSide === 'front' ? 'recto' : 'verso'}
+    t={t}
 />
                 </div>
               </div>
