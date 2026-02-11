@@ -1,5 +1,5 @@
 // src/components/Workspaces/WorkspacesInterface.tsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
     createWorkspace,
@@ -21,6 +21,109 @@ import {
 } from "@tabler/icons-react";
 import DeleteWorkspaceModal from "./Deleteworkspacemodal";
 
+const translations = {
+    Français: {
+        title: "Espaces de travail",
+        createNew: "Créer un nouvel espace",
+        edit: "Modifier",
+        delete: "Supprimer",
+        emptyTitle: "Il n'y a pas un espace de travail à afficher !",
+        emptyCtaPrefix: "Commencez et",
+        emptyCtaLink: "créez votre premier espace",
+        emptyCtaSuffix: "pour organiser votre travail et vos agents",
+        loadError: "Impossible de charger les espaces.",
+        unauthenticated: "Utilisateur non authentifié.",
+        nameRequired: "Veuillez entrer un nom d'espace de travail.",
+        createError: "Erreur lors de la création.",
+        updateTitle: "Modifier l'espace",
+        createTitle: "Créer un nouvel espace",
+        nameLabel: "Nom de l'espace de travail",
+        namePlaceholder: "Ex: Projet Marketing",
+        descriptionLabel: "Description",
+        descriptionPlaceholder: "Décrire brièvement l'objectif...",
+        cancel: "Annuler",
+        updating: "Modification...",
+        creating: "Création...",
+        updateAction: "Modifier l'espace",
+        createAction: "Créer l'espace",
+    },
+    English: {
+        title: "Workspaces",
+        createNew: "Create a new workspace",
+        edit: "Edit",
+        delete: "Delete",
+        emptyTitle: "There are no workspaces to display!",
+        emptyCtaPrefix: "Get started and",
+        emptyCtaLink: "create your first workspace",
+        emptyCtaSuffix: "to organize your work and agents",
+        loadError: "Unable to load workspaces.",
+        unauthenticated: "User not authenticated.",
+        nameRequired: "Please enter a workspace name.",
+        createError: "Error while creating.",
+        updateTitle: "Edit workspace",
+        createTitle: "Create a new workspace",
+        nameLabel: "Workspace name",
+        namePlaceholder: "Ex: Marketing Project",
+        descriptionLabel: "Description",
+        descriptionPlaceholder: "Briefly describe the goal...",
+        cancel: "Cancel",
+        updating: "Updating...",
+        creating: "Creating...",
+        updateAction: "Edit workspace",
+        createAction: "Create workspace",
+    },
+    Espagnol: {
+        title: "Espacios de trabajo",
+        createNew: "Crear un nuevo espacio",
+        edit: "Editar",
+        delete: "Eliminar",
+        emptyTitle: "No hay espacios de trabajo para mostrar.",
+        emptyCtaPrefix: "Empiece y",
+        emptyCtaLink: "cree su primer espacio",
+        emptyCtaSuffix: "para organizar su trabajo y agentes",
+        loadError: "No se pudieron cargar los espacios.",
+        unauthenticated: "Usuario no autenticado.",
+        nameRequired: "Por favor ingrese un nombre del espacio.",
+        createError: "Error al crear.",
+        updateTitle: "Editar espacio",
+        createTitle: "Crear un nuevo espacio",
+        nameLabel: "Nombre del espacio de trabajo",
+        namePlaceholder: "Ej.: Proyecto de Marketing",
+        descriptionLabel: "Descripción",
+        descriptionPlaceholder: "Describa brevemente el objetivo...",
+        cancel: "Cancelar",
+        updating: "Actualizando...",
+        creating: "Creando...",
+        updateAction: "Editar espacio",
+        createAction: "Crear espacio",
+    },
+    Deutsch: {
+        title: "Arbeitsbereiche",
+        createNew: "Neuen Arbeitsbereich erstellen",
+        edit: "Bearbeiten",
+        delete: "Löschen",
+        emptyTitle: "Es gibt keine Arbeitsbereiche zum Anzeigen.",
+        emptyCtaPrefix: "Legen Sie los und",
+        emptyCtaLink: "erstellen Sie Ihren ersten Arbeitsbereich",
+        emptyCtaSuffix: "um Ihre Arbeit und Agenten zu organisieren",
+        loadError: "Arbeitsbereiche konnten nicht geladen werden.",
+        unauthenticated: "Benutzer nicht authentifiziert.",
+        nameRequired: "Bitte geben Sie einen Arbeitsbereichsnamen ein.",
+        createError: "Fehler beim Erstellen.",
+        updateTitle: "Arbeitsbereich bearbeiten",
+        createTitle: "Neuen Arbeitsbereich erstellen",
+        nameLabel: "Name des Arbeitsbereichs",
+        namePlaceholder: "Z. B. Marketingprojekt",
+        descriptionLabel: "Beschreibung",
+        descriptionPlaceholder: "Beschreiben Sie kurz das Ziel...",
+        cancel: "Abbrechen",
+        updating: "Wird aktualisiert...",
+        creating: "Wird erstellt...",
+        updateAction: "Arbeitsbereich bearbeiten",
+        createAction: "Arbeitsbereich erstellen",
+    },
+};
+
 const WorkspacesInterface: React.FC = () => {
     const { userId, isAuthenticated } = useKeycloakUser();
     const navigate = useNavigate();
@@ -36,6 +139,14 @@ const WorkspacesInterface: React.FC = () => {
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null);
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    const t = useMemo(
+        () => translations[currentLanguage as keyof typeof translations] || translations.Français,
+        [currentLanguage]
+    );
 
     const openEditModal = (ws: Workspace) => {
         setForm({ name: ws.name, description: ws.description || "" });
@@ -52,6 +163,27 @@ const WorkspacesInterface: React.FC = () => {
         }
     }, [isAuthenticated, userId]);
 
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
     const fetchWorkspaces = async () => {
         if (!userId) return;
 
@@ -61,7 +193,7 @@ const WorkspacesInterface: React.FC = () => {
             const data = await listWorkspaces(userId);
             setWorkspaces(data.workspaces || []);
         } catch (err: any) {
-            setError(err.message || "Impossible de charger les espaces.");
+            setError(err.message || t.loadError);
         } finally {
             setLoading(false);
         }
@@ -143,12 +275,12 @@ const WorkspacesInterface: React.FC = () => {
         e.preventDefault();
 
         if (!userId) {
-            setError("Utilisateur non authentifié.");
+            setError(t.unauthenticated);
             return;
         }
 
         if (!form.name.trim()) {
-            alert("Veuillez entrer un nom d'espace de travail.");
+            alert(t.nameRequired);
             return;
         }
 
@@ -168,7 +300,7 @@ const WorkspacesInterface: React.FC = () => {
             setForm({ name: "", description: "" });
             setShowModal(false);
         } catch (err: any) {
-            setError(err.message || "Erreur lors de la création.");
+            setError(err.message || t.createError);
         } finally {
             setCreating(false);
         }
@@ -232,7 +364,7 @@ const WorkspacesInterface: React.FC = () => {
                 <div 
                     className="text-black text-[clamp(24px,6vw,32px)] font-semibold tracking-[-0.04em] w-full sm:w-auto text-center sm:text-left"
                 >
-                    Espaces de travail
+                    {t.title}
                 </div>
                 <button
                     className="flex justify-center items-center overflow-hidden w-full sm:w-auto mt-4 sm:mt-0 px-5 py-3 sm:px-6 sm:py-3 bg-[#7A1ECB] rounded-2xl text-white font-semibold text-[clamp(14px,4vw,16px)]"
@@ -242,7 +374,7 @@ const WorkspacesInterface: React.FC = () => {
                     <span 
                         className="whitespace-nowrap"
                     >
-                        Créer un nouvel espace
+                        {t.createNew}
                     </span>
                 </button>
             </div>
@@ -330,14 +462,14 @@ const WorkspacesInterface: React.FC = () => {
                                                 }}
                                             >
                                                 <IconPencil className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3" stroke={1.5} />
-                                                Modifier
+                                                {t.edit}
                                             </button>
                                             <button
                                                 className="w-full flex items-center hover:bg-red-50 transition-colors px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-base text-[#EF4444]"
                                                 onClick={(e) => openDeleteModal(ws, e)}
                                             >
                                                 <IconTrash className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3" stroke={1.5} />
-                                                Supprimer
+                                                {t.delete}
                                             </button>
                                         </div>
                                     )}
@@ -376,20 +508,20 @@ const WorkspacesInterface: React.FC = () => {
                         <div 
                             className="text-[#595959] text-[clamp(16px,4vw,18px)] font-medium text-center"
                         >
-                            Il n'y a pas un espace de travail à afficher !
+                            {t.emptyTitle}
                         </div>
 
                         <div 
                             className="text-[#8C8C8C] text-[clamp(14px,3.5vw,16px)] text-center px-4 sm:px-6"
                         >
-                            Commencez et{' '}
+                            {t.emptyCtaPrefix}{" "}
                             <span 
                                 className="text-[#7A1ECB] underline cursor-pointer hover:opacity-80 transition-opacity"
                                 onClick={handleOpenCreateModal}
                             >
-                                créez votre premier espace
-                            </span>{' '}
-                            pour organiser votre travail et vos agents
+                                {t.emptyCtaLink}
+                            </span>{" "}
+                            {t.emptyCtaSuffix}
                         </div>
                     </div>
                 </div>
@@ -430,7 +562,7 @@ const WorkspacesInterface: React.FC = () => {
                             <div 
                                 className="flex-1 text-[#262626] text-[clamp(20px,5vw,24px)] font-semibold tracking-[-0.04em]"
                             >
-                                {editing ? "Modifier l'espace" : "Créer un nouvel espace"}
+                                {editing ? t.updateTitle : t.createTitle}
                             </div>
                             <button
                                 className="relative flex items-center justify-center rounded-full
@@ -455,7 +587,7 @@ const WorkspacesInterface: React.FC = () => {
                                 className="self-stretch flex flex-col justify-start items-start gap-2 sm:gap-3"
                             >
                                 <div className="self-stretch text-[#595959] text-sm sm:text-base font-medium">
-                                    Nom de l'espace de travail{' '}
+                                    {t.nameLabel}{" "}
                                     <span className="text-[#D93C2E]">*</span>
                                 </div>
                                 <div 
@@ -467,7 +599,7 @@ const WorkspacesInterface: React.FC = () => {
                                 >
                                     <input
                                         type="text"
-                                        placeholder="Ex: Projet Marketing"
+                                        placeholder={t.namePlaceholder}
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                                         className="w-full border-none outline-none bg-transparent text-[#262626] text-sm sm:text-base"
@@ -483,7 +615,7 @@ const WorkspacesInterface: React.FC = () => {
                                 <div 
                                     className="self-stretch text-[#595959] text-sm sm:text-base font-medium"
                                 >
-                                    Description
+                                    {t.descriptionLabel}
                                 </div>
                                 <div 
                                     className="
@@ -493,7 +625,7 @@ const WorkspacesInterface: React.FC = () => {
                                     "
                                 >
                                     <textarea
-                                        placeholder="Décrire brièvement l'objectif..."
+                                        placeholder={t.descriptionPlaceholder}
                                         value={form.description}
                                         onChange={(e) => setForm({ ...form, description: e.target.value })}
                                         className="w-full h-full border-none outline-none bg-transparent resize-none text-[#262626] text-sm sm:text-base"
@@ -522,7 +654,7 @@ const WorkspacesInterface: React.FC = () => {
                                     "
                                     onClick={handleCloseModal}
                                 >
-                                    Annuler
+                                    {t.cancel}
                                 </button>
                                 <button
                                     type="submit"
@@ -534,7 +666,7 @@ const WorkspacesInterface: React.FC = () => {
                                     "
                                     disabled={creating || !form.name.trim()}
                                 >
-                                    {editing ? "Modifier l'espace" : creating ? "Création..." : "Créer l'espace"}
+                                    {editing ? t.updateAction : creating ? t.creating : t.createAction}
                                 </button>
                             </div>
                         </form>

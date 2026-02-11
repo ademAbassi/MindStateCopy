@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { BreadcrumbIcon, AddAgentIcon, AddDocumentIcon, ThreeDotsIcon } from "./WorkspaceDetail";
 import { Workspace } from "../../types";
@@ -39,6 +39,97 @@ export default function WorkspaceHeader({
     const [form, setForm] = useState({ name: "", description: "" });
     const [error, setError] = useState<string | null>(null);
     const [updating, setUpdating] = useState(false);
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    const translations = {
+        Français: {
+            workspaces: "Espaces de travail",
+            loading: "Chargement...",
+            projectFallback: "Projet",
+            addAgent: "Ajouter un agent",
+            uploading: "Téléversement...",
+            addDocument: "Ajouter un document",
+            edit: "Modifier",
+            delete: "Supprimer",
+            nameRequired: "Veuillez entrer un nom d'espace de travail.",
+            updateError: "Erreur lors de la modification.",
+            editWorkspace: "Modifier l'espace",
+            nameLabel: "Nom de l'espace de travail",
+            namePlaceholder: "Ex: Projet Marketing",
+            descriptionLabel: "Description",
+            descriptionPlaceholder: "Décrire brièvement l'objectif...",
+            cancel: "Annuler",
+            updating: "Modification...",
+            updateAction: "Modifier l'espace",
+        },
+        English: {
+            workspaces: "Workspaces",
+            loading: "Loading...",
+            projectFallback: "Project",
+            addAgent: "Add agent",
+            uploading: "Uploading...",
+            addDocument: "Add document",
+            edit: "Edit",
+            delete: "Delete",
+            nameRequired: "Please enter a workspace name.",
+            updateError: "Error while updating.",
+            editWorkspace: "Edit workspace",
+            nameLabel: "Workspace name",
+            namePlaceholder: "Ex: Marketing Project",
+            descriptionLabel: "Description",
+            descriptionPlaceholder: "Briefly describe the goal...",
+            cancel: "Cancel",
+            updating: "Updating...",
+            updateAction: "Edit workspace",
+        },
+        Espagnol: {
+            workspaces: "Espacios de trabajo",
+            loading: "Cargando...",
+            projectFallback: "Proyecto",
+            addAgent: "Agregar agente",
+            uploading: "Cargando...",
+            addDocument: "Agregar documento",
+            edit: "Editar",
+            delete: "Eliminar",
+            nameRequired: "Por favor ingrese un nombre del espacio.",
+            updateError: "Error al actualizar.",
+            editWorkspace: "Editar espacio",
+            nameLabel: "Nombre del espacio de trabajo",
+            namePlaceholder: "Ej.: Proyecto de Marketing",
+            descriptionLabel: "Descripción",
+            descriptionPlaceholder: "Describa brevemente el objetivo...",
+            cancel: "Cancelar",
+            updating: "Actualizando...",
+            updateAction: "Editar espacio",
+        },
+        Deutsch: {
+            workspaces: "Arbeitsbereiche",
+            loading: "Wird geladen...",
+            projectFallback: "Projekt",
+            addAgent: "Agent hinzufügen",
+            uploading: "Hochladen...",
+            addDocument: "Dokument hinzufügen",
+            edit: "Bearbeiten",
+            delete: "Löschen",
+            nameRequired: "Bitte geben Sie einen Arbeitsbereichsnamen ein.",
+            updateError: "Fehler beim Aktualisieren.",
+            editWorkspace: "Arbeitsbereich bearbeiten",
+            nameLabel: "Name des Arbeitsbereichs",
+            namePlaceholder: "Z. B. Marketingprojekt",
+            descriptionLabel: "Beschreibung",
+            descriptionPlaceholder: "Beschreiben Sie kurz das Ziel...",
+            cancel: "Abbrechen",
+            updating: "Wird aktualisiert...",
+            updateAction: "Arbeitsbereich bearbeiten",
+        },
+    };
+
+    const t = useMemo(
+        () => translations[currentLanguage as keyof typeof translations] || translations.Français,
+        [currentLanguage]
+    );
 
     // Close menu when clicking outside
     useEffect(() => {
@@ -48,6 +139,27 @@ export default function WorkspaceHeader({
             return () => document.removeEventListener("click", handleClickOutside);
         }
     }, [openMenuId]);
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
 
     // Initialize form when workspace changes
     useEffect(() => {
@@ -89,7 +201,7 @@ export default function WorkspaceHeader({
         if (!workspace || !userId) return;
 
         if (!form.name.trim()) {
-            alert("Veuillez entrer un nom d'espace de travail.");
+            alert(t.nameRequired);
             return;
         }
 
@@ -112,7 +224,7 @@ export default function WorkspaceHeader({
 
             setEditModalOpen(false); // Toujours fermer le modal
         } catch (err: any) {
-            setError(err.message || "Erreur lors de la modification.");
+            setError(err.message || t.updateError);
         } finally {
             setUpdating(false);
         }
@@ -165,14 +277,14 @@ export default function WorkspaceHeader({
             >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <div style={{ color: "#A3A3A3", fontSize: 16, fontWeight: 500, cursor: "pointer" }} onClick={() => onNavigate("/workspaces")}>
-                        Espaces de travail
+                        {t.workspaces}
                     </div>
                     <BreadcrumbIcon />
                     <div
                         style={{ color: "#262626", fontSize: 16, fontWeight: 500, cursor: onTitleClick ? "pointer" : "default" }}
                         onClick={onTitleClick}
                     >
-                        {loadingWs ? "Chargement..." : workspace?.name || "Projet"}
+                        {loadingWs ? t.loading : workspace?.name || t.projectFallback}
                     </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -195,7 +307,7 @@ export default function WorkspaceHeader({
                         className="hover:bg-purple-800 transition-colors"
                     >
                         <AddAgentIcon />
-                        Ajouter un agent
+                        {t.addAgent}
                     </button>
                     <button
                         onClick={onAddDocument}
@@ -218,7 +330,7 @@ export default function WorkspaceHeader({
                         className="hover:bg-neutral-100 transition-colors"
                     >
                         <AddDocumentIcon />
-                        {uploading ? "Téléversement..." : "Ajouter un document"}
+                        {uploading ? t.uploading : t.addDocument}
                     </button>
                     <input
                         type="file"
@@ -274,7 +386,7 @@ export default function WorkspaceHeader({
                                     onClick={handleEditClick}
                                 >
                                     <IconPencil className="w-4 h-4" stroke={1.5} />
-                                    Modifier
+                                    {t.edit}
                                 </button>
                                 <button
                                     className="w-full flex items-center hover:bg-red-50 transition-colors"
@@ -288,7 +400,7 @@ export default function WorkspaceHeader({
                                     onClick={openDeleteModal}
                                 >
                                     <IconTrash className="w-4 h-4" stroke={1.5} />
-                                    Supprimer
+                                    {t.delete}
                                 </button>
                             </div>
                         )}
@@ -335,7 +447,7 @@ export default function WorkspaceHeader({
                                     letterSpacing: '-0.04em',
                                 }}
                             >
-                                Modifier l'espace
+                                {t.editWorkspace}
                             </div>
                             <button
                                 className="relative overflow-hidden hover:opacity-70 transition-opacity"
@@ -370,7 +482,7 @@ export default function WorkspaceHeader({
                                             lineHeight: '18.2px',
                                         }}
                                     >
-                                        Nom de l'espace de travail{' '}
+                                        {t.nameLabel}{" "}
                                     </span>
                                     <span 
                                         style={{
@@ -400,7 +512,7 @@ export default function WorkspaceHeader({
                                 >
                                     <input
                                         type="text"
-                                        placeholder="Ex: Projet Marketing"
+                                        placeholder={t.namePlaceholder}
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                                         className="w-full border-none outline-none bg-transparent"
@@ -431,7 +543,7 @@ export default function WorkspaceHeader({
                                         lineHeight: '18.2px',
                                     }}
                                 >
-                                    Description
+                                    {t.descriptionLabel}
                                 </div>
                                 <div 
                                     className="self-stretch inline-flex justify-start items-start"
@@ -448,7 +560,7 @@ export default function WorkspaceHeader({
                                     }}
                                 >
                                     <textarea
-                                        placeholder="Décrire brièvement l'objectif..."
+                                        placeholder={t.descriptionPlaceholder}
                                         value={form.description}
                                         onChange={(e) => setForm({ ...form, description: e.target.value })}
                                         className="w-full h-full border-none outline-none bg-transparent resize-none"
@@ -505,7 +617,7 @@ export default function WorkspaceHeader({
                                             lineHeight: '19.2px',
                                         }}
                                     >
-                                        Annuler
+                                        {t.cancel}
                                     </span>
                                 </button>
                                 <button
@@ -530,7 +642,7 @@ export default function WorkspaceHeader({
                                             fontWeight: '500',
                                         }}
                                     >
-                                        {updating ? "Modification..." : "Modifier l'espace"}
+                                        {updating ? t.updating : t.updateAction}
                                     </span>
                                 </button>
                             </div>
