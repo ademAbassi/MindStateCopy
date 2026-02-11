@@ -45,10 +45,17 @@ def get_conversation_messages(
             if msg.type == "system":
                 continue
             
-            formatted_messages.append({
+            # Build message object
+            msg_obj = {
                 "role": msg.type,  # "human" or "ai"
                 "content": msg.content,
-            })
+            }
+            
+            # Add file metadata if present (backward compatible)
+            if hasattr(msg, "additional_kwargs") and msg.additional_kwargs.get("file"):
+                msg_obj["file"] = msg.additional_kwargs["file"]
+            
+            formatted_messages.append(msg_obj)
         
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages")
         

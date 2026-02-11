@@ -1,8 +1,9 @@
 # ai/src/generic_agents/services/chat_service_v2.py
-from typing import List
+from typing import List, Optional
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
-from langchain_core.messages import SystemMessage, BaseMessage
+from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
+
 
 from ..db.models import Conversation
 from ..services import file_service
@@ -57,7 +58,7 @@ async def handle_file_upload_to_conversation(
     file: UploadFile,
     conversation_id: str,
     db: Session
-) -> None:
+) -> dict:
     """
     Handle file upload and add to conversation vector store.
 
@@ -65,6 +66,9 @@ async def handle_file_upload_to_conversation(
         file: Uploaded file from request
         conversation_id: ID of the conversation
         db: Database session
+        
+    Returns:
+        File metadata dict for attaching to user message
     """
     log.info(f"[CHAT_SERVICE] Processing file upload: {file.filename}")
     
@@ -93,6 +97,14 @@ async def handle_file_upload_to_conversation(
     chat_history.add_message(system_message)
     
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
+    
+    # Return file metadata for attaching to user message
+    return {
+        "filename": file.filename,
+        "size": len(file_content),
+        "content_type": file.content_type,
+        "openai_file_id": openai_file_id,
+    }
 
 
 def handle_workspace_toggle_sync(
@@ -169,7 +181,8 @@ def run_agent_with_history(
     agent_instance,
     conversation_id: str,
     message: str,
-    db: Session
+    db: Session,
+    file_metadata: Optional[dict] = None,
 ) -> str:
     """
     Run agent with sliding window context and save response.
@@ -180,8 +193,15 @@ def run_agent_with_history(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message
-    chat_history.add_user_message(message)
+    # Add user message with file metadata if present
+    if file_metadata:
+        human_msg = HumanMessage(
+            content=message,
+            additional_kwargs={"file": file_metadata}
+        )
+        chat_history.add_message(human_msg)
+    else:
+        chat_history.add_user_message(message)
     
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
@@ -203,7 +223,8 @@ async def stream_agent_response(
     agent_instance,
     conversation_id: str,
     message: str,
-    db: Session
+    db: Session,
+    file_metadata: Optional[dict] = None,
 ):
     """
     Async generator that streams agent response tokens.
@@ -213,8 +234,15 @@ async def stream_agent_response(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message BEFORE streaming
-    chat_history.add_user_message(message)
+    # Add user message BEFORE streaming with file metadata if present
+    if file_metadata:
+        human_msg = HumanMessage(
+            content=message,
+            additional_kwargs={"file": file_metadata}
+        )
+        chat_history.add_message(human_msg)
+    else:
+        chat_history.add_user_message(message)
     
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
