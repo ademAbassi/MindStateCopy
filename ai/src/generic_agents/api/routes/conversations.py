@@ -38,9 +38,13 @@ def get_conversation_messages(
         chat_history = get_chat_history(conversation_id)
         messages = chat_history.messages
         
-        # 4. Format messages for response
+        # 4. Format messages for response (exclude system messages from UI)
         formatted_messages = []
         for msg in messages:
+            # Skip system messages - they're for agent context only, not for display
+            if msg.type == "system":
+                continue
+            
             formatted_messages.append({
                 "role": msg.type,  # "human" or "ai"
                 "content": msg.content,
@@ -172,8 +176,11 @@ def list_conversations(
             chat_history = get_chat_history(conv.id)
             messages = chat_history.messages
             last = None
-            if messages:
-                last_msg = messages[-1]
+            
+            # Get last non-system message for preview (skip system messages)
+            non_system_msgs = [m for m in messages if m.type != "system"]
+            if non_system_msgs:
+                last_msg = non_system_msgs[-1]
                 last = {
                     "role": last_msg.type,
                     "content": last_msg.content,
