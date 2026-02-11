@@ -845,7 +845,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
             </div>
             <button
               onClick={resetToNewConversation}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm"
+              className="w-full py-3 bg-[rgba(61,96,140,1)] hover:bg-[rgba(61,96,140,0.85)] text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm"
             >
               <NewConversationIcon2 /> {t.newConsultation}
             </button>
