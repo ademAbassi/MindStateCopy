@@ -44,6 +44,7 @@ export interface OCRResponseData {
   nomMere?: string;
   numeroEmpreinte?: string;
   dateEtablissement?: string;
+  side?: string;
 }
 
 export interface UploadResponse {
@@ -62,6 +63,8 @@ export interface IdentityFormData {
   adresse?: string;
   profession?: string;
   nomMere?: string;
+  numeroEmpreinte?: string;
+  dateEtablissement?: string;
 }
 
 // Extraire le JSON du markdown ```json
@@ -160,6 +163,7 @@ function parseOCRData(arabicData: ArabicOCRData): OCRResponseData {
     lieuNaissance: '',
     nationalite: 'تونس',
     numeroCarte: '',
+    side: arabicData.side,
   };
   
   // Données recto
@@ -185,31 +189,31 @@ function parseOCRData(arabicData: ArabicOCRData): OCRResponseData {
 }
 
 // Combiner les données recto et verso
-// function combineFrontAndBackData(
-//   frontData?: OCRResponseData, 
-//   backData?: OCRResponseData
-// ): OCRResponseData {
+export function combineFrontAndBackData(
+  frontData?: OCRResponseData, 
+  backData?: OCRResponseData
+): OCRResponseData {
   
-//   const combined: OCRResponseData = {
-//     nom: frontData?.nom || '',
-//     prenom: frontData?.prenom || '',
-//     dateNaissance: frontData?.dateNaissance || '',
-//     lieuNaissance: frontData?.lieuNaissance || '',
-//     nationalite: 'تونس',
-//     numeroCarte: frontData?.numeroCarte || '',
-//   };
+  const combined: OCRResponseData = {
+    nom: frontData?.nom || '',
+    prenom: frontData?.prenom || '',
+    dateNaissance: frontData?.dateNaissance || '',
+    lieuNaissance: frontData?.lieuNaissance || '',
+    nationalite: 'تونس',
+    numeroCarte: frontData?.numeroCarte || '',
+  };
   
-//   // Ajouter les données verso si disponibles
-//   if (backData) {
-//     combined.adresse = backData.adresse;
-//     combined.profession = backData.profession;
-//     combined.nomMere = backData.nomMere;
-//     combined.numeroEmpreinte = backData.numeroEmpreinte;
-//     combined.dateEtablissement = backData.dateEtablissement;
-//   }
+  // Ajouter les données verso si disponibles
+  if (backData) {
+    combined.adresse = backData.adresse;
+    combined.profession = backData.profession;
+    combined.nomMere = backData.nomMere;
+    combined.numeroEmpreinte = backData.numeroEmpreinte;
+    combined.dateEtablissement = backData.dateEtablissement;
+  }
   
-//   return combined;
-// }
+  return combined;
+}
 
 export const ocrService = {
   async uploadDocument(file: File): Promise<UploadResponse> {
@@ -233,12 +237,10 @@ export const ocrService = {
         if (arabicData) {
           const parsedData = parseOCRData(arabicData);
 
-          const hasEssentialInfo = !!parsedData.nom && !!parsedData.prenom && !!parsedData.numeroCarte;
-
           return {
             success: true,
             message: `Document analysé avec succès (${raw.filename || 'fichier'})`,
-            data: hasEssentialInfo ? parsedData : undefined,
+            data: parsedData,
             rawText: raw.data.raw_output,
           };
         }
@@ -300,6 +302,8 @@ export const ocrService = {
       adresse: ocr.adresse || "",
       profession: ocr.profession || "",
       nomMere: ocr.nomMere || "",
+      numeroEmpreinte: ocr.numeroEmpreinte || "",
+      dateEtablissement: ocr.dateEtablissement || "",
     };
   },
 
