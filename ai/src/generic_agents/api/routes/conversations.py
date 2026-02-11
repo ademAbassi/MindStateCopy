@@ -193,7 +193,7 @@ def list_conversations(
                 "enable_workspace_files": conv.enable_workspace_files,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
-                "last": last_msg.content,
+                "last": last["content"] if last else None,
             })
        
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")
