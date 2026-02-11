@@ -104,7 +104,9 @@ async def start_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    user_id=user_id,
+                    model=model
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -114,7 +116,9 @@ async def start_chat(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message,
-                db=db
+                db=db,
+                user_id=user_id,
+                model=model
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
@@ -211,7 +215,9 @@ async def continue_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    user_id=user_id,
+                    model=model
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -221,7 +227,9 @@ async def continue_chat(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message,
-                db=db
+                db=db,
+                user_id=user_id,
+                model=model
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
