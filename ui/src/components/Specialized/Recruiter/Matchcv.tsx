@@ -3,6 +3,7 @@ import { uploadAndMatch } from "../../../api/recruiter/cv";
 import { CVMatchResponse } from "./types";
 import MatchResults from "./Matchresults";
 import "./MatchCV.css";
+import { useRecruiterLanguage } from "./recruiterI18n";
 
 interface MatchCVProps {
   result: CVMatchResponse | null;
@@ -12,7 +13,68 @@ interface MatchCVProps {
 const MIN_OFFERS = 1;
 const MAX_OFFERS = 10;
 
+const matchCvTranslations = {
+  Français: {
+    unsupportedFormat: "Format non pris en charge. Veuillez télécharger un PDF.",
+    matchError: "Une erreur s'est produite lors de l'analyse.",
+    backLabel: "Retour",
+    pageTitle: "Télécharger un CV et trouver les meilleures offres",
+    uploadTitle: "Glissez un CV ici ou cliquez pour parcourir",
+    uploadSubtitle: "Format pris en charge : PDF (10 Mo max)",
+    deleteLabel: "Supprimer",
+    sliderLabel: "Nombre de meilleures offres",
+    sliderDescription: "L'IA va identifier les {count} meilleures offres pour ce profil",
+    analyzing: "Analyse en cours",
+    startAnalysis: "Lancer l’analyse",
+  },
+  English: {
+    unsupportedFormat: "Unsupported format. Please upload a PDF.",
+    matchError: "An error occurred during analysis.",
+    backLabel: "Back",
+    pageTitle: "Upload a CV and find the best offers",
+    uploadTitle: "Drop a CV here or click to browse",
+    uploadSubtitle: "Supported format: PDF (max 10 MB)",
+    deleteLabel: "Remove",
+    sliderLabel: "Number of top offers",
+    sliderDescription: "The AI will identify the top {count} offers for this profile",
+    analyzing: "Analysis in progress",
+    startAnalysis: "Start analysis",
+  },
+  Espagnol: {
+    unsupportedFormat: "Formato no compatible. Sube un PDF.",
+    matchError: "Ocurrió un error durante el análisis.",
+    backLabel: "Volver",
+    pageTitle: "Sube un CV y encuentra las mejores ofertas",
+    uploadTitle: "Arrastra un CV aquí o haz clic para buscar",
+    uploadSubtitle: "Formato compatible: PDF (máx. 10 MB)",
+    deleteLabel: "Eliminar",
+    sliderLabel: "Número de mejores ofertas",
+    sliderDescription: "La IA identificará las {count} mejores ofertas para este perfil",
+    analyzing: "Análisis en curso",
+    startAnalysis: "Iniciar análisis",
+  },
+  Deutsch: {
+    unsupportedFormat: "Nicht unterstütztes Format. Bitte laden Sie ein PDF hoch.",
+    matchError: "Beim Analysieren ist ein Fehler aufgetreten.",
+    backLabel: "Zurück",
+    pageTitle: "CV hochladen und die besten Angebote finden",
+    uploadTitle: "CV hier ablegen oder klicken, um auszuwählen",
+    uploadSubtitle: "Unterstütztes Format: PDF (max. 10 MB)",
+    deleteLabel: "Entfernen",
+    sliderLabel: "Anzahl der Top-Angebote",
+    sliderDescription: "Die KI identifiziert die besten {count} Angebote für dieses Profil",
+    analyzing: "Analyse läuft",
+    startAnalysis: "Analyse starten",
+  },
+};
+
+const getMatchCvTranslations = (language: string) => {
+  return matchCvTranslations[language as keyof typeof matchCvTranslations] || matchCvTranslations.Français;
+};
+
 const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
+  const currentLanguage = useRecruiterLanguage();
+  const t = useMemo(() => getMatchCvTranslations(currentLanguage), [currentLanguage]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [topN, setTopN] = useState<number>(2); // sur ta capture c’est 2
   const [loading, setLoading] = useState(false);
@@ -40,7 +102,7 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
       setError("");
       return;
     }
-    setError("Format non pris en charge. Veuillez télécharger un PDF.");
+    setError(t.unsupportedFormat);
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -84,7 +146,7 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
       const results = await uploadAndMatch(selectedFile, topN);
       setMatchResults(results);
     } catch (err: any) {
-      setError(err.response?.data?.detail || "Une erreur s'est produite lors de l'analyse.");
+      setError(err.response?.data?.detail || t.matchError);
       console.error("Match error:", err);
     } finally {
       setLoading(false);
@@ -115,12 +177,12 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
     <div className="mcv-page">
       <div className="mcv-wrapper">
         <div className="mcv-header">
-          <button className="mcv-back-button" onClick={onReset} type="button" aria-label="Retour">
+          <button className="mcv-back-button" onClick={onReset} type="button" aria-label={t.backLabel}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </button>
-          <h1>Télécharger un CV et trouver les meilleures offres</h1>
+          <h1>{t.pageTitle}</h1>
         </div>
 
         <div className="mcv-card">
@@ -155,8 +217,8 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
               </div>
 
               <div className="mcv-upload-text">
-                <div className="mcv-upload-title">Glissez un CV ici ou cliquez pour parcourir</div>
-                <div className="mcv-upload-subtitle">Format pris en charge : PDF (10 Mo max)</div>
+                <div className="mcv-upload-title">{t.uploadTitle}</div>
+                <div className="mcv-upload-subtitle">{t.uploadSubtitle}</div>
               </div>
             </div>
           </div>
@@ -183,7 +245,7 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
                 <div className="mcv-file-chip-size">{formatFileSize(selectedFile.size)}</div>
               </div>
 
-              <button className="mcv-file-chip-delete" type="button" onClick={handleDelete} aria-label="Supprimer">
+              <button className="mcv-file-chip-delete" type="button" onClick={handleDelete} aria-label={t.deleteLabel}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
                   <path
                     d="M19 7L18.1327 19.1425C18.0579 20.1891 17.187 21 16.1378 21H7.86224C6.81296 21 5.94208 20.1891 5.86732 19.1425L5 7M10 11V17M14 11V17M15 7V4C15 3.44772 14.5523 3 14 3H10C9.44772 3 9 3.44772 9 4V7M4 7H20"
@@ -201,8 +263,8 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
           <div className="mcv-controls-footer">
             <div className="mcv-slider-group">
               <div className="mcv-slider-text">
-                <div className="mcv-slider-label">Nombre de meilleurs offres</div>
-                <div className="mcv-slider-description">L&apos;IA va identifier les {topN} meilleures offres pour ce profil</div>
+                <div className="mcv-slider-label">{t.sliderLabel}</div>
+                <div className="mcv-slider-description">{t.sliderDescription.replace("{count}", String(topN))}</div>
               </div>
 
               <div className="mcv-slider-stack" onClick={(e) => e.stopPropagation()}>
@@ -228,7 +290,7 @@ const MatchCV: React.FC<MatchCVProps> = ({ result, onReset }) => {
               type="button"
             >
               {loading && <div className="mcv-loader" />}
-              <span>{loading ? "Analyse en cours" : "Lancer l’analyse"}</span>
+              <span>{loading ? t.analyzing : t.startAnalysis}</span>
             </button>
           </div>
         </div>

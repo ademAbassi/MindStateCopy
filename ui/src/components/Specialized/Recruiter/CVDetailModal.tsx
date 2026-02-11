@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CVDetail } from './types';
 import { deleteCV } from '../../../api/recruiter/cv';
 import './CVDetailModal.css';
+import { getRecruiterLocale, useRecruiterLanguage } from './recruiterI18n';
 
 interface CVDetailModalProps {
   cv: CVDetail;
@@ -9,12 +10,160 @@ interface CVDetailModalProps {
   onDelete?: () => void; // Callback to refresh list after deletion
 }
 
+const cvDetailTranslations = {
+  Français: {
+    confirmDelete:
+      "Êtes-vous sûr de vouloir supprimer ce CV ?\n\nNom du fichier : {filename}\nPoste : {position}\n\nCette action est irréversible et supprimera toutes les correspondances associées.",
+    deleteError: "Échec de suppression du CV. Veuillez réessayer.",
+    title: "Détails du CV",
+    basicInfo: "Informations de base",
+    categorySpecific: "Catégorie (spécifique)",
+    categoryGlobal: "Catégorie (globale)",
+    seniority: "Séniorité",
+    yearsExperience: "Années d'expérience",
+    mainStack: "Stack principal",
+    skillsFreshness: "Fraîcheur des compétences",
+    coreSkills: "Compétences principales",
+    peripheralSkills: "Compétences périphériques",
+    previousExperience: "Expériences précédentes",
+    experienceSectors: "Secteurs d'expérience",
+    languages: "Langues",
+    education: "Éducation et certifications",
+    rawText: "Texte brut",
+    createdAt: "Créé le",
+    filePath: "Chemin du fichier",
+    notSpecified: "Non renseigné",
+    noCoreSkills: "Aucune compétence principale listée",
+    noPeripheralSkills: "Aucune compétence périphérique listée",
+    noPreviousExperience: "Aucune expérience précédente listée",
+    noSectors: "Aucun secteur précisé",
+    noLanguages: "Aucune langue précisée",
+    noEducation: "Aucune formation ou certification listée",
+    deleting: "Suppression...",
+    deleteAction: "Supprimer CV",
+    close: "Fermer",
+    yearSingle: "{count} an",
+    yearPlural: "{count} ans",
+  },
+  English: {
+    confirmDelete:
+      "Are you sure you want to delete this CV?\n\nFilename: {filename}\nPosition: {position}\n\nThis action cannot be undone and will also delete all associated matches.",
+    deleteError: "Failed to delete CV. Please try again.",
+    title: "CV Details",
+    basicInfo: "Basic Information",
+    categorySpecific: "Category (Specific)",
+    categoryGlobal: "Category (Global)",
+    seniority: "Seniority",
+    yearsExperience: "Years of Experience",
+    mainStack: "Main Stack",
+    skillsFreshness: "Skills Freshness",
+    coreSkills: "Core Skills",
+    peripheralSkills: "Peripheral Skills",
+    previousExperience: "Previous Experience",
+    experienceSectors: "Experience Sectors",
+    languages: "Languages",
+    education: "Education & Certifications",
+    rawText: "Raw Text",
+    createdAt: "Created At",
+    filePath: "File Path",
+    notSpecified: "Not specified",
+    noCoreSkills: "No core skills listed",
+    noPeripheralSkills: "No peripheral skills listed",
+    noPreviousExperience: "No previous experience listed",
+    noSectors: "No sectors specified",
+    noLanguages: "No languages specified",
+    noEducation: "No education or certifications listed",
+    deleting: "Deleting...",
+    deleteAction: "Delete CV",
+    close: "Close",
+    yearSingle: "{count} year",
+    yearPlural: "{count} years",
+  },
+  Espagnol: {
+    confirmDelete:
+      "¿Seguro que deseas eliminar este CV?\n\nNombre del archivo: {filename}\nPuesto: {position}\n\nEsta acción no se puede deshacer y eliminará todas las coincidencias asociadas.",
+    deleteError: "No se pudo eliminar el CV. Inténtalo de nuevo.",
+    title: "Detalles del CV",
+    basicInfo: "Información básica",
+    categorySpecific: "Categoría (específica)",
+    categoryGlobal: "Categoría (global)",
+    seniority: "Senioridad",
+    yearsExperience: "Años de experiencia",
+    mainStack: "Stack principal",
+    skillsFreshness: "Actualidad de habilidades",
+    coreSkills: "Habilidades principales",
+    peripheralSkills: "Habilidades periféricas",
+    previousExperience: "Experiencia previa",
+    experienceSectors: "Sectores de experiencia",
+    languages: "Idiomas",
+    education: "Educación y certificaciones",
+    rawText: "Texto sin procesar",
+    createdAt: "Creado el",
+    filePath: "Ruta del archivo",
+    notSpecified: "No especificado",
+    noCoreSkills: "No se listan habilidades principales",
+    noPeripheralSkills: "No se listan habilidades periféricas",
+    noPreviousExperience: "No se listan experiencias previas",
+    noSectors: "No se especifican sectores",
+    noLanguages: "No se especifican idiomas",
+    noEducation: "No se listan formaciones o certificaciones",
+    deleting: "Eliminando...",
+    deleteAction: "Eliminar CV",
+    close: "Cerrar",
+    yearSingle: "{count} año",
+    yearPlural: "{count} años",
+  },
+  Deutsch: {
+    confirmDelete:
+      "Möchten Sie dieses CV wirklich löschen?\n\nDateiname: {filename}\nPosition: {position}\n\nDiese Aktion kann nicht rückgängig gemacht werden und löscht alle zugehörigen Matches.",
+    deleteError: "CV konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+    title: "CV-Details",
+    basicInfo: "Grundinformationen",
+    categorySpecific: "Kategorie (spezifisch)",
+    categoryGlobal: "Kategorie (global)",
+    seniority: "Seniorität",
+    yearsExperience: "Jahre Erfahrung",
+    mainStack: "Haupt-Stack",
+    skillsFreshness: "Kompetenzaktualität",
+    coreSkills: "Hauptkompetenzen",
+    peripheralSkills: "Nebenkompetenzen",
+    previousExperience: "Bisherige Erfahrung",
+    experienceSectors: "Erfahrungsbereiche",
+    languages: "Sprachen",
+    education: "Ausbildung und Zertifikate",
+    rawText: "Rohtext",
+    createdAt: "Erstellt am",
+    filePath: "Dateipfad",
+    notSpecified: "Nicht angegeben",
+    noCoreSkills: "Keine Hauptkompetenzen angegeben",
+    noPeripheralSkills: "Keine Nebenkompetenzen angegeben",
+    noPreviousExperience: "Keine bisherigen Erfahrungen angegeben",
+    noSectors: "Keine Bereiche angegeben",
+    noLanguages: "Keine Sprachen angegeben",
+    noEducation: "Keine Ausbildung oder Zertifikate angegeben",
+    deleting: "Wird gelöscht...",
+    deleteAction: "CV löschen",
+    close: "Schließen",
+    yearSingle: "{count} Jahr",
+    yearPlural: "{count} Jahre",
+  },
+};
+
+const getCvDetailTranslations = (language: string) => {
+  return cvDetailTranslations[language as keyof typeof cvDetailTranslations] || cvDetailTranslations.Français;
+};
+
 const CVDetailModal: React.FC<CVDetailModalProps> = ({ cv, onClose, onDelete }) => {
+const currentLanguage = useRecruiterLanguage();
+const t = useMemo(() => getCvDetailTranslations(currentLanguage), [currentLanguage]);
+const locale = useMemo(() => getRecruiterLocale(currentLanguage), [currentLanguage]);
 const [isDeleting, setIsDeleting] = useState(false);
 
 const handleDelete = async () => {
     const confirmed = window.confirm(
-        `Are you sure you want to delete this Job Description?\n\nFilename: ${cv.file_path || 'Untitled'}\nPosition: ${cv.category_specific || 'N/A'}\n\nThis action cannot be undone and will also delete all associated matches.`
+        t.confirmDelete
+          .replace("{filename}", cv.file_path || t.notSpecified)
+          .replace("{position}", cv.category_specific || "N/A")
     );
 
     if (!confirmed) return;
@@ -25,14 +174,14 @@ const handleDelete = async () => {
         onClose(); // Close modal first
         if (onDelete) onDelete(); // Then refresh parent list
     } catch (error) {
-        console.error('Error deleting JD:', error);
-        alert('Failed to delete Job Description. Please try again.');
+        console.error('Error deleting CV:', error);
+        alert(t.deleteError);
         setIsDeleting(false);
     }
 };
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -41,7 +190,7 @@ const handleDelete = async () => {
     });
   };
 
-  const renderList = (items: any[] | null | undefined, emptyText: string = 'Not specified') => {
+  const renderList = (items: any[] | null | undefined, emptyText: string = t.notSpecified) => {
     if (!items || items.length === 0) return <span className="empty-value">{emptyText}</span>;
     return (
       <ul className="detail-list">
@@ -69,7 +218,7 @@ const handleDelete = async () => {
               </svg>
             </div>
             <div>
-              <h2 className="modal-title">CV Details</h2>
+              <h2 className="modal-title">{t.title}</h2>
               <p className="modal-subtitle">ID: {cv.resource_id}</p>
             </div>
           </div>
@@ -82,76 +231,82 @@ const handleDelete = async () => {
 
         <div className="modal-body">
           <div className="detail-section">
-            <h3 className="section-title">Basic Information</h3>
+            <h3 className="section-title">{t.basicInfo}</h3>
             <div className="detail-grid">
               <div className="detail-field">
-                <label>Category (Specific)</label>
-                <p>{cv.category_specific || 'Not specified'}</p>
+                <label>{t.categorySpecific}</label>
+                <p>{cv.category_specific || t.notSpecified}</p>
               </div>
               <div className="detail-field">
-                <label>Category (Global)</label>
-                <p>{cv.category_global || 'Not specified'}</p>
+                <label>{t.categoryGlobal}</label>
+                <p>{cv.category_global || t.notSpecified}</p>
               </div>
               <div className="detail-field">
-                <label>Seniority</label>
+                <label>{t.seniority}</label>
                 <p>
                   {cv.seniorite ? (
                     <span className={`badge badge-${cv.seniorite.toLowerCase()}`}>
                       {cv.seniorite}
                     </span>
                   ) : (
-                    'Not specified'
+                    t.notSpecified
                   )}
                 </p>
               </div>
               <div className="detail-field">
-                <label>Years of Experience</label>
-                <p>{cv.annee_experience !== null ? `${cv.annee_experience} years` : 'Not specified'}</p>
+                <label>{t.yearsExperience}</label>
+                <p>
+                  {cv.annee_experience !== null
+                    ? (cv.annee_experience === 1
+                      ? t.yearSingle.replace("{count}", String(cv.annee_experience))
+                      : t.yearPlural.replace("{count}", String(cv.annee_experience)))
+                    : t.notSpecified}
+                </p>
               </div>
               <div className="detail-field">
-                <label>Main Stack</label>
-                <p>{cv.stack_principal || 'Not specified'}</p>
+                <label>{t.mainStack}</label>
+                <p>{cv.stack_principal || t.notSpecified}</p>
               </div>
               <div className="detail-field">
-                <label>Skills Freshness</label>
-                <p>{cv.fraicheur_competences || 'Not specified'}</p>
+                <label>{t.skillsFreshness}</label>
+                <p>{cv.fraicheur_competences || t.notSpecified}</p>
               </div>
             </div>
           </div>
 
           <div className="detail-section">
-            <h3 className="section-title">Core Skills</h3>
-            {renderList(cv.competences_principales, 'No core skills listed')}
+            <h3 className="section-title">{t.coreSkills}</h3>
+            {renderList(cv.competences_principales, t.noCoreSkills)}
           </div>
 
           <div className="detail-section">
-            <h3 className="section-title">Peripheral Skills</h3>
-            {renderList(cv.competences_peripheriques, 'No peripheral skills listed')}
+            <h3 className="section-title">{t.peripheralSkills}</h3>
+            {renderList(cv.competences_peripheriques, t.noPeripheralSkills)}
           </div>
 
           <div className="detail-section">
-            <h3 className="section-title">Previous Experience</h3>
-            {renderList(cv.experiences_precedentes, 'No previous experience listed')}
+            <h3 className="section-title">{t.previousExperience}</h3>
+            {renderList(cv.experiences_precedentes, t.noPreviousExperience)}
           </div>
 
           <div className="detail-section">
-            <h3 className="section-title">Experience Sectors</h3>
-            {renderList(cv.secteur_experience, 'No sectors specified')}
+            <h3 className="section-title">{t.experienceSectors}</h3>
+            {renderList(cv.secteur_experience, t.noSectors)}
           </div>
 
           <div className="detail-section">
-            <h3 className="section-title">Languages</h3>
-            {renderList(cv.langues, 'No languages specified')}
+            <h3 className="section-title">{t.languages}</h3>
+            {renderList(cv.langues, t.noLanguages)}
           </div>
 
           <div className="detail-section">
-            <h3 className="section-title">Education & Certifications</h3>
-            {renderList(cv.diplomes_formations_certificats, 'No education or certifications listed')}
+            <h3 className="section-title">{t.education}</h3>
+            {renderList(cv.diplomes_formations_certificats, t.noEducation)}
           </div>
 
           {cv.raw_text && (
             <div className="detail-section">
-              <h3 className="section-title">Raw Text</h3>
+              <h3 className="section-title">{t.rawText}</h3>
               <div className="raw-text-container">
                 <pre className="raw-text">{cv.raw_text}</pre>
               </div>
@@ -160,12 +315,12 @@ const handleDelete = async () => {
 
           <div className="detail-section">
             <div className="detail-field">
-              <label>Created At</label>
+              <label>{t.createdAt}</label>
               <p>{formatDate(cv.created_at)}</p>
             </div>
             {cv.file_path && (
               <div className="detail-field">
-                <label>File Path</label>
+                <label>{t.filePath}</label>
                 <p className="file-path">{cv.file_path}</p>
               </div>
             )}
@@ -178,10 +333,10 @@ const handleDelete = async () => {
                 onClick={handleDelete}
                 disabled={isDeleting}
             >
-                {isDeleting ? 'Deleting...' : 'Delete CV'}
+                {isDeleting ? t.deleting : t.deleteAction}
           </button>
           <button className="btn-secondary" onClick={onClose}>
-            Close
+            {t.close}
           </button>
         </div>
       </div>
