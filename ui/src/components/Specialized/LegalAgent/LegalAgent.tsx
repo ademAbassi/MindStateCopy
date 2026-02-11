@@ -50,23 +50,23 @@ const getFileIcon = (filename: string, type?: string) => {
   }
 };
 
-const getFileTypeLabel = (type: string): string => {
+const getFileTypeLabel = (type: string, labels: LegalTranslations["fileTypes"]): string => {
   switch (type) {
     case "docx":
     case "doc":
-      return "Document Word";
+      return labels.word;
     case "pdf":
-      return "PDF";
+      return labels.pdf;
     case "xlsx":
     case "xls":
     case "csv":
-      return "Tableur";
+      return labels.spreadsheet;
     case "txt":
-      return "Texte";
+      return labels.text;
     case "rtf":
-      return "Texte enrichi";
+      return labels.richText;
     default:
-      return "Document";
+      return labels.document;
   }
 };
 
@@ -78,13 +78,238 @@ const formatFileSize = (bytes: number): string => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 };
 
-const formatDateShort = (dateString: string) => {
-  return new Intl.DateTimeFormat("fr-FR", {
+const formatDateShort = (dateString: string, locale: string) => {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(dateString));
+};
+
+type LegalTranslations = {
+  fileTypes: {
+    word: string;
+    pdf: string;
+    spreadsheet: string;
+    text: string;
+    richText: string;
+    document: string;
+  };
+  today: string;
+  yesterday: string;
+  thisWeek: string;
+  lastWeek: string;
+  thisMonth: string;
+  lastMonth: string;
+  older: string;
+  sessionLoaded: string;
+  sessionNotFound: string;
+  temporaryIssue: string;
+  downloadUnavailable: string;
+  authTitle: string;
+  authSubtitle: string;
+  history: string;
+  newConsultation: string;
+  delete: string;
+  noConsultations: string;
+  agentTitle: string;
+  newConversation: string;
+  welcomeTitle: string;
+  welcomeSubtitle: string;
+  actionDraftAct: string;
+  actionLegalQuestion: string;
+  generatedDocuments: (count: number) => string;
+  placeholder: string;
+  deleteModalTitle: string;
+  deleteModalBody: string;
+  cancel: string;
+  profileAlt: string;
+  userInitialsAria: (initials: string) => string;
+};
+
+const legalTranslations: Record<string, LegalTranslations> = {
+  Français: {
+    fileTypes: {
+      word: "Document Word",
+      pdf: "PDF",
+      spreadsheet: "Tableur",
+      text: "Texte",
+      richText: "Texte enrichi",
+      document: "Document",
+    },
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    thisWeek: "Cette semaine",
+    lastWeek: "Semaine dernière",
+    thisMonth: "Ce mois-ci",
+    lastMonth: "Mois dernier",
+    older: "Plus ancien",
+    sessionLoaded: "Session chargée",
+    sessionNotFound: "Session introuvable.",
+    temporaryIssue: "Désolé, je rencontre un problème temporaire. Veuillez réessayer.",
+    downloadUnavailable: "Le fichier n'est plus disponible. Veuillez le régénérer.",
+    authTitle: "Assistant Juridique",
+    authSubtitle: "Veuillez vous connecter pour continuer.",
+    history: "Historique",
+    newConsultation: "Nouvelle consultation",
+    delete: "Supprimer",
+    noConsultations: "Aucune consultation trouvée !",
+    agentTitle: "Agent Légal",
+    newConversation: "Nouvelle conversation",
+    welcomeTitle: "Bienvenue dans votre Espace de Conformité Légale !",
+    welcomeSubtitle: "Comment puis-je vous aider aujourd'hui ?",
+    actionDraftAct: "Rédiger un acte",
+    actionLegalQuestion: "Question juridique",
+    generatedDocuments: (count: number) => `Documents générés (${count})`,
+    placeholder: "Décrivez le document juridique dont vous avez besoin...",
+    deleteModalTitle: "Supprimer la consultation ?",
+    deleteModalBody: "Cette action est irréversible.",
+    cancel: "Annuler",
+    profileAlt: "Profil",
+    userInitialsAria: (initials: string) => `Initiales de l'utilisateur : ${initials}`,
+  },
+  English: {
+    fileTypes: {
+      word: "Word document",
+      pdf: "PDF",
+      spreadsheet: "Spreadsheet",
+      text: "Text",
+      richText: "Rich text",
+      document: "Document",
+    },
+    today: "Today",
+    yesterday: "Yesterday",
+    thisWeek: "This week",
+    lastWeek: "Last week",
+    thisMonth: "This month",
+    lastMonth: "Last month",
+    older: "Older",
+    sessionLoaded: "Session loaded",
+    sessionNotFound: "Session not found.",
+    temporaryIssue: "Sorry, I'm having a temporary issue. Please try again.",
+    downloadUnavailable: "The file is no longer available. Please regenerate it.",
+    authTitle: "Legal Assistant",
+    authSubtitle: "Please log in to continue.",
+    history: "History",
+    newConsultation: "New consultation",
+    delete: "Delete",
+    noConsultations: "No consultations found!",
+    agentTitle: "Legal Agent",
+    newConversation: "New conversation",
+    welcomeTitle: "Welcome to your Legal Compliance Space!",
+    welcomeSubtitle: "How can I help you today?",
+    actionDraftAct: "Draft a deed",
+    actionLegalQuestion: "Legal question",
+    generatedDocuments: (count: number) => `Generated documents (${count})`,
+    placeholder: "Describe the legal document you need...",
+    deleteModalTitle: "Delete this consultation?",
+    deleteModalBody: "This action cannot be undone.",
+    cancel: "Cancel",
+    profileAlt: "Profile",
+    userInitialsAria: (initials: string) => `User initials: ${initials}`,
+  },
+  Espagnol: {
+    fileTypes: {
+      word: "Documento Word",
+      pdf: "PDF",
+      spreadsheet: "Hoja de cálculo",
+      text: "Texto",
+      richText: "Texto enriquecido",
+      document: "Documento",
+    },
+    today: "Hoy",
+    yesterday: "Ayer",
+    thisWeek: "Esta semana",
+    lastWeek: "La semana pasada",
+    thisMonth: "Este mes",
+    lastMonth: "Mes pasado",
+    older: "Más antiguo",
+    sessionLoaded: "Sesión cargada",
+    sessionNotFound: "Sesión no encontrada.",
+    temporaryIssue: "Lo siento, tengo un problema temporal. Inténtelo de nuevo.",
+    downloadUnavailable: "El archivo ya no está disponible. Vuelva a generarlo.",
+    authTitle: "Asistente Legal",
+    authSubtitle: "Inicie sesión para continuar.",
+    history: "Historial",
+    newConsultation: "Nueva consulta",
+    delete: "Eliminar",
+    noConsultations: "¡No se encontraron consultas!",
+    agentTitle: "Agente Legal",
+    newConversation: "Nueva conversación",
+    welcomeTitle: "¡Bienvenido a su Espacio de Cumplimiento Legal!",
+    welcomeSubtitle: "¿Cómo puedo ayudarte hoy?",
+    actionDraftAct: "Redactar un acta",
+    actionLegalQuestion: "Pregunta legal",
+    generatedDocuments: (count: number) => `Documentos generados (${count})`,
+    placeholder: "Describa el documento legal que necesita...",
+    deleteModalTitle: "¿Eliminar esta consulta?",
+    deleteModalBody: "Esta acción no se puede deshacer.",
+    cancel: "Cancelar",
+    profileAlt: "Perfil",
+    userInitialsAria: (initials: string) => `Iniciales del usuario: ${initials}`,
+  },
+  Deutsch: {
+    fileTypes: {
+      word: "Word-Dokument",
+      pdf: "PDF",
+      spreadsheet: "Tabellenkalkulation",
+      text: "Text",
+      richText: "Rich-Text",
+      document: "Dokument",
+    },
+    today: "Heute",
+    yesterday: "Gestern",
+    thisWeek: "Diese Woche",
+    lastWeek: "Letzte Woche",
+    thisMonth: "Dieser Monat",
+    lastMonth: "Letzter Monat",
+    older: "Älter",
+    sessionLoaded: "Sitzung geladen",
+    sessionNotFound: "Sitzung nicht gefunden.",
+    temporaryIssue: "Entschuldigung, es gibt ein vorübergehendes Problem. Bitte versuchen Sie es erneut.",
+    downloadUnavailable: "Die Datei ist nicht mehr verfügbar. Bitte neu generieren.",
+    authTitle: "Juristischer Assistent",
+    authSubtitle: "Bitte melden Sie sich an, um fortzufahren.",
+    history: "Verlauf",
+    newConsultation: "Neue Beratung",
+    delete: "Löschen",
+    noConsultations: "Keine Beratungen gefunden!",
+    agentTitle: "Legal Agent",
+    newConversation: "Neue Konversation",
+    welcomeTitle: "Willkommen in Ihrem Rechtskonformitätsbereich!",
+    welcomeSubtitle: "Wie kann ich Ihnen heute helfen?",
+    actionDraftAct: "Urkunde erstellen",
+    actionLegalQuestion: "Juristische Frage",
+    generatedDocuments: (count: number) => `Generierte Dokumente (${count})`,
+    placeholder: "Beschreiben Sie das juristische Dokument, das Sie benötigen...",
+    deleteModalTitle: "Beratung löschen?",
+    deleteModalBody: "Diese Aktion kann nicht rückgängig gemacht werden.",
+    cancel: "Abbrechen",
+    profileAlt: "Profil",
+    userInitialsAria: (initials: string) => `Benutzerinitialen: ${initials}`,
+  },
+};
+
+const getSelectedLanguage = () => {
+  return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const getLegalTranslations = (language: string) => {
+  return legalTranslations[language as keyof typeof legalTranslations] || legalTranslations.Français;
+};
+
+const getLocale = (language: string) => {
+  switch (language) {
+    case "English":
+      return "en-US";
+    case "Espagnol":
+      return "es-ES";
+    case "Deutsch":
+      return "de-DE";
+    default:
+      return "fr-FR";
+  }
 };
 
 // ============================================
@@ -173,8 +398,14 @@ export default function LegalAgentChat() {
   // Auth
   const { userId, isAuthenticated } = useKeycloakUser();
 
+  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+  const t = useMemo(() => getLegalTranslations(currentLanguage), [currentLanguage]);
+  const locale = useMemo(() => getLocale(currentLanguage), [currentLanguage]);
+
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
+    () => new Set([getLegalTranslations(getSelectedLanguage()).today])
+  );
 
   // State
   const [messages, setMessages] = useState<LegalMessage[]>([]);
@@ -220,6 +451,23 @@ export default function LegalAgentChat() {
   });
 };
 
+  useEffect(() => {
+    const syncLanguage = () => {
+      const lang = getSelectedLanguage();
+      if (lang === currentLanguage) return;
+      setCurrentLanguage(lang);
+      setExpandedGroups(new Set([getLegalTranslations(lang).today]));
+    };
+
+    window.addEventListener("storage", syncLanguage);
+    const intervalId = window.setInterval(syncLanguage, 500);
+
+    return () => {
+      window.removeEventListener("storage", syncLanguage);
+      window.clearInterval(intervalId);
+    };
+  }, [currentLanguage]);
+
 //histiry groups
 const groupConversationsByDate = (conversations: ConversationResponse[]) => {
   const now = new Date();
@@ -237,13 +485,13 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
   const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
   const groups: { [key: string]: ConversationResponse[] } = {
-    "Aujourd'hui": [],
-    "Hier": [],
-    "Cette semaine": [],
-    "Semaine dernière": [],
-    "Ce mois-ci": [],
-    "Mois dernier": [],
-    "Plus ancien": []
+    [t.today]: [],
+    [t.yesterday]: [],
+    [t.thisWeek]: [],
+    [t.lastWeek]: [],
+    [t.thisMonth]: [],
+    [t.lastMonth]: [],
+    [t.older]: []
   };
 
   conversations.forEach(conv => {
@@ -251,19 +499,19 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     const convDateOnly = new Date(convDate.getFullYear(), convDate.getMonth(), convDate.getDate());
 
     if (convDateOnly.getTime() === today.getTime()) {
-      groups["Aujourd'hui"].push(conv);
+      groups[t.today].push(conv);
     } else if (convDateOnly.getTime() === yesterday.getTime()) {
-      groups["Hier"].push(conv);
+      groups[t.yesterday].push(conv);
     } else if (convDate >= thisWeekStart && convDate < today) {
-      groups["Cette semaine"].push(conv);
+      groups[t.thisWeek].push(conv);
     } else if (convDate >= lastWeekStart && convDate < thisWeekStart) {
-      groups["Semaine dernière"].push(conv);
+      groups[t.lastWeek].push(conv);
     } else if (convDate >= thisMonthStart && convDate < thisWeekStart) {
-      groups["Ce mois-ci"].push(conv);
+      groups[t.thisMonth].push(conv);
     } else if (convDate >= lastMonthStart && convDate < thisMonthStart) {
-      groups["Mois dernier"].push(conv);
+      groups[t.lastMonth].push(conv);
     } else {
-      groups["Plus ancien"].push(conv);
+      groups[t.older].push(conv);
     }
   });
 
@@ -340,13 +588,13 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
       setMessages(
         formatted.length > 0
           ? formatted
-          : [{ role: "assistant", content: "Session chargée", timestamp: new Date() }]
+          : [{ role: "assistant", content: t.sessionLoaded, timestamp: new Date() }]
       );
       setConversationId(id);
     } catch (error) {
       console.error("Failed to load conversation:", error);
       setMessages([
-        { role: "assistant", content: "Session introuvable.", timestamp: new Date() },
+        { role: "assistant", content: t.sessionNotFound, timestamp: new Date() },
       ]);
       setSelectedConversation("new");
     } finally {
@@ -441,7 +689,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
         if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
           updated[updated.length - 1] = {
             role: "assistant",
-            content: "Désolé, je rencontre un problème temporaire. Veuillez réessayer.",
+            content: t.temporaryIssue,
             timestamp: new Date(),
           };
         }
@@ -476,7 +724,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
       await legalAgentServiceV2.downloadDocument(filename);
     } catch (error) {
       console.error("Download failed:", error);
-      alert("Le fichier n'est plus disponible. Veuillez le régénérer.");
+      alert(t.downloadUnavailable);
     } finally {
       setIsDownloading((prev) => ({ ...prev, [filename]: false }));
     }
@@ -533,9 +781,9 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
         <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 text-center max-w-md w-full mx-4">
           <FileText className="w-12 h-12 md:w-16 md:h-16 text-indigo-600 mx-auto mb-4" />
           <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-2">
-            Assistant Juridique
+            {t.authTitle}
           </h2>
-          <p className="text-gray-600 text-sm md:text-base">Veuillez vous connecter pour continuer.</p>
+          <p className="text-gray-600 text-sm md:text-base">{t.authSubtitle}</p>
         </div>
       </div>
     );
@@ -587,7 +835,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
         >
           <div className="p-6 border-b border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">Historique</h2>
+              <h2 className="text-xl font-semibold text-gray-900">{t.history}</h2>
               <button
                 onClick={() => setSidebarOpen(false)}
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
@@ -599,7 +847,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
               onClick={resetToNewConversation}
               className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm"
             >
-              <NewConversationIcon2 /> Nouvelle consultation
+              <NewConversationIcon2 /> {t.newConsultation}
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-6">
@@ -648,7 +896,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                         className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full"
                       >
                         <Trash2 size={14} />
-                        Supprimer
+                        {t.delete}
                       </button>
                     </div>
                   )}
@@ -657,7 +905,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                       {conv.title}
                     </p>
                     <p className="text-xs text-gray-400 mt-1">
-                      {formatDateShort(conv.updated_at)}
+                      {formatDateShort(conv.updated_at, locale)}
                     </p>
                   </div>
                 </div>
@@ -670,7 +918,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
   })()}
   {conversations.length === 0 && (
     <p className="text-center text-gray-400 py-10 text-sm">
-      Aucune consultation trouvée !
+      {t.noConsultations}
     </p>
   )}
 </div>
@@ -680,19 +928,19 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
         <div className="flex-1 flex flex-col bg-white">
           {/* HEADER */}
           <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-            <h1 className="text-xl font-semibold text-gray-900">Agent Légal</h1>
+            <h1 className="text-xl font-semibold text-gray-900">{t.agentTitle}</h1>
             <div className="flex items-center gap-3">
               <button
                 onClick={resetToNewConversation}
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
-                title="Nouvelle conversation"
+                title={t.newConversation}
               >
                 <NewConversationIcon />
               </button>
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
-                title="Historique"
+                title={t.history}
               >
                 <Menu />
               </button>
@@ -747,25 +995,25 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                   </div>
                 </div>
                 <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                  Bienvenue dans votre Espace de Conformité Légale !
+                  {t.welcomeTitle}
                 </h2>
-                <p className="text-gray-600 mb-8">Comment puis-je vous aider aujourd'hui ?</p>
+                <p className="text-gray-600 mb-8">{t.welcomeSubtitle}</p>
                 
                 <div className="grid grid-cols-2 gap-4 max-w-2xl">
                   <button 
-                    onClick={() => setInput("Rédiger un acte")}
+                    onClick={() => setInput(t.actionDraftAct)}
                     className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M11 4H4C3.46957 4 2.96086 4.21071 2.58579 4.58579C2.21071 4.96086 2 5.46957 2 6V20C2 20.5304 2.21071 21.0391 2.58579 21.4142C2.96086 21.7893 3.46957 22 4 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V13" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                       <path d="M18.5 2.50001C18.8978 2.10219 19.4374 1.87869 20 1.87869C20.5626 1.87869 21.1022 2.10219 21.5 2.50001C21.8978 2.89784 22.1213 3.4374 22.1213 4.00001C22.1213 4.56262 21.8978 5.10219 21.5 5.50001L12 15L8 16L9 12L18.5 2.50001Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
-                    <span className="text-sm text-gray-700">Rédiger un acte</span>
+                    <span className="text-sm text-gray-700">{t.actionDraftAct}</span>
                   </button>
                   
                   
                   <button 
-                    onClick={() => setInput("Question juridique")}
+                    onClick={() => setInput(t.actionLegalQuestion)}
                     className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -773,7 +1021,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                       <path d="M9.09 9C9.3251 8.33167 9.78915 7.76811 10.4 7.40913C11.0108 7.05016 11.7289 6.91894 12.4272 7.03871C13.1255 7.15849 13.7588 7.52152 14.2151 8.06353C14.6713 8.60553 14.9211 9.29152 14.92 10C14.92 12 11.92 13 11.92 13" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                       <path d="M12 17H12.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
-                    <span className="text-sm text-gray-700">Question juridique</span>
+                    <span className="text-sm text-gray-700">{t.actionLegalQuestion}</span>
                   </button>
                 </div>
               </div>
@@ -814,7 +1062,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                             <div className="flex items-center gap-2 mb-3 text-gray-800">
                               <FileText className="w-4 h-4 text-black" />
                               <span className="text-sm font-medium">
-                                Documents générés ({msg.files.length})
+                                {t.generatedDocuments(msg.files.length)}
                               </span>
                             </div>
                             <div className="space-y-3">
@@ -830,7 +1078,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                                         {f.name}
                                       </div>
                                       <div className="text-xs text-gray-600">
-                                        {getFileTypeLabel(f.type)}
+                                        {getFileTypeLabel(f.type, t.fileTypes)}
                                       </div>
                                     </div>
                                   </div>
@@ -857,12 +1105,12 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                         {profileImage ? (
                           <img
                             src={profileImage}
-                            alt="Profile"
+                            alt={t.profileAlt}
                             className="w-10 h-10 rounded-full"
                           />
                         ) : (
                           <div
-    aria-label={`User initials: ${initials}`}
+    aria-label={t.userInitialsAria(initials)}
     style={{
       width: 40,
       height: 40,
@@ -929,7 +1177,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
                     adjustTextareaHeight();
                   }}
                   onKeyDown={handleKeyPress}
-                  placeholder="Décrivez le document juridique dont vous avez besoin..."
+                  placeholder={t.placeholder}
                   className="flex-1 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 break-words text-sm"
                   rows={1}
                   style={{ minHeight: "24px", maxHeight: "120px" }}
@@ -958,22 +1206,22 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
             <div className="flex items-center gap-3 mb-4">
               <Trash2 className="w-6 h-6 text-red-500" />
               <h3 className="text-lg font-semibold text-gray-900">
-                Supprimer la consultation ?
+                {t.deleteModalTitle}
               </h3>
             </div>
-            <p className="text-sm text-gray-600 mb-6">Cette action est irréversible.</p>
+            <p className="text-sm text-gray-600 mb-6">{t.deleteModalBody}</p>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setDeleteCandidate(null)}
                 className="px-5 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition text-sm"
               >
-                Annuler
+                {t.cancel}
               </button>
               <button
                 onClick={deleteConversation}
                 className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition text-sm"
               >
-                Supprimer
+                {t.delete}
               </button>
             </div>
           </div>
