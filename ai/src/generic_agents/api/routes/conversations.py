@@ -38,13 +38,24 @@ def get_conversation_messages(
         chat_history = get_chat_history(conversation_id)
         messages = chat_history.messages
         
-        # 4. Format messages for response
+        # 4. Format messages for response (exclude system messages from UI)
         formatted_messages = []
         for msg in messages:
-            formatted_messages.append({
+            # Skip system messages - they're for agent context only, not for display
+            if msg.type == "system":
+                continue
+            
+            # Build message object
+            msg_obj = {
                 "role": msg.type,  # "human" or "ai"
                 "content": msg.content,
-            })
+            }
+            
+            # Add file metadata if present (backward compatible)
+            if hasattr(msg, "additional_kwargs") and msg.additional_kwargs.get("file"):
+                msg_obj["file"] = msg.additional_kwargs["file"]
+            
+            formatted_messages.append(msg_obj)
         
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages")
         
@@ -172,8 +183,11 @@ def list_conversations(
             chat_history = get_chat_history(conv.id)
             messages = chat_history.messages
             last = None
-            if messages:
-                last_msg = messages[-1]
+            
+            # Get last non-system message for preview (skip system messages)
+            non_system_msgs = [m for m in messages if m.type != "system"]
+            if non_system_msgs:
+                last_msg = non_system_msgs[-1]
                 last = {
                     "role": last_msg.type,
                     "content": last_msg.content,
@@ -186,7 +200,7 @@ def list_conversations(
                 "enable_workspace_files": conv.enable_workspace_files,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
-                "last": last_msg.content,
+                "last": last["content"] if last else None,
             })
        
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")

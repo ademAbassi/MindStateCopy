@@ -70,8 +70,9 @@ async def start_chat(
         log.info(f"[CHAT] Created conversation: {conversation.id}")
         
         # 4. Handle file upload (if provided)
+        file_metadata = None
         if file:
-            await chat_service_v2.handle_file_upload_to_conversation(
+            file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
                 db=db
@@ -104,9 +105,7 @@ async def start_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db,
-                    user_id=user_id,
-                    model=model
+                    db=db
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -117,6 +116,7 @@ async def start_chat(
                 conversation_id=conversation.id,
                 message=message,
                 db=db,
+                file_metadata=file_metadata,
                 user_id=user_id,
                 model=model
             )
@@ -182,8 +182,9 @@ async def continue_chat(
             raise HTTPException(status_code=404, detail="Agent not found")
         
         # 4. Handle file upload (if provided)
+        file_metadata = None
         if file:
-            await chat_service_v2.handle_file_upload_to_conversation(
+            file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
                 db=db
@@ -216,6 +217,7 @@ async def continue_chat(
                     conversation_id=conversation.id,
                     message=message,
                     db=db,
+                    file_metadata=file_metadata,
                     user_id=user_id,
                     model=model
                 ),
@@ -228,6 +230,7 @@ async def continue_chat(
                 conversation_id=conversation.id,
                 message=message,
                 db=db,
+                file_metadata=file_metadata,
                 user_id=user_id,
                 model=model
             )
