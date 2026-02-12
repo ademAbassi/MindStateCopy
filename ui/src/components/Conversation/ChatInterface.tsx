@@ -648,6 +648,7 @@ interface Agent {
 interface LLM {
     id: string;
     name?: string;
+    provider?: string;
 }
 
 interface LLMListResponse {
@@ -657,6 +658,30 @@ interface LLMListResponse {
 interface DefaultLLMResponse {
     id: string;
 }
+
+const getModelBadge = (llm: LLM) => {
+    const source = `${llm.provider || llm.id || ""}`.toLowerCase();
+    if (source.includes("openai") || source.includes("gpt")) {
+        return { label: "O", color: "#10A37F" };
+    }
+    if (source.includes("anthropic") || source.includes("claude")) {
+        return { label: "A", color: "#0F172A" };
+    }
+    if (source.includes("google") || source.includes("gemini")) {
+        return { label: "G", color: "#4285F4" };
+    }
+    if (source.includes("mistral")) {
+        return { label: "M", color: "#F97316" };
+    }
+    if (source.includes("meta") || source.includes("llama")) {
+        return { label: "L", color: "#2563EB" };
+    }
+    if (source.includes("cohere")) {
+        return { label: "C", color: "#0EA5E9" };
+    }
+    const fallback = (llm.name || llm.id || "M").trim();
+    return { label: fallback.charAt(0).toUpperCase(), color: "#6B7280" };
+};
 
 // Speech Recognition Types
 interface SpeechRecognitionEvent extends Event {
@@ -3458,15 +3483,21 @@ export default function ChatInterface({
                                     {showLLMDropdown && (
                                         <div className="model-dropdown-list">
                                             {llms.length > 0 ? (
-                                                llms.map((llm) => (
+                                                llms.map((llm) => {
+                                                    const badge = getModelBadge(llm);
+                                                    return (
                                                     <div
                                                         key={llm.id}
                                                         className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
                                                         onClick={() => handleLLMChange(llm.id)}
                                                     >
-                                                        {llm.name || llm.id}
+                                                        <span className="model-provider-icon" style={{ backgroundColor: badge.color }}>
+                                                            {badge.label}
+                                                        </span>
+                                                        <span className="model-provider-name">{llm.name || llm.id}</span>
                                                     </div>
-                                                ))
+                                                );
+                                                })
                                             ) : (
                                                 <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
                                             )}

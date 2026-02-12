@@ -421,6 +421,30 @@ const getWorkspaceTranslations = (language?: string) => {
   return workspaceTranslations[key as keyof typeof workspaceTranslations] || workspaceTranslations.Français;
 };
 
+const getModelBadge = (model: LLM) => {
+  const source = `${model.provider || model.id || ""}`.toLowerCase();
+  if (source.includes("openai") || source.includes("gpt")) {
+    return { label: "O", color: "#10A37F" };
+  }
+  if (source.includes("anthropic") || source.includes("claude")) {
+    return { label: "A", color: "#0F172A" };
+  }
+  if (source.includes("google") || source.includes("gemini")) {
+    return { label: "G", color: "#4285F4" };
+  }
+  if (source.includes("mistral")) {
+    return { label: "M", color: "#F97316" };
+  }
+  if (source.includes("meta") || source.includes("llama")) {
+    return { label: "L", color: "#2563EB" };
+  }
+  if (source.includes("cohere")) {
+    return { label: "C", color: "#0EA5E9" };
+  }
+  const fallback = (model.name || model.id || "M").trim();
+  return { label: fallback.charAt(0).toUpperCase(), color: "#6B7280" };
+};
+
 const BackIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
     <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -1142,7 +1166,9 @@ const ModelSelectPopover: React.FC<{
                     ) : llms.length === 0 ? (
                       <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
                   ) : (
-                    llms.map((model) => (
+                    llms.map((model) => {
+                      const badge = getModelBadge(model);
+                      return (
                       <div
                         key={model.id}
                         onClick={() => handleModelSelect(model.id, model.name || model.id)}
@@ -1150,9 +1176,22 @@ const ModelSelectPopover: React.FC<{
                           }`}
                       >
                         <div
-                          className={`w-2 h-2 rounded-full ${selectedModelId === model.id ? "bg-purple-600" : "bg-neutral-300"
-                            }`}
-                        />
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: 9999,
+                            backgroundColor: badge.color,
+                            color: "#ffffff",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {badge.label}
+                        </div>
                         <span
                           className={`text-sm font-medium ${selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
                             }`}
@@ -1160,7 +1199,8 @@ const ModelSelectPopover: React.FC<{
                           {model.name || model.id}
                         </span>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
