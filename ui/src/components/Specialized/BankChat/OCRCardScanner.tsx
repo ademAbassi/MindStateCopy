@@ -1806,6 +1806,7 @@ const OCRScannerPage: React.FC = () => {
                             setSelectedBank(null);
                             localStorage.removeItem('selectedBank');
                           }}
+                          t={t}
                       />
                   )}
                 </div>
