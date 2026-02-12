@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { jsPDF } from "jspdf";
 import {
   ArrowLeft,
@@ -13,10 +13,18 @@ import {
   X,
   Upload,
   Loader2,
-  Server
-} from 'lucide-react';
-import { ocrService, OCRResponseData, IdentityFormData, UploadResponse ,combineFrontAndBackData} from '../../../api/ocrService';
-import STBForm from './STBForm';
+  Server,
+} from "lucide-react";
+import {
+  ocrService,
+  OCRResponseData,
+  IdentityFormData,
+  UploadResponse,
+  combineFrontAndBackData,
+} from "../../../api/ocrService";
+import { BHFormOcr } from "./BHFormOcr";
+import { mapOCRToBankForm, getAutoFilledFields } from "./ocrFormMapper";
+import STBForm from "./STBForm";
 
 type IdentityCardData = OCRResponseData;
 
@@ -574,8 +582,13 @@ const OCRScanner: React.FC<{
   const [dragOver, setDragOver] = useState(false);
 
   // per-side storage (minimal change)
-  const [sideFiles, setSideFiles] = useState<{ recto?: File; verso?: File }>({});
-  const [sidePreviews, setSidePreviews] = useState<{ recto?: string; verso?: string }>({});
+  const [sideFiles, setSideFiles] = useState<{ recto?: File; verso?: File }>(
+    {},
+  );
+  const [sidePreviews, setSidePreviews] = useState<{
+    recto?: string;
+    verso?: string;
+  }>({});
 
   const [progress, setProgress] = useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -587,7 +600,7 @@ const OCRScanner: React.FC<{
 
     // Fake progress animation
     const progressInterval = setInterval(() => {
-      setProgress(prev => Math.min(prev + 15, 85));
+      setProgress((prev) => Math.min(prev + 15, 85));
     }, 300);
 
     try {
@@ -618,12 +631,12 @@ const OCRScanner: React.FC<{
     }
 
     // store file for the current side (recto/verso) — don't override the other side
-    setSideFiles(prev => ({ ...prev, [side]: file }));
+    setSideFiles((prev) => ({ ...prev, [side]: file }));
     setError(null);
 
-    if (file.type.startsWith('image/')) {
+    if (file.type.startsWith("image/")) {
       const url = URL.createObjectURL(file);
-      setSidePreviews(prev => ({ ...prev, [side]: url }));
+      setSidePreviews((prev) => ({ ...prev, [side]: url }));
     }
 
     await processFileUpload(file);
@@ -650,25 +663,30 @@ const OCRScanner: React.FC<{
 
   // Retry should clear only the current side (keep the other side intact)
   const handleRetry = () => {
-    setSideFiles(prev => {
+    setSideFiles((prev) => {
       const copy = { ...prev };
       delete copy[side];
       return copy;
     });
     if (sidePreviews[side]) {
-      try { URL.revokeObjectURL(sidePreviews[side] as string); } catch {}
+      try {
+        URL.revokeObjectURL(sidePreviews[side] as string);
+      } catch {}
     }
-    setSidePreviews(prev => {
+    setSidePreviews((prev) => {
       const copy = { ...prev };
       delete copy[side];
       return copy;
     });
     setError(null);
     setProgress(0);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const isDisabled = uploading || apiStatus === 'checking';
+  const isDisabled = uploading || apiStatus === "checking";
+
+  // helper to get the other side name (for text/UX)
+  const otherSide = side === "recto" ? "verso" : "recto";
 
   return (
     <div className="space-y-6">
@@ -697,7 +715,9 @@ const OCRScanner: React.FC<{
                   alt={t.rectoPreviewAlt}
                   className="w-full h-full object-contain"
                   onLoad={() => {
-                    try { URL.revokeObjectURL(sidePreviews.recto as string); } catch {}
+                    try {
+                      URL.revokeObjectURL(sidePreviews.recto as string);
+                    } catch {}
                   }}
                 />
               ) : (
@@ -712,11 +732,21 @@ const OCRScanner: React.FC<{
             <button
               onClick={() => {
                 // clear recto (use existing retry logic but explicit)
-                setSideFiles(prev => { const c = {...prev}; delete c.recto; return c; });
+                setSideFiles((prev) => {
+                  const c = { ...prev };
+                  delete c.recto;
+                  return c;
+                });
                 if (sidePreviews.recto) {
-                  try { URL.revokeObjectURL(sidePreviews.recto); } catch {}
+                  try {
+                    URL.revokeObjectURL(sidePreviews.recto);
+                  } catch {}
                 }
-                setSidePreviews(prev => { const c = {...prev}; delete c.recto; return c; });
+                setSidePreviews((prev) => {
+                  const c = { ...prev };
+                  delete c.recto;
+                  return c;
+                });
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -734,7 +764,9 @@ const OCRScanner: React.FC<{
                   alt={t.versoPreviewAlt}
                   className="w-full h-full object-contain"
                   onLoad={() => {
-                    try { URL.revokeObjectURL(sidePreviews.verso as string); } catch {}
+                    try {
+                      URL.revokeObjectURL(sidePreviews.verso as string);
+                    } catch {}
                   }}
                 />
               ) : (
@@ -747,11 +779,21 @@ const OCRScanner: React.FC<{
             </div>
             <button
               onClick={() => {
-                setSideFiles(prev => { const c = {...prev}; delete c.verso; return c; });
+                setSideFiles((prev) => {
+                  const c = { ...prev };
+                  delete c.verso;
+                  return c;
+                });
                 if (sidePreviews.verso) {
-                  try { URL.revokeObjectURL(sidePreviews.verso); } catch {}
+                  try {
+                    URL.revokeObjectURL(sidePreviews.verso);
+                  } catch {}
                 }
-                setSidePreviews(prev => { const c = {...prev}; delete c.verso; return c; });
+                setSidePreviews((prev) => {
+                  const c = { ...prev };
+                  delete c.verso;
+                  return c;
+                });
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -764,18 +806,22 @@ const OCRScanner: React.FC<{
       {/* ================= UPLOAD AREA (ALWAYS AVAILABLE) ================= */}
       <div
         className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
-          dragOver ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
-        } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
+          dragOver
+            ? "border-blue-500 bg-blue-50 scale-[1.02] shadow-lg"
+            : "border-gray-300 hover:border-blue-400 hover:shadow-md"
+        } ${isDisabled ? "opacity-75 cursor-not-allowed" : "cursor-pointer"}`}
         onClick={() => !isDisabled && fileInputRef.current?.click()}
         onDragOver={!isDisabled ? handleDragOver : undefined}
         onDragLeave={!isDisabled ? handleDragLeave : undefined}
         onDrop={!isDisabled ? handleDrop : undefined}
       >
         <div className="flex flex-col items-center justify-center gap-6">
-          <div className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? 'bg-blue-100 scale-110' : 'bg-blue-50'}`}>
+          <div
+            className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? "bg-blue-100 scale-110" : "bg-blue-50"}`}
+          >
             {uploading ? (
               <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-            ) : apiStatus === 'checking' ? (
+            ) : apiStatus === "checking" ? (
               <Server className="w-12 h-12 text-blue-600" />
             ) : (
               <Camera className="w-12 h-12 text-blue-600" />
@@ -805,8 +851,8 @@ const OCRScanner: React.FC<{
           <button
             className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
               isDisabled
-                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
+                ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                : "bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md"
             }`}
             disabled={isDisabled}
           >
@@ -846,7 +892,7 @@ const OCRScanner: React.FC<{
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center animate-fadeIn">
           <div className="flex flex-col gap-2">
             <p className="font-medium">{error}</p>
-            {error.includes('CORS') && (
+            {error.includes("CORS") && (
               <div className="text-sm text-red-600 mt-2 p-2 bg-red-100 rounded">
                 <p className="font-medium">{t.quickFixTitle}</p>
                 <ul className="text-left list-disc pl-4 mt-1 space-y-1">
@@ -871,17 +917,17 @@ const IdentityForm: React.FC<{
   t: OCRTranslations;
 }> = ({ initialData, onSubmit, onBack, t }) => {
   const [formData, setFormData] = useState<IdentityFormData>({
-    nom: '',
-    prenom: '',
-    dateNaissance: '',
-    lieuNaissance: '',
-    nationalite: 'تونس',
-    numeroCarte: '',
-    adresse: '',
-    profession: '',
-    nomMere: '',
-    numeroEmpreinte: '',
-    dateEtablissement: '',
+    nom: "",
+    prenom: "",
+    dateNaissance: "",
+    lieuNaissance: "",
+    nationalite: "تونس",
+    numeroCarte: "",
+    adresse: "",
+    profession: "",
+    nomMere: "",
+    numeroEmpreinte: "",
+    dateEtablissement: "",
   });
 
   const downloadPDF = async () => {
@@ -906,7 +952,9 @@ const IdentityForm: React.FC<{
         logoImg.onload = () => {
           try {
             const logoHeightMM = 6;
-            const aspect = (logoImg.naturalWidth || logoImg.width) / (logoImg.naturalHeight || logoImg.height || 1);
+            const aspect =
+              (logoImg.naturalWidth || logoImg.width) /
+              (logoImg.naturalHeight || logoImg.height || 1);
             const logoWidthMM = logoHeightMM * aspect;
 
             const scale = 3;
@@ -928,8 +976,19 @@ const IdentityForm: React.FC<{
             const groupX = (pageWidth - totalWidth) / 2;
             const groupYTop = 18;
 
-            doc.addImage(pngDataUrl, "PNG", groupX, groupYTop, logoWidthMM, logoHeightMM);
-            doc.text(copyrightText, groupX + logoWidthMM + spacing, groupYTop + (logoHeightMM * 0.7));
+            doc.addImage(
+              pngDataUrl,
+              "PNG",
+              groupX,
+              groupYTop,
+              logoWidthMM,
+              logoHeightMM,
+            );
+            doc.text(
+              copyrightText,
+              groupX + logoWidthMM + spacing,
+              groupYTop + logoHeightMM * 0.7,
+            );
           } catch (e) {
             console.error("Logo error", e);
           }
@@ -937,7 +996,9 @@ const IdentityForm: React.FC<{
         };
         logoImg.onerror = () => resolve();
       });
-    } catch (e) { /* fallback */ }
+    } catch (e) {
+      /* fallback */
+    }
 
     doc.setDrawColor(229, 231, 235);
     doc.line(margin, 35, pageWidth - margin, 35);
@@ -945,17 +1006,17 @@ const IdentityForm: React.FC<{
     const fieldLabels = t.pdfLabels;
 
     const htmlContent = Object.entries(formData)
-        .map(([key, value]) => {
-          if (!value) return "";
-          const label = fieldLabels[key] || key;
-          return `
+      .map(([key, value]) => {
+        if (!value) return "";
+        const label = fieldLabels[key] || key;
+        return `
           <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
             <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
             <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
           </div>
         `;
-        })
-        .join("");
+      })
+      .join("");
 
     const tempDiv = document.createElement("div");
     tempDiv.style.cssText = `
@@ -998,7 +1059,7 @@ const IdentityForm: React.FC<{
   useEffect(() => {
     if (initialData) {
       console.log("Initial data reçu:", initialData);
-      setFormData(prev => ({ ...prev, ...initialData }));
+      setFormData((prev) => ({ ...prev, ...initialData }));
     }
   }, [initialData]);
 
@@ -1009,7 +1070,7 @@ const IdentityForm: React.FC<{
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   return (
@@ -1215,7 +1276,7 @@ const IdentityForm: React.FC<{
       </form>
   );
 };
-// 
+
 // ─── Page principale ────────────────────────────────────────────────────────
 const OCRScannerPage: React.FC = () => {
   const navigate = useNavigate();
@@ -1238,15 +1299,14 @@ const OCRScannerPage: React.FC = () => {
 
 
   const resetScan = () => {
-  setFrontData(null);
-  setBackData(null);
-  setFrontDetectedSide(null);
-  setBackDetectedSide(null);
-  setScannedData(null);
-  setShowForm(false);
-  setCurrentSide('front');
-};
-
+    setFrontData(null);
+    setBackData(null);
+    setFrontDetectedSide(null);
+    setBackDetectedSide(null);
+    setScannedData(null);
+    setShowForm(false);
+    setCurrentSide("front");
+  };
 
   // État pour la banque sélectionnée
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
@@ -1272,20 +1332,20 @@ const OCRScannerPage: React.FC = () => {
 
   useEffect(() => {
     const testApi = async () => {
-      setApiStatus('checking');
+      setApiStatus("checking");
       const result = await ocrService.testConnection();
 
       if (result.connected) {
-        setApiStatus('connected');
+        setApiStatus("connected");
         setApiMessage(result.message);
         console.log("✅ API OCR connectée avec succès");
       } else {
-        setApiStatus('error');
+        setApiStatus("error");
         setApiMessage(result.message);
         console.warn(
-            `⚠️ API OCR non accessible.\n` +
-            `URL: ${import.meta.env.VITE_OCR_API_URL || 'http://localhost:8000/ocr/extract'}\n` +
-            `Message: ${result.message}\n\n`
+          `⚠️ API OCR non accessible.\n` +
+            `URL: ${import.meta.env.VITE_OCR_API_URL || "http://localhost:8000/ocr/extract"}\n` +
+            `Message: ${result.message}\n\n`,
         );
       }
     };
@@ -1296,79 +1356,81 @@ const OCRScannerPage: React.FC = () => {
     const interval = setInterval(testApi, 30000);
 
     // Nettoyer localStorage au départ
-    localStorage.removeItem('selectedBank');
+    localStorage.removeItem("selectedBank");
 
     return () => clearInterval(interval);
   }, []);
 
+
   const handleUploadComplete = (response: UploadResponse) => {
-  if (!response.success || !response.data) return;
+    if (!response.success || !response.data) return;
 
-  const data = response.data; // data.side === 'front' | 'back'
-  setUploadMessage(response.message || null);
-  const handleFileUploaded = (message?: string) => {
-    setUploadMessage(message || null);
-    setShowForm(true);
+    const data = response.data; // data.side === 'front' | 'back'
+    setUploadMessage(response.message || null);
+    const handleFileUploaded = (message?: string) => {
+      setUploadMessage(message || null);
+      setShowForm(true);
 
-    // Récupérer la banque depuis localStorage
-    const bank = localStorage.getItem('selectedBank');
-    if (bank) {
-      setSelectedBank(bank);
+      // Récupérer la banque depuis localStorage
+      const bank = localStorage.getItem("selectedBank");
+      if (bank) {
+        setSelectedBank(bank);
+      }
+    };
+
+    // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
+    if (!frontData && !backData) {
+      setFrontData(data);
+      setFrontDetectedSide((data.side as "front" | "back") ?? null);
+      setCurrentSide("back"); // prompt for second image
+      return;
+    }
+
+    // ----- 2) Second upload: occupy back slot and remember detected side
+    if (frontData && !backData) {
+      setBackData(data);
+      setBackDetectedSide((data.side as "front" | "back") ?? null);
+
+      // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
+      // based on OCR-detected sides for each slot.
+      // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
+      const slot1 = frontData;
+      const det1 = frontDetectedSide; // could be 'front' or 'back'
+      const slot2 = data;
+      const det2 = data.side as "front" | "back";
+
+      // Determine actual front & back sources (fallback to slot1/slot2)
+      const actualFront =
+        det1 === "front" ? slot1 : det2 === "front" ? slot2 : slot1;
+      const actualBack =
+        det1 === "back" ? slot1 : det2 === "back" ? slot2 : slot2;
+
+      const combined = combineFrontAndBackData(actualFront, actualBack);
+      setScannedData(combined);
+      setShowForm(true);
+      return;
+    }
+
+    // If we still miss the other side, switch the UI to the missing side so the
+    // user sees the upload area / button for the second image.
+    if (data.side === "front") {
+      // front uploaded, prompt for back
+      setCurrentSide("back");
+    } else {
+      // back uploaded, prompt for front (optional). Most flows don't need this,
+      // but kept for completeness:
+      setCurrentSide("front");
     }
   };
-
-  // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
-  if (!frontData && !backData) {
-    setFrontData(data);
-    setFrontDetectedSide((data.side as 'front' | 'back') ?? null);
-    setCurrentSide('back'); // prompt for second image
-    return;
-  }
-
-  // ----- 2) Second upload: occupy back slot and remember detected side
-  if (frontData && !backData) {
-    setBackData(data);
-    setBackDetectedSide((data.side as 'front' | 'back') ?? null);
-
-    // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
-    // based on OCR-detected sides for each slot.
-    // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
-    const slot1 = frontData;
-    const det1 = frontDetectedSide; // could be 'front' or 'back'
-    const slot2 = data;
-    const det2 = data.side as 'front' | 'back';
-
-    // Determine actual front & back sources (fallback to slot1/slot2)
-    const actualFront = det1 === 'front' ? slot1 : (det2 === 'front' ? slot2 : slot1);
-    const actualBack  = det1 === 'back'  ? slot1 : (det2 === 'back'  ? slot2 : slot2);
-
-    const combined = combineFrontAndBackData(actualFront, actualBack);
-    setScannedData(combined);
-    setShowForm(true);
-    return;
-  }
-
-  // If we still miss the other side, switch the UI to the missing side so the
-  // user sees the upload area / button for the second image.
-  if (data.side === 'front') {
-    // front uploaded, prompt for back
-    setCurrentSide('back');
-  } else {
-    // back uploaded, prompt for front (optional). Most flows don't need this,
-    // but kept for completeness:
-    setCurrentSide('front');
-  }
-};
-
 
   const handleFormSubmit = (formData: IdentityFormData) => {
     console.log("Formulaire soumis:", formData);
 
-    navigate('/bank-agent/chat', {
+    navigate("/bank-agent/chat", {
       state: {
         formData: {
           ...formData,
-          source: 'ocr-scanner',
+          source: "ocr-scanner",
           timestamp: new Date().toISOString(),
           fileUploaded: !!scannedData,
           ocrData: scannedData,
@@ -1400,22 +1462,22 @@ const OCRScannerPage: React.FC = () => {
               : apiStatus === 'error' ? t.apiLocalCors
                   : t.apiConnecting}
         </span>
-        </div>
+      </div>
     );
   };
 
   return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-        {/* Header */}
-        <div className="w-full px-4 py-4">
-          <div className="flex items-center justify-between">
-           <button
-  onClick={() => {
-    if (showForm) {
-      // 👇 FULL reset when leaving the form
-      resetScan();
-      return;
-    }
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {/* Header */}
+      <div className="w-full px-4 py-4">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => {
+              if (showForm) {
+                // 👇 FULL reset when leaving the form
+                resetScan();
+                return;
+              }
 
     if (currentSide === 'front') {
       navigate(-1);
@@ -1753,67 +1815,85 @@ const OCRScannerPage: React.FC = () => {
                           </div>
                         </div>
 
-                        {uploadMessage && (
-                            <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
-                              <p className="text-sm text-gray-700">{uploadMessage}</p>
-                            </div>
-                        )}
-                      </div>
-                  )}
-
-                  {/* Formulaire conditionnel */}
-                  {selectedBank === 'stb' ? (
-                      <STBForm
-                          scannedData={scannedData}
-                          initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}
-                          onSubmit={(data) => {
-                            console.log("Formulaire STB soumis:", data);
-                            navigate('/bank-agent/chat', {
-                              state: {
-                                formData: {
-                                  ...data,
-                                  bank: 'STB',
-                                  source: 'ocr-scanner',
-                                  timestamp: new Date().toISOString(),
-                                  fileUploaded: !!scannedData,
-                                  ocrData: scannedData,
-                                  uploadMessage,
-                                  apiStatus
-                                }
-                              }
-                            });
-                            localStorage.removeItem('selectedBank');
-                            setSelectedBank(null);
-                          }}
-                          onBack={() => {
-                            setShowForm(false);
-                            setScannedData(null);
-                            setUploadMessage(null);
-                            setSelectedBank(null);
-                            localStorage.removeItem('selectedBank');
-                          }}
-                      />
-                  ) : (
-                      <IdentityForm
-                          initialData={scannedData ?
-                              ocrService.transformToFormData(scannedData)
-                              : undefined}
-                          onSubmit={handleFormSubmit}
-                          onBack={() => {
-                            setShowForm(false);
-                            setScannedData(null);
-                            setUploadMessage(null);
-                            setSelectedBank(null);
-                            localStorage.removeItem('selectedBank');
-                          }}
-                      />
+                  {uploadMessage && (
+                    <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
+                      <p className="text-sm text-gray-700">{uploadMessage}</p>
+                    </div>
                   )}
                 </div>
-              </div>
-          )}
-        </main>
-      </div>
+              )}
+
+              {/* Formulaire conditionnel */}
+              {selectedBank === "stb" ? (
+                <STBForm
+                  scannedData={scannedData}
+                  initialData={
+                    scannedData
+                      ? ocrService.transformToFormData(scannedData)
+                      : undefined
+                  }
+                  onSubmit={(data) => {
+                    console.log("Formulaire STB soumis:", data);
+                    navigate("/bank-agent/chat", {
+                      state: {
+                        formData: {
+                          ...data,
+                          bank: "STB",
+                          source: "ocr-scanner",
+                          timestamp: new Date().toISOString(),
+                          fileUploaded: !!scannedData,
+                          ocrData: scannedData,
+                          uploadMessage,
+                          apiStatus,
+                        },
+                      },
+                    });
+                    localStorage.removeItem("selectedBank");
+                    setSelectedBank(null);
+                  }}
+                  onBack={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem("selectedBank");
+                  }}
+                />
+              ) : selectedBank === "bh" ? (
+                <BHFormOcr
+                  initialData={
+                    scannedData ? mapOCRToBankForm(scannedData) : undefined
+                  }
+                  autoFilledFields={
+                    scannedData ? getAutoFilledFields(scannedData) : []
+                  }
+                />
+              ) : (
+                <IdentityForm
+                  initialData={
+                    scannedData
+                      ? ocrService.transformToFormData(scannedData)
+                      : undefined
+                  }
+                  onSubmit={handleFormSubmit}
+                  onBack={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem("selectedBank");
+                  }}
+                  t={t}
+                  
+                />
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 };
 
 export default OCRScannerPage;
+

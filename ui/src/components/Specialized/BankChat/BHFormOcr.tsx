@@ -1,0 +1,1121 @@
+import { useState, useEffect, useRef } from "react";
+import { BankBhFormData, CustomerType } from "./bankForm.types";
+import toast from "react-hot-toast";
+import bhBankLogo from "../../../assets/BH-Bank.png";
+
+const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
+  const newErrors: Partial<Record<keyof BankBhFormData, string>> = {};
+
+  // ── Identification ──
+  if (!data.nameOrCompanyName.trim()) {
+    newErrors.nameOrCompanyName = "Le nom ou raison sociale est obligatoire";
+  }
+
+  if (customerType === "natural" && !data.firstName?.trim()) {
+    newErrors.firstName =
+      "Le prénom est obligatoire pour les personnes physiques";
+  }
+
+  if (!data.nationality.trim()) {
+    newErrors.nationality = "La nationalité est obligatoire";
+  }
+
+  // ── Pièce d'identité ──
+  if (!data.idNumber.trim()) {
+    newErrors.idNumber = "Le numéro de pièce d'identité est obligatoire";
+  } else if (data.idType === "CIN" && !/^\d{8}$/.test(data.idNumber.trim())) {
+    newErrors.idNumber = "Le numéro CIN doit contenir exactement 8 chiffres";
+  }
+
+  if (data.idIssueDate instanceof Date && data.idIssueDate > new Date()) {
+    newErrors.idIssueDate =
+      "La date de délivrance ne peut pas être dans le futur";
+  }
+
+  // ── Documents légaux (Personne Morale) ──
+  if (customerType === "legal") {
+    if (!data.taxId.trim()) {
+      newErrors.taxId = "Le matricule fiscal est obligatoire";
+    }
+    if (!data.rne?.trim()) {
+      newErrors.rne = "Le R.N.E est obligatoire pour les personnes morales";
+    }
+    if (!data.legalForm) {
+      newErrors.legalForm = "La forme juridique est obligatoire";
+    }
+  }
+
+  // ── Coordonnées ──
+  if (!data.address.trim()) {
+    newErrors.address = "L'adresse est obligatoire";
+  }
+
+  if (data.postalCode && !/^\d{4}$/.test(data.postalCode.trim())) {
+    newErrors.postalCode = "Le code postal doit contenir 4 chiffres";
+  }
+
+  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+    newErrors.email = "L'adresse e-mail n'est pas valide";
+  }
+
+  if (!data.mobilePhone.trim()) {
+    newErrors.mobilePhone = "Le numéro de téléphone est obligatoire";
+  } else if (!/^(\+216)?\d{8}$/.test(data.mobilePhone.replace(/\s/g, ""))) {
+    newErrors.mobilePhone = "Format attendu : +216 suivi de 8 chiffres";
+  }
+
+  // ── Consentements ──
+  if (!data.dataUsageConsent) {
+    newErrors.dataUsageConsent =
+      "L'autorisation d'utilisation des données est requise";
+  }
+
+  if (!data.readAndApproved) {
+    newErrors.readAndApproved = "Vous devez lire et approuver les conditions";
+  }
+
+  return newErrors;
+};
+const getInitialFormData = (): BankBhFormData => ({
+  customerType: "natural",
+  nameOrCompanyName: "",
+  firstName: "",
+  gender: undefined,
+  nationality: "",
+  dateOfBirth: new Date(),
+  placeOfBirth: "",
+  idType: "CIN",
+  idNumber: "",
+  idIssueDate: new Date(),
+  rne: undefined,
+  taxId: "",
+  customsCode: undefined,
+  profession: "",
+  sectorOfActivity: "",
+  legalForm: undefined,
+  address: "",
+  city: "",
+  postalCode: "",
+  governorate: "",
+  email: "",
+  mobilePhone: "",
+  currency: "TND",
+  signatureManagement: 0,
+  mandatoryName: undefined,
+  mandateTitle: undefined,
+  signatureSpecimen: undefined,
+  dataUsageConsent: false,
+  jurisdictionLocation: "",
+  agreementDate: new Date(),
+  readAndApproved: false,
+  finalSignature: undefined,
+});
+
+/**
+ * 📚 REACT LESSON: Component Props Interface
+ *
+ * Props are how we pass data from PARENT to CHILD in React
+ * Think of props like function parameters
+ */
+interface BHFormOcrProps {
+  initialData?: Partial<BankBhFormData>; // Data from OCR scan (optional)
+  autoFilledFields?: string[]; // List of fields that were auto-filled
+}
+
+/**
+ * 📚 REACT LESSON: Receiving Props
+ *
+ * Syntax: const MyComponent: React.FC<PropsInterface> = ({ prop1, prop2 }) => {}
+ * We destructure the props object to get individual values
+ */
+export const BHFormOcr: React.FC<BHFormOcrProps> = ({
+  initialData,
+  autoFilledFields = [],
+}) => {
+  const [customerType, setCustomerType] = useState<CustomerType>("natural");
+  const [formData, setFormData] =
+    useState<BankBhFormData>(getInitialFormData());
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof BankBhFormData, string>>
+  >({});
+
+  /**
+   * 📚 REACT LESSON: useEffect for Props
+   *
+   * useEffect runs when dependencies change
+   * Here, when initialData changes (OCR scan complete), we update formData
+   * This is how the CHILD responds to PARENT's data
+   */
+  useEffect(() => {
+    if (initialData) {
+      console.log("📥 Receiving OCR data from parent:", initialData);
+      setFormData((prev) => ({
+        ...prev, // Keep existing values
+        ...initialData, // Override with OCR data
+      }));
+    }
+  }, [initialData]); // Run when initialData changes
+
+  /**
+   * Helper function to check if a field was auto-filled by OCR
+   */
+  const isAutoFilled = (fieldName: string): boolean => {
+    return autoFilledFields.includes(fieldName);
+  };
+
+  // Ref for the form container to capture as PDF
+  const formRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Download the filled form as a PDF document
+   */
+  const downloadPDF = async () => {
+    if (!formRef.current) return;
+
+    try {
+      toast.loading("Préparation du PDF...");
+
+      // Wait for fonts
+      if (document.fonts?.ready) await document.fonts.ready;
+
+      const sourceEl = formRef.current;
+
+      // ── Step 1: Collect all stylesheets from the current page ──
+      const styleSheets: string[] = [];
+
+      // Grab all <link rel="stylesheet"> hrefs
+      document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
+        styleSheets.push((link as HTMLLinkElement).outerHTML);
+      });
+
+      // Grab all <style> tags
+      document.querySelectorAll("style").forEach((style) => {
+        styleSheets.push(style.outerHTML);
+      });
+
+      // ── Step 2: Clone the form and bake in all input values ──
+      const clone = sourceEl.cloneNode(true) as HTMLElement;
+
+      // Bake input values into the clone
+      const origInputs = sourceEl.querySelectorAll("input");
+      const cloneInputs = clone.querySelectorAll("input");
+      origInputs.forEach((orig, i) => {
+        const cl = cloneInputs[i];
+        if (!cl) return;
+        if (orig.type === "radio" || orig.type === "checkbox") {
+          if (orig.checked) cl.setAttribute("checked", "checked");
+          else cl.removeAttribute("checked");
+        } else {
+          cl.setAttribute("value", orig.value);
+        }
+      });
+
+      const origSelects = sourceEl.querySelectorAll("select");
+      const cloneSelects = clone.querySelectorAll("select");
+      origSelects.forEach((orig, i) => {
+        const cl = cloneSelects[i];
+        if (!cl) return;
+        Array.from(cl.options).forEach((opt, oi) => {
+          if (oi === orig.selectedIndex)
+            opt.setAttribute("selected", "selected");
+          else opt.removeAttribute("selected");
+        });
+      });
+
+      const origTextareas = sourceEl.querySelectorAll("textarea");
+      const cloneTextareas = clone.querySelectorAll("textarea");
+      origTextareas.forEach((orig, i) => {
+        const cl = cloneTextareas[i];
+        if (cl) cl.textContent = orig.value;
+      });
+
+      // Remove action buttons from clone
+      clone.querySelectorAll('[data-pdf-hide="true"]').forEach((el) => {
+        el.remove();
+      });
+
+      // Remove box-shadow for print
+      clone.style.boxShadow = "none";
+      clone.style.margin = "0 auto";
+
+      // ── Step 3: Build the print HTML document ──
+      const printHTML = `<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demande d'ouverture de compte courant</title>
+  ${styleSheets.join("\n  ")}
+  <style>
+    @page {
+      size: A4;
+      margin: 8mm;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 0;
+    }
+    /* Ensure the form looks identical */
+    [data-pdf-root="true"] {
+      box-shadow: none !important;
+      border: 1px solid #d1d5db;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media print {
+      html, body {
+        width: 210mm;
+      }
+      [data-pdf-root="true"] {
+        border: 1px solid #d1d5db;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  ${clone.outerHTML}
+  <script>
+    // Auto-print when the page loads, then close
+    window.onload = function() {
+      setTimeout(function() {
+        window.print();
+      }, 500);
+    };
+    // Close after print (or cancel)
+    window.onafterprint = function() {
+      window.close();
+    };
+  </script>
+</body>
+</html>`;
+
+      // ── Step 4: Open in a new window and trigger print ──
+      const printWindow = window.open("", "_blank", "width=900,height=700");
+      if (!printWindow) {
+        toast.dismiss();
+        toast.error("Veuillez autoriser les popups pour télécharger le PDF");
+        return;
+      }
+
+      printWindow.document.open();
+      printWindow.document.write(printHTML);
+      printWindow.document.close();
+
+      toast.dismiss();
+      toast.success(
+        'Choisissez "Enregistrer en PDF" dans la boîte de dialogue',
+      );
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.dismiss();
+      toast.error("Erreur lors de la génération du PDF");
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validationErrors = validateForm(formData, customerType);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      toast.error("Veuillez corriger les erreurs dans le formulaire");
+      // Scroll to first error
+      setTimeout(() => {
+        const firstErrorEl = document.querySelector(".text-red-500");
+        firstErrorEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 100);
+      return;
+    }
+    console.log("Formulaire soumis:", formData);
+    toast.success("Formulaire envoyé avec succès !");
+  };
+
+  const handleCustomerTypeChange = (newType: CustomerType) => {
+    setCustomerType(newType);
+    setFormData((prev) => {
+      const updated = { ...prev, customerType: newType };
+      if (newType === "legal") {
+        updated.firstName = "";
+        updated.gender = undefined;
+      } else {
+        updated.rne = undefined;
+        updated.legalForm = undefined;
+      }
+      return updated;
+    });
+    setErrors({});
+  };
+
+  const handleInputChange = (field: keyof BankBhFormData, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  };
+
+  /* ── Shared styles ── */
+  const inp = (f?: keyof BankBhFormData) =>
+    `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition ${
+      f && errors[f] ? "border-red-500! border-solid" : ""
+    }`;
+  const sel = () =>
+    "w-full bg-transparent border-b border-dotted border-gray-400 px-0 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition";
+  const lbl =
+    "text-[11px] font-medium text-[#003B7E] leading-tight whitespace-nowrap";
+  const lblAr =
+    "text-[11px] text-gray-500 leading-tight text-right whitespace-nowrap";
+  const hdr =
+    "bg-[#003B7E] text-white text-center text-xs font-bold py-1.5 tracking-wide";
+  const err = "text-red-500 text-[10px] mt-0.5";
+
+  return (
+    <>
+      <style>{`
+        @page { size: A4; margin: 10mm; }
+        @media print {
+          [data-pdf-hide="true"] { display: none !important; }
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          [data-pdf-root="true"] { box-shadow: none !important; border: 1px solid #d1d5db; }
+        }
+      `}</style>
+      <div
+        ref={formRef}
+        data-pdf-root="true"
+        className="max-w-[820px] mx-auto bg-white shadow-md border border-gray-300 print:shadow-none print:border-0"
+      >
+        {/* ══════════ HEADER ══════════ */}
+        <div className="flex items-start justify-between px-5 pt-4 pb-3 border-b-2 border-[#003B7E]">
+          {/* Logo */}
+          <div className="flex items-center">
+            <img
+              src={bhBankLogo}
+              alt="BH Bank"
+              className="h-12 w-auto object-contain"
+            />
+          </div>
+
+          {/* Title */}
+          <div className="text-center flex-1 px-4">
+            <p className="text-sm font-bold text-[#003B7E]">
+              مطلب فتح حساب جاري
+            </p>
+            <p className="text-base font-bold text-[#003B7E]">
+              DEMANDE D'OUVERTURE
+            </p>
+            <p className="text-base font-bold text-[#003B7E]">
+              DE COMPTE COURANT
+            </p>
+          </div>
+
+          {/* Customer Type */}
+          <div className="text-right text-xs space-y-1.5">
+            <label className="flex items-center justify-end gap-2 cursor-pointer">
+              <span className="text-[#003B7E] font-medium">شخص معنوي</span>
+              <span className="text-[#003B7E] font-medium">
+                PERSONNE MORALE
+              </span>
+              <input
+                type="radio"
+                name="customerType"
+                checked={customerType === "legal"}
+                onChange={() => handleCustomerTypeChange("legal")}
+                className="w-3.5 h-3.5 accent-[#003B7E]"
+              />
+            </label>
+            <label className="flex items-center justify-end gap-2 cursor-pointer">
+              <span className="text-[#003B7E] font-medium">شخص طبيعي</span>
+              <span className="text-[#003B7E] font-medium">
+                PERSONNE PHYSIQUE
+              </span>
+              <input
+                type="radio"
+                name="customerType"
+                checked={customerType === "natural"}
+                onChange={() => handleCustomerTypeChange("natural")}
+                className="w-3.5 h-3.5 accent-[#003B7E]"
+              />
+            </label>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          {/* ══════════ TOP GRID — Account info / ID Document ══════════ */}
+          <div className="grid grid-cols-2 border-b border-gray-300">
+            {/* Left: Account info */}
+            <div className="border-r border-gray-300 p-3 space-y-2.5">
+              <Row lbl="compte N°" lblAr="رقم الحساب">
+                <BoxCells count={20} />
+              </Row>
+              <Row lbl="Date d'ouverture" lblAr="تاريخ فتح الحساب">
+                <BoxCells count={8} />
+              </Row>
+              <Row lbl="Matricule fiscal" lblAr="المعرف الجبائي">
+                <input
+                  type="text"
+                  value={formData.taxId}
+                  onChange={(e) => handleInputChange("taxId", e.target.value)}
+                  className={inp("taxId")}
+                />
+              </Row>
+              {errors.taxId && <p className={err}>{errors.taxId}</p>}
+              <Row lbl="Code Devise" lblAr="رمز العملة">
+                <select
+                  value={formData.currency}
+                  onChange={(e) =>
+                    handleInputChange("currency", e.target.value)
+                  }
+                  className={sel()}
+                >
+                  <option value="TND">TND</option>
+                  <option value="EUR">EUR</option>
+                  <option value="USD">USD</option>
+                </select>
+              </Row>
+            </div>
+
+            {/* Right: ID documents */}
+            <div className="p-3 space-y-2.5">
+              <Row lbl="Pièce d'identité N°" lblAr="وثيقة تعريف عدد">
+                <input
+                  type="text"
+                  value={formData.idNumber}
+                  onChange={(e) =>
+                    handleInputChange("idNumber", e.target.value)
+                  }
+                  className={inp("idNumber")}
+                />
+              </Row>
+              {errors.idNumber && <p className={err}>{errors.idNumber}</p>}
+              <Row
+                lbl="Nature de la pièce d'identité"
+                lblAr="طبيعة وثيقة التعريف"
+              >
+                <select
+                  value={formData.idType}
+                  onChange={(e) => handleInputChange("idType", e.target.value)}
+                  className={sel()}
+                >
+                  <option value="CIN">CIN</option>
+                  <option value="Passport">Passeport</option>
+                  <option value="Carte Séjour">Carte Séjour</option>
+                </select>
+              </Row>
+              <Row lbl="Délivrée le" lblAr="مسلّمة في">
+                <input
+                  type="date"
+                  value={
+                    formData.idIssueDate instanceof Date
+                      ? formData.idIssueDate.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    handleInputChange("idIssueDate", new Date(e.target.value))
+                  }
+                  className={inp("idIssueDate")}
+                />
+              </Row>
+              {errors.idIssueDate && (
+                <p className={err}>{errors.idIssueDate}</p>
+              )}
+              <Row lbl="Documents d'immatriculation" lblAr="وثائق التسجيل">
+                <input
+                  type="text"
+                  disabled
+                  className={inp()}
+                  style={{ opacity: 0.4 }}
+                />
+              </Row>
+              <Row lbl="R.N.E*" lblAr="السجل الوطني للمؤسسات">
+                <input
+                  type="text"
+                  value={formData.rne || ""}
+                  onChange={(e) => handleInputChange("rne", e.target.value)}
+                  className={inp("rne")}
+                  disabled={customerType === "natural"}
+                  style={{ opacity: customerType === "natural" ? 0.4 : 1 }}
+                />
+              </Row>
+              {errors.rne && <p className={err}>{errors.rne}</p>}
+              <Row lbl="Code en douane" lblAr="الرمز بالديوانة">
+                <input
+                  type="text"
+                  value={formData.customsCode || ""}
+                  onChange={(e) =>
+                    handleInputChange("customsCode", e.target.value)
+                  }
+                  className={inp()}
+                />
+              </Row>
+            </div>
+          </div>
+
+          {/* ══════════ BENEFICIAIRE ══════════ */}
+          <div className={hdr}>صاحب الحساب — BÉNÉFICIAIRE</div>
+          <div className="border-b border-gray-300 p-4 space-y-3">
+            {/* Nom ou raison sociale — full width */}
+            <Row lbl="Nom ou raison sociale" lblAr="اللقب أو الإسم الاجتماعي">
+              <input
+                type="text"
+                value={formData.nameOrCompanyName}
+                onChange={(e) =>
+                  handleInputChange("nameOrCompanyName", e.target.value)
+                }
+                className={inp("nameOrCompanyName")}
+              />
+            </Row>
+            {errors.nameOrCompanyName && (
+              <p className={err}>{errors.nameOrCompanyName}</p>
+            )}
+
+            {/* Row: Prénom + Sexe (natural only) */}
+            {customerType === "natural" && (
+              <div className="grid grid-cols-3 gap-4">
+                <div className="col-span-2">
+                  <Row lbl="Prénom" lblAr="الإسم">
+                    <input
+                      type="text"
+                      value={formData.firstName}
+                      onChange={(e) =>
+                        handleInputChange("firstName", e.target.value)
+                      }
+                      className={inp("firstName")}
+                    />
+                  </Row>
+                  {errors.firstName && (
+                    <p className={err}>{errors.firstName}</p>
+                  )}
+                </div>
+                <div>
+                  <Row lbl="Sexe" lblAr="الجنس">
+                    <select
+                      value={formData.gender || ""}
+                      onChange={(e) =>
+                        handleInputChange("gender", e.target.value)
+                      }
+                      className={sel()}
+                    >
+                      <option value="">—</option>
+                      <option value="M">M / ذكر</option>
+                      <option value="F">F / أنثى</option>
+                    </select>
+                  </Row>
+                </div>
+              </div>
+            )}
+
+            {/* Row: Nationalité + Forme juridique + Profession */}
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Row lbl="Nationalité" lblAr="الجنسية">
+                  <input
+                    type="text"
+                    value={formData.nationality}
+                    onChange={(e) =>
+                      handleInputChange("nationality", e.target.value)
+                    }
+                    className={inp("nationality")}
+                  />
+                </Row>
+                {errors.nationality && (
+                  <p className={err}>{errors.nationality}</p>
+                )}
+              </div>
+              <div>
+                <Row lbl="Forme juridique" lblAr="الشكل القانوني">
+                  <select
+                    value={formData.legalForm || ""}
+                    onChange={(e) =>
+                      handleInputChange("legalForm", e.target.value)
+                    }
+                    className={`${sel()} ${errors.legalForm ? "border-red-500! border-solid" : ""}`}
+                    disabled={customerType === "natural"}
+                    style={{ opacity: customerType === "natural" ? 0.4 : 1 }}
+                  >
+                    <option value="">—</option>
+                    <option value="SARL">SARL</option>
+                    <option value="SUARL">SUARL</option>
+                    <option value="SA">SA</option>
+                    <option value="SNC">SNC</option>
+                    <option value="SCS">SCS</option>
+                  </select>
+                </Row>
+                {errors.legalForm && <p className={err}>{errors.legalForm}</p>}
+              </div>
+              <div>
+                <Row lbl="Profession" lblAr="المهنة">
+                  <input
+                    type="text"
+                    value={formData.profession}
+                    onChange={(e) =>
+                      handleInputChange("profession", e.target.value)
+                    }
+                    className={inp()}
+                  />
+                </Row>
+              </div>
+            </div>
+
+            {/* Row: Secteur d'activité + Date de naissance */}
+            <div className="grid grid-cols-2 gap-4">
+              <Row lbl="Secteur d'activité" lblAr="ميدان النشاط">
+                <select
+                  value={formData.sectorOfActivity}
+                  onChange={(e) =>
+                    handleInputChange("sectorOfActivity", e.target.value)
+                  }
+                  className={sel()}
+                >
+                  <option value="">—</option>
+                  <option value="agriculture">Agriculture / فلاحة</option>
+                  <option value="commerce">Commerce / تجارة</option>
+                  <option value="industrie">Industrie / صناعة</option>
+                  <option value="services">Services / خدمات</option>
+                  <option value="btp">BTP / بناء</option>
+                  <option value="tourisme">Tourisme / سياحة</option>
+                  <option value="sante">Santé / صحة</option>
+                  <option value="education">Éducation / تعليم</option>
+                  <option value="technologie">Technologie / تكنولوجيا</option>
+                  <option value="autre">Autre / أخرى</option>
+                </select>
+              </Row>
+              <Row
+                lbl="Date de naissance ou de constitution"
+                lblAr="تاريخ الولادة أو التكوين"
+              >
+                <input
+                  type="date"
+                  value={
+                    formData.dateOfBirth instanceof Date
+                      ? formData.dateOfBirth.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    handleInputChange("dateOfBirth", new Date(e.target.value))
+                  }
+                  className={inp()}
+                />
+              </Row>
+            </div>
+          </div>
+
+          {/* ══════════ ADDRESS / CONTACT ══════════ */}
+          <div className="border-b border-gray-300 p-4 space-y-3">
+            {/* Domicile ou siège */}
+            <Row lbl="Domicile ou siège N°" lblAr="العنوان أو المقر">
+              <input
+                type="text"
+                value={formData.address}
+                onChange={(e) => handleInputChange("address", e.target.value)}
+                className={inp("address")}
+              />
+            </Row>
+            {errors.address && <p className={err}>{errors.address}</p>}
+
+            <div className="grid grid-cols-2 gap-4">
+              <Row lbl="Cité" lblAr="المدينة">
+                <input
+                  type="text"
+                  value={formData.city}
+                  onChange={(e) => handleInputChange("city", e.target.value)}
+                  className={inp()}
+                />
+              </Row>
+              <Row lbl="Code Postal" lblAr="الرقم البريدي">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.postalCode}
+                  onChange={(e) =>
+                    handleInputChange("postalCode", e.target.value)
+                  }
+                  className={inp("postalCode")}
+                />
+              </Row>
+              {errors.postalCode && <p className={err}>{errors.postalCode}</p>}
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <Row lbl="Ville" lblAr="المدينة">
+                <input
+                  type="text"
+                  value={formData.city}
+                  onChange={(e) => handleInputChange("city", e.target.value)}
+                  className={inp()}
+                />
+              </Row>
+              <Row lbl="Délégation / Gouvernorat" lblAr="الولاية/المعتمدية">
+                <select
+                  value={formData.governorate}
+                  onChange={(e) =>
+                    handleInputChange("governorate", e.target.value)
+                  }
+                  className={sel()}
+                >
+                  <option value="">—</option>
+                  <option value="tunis">Tunis</option>
+                  <option value="ariana">Ariana</option>
+                  <option value="ben_arous">Ben Arous</option>
+                  <option value="manouba">Manouba</option>
+                  <option value="nabeul">Nabeul</option>
+                  <option value="zaghouan">Zaghouan</option>
+                  <option value="bizerte">Bizerte</option>
+                  <option value="beja">Béja</option>
+                  <option value="jendouba">Jendouba</option>
+                  <option value="kef">Le Kef</option>
+                  <option value="siliana">Siliana</option>
+                  <option value="sousse">Sousse</option>
+                  <option value="monastir">Monastir</option>
+                  <option value="mahdia">Mahdia</option>
+                  <option value="sfax">Sfax</option>
+                  <option value="kairouan">Kairouan</option>
+                  <option value="kasserine">Kasserine</option>
+                  <option value="sidi_bouzid">Sidi Bouzid</option>
+                  <option value="gabes">Gabès</option>
+                  <option value="medenine">Médenine</option>
+                  <option value="tataouine">Tataouine</option>
+                  <option value="gafsa">Gafsa</option>
+                  <option value="tozeur">Tozeur</option>
+                  <option value="kebili">Kébili</option>
+                </select>
+              </Row>
+              <Row lbl="Sigle (abréviation)" lblAr="شعار">
+                <input type="text" className={inp()} />
+              </Row>
+            </div>
+
+            {/* Phone / Email row */}
+            <div className="grid grid-cols-3 gap-4">
+              <Row lbl="N° Téléphone" lblAr="رقم الهاتف">
+                <input
+                  type="tel"
+                  value={formData.mobilePhone}
+                  onChange={(e) =>
+                    handleInputChange("mobilePhone", e.target.value)
+                  }
+                  className={inp("mobilePhone")}
+                  placeholder="+216"
+                />
+              </Row>
+              {errors.mobilePhone && (
+                <p className={err}>{errors.mobilePhone}</p>
+              )}
+              <Row lbl="N° téléphone portable" lblAr="رقم الهاتف الجوال">
+                <input
+                  type="tel"
+                  value={formData.mobilePhone}
+                  onChange={(e) =>
+                    handleInputChange("mobilePhone", e.target.value)
+                  }
+                  className={inp()}
+                />
+              </Row>
+              <Row lbl="E-mail" lblAr="البريد الالكتروني">
+                <input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange("email", e.target.value)}
+                  className={inp("email")}
+                />
+              </Row>
+              {errors.email && <p className={err}>{errors.email}</p>}
+            </div>
+          </div>
+
+          {/* ══════════ OPTION DE SIGNATURE ══════════ */}
+          <div className={hdr}>طبيعة الإمضاء — OPTION DE SIGNATURE</div>
+          <div className="border-b border-gray-300 p-4 space-y-4">
+            {/* Signature type radios */}
+            <div className="flex items-center justify-center gap-8 text-sm">
+              {[
+                { value: 0 as const, fr: "Unique", ar: "أوحد", code: "0" },
+                { value: 1 as const, fr: "Séparée", ar: "منفرد", code: "1" },
+                { value: 2 as const, fr: "Conjointe", ar: "مشترك", code: "2" },
+              ].map((opt) => (
+                <label
+                  key={opt.value}
+                  className="flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="text-[#003B7E] font-medium">{opt.ar}</span>
+                  <span className="text-[#003B7E]">{opt.fr}</span>
+                  <input
+                    type="radio"
+                    name="signatureManagement"
+                    checked={formData.signatureManagement === opt.value}
+                    onChange={() =>
+                      handleInputChange("signatureManagement", opt.value)
+                    }
+                    className="w-3.5 h-3.5 accent-[#003B7E]"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="text-center text-[10px] text-gray-500">
+              O : Unique - 1 séparée - 2 conjointe
+            </p>
+
+            {/* Two-column: Owner info + Mandatory info */}
+            <div className="grid grid-cols-2 gap-4 border border-gray-300">
+              {/* Left: Account holder */}
+              <div className="border-r border-gray-300 p-3 space-y-2">
+                <Row lbl="Nom et Prénom" lblAr="الإسم واللقب">
+                  <input
+                    type="text"
+                    value={`${formData.nameOrCompanyName} ${formData.firstName || ""}`}
+                    readOnly
+                    className={inp()}
+                  />
+                </Row>
+                <Row
+                  lbl="Date et lieu de naissance"
+                  lblAr="تاريخ ومكان الولادة"
+                >
+                  <input
+                    type="text"
+                    value={formData.placeOfBirth}
+                    onChange={(e) =>
+                      handleInputChange("placeOfBirth", e.target.value)
+                    }
+                    className={inp()}
+                  />
+                </Row>
+                <Row lbl="Pièce d'identité N°" lblAr="وثيقة تعريف عدد">
+                  <input
+                    type="text"
+                    value={formData.idNumber}
+                    readOnly
+                    className={inp()}
+                  />
+                </Row>
+                <Row
+                  lbl="Nature de la pièce d'identité"
+                  lblAr="طبيعة وثيقة التعريف"
+                >
+                  <input
+                    type="text"
+                    value={formData.idType}
+                    readOnly
+                    className={inp()}
+                  />
+                </Row>
+                <Row lbl="Adresse" lblAr="العنوان">
+                  <input
+                    type="text"
+                    value={formData.address}
+                    readOnly
+                    className={inp()}
+                  />
+                </Row>
+              </div>
+
+              {/* Right: Mandatory */}
+              <div className="p-3 space-y-2">
+                <Row lbl="Nom et Prénom" lblAr="الإسم واللقب">
+                  <input
+                    type="text"
+                    value={formData.mandatoryName || ""}
+                    onChange={(e) =>
+                      handleInputChange("mandatoryName", e.target.value)
+                    }
+                    className={inp()}
+                  />
+                </Row>
+                <Row
+                  lbl="Date et lieu de naissance"
+                  lblAr="تاريخ ومكان الولادة"
+                >
+                  <input type="text" className={inp()} />
+                </Row>
+                <Row lbl="Pièce identité N°" lblAr="وثيقة تعريف عدد">
+                  <input type="text" className={inp()} />
+                </Row>
+                <Row
+                  lbl="Nature de la pièce d'identité"
+                  lblAr="طبيعة وثيقة التعريف"
+                >
+                  <input type="text" className={inp()} />
+                </Row>
+                <Row lbl="Adresse" lblAr="العنوان">
+                  <input type="text" className={inp()} />
+                </Row>
+                <Row lbl="Titre du Mandat" lblAr="سند الوكالة">
+                  <input
+                    type="text"
+                    value={formData.mandateTitle || ""}
+                    onChange={(e) =>
+                      handleInputChange("mandateTitle", e.target.value)
+                    }
+                    className={inp()}
+                  />
+                </Row>
+              </div>
+            </div>
+
+            {/* Signature specimens */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-[11px] text-[#003B7E] font-medium mb-1">
+                  أنموذج إمضاء صاحب الحساب
+                </p>
+                <p className="text-[11px] text-[#003B7E] mb-2">
+                  Spécimen de signature du (des) titulaire(s)
+                </p>
+                <div className="border border-gray-300 h-24 flex items-center justify-center cursor-pointer hover:bg-gray-50 transition">
+                  <label className="flex flex-col items-center gap-1 cursor-pointer text-gray-400 text-xs">
+                    <span>Signature</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files?.[0])
+                          handleInputChange(
+                            "signatureSpecimen",
+                            e.target.files[0],
+                          );
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] text-[#003B7E] font-medium mb-1">
+                  أنموذج إمضاء الوكيل
+                </p>
+                <p className="text-[11px] text-[#003B7E] mb-2">
+                  Spécimen de signature du mandataire
+                </p>
+                <div className="border border-gray-300 h-24 flex items-center justify-center cursor-pointer hover:bg-gray-50 transition">
+                  <label className="flex flex-col items-center gap-1 cursor-pointer text-gray-400 text-xs">
+                    <span>Signature</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files?.[0])
+                          handleInputChange(
+                            "finalSignature",
+                            e.target.files[0],
+                          );
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ══════════ FOOTER ══════════ */}
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-300">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-[#003B7E] font-medium">
+                Autorisation BCT
+              </span>
+              <BoxCells count={8} />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-[#003B7E] font-medium">
+                Date
+              </span>
+              <BoxCells count={8} />
+            </div>
+          </div>
+
+          {/* ══════════ ACTIONS ══════════ */}
+          <div
+            data-pdf-hide="true"
+            className="flex justify-between gap-3 px-4 py-3 bg-gray-50 border-t border-gray-200"
+          >
+            <button
+              type="button"
+              onClick={downloadPDF}
+              className="px-5 py-2 text-sm rounded border border-[#003B7E] text-[#003B7E] hover:bg-[#003B7E] hover:text-white transition flex items-center gap-2 font-medium"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Télécharger PDF
+            </button>
+            {/* <div className="flex gap-3">
+              <button
+                type="button"
+                className="px-5 py-2 text-sm rounded border border-gray-300 text-gray-600 hover:bg-gray-100 transition"
+              >
+                Enregistrer le Brouillon
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 text-sm rounded bg-[#003B7E] text-white font-medium hover:bg-[#002a5c] transition"
+              >
+                Soumettre la Demande
+              </button>
+            </div> */}
+          </div>
+        </form>
+      </div>
+    </>
+  );
+};
+
+/* ── Helper components ── */
+
+/** A labeled row with French (left) + Arabic (right) labels and a field in between */
+function Row({
+  lbl: label,
+  lblAr: labelAr,
+  children,
+}: {
+  lbl: string;
+  lblAr: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="shrink-0 min-w-0">
+        <p className="text-[11px] text-gray-500 leading-tight text-right">
+          {labelAr}
+        </p>
+        <p className="text-[11px] font-medium text-[#003B7E] leading-tight">
+          {label}
+        </p>
+      </div>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** Small box cells used for account numbers, dates, etc. */
+function BoxCells({ count }: { count: number }) {
+  return (
+    <div className="flex gap-px">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 bg-white"
+        />
+      ))}
+    </div>
+  );
+}
