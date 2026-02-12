@@ -508,7 +508,9 @@ export function getDataInLanguage(
       prenom:
         frOnly(pickFirst(fr, ["prénom", "prenom", "Prénom", "Prenom"])) || "",
       numeroCarte:
-        frOnly(pickFirst(fr, ["numero", "numéro", "Numero", "Numéro"])) || "",
+        frOnly(pickFirst(fr, ["numero", "numéro", "Numero", "Numéro"])) ||
+        base.numeroCarte ||
+        "",
       dateNaissance: frDateN ? normalizeDate(frDateN) : "",
       lieuNaissance:
         frOnly(pickFirst(fr, ["lieu_naissance", "Lieu de naissance"])) || "",

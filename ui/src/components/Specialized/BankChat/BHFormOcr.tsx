@@ -119,6 +119,10 @@ const getInitialFormData = (): BankBhFormData => ({
  */
 interface BHFormOcrProps {
   initialData?: Partial<BankBhFormData>; // Data from OCR scan (optional)
+  translations?: {
+    french?: Partial<BankBhFormData>;
+    arabic?: Partial<BankBhFormData>;
+  };
   autoFilledFields?: string[]; // List of fields that were auto-filled
 }
 
@@ -130,6 +134,7 @@ interface BHFormOcrProps {
  */
 export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   initialData,
+  translations,
   autoFilledFields = [],
 }) => {
   const [customerType, setCustomerType] = useState<CustomerType>("natural");
@@ -138,6 +143,13 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   const [errors, setErrors] = useState<
     Partial<Record<keyof BankBhFormData, string>>
   >({});
+  const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
+    translations?.french
+      ? "french"
+      : translations?.arabic
+        ? "arabic"
+        : "french",
+  );
 
   /**
    * 📚 REACT LESSON: useEffect for Props
@@ -147,14 +159,19 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
    * This is how the CHILD responds to PARENT's data
    */
   useEffect(() => {
-    if (initialData) {
-      console.log("📥 Receiving OCR data from parent:", initialData);
+    const next =
+      dataLanguage === "arabic"
+        ? translations?.arabic || translations?.french || initialData
+        : translations?.french || initialData;
+
+    if (next) {
+      console.log("📥 Receiving OCR data (", dataLanguage, "):", next);
       setFormData((prev) => ({
-        ...prev, // Keep existing values
-        ...initialData, // Override with OCR data
+        ...prev,
+        ...next,
       }));
     }
-  }, [initialData]); // Run when initialData changes
+  }, [initialData, translations, dataLanguage]);
 
   /**
    * Helper function to check if a field was auto-filled by OCR
@@ -393,6 +410,40 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         data-pdf-root="true"
         className="max-w-[820px] mx-auto bg-white shadow-md border border-gray-300 print:shadow-none print:border-0"
       >
+        {/* Language toggle (not printed) */}
+        <div
+          className="flex items-center justify-end gap-2 px-4 pt-3"
+          data-pdf-hide="true"
+        >
+          <span className="text-xs text-gray-600">Version données</span>
+          <div className="inline-flex rounded border border-gray-300 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setDataLanguage("french")}
+              disabled={!translations?.french && dataLanguage !== "french"}
+              className={`px-3 py-1 text-xs font-medium transition-colors ${
+                dataLanguage === "french"
+                  ? "bg-[#003B7E] text-white"
+                  : "bg-white text-gray-700 hover:bg-gray-100"
+              } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
+            >
+              Français
+            </button>
+            <button
+              type="button"
+              onClick={() => setDataLanguage("arabic")}
+              disabled={!translations?.arabic && dataLanguage !== "arabic"}
+              className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${
+                dataLanguage === "arabic"
+                  ? "bg-[#003B7E] text-white"
+                  : "bg-white text-gray-700 hover:bg-gray-100"
+              } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
+            >
+              عربي
+            </button>
+          </div>
+        </div>
+
         {/* ══════════ HEADER ══════════ */}
         <div className="flex items-start justify-between px-5 pt-4 pb-3 border-b-2 border-[#003B7E]">
           {/* Logo */}
