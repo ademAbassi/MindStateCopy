@@ -1,4 +1,6 @@
 import React, {ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
+import grokIcon from "../../assets/icons/grok.png";
+import claudeIcon from "../../assets/icons/claude.png";
 import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -659,28 +661,150 @@ interface DefaultLLMResponse {
     id: string;
 }
 
-const getModelBadge = (llm: LLM) => {
-    const source = `${llm.provider || llm.id || ""}`.toLowerCase();
-    if (source.includes("openai") || source.includes("gpt")) {
-        return { label: "O", color: "#10A37F" };
-    }
+const OpenAIIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M11.217 19.384a3.501 3.501 0 0 0 6.783 -1.217v-5.167l-6 -3.35" />
+        <path d="M5.214 15.014a3.501 3.501 0 0 0 4.446 5.266l4.34 -2.534v-6.946" />
+        <path d="M6 7.63c-1.391 -.236 -2.787 .395 -3.534 1.689a3.474 3.474 0 0 0 1.271 4.745l4.263 2.514l6 -3.348" />
+        <path d="M12.783 4.616a3.501 3.501 0 0 0 -6.783 1.217v5.067l6 3.45" />
+        <path d="M18.786 8.986a3.501 3.501 0 0 0 -4.446 -5.266l-4.34 2.534v6.946" />
+        <path d="M18 16.302c1.391 .236 2.787 -.395 3.534 -1.689a3.474 3.474 0 0 0 -1.271 -4.745l-4.308 -2.514l-5.955 3.42" />
+    </svg>
+);
+
+const AnthropicIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={claudeIcon}
+        alt="Claude"
+        width={18}
+        height={18}
+    />
+);
+
+const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M20.945 11a9 9 0 1 1 -3.284 -5.997l-2.655 2.392a5.5 5.5 0 1 0 2.119 6.605h-4.125v-3h7.945" />
+    </svg>
+);
+
+const MetaIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M12 10.174c1.766 -2.784 3.315 -4.174 4.648 -4.174c2 0 3.263 2.213 4 5.217c.704 2.869 .5 6.783 -2 6.783c-1.114 0 -2.648 -1.565 -4.148 -3.652a27.627 27.627 0 0 1 -2.5 -4.174" />
+        <path d="M12 10.174c-1.766 -2.784 -3.315 -4.174 -4.648 -4.174c-2 0 -3.263 2.213 -4 5.217c-.704 2.869 -.5 6.783 2 6.783c1.114 0 2.648 -1.565 4.148 -3.652c1 -1.391 1.833 -2.783 2.5 -4.174" />
+    </svg>
+);
+
+const GrokIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={grokIcon}
+        alt="Grok"
+        width={18}
+        height={18}
+    />
+);
+
+const MistralIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path d="M4 19V5l4 6l4 -6l4 6l4 -6v14" />
+    </svg>
+);
+
+const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <circle cx="9" cy="12" r="4" />
+        <circle cx="15" cy="12" r="4" />
+    </svg>
+);
+
+const getModelIcon = (llm: LLM) => {
+    const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
     if (source.includes("anthropic") || source.includes("claude")) {
-        return { label: "A", color: "#0F172A" };
+        return { node: <AnthropicIcon />, color: "#F97316" };
+    }
+    if (source.includes("grok") || source.includes("xai")) {
+        return { node: <GrokIcon />, color: "#111827" };
     }
     if (source.includes("google") || source.includes("gemini")) {
-        return { label: "G", color: "#4285F4" };
-    }
-    if (source.includes("mistral")) {
-        return { label: "M", color: "#F97316" };
+        return { node: <GoogleIcon />, color: "#2563EB" };
     }
     if (source.includes("meta") || source.includes("llama")) {
-        return { label: "L", color: "#2563EB" };
+        return { node: <MetaIcon />, color: "#0B5FFF" };
+    }
+    if (source.includes("mistral")) {
+        return { node: <MistralIcon />, color: "#F59E0B" };
     }
     if (source.includes("cohere")) {
-        return { label: "C", color: "#0EA5E9" };
+        return { node: <CohereIcon />, color: "#0EA5E9" };
     }
-    const fallback = (llm.name || llm.id || "M").trim();
-    return { label: fallback.charAt(0).toUpperCase(), color: "#6B7280" };
+    if (source.includes("openai") || source.includes("gpt")) {
+        return { node: <OpenAIIcon />, color: "#111827" };
+    }
+    return { node: <OpenAIIcon />, color: "#6B7280" };
 };
 
 // Speech Recognition Types
@@ -3484,15 +3608,15 @@ export default function ChatInterface({
                                         <div className="model-dropdown-list">
                                             {llms.length > 0 ? (
                                                 llms.map((llm) => {
-                                                    const badge = getModelBadge(llm);
+                                                    const icon = getModelIcon(llm);
                                                     return (
                                                     <div
                                                         key={llm.id}
                                                         className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
                                                         onClick={() => handleLLMChange(llm.id)}
                                                     >
-                                                        <span className="model-provider-icon" style={{ backgroundColor: badge.color }}>
-                                                            {badge.label}
+                                                        <span className="model-provider-icon" style={{ color: icon.color }}>
+                                                            {icon.node}
                                                         </span>
                                                         <span className="model-provider-name">{llm.name || llm.id}</span>
                                                     </div>
