@@ -44,6 +44,8 @@ export interface OCRResponseData {
   nomMere?: string;
   numeroEmpreinte?: string;
   dateEtablissement?: string;
+  dateDelivrance?: string;
+  lieuDelivrance?: string;
   side?: string;
 }
 
@@ -65,6 +67,8 @@ export interface IdentityFormData {
   nomMere?: string;
   numeroEmpreinte?: string;
   dateEtablissement?: string;
+  dateDelivrance?: string;
+  lieuDelivrance?: string;
 }
 
 // Extraire le JSON du markdown ```json
@@ -149,6 +153,28 @@ function normalizeDate(dateStr: string): string {
   }
   
   return dateStr;
+}
+
+// Extraire date + lieu depuis "تاريخ الإنجاز" (ex: "15 أكتوبر 2020 تونس في")
+function splitIssueDateAndPlace(rawValue: string): { dateDelivrance: string; lieuDelivrance: string } {
+  if (!rawValue) return { dateDelivrance: '', lieuDelivrance: '' };
+
+  const compact = rawValue.replace(/\s+/g, ' ').trim();
+  const dateDelivrance = normalizeDate(compact) || '';
+
+  const withoutDate = compact
+    // Retire un préfixe type "15 mois 2020" (mois arabe/fr/mojibake)
+    .replace(/^\s*\d{1,2}\s+[^\s\d]+\s+\d{4}\s*/u, '')
+    // Retire aussi un format purement numérique si présent
+    .replace(/^\s*\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\s*/u, '');
+
+  const lieuDelivrance = withoutDate
+    // Retire "في"/"فى" (et leurs variantes mojibake possibles)
+    .replace(/(^|\s)(في|فى|ÙÙŠ|ÙÙ‰)(?=\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return { dateDelivrance, lieuDelivrance };
 }
 
 // Parser les données OCR

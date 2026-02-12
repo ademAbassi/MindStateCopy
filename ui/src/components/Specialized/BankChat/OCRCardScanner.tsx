@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ocrService, OCRResponseData, IdentityFormData, UploadResponse ,combineFrontAndBackData} from '../../../api/ocrService';
 import STBForm from './STBForm';
+import FormulaireATB from './FormulaireATB';
 
 type IdentityCardData = OCRResponseData;
 
@@ -1793,6 +1794,8 @@ const OCRScannerPage: React.FC = () => {
                             localStorage.removeItem('selectedBank');
                           }}
                       />
+                  ) : selectedBank === 'atb' ? (
+                      <FormulaireATB scannedData={scannedData || undefined} />
                   ) : (
                       <IdentityForm
                           initialData={scannedData ?
