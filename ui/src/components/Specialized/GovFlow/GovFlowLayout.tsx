@@ -1,35 +1,100 @@
 // src/layouts/GovFlowLayout.tsx
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Building2, ShoppingCart, MessageSquare, CreditCard } from "lucide-react";
 
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const govFlowLayoutTranslations = {
+    Français: {
+        companies: "Entreprises",
+        companiesDescription: "Gestion des entreprises et IU",
+        achats: "Achats",
+        achatsDescription: "Factures et achats fiscaux",
+        ventes: "Ventes",
+        ventesDescription: "Factures et ventes fiscaux",
+        chat: "Conversation",
+        chatDescription: "Discussion avec l’agent GovFlow"
+    },
+    English: {
+        companies: "Companies",
+        companiesDescription: "Company and IU management",
+        achats: "Purchases",
+        achatsDescription: "Invoices and tax purchases",
+        ventes: "Sales",
+        ventesDescription: "Invoices and tax sales",
+        chat: "Conversation",
+        chatDescription: "Chat with the GovFlow agent"
+    },
+    Espagnol: {
+        companies: "Empresas",
+        companiesDescription: "Gestion de empresas e IU",
+        achats: "Compras",
+        achatsDescription: "Facturas y compras fiscales",
+        ventes: "Ventas",
+        ventesDescription: "Facturas y ventas fiscales",
+        chat: "Conversación",
+        chatDescription: "Conversación con el agente GovFlow"
+    },
+    Deutsch: {
+        companies: "Unternehmen",
+        companiesDescription: "Unternehmens- und IU-Verwaltung",
+        achats: "Einkäufe",
+        achatsDescription: "Rechnungen und steuerliche Einkäufe",
+        ventes: "Verkäufe",
+        ventesDescription: "Rechnungen und steuerliche Verkäufe",
+        chat: "Konversation",
+        chatDescription: "Chat mit dem GovFlow-Agenten"
+    }
+};
+
 const GovFlowLayout: React.FC = () => {
     const location = useLocation();
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const t = useMemo(
+        () => govFlowLayoutTranslations[currentLanguage as keyof typeof govFlowLayoutTranslations] || govFlowLayoutTranslations.Français,
+        [currentLanguage]
+    );
+
+    useEffect(() => {
+        const syncLanguage = () => {
+            const lang = getSelectedLanguage();
+            if (lang !== currentLanguage) setCurrentLanguage(lang);
+        };
+        window.addEventListener("storage", syncLanguage);
+        const intervalId = window.setInterval(syncLanguage, 500);
+        return () => {
+            window.removeEventListener("storage", syncLanguage);
+            window.clearInterval(intervalId);
+        };
+    }, [currentLanguage]);
 
     const navLinks = [
         {
             path: "/govflow/companies",
-            label: "Entreprises",
+            label: t.companies,
             icon: Building2,
-            description: "Gestion des entreprises et IU"
+            description: t.companiesDescription
         },
         {
             path: "/govflow/achats",
-            label: "Achats",
+            label: t.achats,
             icon: ShoppingCart,
-            description: "Factures et achats fiscaux"
+            description: t.achatsDescription
         },
         {
             path: "/govflow/ventes",
-            label: "Ventes",
+            label: t.ventes,
             icon: CreditCard,
-            description: "Factures et ventes fiscaux"
+            description: t.ventesDescription
         },
         {
             path: "/govflow/chat",
-            label: "Conversation",
+            label: t.chat,
             icon: MessageSquare,
-            description: "Discussion avec l’agent GovFlow"
+            description: t.chatDescription
         }
     ];
 
