@@ -87,6 +87,48 @@ export interface IdentityFormData {
   dateDelivrance?: string;
 }
 
+function isNonEmpty(v: any): v is string {
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+function pickFirst(
+  data: Record<string, any> | undefined,
+  keys: string[],
+): string {
+  for (const k of keys) {
+    const v = data?.[k];
+    if (isNonEmpty(v)) return v.trim();
+  }
+  return "";
+}
+
+function prefer(...values: any[]): string {
+  for (const v of values) {
+    if (isNonEmpty(v)) return v.trim();
+  }
+  return "";
+}
+
+// ───────────────────────────────────────────────
+// Helpers: éviter d'afficher de l'arabe en mode FR
+// ───────────────────────────────────────────────
+
+function containsArabic(text: string): boolean {
+  return /[\u0600-\u06FF]/.test(text);
+}
+
+function frOnly(v: any): string {
+  if (!isNonEmpty(v)) return "";
+  const s = String(v).trim();
+  return containsArabic(s) ? "" : s;
+}
+
+function arOnly(v: any): string {
+  if (!isNonEmpty(v)) return "";
+  const s = String(v).trim();
+  return containsArabic(s) ? s : "";
+}
+
 // ───────────────────────────────────────────────
 // Fonctions de normalisation
 // ───────────────────────────────────────────────
@@ -105,7 +147,6 @@ function normalizeDate(dateStr: string): string {
     .replace(/فبراير/gi, "02")
     .replace(/février/gi, "02")
     .replace(/مارس/gi, "03")
-    .replace(/مارس/gi, "03")
     .replace(/mars/gi, "03")
     .replace(/ماي/gi, "05")
     .replace(/مايو/gi, "05")
@@ -120,15 +161,12 @@ function normalizeDate(dateStr: string): string {
     .replace(/أغسطس/gi, "08")
     .replace(/août/gi, "08")
     .replace(/سبتمبر/gi, "09")
-    .replace(/سبتمبر/gi, "09")
     .replace(/septembre/gi, "09")
     .replace(/أكتوبر/gi, "10")
     .replace(/اكتوبر/gi, "10")
     .replace(/octobre/gi, "10")
     .replace(/نوفمبر/gi, "11")
-    .replace(/نوفمبر/gi, "11")
     .replace(/novembre/gi, "11")
-    .replace(/ديسمبر/gi, "12")
     .replace(/ديسمبر/gi, "12")
     .replace(/décembre/gi, "12")
     .replace(/تونس في|في تونس/gi, "")
@@ -148,181 +186,215 @@ function normalizeDate(dateStr: string): string {
 }
 
 // ───────────────────────────────────────────────
-// Parsing français – Version corrigée pour récupérer TOUS les champs verso
+// Parsing français
 // ───────────────────────────────────────────────
 function parseFrenchTranslation(
   translation: NewOCRResponse["translation"],
 ): OCRResponseData {
   const data = translation.data;
 
-  // Déterminer le côté (recto/verso)
+  const coteRaw = pickFirst(data as any, [
+    "coté",
+    "côté",
+    "Côté",
+    "Cote",
+    "cote",
+  ]);
   const side =
-    data.coté?.toLowerCase().includes("devant") ||
-    data.coté?.toLowerCase().includes("front") ||
-    data.coté?.toLowerCase().includes("recto")
+    coteRaw.toLowerCase().includes("devant") ||
+    coteRaw.toLowerCase().includes("front") ||
+    coteRaw.toLowerCase().includes("recto")
       ? "front"
-      : data.coté?.toLowerCase().includes("dos") ||
-          data.coté?.toLowerCase().includes("arrière") ||
-          data.coté?.toLowerCase().includes("back") ||
-          data.coté?.toLowerCase().includes("verso")
+      : coteRaw.toLowerCase().includes("dos") ||
+          coteRaw.toLowerCase().includes("arrière") ||
+          coteRaw.toLowerCase().includes("arriere") ||
+          coteRaw.toLowerCase().includes("back") ||
+          coteRaw.toLowerCase().includes("verso")
         ? "back"
         : undefined;
 
-  // Construction du nom
-  let nom = data.nom || "";
-  if (data.conjonction || data.nom_conjonction) {
-    nom = [nom, data.conjonction, data.nom_conjonction]
-      .filter(Boolean)
-      .join(" ")
-      .trim();
-  }
+  // Nom / Prénom
+  const nomBase = pickFirst(data as any, ["nom", "Nom"]);
+  const conjonction = pickFirst(data as any, ["conjonction", "Conjonction"]);
+  const nomConj = pickFirst(data as any, [
+    "nom_conjonction",
+    "nom conjonction",
+    "Nom conjonction",
+  ]);
+  const nom = [nomBase, conjonction, nomConj].filter(Boolean).join(" ").trim();
 
-  // Construction du prénom
-  let prenom = data.prénom || "";
-  if (data.nom_patern || data.prénom_patern) {
-    prenom = [prenom, data.prénom_patern].filter(Boolean).join(" ").trim();
-  }
+  const prenomBase = pickFirst(data as any, [
+    "prénom",
+    "prenom",
+    "Prénom",
+    "Prenom",
+  ]);
+  const prenomPatern = pickFirst(data as any, [
+    "prénom_patern",
+    "prenom_patern",
+    "Prénom_patern",
+    "Prenom_patern",
+  ]);
+  const prenom = [prenomBase, prenomPatern].filter(Boolean).join(" ").trim();
 
-  // --- RÉCUPÉRATION DE TOUS LES CHAMPS VERSO ---
+  // Recto
+  const dateNaissanceRaw = pickFirst(data as any, [
+    "date_naissance",
+    "date naissance",
+    "Date de naissance",
+    "dateNaissance",
+  ]);
+  const lieuNaissance = pickFirst(data as any, [
+    "lieu_naissance",
+    "Lieu de naissance",
+    "lieu naissance",
+    "lieuNaissance",
+  ]);
+  const numeroCarte = pickFirst(data as any, [
+    "numero",
+    "numéro",
+    "Numéro",
+    "Numero",
+    "N°",
+    "N° carte",
+    "numero_carte",
+  ]);
 
-  // 1. Adresse - plusieurs variantes possibles
-  let adresse = "";
-  if (data.adresse) adresse = data.adresse;
-  else if (data.Adresse) adresse = data.Adresse;
-  else if (data["adresse"]) adresse = data["adresse"];
-  else if (data["Adresse complète"]) adresse = data["Adresse complète"];
+  // Verso
+  const adresse = pickFirst(data as any, [
+    "adresse",
+    "Adresse",
+    "adresse complète",
+    "Adresse complète",
+    "domicile",
+  ]);
 
-  // 2. Profession - plusieurs variantes
-  let profession = "";
-  if (data.profession) profession = data.profession;
-  else if (data.Profession) profession = data.Profession;
-  else if (data["emploi"]) profession = data["emploi"];
-  else if (data["métier"]) profession = data["métier"];
+  // ✅ profession est en fait "profession_mere" chez toi
+  const profession = pickFirst(data as any, [
+    "profession_mere",
+    "profession",
+    "Profession",
+    "emploi",
+    "métier",
+    "metier",
+  ]);
 
-  // 3. Nom de la mère - PRIORITAIRE : combinaison prénom_mere + nom_mere
-  let nomMere = "";
+  // Nom mère
+  const prenomMere = pickFirst(data as any, [
+    "prénom_mere",
+    "prenom_mere",
+    "Prénom_mere",
+    "Prenom_mere",
+    "prenom mère",
+    "prénom mère",
+  ]);
+  const nomMerePart = pickFirst(data as any, [
+    "nom_mere",
+    "nom_mère",
+    "Nom_mere",
+    "nom de la mère",
+    "mere",
+    "mère",
+  ]);
+  const nomMere = prefer(
+    [prenomMere, nomMerePart].filter(Boolean).join(" "),
+    nomMerePart,
+  );
 
-  // Cas 1: prénom_mere et nom_mere séparés (structure idéale)
-  if (data.prénom_mere || data.nom_mere) {
-    const prenomMere = data.prénom_mere || "";
-    const nomMerePart = data.nom_mere || "";
-    nomMere = [prenomMere, nomMerePart].filter(Boolean).join(" ").trim();
-  }
+  const numeroEmpreinte = pickFirst(data as any, [
+    "numero_empreinte",
+    "numéro empreinte",
+    "numéro d'empreinte",
+    "empreinte_digitale",
+    "empreinte digitale",
+    "empreinte",
+  ]);
 
-  // Cas 2: nom_mere contient déjà le nom complet
-  if (!nomMere && data.nom_mere) {
-    if (typeof data.nom_mere === "string") {
-      nomMere = data.nom_mere.trim();
-    }
-  }
+  let dateEtablissement = pickFirst(data as any, [
+    "date_etablissement",
+    "date d'établissement",
+    "date_emission",
+    "date d'émission",
+    "date_delivrance",
+    "date de délivrance",
+  ]);
 
-  // Cas 3: autres variantes
-  if (!nomMere && data["nom_mere"]) nomMere = data["nom_mere"];
-  if (!nomMere && data["nom de la mère"]) nomMere = data["nom de la mère"];
-  if (!nomMere && data["nom_mère"]) nomMere = data["nom_mère"];
-  if (!nomMere && data["mere"]) nomMere = data["mere"];
+  if (dateEtablissement) dateEtablissement = normalizeDate(dateEtablissement);
 
-  // 4. Numéro d'empreinte - plusieurs variantes
-  let numeroEmpreinte = "";
-  if (data.numero_empreinte) numeroEmpreinte = data.numero_empreinte;
-  else if (data.empreinte_digitale) numeroEmpreinte = data.empreinte_digitale;
-  else if (data.empreinte) numeroEmpreinte = data.empreinte;
-  else if (data["numéro empreinte"]) numeroEmpreinte = data["numéro empreinte"];
-  else if (data["numero_empreinte"]) numeroEmpreinte = data["numero_empreinte"];
-  else if (data["empreinte digitale"])
-    numeroEmpreinte = data["empreinte digitale"];
-  else if (data["numéro d'empreinte"])
-    numeroEmpreinte = data["numéro d'empreinte"];
-
-  // 5. Date d'établissement/émission - plusieurs variantes
-  let dateEtablissement = "";
-  if (data.date_etablissement) dateEtablissement = data.date_etablissement;
-  else if (data.date_emission) dateEtablissement = data.date_emission;
-  else if (data.date_delivrance) dateEtablissement = data.date_delivrance;
-  else if (data["date d'établissement"])
-    dateEtablissement = data["date d'établissement"];
-  else if (data["date d'émission"]) dateEtablissement = data["date d'émission"];
-  else if (data["date de délivrance"])
-    dateEtablissement = data["date de délivrance"];
-  else if (data["date_emission"]) dateEtablissement = data["date_emission"];
-  else if (data["date_etablissement"])
-    dateEtablissement = data["date_etablissement"];
-
-  // Normalisation des dates
-  if (dateEtablissement) {
-    dateEtablissement = normalizeDate(dateEtablissement);
-  }
-
-  const result: OCRResponseData = {
-    nom: nom.trim(),
-    prenom: prenom.trim(),
-    dateNaissance: data.date_naissance
-      ? normalizeDate(data.date_naissance)
-      : "",
-    lieuNaissance: data.lieu_naissance || "",
-    nationalite: "تونس",
-    numeroCarte: data.numero || data["numéro"] || "",
+  return {
+    nom,
+    prenom,
+    dateNaissance: dateNaissanceRaw ? normalizeDate(dateNaissanceRaw) : "",
+    lieuNaissance,
+    // on stocke une valeur par défaut (l'affichage final dépend de getDataInLanguage)
+    nationalite: "Tunisienne",
+    numeroCarte,
     side,
     frenchData: data,
 
-    // Tous les champs verso
-    adresse: adresse,
-    profession: profession,
-    nomMere: nomMere,
-    numeroEmpreinte: numeroEmpreinte,
-    dateEtablissement: dateEtablissement,
+    adresse,
+    profession,
+    nomMere,
+    numeroEmpreinte,
+    dateEtablissement,
   };
-
-  // Debug complet
-  console.log("📄 PARSING FRANÇAIS - Côté:", side);
-  console.log("   Données brutes reçues:", data);
-  console.log("   Champs extraits:", {
-    adresse: result.adresse || "❌ NON TROUVÉ",
-    profession: result.profession || "❌ NON TROUVÉ",
-    nomMere: result.nomMere || "❌ NON TROUVÉ",
-    numeroEmpreinte: result.numeroEmpreinte || "❌ NON TROUVÉ",
-    dateEtablissement: result.dateEtablissement || "❌ NON TROUVÉ",
-  });
-
-  return result;
 }
 
 // ───────────────────────────────────────────────
 // Parsing arabe
 // ───────────────────────────────────────────────
 function parseArabicData(source: NewOCRResponse["source"]): OCRResponseData {
-  const data = source.data;
+  const data = source.data as Record<string, any>;
+
+  const nom = pickFirst(data, ["اللقب", "اللقب :", "اللقب\u200f"]);
+  const prenom = pickFirst(data, ["الاسم", "الاسم :", "الاسم\u200f"]);
+  const dateNaissanceRaw = pickFirst(data, [
+    "تاريخ الولادة",
+    "تاريخ الولاده",
+    "تاريخ الميلاد",
+  ]);
+  const lieuNaissance = prefer(
+    pickFirst(data, ["مكان الولادة", "مكان الولاده"]),
+    pickFirst(data, ["مكانها", "مكانها :"]),
+  );
+  const numeroCarte = prefer(
+    pickFirst(data, ["رقم بطاقة التعريف", "رقم بطاقة التعريف الوطنية"]),
+    pickFirst(data, ["رقم البطاقة", "رقم البطاقة :"]),
+  );
 
   const result: OCRResponseData = {
-    nom: data["اللقب"] || "",
-    prenom: data["الاسم"] || "",
-    dateNaissance: data["تاريخ الولادة"]
-      ? normalizeDate(data["تاريخ الولادة"])
-      : "",
-    lieuNaissance: data["مكانها"] || data["مكان الولادة"] || "",
+    nom,
+    prenom,
+    dateNaissance: dateNaissanceRaw ? normalizeDate(dateNaissanceRaw) : "",
+    lieuNaissance,
     nationalite: "تونس",
-    numeroCarte: data["رقم البطاقة"] || data["رقم بطاقة التعريف"] || "",
+    numeroCarte,
     side: data.side,
     arabicData: data,
   };
 
-  // Champs verso en arabe
-  if (data["العنوان"]) result.adresse = data["العنوان"];
-  if (data["المهنة"]) result.profession = data["المهنة"];
-  if (data["اسم ولقب الأم"]) result.nomMere = data["اسم ولقب الأم"];
-  if (data["رقم البصمة"]) result.numeroEmpreinte = data["رقم البصمة"];
-  if (data["تاريخ الإنجاز"]) {
-    result.dateEtablissement = normalizeDate(data["تاريخ الإنجاز"]);
-  }
+  // Verso AR
+  const adresse = pickFirst(data, ["العنوان", "عنوان السكن", "العنوان :"]);
+  const profession = pickFirst(data, ["المهنة", "الحرفة", "المهنة :"]);
+  const nomMere = pickFirst(data, [
+    "اسم ولقب الأم",
+    "اسم و لقب الأم",
+    "اسم ولقب الام",
+  ]);
+  const numeroEmpreinte = pickFirst(data, ["رقم البصمة", "رقم البصمه"]);
+  const dateEtablissementRaw = pickFirst(data, [
+    "تاريخ الإنجاز",
+    "تاريخ الانجاز",
+    "تاريخ الإصدار",
+    "تاريخ الاصدار",
+  ]);
 
-  console.log("📄 PARSING ARABE - Côté:", data.side);
-  console.log("   Champs extraits:", {
-    adresse: result.adresse || "❌ NON TROUVÉ",
-    profession: result.profession || "❌ NON TROUVÉ",
-    nomMere: result.nomMere || "❌ NON TROUVÉ",
-    numeroEmpreinte: result.numeroEmpreinte || "❌ NON TROUVÉ",
-    dateEtablissement: result.dateEtablissement || "❌ NON TROUVÉ",
-  });
+  if (adresse) result.adresse = adresse;
+  if (profession) result.profession = profession;
+  if (nomMere) result.nomMere = nomMere;
+  if (numeroEmpreinte) result.numeroEmpreinte = numeroEmpreinte;
+  if (dateEtablissementRaw)
+    result.dateEtablissement = normalizeDate(dateEtablissementRaw);
 
   return result;
 }
@@ -338,11 +410,9 @@ export function combineFrontAndBackData(
   console.log("   Front data:", frontData);
   console.log("   Back data:", backData);
 
-  // Identifier correctement recto et verso
   let rectoData: OCRResponseData | undefined = frontData;
   let versoData: OCRResponseData | undefined = backData;
 
-  // Si frontData est en fait le verso
   if (frontData?.side === "back") {
     rectoData = backData;
     versoData = frontData;
@@ -353,7 +423,8 @@ export function combineFrontAndBackData(
     prenom: rectoData?.prenom || versoData?.prenom || "",
     dateNaissance: rectoData?.dateNaissance || versoData?.dateNaissance || "",
     lieuNaissance: rectoData?.lieuNaissance || versoData?.lieuNaissance || "",
-    nationalite: "تونس",
+    // valeur “stockée”, l’affichage final se fait via getDataInLanguage
+    nationalite: "Tunisienne",
     numeroCarte: rectoData?.numeroCarte || versoData?.numeroCarte || "",
     side: rectoData?.side || versoData?.side,
     arabicData: {
@@ -366,7 +437,6 @@ export function combineFrontAndBackData(
     },
   };
 
-  // FUSION DES DONNÉES VERSO - PRIORITÉ AU VERSO
   if (versoData) {
     combined.adresse = versoData.adresse || combined.adresse;
     combined.profession = versoData.profession || combined.profession;
@@ -399,13 +469,16 @@ export function getDataInLanguage(
 ): Partial<IdentityFormData> {
   if (!ocrData) return {};
 
-  // Champs normalisés (français/latin) par défaut
-  const normalized = {
+  const fr = ocrData.frenchData as Record<string, any> | undefined;
+  const ar = ocrData.arabicData as Record<string, any> | undefined;
+
+  // Base (fallback) - mais nationalité hardcodée selon langue
+  const base: Partial<IdentityFormData> = {
     nom: ocrData.nom || "",
     prenom: ocrData.prenom || "",
     dateNaissance: ocrData.dateNaissance || "",
     lieuNaissance: ocrData.lieuNaissance || "",
-    nationalite: ocrData.nationalite || "تونس",
+    nationalite: language === "french" ? "Tunisienne" : "تونس",
     numeroCarte: ocrData.numeroCarte || "",
     adresse: ocrData.adresse || "",
     profession: ocrData.profession || "",
@@ -414,27 +487,108 @@ export function getDataInLanguage(
     dateEtablissement: ocrData.dateEtablissement || "",
   };
 
-  if (language === "arabic" && ocrData.arabicData) {
+  // ✅ Mode FR: ne pas afficher de champs arabes (pas de fallback base.*)
+  if (language === "french" && fr) {
+    const frDateN = pickFirst(fr, [
+      "date_naissance",
+      "Date de naissance",
+      "date naissance",
+    ]);
+    const frDateE = pickFirst(fr, [
+      "date_etablissement",
+      "date_emission",
+      "date d'établissement",
+      "date d'émission",
+    ]);
+
     return {
-      ...normalized,
-      nom: ocrData.arabicData["اللقب"] || normalized.nom,
-      prenom: ocrData.arabicData["الاسم"] || normalized.prenom,
-      dateNaissance:
-        ocrData.arabicData["تاريخ الولادة"] || normalized.dateNaissance,
+      ...base,
+
+      nom: frOnly(pickFirst(fr, ["nom", "Nom"])) || "",
+      prenom:
+        frOnly(pickFirst(fr, ["prénom", "prenom", "Prénom", "Prenom"])) || "",
+      numeroCarte:
+        frOnly(pickFirst(fr, ["numero", "numéro", "Numero", "Numéro"])) || "",
+      dateNaissance: frDateN ? normalizeDate(frDateN) : "",
       lieuNaissance:
-        ocrData.arabicData["مكانها"] ||
-        ocrData.arabicData["مكان الولادة"] ||
-        normalized.lieuNaissance,
-      // Les champs verso restent en français (plus lisible)
-      adresse: normalized.adresse,
-      profession: normalized.profession,
-      nomMere: normalized.nomMere,
-      numeroEmpreinte: normalized.numeroEmpreinte,
-      dateEtablissement: normalized.dateEtablissement,
+        frOnly(pickFirst(fr, ["lieu_naissance", "Lieu de naissance"])) || "",
+
+      adresse: frOnly(pickFirst(fr, ["adresse", "Adresse"])) || "",
+      // ✅ profession = profession_mere
+      profession:
+        frOnly(
+          pickFirst(fr, ["profession_mere", "profession", "Profession"]),
+        ) || "",
+      nomMere:
+        frOnly(pickFirst(fr, ["nom_mere", "nom_mère", "nom de la mère"])) || "",
+      numeroEmpreinte:
+        frOnly(
+          pickFirst(fr, [
+            "numero_empreinte",
+            "empreinte_digitale",
+            "numéro d'empreinte",
+            "empreinte",
+          ]),
+        ) || "",
+      dateEtablissement: frDateE ? normalizeDate(frDateE) : "",
+
+      // ✅ hardcode
+      nationalite: "Tunisienne",
     };
   }
 
-  return normalized;
+  // ✅ Mode AR: tu peux garder le fallback base.* (ou arOnly si tu veux être strict)
+  if (language === "arabic" && ar) {
+    const arDateN = pickFirst(ar, [
+      "تاريخ الولادة",
+      "تاريخ الولاده",
+      "تاريخ الميلاد",
+    ]);
+    const arDateE = pickFirst(ar, [
+      "تاريخ الإنجاز",
+      "تاريخ الانجاز",
+      "تاريخ الإصدار",
+      "تاريخ الاصدار",
+    ]);
+
+    return {
+      ...base,
+      nom: prefer(pickFirst(ar, ["اللقب"]), base.nom),
+      prenom: prefer(pickFirst(ar, ["الاسم"]), base.prenom),
+      numeroCarte: prefer(
+        pickFirst(ar, [
+          "رقم البطاقة",
+          "رقم بطاقة التعريف",
+          "رقم بطاقة التعريف الوطنية",
+        ]),
+        base.numeroCarte,
+      ),
+      dateNaissance: arDateN ? normalizeDate(arDateN) : base.dateNaissance,
+      lieuNaissance: prefer(
+        pickFirst(ar, ["مكانها", "مكان الولادة", "مكان الولاده"]),
+        base.lieuNaissance,
+      ),
+
+      adresse: prefer(pickFirst(ar, ["العنوان", "عنوان السكن"]), base.adresse),
+      profession: prefer(pickFirst(ar, ["المهنة", "الحرفة"]), base.profession),
+      nomMere: prefer(
+        pickFirst(ar, ["اسم ولقب الأم", "اسم و لقب الأم", "اسم ولقب الام"]),
+        base.nomMere,
+      ),
+      numeroEmpreinte: prefer(
+        pickFirst(ar, ["رقم البصمة", "رقم البصمه"]),
+        base.numeroEmpreinte,
+      ),
+      dateEtablissement: arDateE
+        ? normalizeDate(arDateE)
+        : base.dateEtablissement,
+
+      // ✅ hardcode
+      nationalite: "تونس",
+    };
+  }
+
+  return base;
 }
 
 // ───────────────────────────────────────────────
@@ -467,34 +621,43 @@ export const ocrService = {
         };
       }
 
-      // Parser les deux versions
       const frenchParsed = parseFrenchTranslation(raw.translation);
       const arabicParsed = parseArabicData(raw.source);
 
-      // Déterminer le côté du document
       const side = frenchParsed.side || arabicParsed.side;
 
-      // Fusionner les données (pour avoir tous les champs)
       const combinedData: OCRResponseData = {
-        ...frenchParsed,
-        ...arabicParsed,
-        side: side,
+        nom: prefer(frenchParsed.nom, arabicParsed.nom),
+        prenom: prefer(frenchParsed.prenom, arabicParsed.prenom),
+        dateNaissance: prefer(
+          frenchParsed.dateNaissance,
+          arabicParsed.dateNaissance,
+        ),
+        lieuNaissance: prefer(
+          frenchParsed.lieuNaissance,
+          arabicParsed.lieuNaissance,
+        ),
+
+        // ✅ stock: hardcode FR (l'affichage final dépend de getDataInLanguage)
+        nationalite: "Tunisienne",
+
+        numeroCarte: prefer(frenchParsed.numeroCarte, arabicParsed.numeroCarte),
+
+        side,
         arabicData: arabicParsed.arabicData,
         frenchData: frenchParsed.frenchData,
-        // Priorité aux données françaises pour les champs principaux
-        nom: frenchParsed.nom || arabicParsed.nom,
-        prenom: frenchParsed.prenom || arabicParsed.prenom,
-        dateNaissance: frenchParsed.dateNaissance || arabicParsed.dateNaissance,
-        lieuNaissance: frenchParsed.lieuNaissance || arabicParsed.lieuNaissance,
-        numeroCarte: frenchParsed.numeroCarte || arabicParsed.numeroCarte,
-        // Priorité aux données du verso pour ces champs
-        adresse: frenchParsed.adresse || arabicParsed.adresse,
-        profession: frenchParsed.profession || arabicParsed.profession,
-        nomMere: frenchParsed.nomMere || arabicParsed.nomMere,
-        numeroEmpreinte:
-          frenchParsed.numeroEmpreinte || arabicParsed.numeroEmpreinte,
-        dateEtablissement:
-          frenchParsed.dateEtablissement || arabicParsed.dateEtablissement,
+
+        adresse: prefer(frenchParsed.adresse, arabicParsed.adresse),
+        profession: prefer(frenchParsed.profession, arabicParsed.profession),
+        nomMere: prefer(frenchParsed.nomMere, arabicParsed.nomMere),
+        numeroEmpreinte: prefer(
+          frenchParsed.numeroEmpreinte,
+          arabicParsed.numeroEmpreinte,
+        ),
+        dateEtablissement: prefer(
+          frenchParsed.dateEtablissement,
+          arabicParsed.dateEtablissement,
+        ),
       };
 
       console.log("🎯 DONNÉES COMBINÉES FINALES:", {
@@ -509,6 +672,7 @@ export const ocrService = {
         nomMere: combinedData.nomMere,
         numeroEmpreinte: combinedData.numeroEmpreinte,
         dateEtablissement: combinedData.dateEtablissement,
+        nationalite: combinedData.nationalite,
       });
 
       return {
@@ -574,7 +738,8 @@ export const ocrService = {
       prenom: ocr.prenom || "",
       dateNaissance: ocr.dateNaissance || "",
       lieuNaissance: ocr.lieuNaissance || "",
-      nationalite: ocr.nationalite || "تونس",
+      // ✅ hardcode fallback FR
+      nationalite: ocr.nationalite || "Tunisienne",
       numeroCarte: ocr.numeroCarte || "",
       adresse: ocr.adresse || "",
       profession: ocr.profession || "",
@@ -586,7 +751,6 @@ export const ocrService = {
 
   async testConnection(): Promise<{ connected: boolean; message: string }> {
     try {
-      // Tentative de health check
       const baseUrl = OCR_API_URL.replace(/\/$/, "").replace(
         "/ocr-translate",
         "",
@@ -594,7 +758,6 @@ export const ocrService = {
       await axios.get(`${baseUrl}/health`, { timeout: 5000 });
       return { connected: true, message: "API OCR accessible" };
     } catch {
-      // Même en erreur, on considère que c'est OK pour le développement
       console.log("⚠️ Health check non disponible, mais on continue");
       return {
         connected: true,
