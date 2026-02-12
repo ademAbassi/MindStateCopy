@@ -101,9 +101,9 @@ async def start_chat(
             db=db,
             streaming=streaming,
             user_id=user_id,
-            language_override=language,
+            language_override=None,  # Language handled per-message now
         )
-        
+
         # 7. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
@@ -115,7 +115,8 @@ async def start_chat(
                     db=db,
                     file_metadata=file_metadata,
                     user_id=user_id,
-                    model=model
+                    model=model,
+                    language_override=language
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -128,7 +129,8 @@ async def start_chat(
                 db=db,
                 file_metadata=file_metadata,
                 user_id=user_id,
-                model=model
+                model=model,
+                language_override=language
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
@@ -222,9 +224,9 @@ async def continue_chat(
             db=db,
             streaming=streaming,
             user_id=user_id,
-            language_override=language,
+            language_override=None,  # Language handled per-message now
         )
-        
+
         # 7. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
@@ -236,7 +238,8 @@ async def continue_chat(
                     db=db,
                     file_metadata=file_metadata,
                     user_id=user_id,
-                    model=model
+                    model=model,
+                    language_override=language
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -249,7 +252,8 @@ async def continue_chat(
                 db=db,
                 file_metadata=file_metadata,
                 user_id=user_id,
-                model=model
+                model=model,
+                language_override=language
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
