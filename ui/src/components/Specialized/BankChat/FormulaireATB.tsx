@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import countries from "i18n-iso-countries";
 import frLocale from "i18n-iso-countries/langs/fr.json";
 import html2canvas from "html2canvas";
@@ -312,13 +312,11 @@ function Cell({ children, className }: { children: React.ReactNode; className?: 
 function Input({
     value,
     onChange,
-    placeholder,
     type = "text",
     disabled = false,
 }: {
     value: string;
     onChange: (v: string) => void;
-    placeholder?: string;
     type?: React.HTMLInputTypeAttribute;
     disabled?: boolean;
 }) {
@@ -327,7 +325,6 @@ function Input({
             className={cx("atb-input", disabled && "atb-inputDisabled")}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
             type={type}
             disabled={disabled}
         />
@@ -391,7 +388,11 @@ function SubSectionTitle({ title }: { title: string }) {
     return <div className="atb-subSection">{title}</div>;
 }
 
-export default function FormulaireATB() {
+type FormulaireATBProps = {
+    scannedData?: OCRResponseData;
+};
+
+export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
     const PDF_MARGIN_MM = 8;
     const EXPORT_FORM_WIDTH_MM = 210 - PDF_MARGIN_MM * 2;
 
@@ -404,15 +405,98 @@ export default function FormulaireATB() {
 
     const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((p) => ({ ...p, [key]: value }));
 
-    // Convertir DD/MM/YYYY → YYYY-MM-DD pour les inputs type="date"
+    const OCR_MONTHS: Record<string, string> = {
+        janvier: "01",
+        fevrier: "02",
+        mars: "03",
+        avril: "04",
+        mai: "05",
+        juin: "06",
+        juillet: "07",
+        aout: "08",
+        septembre: "09",
+        octobre: "10",
+        novembre: "11",
+        decembre: "12",
+        "جانفي": "01",
+        "يناير": "01",
+        "فيفري": "02",
+        "فبراير": "02",
+        "مارس": "03",
+        "افريل": "04",
+        "أفريل": "04",
+        "ابريل": "04",
+        "أبريل": "04",
+        "ماي": "05",
+        "مايو": "05",
+        "جوان": "06",
+        "يونيو": "06",
+        "جويلية": "07",
+        "يوليو": "07",
+        "أوت": "08",
+        "اوت": "08",
+        "أغسطس": "08",
+        "اغسطس": "08",
+        "سبتمبر": "09",
+        "أكتوبر": "10",
+        "اكتوبر": "10",
+        "نوفمبر": "11",
+        "ديسمبر": "12",
+        "Ø£ÙƒØªÙˆØ¨Ø±": "10",
+    };
+
+    const normalizeMonthToken = (value: string): string =>
+        value
+            .toLowerCase()
+            .trim()
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[إأآٱ]/g, "ا")
+            .replace(/[^\p{L}]/gu, "");
+
+    // Convertir OCR date -> YYYY-MM-DD pour les inputs type="date"
     const toISODate = (d: string): string => {
         if (!d) return "";
-        const m = d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-        return m ? `${m[3]}-${m[2]}-${m[1]}` : d;
+        const value = d.replace(/\s+/g, " ").trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+        const slash = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (slash) return `${slash[3]}-${slash[2].padStart(2, "0")}-${slash[1].padStart(2, "0")}`;
+
+        const dashOrDot = value.match(/^(\d{1,2})[.-](\d{1,2})[.-](\d{4})$/);
+        if (dashOrDot) return `${dashOrDot[3]}-${dashOrDot[2].padStart(2, "0")}-${dashOrDot[1].padStart(2, "0")}`;
+
+        const monthWord = value.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/u);
+        if (monthWord) {
+            const month = OCR_MONTHS[normalizeMonthToken(monthWord[2])];
+            if (month) return `${monthWord[3]}-${month}-${monthWord[1].padStart(2, "0")}`;
+        }
+
+        return "";
+    };
+
+    const extractDeliveryDateAndPlace = (data: OCRResponseData): { date: string; place: string } => {
+        const rawDate = (data.dateDelivrance || data.dateEtablissement || "").trim();
+        const date = toISODate(rawDate);
+
+        if (data.lieuDelivrance?.trim()) {
+            return { date, place: data.lieuDelivrance.trim() };
+        }
+
+        const place = rawDate
+            .replace(/^\s*\d{1,2}\s+[^\s\d]+\s+\d{4}\s*/u, "")
+            .replace(/^\s*\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\s*/u, "")
+            .replace(/(^|\s)(في|فى|ÙÙŠ|ÙÙ‰)(?=\s|$)/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        return { date, place };
     };
 
     // Appliquer les données OCR au formulaire
     const applyOCRData = (data: OCRResponseData) => {
+        const delivery = extractDeliveryDateAndPlace(data);
+
         setForm((prev) => ({
             ...prev,
             nomFamille: data.nom || prev.nomFamille,
@@ -423,7 +507,8 @@ export default function FormulaireATB() {
             numeroPiece: data.numeroCarte || prev.numeroPiece,
             profession: data.profession || prev.profession,
             nomMere: data.nomMere || prev.nomMere,
-            dateDelivrance: toISODate(data.dateEtablissement || "") || prev.dateDelivrance,
+            dateDelivrance: delivery.date || prev.dateDelivrance,
+            lieuDelivrance: delivery.place || prev.lieuDelivrance,
             pieceIdentite: data.numeroCarte ? "CIN" : prev.pieceIdentite,
             residencePrincipale: {
                 ...prev.residencePrincipale,
@@ -431,6 +516,12 @@ export default function FormulaireATB() {
             },
         }));
     };
+
+    useEffect(() => {
+        if (!scannedData) return;
+        applyOCRData(scannedData);
+        setOcrMessage({ text: "Données OCR intégrées depuis le scan", type: "success" });
+    }, [scannedData]);
 
     // Upload et traitement OCR
     const handleOCRUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1422,7 +1513,7 @@ export default function FormulaireATB() {
                         <div className="atb-row">
                             <FieldLabel required>Montant et devise du revenu mensuel net</FieldLabel>
                             <div className="atb-w65">
-                                <Input value={form.revenuMensuelNet} onChange={(v) => set("revenuMensuelNet", v)} placeholder="Ex: 2500 TND" />
+                                <Input value={form.revenuMensuelNet} onChange={(v) => set("revenuMensuelNet", v)} />
                             </div>
                         </div>
                     </Cell>
@@ -1512,7 +1603,7 @@ export default function FormulaireATB() {
                             <div className="atb-row">
                                 <FieldLabel>Montant et devise des autres sources de revenus net</FieldLabel>
                                 <div className="atb-w65">
-                                    <Input value={form.montantAutresRevenus} onChange={(v) => set("montantAutresRevenus", v)} placeholder="Ex: 500 EUR" />
+                                    <Input value={form.montantAutresRevenus} onChange={(v) => set("montantAutresRevenus", v)} />
                                 </div>
                             </div>
                         </Cell>
@@ -1587,7 +1678,7 @@ export default function FormulaireATB() {
                         <div className="atb-row">
                             <FieldLabel>Chiffre d'affaire</FieldLabel>
                             <div className="atb-w60">
-                                <Input value={form.reservePro.chiffreAffaire} onChange={(v) => set("reservePro", { ...form.reservePro, chiffreAffaire: v })} placeholder="Ex: 120000 TND" />
+                                <Input value={form.reservePro.chiffreAffaire} onChange={(v) => set("reservePro", { ...form.reservePro, chiffreAffaire: v })} />
                             </div>
                         </div>
                     </Cell>
@@ -1877,5 +1968,3 @@ export default function FormulaireATB() {
         </div>
     );
 }
-
-
