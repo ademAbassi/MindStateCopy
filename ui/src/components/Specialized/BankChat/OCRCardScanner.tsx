@@ -1215,7 +1215,7 @@ const IdentityForm: React.FC<{
       </form>
   );
 };
-
+// 
 // ─── Page principale ────────────────────────────────────────────────────────
 const OCRScannerPage: React.FC = () => {
   const navigate = useNavigate();
