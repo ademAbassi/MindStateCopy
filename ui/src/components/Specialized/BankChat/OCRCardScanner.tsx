@@ -706,7 +706,7 @@ const OCRScanner: React.FC<{
             </div>
             <div className="flex-1">
               <div className="font-medium text-gray-800 truncate">{sideFiles.recto.name}</div>
-              <div className="text-sm text-gray-500">{t.rectoFaceLabel}</div>
+              {/* <div className="text-sm text-gray-500">{t.rectoFaceLabel}</div> */}
             </div>
             {/* allow clearing recto preview from scanner if needed */}
             <button
@@ -743,7 +743,7 @@ const OCRScanner: React.FC<{
             </div>
             <div className="flex-1">
               <div className="font-medium text-gray-800 truncate">{sideFiles.verso.name}</div>
-              <div className="text-sm text-gray-500">{t.versoFaceLabel}</div>
+              {/* <div className="text-sm text-gray-500">{t.versoFaceLabel}</div> */}
             </div>
             <button
               onClick={() => {
@@ -1806,6 +1806,7 @@ const OCRScannerPage: React.FC = () => {
                             setSelectedBank(null);
                             localStorage.removeItem('selectedBank');
                           }}
+                          t={t}
                       />
                   )}
                 </div>
