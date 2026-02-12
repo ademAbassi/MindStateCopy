@@ -1,4 +1,4 @@
-import React, { ChangeEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
+import React, {ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
 import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -15,7 +15,6 @@ import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import {
     Bar,
     BarChart,
@@ -1120,6 +1119,8 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
             </code>
         );
     }
+
+    const t = getChatTranslations(language);
 
     return (
         <div className="relative group my-4 rounded-lg overflow-hidden">
