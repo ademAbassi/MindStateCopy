@@ -290,13 +290,7 @@ const BankAgentChat: React.FC = () => {
 
     const navigate = useNavigate();
 
-    const [messages, setMessages] = useState<Message[]>([
-        {
-            role: "assistant",
-            content: "Bonjour ! 👋 Comment puis-je vous aider aujourd'hui ? Envoyez-moi vos questions ou documents pour commencer !",
-            timestamp: new Date(),
-        },
-    ]);
+    const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [file, setFile] = useState<File | null>(null);
     const [conversationId, setConversationId] = useState<string | null>(null);
@@ -403,7 +397,14 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Erreur suppression",
             updateError: "Erreur mise à jour",
             noDescription: "Aucune description disponible.",
-            formatAccepted: "Format de fichier accepté: .docs"
+            formatAccepted: "Formats de fichier acceptés : .doc, .docx",
+            quickMenu: "Menu rapide",
+            attachFile: "Attacher un fichier",
+            sendMessage: "Envoyer le message",
+            removeFile: "Supprimer le fichier",
+            docUploadError: "❌ Seuls les fichiers .doc et .docx sont acceptés.",
+            manageDocumentAction: "Gérer les documents",
+            scanAction: "Scanner"
         },
         'English': {
             loading: "Loading...",
@@ -463,7 +464,14 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Error deleting",
             updateError: "Error updating",
             noDescription: "No description available.",
-            formatAccepted: "Accepted file format: .PDF"
+            formatAccepted: "Accepted file formats: .doc, .docx",
+            quickMenu: "Quick menu",
+            attachFile: "Attach a file",
+            sendMessage: "Send message",
+            removeFile: "Remove file",
+            docUploadError: "❌ Only .doc and .docx files are accepted.",
+            manageDocumentAction: "Manage documents",
+            scanAction: "Scan"
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -493,7 +501,7 @@ const BankAgentChat: React.FC = () => {
             cancel: "Cancelar",
             delete: "Eliminar",
             welcomeMessage: "¡Hola! 👋 ¿Cómo puedo ayudarte hoy? ¡Envíame tus preguntas o documentos para comenzar!",
-            placeholder: "Haga su pregunta bancaire aquí...",
+            placeholder: "Haga su pregunta bancaria aquí...",
             uploadError: "Solo se aceptan archivos PDF",
             uploadSuccess: "subido exitosamente",
             deleteSuccess: "eliminado",
@@ -523,7 +531,14 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Error al eliminar",
             updateError: "Error al actualizar",
             noDescription: "No hay descripción disponible.",
-            formatAccepted: "Formato de archivo aceptado: .PDF"
+            formatAccepted: "Formatos de archivo aceptados: .doc, .docx",
+            quickMenu: "Menú rápido",
+            attachFile: "Adjuntar archivo",
+            sendMessage: "Enviar mensaje",
+            removeFile: "Eliminar archivo",
+            docUploadError: "❌ Solo se aceptan archivos .doc y .docx.",
+            manageDocumentAction: "Gestionar documentos",
+            scanAction: "Escanear"
         },
         'Deutsch': {
             loading: "Lädt...",
@@ -583,12 +598,31 @@ const BankAgentChat: React.FC = () => {
             deleteError: "Fehler beim Löschen",
             updateError: "Fehler beim Aktualisieren",
             noDescription: "Keine Beschreibung verfügbar.",
-            formatAccepted: "Akzeptiertes Dateiformat: .PDF"
+            formatAccepted: "Akzeptierte Dateiformate: .doc, .docx",
+            quickMenu: "Schnellmenü",
+            attachFile: "Datei anhängen",
+            sendMessage: "Nachricht senden",
+            removeFile: "Datei entfernen",
+            docUploadError: "❌ Nur .doc- und .docx-Dateien sind erlaubt.",
+            manageDocumentAction: "Dokumente verwalten",
+            scanAction: "Scannen"
         }
     };
 
     // Fonction pour obtenir les traductions
     const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    useEffect(() => {
+        if (messages.length === 0) {
+            setMessages([
+                {
+                    role: "assistant",
+                    content: t.welcomeMessage,
+                    timestamp: new Date(),
+                },
+            ]);
+        }
+    }, [messages.length, t.welcomeMessage]);
 
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
@@ -1217,7 +1251,7 @@ const BankAgentChat: React.FC = () => {
             ];
 
             if (!allowed.includes(selectedFile.type)) {
-                alert("❌ Seuls les fichiers .doc et .docx sont acceptés.");
+                alert(t.docUploadError);
                 e.target.value = "";
                 return;
             }
@@ -2598,7 +2632,7 @@ const BankAgentChat: React.FC = () => {
                     <button
                         className={`floating-plus-button ${showPlusMenu ? 'active' : ''}`}
                         onClick={() => setShowPlusMenu(!showPlusMenu)}
-                        title="Menu rapide"
+                        title={t.quickMenu}
                     >
                         <Plus className="w-6 h-6" />
                     </button>
@@ -2615,7 +2649,7 @@ const BankAgentChat: React.FC = () => {
                             }}
                         >
                             <FileUp className="plus-menu-icon" />
-                            Gérer document
+                            {t.manageDocumentAction}
                         </button>
                         <button
                             className="plus-menu-item"
@@ -2625,14 +2659,14 @@ const BankAgentChat: React.FC = () => {
                             }}
                         >
                             <History className="plus-menu-icon" />
-                            Historique
+                            {t.history}
                         </button>
                         <button
                             className="plus-menu-item"
                             onClick={() => navigate('/ocr-scanner')}
                         >
                             <Scan className="plus-menu-icon" />
-                            Scanner
+                            {t.scanAction}
                         </button>
                     </div>
                 )}
@@ -3026,7 +3060,7 @@ const BankAgentChat: React.FC = () => {
                                     <button
                                         onClick={() => fileInputRef.current?.click()}
                                         className="file-attach-button"
-                                        title="Attacher un fichier"
+                                        title={t.attachFile}
                                     >
                                         <Paperclip className="w-5 h-5 text-[#595959]" />
                                     </button>
@@ -3054,7 +3088,7 @@ const BankAgentChat: React.FC = () => {
                                     onClick={sendMessage}
                                     disabled={uploading || streaming || (!input.trim() && !file)}
                                     className="send-button"
-                                    title="Envoyer le message"
+                                    title={t.sendMessage}
                                 >
                                     {uploading || streaming ? (
                                         <Loader2 className="w-5 h-5 animate-spin text-white" />
@@ -3078,7 +3112,7 @@ const BankAgentChat: React.FC = () => {
                                         <button
                                             className="file-remove-btn-new"
                                             onClick={resetFileInput}
-                                            title="Supprimer le fichier"
+                                            title={t.removeFile}
                                         >
                                             <XIcon />
                                         </button>

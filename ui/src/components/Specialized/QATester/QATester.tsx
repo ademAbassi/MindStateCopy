@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -35,18 +35,353 @@ import {Conversation, Message, qaAgentService, qaAgentServiceV2, TestCase, TestR
 
 type Tab = "chat" | "testcases" | "selenium" | "history" | "results";
 
+const qaTesterTranslations = {
+    Français: {
+        title: "QA Automation",
+        welcomeV1: "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium.",
+        welcomeV2:
+            "Salut ! Je suis l'assistant QA v2 avec MCP. Envoie-moi une URL ou décris une fonctionnalité → je génère les tests et exécute directement dans le navigateur.",
+        authRequired: "Authentification requise...",
+        conversationLabel: "Conversation: {title}",
+        newConversation: "Nouvelle conversation",
+        version1: "Version 1",
+        version2: "Version 2",
+        versionLabel: "Version {version}",
+        newButton: "Nouvelle",
+        history: "Historique",
+        close: "Fermer",
+        refresh: "Actualiser",
+        version2Mcp: "Version 2 (MCP)",
+        version1Selenium: "Version 1 (Selenium)",
+        noConversations: "Aucune conversation",
+        untitled: "Sans titre",
+        tabChat: "Chat",
+        tabTestCases: "Cas de test",
+        tabSelenium: "Selenium",
+        tabResults: "Résultats",
+        openHistory: "Ouvrir l'historique",
+        menu: "Menu",
+        analyzing: "Analyse en cours...",
+        send: "Envoyer",
+        modeV2: "Mode v2: Exécution directe via MCP",
+        modeV1: "Mode v1: Génération de code Selenium",
+        placeholderMobileV2: "Teste une URL...",
+        placeholderMobileV1: "Génère des tests...",
+        placeholderV2: "Exemple: Teste le login sur https://practice.expandtesting.com/login",
+        placeholderV1: "Exemple: Génère des tests pour https://practice.expandtesting.com/login",
+        emptyTestCases: "Aucun cas de test généré",
+        emptyCode: "Aucun code généré",
+        emptyResults: "Aucun résultat de test",
+        goToChat: "Aller au Chat",
+        testCasesGenerated: "{count} cas de test générés",
+        selectedCount: "{count} sélectionnés",
+        selectCase: "Sélectionner",
+        deselectCase: "Désélectionner",
+        stepsLabel: "Étapes :",
+        expectedResult: "Résultat attendu :",
+        edit: "Modifier",
+        copied: "Copié",
+        copy: "Copier",
+        run: "Exécuter",
+        running: "Exécution...",
+        save: "Sauvegarder",
+        cancel: "Annuler",
+        statsTotal: "Total",
+        statsSuccess: "Succès",
+        statsFailures: "Échecs",
+        statsErrors: "Erreurs",
+        testLabel: "Test #{index} - {status}",
+        notSpecified: "Non spécifié",
+        detailsShow: "Voir les détails",
+        detailsHide: "Masquer les détails",
+        technicalDetails: "Détails techniques :",
+        scrollDown: "Descendre",
+        deleteConversationConfirm: "Supprimer cette conversation ? Cette action est irréversible.",
+        deleteConversationError: "Erreur lors de la suppression",
+        loadConversationError: "Erreur lors du chargement de la conversation",
+        errorWithMessage: "Erreur: {message}",
+        checkServer: "Vérifiez la connexion au serveur",
+        backendNotStarted: "Désolé, une erreur s'est produite. Vérifiez que le serveur backend est démarré.",
+        genericError: "Désolé, une erreur s'est produite.",
+        rerunNotAvailable: "La fonction rerun n'est disponible qu'en version v1.",
+        rerunExecuted: "Code modifié exécuté :",
+        rerunError: "Erreur lors de l'exécution du code modifié.",
+        switchVersionConfirm: "Changer de version créera une nouvelle session. Voulez-vous continuer ?",
+        relativeNow: "À l'instant",
+        relativeMinutes: "Il y a {count} min",
+        relativeHours: "Il y a {count} h",
+        relativeYesterday: "Hier",
+        relativeDays: "Il y a {count} j",
+    },
+    English: {
+        title: "QA Automation",
+        welcomeV1: "Hi! Send me a URL or describe a feature → I'll generate tests + Selenium code.",
+        welcomeV2:
+            "Hi! I'm the QA v2 assistant with MCP. Send me a URL or describe a feature → I'll generate tests and run them directly in the browser.",
+        authRequired: "Authentication required...",
+        conversationLabel: "Conversation: {title}",
+        newConversation: "New conversation",
+        version1: "Version 1",
+        version2: "Version 2",
+        versionLabel: "Version {version}",
+        newButton: "New",
+        history: "History",
+        close: "Close",
+        refresh: "Refresh",
+        version2Mcp: "Version 2 (MCP)",
+        version1Selenium: "Version 1 (Selenium)",
+        noConversations: "No conversations",
+        untitled: "Untitled",
+        tabChat: "Chat",
+        tabTestCases: "Test Cases",
+        tabSelenium: "Selenium",
+        tabResults: "Results",
+        openHistory: "Open history",
+        menu: "Menu",
+        analyzing: "Analyzing...",
+        send: "Send",
+        modeV2: "v2 mode: Direct execution via MCP",
+        modeV1: "v1 mode: Selenium code generation",
+        placeholderMobileV2: "Test a URL...",
+        placeholderMobileV1: "Generate tests...",
+        placeholderV2: "Example: Test login at https://practice.expandtesting.com/login",
+        placeholderV1: "Example: Generate tests for https://practice.expandtesting.com/login",
+        emptyTestCases: "No test cases generated",
+        emptyCode: "No code generated",
+        emptyResults: "No test results",
+        goToChat: "Go to Chat",
+        testCasesGenerated: "{count} test cases generated",
+        selectedCount: "{count} selected",
+        selectCase: "Select",
+        deselectCase: "Deselect",
+        stepsLabel: "Steps:",
+        expectedResult: "Expected result:",
+        edit: "Edit",
+        copied: "Copied",
+        copy: "Copy",
+        run: "Run",
+        running: "Running...",
+        save: "Save",
+        cancel: "Cancel",
+        statsTotal: "Total",
+        statsSuccess: "Success",
+        statsFailures: "Failures",
+        statsErrors: "Errors",
+        testLabel: "Test #{index} - {status}",
+        notSpecified: "Not specified",
+        detailsShow: "Show details",
+        detailsHide: "Hide details",
+        technicalDetails: "Technical details:",
+        scrollDown: "Scroll down",
+        deleteConversationConfirm: "Delete this conversation? This action cannot be undone.",
+        deleteConversationError: "Error while deleting",
+        loadConversationError: "Error loading conversation",
+        errorWithMessage: "Error: {message}",
+        checkServer: "Check the server connection",
+        backendNotStarted: "Sorry, an error occurred. Make sure the backend server is running.",
+        genericError: "Sorry, an error occurred.",
+        rerunNotAvailable: "The rerun function is only available in v1.",
+        rerunExecuted: "Edited code executed:",
+        rerunError: "Error running the edited code.",
+        switchVersionConfirm: "Switching versions will create a new session. Continue?",
+        relativeNow: "Just now",
+        relativeMinutes: "{count} min ago",
+        relativeHours: "{count} h ago",
+        relativeYesterday: "Yesterday",
+        relativeDays: "{count} d ago",
+    },
+    Espagnol: {
+        title: "QA Automation",
+        welcomeV1: "¡Hola! Envíame una URL o describe una funcionalidad → generaré las pruebas + código Selenium.",
+        welcomeV2:
+            "¡Hola! Soy el asistente QA v2 con MCP. Envíame una URL o describe una funcionalidad → generaré las pruebas y las ejecutaré directamente en el navegador.",
+        authRequired: "Se requiere autenticación...",
+        conversationLabel: "Conversación: {title}",
+        newConversation: "Nueva conversación",
+        version1: "Versión 1",
+        version2: "Versión 2",
+        versionLabel: "Versión {version}",
+        newButton: "Nueva",
+        history: "Historial",
+        close: "Cerrar",
+        refresh: "Actualizar",
+        version2Mcp: "Versión 2 (MCP)",
+        version1Selenium: "Versión 1 (Selenium)",
+        noConversations: "No hay conversaciones",
+        untitled: "Sin título",
+        tabChat: "Chat",
+        tabTestCases: "Casos de prueba",
+        tabSelenium: "Selenium",
+        tabResults: "Resultados",
+        openHistory: "Abrir historial",
+        menu: "Menú",
+        analyzing: "Analizando...",
+        send: "Enviar",
+        modeV2: "Modo v2: Ejecución directa vía MCP",
+        modeV1: "Modo v1: Generación de código Selenium",
+        placeholderMobileV2: "Prueba una URL...",
+        placeholderMobileV1: "Genera pruebas...",
+        placeholderV2: "Ejemplo: Prueba el login en https://practice.expandtesting.com/login",
+        placeholderV1: "Ejemplo: Genera pruebas para https://practice.expandtesting.com/login",
+        emptyTestCases: "No se generaron casos de prueba",
+        emptyCode: "No se generó código",
+        emptyResults: "No hay resultados de prueba",
+        goToChat: "Ir al chat",
+        testCasesGenerated: "{count} casos de prueba generados",
+        selectedCount: "{count} seleccionados",
+        selectCase: "Seleccionar",
+        deselectCase: "Deseleccionar",
+        stepsLabel: "Pasos:",
+        expectedResult: "Resultado esperado:",
+        edit: "Editar",
+        copied: "Copiado",
+        copy: "Copiar",
+        run: "Ejecutar",
+        running: "Ejecutando...",
+        save: "Guardar",
+        cancel: "Cancelar",
+        statsTotal: "Total",
+        statsSuccess: "Éxitos",
+        statsFailures: "Fallos",
+        statsErrors: "Errores",
+        testLabel: "Prueba #{index} - {status}",
+        notSpecified: "No especificado",
+        detailsShow: "Ver detalles",
+        detailsHide: "Ocultar detalles",
+        technicalDetails: "Detalles técnicos:",
+        scrollDown: "Bajar",
+        deleteConversationConfirm: "¿Eliminar esta conversación? Esta acción es irreversible.",
+        deleteConversationError: "Error al eliminar",
+        loadConversationError: "Error al cargar la conversación",
+        errorWithMessage: "Error: {message}",
+        checkServer: "Verifique la conexión al servidor",
+        backendNotStarted: "Lo siento, ocurrió un error. Verifique que el servidor backend esté en ejecución.",
+        genericError: "Lo siento, ocurrió un error.",
+        rerunNotAvailable: "La función de reejecución solo está disponible en la versión v1.",
+        rerunExecuted: "Código editado ejecutado:",
+        rerunError: "Error al ejecutar el código editado.",
+        switchVersionConfirm: "Cambiar de versión creará una nueva sesión. ¿Desea continuar?",
+        relativeNow: "Ahora mismo",
+        relativeMinutes: "Hace {count} min",
+        relativeHours: "Hace {count} h",
+        relativeYesterday: "Ayer",
+        relativeDays: "Hace {count} d",
+    },
+    Deutsch: {
+        title: "QA Automation",
+        welcomeV1: "Hallo! Sende mir eine URL oder beschreibe eine Funktion → ich generiere Tests + Selenium-Code.",
+        welcomeV2:
+            "Hallo! Ich bin der QA-Assistent v2 mit MCP. Sende mir eine URL oder beschreibe eine Funktion → ich generiere die Tests und führe sie direkt im Browser aus.",
+        authRequired: "Authentifizierung erforderlich...",
+        conversationLabel: "Konversation: {title}",
+        newConversation: "Neue Konversation",
+        version1: "Version 1",
+        version2: "Version 2",
+        versionLabel: "Version {version}",
+        newButton: "Neu",
+        history: "Verlauf",
+        close: "Schließen",
+        refresh: "Aktualisieren",
+        version2Mcp: "Version 2 (MCP)",
+        version1Selenium: "Version 1 (Selenium)",
+        noConversations: "Keine Konversationen",
+        untitled: "Ohne Titel",
+        tabChat: "Chat",
+        tabTestCases: "Testfälle",
+        tabSelenium: "Selenium",
+        tabResults: "Ergebnisse",
+        openHistory: "Verlauf öffnen",
+        menu: "Menü",
+        analyzing: "Analyse läuft...",
+        send: "Senden",
+        modeV2: "Modus v2: Direkte Ausführung via MCP",
+        modeV1: "Modus v1: Selenium-Codegenerierung",
+        placeholderMobileV2: "Teste eine URL...",
+        placeholderMobileV1: "Generiere Tests...",
+        placeholderV2: "Beispiel: Teste den Login auf https://practice.expandtesting.com/login",
+        placeholderV1: "Beispiel: Generiere Tests für https://practice.expandtesting.com/login",
+        emptyTestCases: "Keine Testfälle generiert",
+        emptyCode: "Kein Code generiert",
+        emptyResults: "Keine Testergebnisse",
+        goToChat: "Zum Chat",
+        testCasesGenerated: "{count} Testfälle generiert",
+        selectedCount: "{count} ausgewählt",
+        selectCase: "Auswählen",
+        deselectCase: "Abwählen",
+        stepsLabel: "Schritte:",
+        expectedResult: "Erwartetes Ergebnis:",
+        edit: "Bearbeiten",
+        copied: "Kopiert",
+        copy: "Kopieren",
+        run: "Ausführen",
+        running: "Wird ausgeführt...",
+        save: "Speichern",
+        cancel: "Abbrechen",
+        statsTotal: "Gesamt",
+        statsSuccess: "Erfolge",
+        statsFailures: "Fehlschläge",
+        statsErrors: "Fehler",
+        testLabel: "Test #{index} - {status}",
+        notSpecified: "Nicht angegeben",
+        detailsShow: "Details anzeigen",
+        detailsHide: "Details ausblenden",
+        technicalDetails: "Technische Details:",
+        scrollDown: "Nach unten",
+        deleteConversationConfirm: "Diese Konversation löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+        deleteConversationError: "Fehler beim Löschen",
+        loadConversationError: "Fehler beim Laden der Konversation",
+        errorWithMessage: "Fehler: {message}",
+        checkServer: "Verbindung zum Server prüfen",
+        backendNotStarted: "Entschuldigung, es ist ein Fehler aufgetreten. Bitte prüfen Sie, ob der Backend-Server läuft.",
+        genericError: "Entschuldigung, es ist ein Fehler aufgetreten.",
+        rerunNotAvailable: "Die Rerun-Funktion ist nur in Version v1 verfügbar.",
+        rerunExecuted: "Bearbeiteter Code ausgeführt:",
+        rerunError: "Fehler beim Ausführen des bearbeiteten Codes.",
+        switchVersionConfirm: "Ein Versionswechsel erstellt eine neue Sitzung. Fortfahren?",
+        relativeNow: "Gerade eben",
+        relativeMinutes: "Vor {count} Min",
+        relativeHours: "Vor {count} Std",
+        relativeYesterday: "Gestern",
+        relativeDays: "Vor {count} T",
+    },
+};
+
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const getQATesterTranslations = (language: string) => {
+    return qaTesterTranslations[language as keyof typeof qaTesterTranslations] || qaTesterTranslations.Français;
+};
+
+const getLocale = (language: string) => {
+    switch (language) {
+        case "English":
+            return "en-US";
+        case "Espagnol":
+            return "es-ES";
+        case "Deutsch":
+            return "de-DE";
+        default:
+            return "fr-FR";
+    }
+};
+
 export default function QAAgentInterface() {
     const {userId, isAuthenticated} = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const t = useMemo(() => getQATesterTranslations(currentLanguage), [currentLanguage]);
+    const locale = useMemo(() => getLocale(currentLanguage), [currentLanguage]);
 
     const [started, setStarted] = useState(true);
     const [activeTab, setActiveTab] = useState<Tab>("chat");
     const [conversationId, setConversationId] = useState<string | null>(null);
-    const [messages, setMessages] = useState<Message[]>([
+    const [messages, setMessages] = useState<Message[]>(() => ([
         {
             role: "assistant",
-            content: "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium."
-        }
-    ]);
+            content: getQATesterTranslations(getSelectedLanguage()).welcomeV1,
+        },
+    ]));
     const [input, setInput] = useState("");
     const [isThinking, setIsThinking] = useState(false);
     const [testCases, setTestCases] = useState<TestCase[]>([]);
@@ -68,6 +403,16 @@ export default function QAAgentInterface() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const codeEditorRef = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+        const syncLanguage = () => {
+            const lang = getSelectedLanguage();
+            setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+        };
+
+        const intervalId = window.setInterval(syncLanguage, 500);
+        return () => window.clearInterval(intervalId);
+    }, []);
 
     // Détection responsive avec debounce
     useEffect(() => {
@@ -115,12 +460,12 @@ export default function QAAgentInterface() {
             const diffHours = Math.floor(diffMs / 3600000);
             const diffDays = Math.floor(diffMs / (3600000 * 24));
 
-            if (diffMins < 1) return "À l'instant";
-            if (diffMins < 60) return `Il y a ${diffMins} min`;
-            if (diffHours < 24) return `Il y a ${diffHours} h`;
-            if (diffDays === 1) return "Hier";
-            if (diffDays < 7) return `Il y a ${diffDays} j`;
-            return date.toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+            if (diffMins < 1) return t.relativeNow;
+            if (diffMins < 60) return t.relativeMinutes.replace("{count}", String(diffMins));
+            if (diffHours < 24) return t.relativeHours.replace("{count}", String(diffHours));
+            if (diffDays === 1) return t.relativeYesterday;
+            if (diffDays < 7) return t.relativeDays.replace("{count}", String(diffDays));
+            return date.toLocaleDateString(locale, {day: "numeric", month: "short"});
         } catch {
             return dateString;
         }
@@ -170,22 +515,19 @@ export default function QAAgentInterface() {
             scrollToBottom();
         } catch (error) {
             console.error("Error loading conversation:", error);
-            setError("Erreur lors du chargement de la conversation");
+            setError(t.loadConversationError);
         }
     };
 
     const getWelcomeMessage = (isV2: boolean): string => {
-        if (isV2) {
-            return "Salut ! Je suis l'assistant QA v2 avec MCP. Envoie-moi une URL ou décris une fonctionnalité → je génère les tests et exécute directement dans le navigateur.";
-        }
-        return "Salut ! Envoie-moi une URL ou décris une fonctionnalité → je génère les tests + code Selenium.";
+        return isV2 ? t.welcomeV2 : t.welcomeV1;
     };
 
     const deleteConversation = async (convId: string, e: React.MouseEvent) => {
         e.stopPropagation();
         if (!userId) return;
 
-        if (window.confirm("Supprimer cette conversation ? Cette action est irréversible.")) {
+        if (window.confirm(t.deleteConversationConfirm)) {
             try {
                 const service = getService();
                 await service.deleteConversation(convId, userId);
@@ -198,7 +540,7 @@ export default function QAAgentInterface() {
                 }
             } catch (error) {
                 console.error("Error deleting conversation:", error);
-                setError("Erreur lors de la suppression");
+                setError(t.deleteConversationError);
             }
         }
     };
@@ -243,10 +585,10 @@ export default function QAAgentInterface() {
 
         } catch (err: any) {
             console.error("Start chat error:", err);
-            setError(`Erreur: ${err.message || 'Vérifiez la connexion au serveur'}`);
+            setError(t.errorWithMessage.replace("{message}", err.message || t.checkServer));
             setMessages(prev => [...prev, {
                 role: "assistant",
-                content: "Désolé, une erreur s'est produite. Vérifiez que le serveur backend est démarré."
+                content: t.backendNotStarted
             }]);
         } finally {
             setIsThinking(false);
@@ -288,10 +630,10 @@ export default function QAAgentInterface() {
             await loadConversations();
         } catch (err: any) {
             console.error("Continue chat error:", err);
-            setError(`Erreur: ${err.message || 'Vérifiez la connexion au serveur'}`);
+            setError(t.errorWithMessage.replace("{message}", err.message || t.checkServer));
             setMessages(prev => [...prev, {
                 role: "assistant",
-                content: "Désolé, une erreur s'est produite."
+                content: t.genericError
             }]);
         } finally {
             setIsThinking(false);
@@ -339,7 +681,7 @@ export default function QAAgentInterface() {
 
     const runEditedCode = async () => {
         if (!conversationId || !userId || useV2) {
-            alert("La fonction rerun n'est disponible qu'en version v1.");
+            alert(t.rerunNotAvailable);
             return;
         }
 
@@ -349,7 +691,7 @@ export default function QAAgentInterface() {
 
             setMessages(prev => [...prev, {
                 role: "assistant",
-                content: `Code modifié exécuté :\n${result.response.substring(0, 300)}${result.response.length > 300 ? '...' : ''}`
+                content: `${t.rerunExecuted}\n${result.response.substring(0, 300)}${result.response.length > 300 ? '...' : ''}`
             }]);
 
             setSeleniumCode(editedCode);
@@ -366,7 +708,7 @@ export default function QAAgentInterface() {
             console.error("Rerun error:", error);
             setMessages(prev => [...prev, {
                 role: "assistant",
-                content: "Erreur lors de l'exécution du code modifié."
+                content: t.rerunError
             }]);
         } finally {
             setIsThinking(false);
@@ -402,7 +744,7 @@ export default function QAAgentInterface() {
         if (newUseV2 === useV2) return;
 
         if (conversationId && messages.length > 1) {
-            if (!window.confirm("Changer de version créera une nouvelle session. Voulez-vous continuer ?")) {
+            if (!window.confirm(t.switchVersionConfirm)) {
                 return;
             }
         }
@@ -445,7 +787,7 @@ export default function QAAgentInterface() {
                 className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 flex items-center justify-center p-4">
                 <div className="text-center">
                     <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-4"/>
-                    <p className="text-gray-600">Authentification requise...</p>
+                    <p className="text-gray-600">{t.authRequired}</p>
                 </div>
             </div>
         );
@@ -468,7 +810,7 @@ export default function QAAgentInterface() {
                                     <button
                                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                                         className="p-1.5 sm:p-2 rounded-lg hover:bg-gray-200 transition flex-shrink-0"
-                                        aria-label="Menu"
+                                        aria-label={t.menu}
                                     >
                                         <Menu className="w-5 h-5 sm:w-6 sm:h-6"/>
                                     </button>
@@ -478,7 +820,7 @@ export default function QAAgentInterface() {
                                 <div className="flex flex-col min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
                                         <h1 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 truncate">
-                                            QA Automation
+                                            {t.title}
                                         </h1>
                                         <span
                                             className={`px-1.5 sm:px-2 py-0.5 rounded text-xs sm:text-sm ${useV2 ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
@@ -487,8 +829,8 @@ export default function QAAgentInterface() {
                                     </div>
                                     <p className="text-gray-600 text-xs truncate">
                                         {selectedConversation
-                                            ? `Conversation: ${selectedConversation.title}`
-                                            : "Nouvelle conversation"}
+                                            ? t.conversationLabel.replace("{title}", selectedConversation.title)
+                                            : t.newConversation}
                                     </p>
                                 </div>
                             </div>
@@ -507,12 +849,12 @@ export default function QAAgentInterface() {
                                         {useV2 ? (
                                             <>
                                                 <Sparkles className="w-3 h-3 sm:w-4 sm:h-4"/>
-                                                <span className="hidden sm:inline">Version 2</span>
+                                                <span className="hidden sm:inline">{t.version2}</span>
                                             </>
                                         ) : (
                                             <>
                                                 <Cpu className="w-3 h-3 sm:w-4 sm:h-4"/>
-                                                <span className="hidden sm:inline">Version 1</span>
+                                                <span className="hidden sm:inline">{t.version1}</span>
                                             </>
                                         )}
                                     </button>
@@ -524,7 +866,7 @@ export default function QAAgentInterface() {
                                     className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-indigo-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-indigo-700 transition shadow-sm flex items-center gap-1 sm:gap-2"
                                 >
                                     <Zap className="w-3 h-3 sm:w-4 sm:h-4"/>
-                                    <span className="hidden sm:inline">Nouvelle</span>
+                                    <span className="hidden sm:inline">{t.newButton}</span>
                                 </button>
                             </div>
                         </div>
@@ -545,14 +887,14 @@ export default function QAAgentInterface() {
                                     <div className="flex items-center justify-between">
                                         <h2 className="text-sm sm:text-base font-semibold text-gray-900 flex items-center gap-2">
                                             <History className="w-4 h-4 sm:w-5 sm:h-5"/>
-                                            Historique
+                                            {t.history}
                                         </h2>
                                         <div className="flex items-center gap-2">
                                             {(isMobile || isTablet) && (
                                                 <button
                                                     onClick={() => setIsSidebarOpen(false)}
                                                     className="p-1 hover:bg-gray-200 rounded"
-                                                    aria-label="Fermer"
+                                                    aria-label={t.close}
                                                 >
                                                     <XIcon className="w-4 h-4"/>
                                                 </button>
@@ -560,7 +902,7 @@ export default function QAAgentInterface() {
                                             <button
                                                 onClick={loadConversations}
                                                 className="p-1.5 hover:bg-gray-200 rounded"
-                                                aria-label="Actualiser"
+                                                aria-label={t.refresh}
                                             >
                                                 <Clock className="w-4 h-4"/>
                                             </button>
@@ -580,12 +922,12 @@ export default function QAAgentInterface() {
                                                 {useV2 ? (
                                                     <>
                                                         <Sparkles className="w-4 h-4"/>
-                                                        <span>Version 2 (MCP)</span>
+                                                        <span>{t.version2Mcp}</span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Cpu className="w-4 h-4"/>
-                                                        <span>Version 1 (Selenium)</span>
+                                                        <span>{t.version1Selenium}</span>
                                                     </>
                                                 )}
                                             </button>
@@ -602,7 +944,7 @@ export default function QAAgentInterface() {
                                     ) : conversations.length === 0 ? (
                                         <div className="text-center py-8 text-gray-500">
                                             <History className="w-8 h-8 mx-auto mb-2 opacity-50"/>
-                                            <p className="text-sm">Aucune conversation</p>
+                                            <p className="text-sm">{t.noConversations}</p>
                                         </div>
                                     ) : (
                                         <div className="space-y-1 sm:space-y-2">
@@ -624,7 +966,7 @@ export default function QAAgentInterface() {
                                                                         conv.id === conversationId ? 'text-indigo-600' : 'text-gray-400'
                                                                     }`}/>
                                                                 <h3 className="text-xs sm:text-sm font-medium text-gray-900 truncate">
-                                                                    {conv.title || 'Sans titre'}
+                                                                    {conv.title || t.untitled}
                                                                 </h3>
                                                             </div>
                                                             <p className="text-xs text-gray-500">
@@ -664,14 +1006,14 @@ export default function QAAgentInterface() {
                                             active={activeTab === "chat"}
                                             onClick={() => setActiveTab("chat")}
                                             icon={MessageSquare}
-                                            label="Chat"
+                                            label={t.tabChat}
                                             isMobile={isMobile}
                                         />
                                         <TabButton
                                             active={activeTab === "testcases"}
                                             onClick={() => setActiveTab("testcases")}
                                             icon={CheckSquare}
-                                            label="Test Cases"
+                                            label={t.tabTestCases}
                                             count={testCases.length}
                                             isMobile={isMobile}
                                         />
@@ -680,7 +1022,7 @@ export default function QAAgentInterface() {
                                                 active={activeTab === "selenium"}
                                                 onClick={() => setActiveTab("selenium")}
                                                 icon={Code2}
-                                                label="Selenium"
+                                                label={t.tabSelenium}
                                                 hasContent={!!seleniumCode}
                                                 isMobile={isMobile}
                                             />
@@ -689,7 +1031,7 @@ export default function QAAgentInterface() {
                                             active={activeTab === "results"}
                                             onClick={() => setActiveTab("results")}
                                             icon={BarChart3}
-                                            label="Résultats"
+                                            label={t.tabResults}
                                             count={testResults.length}
                                             isMobile={isMobile}
                                         />
@@ -701,7 +1043,7 @@ export default function QAAgentInterface() {
                                     <button
                                         onClick={() => setIsSidebarOpen(true)}
                                         className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 hover:bg-gray-200 rounded"
-                                        aria-label="Ouvrir l'historique"
+                                        aria-label={t.openHistory}
                                     >
                                         <ChevronRight className="w-4 h-4"/>
                                     </button>
@@ -737,7 +1079,7 @@ export default function QAAgentInterface() {
                                                         className="bg-white border border-gray-200 px-4 py-3 rounded-xl flex items-center gap-3 shadow-sm">
                                                         <Loader2 className="w-4 h-4 animate-spin text-indigo-600"/>
                                                         <span
-                                                            className="text-gray-700 text-sm">Analyse en cours...</span>
+                                                            className="text-gray-700 text-sm">{t.analyzing}</span>
                                                     </div>
                                                 </div>
                                             )}
@@ -756,10 +1098,10 @@ export default function QAAgentInterface() {
                                                     disabled={isThinking}
                                                     placeholder={
                                                         isMobile
-                                                            ? useV2 ? "Teste une URL..." : "Génère des tests..."
+                                                            ? useV2 ? t.placeholderMobileV2 : t.placeholderMobileV1
                                                             : useV2
-                                                                ? "Exemple: Teste le login sur https://practice.expandtesting.com/login"
-                                                                : "Exemple: Génère des tests pour https://practice.expandtesting.com/login"
+                                                                ? t.placeholderV2
+                                                                : t.placeholderV1
                                                     }
                                                     className="flex-1 px-3 sm:px-4 py-2 sm:py-3 bg-gray-100 border border-gray-300 rounded-lg sm:rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition text-sm placeholder-gray-500 disabled:bg-gray-200"
                                                 />
@@ -774,7 +1116,7 @@ export default function QAAgentInterface() {
                                                         <>
                                                             {isThinking ? <Loader2 className="w-4 h-4 animate-spin"/> :
                                                                 <Send className="w-4 h-4"/>}
-                                                            <span className="ml-2">Envoyer</span>
+                                                            <span className="ml-2">{t.send}</span>
                                                         </>
                                                     )}
                                                 </button>
@@ -783,12 +1125,12 @@ export default function QAAgentInterface() {
                                                 {useV2 ? (
                                                     <>
                                                         <Sparkles className="w-3 h-3 text-green-600"/>
-                                                        <span>Mode v2: Exécution directe via MCP</span>
+                                                        <span>{t.modeV2}</span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Cpu className="w-3 h-3 text-blue-600"/>
-                                                        <span>Mode v1: Génération de code Selenium</span>
+                                                        <span>{t.modeV1}</span>
                                                     </>
                                                 )}
                                             </div>
@@ -802,18 +1144,23 @@ export default function QAAgentInterface() {
                                         {testCases.length === 0 ? (
                                             <EmptyState
                                                 icon={CheckSquare}
-                                                title="Aucun cas de test généré"
+                                                title={t.emptyTestCases}
                                                 action={() => setActiveTab("chat")}
-                                                actionText="Aller au Chat"
+                                                actionText={t.goToChat}
                                             />
                                         ) : (
                                             <>
                                                 <div className="mb-4 sm:mb-6">
                                                     <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
-                                                        {testCases.length} cas de test générés
+                                                        {t.testCasesGenerated.replace("{count}", String(testCases.length))}
                                                     </h2>
                                                     <div className="flex items-center gap-4 text-sm text-gray-600">
-                                                        <span>{testCases.filter(tc => tc.checked).length} sélectionnés</span>
+                                                        <span>
+                                                            {t.selectedCount.replace(
+                                                                "{count}",
+                                                                String(testCases.filter(tc => tc.checked).length)
+                                                            )}
+                                                        </span>
                                                     </div>
                                                 </div>
                                                 <div className="space-y-3 sm:space-y-4">
@@ -824,7 +1171,7 @@ export default function QAAgentInterface() {
                                                                 <button
                                                                     onClick={() => toggleTestCase(i)}
                                                                     className="mt-0.5 sm:mt-1 flex-shrink-0"
-                                                                    aria-label={tc.checked ? "Désélectionner" : "Sélectionner"}
+                                                                    aria-label={tc.checked ? t.deselectCase : t.selectCase}
                                                                 >
                                                                     {tc.checked ? (
                                                                         <CheckSquare
@@ -839,8 +1186,9 @@ export default function QAAgentInterface() {
                                                                     </h3>
                                                                     {tc.steps && tc.steps.length > 0 && (
                                                                         <div className="mb-3">
-                                                                            <h4 className="text-sm font-medium text-gray-700 mb-2">Étapes
-                                                                                :</h4>
+                                                                            <h4 className="text-sm font-medium text-gray-700 mb-2">
+                                                                                {t.stepsLabel}
+                                                                            </h4>
                                                                             <ol className="list-decimal list-inside space-y-1 text-gray-600 text-sm">
                                                                                 {tc.steps.map((step, j) => (
                                                                                     <li key={j}
@@ -852,8 +1200,9 @@ export default function QAAgentInterface() {
                                                                     {tc.expected_result && (
                                                                         <div
                                                                             className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-                                                                            <h4 className="text-sm font-medium text-blue-700 mb-1">Résultat
-                                                                                attendu :</h4>
+                                                                            <h4 className="text-sm font-medium text-blue-700 mb-1">
+                                                                                {t.expectedResult}
+                                                                            </h4>
                                                                             <p className="text-sm text-blue-800">{tc.expected_result}</p>
                                                                         </div>
                                                                     )}
@@ -889,14 +1238,14 @@ export default function QAAgentInterface() {
                                                                     <ActionButton
                                                                         onClick={startEditingCode}
                                                                         icon={Edit}
-                                                                        label="Modifier"
+                                                                        label={t.edit}
                                                                         color="yellow"
                                                                         isMobile={isMobile}
                                                                     />
                                                                     <ActionButton
                                                                         onClick={copyCode}
                                                                         icon={copied ? Check : Copy}
-                                                                        label={copied ? "Copié" : "Copier"}
+                                                                        label={copied ? t.copied : t.copy}
                                                                         color="gray"
                                                                         isMobile={isMobile}
                                                                     />
@@ -906,7 +1255,7 @@ export default function QAAgentInterface() {
                                                                     <ActionButton
                                                                         onClick={runEditedCode}
                                                                         icon={isThinking ? Loader2 : Play}
-                                                                        label={isThinking ? "Exécution..." : "Exécuter"}
+                                                                        label={isThinking ? t.running : t.run}
                                                                         color="green"
                                                                         disabled={isThinking}
                                                                         isMobile={isMobile}
@@ -914,14 +1263,14 @@ export default function QAAgentInterface() {
                                                                     <ActionButton
                                                                         onClick={saveEditedCode}
                                                                         icon={Save}
-                                                                        label="Sauvegarder"
+                                                                        label={t.save}
                                                                         color="blue"
                                                                         isMobile={isMobile}
                                                                     />
                                                                     <ActionButton
                                                                         onClick={cancelEditing}
                                                                         icon={X}
-                                                                        label="Annuler"
+                                                                        label={t.cancel}
                                                                         color="red"
                                                                         isMobile={isMobile}
                                                                     />
@@ -951,9 +1300,9 @@ export default function QAAgentInterface() {
                                         ) : (
                                             <EmptyState
                                                 icon={Code2}
-                                                title="Aucun code généré"
+                                                title={t.emptyCode}
                                                 action={() => setActiveTab("chat")}
-                                                actionText="Aller au Chat"
+                                                actionText={t.goToChat}
                                             />
                                         )}
                                     </div>
@@ -965,9 +1314,9 @@ export default function QAAgentInterface() {
                                         {testResults.length === 0 ? (
                                             <EmptyState
                                                 icon={BarChart3}
-                                                title="Aucun résultat de test"
+                                                title={t.emptyResults}
                                                 action={() => setActiveTab("chat")}
-                                                actionText="Aller au Chat"
+                                                actionText={t.goToChat}
                                             />
                                         ) : (
                                             <>
@@ -975,22 +1324,22 @@ export default function QAAgentInterface() {
                                                 <div
                                                     className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
                                                     <StatCard
-                                                        label="Total"
+                                                        label={t.statsTotal}
                                                         value={stats.totalCount}
                                                         color="blue"
                                                     />
                                                     <StatCard
-                                                        label="Succès"
+                                                        label={t.statsSuccess}
                                                         value={stats.successCount}
                                                         color="green"
                                                     />
                                                     <StatCard
-                                                        label="Échecs"
+                                                        label={t.statsFailures}
                                                         value={stats.failureCount}
                                                         color="red"
                                                     />
                                                     <StatCard
-                                                        label="Erreurs"
+                                                        label={t.statsErrors}
                                                         value={stats.errorCount}
                                                         color="yellow"
                                                     />
@@ -1029,8 +1378,9 @@ export default function QAAgentInterface() {
                                                                         )}
                                                                         <div className="flex-1 min-w-0">
                                                                             <h3 className="text-sm sm:text-base font-semibold text-gray-900 mb-1">
-                                                                                Test
-                                                                                #{index + 1} - {result.status || 'Non spécifié'}
+                                                                                {t.testLabel
+                                                                                    .replace("{index}", String(index + 1))
+                                                                                    .replace("{status}", result.status || t.notSpecified)}
                                                                             </h3>
                                                                             <p className="text-sm text-gray-700 break-words">
                                                                                 {result.message}
@@ -1038,11 +1388,11 @@ export default function QAAgentInterface() {
                                                                         </div>
                                                                     </div>
                                                                     {result.details && (
-                                                                        <button
-                                                                            onClick={() => setExpandedResult(expandedResult === index ? null : index)}
-                                                                            className="p-2 hover:bg-white/50 rounded-lg transition flex-shrink-0"
-                                                                            aria-label={expandedResult === index ? "Masquer les détails" : "Voir les détails"}
-                                                                        >
+                                                                            <button
+                                                                                onClick={() => setExpandedResult(expandedResult === index ? null : index)}
+                                                                                className="p-2 hover:bg-white/50 rounded-lg transition flex-shrink-0"
+                                                                            aria-label={expandedResult === index ? t.detailsHide : t.detailsShow}
+                                                                            >
                                                                             {expandedResult === index ? (
                                                                                 <EyeOff
                                                                                     className="w-4 h-4 text-gray-600"/>
@@ -1054,8 +1404,9 @@ export default function QAAgentInterface() {
                                                                 </div>
                                                                 {expandedResult === index && result.details && (
                                                                     <div className="mt-3 pt-3 border-t border-gray-200">
-                                                                        <h4 className="text-sm font-medium text-gray-700 mb-2">Détails
-                                                                            techniques :</h4>
+                                                                        <h4 className="text-sm font-medium text-gray-700 mb-2">
+                                                                            {t.technicalDetails}
+                                                                        </h4>
                                                                         <pre
                                                                             className="text-xs bg-white p-3 rounded-lg border overflow-x-auto">
                                       {JSON.stringify(result.details, null, 2)}
@@ -1080,7 +1431,7 @@ export default function QAAgentInterface() {
                             <div className="flex items-center gap-2">
                 <span
                     className={`px-1.5 py-0.5 rounded ${useV2 ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
-                  Version {useV2 ? '2' : '1'}
+                  {t.versionLabel.replace("{version}", useV2 ? "2" : "1")}
                 </span>
                                 {selectedConversation && (
                                     <span className="hidden sm:inline text-gray-600 truncate">
@@ -1091,7 +1442,7 @@ export default function QAAgentInterface() {
                             <button
                                 onClick={scrollToBottom}
                                 className="p-1 hover:bg-gray-200 rounded"
-                                aria-label="Descendre"
+                                aria-label={t.scrollDown}
                             >
                                 <ChevronDown className="w-4 h-4"/>
                             </button>

@@ -100,7 +100,12 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
 };
 
 // Code Block with Copy Button
-const CodeBlock: React.FC<{ children: any; className?: string }> = ({ children, className }) => {
+const CodeBlock: React.FC<{
+    children: any;
+    className?: string;
+    copyLabel: string;
+    copiedLabel: string;
+}> = ({ children, className, copyLabel, copiedLabel }) => {
     const [copied, setCopied] = useState(false);
     const handleCopy = () => {
         const code = String(children).replace(/\n$/, '');
@@ -116,7 +121,7 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({ children, 
             <button
                 className="absolute right-2 top-2 p-1.5 bg-gray-800/10 hover:bg-gray-800/20 rounded-md transition-colors opacity-0 group-hover:opacity-100"
                 onClick={handleCopy}
-                title={copied ? "Copié !" : "Copier"}
+                title={copied ? copiedLabel : copyLabel}
             >
                 {copied ? <FaCheck className="text-emerald-600" size={14} /> : <FaCopy className="text-gray-500" size={14} />}
             </button>
@@ -202,7 +207,15 @@ interface SessionInfo {
 }
 
 // Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
-const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; initials?: string }) => {
+const UserAvatar = ({
+    profileImage,
+    initials = "U",
+    profileAlt = "Profile"
+}: {
+    profileImage?: string;
+    initials?: string;
+    profileAlt?: string;
+}) => {
     return (
         <div style={{
             width: '40px',
@@ -218,7 +231,7 @@ const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; i
             {profileImage ? (
                 <img
                     src={profileImage}
-                    alt="Profile"
+                    alt={profileAlt}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
             ) : (
@@ -359,10 +372,22 @@ const extractPdfUrlFromContent = (content?: string): string | null => {
 };
 
 // Cartes d'actions rapides
-const QuickActionCards = ({ onActionClick }: { onActionClick: (action: string) => void }) => (
+const QuickActionCards = ({
+    onActionClick,
+    riskLabel,
+    riskPrompt,
+    auditLabel,
+    auditPrompt
+}: {
+    onActionClick: (action: string) => void;
+    riskLabel: string;
+    riskPrompt: string;
+    auditLabel: string;
+    auditPrompt: string;
+}) => (
     <div className="grid grid-cols-2 gap-4 max-w-2xl">
         <button
-            onClick={() => onActionClick("Analyser un état financier")}
+            onClick={() => onActionClick(riskPrompt)}
             className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -372,39 +397,282 @@ const QuickActionCards = ({ onActionClick }: { onActionClick: (action: string) =
                 <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span className="text-sm text-gray-700">Détection des Risques</span>
+            <span className="text-sm text-gray-700">{riskLabel}</span>
         </button>
 
 
 
 
         <button
-            onClick={() => onActionClick("Audit financier")}
+            onClick={() => onActionClick(auditPrompt)}
             className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span className="text-sm text-gray-700">Audit des Ratios</span>
+            <span className="text-sm text-gray-700">{auditLabel}</span>
         </button>
 
 
     </div>
 );
 
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const translations = {
+    Français: {
+        loading: "Chargement...",
+        history: "Historique",
+        searchPlaceholder: "Rechercher une analyse...",
+        newConversation: "Nouvelle analyse",
+        today: "Aujourd'hui",
+        yesterday: "Hier",
+        thisWeek: "Cette semaine",
+        lastWeek: "Semaine dernière",
+        thisMonth: "Ce mois-ci",
+        lastMonth: "Mois dernier",
+        older: "Plus ancien",
+        noConversations: "Aucune analyse trouvée !",
+        startConversation: "Démarrez votre première analyse<br />dans le panneau de droite.",
+        deleteAllConversations: "Supprimer toutes les analyses",
+        welcomeMessage: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
+        placeholder: "Posez votre question financière ici...",
+        agentTitle: "Agent Financier",
+        thinking: "Analyse en cours...",
+        processing: "Traitement du fichier...",
+        download: "Télécharger",
+        downloaded: "Téléchargé",
+        deleteConversation: "Voulez-vous vraiment supprimer cette analyse ?",
+        noTitle: "Analyse sans titre",
+        formatAccepted: "Formats de fichier acceptés: .xlsx, .xls, .csv",
+        error: "Erreur",
+        serviceUnavailable: "Service temporairement indisponible. Veuillez réessayer.",
+        downloadError: "Échec du téléchargement",
+        uploadError: "Seuls les fichiers Excel/CSV sont acceptés",
+        uploadSuccess: "uploadé avec succès",
+        deleteSuccess: "supprimé",
+        errorLoading: "Impossible de charger les analyses",
+        errorDeleting: "Erreur lors de la suppression",
+        ragActive: "Intelligence Pro",
+        copy: "Copier",
+        copied: "Copié !",
+        quickActionRiskLabel: "Détection des risques",
+        quickActionRiskPrompt: "Analyser un état financier",
+        quickActionAuditLabel: "Audit des ratios",
+        quickActionAuditPrompt: "Audit financier",
+        welcomeTitle: "Bienvenue dans votre Espace d'Intelligence Financière !",
+        welcomeSubtitle: "Comment puis-je vous aider aujourd'hui ?",
+        profileAlt: "Profil",
+        attachFileTitle: "Attacher un fichier",
+        sendMessageTitle: "Envoyer le message",
+        removeFileTitle: "Supprimer le fichier",
+        analysisNotFound: "Analyse introuvable.",
+        analyzeFile: "Analyse ce fichier",
+        fileUploaded: "Fichier uploadé",
+        analysisComplete: "Analyse complétée avec succès.",
+        reportFilename: (date: string) => `Rapport_Finance_${date}.pdf`,
+        reportFilenameDetailed: (date: string) => `Rapport_Finance_Intelligence_${date}.pdf`,
+        downloadReportLabel: "Télécharger le rapport PDF",
+        reportHeaderLabel: "Finance Intelligence Pro",
+        chartMetricsLabel: "Métriques financières",
+        kb: "Ko",
+        mb: "Mo"
+    },
+    English: {
+        loading: "Loading...",
+        history: "History",
+        searchPlaceholder: "Search an analysis...",
+        newConversation: "New analysis",
+        today: "Today",
+        yesterday: "Yesterday",
+        thisWeek: "This week",
+        lastWeek: "Last week",
+        thisMonth: "This month",
+        lastMonth: "Last month",
+        older: "Older",
+        noConversations: "No analysis found!",
+        startConversation: "Start your first analysis<br />in the right panel.",
+        deleteAllConversations: "Delete all analyses",
+        welcomeMessage: "Welcome to Finance Agent - Pro Intelligence 👋",
+        placeholder: "Ask your financial question here...",
+        agentTitle: "Financial Agent",
+        thinking: "Analysis in progress...",
+        processing: "File processing...",
+        download: "Download",
+        downloaded: "Downloaded",
+        deleteConversation: "Do you really want to delete this analysis?",
+        noTitle: "Untitled analysis",
+        formatAccepted: "Accepted file formats: .xlsx, .xls, .csv",
+        error: "Error",
+        serviceUnavailable: "Service temporarily unavailable. Please try again.",
+        downloadError: "Download failed",
+        uploadError: "Only Excel/CSV files are accepted",
+        uploadSuccess: "uploaded successfully",
+        deleteSuccess: "deleted",
+        errorLoading: "Unable to load analysis",
+        errorDeleting: "Error while deleting",
+        ragActive: "Pro Intelligence",
+        copy: "Copy",
+        copied: "Copied!",
+        quickActionRiskLabel: "Risk detection",
+        quickActionRiskPrompt: "Analyze a financial statement",
+        quickActionAuditLabel: "Ratio audit",
+        quickActionAuditPrompt: "Financial audit",
+        welcomeTitle: "Welcome to your Financial Intelligence Space!",
+        welcomeSubtitle: "How can I help you today?",
+        profileAlt: "Profile",
+        attachFileTitle: "Attach a file",
+        sendMessageTitle: "Send message",
+        removeFileTitle: "Remove file",
+        analysisNotFound: "Analysis not found.",
+        analyzeFile: "Analyze this file",
+        fileUploaded: "File uploaded",
+        analysisComplete: "Analysis completed successfully.",
+        reportFilename: (date: string) => `Finance_Report_${date}.pdf`,
+        reportFilenameDetailed: (date: string) => `Finance_Intelligence_Report_${date}.pdf`,
+        downloadReportLabel: "Download PDF report",
+        reportHeaderLabel: "Finance Intelligence Pro",
+        chartMetricsLabel: "Financial metrics",
+        kb: "KB",
+        mb: "MB"
+    },
+    Espagnol: {
+        loading: "Cargando...",
+        history: "Historial",
+        searchPlaceholder: "Buscar un análisis...",
+        newConversation: "Nuevo análisis",
+        today: "Hoy",
+        yesterday: "Ayer",
+        thisWeek: "Esta semana",
+        lastWeek: "La semana pasada",
+        thisMonth: "Este mes",
+        lastMonth: "Mes pasado",
+        older: "Más antiguo",
+        noConversations: "¡No se encontraron análisis!",
+        startConversation: "Inicie su primer análisis<br />en el panel derecho.",
+        deleteAllConversations: "Eliminar todos los análisis",
+        welcomeMessage: "Bienvenido a Finance Agent - Inteligencia Pro 👋",
+        placeholder: "Haga su pregunta financiera aquí...",
+        agentTitle: "Agente Financiero",
+        thinking: "Análisis en curso...",
+        processing: "Procesando archivo...",
+        download: "Descargar",
+        downloaded: "Descargado",
+        deleteConversation: "¿Realmente desea eliminar este análisis?",
+        noTitle: "Análisis sin título",
+        formatAccepted: "Formatos de archivo aceptados: .xlsx, .xls, .csv",
+        error: "Error",
+        serviceUnavailable: "Servicio temporalmente no disponible. Inténtelo de nuevo.",
+        downloadError: "Error al descargar",
+        uploadError: "Solo se aceptan archivos Excel/CSV",
+        uploadSuccess: "cargado correctamente",
+        deleteSuccess: "eliminado",
+        errorLoading: "No se pudieron cargar los análisis",
+        errorDeleting: "Error al eliminar",
+        ragActive: "Inteligencia Pro",
+        copy: "Copiar",
+        copied: "¡Copiado!",
+        quickActionRiskLabel: "Detección de riesgos",
+        quickActionRiskPrompt: "Analizar un estado financiero",
+        quickActionAuditLabel: "Auditoría de ratios",
+        quickActionAuditPrompt: "Auditoría financiera",
+        welcomeTitle: "¡Bienvenido a su Espacio de Inteligencia Financiera!",
+        welcomeSubtitle: "¿Cómo puedo ayudarle hoy?",
+        profileAlt: "Perfil",
+        attachFileTitle: "Adjuntar un archivo",
+        sendMessageTitle: "Enviar mensaje",
+        removeFileTitle: "Eliminar archivo",
+        analysisNotFound: "Análisis no encontrado.",
+        analyzeFile: "Analiza este archivo",
+        fileUploaded: "Archivo cargado",
+        analysisComplete: "Análisis completado con éxito.",
+        reportFilename: (date: string) => `Informe_Finanzas_${date}.pdf`,
+        reportFilenameDetailed: (date: string) => `Informe_Inteligencia_Finanzas_${date}.pdf`,
+        downloadReportLabel: "Descargar informe PDF",
+        reportHeaderLabel: "Finance Intelligence Pro",
+        chartMetricsLabel: "Métricas financieras",
+        kb: "KB",
+        mb: "MB"
+    },
+    Deutsch: {
+        loading: "Wird geladen...",
+        history: "Verlauf",
+        searchPlaceholder: "Analyse suchen...",
+        newConversation: "Neue Analyse",
+        today: "Heute",
+        yesterday: "Gestern",
+        thisWeek: "Diese Woche",
+        lastWeek: "Letzte Woche",
+        thisMonth: "Dieser Monat",
+        lastMonth: "Letzter Monat",
+        older: "Älter",
+        noConversations: "Keine Analysen gefunden!",
+        startConversation: "Starten Sie Ihre erste Analyse<br />im rechten Bereich.",
+        deleteAllConversations: "Alle Analysen löschen",
+        welcomeMessage: "Willkommen bei Finance Agent - Pro Intelligence 👋",
+        placeholder: "Stellen Sie hier Ihre Finanzfrage...",
+        agentTitle: "Finanzagent",
+        thinking: "Analyse läuft...",
+        processing: "Datei wird verarbeitet...",
+        download: "Herunterladen",
+        downloaded: "Heruntergeladen",
+        deleteConversation: "Möchten Sie diese Analyse wirklich löschen?",
+        noTitle: "Analyse ohne Titel",
+        formatAccepted: "Akzeptierte Dateiformate: .xlsx, .xls, .csv",
+        error: "Fehler",
+        serviceUnavailable: "Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
+        downloadError: "Download fehlgeschlagen",
+        uploadError: "Nur Excel/CSV-Dateien sind zulässig",
+        uploadSuccess: "erfolgreich hochgeladen",
+        deleteSuccess: "gelöscht",
+        errorLoading: "Analysen konnten nicht geladen werden",
+        errorDeleting: "Fehler beim Löschen",
+        ragActive: "Pro Intelligence",
+        copy: "Kopieren",
+        copied: "Kopiert!",
+        quickActionRiskLabel: "Risikodetektion",
+        quickActionRiskPrompt: "Finanzbericht analysieren",
+        quickActionAuditLabel: "Kennzahlen-Audit",
+        quickActionAuditPrompt: "Finanzaudit",
+        welcomeTitle: "Willkommen in Ihrem Finanzintelligenz-Bereich!",
+        welcomeSubtitle: "Wie kann ich Ihnen heute helfen?",
+        profileAlt: "Profil",
+        attachFileTitle: "Datei anhängen",
+        sendMessageTitle: "Nachricht senden",
+        removeFileTitle: "Datei entfernen",
+        analysisNotFound: "Analyse nicht gefunden.",
+        analyzeFile: "Diese Datei analysieren",
+        fileUploaded: "Datei hochgeladen",
+        analysisComplete: "Analyse erfolgreich abgeschlossen.",
+        reportFilename: (date: string) => `Finanzbericht_${date}.pdf`,
+        reportFilenameDetailed: (date: string) => `Finanzbericht_Intelligenz_${date}.pdf`,
+        downloadReportLabel: "PDF-Bericht herunterladen",
+        reportHeaderLabel: "Finance Intelligence Pro",
+        chartMetricsLabel: "Finanzkennzahlen",
+        kb: "KB",
+        mb: "MB"
+    }
+};
+
 export default function FinanceAgentInterface() {
     // Auth
     const { userId, isAuthenticated } = useKeycloakUser();
     const navigate = useNavigate();
 
-    const [messages, setMessages] = useState<Message[]>([
-        {
-            role: "assistant",
-            content: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
-            timestamp: new Date(),
-        },
-    ]);
+    const [messages, setMessages] = useState<Message[]>(() => {
+        const language = getSelectedLanguage();
+        const initialTranslations = translations[language as keyof typeof translations] || translations.Français;
+        return [
+            {
+                role: "assistant",
+                content: initialTranslations.welcomeMessage,
+                timestamp: new Date(),
+            },
+        ];
+    });
     const [input, setInput] = useState("");
     const [file, setFile] = useState<File | null>(null);
     const [sessionId, setSessionId] = useState<string | null>(null);
@@ -413,7 +681,9 @@ export default function FinanceAgentInterface() {
     const [sessions, setSessions] = useState<SessionInfo[]>([]);
     const [showHistorySidebar, setShowHistorySidebar] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
+        () => new Set([translations[getSelectedLanguage() as keyof typeof translations]?.today || translations.Français.today])
+    );
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
     const [notification, setNotification] = useState<{
         type: "success" | "error";
@@ -432,88 +702,17 @@ export default function FinanceAgentInterface() {
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
     // État pour la langue actuelle
-    const [currentLanguage, setCurrentLanguage] = useState(() => {
-        return localStorage.getItem("selectedLanguage") || "Français";
-    });
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const translations = {
-        'Français': {
-            loading: "Chargement...",
-            history: "Historique",
-            searchPlaceholder: "Rechercher une analyse...",
-            newConversation: "Nouvelle analyse",
-            today: "Aujourd'hui",
-            yesterday: "Hier",
-            thisWeek: "Cette semaine",
-            lastWeek: "Semaine dernière",
-            thisMonth: "Ce mois-ci",
-            lastMonth: "Mois dernier",
-            older: "Plus ancien",
-            noConversations: "Aucune analyse trouvée !",
-            startConversation: "Démarrez votre première analyse<br />dans le panneau de droite.",
-            deleteAllConversations: "Supprimer toutes les analyses",
-            welcomeMessage: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
-            placeholder: "Posez votre question financière ici...",
-            agentTitle: "Agent Financier",
-            thinking: "Analyse en cours...",
-            processing: "Traitement du fichier...",
-            download: "Télécharger",
-            downloaded: "Téléchargé",
-            deleteConversation: "Voulez-vous vraiment supprimer cette analyse ?",
-            noTitle: "Analyse sans titre",
-            formatAccepted: "Formats de fichier acceptés: .xlsx, .xls, csv",
-            error: "Erreur",
-            serviceUnavailable: "Service temporairement indisponible. Veuillez réessayer.",
-            downloadError: "Échec du téléchargement",
-            uploadError: "Seuls les fichiers Excel/CSV sont acceptés",
-            uploadSuccess: "uploadé avec succès",
-            deleteSuccess: "supprimé",
-            errorLoading: "Impossible de charger les analyses",
-            errorDeleting: "Erreur lors de la suppression"
-
-        },
-        'English': {
-            loading: "Loading...",
-            history: "History",
-            searchPlaceholder: "Search an analysis...",
-            newConversation: "New analysis",
-            today: "Today",
-            yesterday: "Yesterday",
-            thisWeek: "This week",
-            lastWeek: "Last week",
-            thisMonth: "This month",
-            lastMonth: "Last month",
-            older: "Older",
-            noConversations: "No analysis found!",
-            startConversation: "Start your first analysis<br />in the right panel.",
-            deleteAllConversations: "Delete all analysis",
-            welcomeMessage: "Welcome to Finance Agent - Pro Intelligence 👋",
-            placeholder: "Ask your financial question here...",
-            agentTitle: "Financial Agent",
-            thinking: "Analysis in progress...",
-            processing: "File processing...",
-            download: "Download",
-            downloaded: "Downloaded",
-            deleteConversation: "Do you really want to delete this analysis?",
-            noTitle: "Untitled analysis",
-            formatAccepted: "Accepted file formats: .xlsx, .xls, .csv",
-            error: "Error",
-            serviceUnavailable: "Service temporarily unavailable. Please try again.",
-            downloadError: "Download failed",
-            uploadError: "Only Excel/CSV files are accepted",
-            uploadSuccess: "uploaded successfully",
-            deleteSuccess: "deleted",
-            errorLoading: "Unable to load analysis",
-            errorDeleting: "Error while deleting",
-            ragActive: "Pro Intelligence"
-        }
-    };
-
     const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    const renderCodeBlock = (props: any) => (
+        <CodeBlock {...props} copyLabel={t.copy} copiedLabel={t.copied} />
+    );
 
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
@@ -525,18 +724,18 @@ export default function FinanceAgentInterface() {
 
     useEffect(() => {
         const handleStorageChange = () => {
-            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            const lang = getSelectedLanguage();
             setCurrentLanguage(lang);
-            setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || "Aujourd'hui"]));
+            setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || translations.Français.today]));
         };
 
         window.addEventListener('storage', handleStorageChange);
 
         const interval = setInterval(() => {
-            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            const lang = getSelectedLanguage();
             if (lang !== currentLanguage) {
                 setCurrentLanguage(lang);
-                setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || "Aujourd'hui"]));
+                setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || translations.Français.today]));
             }
         }, 500);
 
@@ -685,7 +884,7 @@ export default function FinanceAgentInterface() {
             }]);
             setSessionId(sessionIdToLoad);
         } catch {
-            setMessages([{ role: "assistant", content: "Analyse introuvable.", timestamp: new Date() }]);
+            setMessages([{ role: "assistant", content: t.analysisNotFound, timestamp: new Date() }]);
             setSessionId(null);
         }
     };
@@ -742,7 +941,7 @@ export default function FinanceAgentInterface() {
                             });
 
                             const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-                            firstPage.drawText('Finance Intelligence Pro', {
+                            firstPage.drawText(t.reportHeaderLabel, {
                                 x: width - 200,
                                 y: height - 70,
                                 size: 10,
@@ -782,7 +981,7 @@ export default function FinanceAgentInterface() {
                                     data: {
                                         labels,
                                         datasets: [{
-                                            label: 'Métriques Financières',
+                                            label: t.chartMetricsLabel,
                                             data,
                                             backgroundColor: 'rgba(16, 185, 129, 0.6)', // Vert émeraude transparent
                                             borderColor: 'rgb(16, 185, 129)',
@@ -840,7 +1039,7 @@ export default function FinanceAgentInterface() {
 
                     const date = new Date();
                     const formattedDate = date.toISOString().split('T')[0];
-                    const customFileName = `Rapport_Finance_Intelligence_${formattedDate}.pdf`;
+                    const customFileName = t.reportFilenameDetailed(formattedDate);
 
                     const fileUrl = window.URL.createObjectURL(modifiedBlob);
                     const link = document.createElement('a');
@@ -913,19 +1112,19 @@ export default function FinanceAgentInterface() {
             if (sessionId) {
                 setThinking(true);
                 response = await financeAgentService.sendMessage(
-                    userMessage || "Analyse ce fichier",
+                    userMessage || t.analyzeFile,
                     sessionId,
                     file
                 );
             } else {
-                response = await financeAgentService.startSession(userMessage || "Analyse ce fichier", file);
+                response = await financeAgentService.startSession(userMessage || t.analyzeFile, file);
                 currentConversationId = response.conversation_id;
                 setSessionId(currentConversationId);
 
                 const newSession: SessionInfo = {
                     id: currentConversationId,
                     title: `${file.name.split('.')[0]}`,
-                    preview: userMessage?.trim() || "Fichier uploadé",
+                    preview: userMessage?.trim() || t.fileUploaded,
                     lastActivity: new Date().toISOString(),
                     messageCount: 2
                 };
@@ -938,7 +1137,7 @@ export default function FinanceAgentInterface() {
                 ...prev,
                 {
                     role: "assistant",
-                    content: response.response || `${file.name} chargé avec succès !`,
+                    content: response.response || `${file.name} ${t.uploadSuccess}`,
                     kpis: response.kpis || undefined,
                     charts: response.charts || undefined,
                     timestamp: new Date(),
@@ -1044,7 +1243,7 @@ export default function FinanceAgentInterface() {
                 ...prev,
                 {
                     role: "assistant",
-                    content: chatResponse.response || "Analyse complétée avec succès.",
+                    content: chatResponse.response || t.analysisComplete,
                     kpis: chatResponse.kpis || undefined,
                     charts: chatResponse.charts || undefined,
                     timestamp: new Date(),
@@ -1164,9 +1363,9 @@ export default function FinanceAgentInterface() {
 
     const formatFileSize = (sizeKb: number) => {
         if (sizeKb < 1024) {
-            return `${Math.round(sizeKb)} KB`;
+            return `${Math.round(sizeKb)} ${t.kb}`;
         }
-        return `${(sizeKb / 1024).toFixed(1)} MB`;
+        return `${(sizeKb / 1024).toFixed(1)} ${t.mb}`;
     };
 
     const truncateFileName = (filename: string, maxLength: number = 20) => {
@@ -2260,7 +2459,7 @@ export default function FinanceAgentInterface() {
                 <button
                     className="floating-new-conversation-button"
                     onClick={createNewSession}
-                    title="Nouvelle analyse"
+                    title={t.newConversation}
                 >
                     <Plus size={24} color="#595959" />
                 </button>
@@ -2269,7 +2468,7 @@ export default function FinanceAgentInterface() {
                 <button
                     className="floating-history-button"
                     onClick={() => setShowHistorySidebar(!showHistorySidebar)}
-                    title="Historique"
+                    title={t.history}
                 >
                     <History size={24} color="#595959" />
                 </button>
@@ -2447,12 +2646,18 @@ export default function FinanceAgentInterface() {
                                     </div>
 
                                     <h2 className="welcome-title">
-                                        Bienvenue dans votre Espace d'Intelligence Financière !
+                                        {t.welcomeTitle}
                                     </h2>
-                                    <p className="welcome-subtitle">Comment puis-je vous aider aujourd'hui ?</p>
+                                    <p className="welcome-subtitle">{t.welcomeSubtitle}</p>
 
                                     <div className="quick-actions-container">
-                                        <QuickActionCards onActionClick={handleQuickAction} />
+                                        <QuickActionCards
+                                            onActionClick={handleQuickAction}
+                                            riskLabel={t.quickActionRiskLabel}
+                                            riskPrompt={t.quickActionRiskPrompt}
+                                            auditLabel={t.quickActionAuditLabel}
+                                            auditPrompt={t.quickActionAuditPrompt}
+                                        />
                                     </div>
                                 </div>
                             ) : (
@@ -2484,7 +2689,7 @@ export default function FinanceAgentInterface() {
                                                                         {profileImage ? (
                                                                             <img
                                                                                 src={profileImage}
-                                                                                alt="Profile"
+                                                                                alt={t.profileAlt}
                                                                                 className="avatar-image-in-message opacity-30"
                                                                             />
                                                                         ) : (
@@ -2498,7 +2703,7 @@ export default function FinanceAgentInterface() {
                                                                         {profileImage ? (
                                                                             <img
                                                                                 src={profileImage}
-                                                                                alt="Profile"
+                                                                                alt={t.profileAlt}
                                                                                 className="avatar-image-in-message"
                                                                             />
                                                                         ) : (
@@ -2553,7 +2758,7 @@ export default function FinanceAgentInterface() {
                                                                                                 <ReactMarkdown
                                                                                                     remarkPlugins={[remarkGfm]}
                                                                                                     components={{
-                                                                                                        code: CodeBlock as any
+                                                                                                        code: renderCodeBlock
                                                                                                     }}
                                                                                                 >
                                                                                                     {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
@@ -2567,7 +2772,7 @@ export default function FinanceAgentInterface() {
                                                                                     <ReactMarkdown
                                                                                         remarkPlugins={[remarkGfm]}
                                                                                         components={{
-                                                                                            code: CodeBlock as any
+                                                                                            code: renderCodeBlock
                                                                                         }}
                                                                                     >
                                                                                         {msg.content?.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '') || ''}
@@ -2607,9 +2812,9 @@ export default function FinanceAgentInterface() {
 
                                                                     {pdfLink && !isFirstMessage && (
                                                                         <div className="mt-4 pt-4 border-t border-gray-200 text-center">
-                                                                            <button onClick={() => handleDownload(pdfLink, `Rapport_Finance_${new Date().toISOString().split('T')[0]}.pdf`, msg.kpis)}
+                                                                            <button onClick={() => handleDownload(pdfLink, t.reportFilename(new Date().toISOString().split('T')[0]), msg.kpis)}
                                                                                     className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition">
-                                                                                <Download size={18} /> Télécharger le rapport PDF
+                                                                                <Download size={18} /> {t.downloadReportLabel}
                                                                             </button>
                                                                         </div>
                                                                     )}
@@ -2648,7 +2853,7 @@ export default function FinanceAgentInterface() {
                                     <button
                                         onClick={() => fileInputRef.current?.click()}
                                         className="file-attach-button"
-                                        title="Attacher un fichier"
+                                        title={t.attachFileTitle}
                                         disabled={uploading}
                                     >
                                         {uploading ? <Loader2 className="animate-spin w-5 h-5 text-[#595959]" /> : <Paperclip className="w-5 h-5 text-[#595959]" />}
@@ -2677,7 +2882,7 @@ export default function FinanceAgentInterface() {
                                     onClick={sendMessage}
                                     disabled={uploading || thinking || (!input.trim() && !file)}
                                     className="send-button"
-                                    title="Envoyer le message"
+                                    title={t.sendMessageTitle}
                                 >
                                     {uploading || thinking ? (
                                         <Loader2 className="w-5 h-5 animate-spin text-white" />
@@ -2696,12 +2901,12 @@ export default function FinanceAgentInterface() {
                                         </div>
                                         <div className="file-details-new">
                                             <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
-                                            <div className="file-size-new">{(file.size / 1024 / 1024).toFixed(1)} Mo</div>
+                                            <div className="file-size-new">{(file.size / 1024 / 1024).toFixed(1)} {t.mb}</div>
                                         </div>
                                         <button
                                             className="file-remove-btn-new"
                                             onClick={resetFileInput}
-                                            title="Supprimer le fichier"
+                                            title={t.removeFileTitle}
                                         >
                                             <XIcon />
                                         </button>

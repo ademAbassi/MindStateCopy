@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import {FiCheckCircle, FiFileText, FiLoader, FiPaperclip, FiPlus, FiSend, FiTrash2} from "react-icons/fi";
 import {
     askQuestion,
@@ -11,6 +11,102 @@ import {
 } from "../../../api/smartdocs";
 
 const SmartDocsChat: React.FC = () => {
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
+
+    const translations = {
+        Français: {
+            welcomeMessage: "Bonjour ! Je suis **Smart Docs**.\n\nEnvoyez-moi un document PDF pour commencer.",
+            pdfOnlyError: "PDF uniquement • max 10 Mo",
+            uploadSuccess: "Document analysé avec succès !\n\nJe peux maintenant répondre à toutes vos questions.",
+            uploadError: "Erreur lors du traitement du document. Veuillez réessayer.",
+            serverError: "Erreur de réponse du serveur.",
+            newConversation: "Nouvelle conversation",
+            pendingDocument: "En attente d'un document...",
+            deleteConfirm: "Voulez-vous vraiment supprimer cette conversation ?",
+            noMessages: "Aucun message",
+            noConversations: "Aucune conversation",
+            responseInProgress: "Réponse en cours...",
+            askQuestion: "Posez votre question...",
+            sendPdfPrompt: "Envoyez un PDF pour commencer...",
+            enterToSend: "Entrée pour envoyer • Shift + Entrée pour sauter une ligne",
+            messageCount: (count: number) =>
+                count === 0 ? "Aucun message" : `${count} message${count > 1 ? "s" : ""}`,
+        },
+        English: {
+            welcomeMessage: "Hello! I’m **Smart Docs**.\n\nSend me a PDF document to get started.",
+            pdfOnlyError: "PDF only • max 10 MB",
+            uploadSuccess: "Document analyzed successfully!\n\nI can now answer all your questions.",
+            uploadError: "Error processing the document. Please try again.",
+            serverError: "Server response error.",
+            newConversation: "New conversation",
+            pendingDocument: "Waiting for a document...",
+            deleteConfirm: "Do you really want to delete this conversation?",
+            noMessages: "No messages",
+            noConversations: "No conversations",
+            responseInProgress: "Response in progress...",
+            askQuestion: "Ask your question...",
+            sendPdfPrompt: "Send a PDF to get started...",
+            enterToSend: "Enter to send • Shift + Enter for a new line",
+            messageCount: (count: number) =>
+                count === 0 ? "No messages" : `${count} message${count > 1 ? "s" : ""}`,
+        },
+        Espagnol: {
+            welcomeMessage: "¡Hola! Soy **Smart Docs**.\n\nEnvíame un documento PDF para comenzar.",
+            pdfOnlyError: "Solo PDF • máx 10 MB",
+            uploadSuccess: "¡Documento analizado con éxito!\n\nAhora puedo responder a todas tus preguntas.",
+            uploadError: "Error al procesar el documento. Inténtalo de nuevo.",
+            serverError: "Error de respuesta del servidor.",
+            newConversation: "Nueva conversación",
+            pendingDocument: "Esperando un documento...",
+            deleteConfirm: "¿Realmente desea eliminar esta conversación?",
+            noMessages: "Ningún mensaje",
+            noConversations: "No hay conversaciones",
+            responseInProgress: "Respuesta en curso...",
+            askQuestion: "Haz tu pregunta...",
+            sendPdfPrompt: "Envía un PDF para comenzar...",
+            enterToSend: "Enter para enviar • Shift + Enter para una nueva línea",
+            messageCount: (count: number) =>
+                count === 0 ? "Ningún mensaje" : `${count} mensaje${count !== 1 ? "s" : ""}`,
+        },
+        Deutsch: {
+            welcomeMessage: "Hallo! Ich bin **Smart Docs**.\n\nSenden Sie mir ein PDF, um zu starten.",
+            pdfOnlyError: "Nur PDF • max. 10 MB",
+            uploadSuccess: "Dokument erfolgreich analysiert!\n\nIch kann jetzt alle Ihre Fragen beantworten.",
+            uploadError: "Fehler beim Verarbeiten des Dokuments. Bitte erneut versuchen.",
+            serverError: "Fehler bei der Serverantwort.",
+            newConversation: "Neue Konversation",
+            pendingDocument: "Warten auf ein Dokument...",
+            deleteConfirm: "Möchten Sie diese Konversation wirklich löschen?",
+            noMessages: "Keine Nachrichten",
+            noConversations: "Keine Konversationen",
+            responseInProgress: "Antwort wird erstellt...",
+            askQuestion: "Stellen Sie Ihre Frage...",
+            sendPdfPrompt: "Senden Sie ein PDF, um zu starten...",
+            enterToSend: "Enter zum Senden • Shift + Enter für eine neue Zeile",
+            messageCount: (count: number) =>
+                count === 0 ? "Keine Nachrichten" : `${count} Nachricht${count !== 1 ? "en" : ""}`,
+        },
+    };
+
+    const t = useMemo(() => {
+        return translations[currentLanguage as keyof typeof translations] || translations.Français;
+    }, [currentLanguage]);
+
+    const locale = useMemo(() => {
+        switch (currentLanguage) {
+            case "English":
+                return "en-US";
+            case "Espagnol":
+                return "es-ES";
+            case "Deutsch":
+                return "de-DE";
+            default:
+                return "fr-FR";
+        }
+    }, [currentLanguage]);
+
     const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
@@ -26,6 +122,25 @@ const SmartDocsChat: React.FC = () => {
     const [conversations, setConversations] = useState<Conversation[]>(getStoredConversations());
 
     useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, []);
+
+    useEffect(() => {
         saveConversations(conversations);
     }, [conversations]);
 
@@ -34,10 +149,10 @@ const SmartDocsChat: React.FC = () => {
         if (!currentConversation && conversations.length === 0) {
             setMessages([{
                 role: "assistant",
-                content: "Bonjour ! Je suis **Smart Docs**.\n\nEnvoyez-moi un document PDF pour commencer."
+                content: t.welcomeMessage
             }]);
         }
-    }, [currentConversation, conversations]);
+    }, [currentConversation, conversations, t.welcomeMessage]);
 
     // Gestion du scroll
     useEffect(() => {
@@ -66,7 +181,7 @@ const SmartDocsChat: React.FC = () => {
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file || file.type !== "application/pdf" || file.size > 10 * 1024 * 1024) {
-            setError("PDF uniquement • max 10 Mo");
+            setError(t.pdfOnlyError);
             return;
         }
 
@@ -101,7 +216,7 @@ const SmartDocsChat: React.FC = () => {
 
             const successMessage: Message = {
                 role: "assistant",
-                content: "Document analysé avec succès !\n\nJe peux maintenant répondre à toutes vos questions."
+                content: t.uploadSuccess
             };
 
             if (currentConversation) {
@@ -125,7 +240,7 @@ const SmartDocsChat: React.FC = () => {
                     id: Date.now().toString(),
                     sessionId: response.session_id,
                     title: file.name.replace(".pdf", "").replace(/_/g, " "),
-                    date: new Date().toLocaleDateString("fr-FR", {month: "short", day: "numeric"}),
+                    date: new Date().toLocaleDateString(locale, {month: "short", day: "numeric"}),
                     preview: file.name,
                     messages: [userMessage, successMessage]
                 };
@@ -139,7 +254,7 @@ const SmartDocsChat: React.FC = () => {
         } catch {
             const errorMessage: Message = {
                 role: "assistant",
-                content: "Erreur lors du traitement du document. Veuillez réessayer."
+                content: t.uploadError
             };
 
             if (currentConversation) {
@@ -184,7 +299,7 @@ const SmartDocsChat: React.FC = () => {
         } catch {
             const errorMsg: Message = {
                 role: "assistant",
-                content: "Erreur de réponse du serveur."
+                content: t.serverError
             };
 
             const errorMessages = [...updatedMessages, errorMsg];
@@ -199,12 +314,12 @@ const SmartDocsChat: React.FC = () => {
         const newConv: Conversation = {
             id: Date.now().toString(),
             sessionId: "",
-            title: "Nouvelle conversation",
-            date: new Date().toLocaleDateString("fr-FR", {month: "short", day: "numeric"}),
-            preview: "En attente d'un document...",
+            title: t.newConversation,
+            date: new Date().toLocaleDateString(locale, {month: "short", day: "numeric"}),
+            preview: t.pendingDocument,
             messages: [{
                 role: "assistant",
-                content: "Bonjour ! Je suis **Smart Docs**.\n\nEnvoyez-moi un document PDF pour commencer."
+                content: t.welcomeMessage
             }]
         };
 
@@ -226,7 +341,7 @@ const SmartDocsChat: React.FC = () => {
     const handleDeleteConversation = (convId: string, e: React.MouseEvent) => {
         e.stopPropagation();
 
-        if (window.confirm("Voulez-vous vraiment supprimer cette conversation ?")) {
+        if (window.confirm(t.deleteConfirm)) {
             const updatedConversations = deleteConversation(convId);
             setConversations(updatedConversations);
 
@@ -260,13 +375,13 @@ const SmartDocsChat: React.FC = () => {
                     <div className="p-5 border-b border-gray-200">
                         <button onClick={startNewConversation}
                                 className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md">
-                            <FiPlus size={18}/> Nouvelle conversation
+                            <FiPlus size={18}/> {t.newConversation}
                         </button>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
                         {conversations.map(conv => (
                             <div key={conv.id} onClick={() => loadConversation(conv)}
-                                 className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${currentConversation?.id === conv.id ? "bg-indigo-50 border-indigo-300 shadow-sm" : "bg-gray-50 border-transparent hover:bg-gray-100 hover:border-gray-300"}`}>
+                                className={`p-4 rounded-2xl border cursor-pointer transition-all group relative ${currentConversation?.id === conv.id ? "bg-indigo-50 border-indigo-300 shadow-sm" : "bg-gray-50 border-transparent hover:bg-gray-100 hover:border-gray-300"}`}>
                                 <button onClick={(e) => handleDeleteConversation(conv.id, e)}
                                         className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-2 hover:bg-red-100 rounded-lg transition">
                                     <FiTrash2 size={15} className="text-red-500"/>
@@ -279,16 +394,14 @@ const SmartDocsChat: React.FC = () => {
                                         <p className="font-medium text-gray-900 truncate">{conv.title}</p>
                                         <p className="text-xs text-gray-500 mt-1">{conv.date}</p>
                                         <p className="text-xs text-gray-400 mt-1 truncate">
-                                            {conv.messages.length > 0
-                                                ? `${conv.messages.length} message${conv.messages.length > 1 ? 's' : ''}`
-                                                : "Aucun message"}
+                                            {t.messageCount(conv.messages.length)}
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         ))}
                         {conversations.length === 0 &&
-                            <p className="text-center text-gray-400 py-10 text-sm">Aucune conversation</p>}
+                            <p className="text-center text-gray-400 py-10 text-sm">{t.noConversations}</p>}
                     </div>
                 </div>
 
@@ -329,7 +442,7 @@ const SmartDocsChat: React.FC = () => {
                                                                              className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce"
                                                                              style={{animationDelay: `${d}ms`}}/>)}
                                             </div>
-                                            <span className="text-gray-600">Réponse en cours...</span>
+                                            <span className="text-gray-600">{t.responseInProgress}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -355,7 +468,7 @@ const SmartDocsChat: React.FC = () => {
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), handleSend())}
-                                    placeholder={isChatActive ? "Posez votre question..." : "Envoyez un PDF pour commencer..."}
+                                    placeholder={isChatActive ? t.askQuestion : t.sendPdfPrompt}
                                     className="flex-1 py-5 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 min-w-0"
                                     rows={1}
                                     style={{minHeight: "60px", maxHeight: "160px"}}
@@ -368,7 +481,7 @@ const SmartDocsChat: React.FC = () => {
                                 </button>
                             </div>
                             <p className="text-center text-xs text-gray-500 mt-4">
-                                Entrée pour envoyer • Shift + Entrée pour sauter une ligne
+                                {t.enterToSend}
                             </p>
                         </div>
                     </div>
