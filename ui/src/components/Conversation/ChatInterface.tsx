@@ -83,6 +83,17 @@ const getSelectedLanguage = () => {
     return localStorage.getItem("selectedLanguage") || "Français";
 };
 
+// Map UI language names to backend language codes
+const getLanguageCode = (languageName: string): string => {
+    const languageMap: { [key: string]: string } = {
+        "Français": "fr",
+        "English": "en",
+        "Español": "es",
+        "Deutsch": "de"
+    };
+    return languageMap[languageName] || "en";
+};
+
 const chatTranslations = {
     Français: {
         agentModalTitle: "Créer un agent",
@@ -2708,6 +2719,10 @@ export default function ChatInterface({
             let streamedText = "";
             let receivedAnyChunk = false;
 
+            // Get current language code
+            const currentLanguage = getSelectedLanguage();
+            const languageCode = getLanguageCode(currentLanguage);
+
             const res = await sendMessage(
                 agentIdToUse,
                 userId,
@@ -2741,7 +2756,8 @@ export default function ChatInterface({
                             return updated;
                         });
                     }
-                }
+                },
+                languageCode  // Pass language code to backend
             );
 
             // If the streaming produced no chunks, try to use any final content from the response

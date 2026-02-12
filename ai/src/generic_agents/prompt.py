@@ -186,19 +186,21 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
         model_name: str = None,
+        user_language: str = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
-        
+
         Structure (top to bottom):
         1. Static core instructions (CACHED)
         2. Tool instructions (SEMI-CACHED)
-        3. Custom agent prompt (PER-AGENT)
-        
+        3. User language preference (DYNAMIC)
+        4. Custom agent prompt (PER-AGENT)
+
         Note: Summary and live messages are added separately via build_agent_context()
         """
         parts = [BasePrompts.static_core(model_name)]
-        
+
         # Add tool instructions (in consistent order for caching)
         if enable_web_search:
             parts.append(BasePrompts.tool_web_search())
@@ -206,11 +208,34 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             parts.append(BasePrompts.tool_code_interpreter())
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
-        
+
+        # Add user language preference
+        if user_language:
+            language_names = {
+                'en': 'English',
+                'fr': 'French',
+                'es': 'Spanish',
+                'de': 'German',
+                'it': 'Italian',
+                'pt': 'Portuguese',
+                'ru': 'Russian',
+                'zh': 'Chinese',
+                'ja': 'Japanese',
+                'ko': 'Korean',
+                'ar': 'Arabic',
+                'hi': 'Hindi',
+                'nl': 'Dutch',
+                'sv': 'Swedish',
+                'pl': 'Polish',
+                'tr': 'Turkish',
+            }
+            language_display = language_names.get(user_language, user_language.upper())
+            parts.append(f"\n\n## User Language Preference\n**IMPORTANT**: The user's preferred language is **{language_display}**. Always respond in {language_display} unless the user explicitly requests a different language.")
+
         # Add custom agent prompt last
         if custom_prompt:
             parts.append(f"\n\n## Agent-Specific Instructions\n{custom_prompt}")
-        
+
         return "".join(parts)
 
     # ========================================================================

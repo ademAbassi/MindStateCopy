@@ -14,17 +14,16 @@ from ..utils.logger import log
 
 from ai.src.platform_core.db.models import Agent, UserModel, UserProfileModel
 from ai.src.utils.cost import calculate_cost
-from ai.src.translator.services.translator_service import translate_text
 
 
 def get_user_profile_language(user_id: str, db: Session) -> Optional[str]:
     """
     Get the user's preferred language from their profile.
-    
+
     Args:
         user_id: User ID
         db: Database session
-        
+
     Returns:
         User's preferred language code (e.g., 'fr', 'en', 'es', 'de') or None
     """
@@ -38,6 +37,32 @@ def get_user_profile_language(user_id: str, db: Session) -> Optional[str]:
     except Exception as e:
         log.error(f"[CHAT_SERVICE] Failed to get user profile language: {str(e)}")
         return None
+
+
+def update_user_profile_language(user_id: str, language: str, db: Session) -> None:
+    """
+    Update the user's preferred language in their profile.
+
+    Args:
+        user_id: User ID
+        language: Language code (e.g., 'fr', 'en', 'es', 'de')
+        db: Database session
+    """
+    try:
+        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()
+        if not profile:
+            # Create profile if it doesn't exist
+            profile = UserProfileModel(user_id=user_id, locale=language)
+            db.add(profile)
+            log.info(f"[CHAT_SERVICE] Created user profile with language: {language}")
+        else:
+            # Update existing profile
+            profile.locale = language
+            log.info(f"[CHAT_SERVICE] Updated user profile language to: {language}")
+        db.commit()
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Failed to update user profile language: {str(e)}")
+        db.rollback()
 
 
 def build_agent_context(
@@ -286,10 +311,12 @@ def create_agent_instance(
     enable_code_interpreter: bool,
     db: Session,
     streaming: bool = True,
+    user_id: str = None,
+    language_override: str = None,
 ):
     """
     Create LangChain agent instance with configured tools using LLM Gateway.
-    
+
     Args:
         agent: Agent database object
         model: LLM model name
@@ -298,7 +325,9 @@ def create_agent_instance(
         enable_code_interpreter: Enable code interpreter tool
         db: Database session
         streaming: Enable token streaming
-        
+        user_id: User ID for language preference
+        language_override: Optional language override (takes precedence over profile language)
+
     Returns:
         Configured LangChain agent instance
     """
@@ -346,6 +375,14 @@ def create_agent_instance(
                 from ..tools.file_search import create_file_search_tool
                 tools.append(create_file_search_tool(vector_store_id))
 
+        # Get user language preference (use override if provided, otherwise get from profile)
+        user_language = None
+        if language_override:
+            user_language = language_override.lower()
+            log.info(f"[CHAT_SERVICE] Using language override: {user_language}")
+        elif user_id:
+            user_language = get_user_profile_language(user_id, db)
+
         # Build cache-friendly system prompt
         from ..prompt import BasePrompts
         system_prompt = BasePrompts.build_system_prompt(
@@ -354,6 +391,7 @@ def create_agent_instance(
             enable_code_interpreter=enable_code_interpreter and not using_non_openai,
             enable_file_search=enable_file_search and not using_non_openai,
             model_name=model,
+            user_language=user_language,
         )
 
         # Create agent with gateway LLM instance
@@ -419,27 +457,8 @@ def run_agent_with_history(
     
     # Extract AI response
     ai_reply = result["messages"][-1].content if result.get("messages") else "No response"
-    
-    # Get user's profile language
-    user_language = get_user_profile_language(user_id, db)
-    
-    # Translate response to user's language if needed
-    if user_language:
-        try:
-            # Detect the language of the AI response (simple heuristic)
-            # For now, we'll assume the agent responds in English by default
-            # and translate to the user's language
-            if user_language != 'en':  # Don't translate if user prefers English
-                log.info(f"[CHAT_SERVICE] Translating agent response from English to {user_language}")
-                translated_reply = translate_text(ai_reply, target_lang=user_language, source_lang='en')
-                if translated_reply and translated_reply != ai_reply:
-                    ai_reply = translated_reply
-                    log.info(f"[CHAT_SERVICE] Successfully translated response to {user_language}")
-        except Exception as e:
-            log.error(f"[CHAT_SERVICE] Failed to translate response: {str(e)}")
-            # Continue with original response if translation fails
-    
-    # Save AI response to history
+
+    # Save AI response to history (no translation needed - agent responds in user's language)
     chat_history.add_ai_message(ai_reply)
     
     # Calculate token usage and update user limits
@@ -546,30 +565,10 @@ async def stream_agent_response(
                     full_response += text_content
                     yield text_content
     
-    # Save AI response to history AFTER streaming completes
+    # Save AI response to history AFTER streaming completes (no translation needed - agent responds in user's language)
     if full_response:
-        # Get user's profile language
-        user_language = get_user_profile_language(user_id, db)
-        
-        # Translate response to user's language if needed
-        translated_response = full_response
-        if user_language:
-            try:
-                # Detect the language of the AI response (simple heuristic)
-                # For now, we'll assume the agent responds in English by default
-                # and translate to the user's language
-                if user_language != 'en':  # Don't translate if user prefers English
-                    log.info(f"[CHAT_SERVICE] Translating streamed agent response from English to {user_language}")
-                    translated_response = translate_text(full_response, target_lang=user_language, source_lang='en')
-                    if translated_response and translated_response != full_response:
-                        log.info(f"[CHAT_SERVICE] Successfully translated streamed response to {user_language}")
-            except Exception as e:
-                log.error(f"[CHAT_SERVICE] Failed to translate streamed response: {str(e)}")
-                # Continue with original response if translation fails
-                translated_response = full_response
-        
-        chat_history.add_ai_message(translated_response)
-        log.info(f"[CHAT_SERVICE] Stream complete, saved {len(translated_response)} chars to history")
+        chat_history.add_ai_message(full_response)
+        log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
         
         # Calculate token usage and update user limits
         try:
@@ -577,9 +576,9 @@ async def stream_agent_response(
             # We'll use a simple estimation based on character count
             # This is a rough estimate - actual token counting would require the full response metadata
             input_tokens = len(message) // 4  # Rough estimate: 4 chars per token
-            output_tokens = len(translated_response) // 4  # Rough estimate: 4 chars per token
+            output_tokens = len(full_response) // 4  # Rough estimate: 4 chars per token
 
-            log.info(f"[CHAT_SERVICE] Estimated streaming token usage - Input: {input_tokens} (from {len(message)} chars), Output: {output_tokens} (from {len(translated_response)} chars)")
+            log.info(f"[CHAT_SERVICE] Estimated streaming token usage - Input: {input_tokens} (from {len(message)} chars), Output: {output_tokens} (from {len(full_response)} chars)")
 
             # Check limits and update usage
             log.info(f"[CHAT_SERVICE] Processing streaming usage update for user {user_id} - Model: {model}")
