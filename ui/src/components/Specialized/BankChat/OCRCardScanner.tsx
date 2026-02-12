@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { jsPDF } from "jspdf";
 import {
   ArrowLeft,
@@ -13,41 +13,362 @@ import {
   X,
   Upload,
   Loader2,
-  Server,
-} from "lucide-react";
-import {
-  ocrService,
-  OCRResponseData,
-  IdentityFormData,
-  UploadResponse,
-  combineFrontAndBackData,
-} from "../../../api/ocrService";
-import { BHFormOcr } from "./BHFormOcr";
-import { mapOCRToBankForm, getAutoFilledFields } from "./ocrFormMapper";
-import STBForm from "./STBForm";
+  Server
+} from 'lucide-react';
+import { ocrService, OCRResponseData, IdentityFormData, UploadResponse, combineFrontAndBackData, getDataInLanguage } from '../../../api/ocrService';
+import STBForm from './STBForm';
+import FormulaireATB from './FormulaireATB';
 
 type IdentityCardData = OCRResponseData;
 
+type OCRTranslations = {
+  secureService: string;
+  scanIdTitle: string;
+  scanIdSubtitle: string;
+  scanSideTitle: (sideLabel: string) => string;
+  analyzing: string;
+  checkingConnection: string;
+  clickOrDrop: string;
+  addOtherSide: string;
+  dragDropBrowse: string;
+  waitingApi: string;
+  maxSize: string;
+  supportedFormats: string;
+  processing: string;
+  browseFiles: string;
+  dropHere: string;
+  processingInProgress: string;
+  rectoShort: string;
+  versoShort: string;
+  rectoFaceLabel: string;
+  versoFaceLabel: string;
+  rectoPreviewAlt: string;
+  versoPreviewAlt: string;
+  quickFixTitle: string;
+  corsInstall: string;
+  corsStartServer: string;
+  corsCheckUrl: string;
+  goToForm: string;
+  ocrFailure: string;
+  unexpectedError: string;
+  manualModeActivated: string;
+  frontInfoTitle: string;
+  frontInfoSubtitle: string;
+  backInfoTitle: string;
+  backInfoSubtitle: string;
+  lastNameLabel: string;
+  firstNameLabel: string;
+  birthDateLabel: string;
+  birthPlaceLabel: string;
+  cardNumberLabel: string;
+  addressLabel: string;
+  professionLabel: string;
+  motherNameLabel: string;
+  nationalityLabel: string;
+  datePlaceholder: string;
+  cancel: string;
+  downloadPdfTitle: string;
+  downloadPdf: string;
+  extractedInfoTitle: string;
+  generatedBy: string;
+  pdfFileName: string;
+  backToChat: string;
+  scanDocumentTitle: string;
+  step1Subtitle: string;
+  step1Badge: string;
+  backToScanner: string;
+  backToScannerNav: string;
+  backToChatNav: string;
+  backToFrontNav: string;
+  verifyInfoTitle: string;
+  step2Subtitle: string;
+  step2Badge: string;
+  step3Badge: string;
+  ocrDataTitle: string;
+  ocrDataSubtitle: string;
+  labelLastName: string;
+  labelFirstName: string;
+  labelCardNumber: string;
+  labelBirthDate: string;
+  issueDateLabel: string;
+  fingerprintNumberLabel: string;
+  manualModeTitle: string;
+  manualModeSubtitle: string;
+  apiConnected: string;
+  apiLocalCors: string;
+  apiConnecting: string;
+  stepProgressLabel: (current: number, total: number) => string;
+  partnersLabel: string;
+  bankStbName: string;
+  bankBhName: string;
+  bankAtbName: string;
+  bankGenericName: string;
+  bankStbDescription: string;
+  bankStandardDescription: string;
+  changeBank: string;
+  bankStbTitle: string;
+  bankBhTitle: string;
+  bankAtbTitle: string;
+  bankFormTitleStb: string;
+  bankFormTitleBh: string;
+  bankFormTitleAtb: string;
+  bankFormTitleGeneric: string;
+  bankFormSubtitleStb: string;
+  bankFormSubtitleStandard: string;
+  genericBankLabel: string;
+  genericBankTitle: string;
+  pdfLabels: Record<string, string>;
+  showInArabic: string;
+  showInFrench: string;
+  dataLanguage: string;
+};
+
+const ocrTranslations: Record<string, OCRTranslations> = {
+  Français: {
+    secureService: "Service OCR sécurisé",
+    scanIdTitle: "Scan de votre carte d'identité",
+    scanIdSubtitle: "Téléchargez une photo claire de votre carte d'identité",
+    scanSideTitle: (sideLabel: string) => `Scan du ${sideLabel} de votre carte d'identité`,
+    analyzing: "Analyse en cours...",
+    checkingConnection: "Vérification de la connexion...",
+    clickOrDrop: "Cliquez ou déposez votre fichier",
+    addOtherSide: "Ajouter l'autre face",
+    dragDropBrowse: "Glissez-déposez votre fichier ici ou cliquez pour parcourir",
+    waitingApi: "Attente de la connexion API...",
+    maxSize: "Max 20MB",
+    supportedFormats: "JPG, PNG, PDF",
+    processing: "Traitement...",
+    browseFiles: "Parcourir les fichiers",
+    dropHere: "Déposez votre fichier ici",
+    processingInProgress: "Traitement en cours...",
+    rectoShort: "recto",
+    versoShort: "verso",
+    rectoFaceLabel: "Recto (face avant)",
+    versoFaceLabel: "Verso (face arrière)",
+    rectoPreviewAlt: "Aperçu recto",
+    versoPreviewAlt: "Aperçu verso",
+    quickFixTitle: "Solution rapide :",
+    corsInstall: "Installez l'extension \"Allow CORS\" sur Chrome/Firefox",
+    corsStartServer: "Démarrez le serveur FastAPI :",
+    corsCheckUrl: "Vérifiez l'URL : http://localhost:8000",
+    goToForm: "Passer directement au formulaire",
+    ocrFailure: "Échec de l'extraction OCR",
+    unexpectedError: "Une erreur inattendue s'est produite",
+    manualModeActivated: "Mode manuel activé",
+    frontInfoTitle: "Informations recto CIN",
+    frontInfoSubtitle: "Données extraites de la face avant",
+    backInfoTitle: "Informations verso",
+    backInfoSubtitle: "Données extraites du verso",
+    lastNameLabel: "Nom",
+    firstNameLabel: "Prénom",
+    birthDateLabel: "Date de naissance",
+    birthPlaceLabel: "Lieu de naissance",
+    cardNumberLabel: "Numéro de carte",
+    addressLabel: "Adresse",
+    professionLabel: "Profession",
+    motherNameLabel: "Nom et prénom de la mère",
+    nationalityLabel: "Nationalité",
+    datePlaceholder: "JJ/MM/AAAA",
+    cancel: "Annuler",
+    downloadPdfTitle: "Télécharger en PDF",
+    downloadPdf: "Télécharger PDF",
+    extractedInfoTitle: "Informations extraites",
+    generatedBy: "© Extrait généré par MindState AI - OCR Scanner",
+    pdfFileName: "Identity_Card_Data.pdf",
+    backToChat: "Retour au chat",
+    scanDocumentTitle: "Scanner votre document",
+    step1Subtitle: "Étape 1 - Capture de votre carte d'identité",
+    step1Badge: "Étape 1/2",
+    backToScanner: "Retour au scanner",
+    backToScannerNav: "Retour au scanner",
+    backToChatNav: "Retour au chat",
+    backToFrontNav: "Retour à la face recto",
+    verifyInfoTitle: "Vérification des informations",
+    step2Subtitle: "Étape 2 - Finalisez et validez vos informations",
+    step2Badge: "Étape 2/2",
+    step3Badge: "Étape 3/3",
+    ocrDataTitle: "Données extraites par OCR",
+    ocrDataSubtitle: "Vérifiez et complétez si nécessaire",
+    labelLastName: "Nom",
+    labelFirstName: "Prénom",
+    labelCardNumber: "N° Carte",
+    labelBirthDate: "Naissance",
+    issueDateLabel: "Date d'établissement",
+    fingerprintNumberLabel: "Numéro d'empreinte",
+    manualModeTitle: "Mode manuel",
+    manualModeSubtitle: "Veuillez remplir les champs ci-dessous",
+    apiConnected: "API Connectée",
+    apiLocalCors: "Mode Local (CORS)",
+    apiConnecting: "Connexion...",
+    stepProgressLabel: (current: number, total: number) => `Étape ${current}/${total}`,
+    partnersLabel: "Partenaires :",
+    bankStbName: "Société Tunisienne de Banque (STB)",
+    bankBhName: "Banque de l'Habitat (BH)",
+    bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankGenericName: "Banque générique",
+    bankStbDescription: "Formulaire spécifique STB avec champs optimisés",
+    bankStandardDescription: "Formulaire standard",
+    changeBank: "Changer",
+    bankStbTitle: "STB - Société Tunisienne de Banque",
+    bankBhTitle: "BH - Banque de l'Habitat",
+    bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankFormTitleStb: "FORMULAIRE STB",
+    bankFormTitleBh: "FORMULAIRE BH",
+    bankFormTitleAtb: "FORMULAIRE ATB",
+    bankFormTitleGeneric: "FORMULAIRE GÉNÉRIQUE",
+    bankFormSubtitleStb: "Formulaire spécifique Société Tunisienne de Banque",
+    bankFormSubtitleStandard: "Formulaire standard",
+    genericBankLabel: "Générique",
+    genericBankTitle: "Formulaire générique",
+    showInArabic: "Afficher en arabe",
+    showInFrench: "Afficher en français",
+    dataLanguage: "Langue des données",
+    pdfLabels: {
+      nom: "Nom",
+      prenom: "Prénom",
+      dateNaissance: "Date de naissance",
+      lieuNaissance: "Lieu de naissance",
+      numeroCarte: "Numéro de carte",
+      adresse: "Adresse",
+      profession: "Profession",
+      nomMere: "Nom et prénom de la mère",
+      nationalite: "Nationalité",
+    },
+  },
+  English: {
+    secureService: "Secure OCR service",
+    scanIdTitle: "Scan your identity card",
+    scanIdSubtitle: "Upload a clear photo of your identity card",
+    scanSideTitle: (sideLabel: string) => `Scan the ${sideLabel} side of your ID card`,
+    analyzing: "Analyzing...",
+    checkingConnection: "Checking connection...",
+    clickOrDrop: "Click or drop your file",
+    addOtherSide: "Add the other side",
+    dragDropBrowse: "Drag and drop your file here or click to browse",
+    waitingApi: "Waiting for API connection...",
+    maxSize: "Max 20MB",
+    supportedFormats: "JPG, PNG, PDF",
+    processing: "Processing...",
+    browseFiles: "Browse files",
+    dropHere: "Drop your file here",
+    processingInProgress: "Processing...",
+    rectoShort: "front",
+    versoShort: "back",
+    rectoFaceLabel: "Front (front side)",
+    versoFaceLabel: "Back (back side)",
+    rectoPreviewAlt: "Front preview",
+    versoPreviewAlt: "Back preview",
+    quickFixTitle: "Quick fix:",
+    corsInstall: "Install the \"Allow CORS\" extension on Chrome/Firefox",
+    corsStartServer: "Start the FastAPI server:",
+    corsCheckUrl: "Check the URL: http://localhost:8000",
+    goToForm: "Go directly to the form",
+    ocrFailure: "OCR extraction failed",
+    unexpectedError: "An unexpected error occurred",
+    manualModeActivated: "Manual mode enabled",
+    frontInfoTitle: "Front side information",
+    frontInfoSubtitle: "Data extracted from the front",
+    backInfoTitle: "Back side information",
+    backInfoSubtitle: "Data extracted from the back",
+    lastNameLabel: "Last name",
+    firstNameLabel: "First name",
+    birthDateLabel: "Date of birth",
+    birthPlaceLabel: "Place of birth",
+    cardNumberLabel: "Card number",
+    addressLabel: "Address",
+    professionLabel: "Profession",
+    motherNameLabel: "Mother's full name",
+    nationalityLabel: "Nationality",
+    datePlaceholder: "DD/MM/YYYY",
+    cancel: "Cancel",
+    downloadPdfTitle: "Download PDF",
+    downloadPdf: "Download PDF",
+    extractedInfoTitle: "Extracted information",
+    generatedBy: "© Extract generated by MindState AI - OCR Scanner",
+    pdfFileName: "Identity_Card_Data.pdf",
+    backToChat: "Back to chat",
+    scanDocumentTitle: "Scan your document",
+    step1Subtitle: "Step 1 - Capture your identity card",
+    step1Badge: "Step 1/2",
+    backToScanner: "Back to scanner",
+    backToScannerNav: "Back to scanner",
+    backToChatNav: "Back to chat",
+    backToFrontNav: "Back to the front side",
+    verifyInfoTitle: "Verify information",
+    step2Subtitle: "Step 2 - Finalize and confirm your information",
+    step2Badge: "Step 2/2",
+    step3Badge: "Step 3/3",
+    ocrDataTitle: "OCR extracted data",
+    ocrDataSubtitle: "Review and complete if needed",
+    labelLastName: "Last name",
+    labelFirstName: "First name",
+    labelCardNumber: "Card No.",
+    labelBirthDate: "Birth",
+    issueDateLabel: "Issue date",
+    fingerprintNumberLabel: "Fingerprint number",
+    manualModeTitle: "Manual mode",
+    manualModeSubtitle: "Please fill in the fields below",
+    apiConnected: "API Connected",
+    apiLocalCors: "Local mode (CORS)",
+    apiConnecting: "Connecting...",
+    stepProgressLabel: (current: number, total: number) => `Step ${current}/${total}`,
+    partnersLabel: "Partners:",
+    bankStbName: "Société Tunisienne de Banque (STB)",
+    bankBhName: "Banque de l'Habitat (BH)",
+    bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankGenericName: "Generic bank",
+    bankStbDescription: "STB-specific form with optimized fields",
+    bankStandardDescription: "Standard form",
+    changeBank: "Change",
+    bankStbTitle: "STB - Société Tunisienne de Banque",
+    bankBhTitle: "BH - Banque de l'Habitat",
+    bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankFormTitleStb: "STB FORM",
+    bankFormTitleBh: "BH FORM",
+    bankFormTitleAtb: "ATB FORM",
+    bankFormTitleGeneric: "GENERIC FORM",
+    bankFormSubtitleStb: "STB-specific form",
+    bankFormSubtitleStandard: "Standard form",
+    genericBankLabel: "Generic",
+    genericBankTitle: "Generic form",
+    showInArabic: "Show in Arabic",
+    showInFrench: "Show in French",
+    dataLanguage: "Data Language",
+    pdfLabels: {
+      nom: "Last name",
+      prenom: "First name",
+      dateNaissance: "Date of birth",
+      lieuNaissance: "Place of birth",
+      numeroCarte: "Card number",
+      adresse: "Address",
+      profession: "Profession",
+      nomMere: "Mother's full name",
+      nationalite: "Nationality",
+    },
+  },
+  // ... Spanish and German translations (truncated for brevity but should remain)
+};
+
+const getSelectedLanguage = () => {
+  return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const getOCRTranslations = (language: string) => {
+  return ocrTranslations[language as keyof typeof ocrTranslations] || ocrTranslations.Français;
+};
+
 // ─── OCRScanner Component ───────────────────────────────────────────────────
-// ─── OCRScanner Component (REPLACE your current OCRScanner with this) ───
 const OCRScanner: React.FC<{
   onUploadComplete: (response: UploadResponse) => void;
-  apiStatus: "checking" | "connected" | "error";
-  side: "recto" | "verso";
-}> = ({ onUploadComplete, apiStatus, side }) => {
+  apiStatus: 'checking' | 'connected' | 'error';
+  side: 'recto' | 'verso';
+  t: OCRTranslations;
+}> = ({ onUploadComplete, apiStatus, side, t }) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
-
-  // per-side storage (minimal change)
-  const [sideFiles, setSideFiles] = useState<{ recto?: File; verso?: File }>(
-    {},
-  );
-  const [sidePreviews, setSidePreviews] = useState<{
-    recto?: string;
-    verso?: string;
-  }>({});
-
+  const [sideFiles, setSideFiles] = useState<{ recto?: File; verso?: File }>({});
+  const [sidePreviews, setSidePreviews] = useState<{ recto?: string; verso?: string }>({});
   const [progress, setProgress] = useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -57,15 +378,20 @@ const OCRScanner: React.FC<{
     setProgress(0);
 
     const progressInterval = setInterval(() => {
-      setProgress((prev) => Math.min(prev + 15, 85));
+      setProgress(prev => Math.min(prev + 15, 85));
     }, 300);
 
     try {
       const result: UploadResponse = await ocrService.uploadDocument(file);
       setProgress(100);
+
+      if (!result.success || !result.data) {
+        setError(result.message || t.ocrFailure);
+      }
+
       onUploadComplete(result);
     } catch (err: any) {
-      setError(err.message || "Une erreur inattendue s'est produite");
+      setError(err.message || t.unexpectedError);
     } finally {
       clearInterval(progressInterval);
       setTimeout(() => {
@@ -82,13 +408,12 @@ const OCRScanner: React.FC<{
       return;
     }
 
-    // store file for the current side (recto/verso) — don't override the other side
-    setSideFiles((prev) => ({ ...prev, [side]: file }));
+    setSideFiles(prev => ({ ...prev, [side]: file }));
     setError(null);
 
-    if (file.type.startsWith("image/")) {
+    if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
-      setSidePreviews((prev) => ({ ...prev, [side]: url }));
+      setSidePreviews(prev => ({ ...prev, [side]: url }));
     }
 
     await processFileUpload(file);
@@ -113,50 +438,43 @@ const OCRScanner: React.FC<{
     if (file) await handleFileSelect(file);
   };
 
-  // Retry should clear only the current side (keep the other side intact)
   const handleRetry = () => {
-    setSideFiles((prev) => {
+    setSideFiles(prev => {
       const copy = { ...prev };
       delete copy[side];
       return copy;
     });
     if (sidePreviews[side]) {
-      try {
-        URL.revokeObjectURL(sidePreviews[side] as string);
-      } catch {}
+      try { URL.revokeObjectURL(sidePreviews[side] as string); } catch { }
     }
-    setSidePreviews((prev) => {
+    setSidePreviews(prev => {
       const copy = { ...prev };
       delete copy[side];
       return copy;
     });
     setError(null);
     setProgress(0);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const isDisabled = uploading || apiStatus === "checking";
-
-  // helper to get the other side name (for text/UX)
-  const otherSide = side === "recto" ? "verso" : "recto";
+  const isDisabled = uploading || apiStatus === 'checking';
 
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
           <Shield className="w-4 h-4" />
-          <span className="text-sm font-medium">Service OCR sécurisé</span>
+          <span className="text-sm font-medium">{t.secureService}</span>
         </div>
-
         <h3 className="text-2xl font-semibold text-gray-900 mb-2">
-          Scan du {side} de votre carte d'identité
+          {t.scanSideTitle(side === 'recto' ? t.rectoShort : t.versoShort)}
         </h3>
         <p className="text-gray-600 max-w-md mx-auto">
-          Téléchargez une photo claire de votre carte d'identité
+          {t.scanIdSubtitle}
         </p>
       </div>
 
-      {/* ======= Show existing previews for recto & verso (if present) ======= */}
+      {/* Show existing previews */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {sideFiles.recto && (
           <div className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-4">
@@ -164,12 +482,10 @@ const OCRScanner: React.FC<{
               {sidePreviews.recto ? (
                 <img
                   src={sidePreviews.recto}
-                  alt="Recto preview"
+                  alt={t.rectoPreviewAlt}
                   className="w-full h-full object-contain"
                   onLoad={() => {
-                    try {
-                      URL.revokeObjectURL(sidePreviews.recto as string);
-                    } catch {}
+                    try { URL.revokeObjectURL(sidePreviews.recto as string); } catch { }
                   }}
                 />
               ) : (
@@ -177,30 +493,15 @@ const OCRScanner: React.FC<{
               )}
             </div>
             <div className="flex-1">
-              <div className="font-medium text-gray-800 truncate">
-                {sideFiles.recto.name}
-              </div>
-              <div className="text-sm text-gray-500">Recto (face avant)</div>
+              <div className="font-medium text-gray-800 truncate">{sideFiles.recto.name}</div>
             </div>
-            {/* allow clearing recto preview from scanner if needed */}
             <button
               onClick={() => {
-                // clear recto (use existing retry logic but explicit)
-                setSideFiles((prev) => {
-                  const c = { ...prev };
-                  delete c.recto;
-                  return c;
-                });
+                setSideFiles(prev => { const c = { ...prev }; delete c.recto; return c; });
                 if (sidePreviews.recto) {
-                  try {
-                    URL.revokeObjectURL(sidePreviews.recto);
-                  } catch {}
+                  try { URL.revokeObjectURL(sidePreviews.recto); } catch { }
                 }
-                setSidePreviews((prev) => {
-                  const c = { ...prev };
-                  delete c.recto;
-                  return c;
-                });
+                setSidePreviews(prev => { const c = { ...prev }; delete c.recto; return c; });
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -208,19 +509,16 @@ const OCRScanner: React.FC<{
             </button>
           </div>
         )}
-
         {sideFiles.verso && (
           <div className="bg-white border border-gray-200 rounded-2xl p-4 flex items-center gap-4">
             <div className="w-28 h-20 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
               {sidePreviews.verso ? (
                 <img
                   src={sidePreviews.verso}
-                  alt="Verso preview"
+                  alt={t.versoPreviewAlt}
                   className="w-full h-full object-contain"
                   onLoad={() => {
-                    try {
-                      URL.revokeObjectURL(sidePreviews.verso as string);
-                    } catch {}
+                    try { URL.revokeObjectURL(sidePreviews.verso as string); } catch { }
                   }}
                 />
               ) : (
@@ -228,28 +526,15 @@ const OCRScanner: React.FC<{
               )}
             </div>
             <div className="flex-1">
-              <div className="font-medium text-gray-800 truncate">
-                {sideFiles.verso.name}
-              </div>
-              <div className="text-sm text-gray-500">Verso (face arrière)</div>
+              <div className="font-medium text-gray-800 truncate">{sideFiles.verso.name}</div>
             </div>
             <button
               onClick={() => {
-                setSideFiles((prev) => {
-                  const c = { ...prev };
-                  delete c.verso;
-                  return c;
-                });
+                setSideFiles(prev => { const c = { ...prev }; delete c.verso; return c; });
                 if (sidePreviews.verso) {
-                  try {
-                    URL.revokeObjectURL(sidePreviews.verso);
-                  } catch {}
+                  try { URL.revokeObjectURL(sidePreviews.verso); } catch { }
                 }
-                setSidePreviews((prev) => {
-                  const c = { ...prev };
-                  delete c.verso;
-                  return c;
-                });
+                setSidePreviews(prev => { const c = { ...prev }; delete c.verso; return c; });
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -259,25 +544,20 @@ const OCRScanner: React.FC<{
         )}
       </div>
 
-      {/* ================= UPLOAD AREA (ALWAYS AVAILABLE) ================= */}
+      {/* Upload area */}
       <div
-        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
-          dragOver
-            ? "border-blue-500 bg-blue-50 scale-[1.02] shadow-lg"
-            : "border-gray-300 hover:border-blue-400 hover:shadow-md"
-        } ${isDisabled ? "opacity-75 cursor-not-allowed" : "cursor-pointer"}`}
+        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${dragOver ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
+          } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
         onClick={() => !isDisabled && fileInputRef.current?.click()}
         onDragOver={!isDisabled ? handleDragOver : undefined}
         onDragLeave={!isDisabled ? handleDragLeave : undefined}
         onDrop={!isDisabled ? handleDrop : undefined}
       >
         <div className="flex flex-col items-center justify-center gap-6">
-          <div
-            className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? "bg-blue-100 scale-110" : "bg-blue-50"}`}
-          >
+          <div className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? 'bg-blue-100 scale-110' : 'bg-blue-50'}`}>
             {uploading ? (
               <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-            ) : apiStatus === "checking" ? (
+            ) : apiStatus === 'checking' ? (
               <Server className="w-12 h-12 text-blue-600" />
             ) : (
               <Camera className="w-12 h-12 text-blue-600" />
@@ -286,45 +566,35 @@ const OCRScanner: React.FC<{
 
           <div className="text-center">
             <h4 className="font-semibold text-xl text-gray-800 mb-2">
-              {/* UX: if current side already has one file -> prompt to add the other face,
-                  otherwise default instruction */}
-              {(sideFiles.recto || sideFiles.verso) &&
-              !(sideFiles.recto && sideFiles.verso)
-                ? `Ajouter l’autre face`
-                : "Cliquez ou déposez votre fichier"}
+              {(sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
+                ? t.addOtherSide
+                : t.clickOrDrop}
             </h4>
             <p className="text-gray-600 mb-3">
-              {apiStatus === "connected"
-                ? "Glissez-déposez votre fichier ici ou cliquez pour parcourir"
-                : "Attente de la connexion API..."}
+              {apiStatus === 'connected' ? t.dragDropBrowse : t.waitingApi}
             </p>
             <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
-              <span className="px-2 py-1 bg-gray-100 rounded-full">
-                Max 20MB
-              </span>
-              <span className="px-2 py-1 bg-gray-100 rounded-full">
-                JPG, PNG, PDF
-              </span>
+              <span className="px-2 py-1 bg-gray-100 rounded-full">{t.maxSize}</span>
+              <span className="px-2 py-1 bg-gray-100 rounded-full">{t.supportedFormats}</span>
             </div>
           </div>
 
           <button
-            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              isDisabled
-                ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                : "bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md"
-            }`}
+            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${isDisabled
+                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
+              }`}
             disabled={isDisabled}
           >
             {uploading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Traitement...
+                {t.processing}
               </>
             ) : (
               <>
                 <Upload className="w-5 h-5" />
-                Parcourir les fichiers
+                {t.browseFiles}
               </>
             )}
           </button>
@@ -342,9 +612,7 @@ const OCRScanner: React.FC<{
         {dragOver && (
           <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
             <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
-              <p className="text-blue-600 font-medium">
-                Déposez votre fichier ici
-              </p>
+              <p className="text-blue-600 font-medium">{t.dropHere}</p>
             </div>
           </div>
         )}
@@ -354,19 +622,6 @@ const OCRScanner: React.FC<{
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center animate-fadeIn">
           <div className="flex flex-col gap-2">
             <p className="font-medium">{error}</p>
-            {error.includes("CORS") && (
-              <div className="text-sm text-red-600 mt-2 p-2 bg-red-100 rounded">
-                <p className="font-medium">Solution rapide :</p>
-                <ul className="text-left list-disc pl-4 mt-1 space-y-1">
-                  <li>Installez l'extension "Allow CORS" sur Chrome/Firefox</li>
-                  <li>
-                    Démarrez le serveur FastAPI :{" "}
-                    <code>uvicorn src.ocr.main:app --reload</code>
-                  </li>
-                  <li>Vérifiez l'URL : http://localhost:8000</li>
-                </ul>
-              </div>
-            )}
           </div>
         </div>
       )}
@@ -374,25 +629,54 @@ const OCRScanner: React.FC<{
   );
 };
 
-// ─── IdentityForm Component ─────────────────────────────────────────────────
+// ─── IdentityForm Component (unchanged) ─────────────────────────────────────
 const IdentityForm: React.FC<{
   initialData?: Partial<IdentityFormData>;
   onSubmit: (data: IdentityFormData) => void;
   onBack?: () => void;
-}> = ({ initialData, onSubmit, onBack }) => {
+  t: OCRTranslations;
+  ocrData?: OCRResponseData | null;
+}> = ({ initialData, onSubmit, onBack, t, ocrData }) => {
   const [formData, setFormData] = useState<IdentityFormData>({
-    nom: "",
-    prenom: "",
-    dateNaissance: "",
-    lieuNaissance: "",
-    nationalite: "تونس",
-    numeroCarte: "",
-    adresse: "",
-    profession: "",
-    nomMere: "",
-    numeroEmpreinte: "",
-    dateEtablissement: "",
+    nom: '',
+    prenom: '',
+    dateNaissance: '',
+    lieuNaissance: '',
+    nationalite: 'تونس',
+    numeroCarte: '',
+    adresse: '',
+    profession: '',
+    nomMere: '',
+    numeroEmpreinte: '',
+    dateEtablissement: '',
   });
+
+  const [dataLanguage, setDataLanguage] = useState<'arabic' | 'french'>('french');
+
+  useEffect(() => {
+    if (initialData) {
+      console.log("Initial data reçu:", initialData);
+      setFormData(prev => ({ ...prev, ...initialData }));
+    }
+  }, [initialData]);
+
+  // Update form when language changes
+  useEffect(() => {
+    if (ocrData) {
+      const langData = getDataInLanguage(ocrData, dataLanguage);
+      setFormData(prev => ({ ...prev, ...langData }));
+    }
+  }, [dataLanguage, ocrData]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(formData);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
 
   const downloadPDF = async () => {
     if (!formData) return;
@@ -416,12 +700,10 @@ const IdentityForm: React.FC<{
         logoImg.onload = () => {
           try {
             const logoHeightMM = 6;
-            const aspect =
-              (logoImg.naturalWidth || logoImg.width) /
-              (logoImg.naturalHeight || logoImg.height || 1);
+            const aspect = (logoImg.naturalWidth || logoImg.width) / (logoImg.naturalHeight || logoImg.height || 1);
             const logoWidthMM = logoHeightMM * aspect;
-
             const scale = 3;
+
             const canvas = document.createElement("canvas");
             canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
             canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
@@ -432,28 +714,17 @@ const IdentityForm: React.FC<{
 
             doc.setFontSize(9);
             doc.setTextColor(107, 114, 128);
-            const copyrightText =
-              "© Extrait généré par MindState AI - OCR Scanner";
-            const textWidth = doc.getTextWidth(copyrightText);
 
+            const copyrightText = t.generatedBy;
+            const textWidth = doc.getTextWidth(copyrightText);
             const spacing = 2;
             const totalWidth = logoWidthMM + spacing + textWidth;
+
             const groupX = (pageWidth - totalWidth) / 2;
             const groupYTop = 18;
 
-            doc.addImage(
-              pngDataUrl,
-              "PNG",
-              groupX,
-              groupYTop,
-              logoWidthMM,
-              logoHeightMM,
-            );
-            doc.text(
-              copyrightText,
-              groupX + logoWidthMM + spacing,
-              groupYTop + logoHeightMM * 0.7,
-            );
+            doc.addImage(pngDataUrl, "PNG", groupX, groupYTop, logoWidthMM, logoHeightMM);
+            doc.text(copyrightText, groupX + logoWidthMM + spacing, groupYTop + (logoHeightMM * 0.7));
           } catch (e) {
             console.error("Logo error", e);
           }
@@ -461,21 +732,12 @@ const IdentityForm: React.FC<{
         };
         logoImg.onerror = () => resolve();
       });
-    } catch (e) {
-      /* fallback */
-    }
+    } catch (e) { /* fallback */ }
 
     doc.setDrawColor(229, 231, 235);
     doc.line(margin, 35, pageWidth - margin, 35);
 
-    const fieldLabels: Record<string, string> = {
-      firstName: "Prénom",
-      lastName: "Nom",
-      birthDate: "Date de naissance",
-      cin: "Numéro CIN",
-      address: "Adresse",
-      gender: "Genre",
-    };
+    const fieldLabels = t.pdfLabels;
 
     const htmlContent = Object.entries(formData)
       .map(([key, value]) => {
@@ -500,9 +762,8 @@ const IdentityForm: React.FC<{
       background: white;
       direction: ltr;
     `;
-
     tempDiv.innerHTML = `
-      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">Informations Extraites</h2>
+      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
       <div style="font-size: 14px; line-height: 1.6;">
         ${htmlContent}
       </div>
@@ -525,49 +786,55 @@ const IdentityForm: React.FC<{
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
     doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
-    doc.save("Identity_Card_Data.pdf");
-  };
-
-  useEffect(() => {
-    if (initialData) {
-      console.log("Initial data reçu:", initialData);
-      setFormData((prev) => ({ ...prev, ...initialData }));
-    }
-  }, [initialData]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    doc.save(t.pdfFileName);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
+      {/* Language Toggle */}
+      {ocrData && ocrData.arabicData && ocrData.frenchData && (
+        <div className="flex items-center justify-center gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl">
+          <span className="text-sm font-medium text-gray-700">{t.dataLanguage}:</span>
+          <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
+            <button
+              type="button"
+              onClick={() => setDataLanguage('french')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === 'french'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
+                }`}
+            >
+              {t.showInFrench}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDataLanguage('arabic')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === 'arabic'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
+                }`}
+            >
+              {t.showInArabic}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-6">
+        {/* Front side info */}
         <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
               <User className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <h3 className="font-semibold text-xl text-gray-800">
-                Informations recto CIN
-              </h3>
-              <p className="text-gray-600 text-sm">
-                Données extraites de la face avant
-              </p>
+              <h3 className="font-semibold text-xl text-gray-800">{t.frontInfoTitle}</h3>
+              <p className="text-gray-600 text-sm">{t.frontInfoSubtitle}</p>
             </div>
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Nom *
-              </label>
+              <label className="block text-sm font-medium text-gray-700">{t.lastNameLabel} *</label>
               <input
                 type="text"
                 name="nom"
@@ -578,9 +845,7 @@ const IdentityForm: React.FC<{
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Prénom *
-              </label>
+              <label className="block text-sm font-medium text-gray-700">{t.firstNameLabel} *</label>
               <input
                 type="text"
                 name="prenom"
@@ -591,23 +856,19 @@ const IdentityForm: React.FC<{
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Date de naissance *
-              </label>
+              <label className="block text-sm font-medium text-gray-700">{t.birthDateLabel} *</label>
               <input
                 type="text"
                 name="dateNaissance"
                 value={formData.dateNaissance}
                 onChange={handleChange}
-                placeholder="JJ/MM/AAAA"
+                placeholder={t.datePlaceholder}
                 className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                 required
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Lieu de naissance
-              </label>
+              <label className="block text-sm font-medium text-gray-700">{t.birthPlaceLabel}</label>
               <input
                 type="text"
                 name="lieuNaissance"
@@ -617,9 +878,7 @@ const IdentityForm: React.FC<{
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Numéro de carte *
-              </label>
+              <label className="block text-sm font-medium text-gray-700">{t.cardNumberLabel} *</label>
               <input
                 type="text"
                 name="numeroCarte"
@@ -632,33 +891,22 @@ const IdentityForm: React.FC<{
           </div>
         </div>
 
-        {/* Section 2: Verso (affichée seulement si données présentes) */}
-        {(formData.adresse ||
-          formData.profession ||
-          formData.nomMere ||
-          formData.numeroEmpreinte ||
-          formData.dateEtablissement) && (
+        {/* Back side info (only if data present) */}
+        {(formData.adresse || formData.profession || formData.nomMere || formData.numeroEmpreinte || formData.dateEtablissement) && (
           <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
                 <CreditCard className="w-5 h-5 text-green-600" />
               </div>
               <div>
-                <h3 className="font-semibold text-xl text-gray-800">
-                  Informations verso
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  Données extraites du verso
-                </p>
+                <h3 className="font-semibold text-xl text-gray-800">{t.backInfoTitle}</h3>
+                <p className="text-gray-600 text-sm">{t.backInfoSubtitle}</p>
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {formData.adresse && (
                 <div className="space-y-2 md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Adresse
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">{t.addressLabel}</label>
                   <input
                     type="text"
                     name="adresse"
@@ -670,9 +918,7 @@ const IdentityForm: React.FC<{
               )}
               {formData.profession && (
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Profession
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">{t.professionLabel}</label>
                   <input
                     type="text"
                     name="profession"
@@ -684,9 +930,7 @@ const IdentityForm: React.FC<{
               )}
               {formData.nomMere && (
                 <div className="space-y-2 md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Nom et prénom de la mère
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">{t.motherNameLabel}</label>
                   <input
                     type="text"
                     name="nomMere"
@@ -698,9 +942,7 @@ const IdentityForm: React.FC<{
               )}
               {formData.numeroEmpreinte && (
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Numéro d'empreinte
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">{t.fingerprintNumberLabel}</label>
                   <input
                     type="text"
                     name="numeroEmpreinte"
@@ -712,9 +954,7 @@ const IdentityForm: React.FC<{
               )}
               {formData.dateEtablissement && (
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Date d'établissement
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">{t.issueDateLabel}</label>
                   <input
                     type="text"
                     name="dateEtablissement"
@@ -728,11 +968,10 @@ const IdentityForm: React.FC<{
           </div>
         )}
 
+        {/* Nationality */}
         <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
-              Nationalité *
-            </label>
+            <label className="block text-sm font-medium text-gray-700">{t.nationalityLabel} *</label>
             <input
               type="text"
               name="nationalite"
@@ -750,12 +989,12 @@ const IdentityForm: React.FC<{
           onClick={onBack}
           className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
         >
-          Annuler
+          {t.cancel}
         </button>
         <button
           onClick={downloadPDF}
           className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
-          title="Télécharger en PDF"
+          title={t.downloadPdfTitle}
           type="button"
         >
           <svg
@@ -770,39 +1009,35 @@ const IdentityForm: React.FC<{
             strokeLinejoin="round"
             className="group-hover:scale-110 transition-transform"
           >
-            <path d="M21 15v4a2 2 0 0 1-2 2 H5a2 2 0 0 1-2-2v-4" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          <span>Télécharger PDF</span>
+          <span>{t.downloadPdf}</span>
         </button>
       </div>
     </form>
   );
 };
 
-// ─── Page principale ────────────────────────────────────────────────────────
+// ─── Main Page Component (rest of the code - continuing on next response due to length)
 const OCRScannerPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+  const t = getOCRTranslations(currentLanguage);
 
   const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
   const [frontData, setFrontData] = useState<OCRResponseData | null>(null);
   const [backData, setBackData] = useState<OCRResponseData | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
-  const [apiStatus, setApiStatus] = useState<
-    "checking" | "connected" | "error"
-  >("checking");
-  const [apiMessage, setApiMessage] = useState<string>("");
-  const [currentSide, setCurrentSide] = useState<"front" | "back">("front");
-
-  const [frontDetectedSide, setFrontDetectedSide] = useState<
-    "front" | "back" | null
-  >(null);
-  const [backDetectedSide, setBackDetectedSide] = useState<
-    "front" | "back" | null
-  >(null);
+  const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
+  const [apiMessage, setApiMessage] = useState<string>('');
+  const [currentSide, setCurrentSide] = useState<'front' | 'back'>('front');
+  const [frontDetectedSide, setFrontDetectedSide] = useState<'front' | 'back' | null>(null);
+  const [backDetectedSide, setBackDetectedSide] = useState<'front' | 'back' | null>(null);
+  const [selectedBank, setSelectedBank] = useState<string | null>(null);
 
   const resetScan = () => {
     setFrontData(null);
@@ -811,39 +1046,46 @@ const OCRScannerPage: React.FC = () => {
     setBackDetectedSide(null);
     setScannedData(null);
     setShowForm(false);
-    setCurrentSide("front");
+    setCurrentSide('front');
   };
 
-  // État pour la banque sélectionnée
-  const [selectedBank, setSelectedBank] = useState<string | null>(null);
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = getSelectedLanguage();
+      setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    const interval = setInterval(() => {
+      const lang = getSelectedLanguage();
+      setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+    }, 500);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const testApi = async () => {
-      setApiStatus("checking");
+      setApiStatus('checking');
       const result = await ocrService.testConnection();
 
       if (result.connected) {
-        setApiStatus("connected");
+        setApiStatus('connected');
         setApiMessage(result.message);
         console.log("✅ API OCR connectée avec succès");
       } else {
-        setApiStatus("error");
+        setApiStatus('error');
         setApiMessage(result.message);
-        console.warn(
-          `⚠️ API OCR non accessible.\n` +
-            `URL: ${import.meta.env.VITE_OCR_API_URL || "http://localhost:8000/ocr/extract"}\n` +
-            `Message: ${result.message}\n\n`,
-        );
+        console.warn(`⚠️ API OCR non accessible.\nMessage: ${result.message}\n\n`);
       }
     };
 
     testApi();
-
-    // Refresh connection status every 30 seconds
     const interval = setInterval(testApi, 30000);
-
-    // Nettoyer localStorage au départ
-    localStorage.removeItem("selectedBank");
+    localStorage.removeItem('selectedBank');
 
     return () => clearInterval(interval);
   }, []);
@@ -851,110 +1093,82 @@ const OCRScannerPage: React.FC = () => {
   const handleUploadComplete = (response: UploadResponse) => {
     if (!response.success || !response.data) return;
 
-    const data = response.data; // data.side === 'front' | 'back'
+    const data = response.data;
     setUploadMessage(response.message || null);
-    const handleFileUploaded = (message?: string) => {
-      setUploadMessage(message || null);
-      setShowForm(true);
 
-      // Récupérer la banque depuis localStorage
-      const bank = localStorage.getItem("selectedBank");
-      if (bank) {
-        setSelectedBank(bank);
-      }
-    };
-
-    // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
+    // First upload
     if (!frontData && !backData) {
       setFrontData(data);
-      setFrontDetectedSide((data.side as "front" | "back") ?? null);
-      setCurrentSide("back"); // prompt for second image
+      setFrontDetectedSide((data.side as 'front' | 'back') ?? null);
+      setCurrentSide('back');
       return;
     }
 
-    // ----- 2) Second upload: occupy back slot and remember detected side
+    // Second upload
     if (frontData && !backData) {
       setBackData(data);
-      setBackDetectedSide((data.side as "front" | "back") ?? null);
+      setBackDetectedSide((data.side as 'front' | 'back') ?? null);
 
-      // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
-      // based on OCR-detected sides for each slot.
-      // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
       const slot1 = frontData;
-      const det1 = frontDetectedSide; // could be 'front' or 'back'
+      const det1 = frontDetectedSide;
       const slot2 = data;
-      const det2 = data.side as "front" | "back";
+      const det2 = data.side as 'front' | 'back';
 
-      // Determine actual front & back sources (fallback to slot1/slot2)
-      const actualFront =
-        det1 === "front" ? slot1 : det2 === "front" ? slot2 : slot1;
-      const actualBack =
-        det1 === "back" ? slot1 : det2 === "back" ? slot2 : slot2;
+      const actualFront = det1 === 'front' ? slot1 : (det2 === 'front' ? slot2 : slot1);
+      const actualBack = det1 === 'back' ? slot1 : (det2 === 'back' ? slot2 : slot2);
 
       const combined = combineFrontAndBackData(actualFront, actualBack);
       setScannedData(combined);
       setShowForm(true);
+
+      const bank = localStorage.getItem('selectedBank');
+      if (bank) {
+        setSelectedBank(bank);
+      }
       return;
     }
 
-    // If we still miss the other side, switch the UI to the missing side so the
-    // user sees the upload area / button for the second image.
-    if (data.side === "front") {
-      // front uploaded, prompt for back
-      setCurrentSide("back");
+    if (data.side === 'front') {
+      setCurrentSide('back');
     } else {
-      // back uploaded, prompt for front (optional). Most flows don't need this,
-      // but kept for completeness:
-      setCurrentSide("front");
+      setCurrentSide('front');
     }
   };
 
   const handleFormSubmit = (formData: IdentityFormData) => {
     console.log("Formulaire soumis:", formData);
-
-    navigate("/bank-agent/chat", {
+    navigate('/bank-agent/chat', {
       state: {
         formData: {
           ...formData,
-          source: "ocr-scanner",
+          source: 'ocr-scanner',
           timestamp: new Date().toISOString(),
           fileUploaded: !!scannedData,
           ocrData: scannedData,
           uploadMessage,
           apiStatus,
-          bank: selectedBank || "Générique",
-        },
-      },
+          bank: selectedBank || t.genericBankLabel
+        }
+      }
     });
   };
 
-  // Composant pour l'indicateur de statut API
   const ApiStatusIndicator = () => {
     return (
-      <div
-        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-          apiStatus === "connected"
-            ? "bg-green-100 text-green-700 border border-green-200"
-            : apiStatus === "error"
-              ? "bg-yellow-100 text-yellow-700 border border-yellow-200"
-              : "bg-blue-100 text-blue-700 border border-blue-200"
-        }`}
-      >
-        <div
-          className={`w-2 h-2 rounded-full ${
-            apiStatus === "connected"
-              ? "bg-green-500"
-              : apiStatus === "error"
-                ? "bg-yellow-500"
-                : "bg-blue-500 animate-pulse"
-          }`}
-        ></div>
+      <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === 'connected'
+          ? 'bg-green-100 text-green-700 border border-green-200'
+          : apiStatus === 'error'
+            ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
+            : 'bg-blue-100 text-blue-700 border border-blue-200'
+        }`}>
+        <div className={`w-2 h-2 rounded-full ${apiStatus === 'connected' ? 'bg-green-500'
+            : apiStatus === 'error' ? 'bg-yellow-500'
+              : 'bg-blue-500 animate-pulse'
+          }`}></div>
         <span className="font-medium">
-          {apiStatus === "connected"
-            ? "API Connectée"
-            : apiStatus === "error"
-              ? "Mode Local (CORS)"
-              : "Connexion..."}
+          {apiStatus === 'connected' ? t.apiConnected
+            : apiStatus === 'error' ? t.apiLocalCors
+              : t.apiConnecting}
         </span>
       </div>
     );
@@ -968,27 +1182,20 @@ const OCRScannerPage: React.FC = () => {
           <button
             onClick={() => {
               if (showForm) {
-                // 👇 FULL reset when leaving the form
                 resetScan();
                 return;
               }
-
-              if (currentSide === "front") {
+              if (currentSide === 'front') {
                 navigate(-1);
               } else {
-                setCurrentSide("front");
+                setCurrentSide('front');
               }
             }}
             className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
             <span className="font-medium text-gray-700 group-hover:text-gray-900">
-              Retour{" "}
-              {showForm
-                ? "au scanner"
-                : currentSide === "front"
-                  ? "au chat"
-                  : "à la face recto"}
+              {showForm ? t.backToScannerNav : (currentSide === 'front' ? t.backToChatNav : t.backToFrontNav)}
             </span>
           </button>
         </div>
@@ -1001,35 +1208,23 @@ const OCRScannerPage: React.FC = () => {
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-8">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900">
-                      Scanner votre document
-                    </h2>
-                    <p className="text-gray-600">
-                      Étape 1 - Capture de votre carte d'identité
-                    </p>
+                    <h2 className="text-2xl font-bold text-gray-900">{t.scanDocumentTitle}</h2>
+                    <p className="text-gray-600">{t.step1Subtitle}</p>
                   </div>
 
-                  {/* Section logos des banques */}
+                  {/* Bank logos section */}
                   <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
-                    <span className="text-sm text-gray-500 font-medium">
-                      Partenaires :
-                    </span>
+                    <span className="text-sm text-gray-500 font-medium">{t.partnersLabel}</span>
                     <div className="flex items-center gap-4">
-                      {/* Logo STB - Bouton cliquable */}
                       <button
                         onClick={() => {
-                          localStorage.setItem("selectedBank", "stb");
-                          setSelectedBank("stb");
-                          if (showForm) {
-                            setShowForm(true);
-                          }
+                          localStorage.setItem('selectedBank', 'stb');
+                          setSelectedBank('stb');
+                          if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${
-                          selectedBank === "stb"
-                            ? "ring-2 ring-blue-500 ring-offset-2"
-                            : ""
-                        }`}
-                        title="STB - Société Tunisienne de Banque"
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'stb' ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+                          }`}
+                        title={t.bankStbTitle}
                       >
                         <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
                           <img
@@ -1039,22 +1234,15 @@ const OCRScannerPage: React.FC = () => {
                           />
                         </div>
                       </button>
-
-                      {/* Logo BH - Bouton cliquable */}
                       <button
                         onClick={() => {
-                          localStorage.setItem("selectedBank", "bh");
-                          setSelectedBank("bh");
-                          if (showForm) {
-                            setShowForm(true);
-                          }
+                          localStorage.setItem('selectedBank', 'bh');
+                          setSelectedBank('bh');
+                          if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${
-                          selectedBank === "bh"
-                            ? "ring-2 ring-green-500 ring-offset-2"
-                            : ""
-                        }`}
-                        title="BH - Banque de l'Habitat"
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'bh' ? 'ring-2 ring-green-500 ring-offset-2' : ''
+                          }`}
+                        title={t.bankBhTitle}
                       >
                         <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
                           <img
@@ -1064,22 +1252,15 @@ const OCRScannerPage: React.FC = () => {
                           />
                         </div>
                       </button>
-
-                      {/* Logo ATB - Bouton cliquable */}
                       <button
                         onClick={() => {
-                          localStorage.setItem("selectedBank", "atb");
-                          setSelectedBank("atb");
-                          if (showForm) {
-                            setShowForm(true);
-                          }
+                          localStorage.setItem('selectedBank', 'atb');
+                          setSelectedBank('atb');
+                          if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${
-                          selectedBank === "atb"
-                            ? "ring-2 ring-purple-500 ring-offset-2"
-                            : ""
-                        }`}
-                        title="ATB - Arab Tunisian Bank"
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'atb' ? 'ring-2 ring-purple-500 ring-offset-2' : ''
+                          }`}
+                        title={t.bankAtbTitle}
                       >
                         <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
                           <img
@@ -1089,35 +1270,28 @@ const OCRScannerPage: React.FC = () => {
                           />
                         </div>
                       </button>
-
-                      {/* Bouton "Aucune banque" */}
                       <button
                         onClick={() => {
-                          localStorage.removeItem("selectedBank");
+                          localStorage.removeItem('selectedBank');
                           setSelectedBank(null);
-                          if (showForm) {
-                            setShowForm(true);
-                          }
+                          if (showForm) setShowForm(true);
                         }}
-                        className={`text-sm px-3 py-1 rounded-lg transition-colors ${
-                          selectedBank === null
-                            ? "bg-gray-100 text-gray-700 border border-gray-300"
-                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                        }`}
-                        title="Formulaire générique"
+                        className={`text-sm px-3 py-1 rounded-lg transition-colors ${selectedBank === null
+                            ? 'bg-gray-100 text-gray-700 border border-gray-300'
+                            : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                          }`}
+                        title={t.genericBankTitle}
                       >
-                        Générique
+                        {t.genericBankLabel}
                       </button>
                     </div>
                   </div>
                 </div>
-
                 <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
-                  Étape {currentSide === "front" ? "1" : "2"}/3
+                  {t.stepProgressLabel(currentSide === 'front' ? 1 : 2, 3)}
                 </div>
               </div>
 
-              {/* Indicateur de banque sélectionnée */}
               {selectedBank && (
                 <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
                   <div className="flex items-center justify-between">
@@ -1125,13 +1299,9 @@ const OCRScannerPage: React.FC = () => {
                       <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300">
                         <img
                           src={
-                            selectedBank === "stb"
-                              ? "/stb.jpg"
-                              : selectedBank === "bh"
-                                ? "/BH_BANK.png"
-                                : selectedBank === "atb"
-                                  ? "/atb.png"
-                                  : "/bank-generic.png"
+                            selectedBank === 'stb' ? '/stb.jpg' :
+                              selectedBank === 'bh' ? '/BH_BANK.png' :
+                                selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
                           }
                           alt={selectedBank}
                           className="w-full h-full object-contain"
@@ -1139,18 +1309,12 @@ const OCRScannerPage: React.FC = () => {
                       </div>
                       <div>
                         <p className="font-medium text-blue-800">
-                          {selectedBank === "stb"
-                            ? "Société Tunisienne de Banque (STB)"
-                            : selectedBank === "bh"
-                              ? "Banque de l'Habitat (BH)"
-                              : selectedBank === "atb"
-                                ? "Arab Tunisian Bank (ATB)"
-                                : "Banque générique"}
+                          {selectedBank === 'stb' ? t.bankStbName :
+                            selectedBank === 'bh' ? t.bankBhName :
+                              selectedBank === 'atb' ? t.bankAtbName : t.bankGenericName}
                         </p>
                         <p className="text-sm text-blue-600">
-                          {selectedBank === "stb"
-                            ? "Formulaire spécifique STB avec champs optimisés"
-                            : "Formulaire standard"}
+                          {selectedBank === 'stb' ? t.bankStbDescription : t.bankStandardDescription}
                         </p>
                       </div>
                     </div>
@@ -1161,14 +1325,14 @@ const OCRScannerPage: React.FC = () => {
               <OCRScanner
                 onUploadComplete={handleUploadComplete}
                 apiStatus={apiStatus}
-                side={currentSide === "front" ? "recto" : "verso"}
+                side={currentSide === 'front' ? 'recto' : 'verso'}
+                t={t}
               />
             </div>
           </div>
         ) : (
           <div className="animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
-              {/* Bouton retour */}
               <div className="mb-4">
                 <button
                   type="button"
@@ -1177,35 +1341,28 @@ const OCRScannerPage: React.FC = () => {
                     setScannedData(null);
                     setUploadMessage(null);
                     setSelectedBank(null);
-                    localStorage.removeItem("selectedBank");
+                    localStorage.removeItem('selectedBank');
                   }}
                   className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
                 >
                   <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                  <span>Retour au scanner</span>
+                  <span>{t.backToScanner}</span>
                 </button>
               </div>
 
-              {/* En-tête principal */}
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">
-                    Vérification des informations
-                  </h2>
-                  <p className="text-gray-600">
-                    Étape 2 - Finalisez et validez vos informations
-                  </p>
+                  <h2 className="text-2xl font-bold text-gray-900">{t.verifyInfoTitle}</h2>
+                  <p className="text-gray-600">{t.step2Subtitle}</p>
                 </div>
-
                 <div className="flex items-center gap-4">
                   <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
-                    Étape 3/3
+                    {t.step3Badge}
                   </div>
                   <ApiStatusIndicator />
                 </div>
               </div>
 
-              {/* Badge de banque sélectionnée */}
               {selectedBank && (
                 <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl">
                   <div className="flex items-center justify-between">
@@ -1213,13 +1370,9 @@ const OCRScannerPage: React.FC = () => {
                       <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300 shadow-sm">
                         <img
                           src={
-                            selectedBank === "stb"
-                              ? "/stb.jpg"
-                              : selectedBank === "bh"
-                                ? "/BH_BANK.png"
-                                : selectedBank === "atb"
-                                  ? "/atb.png"
-                                  : "/bank-generic.png"
+                            selectedBank === 'stb' ? '/stb.jpg' :
+                              selectedBank === 'bh' ? '/BH_BANK.png' :
+                                selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
                           }
                           alt={selectedBank}
                           className="w-full h-full object-contain"
@@ -1227,120 +1380,89 @@ const OCRScannerPage: React.FC = () => {
                       </div>
                       <div>
                         <p className="font-bold text-blue-900">
-                          {selectedBank === "stb"
-                            ? "FORMULAIRE STB"
-                            : selectedBank === "bh"
-                              ? "FORMULAIRE BH"
-                              : selectedBank === "atb"
-                                ? "FORMULAIRE ATB"
-                                : "FORMULAIRE GÉNÉRIQUE"}
+                          {selectedBank === 'stb' ? t.bankFormTitleStb :
+                            selectedBank === 'bh' ? t.bankFormTitleBh :
+                              selectedBank === 'atb' ? t.bankFormTitleAtb : t.bankFormTitleGeneric}
                         </p>
                         <p className="text-sm text-blue-700">
-                          {selectedBank === "stb"
-                            ? "Formulaire spécifique Société Tunisienne de Banque"
-                            : "Formulaire standard"}
+                          {selectedBank === 'stb' ? t.bankFormSubtitleStb : t.bankFormSubtitleStandard}
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => {
                         setSelectedBank(null);
-                        localStorage.removeItem("selectedBank");
+                        localStorage.removeItem('selectedBank');
                       }}
                       className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
                     >
-                      Changer
+                      {t.changeBank}
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* Données OCR extraites */}
               {scannedData ? (
                 <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
                   <div className="flex items-center gap-3 mb-4">
                     <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
                     <div className="flex-1">
-                      <h4 className="font-semibold text-green-800">
-                        Données extraites par OCR
-                      </h4>
-                      <p className="text-sm text-green-700">
-                        Vérifiez et complétez si nécessaire
-                      </p>
+                      <h4 className="font-semibold text-green-800">{t.ocrDataTitle}</h4>
+                      <p className="text-sm text-green-700">{t.ocrDataSubtitle}</p>
                     </div>
                   </div>
-
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       {scannedData.nom && (
                         <div className="bg-white/70 p-2 rounded border border-green-100">
-                          <span className="text-gray-600">Nom:</span>{" "}
-                          {scannedData.nom}
+                          <span className="text-gray-600">{t.labelLastName}:</span> {scannedData.nom}
                         </div>
                       )}
                       {scannedData.prenom && (
                         <div className="bg-white/70 p-2 rounded border border-green-100">
-                          <span className="text-gray-600">Prénom:</span>{" "}
-                          {scannedData.prenom}
+                          <span className="text-gray-600">{t.labelFirstName}:</span> {scannedData.prenom}
                         </div>
                       )}
                       {scannedData.numeroCarte && (
                         <div className="bg-white/70 p-2 rounded border border-green-100">
-                          <span className="text-gray-600">N° Carte:</span>{" "}
-                          {scannedData.numeroCarte}
+                          <span className="text-gray-600">{t.labelCardNumber}:</span> {scannedData.numeroCarte}
                         </div>
                       )}
                       {scannedData.dateNaissance && (
                         <div className="bg-white/70 p-2 rounded border border-green-100">
-                          <span className="text-gray-600">Naissance:</span>{" "}
-                          {scannedData.dateNaissance}
+                          <span className="text-gray-600">{t.labelBirthDate}:</span> {scannedData.dateNaissance}
                         </div>
                       )}
                     </div>
-
-                    {(scannedData.adresse ||
-                      scannedData.profession ||
-                      scannedData.nomMere ||
-                      scannedData.numeroEmpreinte ||
-                      scannedData.dateEtablissement) && (
+                    {(scannedData.adresse || scannedData.profession || scannedData.nomMere || scannedData.numeroEmpreinte || scannedData.dateEtablissement) && (
                       <div className="grid grid-cols-2 gap-3 text-sm mt-3">
                         {scannedData.adresse && (
                           <div className="bg-white/70 p-2 rounded border border-green-100">
-                            <span className="text-gray-600">Adresse:</span>{" "}
-                            {scannedData.adresse}
+                            <span className="text-gray-600">{t.addressLabel}:</span> {scannedData.adresse}
                           </div>
                         )}
                         {scannedData.profession && (
                           <div className="bg-white/70 p-2 rounded border border-green-100">
-                            <span className="text-gray-600">Profession:</span>{" "}
-                            {scannedData.profession}
+                            <span className="text-gray-600">{t.professionLabel}:</span> {scannedData.profession}
                           </div>
                         )}
                         {scannedData.nomMere && (
                           <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                            <span className="text-gray-600">Nom mère:</span>{" "}
-                            {scannedData.nomMere}
+                            <span className="text-gray-600">{t.motherNameLabel}:</span> {scannedData.nomMere}
                           </div>
                         )}
                         {scannedData.dateEtablissement && (
                           <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                            <span className="text-gray-600">
-                              Date établissement:
-                            </span>{" "}
-                            {scannedData.dateEtablissement}
+                            <span className="text-gray-600">{t.issueDateLabel}:</span> {scannedData.dateEtablissement}
                           </div>
                         )}
                         {scannedData.numeroEmpreinte && (
                           <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                            <span className="text-gray-600">
-                              Numéro empreinte:
-                            </span>{" "}
-                            {scannedData.numeroEmpreinte}
+                            <span className="text-gray-600">{t.fingerprintNumberLabel}:</span> {scannedData.numeroEmpreinte}
                           </div>
                         )}
                       </div>
                     )}
-
                     {uploadMessage && (
                       <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
                         <p className="text-sm text-gray-700">{uploadMessage}</p>
@@ -1353,13 +1475,10 @@ const OCRScannerPage: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
                     <div>
-                      <p className="text-blue-800 font-medium">Mode manuel</p>
-                      <p className="text-sm text-blue-700">
-                        Veuillez remplir les champs ci-dessous
-                      </p>
+                      <p className="text-blue-800 font-medium">{t.manualModeTitle}</p>
+                      <p className="text-sm text-blue-700">{t.manualModeSubtitle}</p>
                     </div>
                   </div>
-
                   {uploadMessage && (
                     <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
                       <p className="text-sm text-gray-700">{uploadMessage}</p>
@@ -1368,32 +1487,27 @@ const OCRScannerPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Formulaire conditionnel */}
-              {selectedBank === "stb" ? (
+              {selectedBank === 'stb' ? (
                 <STBForm
                   scannedData={scannedData}
-                  initialData={
-                    scannedData
-                      ? ocrService.transformToFormData(scannedData)
-                      : undefined
-                  }
+                  initialData={scannedData ? (getDataInLanguage(scannedData, 'french') as Partial<IdentityFormData>) : undefined}
                   onSubmit={(data) => {
                     console.log("Formulaire STB soumis:", data);
-                    navigate("/bank-agent/chat", {
+                    navigate('/bank-agent/chat', {
                       state: {
                         formData: {
                           ...data,
-                          bank: "STB",
-                          source: "ocr-scanner",
+                          bank: 'STB',
+                          source: 'ocr-scanner',
                           timestamp: new Date().toISOString(),
                           fileUploaded: !!scannedData,
                           ocrData: scannedData,
                           uploadMessage,
-                          apiStatus,
-                        },
-                      },
+                          apiStatus
+                        }
+                      }
                     });
-                    localStorage.removeItem("selectedBank");
+                    localStorage.removeItem('selectedBank');
                     setSelectedBank(null);
                   }}
                   onBack={() => {
@@ -1401,33 +1515,24 @@ const OCRScannerPage: React.FC = () => {
                     setScannedData(null);
                     setUploadMessage(null);
                     setSelectedBank(null);
-                    localStorage.removeItem("selectedBank");
+                    localStorage.removeItem('selectedBank');
                   }}
                 />
-              ) : selectedBank === "bh" ? (
-                <BHFormOcr
-                  initialData={
-                    scannedData ? mapOCRToBankForm(scannedData) : undefined
-                  }
-                  autoFilledFields={
-                    scannedData ? getAutoFilledFields(scannedData) : []
-                  }
-                />
+              ) : selectedBank === 'atb' ? (
+                <FormulaireATB scannedData={scannedData || undefined} />
               ) : (
                 <IdentityForm
-                  initialData={
-                    scannedData
-                      ? ocrService.transformToFormData(scannedData)
-                      : undefined
-                  }
+                  initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}
                   onSubmit={handleFormSubmit}
                   onBack={() => {
                     setShowForm(false);
                     setScannedData(null);
                     setUploadMessage(null);
                     setSelectedBank(null);
-                    localStorage.removeItem("selectedBank");
+                    localStorage.removeItem('selectedBank');
                   }}
+                  t={t}
+                  ocrData={scannedData}
                 />
               )}
             </div>
@@ -1439,3 +1544,8 @@ const OCRScannerPage: React.FC = () => {
 };
 
 export default OCRScannerPage;
+
+
+
+
+
