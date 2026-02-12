@@ -25,6 +25,8 @@ import {
 } from "../../../api/ocrService";
 import STBForm from "./STBForm";
 import FormulaireATB from "./FormulaireATB";
+import { BHFormOcr } from "./BHFormOcr";
+import { mapOCRToBankForm, getAutoFilledFields } from "./ocrFormMapper";
 
 type IdentityCardData = OCRResponseData;
 
@@ -1730,6 +1732,15 @@ const OCRScannerPage: React.FC = () => {
                     setSelectedBank(null);
                     localStorage.removeItem("selectedBank");
                   }}
+                />
+              ) : selectedBank === "bh" ? (
+                <BHFormOcr
+                  initialData={
+                    scannedData ? mapOCRToBankForm(scannedData) : undefined
+                  }
+                  autoFilledFields={
+                    scannedData ? getAutoFilledFields(scannedData) : []
+                  }
                 />
               ) : selectedBank === "atb" ? (
                 <FormulaireATB scannedData={scannedData || undefined} />
