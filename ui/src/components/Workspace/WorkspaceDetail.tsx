@@ -2007,7 +2007,10 @@ export interface WorkspaceDetailHandle {
   triggerFileUpload: () => void;
 }
 
-const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(({ onStartChat }, ref) => {
+const WorkspaceDetail = forwardRef(function WorkspaceDetail(
+  { onStartChat }: WorkspaceDetailProps,
+  ref: React.ForwardedRef<WorkspaceDetailHandle>
+) {
   const [openConvMenuId, setOpenConvMenuId] = useState<string | null>(null);
   const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
   const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -2757,32 +2760,27 @@ const cancelSpeechRecording = () => {
   }}
 >
   {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
-{isRecording && (
+{isRecording && createPortal(
   <div style={{
     position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    inset: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
     display: 'flex',
-    alignItems: 'flex-start',  // ← Aligne en haut
+    alignItems: 'center',
     justifyContent: 'center',
     zIndex: 9999,
     backdropFilter: 'blur(4px)',
+    padding: '24px',
   }}>
-    
     <div style={{
       backgroundColor: 'white',
       borderRadius: '20px',
       padding: '32px',
       maxWidth: '500px',
-      width: '90%',
+      width: '100%',
       boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-      position: 'absolute',
-      top: '20%',             // ← Positionne à 20% du haut de l'écran
-      left: '50%',
-      transform: 'translateX(-50%)',
+      maxHeight: '85vh',
+      overflowY: 'auto',
     }}>
         {/* En-tête */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
@@ -2899,8 +2897,9 @@ const cancelSpeechRecording = () => {
         </div>
 
       </div>
-    </div>
-  )}
+    </div>,
+  document.body
+)}
 
 
             {/* Zone de texte - grandit vers le haut */}
