@@ -581,8 +581,8 @@ const OCRScanner: React.FC<{
 
           <button
             className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${isDisabled
-                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
+              ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+              : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
               }`}
             disabled={isDisabled}
           >
@@ -800,8 +800,8 @@ const IdentityForm: React.FC<{
               type="button"
               onClick={() => setDataLanguage('french')}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === 'french'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-gray-600 hover:bg-gray-100'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-100'
                 }`}
             >
               {t.showInFrench}
@@ -810,8 +810,8 @@ const IdentityForm: React.FC<{
               type="button"
               onClick={() => setDataLanguage('arabic')}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === 'arabic'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-gray-600 hover:bg-gray-100'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-100'
                 }`}
             >
               {t.showInArabic}
@@ -1119,6 +1119,9 @@ const OCRScannerPage: React.FC = () => {
 
       const combined = combineFrontAndBackData(actualFront, actualBack);
       setScannedData(combined);
+      console.log("✅ Combined scannedData:", combined);
+      console.log("✅ dateEtablissement:", combined.dateEtablissement);
+
       setShowForm(true);
 
       const bank = localStorage.getItem('selectedBank');
@@ -1156,14 +1159,14 @@ const OCRScannerPage: React.FC = () => {
   const ApiStatusIndicator = () => {
     return (
       <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === 'connected'
-          ? 'bg-green-100 text-green-700 border border-green-200'
-          : apiStatus === 'error'
-            ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
-            : 'bg-blue-100 text-blue-700 border border-blue-200'
+        ? 'bg-green-100 text-green-700 border border-green-200'
+        : apiStatus === 'error'
+          ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
+          : 'bg-blue-100 text-blue-700 border border-blue-200'
         }`}>
         <div className={`w-2 h-2 rounded-full ${apiStatus === 'connected' ? 'bg-green-500'
-            : apiStatus === 'error' ? 'bg-yellow-500'
-              : 'bg-blue-500 animate-pulse'
+          : apiStatus === 'error' ? 'bg-yellow-500'
+            : 'bg-blue-500 animate-pulse'
           }`}></div>
         <span className="font-medium">
           {apiStatus === 'connected' ? t.apiConnected
@@ -1277,8 +1280,8 @@ const OCRScannerPage: React.FC = () => {
                           if (showForm) setShowForm(true);
                         }}
                         className={`text-sm px-3 py-1 rounded-lg transition-colors ${selectedBank === null
-                            ? 'bg-gray-100 text-gray-700 border border-gray-300'
-                            : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                          ? 'bg-gray-100 text-gray-700 border border-gray-300'
+                          : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
                           }`}
                         title={t.genericBankTitle}
                       >
@@ -1519,7 +1522,12 @@ const OCRScannerPage: React.FC = () => {
                   }}
                 />
               ) : selectedBank === 'atb' ? (
-                <FormulaireATB scannedData={scannedData || undefined} />
+                <FormulaireATB
+                  scannedData={scannedData || undefined}
+                  initialData={scannedData ? (getDataInLanguage(scannedData, "french") as any) : undefined}
+                />
+
+
               ) : (
                 <IdentityForm
                   initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}

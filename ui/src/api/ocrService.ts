@@ -2,10 +2,6 @@
 
 const OCR_API_URL = 'https://ocrtranslator.preprodmindstate.cloud/ocr-translate/';
 
-// ───────────────────────────────────────────────
-// Interfaces
-// ───────────────────────────────────────────────
-
 export interface NewOCRResponse {
   success: boolean;
   filename: string;
@@ -105,10 +101,6 @@ function prefer(...values: any[]): string {
   return '';
 }
 
-// ───────────────────────────────────────────────
-// Helpers: éviter d'afficher de l'arabe en mode FR
-// ───────────────────────────────────────────────
-
 function containsArabic(text: string): boolean {
   return /[\u0600-\u06FF]/.test(text);
 }
@@ -125,9 +117,6 @@ function arOnly(v: any): string {
   return containsArabic(s) ? s : '';
 }
 
-// ───────────────────────────────────────────────
-// Fonctions de normalisation
-// ───────────────────────────────────────────────
 
 function normalizeDate(dateStr: string): string {
   if (!dateStr) return '';
@@ -190,8 +179,8 @@ function parseFrenchTranslation(translation: NewOCRResponse['translation']): OCR
   const coteRaw = pickFirst(data as any, ['coté', 'côté', 'Côté', 'Cote', 'cote']);
   const side =
     coteRaw.toLowerCase().includes('devant') ||
-    coteRaw.toLowerCase().includes('front') ||
-    coteRaw.toLowerCase().includes('recto')
+      coteRaw.toLowerCase().includes('front') ||
+      coteRaw.toLowerCase().includes('recto')
       ? 'front'
       : coteRaw.toLowerCase().includes('dos') ||
         coteRaw.toLowerCase().includes('arrière') ||
@@ -418,15 +407,23 @@ export function getDataInLanguage(
   // ✅ Mode FR: ne pas afficher de champs arabes (pas de fallback base.*)
   if (language === 'french' && fr) {
     const frDateN = pickFirst(fr, ['date_naissance', 'Date de naissance', 'date naissance']);
-    const frDateE = pickFirst(fr, ['date_etablissement', 'date_emission', "date d'établissement", "date d'émission"]);
-
+    const frDateE = pickFirst(fr, [
+      'date_etablissement',
+      'date_emission',
+      "date d'établissement",
+      "date d'émission",
+      'date_realisation',
+      'date réalisation',
+      'date de délivrance',
+      'date_delivrance',
+    ]);
     return {
       ...base,
 
       nom: frOnly(pickFirst(fr, ['nom', 'Nom'])) || '',
       prenom: frOnly(pickFirst(fr, ['prénom', 'prenom', 'Prénom', 'Prenom'])) || '',
-      numeroCarte: frOnly(pickFirst(fr, ['numero', 'numéro', 'Numero', 'Numéro'])) || '',
-      dateNaissance: frDateN ? normalizeDate(frDateN) : '',
+      numeroCarte:
+        frOnly(pickFirst(fr, ['numero', 'numéro', 'Numero', 'Numéro', 'numero_carte', 'N° carte', 'numero carte'])) || '', dateNaissance: frDateN ? normalizeDate(frDateN) : '',
       lieuNaissance: frOnly(pickFirst(fr, ['lieu_naissance', 'Lieu de naissance'])) || '',
 
       adresse: frOnly(pickFirst(fr, ['adresse', 'Adresse'])) || '',
