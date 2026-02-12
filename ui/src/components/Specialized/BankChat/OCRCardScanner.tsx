@@ -20,13 +20,555 @@ import STBForm from './STBForm';
 
 type IdentityCardData = OCRResponseData;
 
+type OCRTranslations = {
+  secureService: string;
+  scanIdTitle: string;
+  scanIdSubtitle: string;
+  scanSideTitle: (sideLabel: string) => string;
+  analyzing: string;
+  checkingConnection: string;
+  clickOrDrop: string;
+  addOtherSide: string;
+  dragDropBrowse: string;
+  waitingApi: string;
+  maxSize: string;
+  supportedFormats: string;
+  processing: string;
+  browseFiles: string;
+  dropHere: string;
+  processingInProgress: string;
+  rectoShort: string;
+  versoShort: string;
+  rectoFaceLabel: string;
+  versoFaceLabel: string;
+  rectoPreviewAlt: string;
+  versoPreviewAlt: string;
+  quickFixTitle: string;
+  corsInstall: string;
+  corsStartServer: string;
+  corsCheckUrl: string;
+  goToForm: string;
+  ocrFailure: string;
+  unexpectedError: string;
+  manualModeActivated: string;
+  frontInfoTitle: string;
+  frontInfoSubtitle: string;
+  backInfoTitle: string;
+  backInfoSubtitle: string;
+  lastNameLabel: string;
+  firstNameLabel: string;
+  birthDateLabel: string;
+  birthPlaceLabel: string;
+  cardNumberLabel: string;
+  addressLabel: string;
+  professionLabel: string;
+  motherNameLabel: string;
+  nationalityLabel: string;
+  datePlaceholder: string;
+  cancel: string;
+  downloadPdfTitle: string;
+  downloadPdf: string;
+  extractedInfoTitle: string;
+  generatedBy: string;
+  pdfFileName: string;
+  backToChat: string;
+  scanDocumentTitle: string;
+  step1Subtitle: string;
+  step1Badge: string;
+  backToScanner: string;
+  backToScannerNav: string;
+  backToChatNav: string;
+  backToFrontNav: string;
+  verifyInfoTitle: string;
+  step2Subtitle: string;
+  step2Badge: string;
+  step3Badge: string;
+  ocrDataTitle: string;
+  ocrDataSubtitle: string;
+  labelLastName: string;
+  labelFirstName: string;
+  labelCardNumber: string;
+  labelBirthDate: string;
+  issueDateLabel: string;
+  fingerprintNumberLabel: string;
+  manualModeTitle: string;
+  manualModeSubtitle: string;
+  apiConnected: string;
+  apiLocalCors: string;
+  apiConnecting: string;
+  stepProgressLabel: (current: number, total: number) => string;
+  partnersLabel: string;
+  bankStbName: string;
+  bankBhName: string;
+  bankAtbName: string;
+  bankGenericName: string;
+  bankStbDescription: string;
+  bankStandardDescription: string;
+  changeBank: string;
+  bankStbTitle: string;
+  bankBhTitle: string;
+  bankAtbTitle: string;
+  bankFormTitleStb: string;
+  bankFormTitleBh: string;
+  bankFormTitleAtb: string;
+  bankFormTitleGeneric: string;
+  bankFormSubtitleStb: string;
+  bankFormSubtitleStandard: string;
+  genericBankLabel: string;
+  genericBankTitle: string;
+  pdfLabels: Record<string, string>;
+};
+
+const ocrTranslations: Record<string, OCRTranslations> = {
+  Français: {
+    secureService: "Service OCR sécurisé",
+    scanIdTitle: "Scan de votre carte d'identité",
+    scanIdSubtitle: "Téléchargez une photo claire de votre carte d'identité",
+    scanSideTitle: (sideLabel: string) => `Scan du ${sideLabel} de votre carte d'identité`,
+    analyzing: "Analyse en cours...",
+    checkingConnection: "Vérification de la connexion...",
+    clickOrDrop: "Cliquez ou déposez votre fichier",
+    addOtherSide: "Ajouter l'autre face",
+    dragDropBrowse: "Glissez-déposez votre fichier ici ou cliquez pour parcourir",
+    waitingApi: "Attente de la connexion API...",
+    maxSize: "Max 20MB",
+    supportedFormats: "JPG, PNG, PDF",
+    processing: "Traitement...",
+    browseFiles: "Parcourir les fichiers",
+    dropHere: "Déposez votre fichier ici",
+    processingInProgress: "Traitement en cours...",
+    rectoShort: "recto",
+    versoShort: "verso",
+    rectoFaceLabel: "Recto (face avant)",
+    versoFaceLabel: "Verso (face arrière)",
+    rectoPreviewAlt: "Aperçu recto",
+    versoPreviewAlt: "Aperçu verso",
+    quickFixTitle: "Solution rapide :",
+    corsInstall: "Installez l'extension \"Allow CORS\" sur Chrome/Firefox",
+    corsStartServer: "Démarrez le serveur FastAPI :",
+    corsCheckUrl: "Vérifiez l'URL : http://localhost:8000",
+    goToForm: "Passer directement au formulaire",
+    ocrFailure: "Échec de l'extraction OCR",
+    unexpectedError: "Une erreur inattendue s'est produite",
+    manualModeActivated: "Mode manuel activé",
+    frontInfoTitle: "Informations recto CIN",
+    frontInfoSubtitle: "Données extraites de la face avant",
+    backInfoTitle: "Informations verso",
+    backInfoSubtitle: "Données extraites du verso",
+    lastNameLabel: "Nom",
+    firstNameLabel: "Prénom",
+    birthDateLabel: "Date de naissance",
+    birthPlaceLabel: "Lieu de naissance",
+    cardNumberLabel: "Numéro de carte",
+    addressLabel: "Adresse",
+    professionLabel: "Profession",
+    motherNameLabel: "Nom et prénom de la mère",
+    nationalityLabel: "Nationalité",
+    datePlaceholder: "JJ/MM/AAAA",
+    cancel: "Annuler",
+    downloadPdfTitle: "Télécharger en PDF",
+    downloadPdf: "Télécharger PDF",
+    extractedInfoTitle: "Informations extraites",
+    generatedBy: "© Extrait généré par MindState AI - OCR Scanner",
+    pdfFileName: "Identity_Card_Data.pdf",
+    backToChat: "Retour au chat",
+    scanDocumentTitle: "Scanner votre document",
+    step1Subtitle: "Étape 1 - Capture de votre carte d'identité",
+    step1Badge: "Étape 1/2",
+    backToScanner: "Retour au scanner",
+    backToScannerNav: "Retour au scanner",
+    backToChatNav: "Retour au chat",
+    backToFrontNav: "Retour à la face recto",
+    verifyInfoTitle: "Vérification des informations",
+    step2Subtitle: "Étape 2 - Finalisez et validez vos informations",
+    step2Badge: "Étape 2/2",
+    step3Badge: "Étape 3/3",
+    ocrDataTitle: "Données extraites par OCR",
+    ocrDataSubtitle: "Vérifiez et complétez si nécessaire",
+    labelLastName: "Nom",
+    labelFirstName: "Prénom",
+    labelCardNumber: "N° Carte",
+    labelBirthDate: "Naissance",
+    issueDateLabel: "Date d'établissement",
+    fingerprintNumberLabel: "Numéro d'empreinte",
+    manualModeTitle: "Mode manuel",
+    manualModeSubtitle: "Veuillez remplir les champs ci-dessous",
+    apiConnected: "API Connectée",
+    apiLocalCors: "Mode Local (CORS)",
+    apiConnecting: "Connexion...",
+    stepProgressLabel: (current: number, total: number) => `Étape ${current}/${total}`,
+    partnersLabel: "Partenaires :",
+    bankStbName: "Société Tunisienne de Banque (STB)",
+    bankBhName: "Banque de l'Habitat (BH)",
+    bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankGenericName: "Banque générique",
+    bankStbDescription: "Formulaire spécifique STB avec champs optimisés",
+    bankStandardDescription: "Formulaire standard",
+    changeBank: "Changer",
+    bankStbTitle: "STB - Société Tunisienne de Banque",
+    bankBhTitle: "BH - Banque de l'Habitat",
+    bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankFormTitleStb: "FORMULAIRE STB",
+    bankFormTitleBh: "FORMULAIRE BH",
+    bankFormTitleAtb: "FORMULAIRE ATB",
+    bankFormTitleGeneric: "FORMULAIRE GÉNÉRIQUE",
+    bankFormSubtitleStb: "Formulaire spécifique Société Tunisienne de Banque",
+    bankFormSubtitleStandard: "Formulaire standard",
+    genericBankLabel: "Générique",
+    genericBankTitle: "Formulaire générique",
+    pdfLabels: {
+      nom: "Nom",
+      prenom: "Prénom",
+      dateNaissance: "Date de naissance",
+      lieuNaissance: "Lieu de naissance",
+      numeroCarte: "Numéro de carte",
+      adresse: "Adresse",
+      profession: "Profession",
+      nomMere: "Nom et prénom de la mère",
+      nationalite: "Nationalité",
+    },
+  },
+  English: {
+    secureService: "Secure OCR service",
+    scanIdTitle: "Scan your identity card",
+    scanIdSubtitle: "Upload a clear photo of your identity card",
+    scanSideTitle: (sideLabel: string) => `Scan the ${sideLabel} side of your ID card`,
+    analyzing: "Analyzing...",
+    checkingConnection: "Checking connection...",
+    clickOrDrop: "Click or drop your file",
+    addOtherSide: "Add the other side",
+    dragDropBrowse: "Drag and drop your file here or click to browse",
+    waitingApi: "Waiting for API connection...",
+    maxSize: "Max 20MB",
+    supportedFormats: "JPG, PNG, PDF",
+    processing: "Processing...",
+    browseFiles: "Browse files",
+    dropHere: "Drop your file here",
+    processingInProgress: "Processing...",
+    rectoShort: "front",
+    versoShort: "back",
+    rectoFaceLabel: "Front (front side)",
+    versoFaceLabel: "Back (back side)",
+    rectoPreviewAlt: "Front preview",
+    versoPreviewAlt: "Back preview",
+    quickFixTitle: "Quick fix:",
+    corsInstall: "Install the \"Allow CORS\" extension on Chrome/Firefox",
+    corsStartServer: "Start the FastAPI server:",
+    corsCheckUrl: "Check the URL: http://localhost:8000",
+    goToForm: "Go directly to the form",
+    ocrFailure: "OCR extraction failed",
+    unexpectedError: "An unexpected error occurred",
+    manualModeActivated: "Manual mode enabled",
+    frontInfoTitle: "Front side information",
+    frontInfoSubtitle: "Data extracted from the front",
+    backInfoTitle: "Back side information",
+    backInfoSubtitle: "Data extracted from the back",
+    lastNameLabel: "Last name",
+    firstNameLabel: "First name",
+    birthDateLabel: "Date of birth",
+    birthPlaceLabel: "Place of birth",
+    cardNumberLabel: "Card number",
+    addressLabel: "Address",
+    professionLabel: "Profession",
+    motherNameLabel: "Mother's full name",
+    nationalityLabel: "Nationality",
+    datePlaceholder: "DD/MM/YYYY",
+    cancel: "Cancel",
+    downloadPdfTitle: "Download PDF",
+    downloadPdf: "Download PDF",
+    extractedInfoTitle: "Extracted information",
+    generatedBy: "© Extract generated by MindState AI - OCR Scanner",
+    pdfFileName: "Identity_Card_Data.pdf",
+    backToChat: "Back to chat",
+    scanDocumentTitle: "Scan your document",
+    step1Subtitle: "Step 1 - Capture your identity card",
+    step1Badge: "Step 1/2",
+    backToScanner: "Back to scanner",
+    backToScannerNav: "Back to scanner",
+    backToChatNav: "Back to chat",
+    backToFrontNav: "Back to the front side",
+    verifyInfoTitle: "Verify information",
+    step2Subtitle: "Step 2 - Finalize and confirm your information",
+    step2Badge: "Step 2/2",
+    step3Badge: "Step 3/3",
+    ocrDataTitle: "OCR extracted data",
+    ocrDataSubtitle: "Review and complete if needed",
+    labelLastName: "Last name",
+    labelFirstName: "First name",
+    labelCardNumber: "Card No.",
+    labelBirthDate: "Birth",
+    issueDateLabel: "Issue date",
+    fingerprintNumberLabel: "Fingerprint number",
+    manualModeTitle: "Manual mode",
+    manualModeSubtitle: "Please fill in the fields below",
+    apiConnected: "API Connected",
+    apiLocalCors: "Local mode (CORS)",
+    apiConnecting: "Connecting...",
+    stepProgressLabel: (current: number, total: number) => `Step ${current}/${total}`,
+    partnersLabel: "Partners:",
+    bankStbName: "Société Tunisienne de Banque (STB)",
+    bankBhName: "Banque de l'Habitat (BH)",
+    bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankGenericName: "Generic bank",
+    bankStbDescription: "STB-specific form with optimized fields",
+    bankStandardDescription: "Standard form",
+    changeBank: "Change",
+    bankStbTitle: "STB - Société Tunisienne de Banque",
+    bankBhTitle: "BH - Banque de l'Habitat",
+    bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankFormTitleStb: "STB FORM",
+    bankFormTitleBh: "BH FORM",
+    bankFormTitleAtb: "ATB FORM",
+    bankFormTitleGeneric: "GENERIC FORM",
+    bankFormSubtitleStb: "STB-specific form",
+    bankFormSubtitleStandard: "Standard form",
+    genericBankLabel: "Generic",
+    genericBankTitle: "Generic form",
+    pdfLabels: {
+      nom: "Last name",
+      prenom: "First name",
+      dateNaissance: "Date of birth",
+      lieuNaissance: "Place of birth",
+      numeroCarte: "Card number",
+      adresse: "Address",
+      profession: "Profession",
+      nomMere: "Mother's full name",
+      nationalite: "Nationality",
+    },
+  },
+  Espagnol: {
+    secureService: "Servicio OCR seguro",
+    scanIdTitle: "Escanee su documento de identidad",
+    scanIdSubtitle: "Suba una foto clara de su documento de identidad",
+    scanSideTitle: (sideLabel: string) => `Escanee el ${sideLabel} de su documento de identidad`,
+    analyzing: "Analizando...",
+    checkingConnection: "Verificando conexión...",
+    clickOrDrop: "Haga clic o suelte su archivo",
+    addOtherSide: "Agregar la otra cara",
+    dragDropBrowse: "Arrastre y suelte su archivo aquí o haga clic para buscar",
+    waitingApi: "Esperando la conexión con la API...",
+    maxSize: "Máx. 20MB",
+    supportedFormats: "JPG, PNG, PDF",
+    processing: "Procesando...",
+    browseFiles: "Explorar archivos",
+    dropHere: "Suelte su archivo aquí",
+    processingInProgress: "Procesando...",
+    rectoShort: "anverso",
+    versoShort: "reverso",
+    rectoFaceLabel: "Anverso (cara frontal)",
+    versoFaceLabel: "Reverso (cara posterior)",
+    rectoPreviewAlt: "Vista previa del anverso",
+    versoPreviewAlt: "Vista previa del reverso",
+    quickFixTitle: "Solución rápida:",
+    corsInstall: "Instale la extensión \"Allow CORS\" en Chrome/Firefox",
+    corsStartServer: "Inicie el servidor FastAPI:",
+    corsCheckUrl: "Verifique la URL: http://localhost:8000",
+    goToForm: "Ir directamente al formulario",
+    ocrFailure: "Falló la extracción OCR",
+    unexpectedError: "Ocurrió un error inesperado",
+    manualModeActivated: "Modo manual activado",
+    frontInfoTitle: "Información del anverso",
+    frontInfoSubtitle: "Datos extraídos del anverso",
+    backInfoTitle: "Información del reverso",
+    backInfoSubtitle: "Datos extraídos del reverso",
+    lastNameLabel: "Apellido",
+    firstNameLabel: "Nombre",
+    birthDateLabel: "Fecha de nacimiento",
+    birthPlaceLabel: "Lugar de nacimiento",
+    cardNumberLabel: "Número de tarjeta",
+    addressLabel: "Dirección",
+    professionLabel: "Profesión",
+    motherNameLabel: "Nombre completo de la madre",
+    nationalityLabel: "Nacionalidad",
+    datePlaceholder: "DD/MM/AAAA",
+    cancel: "Cancelar",
+    downloadPdfTitle: "Descargar PDF",
+    downloadPdf: "Descargar PDF",
+    extractedInfoTitle: "Información extraída",
+    generatedBy: "© Extracto generado por MindState AI - OCR Scanner",
+    pdfFileName: "Identity_Card_Data.pdf",
+    backToChat: "Volver al chat",
+    scanDocumentTitle: "Escanee su documento",
+    step1Subtitle: "Paso 1 - Capture su documento de identidad",
+    step1Badge: "Paso 1/2",
+    backToScanner: "Volver al escáner",
+    backToScannerNav: "Volver al escáner",
+    backToChatNav: "Volver al chat",
+    backToFrontNav: "Volver al anverso",
+    verifyInfoTitle: "Verificar información",
+    step2Subtitle: "Paso 2 - Finalice y valide su información",
+    step2Badge: "Paso 2/2",
+    step3Badge: "Paso 3/3",
+    ocrDataTitle: "Datos extraídos por OCR",
+    ocrDataSubtitle: "Revise y complete si es necesario",
+    labelLastName: "Apellido",
+    labelFirstName: "Nombre",
+    labelCardNumber: "N.º de tarjeta",
+    labelBirthDate: "Nacimiento",
+    issueDateLabel: "Fecha de emisión",
+    fingerprintNumberLabel: "Número de huella",
+    manualModeTitle: "Modo manual",
+    manualModeSubtitle: "Complete los campos a continuación",
+    apiConnected: "API conectada",
+    apiLocalCors: "Modo local (CORS)",
+    apiConnecting: "Conectando...",
+    stepProgressLabel: (current: number, total: number) => `Paso ${current}/${total}`,
+    partnersLabel: "Socios:",
+    bankStbName: "Société Tunisienne de Banque (STB)",
+    bankBhName: "Banque de l'Habitat (BH)",
+    bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankGenericName: "Banco genérico",
+    bankStbDescription: "Formulario específico STB con campos optimizados",
+    bankStandardDescription: "Formulario estándar",
+    changeBank: "Cambiar",
+    bankStbTitle: "STB - Société Tunisienne de Banque",
+    bankBhTitle: "BH - Banque de l'Habitat",
+    bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankFormTitleStb: "FORMULARIO STB",
+    bankFormTitleBh: "FORMULARIO BH",
+    bankFormTitleAtb: "FORMULARIO ATB",
+    bankFormTitleGeneric: "FORMULARIO GENÉRICO",
+    bankFormSubtitleStb: "Formulario específico de STB",
+    bankFormSubtitleStandard: "Formulario estándar",
+    genericBankLabel: "Genérico",
+    genericBankTitle: "Formulario genérico",
+    pdfLabels: {
+      nom: "Apellido",
+      prenom: "Nombre",
+      dateNaissance: "Fecha de nacimiento",
+      lieuNaissance: "Lugar de nacimiento",
+      numeroCarte: "Número de tarjeta",
+      adresse: "Dirección",
+      profession: "Profesión",
+      nomMere: "Nombre completo de la madre",
+      nationalite: "Nacionalidad",
+    },
+  },
+  Deutsch: {
+    secureService: "Sicherer OCR-Dienst",
+    scanIdTitle: "Scannen Sie Ihren Ausweis",
+    scanIdSubtitle: "Laden Sie ein klares Foto Ihres Ausweises hoch",
+    scanSideTitle: (sideLabel: string) => `Scannen Sie die ${sideLabel}-Seite Ihres Ausweises`,
+    analyzing: "Analyse läuft...",
+    checkingConnection: "Verbindung wird geprüft...",
+    clickOrDrop: "Klicken oder Datei ablegen",
+    addOtherSide: "Andere Seite hinzufügen",
+    dragDropBrowse: "Datei hier ablegen oder zum Durchsuchen klicken",
+    waitingApi: "Warten auf API-Verbindung...",
+    maxSize: "Max. 20MB",
+    supportedFormats: "JPG, PNG, PDF",
+    processing: "Verarbeitung...",
+    browseFiles: "Dateien auswählen",
+    dropHere: "Datei hier ablegen",
+    processingInProgress: "Verarbeitung läuft...",
+    rectoShort: "Vorderseite",
+    versoShort: "Rückseite",
+    rectoFaceLabel: "Vorderseite (Frontseite)",
+    versoFaceLabel: "Rückseite (Rückseite)",
+    rectoPreviewAlt: "Vorschau Vorderseite",
+    versoPreviewAlt: "Vorschau Rückseite",
+    quickFixTitle: "Schnelle Lösung:",
+    corsInstall: "Installieren Sie die Erweiterung \"Allow CORS\" in Chrome/Firefox",
+    corsStartServer: "Starten Sie den FastAPI-Server:",
+    corsCheckUrl: "Prüfen Sie die URL: http://localhost:8000",
+    goToForm: "Direkt zum Formular",
+    ocrFailure: "OCR-Extraktion fehlgeschlagen",
+    unexpectedError: "Ein unerwarteter Fehler ist aufgetreten",
+    manualModeActivated: "Manueller Modus aktiviert",
+    frontInfoTitle: "Informationen Vorderseite",
+    frontInfoSubtitle: "Daten von der Vorderseite",
+    backInfoTitle: "Informationen Rückseite",
+    backInfoSubtitle: "Daten von der Rückseite",
+    lastNameLabel: "Nachname",
+    firstNameLabel: "Vorname",
+    birthDateLabel: "Geburtsdatum",
+    birthPlaceLabel: "Geburtsort",
+    cardNumberLabel: "Kartennummer",
+    addressLabel: "Adresse",
+    professionLabel: "Beruf",
+    motherNameLabel: "Name der Mutter",
+    nationalityLabel: "Nationalität",
+    datePlaceholder: "TT/MM/JJJJ",
+    cancel: "Abbrechen",
+    downloadPdfTitle: "PDF herunterladen",
+    downloadPdf: "PDF herunterladen",
+    extractedInfoTitle: "Extrahierte Informationen",
+    generatedBy: "© Auszug erstellt von MindState AI - OCR Scanner",
+    pdfFileName: "Identity_Card_Data.pdf",
+    backToChat: "Zurück zum Chat",
+    scanDocumentTitle: "Dokument scannen",
+    step1Subtitle: "Schritt 1 - Ausweis erfassen",
+    step1Badge: "Schritt 1/2",
+    backToScanner: "Zurück zum Scanner",
+    backToScannerNav: "Zurück zum Scanner",
+    backToChatNav: "Zurück zum Chat",
+    backToFrontNav: "Zurück zur Vorderseite",
+    verifyInfoTitle: "Informationen prüfen",
+    step2Subtitle: "Schritt 2 - Informationen finalisieren und bestätigen",
+    step2Badge: "Schritt 2/2",
+    step3Badge: "Schritt 3/3",
+    ocrDataTitle: "OCR-extrahierte Daten",
+    ocrDataSubtitle: "Bitte prüfen und ergänzen",
+    labelLastName: "Nachname",
+    labelFirstName: "Vorname",
+    labelCardNumber: "Kartennr.",
+    labelBirthDate: "Geburt",
+    issueDateLabel: "Ausstellungsdatum",
+    fingerprintNumberLabel: "Fingerabdrucknummer",
+    manualModeTitle: "Manueller Modus",
+    manualModeSubtitle: "Bitte füllen Sie die Felder unten aus",
+    apiConnected: "API verbunden",
+    apiLocalCors: "Lokaler Modus (CORS)",
+    apiConnecting: "Verbindung...",
+    stepProgressLabel: (current: number, total: number) => `Schritt ${current}/${total}`,
+    partnersLabel: "Partner:",
+    bankStbName: "Société Tunisienne de Banque (STB)",
+    bankBhName: "Banque de l'Habitat (BH)",
+    bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankGenericName: "Generische Bank",
+    bankStbDescription: "STB-spezifisches Formular mit optimierten Feldern",
+    bankStandardDescription: "Standardformular",
+    changeBank: "Ändern",
+    bankStbTitle: "STB - Société Tunisienne de Banque",
+    bankBhTitle: "BH - Banque de l'Habitat",
+    bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankFormTitleStb: "STB-FORMULAR",
+    bankFormTitleBh: "BH-FORMULAR",
+    bankFormTitleAtb: "ATB-FORMULAR",
+    bankFormTitleGeneric: "STANDARD-FORMULAR",
+    bankFormSubtitleStb: "STB-spezifisches Formular",
+    bankFormSubtitleStandard: "Standardformular",
+    genericBankLabel: "Standard",
+    genericBankTitle: "Standardformular",
+    pdfLabels: {
+      nom: "Nachname",
+      prenom: "Vorname",
+      dateNaissance: "Geburtsdatum",
+      lieuNaissance: "Geburtsort",
+      numeroCarte: "Kartennummer",
+      adresse: "Adresse",
+      profession: "Beruf",
+      nomMere: "Name der Mutter",
+      nationalite: "Nationalität",
+    },
+  },
+};
+
+const getSelectedLanguage = () => {
+  return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const getOCRTranslations = (language: string) => {
+  return ocrTranslations[language as keyof typeof ocrTranslations] || ocrTranslations.Français;
+};
+
 // ─── OCRScanner Component ───────────────────────────────────────────────────
-// ─── OCRScanner Component (REPLACE your current OCRScanner with this) ───
 const OCRScanner: React.FC<{
   onUploadComplete: (response: UploadResponse) => void;
   apiStatus: 'checking' | 'connected' | 'error';
   side: 'recto' | 'verso';
-}> = ({ onUploadComplete, apiStatus, side }) => {
+  t: OCRTranslations;
+}> = ({ onUploadComplete, apiStatus, side, t }) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -43,16 +585,22 @@ const OCRScanner: React.FC<{
     setError(null);
     setProgress(0);
 
+    // Fake progress animation
     const progressInterval = setInterval(() => {
       setProgress(prev => Math.min(prev + 15, 85));
     }, 300);
 
     try {
       const result: UploadResponse = await ocrService.uploadDocument(file);
+
       setProgress(100);
+
+      if (!result.success || !result.data) {
+        setError(result.message || t.ocrFailure);
+      }
       onUploadComplete(result);
     } catch (err: any) {
-      setError(err.message || "Une erreur inattendue s'est produite");
+      setError(err.message || t.unexpectedError);
     } finally {
       clearInterval(progressInterval);
       setTimeout(() => {
@@ -122,22 +670,19 @@ const OCRScanner: React.FC<{
 
   const isDisabled = uploading || apiStatus === 'checking';
 
-  // helper to get the other side name (for text/UX)
-  const otherSide = side === 'recto' ? 'verso' : 'recto';
-
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
           <Shield className="w-4 h-4" />
-          <span className="text-sm font-medium">Service OCR sécurisé</span>
+          <span className="text-sm font-medium">{t.secureService}</span>
         </div>
 
         <h3 className="text-2xl font-semibold text-gray-900 mb-2">
-          Scan du {side} de votre carte d'identité
+          {t.scanSideTitle(side === 'recto' ? t.rectoShort : t.versoShort)}
         </h3>
         <p className="text-gray-600 max-w-md mx-auto">
-          Téléchargez une photo claire de votre carte d'identité
+          {t.scanIdSubtitle}
         </p>
       </div>
 
@@ -149,7 +694,7 @@ const OCRScanner: React.FC<{
               {sidePreviews.recto ? (
                 <img
                   src={sidePreviews.recto}
-                  alt="Recto preview"
+                  alt={t.rectoPreviewAlt}
                   className="w-full h-full object-contain"
                   onLoad={() => {
                     try { URL.revokeObjectURL(sidePreviews.recto as string); } catch {}
@@ -161,7 +706,7 @@ const OCRScanner: React.FC<{
             </div>
             <div className="flex-1">
               <div className="font-medium text-gray-800 truncate">{sideFiles.recto.name}</div>
-              <div className="text-sm text-gray-500">Recto (face avant)</div>
+              <div className="text-sm text-gray-500">{t.rectoFaceLabel}</div>
             </div>
             {/* allow clearing recto preview from scanner if needed */}
             <button
@@ -186,7 +731,7 @@ const OCRScanner: React.FC<{
               {sidePreviews.verso ? (
                 <img
                   src={sidePreviews.verso}
-                  alt="Verso preview"
+                  alt={t.versoPreviewAlt}
                   className="w-full h-full object-contain"
                   onLoad={() => {
                     try { URL.revokeObjectURL(sidePreviews.verso as string); } catch {}
@@ -198,7 +743,7 @@ const OCRScanner: React.FC<{
             </div>
             <div className="flex-1">
               <div className="font-medium text-gray-800 truncate">{sideFiles.verso.name}</div>
-              <div className="text-sm text-gray-500">Verso (face arrière)</div>
+              <div className="text-sm text-gray-500">{t.versoFaceLabel}</div>
             </div>
             <button
               onClick={() => {
@@ -242,18 +787,18 @@ const OCRScanner: React.FC<{
               {/* UX: if current side already has one file -> prompt to add the other face,
                   otherwise default instruction */}
               { (sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
-                ? `Ajouter l’autre face`
-                : 'Cliquez ou déposez votre fichier'
+                ? t.addOtherSide
+                : t.clickOrDrop
               }
             </h4>
             <p className="text-gray-600 mb-3">
               {apiStatus === 'connected'
-                ? 'Glissez-déposez votre fichier ici ou cliquez pour parcourir'
-                : 'Attente de la connexion API...'}
+                ? t.dragDropBrowse
+                : t.waitingApi}
             </p>
             <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
-              <span className="px-2 py-1 bg-gray-100 rounded-full">Max 20MB</span>
-              <span className="px-2 py-1 bg-gray-100 rounded-full">JPG, PNG, PDF</span>
+              <span className="px-2 py-1 bg-gray-100 rounded-full">{t.maxSize}</span>
+              <span className="px-2 py-1 bg-gray-100 rounded-full">{t.supportedFormats}</span>
             </div>
           </div>
 
@@ -268,12 +813,12 @@ const OCRScanner: React.FC<{
             {uploading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Traitement...
+                {t.processing}
               </>
             ) : (
               <>
                 <Upload className="w-5 h-5" />
-                Parcourir les fichiers
+                {t.browseFiles}
               </>
             )}
           </button>
@@ -291,7 +836,7 @@ const OCRScanner: React.FC<{
         {dragOver && (
           <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
             <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
-              <p className="text-blue-600 font-medium">Déposez votre fichier ici</p>
+              <p className="text-blue-600 font-medium">{t.dropHere}</p>
             </div>
           </div>
         )}
@@ -303,11 +848,11 @@ const OCRScanner: React.FC<{
             <p className="font-medium">{error}</p>
             {error.includes('CORS') && (
               <div className="text-sm text-red-600 mt-2 p-2 bg-red-100 rounded">
-                <p className="font-medium">Solution rapide :</p>
+                <p className="font-medium">{t.quickFixTitle}</p>
                 <ul className="text-left list-disc pl-4 mt-1 space-y-1">
-                  <li>Installez l'extension "Allow CORS" sur Chrome/Firefox</li>
-                  <li>Démarrez le serveur FastAPI : <code>uvicorn src.ocr.main:app --reload</code></li>
-                  <li>Vérifiez l'URL : http://localhost:8000</li>
+                  <li>{t.corsInstall}</li>
+                  <li>{t.corsStartServer} <code>uvicorn src.ocr.main:app --reload</code></li>
+                  <li>{t.corsCheckUrl}</li>
                 </ul>
               </div>
             )}
@@ -323,7 +868,8 @@ const IdentityForm: React.FC<{
   initialData?: Partial<IdentityFormData>;
   onSubmit: (data: IdentityFormData) => void;
   onBack?: () => void;
-}> = ({ initialData, onSubmit, onBack }) => {
+  t: OCRTranslations;
+}> = ({ initialData, onSubmit, onBack, t }) => {
   const [formData, setFormData] = useState<IdentityFormData>({
     nom: '',
     prenom: '',
@@ -374,7 +920,7 @@ const IdentityForm: React.FC<{
 
             doc.setFontSize(9);
             doc.setTextColor(107, 114, 128);
-            const copyrightText = "© Extrait généré par MindState AI - OCR Scanner";
+            const copyrightText = t.generatedBy;
             const textWidth = doc.getTextWidth(copyrightText);
 
             const spacing = 2;
@@ -396,14 +942,7 @@ const IdentityForm: React.FC<{
     doc.setDrawColor(229, 231, 235);
     doc.line(margin, 35, pageWidth - margin, 35);
 
-    const fieldLabels: Record<string, string> = {
-      firstName: "Prénom",
-      lastName: "Nom",
-      birthDate: "Date de naissance",
-      cin: "Numéro CIN",
-      address: "Adresse",
-      gender: "Genre",
-    };
+    const fieldLabels = t.pdfLabels;
 
     const htmlContent = Object.entries(formData)
         .map(([key, value]) => {
@@ -430,7 +969,7 @@ const IdentityForm: React.FC<{
     `;
 
     tempDiv.innerHTML = `
-      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">Informations Extraites</h2>
+      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
       <div style="font-size: 14px; line-height: 1.6;">
         ${htmlContent}
       </div>
@@ -453,7 +992,7 @@ const IdentityForm: React.FC<{
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
     doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
-    doc.save("Identity_Card_Data.pdf");
+    doc.save(t.pdfFileName);
   };
 
   useEffect(() => {
@@ -476,20 +1015,21 @@ const IdentityForm: React.FC<{
   return (
       <form onSubmit={handleSubmit} className="space-y-8">
         <div className="space-y-6">
+          {/* Section 1: Infos recto (toujours présentes) */}
           <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
                 <User className="w-5 h-5 text-blue-600" />
               </div>
               <div>
-                <h3 className="font-semibold text-xl text-gray-800">Informations recto CIN</h3>
-                <p className="text-gray-600 text-sm">Données extraites de la face avant</p>
+                <h3 className="font-semibold text-xl text-gray-800">{t.frontInfoTitle}</h3>
+                <p className="text-gray-600 text-sm">{t.frontInfoSubtitle}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Nom *</label>
+                <label className="block text-sm font-medium text-gray-700">{t.lastNameLabel} *</label>
                 <input
                     type="text"
                     name="nom"
@@ -500,7 +1040,7 @@ const IdentityForm: React.FC<{
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Prénom *</label>
+                <label className="block text-sm font-medium text-gray-700">{t.firstNameLabel} *</label>
                 <input
                     type="text"
                     name="prenom"
@@ -511,19 +1051,19 @@ const IdentityForm: React.FC<{
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Date de naissance *</label>
+                <label className="block text-sm font-medium text-gray-700">{t.birthDateLabel} *</label>
                 <input
                     type="text"
                     name="dateNaissance"
                     value={formData.dateNaissance}
                     onChange={handleChange}
-                    placeholder="JJ/MM/AAAA"
+                    placeholder={t.datePlaceholder}
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                     required
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Lieu de naissance</label>
+                <label className="block text-sm font-medium text-gray-700">{t.birthPlaceLabel}</label>
                 <input
                     type="text"
                     name="lieuNaissance"
@@ -533,7 +1073,7 @@ const IdentityForm: React.FC<{
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700">Numéro de carte *</label>
+                <label className="block text-sm font-medium text-gray-700">{t.cardNumberLabel} *</label>
                 <input
                     type="text"
                     name="numeroCarte"
@@ -554,15 +1094,15 @@ const IdentityForm: React.FC<{
                     <CreditCard className="w-5 h-5 text-green-600" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-xl text-gray-800">Informations verso</h3>
-                    <p className="text-gray-600 text-sm">Données extraites du verso</p>
+                    <h3 className="font-semibold text-xl text-gray-800">{t.backInfoTitle}</h3>
+                    <p className="text-gray-600 text-sm">{t.backInfoSubtitle}</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {formData.adresse && (
                       <div className="space-y-2 md:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700">Adresse</label>
+                        <label className="block text-sm font-medium text-gray-700">{t.addressLabel}</label>
                         <input
                             type="text"
                             name="adresse"
@@ -574,7 +1114,7 @@ const IdentityForm: React.FC<{
                   )}
                   {formData.profession && (
                       <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Profession</label>
+                        <label className="block text-sm font-medium text-gray-700">{t.professionLabel}</label>
                         <input
                             type="text"
                             name="profession"
@@ -586,7 +1126,7 @@ const IdentityForm: React.FC<{
                   )}
                   {formData.nomMere && (
                       <div className="space-y-2 md:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700">Nom et prénom de la mère</label>
+                        <label className="block text-sm font-medium text-gray-700">{t.motherNameLabel}</label>
                         <input
                             type="text"
                             name="nomMere"
@@ -624,9 +1164,10 @@ const IdentityForm: React.FC<{
               </div>
           )}
 
+          {/* Nationalité (toujours fixe) */}
           <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Nationalité *</label>
+              <label className="block text-sm font-medium text-gray-700">{t.nationalityLabel} *</label>
               <input
                   type="text"
                   name="nationalite"
@@ -644,12 +1185,12 @@ const IdentityForm: React.FC<{
               onClick={onBack}
               className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
           >
-            Annuler
+            {t.cancel}
           </button>
           <button
               onClick={downloadPDF}
               className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
-              title="Télécharger en PDF"
+              title={t.downloadPdfTitle}
               type="button"
           >
             <svg
@@ -668,7 +1209,7 @@ const IdentityForm: React.FC<{
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span>Télécharger PDF</span>
+            <span>{t.downloadPdf}</span>
           </button>
         </div>
       </form>
@@ -680,6 +1221,9 @@ const OCRScannerPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+  const t = getOCRTranslations(currentLanguage);
+
   const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
   const [frontData, setFrontData] = useState<OCRResponseData | null>(null);
   const [backData, setBackData] = useState<OCRResponseData | null>(null);
@@ -688,7 +1232,7 @@ const OCRScannerPage: React.FC = () => {
   const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
   const [apiMessage, setApiMessage] = useState<string>('');
   const [currentSide, setCurrentSide] = useState<'front' | 'back'>('front');
-  
+
   const [frontDetectedSide, setFrontDetectedSide] = useState<'front' | 'back' | null>(null);
   const [backDetectedSide, setBackDetectedSide] = useState<'front' | 'back' | null>(null);
 
@@ -706,6 +1250,25 @@ const OCRScannerPage: React.FC = () => {
 
   // État pour la banque sélectionnée
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = getSelectedLanguage();
+      setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    const interval = setInterval(() => {
+      const lang = getSelectedLanguage();
+      setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+    }, 500);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const testApi = async () => {
@@ -737,7 +1300,7 @@ const OCRScannerPage: React.FC = () => {
 
     return () => clearInterval(interval);
   }, []);
-  
+
   const handleUploadComplete = (response: UploadResponse) => {
   if (!response.success || !response.data) return;
 
@@ -811,7 +1374,7 @@ const OCRScannerPage: React.FC = () => {
           ocrData: scannedData,
           uploadMessage,
           apiStatus,
-          bank: selectedBank || 'Générique'
+          bank: selectedBank || t.genericBankLabel
         }
       }
     });
@@ -833,9 +1396,9 @@ const OCRScannerPage: React.FC = () => {
                       : 'bg-blue-500 animate-pulse'
           }`}></div>
           <span className="font-medium">
-          {apiStatus === 'connected' ? 'API Connectée'
-              : apiStatus === 'error' ? 'Mode Local (CORS)'
-                  : 'Connexion...'}
+          {apiStatus === 'connected' ? t.apiConnected
+              : apiStatus === 'error' ? t.apiLocalCors
+                  : t.apiConnecting}
         </span>
         </div>
     );
@@ -864,7 +1427,7 @@ const OCRScannerPage: React.FC = () => {
 >
   <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
   <span className="font-medium text-gray-700 group-hover:text-gray-900">
-    Retour {showForm ? 'au scanner' : (currentSide === 'front' ? 'au chat' : 'à la face recto')}
+    {showForm ? t.backToScannerNav : (currentSide === 'front' ? t.backToChatNav : t.backToFrontNav)}
   </span>
 </button>
 
@@ -878,13 +1441,13 @@ const OCRScannerPage: React.FC = () => {
                   <div className="flex items-center justify-between mb-8">
                     <div className="flex items-center gap-8">
                       <div>
-                        <h2 className="text-2xl font-bold text-gray-900">Scanner votre document</h2>
-                        <p className="text-gray-600">Étape 1 - Capture de votre carte d'identité</p>
+                        <h2 className="text-2xl font-bold text-gray-900">{t.scanDocumentTitle}</h2>
+                        <p className="text-gray-600">{t.step1Subtitle}</p>
                       </div>
 
                       {/* Section logos des banques */}
                       <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
-                        <span className="text-sm text-gray-500 font-medium">Partenaires :</span>
+                        <span className="text-sm text-gray-500 font-medium">{t.partnersLabel}</span>
                         <div className="flex items-center gap-4">
                           {/* Logo STB - Bouton cliquable */}
                           <button
@@ -898,7 +1461,7 @@ const OCRScannerPage: React.FC = () => {
                               className={`group transition-all hover:scale-105 focus:outline-none ${
                                   selectedBank === 'stb' ? 'ring-2 ring-blue-500 ring-offset-2' : ''
                               }`}
-                              title="STB - Société Tunisienne de Banque"
+                              title={t.bankStbTitle}
                           >
                             <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
                               <img
@@ -921,7 +1484,7 @@ const OCRScannerPage: React.FC = () => {
                               className={`group transition-all hover:scale-105 focus:outline-none ${
                                   selectedBank === 'bh' ? 'ring-2 ring-green-500 ring-offset-2' : ''
                               }`}
-                              title="BH - Banque de l'Habitat"
+                              title={t.bankBhTitle}
                           >
                             <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
                               <img
@@ -944,7 +1507,7 @@ const OCRScannerPage: React.FC = () => {
                               className={`group transition-all hover:scale-105 focus:outline-none ${
                                   selectedBank === 'atb' ? 'ring-2 ring-purple-500 ring-offset-2' : ''
                               }`}
-                              title="ATB - Arab Tunisian Bank"
+                              title={t.bankAtbTitle}
                           >
                             <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
                               <img
@@ -969,16 +1532,16 @@ const OCRScannerPage: React.FC = () => {
                                       ? 'bg-gray-100 text-gray-700 border border-gray-300'
                                       : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
                               }`}
-                              title="Formulaire générique"
+                              title={t.genericBankTitle}
                           >
-                            Générique
+                            {t.genericBankLabel}
                           </button>
                         </div>
                       </div>
                     </div>
 
                     <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
-                      Étape {currentSide === 'front' ? '1' : '2'}/3
+                      {t.stepProgressLabel(currentSide === 'front' ? 1 : 2, 3)}
                     </div>
                   </div>
 
@@ -1000,14 +1563,14 @@ const OCRScannerPage: React.FC = () => {
                             </div>
                             <div>
                               <p className="font-medium text-blue-800">
-                                {selectedBank === 'stb' ? 'Société Tunisienne de Banque (STB)' :
-                                    selectedBank === 'bh' ? 'Banque de l\'Habitat (BH)' :
-                                        selectedBank === 'atb' ? 'Arab Tunisian Bank (ATB)' : 'Banque générique'}
+                                {selectedBank === 'stb' ? t.bankStbName :
+                                    selectedBank === 'bh' ? t.bankBhName :
+                                        selectedBank === 'atb' ? t.bankAtbName : t.bankGenericName}
                               </p>
                               <p className="text-sm text-blue-600">
                                 {selectedBank === 'stb'
-                                    ? 'Formulaire spécifique STB avec champs optimisés'
-                                    : 'Formulaire standard'}
+                                    ? t.bankStbDescription
+                                    : t.bankStandardDescription}
                               </p>
                             </div>
                           </div>
@@ -1016,10 +1579,11 @@ const OCRScannerPage: React.FC = () => {
                   )}
 
                   <OCRScanner
-    
+
     onUploadComplete={handleUploadComplete}
     apiStatus={apiStatus}
     side={currentSide === 'front' ? 'recto' : 'verso'}
+    t={t}
 />
                 </div>
               </div>
@@ -1040,20 +1604,20 @@ const OCRScannerPage: React.FC = () => {
                         className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
                     >
                       <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                      <span>Retour au scanner</span>
+                      <span>{t.backToScanner}</span>
                     </button>
-                  </div> 
+                  </div>
 
                   {/* En-tête principal */}
                   <div className="flex items-center justify-between mb-8">
                     <div>
-                      <h2 className="text-2xl font-bold text-gray-900">Vérification des informations</h2>
-                      <p className="text-gray-600">Étape 2 - Finalisez et validez vos informations</p>
+                      <h2 className="text-2xl font-bold text-gray-900">{t.verifyInfoTitle}</h2>
+                      <p className="text-gray-600">{t.step2Subtitle}</p>
                     </div>
 
                     <div className="flex items-center gap-4">
                       <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
-                        Étape 3/3
+                        {t.step3Badge}
                       </div>
                       <ApiStatusIndicator />
                     </div>
@@ -1077,14 +1641,14 @@ const OCRScannerPage: React.FC = () => {
                             </div>
                             <div>
                               <p className="font-bold text-blue-900">
-                                {selectedBank === 'stb' ? 'FORMULAIRE STB' :
-                                    selectedBank === 'bh' ? 'FORMULAIRE BH' :
-                                        selectedBank === 'atb' ? 'FORMULAIRE ATB' : 'FORMULAIRE GÉNÉRIQUE'}
+                                {selectedBank === 'stb' ? t.bankFormTitleStb :
+                                    selectedBank === 'bh' ? t.bankFormTitleBh :
+                                        selectedBank === 'atb' ? t.bankFormTitleAtb : t.bankFormTitleGeneric}
                               </p>
                               <p className="text-sm text-blue-700">
                                 {selectedBank === 'stb'
-                                    ? 'Formulaire spécifique Société Tunisienne de Banque'
-                                    : 'Formulaire standard'}
+                                    ? t.bankFormSubtitleStb
+                                    : t.bankFormSubtitleStandard}
                               </p>
                             </div>
                           </div>
@@ -1095,7 +1659,7 @@ const OCRScannerPage: React.FC = () => {
                               }}
                               className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
                           >
-                            Changer
+                            {t.changeBank}
                           </button>
                         </div>
                       </div>
@@ -1108,10 +1672,10 @@ const OCRScannerPage: React.FC = () => {
                           <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
                           <div className="flex-1">
                             <h4 className="font-semibold text-green-800">
-                              Données extraites par OCR
+                              {t.ocrDataTitle}
                             </h4>
                             <p className="text-sm text-green-700">
-                              Vérifiez et complétez si nécessaire
+                              {t.ocrDataSubtitle}
                             </p>
                           </div>
                         </div>
@@ -1120,22 +1684,22 @@ const OCRScannerPage: React.FC = () => {
                           <div className="grid grid-cols-2 gap-3 text-sm">
                             {scannedData.nom && (
                                 <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">Nom:</span> {scannedData.nom}
+                                  <span className="text-gray-600">{t.labelLastName}:</span> {scannedData.nom}
                                 </div>
                             )}
                             {scannedData.prenom && (
                                 <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">Prénom:</span> {scannedData.prenom}
+                                  <span className="text-gray-600">{t.labelFirstName}:</span> {scannedData.prenom}
                                 </div>
                             )}
                             {scannedData.numeroCarte && (
                                 <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">N° Carte:</span> {scannedData.numeroCarte}
+                                  <span className="text-gray-600">{t.labelCardNumber}:</span> {scannedData.numeroCarte}
                                 </div>
                             )}
                             {scannedData.dateNaissance && (
                                 <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">Naissance:</span> {scannedData.dateNaissance}
+                                  <span className="text-gray-600">{t.labelBirthDate}:</span> {scannedData.dateNaissance}
                                 </div>
                             )}
                           </div>
@@ -1144,27 +1708,27 @@ const OCRScannerPage: React.FC = () => {
                               <div className="grid grid-cols-2 gap-3 text-sm mt-3">
                                 {scannedData.adresse && (
                                     <div className="bg-white/70 p-2 rounded border border-green-100">
-                                      <span className="text-gray-600">Adresse:</span> {scannedData.adresse}
+                                      <span className="text-gray-600">{t.addressLabel}:</span> {scannedData.adresse}
                                     </div>
                                 )}
                                 {scannedData.profession && (
                                     <div className="bg-white/70 p-2 rounded border border-green-100">
-                                      <span className="text-gray-600">Profession:</span> {scannedData.profession}
+                                      <span className="text-gray-600">{t.professionLabel}:</span> {scannedData.profession}
                                     </div>
                                 )}
                                 {scannedData.nomMere && (
                                     <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">Nom mère:</span> {scannedData.nomMere}
+                                      <span className="text-gray-600">{t.motherNameLabel}:</span> {scannedData.nomMere}
                                     </div>
                                 )}
                                 {scannedData.dateEtablissement && (
                                     <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">Date établissement:</span> {scannedData.dateEtablissement}
+                                      <span className="text-gray-600">{t.issueDateLabel}:</span> {scannedData.dateEtablissement}
                                     </div>
                                 )}
                                 {scannedData.numeroEmpreinte && (
                                     <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">Numéro empreinte:</span> {scannedData.numeroEmpreinte}
+                                      <span className="text-gray-600">{t.fingerprintNumberLabel}:</span> {scannedData.numeroEmpreinte}
                                     </div>
                                 )}
                               </div>
@@ -1182,9 +1746,9 @@ const OCRScannerPage: React.FC = () => {
                         <div className="flex items-center gap-3">
                           <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
                           <div>
-                            <p className="text-blue-800 font-medium">Mode manuel</p>
+                            <p className="text-blue-800 font-medium">{t.manualModeTitle}</p>
                             <p className="text-sm text-blue-700">
-                              Veuillez remplir les champs ci-dessous
+                              {t.manualModeSubtitle}
                             </p>
                           </div>
                         </div>
