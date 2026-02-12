@@ -132,12 +132,14 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     secureService: "Service OCR sécurisé",
     scanIdTitle: "Scan de votre carte d'identité",
     scanIdSubtitle: "Téléchargez une photo claire de votre carte d'identité",
-    scanSideTitle: (sideLabel: string) => `Scan du ${sideLabel} de votre carte d'identité`,
+    scanSideTitle: (sideLabel: string) =>
+      `Scan du ${sideLabel} de votre carte d'identité`,
     analyzing: "Analyse en cours...",
     checkingConnection: "Vérification de la connexion...",
     clickOrDrop: "Cliquez ou déposez votre fichier",
     addOtherSide: "Ajouter l'autre face",
-    dragDropBrowse: "Glissez-déposez votre fichier ici ou cliquez pour parcourir",
+    dragDropBrowse:
+      "Glissez-déposez votre fichier ici ou cliquez pour parcourir",
     waitingApi: "Attente de la connexion API...",
     maxSize: "Max 20MB",
     supportedFormats: "JPG, PNG, PDF",
@@ -152,7 +154,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     rectoPreviewAlt: "Aperçu recto",
     versoPreviewAlt: "Aperçu verso",
     quickFixTitle: "Solution rapide :",
-    corsInstall: "Installez l'extension \"Allow CORS\" sur Chrome/Firefox",
+    corsInstall: 'Installez l\'extension "Allow CORS" sur Chrome/Firefox',
     corsStartServer: "Démarrez le serveur FastAPI :",
     corsCheckUrl: "Vérifiez l'URL : http://localhost:8000",
     goToForm: "Passer directement au formulaire",
@@ -204,7 +206,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     apiConnected: "API Connectée",
     apiLocalCors: "Mode Local (CORS)",
     apiConnecting: "Connexion...",
-    stepProgressLabel: (current: number, total: number) => `Étape ${current}/${total}`,
+    stepProgressLabel: (current: number, total: number) =>
+      `Étape ${current}/${total}`,
     partnersLabel: "Partenaires :",
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
@@ -240,7 +243,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     secureService: "Secure OCR service",
     scanIdTitle: "Scan your identity card",
     scanIdSubtitle: "Upload a clear photo of your identity card",
-    scanSideTitle: (sideLabel: string) => `Scan the ${sideLabel} side of your ID card`,
+    scanSideTitle: (sideLabel: string) =>
+      `Scan the ${sideLabel} side of your ID card`,
     analyzing: "Analyzing...",
     checkingConnection: "Checking connection...",
     clickOrDrop: "Click or drop your file",
@@ -260,7 +264,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     rectoPreviewAlt: "Front preview",
     versoPreviewAlt: "Back preview",
     quickFixTitle: "Quick fix:",
-    corsInstall: "Install the \"Allow CORS\" extension on Chrome/Firefox",
+    corsInstall: 'Install the "Allow CORS" extension on Chrome/Firefox',
     corsStartServer: "Start the FastAPI server:",
     corsCheckUrl: "Check the URL: http://localhost:8000",
     goToForm: "Go directly to the form",
@@ -312,7 +316,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     apiConnected: "API Connected",
     apiLocalCors: "Local mode (CORS)",
     apiConnecting: "Connecting...",
-    stepProgressLabel: (current: number, total: number) => `Step ${current}/${total}`,
+    stepProgressLabel: (current: number, total: number) =>
+      `Step ${current}/${total}`,
     partnersLabel: "Partners:",
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
@@ -348,7 +353,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     secureService: "Servicio OCR seguro",
     scanIdTitle: "Escanee su documento de identidad",
     scanIdSubtitle: "Suba una foto clara de su documento de identidad",
-    scanSideTitle: (sideLabel: string) => `Escanee el ${sideLabel} de su documento de identidad`,
+    scanSideTitle: (sideLabel: string) =>
+      `Escanee el ${sideLabel} de su documento de identidad`,
     analyzing: "Analizando...",
     checkingConnection: "Verificando conexión...",
     clickOrDrop: "Haga clic o suelte su archivo",
@@ -368,7 +374,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     rectoPreviewAlt: "Vista previa del anverso",
     versoPreviewAlt: "Vista previa del reverso",
     quickFixTitle: "Solución rápida:",
-    corsInstall: "Instale la extensión \"Allow CORS\" en Chrome/Firefox",
+    corsInstall: 'Instale la extensión "Allow CORS" en Chrome/Firefox',
     corsStartServer: "Inicie el servidor FastAPI:",
     corsCheckUrl: "Verifique la URL: http://localhost:8000",
     goToForm: "Ir directamente al formulario",
@@ -420,7 +426,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     apiConnected: "API conectada",
     apiLocalCors: "Modo local (CORS)",
     apiConnecting: "Conectando...",
-    stepProgressLabel: (current: number, total: number) => `Paso ${current}/${total}`,
+    stepProgressLabel: (current: number, total: number) =>
+      `Paso ${current}/${total}`,
     partnersLabel: "Socios:",
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
@@ -456,7 +463,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     secureService: "Sicherer OCR-Dienst",
     scanIdTitle: "Scannen Sie Ihren Ausweis",
     scanIdSubtitle: "Laden Sie ein klares Foto Ihres Ausweises hoch",
-    scanSideTitle: (sideLabel: string) => `Scannen Sie die ${sideLabel}-Seite Ihres Ausweises`,
+    scanSideTitle: (sideLabel: string) =>
+      `Scannen Sie die ${sideLabel}-Seite Ihres Ausweises`,
     analyzing: "Analyse läuft...",
     checkingConnection: "Verbindung wird geprüft...",
     clickOrDrop: "Klicken oder Datei ablegen",
@@ -476,7 +484,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     rectoPreviewAlt: "Vorschau Vorderseite",
     versoPreviewAlt: "Vorschau Rückseite",
     quickFixTitle: "Schnelle Lösung:",
-    corsInstall: "Installieren Sie die Erweiterung \"Allow CORS\" in Chrome/Firefox",
+    corsInstall:
+      'Installieren Sie die Erweiterung "Allow CORS" in Chrome/Firefox',
     corsStartServer: "Starten Sie den FastAPI-Server:",
     corsCheckUrl: "Prüfen Sie die URL: http://localhost:8000",
     goToForm: "Direkt zum Formular",
@@ -528,7 +537,8 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     apiConnected: "API verbunden",
     apiLocalCors: "Lokaler Modus (CORS)",
     apiConnecting: "Verbindung...",
-    stepProgressLabel: (current: number, total: number) => `Schritt ${current}/${total}`,
+    stepProgressLabel: (current: number, total: number) =>
+      `Schritt ${current}/${total}`,
     partnersLabel: "Partner:",
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
@@ -567,14 +577,17 @@ const getSelectedLanguage = () => {
 };
 
 const getOCRTranslations = (language: string) => {
-  return ocrTranslations[language as keyof typeof ocrTranslations] || ocrTranslations.Français;
+  return (
+    ocrTranslations[language as keyof typeof ocrTranslations] ||
+    ocrTranslations.Français
+  );
 };
 
 // ─── OCRScanner Component ───────────────────────────────────────────────────
 const OCRScanner: React.FC<{
   onUploadComplete: (response: UploadResponse) => void;
-  apiStatus: 'checking' | 'connected' | 'error';
-  side: 'recto' | 'verso';
+  apiStatus: "checking" | "connected" | "error";
+  side: "recto" | "verso";
   t: OCRTranslations;
 }> = ({ onUploadComplete, apiStatus, side, t }) => {
   const [uploading, setUploading] = useState(false);
@@ -697,11 +710,9 @@ const OCRScanner: React.FC<{
         </div>
 
         <h3 className="text-2xl font-semibold text-gray-900 mb-2">
-          {t.scanSideTitle(side === 'recto' ? t.rectoShort : t.versoShort)}
+          {t.scanSideTitle(side === "recto" ? t.rectoShort : t.versoShort)}
         </h3>
-        <p className="text-gray-600 max-w-md mx-auto">
-          {t.scanIdSubtitle}
-        </p>
+        <p className="text-gray-600 max-w-md mx-auto">{t.scanIdSubtitle}</p>
       </div>
 
       {/* ======= Show existing previews for recto & verso (if present) ======= */}
@@ -725,7 +736,9 @@ const OCRScanner: React.FC<{
               )}
             </div>
             <div className="flex-1">
-              <div className="font-medium text-gray-800 truncate">{sideFiles.recto.name}</div>
+              <div className="font-medium text-gray-800 truncate">
+                {sideFiles.recto.name}
+              </div>
               <div className="text-sm text-gray-500">{t.rectoFaceLabel}</div>
             </div>
             {/* allow clearing recto preview from scanner if needed */}
@@ -774,7 +787,9 @@ const OCRScanner: React.FC<{
               )}
             </div>
             <div className="flex-1">
-              <div className="font-medium text-gray-800 truncate">{sideFiles.verso.name}</div>
+              <div className="font-medium text-gray-800 truncate">
+                {sideFiles.verso.name}
+              </div>
               <div className="text-sm text-gray-500">{t.versoFaceLabel}</div>
             </div>
             <button
@@ -832,19 +847,21 @@ const OCRScanner: React.FC<{
             <h4 className="font-semibold text-xl text-gray-800 mb-2">
               {/* UX: if current side already has one file -> prompt to add the other face,
                   otherwise default instruction */}
-              { (sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
+              {(sideFiles.recto || sideFiles.verso) &&
+              !(sideFiles.recto && sideFiles.verso)
                 ? t.addOtherSide
-                : t.clickOrDrop
-              }
+                : t.clickOrDrop}
             </h4>
             <p className="text-gray-600 mb-3">
-              {apiStatus === 'connected'
-                ? t.dragDropBrowse
-                : t.waitingApi}
+              {apiStatus === "connected" ? t.dragDropBrowse : t.waitingApi}
             </p>
             <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
-              <span className="px-2 py-1 bg-gray-100 rounded-full">{t.maxSize}</span>
-              <span className="px-2 py-1 bg-gray-100 rounded-full">{t.supportedFormats}</span>
+              <span className="px-2 py-1 bg-gray-100 rounded-full">
+                {t.maxSize}
+              </span>
+              <span className="px-2 py-1 bg-gray-100 rounded-full">
+                {t.supportedFormats}
+              </span>
             </div>
           </div>
 
@@ -897,7 +914,10 @@ const OCRScanner: React.FC<{
                 <p className="font-medium">{t.quickFixTitle}</p>
                 <ul className="text-left list-disc pl-4 mt-1 space-y-1">
                   <li>{t.corsInstall}</li>
-                  <li>{t.corsStartServer} <code>uvicorn src.ocr.main:app --reload</code></li>
+                  <li>
+                    {t.corsStartServer}{" "}
+                    <code>uvicorn src.ocr.main:app --reload</code>
+                  </li>
                   <li>{t.corsCheckUrl}</li>
                 </ul>
               </div>
@@ -1074,206 +1094,236 @@ const IdentityForm: React.FC<{
   };
 
   return (
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <div className="space-y-6">
-          {/* Section 1: Infos recto (toujours présentes) */}
-          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
-                <User className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-xl text-gray-800">{t.frontInfoTitle}</h3>
-                <p className="text-gray-600 text-sm">{t.frontInfoSubtitle}</p>
-              </div>
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <div className="space-y-6">
+        {/* Section 1: Infos recto (toujours présentes) */}
+        <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
+              <User className="w-5 h-5 text-blue-600" />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">{t.lastNameLabel} *</label>
-                <input
-                    type="text"
-                    name="nom"
-                    value={formData.nom}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">{t.firstNameLabel} *</label>
-                <input
-                    type="text"
-                    name="prenom"
-                    value={formData.prenom}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">{t.birthDateLabel} *</label>
-                <input
-                    type="text"
-                    name="dateNaissance"
-                    value={formData.dateNaissance}
-                    onChange={handleChange}
-                    placeholder={t.datePlaceholder}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">{t.birthPlaceLabel}</label>
-                <input
-                    type="text"
-                    name="lieuNaissance"
-                    value={formData.lieuNaissance}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700">{t.cardNumberLabel} *</label>
-                <input
-                    type="text"
-                    name="numeroCarte"
-                    value={formData.numeroCarte}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
+            <div>
+              <h3 className="font-semibold text-xl text-gray-800">
+                {t.frontInfoTitle}
+              </h3>
+              <p className="text-gray-600 text-sm">{t.frontInfoSubtitle}</p>
             </div>
           </div>
 
-          {/* Section 2: Verso (affichée seulement si données présentes) */}
-          {(formData.adresse || formData.profession || formData.nomMere || formData.numeroEmpreinte || formData.dateEtablissement) && (
-              <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
-                    <CreditCard className="w-5 h-5 text-green-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-xl text-gray-800">{t.backInfoTitle}</h3>
-                    <p className="text-gray-600 text-sm">{t.backInfoSubtitle}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {formData.adresse && (
-                      <div className="space-y-2 md:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700">{t.addressLabel}</label>
-                        <input
-                            type="text"
-                            name="adresse"
-                            value={formData.adresse}
-                            onChange={handleChange}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.profession && (
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">{t.professionLabel}</label>
-                        <input
-                            type="text"
-                            name="profession"
-                            value={formData.profession}
-                            onChange={handleChange}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.nomMere && (
-                      <div className="space-y-2 md:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700">{t.motherNameLabel}</label>
-                        <input
-                            type="text"
-                            name="nomMere"
-                            value={formData.nomMere}
-                            onChange={handleChange}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.numeroEmpreinte && (
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Numéro d'empreinte</label>
-                        <input
-                          type="text"
-                          name="numeroEmpreinte"
-                          value={formData.numeroEmpreinte}
-                          onChange={handleChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.dateEtablissement && (
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Date d'établissement</label>
-                        <input
-                          type="text"
-                          name="dateEtablissement"
-                          value={formData.dateEtablissement}
-                          onChange={handleChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                </div>
-              </div>
-          )}
-
-          {/* Nationalité (toujours fixe) */}
-          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">{t.nationalityLabel} *</label>
+              <label className="block text-sm font-medium text-gray-700">
+                {t.lastNameLabel} *
+              </label>
               <input
-                  type="text"
-                  name="nationalite"
-                  value={formData.nationalite}
-                  readOnly
-                  className="w-full p-3 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                type="text"
+                name="nom"
+                value={formData.nom}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                {t.firstNameLabel} *
+              </label>
+              <input
+                type="text"
+                name="prenom"
+                value={formData.prenom}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                {t.birthDateLabel} *
+              </label>
+              <input
+                type="text"
+                name="dateNaissance"
+                value={formData.dateNaissance}
+                onChange={handleChange}
+                placeholder={t.datePlaceholder}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                {t.birthPlaceLabel}
+              </label>
+              <input
+                type="text"
+                name="lieuNaissance"
+                value={formData.lieuNaissance}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700">
+                {t.cardNumberLabel} *
+              </label>
+              <input
+                type="text"
+                name="numeroCarte"
+                value={formData.numeroCarte}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
-          <button
-              type="button"
-              onClick={onBack}
-              className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
-          >
-            {t.cancel}
-          </button>
-          <button
-              onClick={downloadPDF}
-              className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
-              title={t.downloadPdfTitle}
-              type="button"
-          >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="group-hover:scale-110 transition-transform"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2 H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span>{t.downloadPdf}</span>
-          </button>
+        {/* Section 2: Verso (affichée seulement si données présentes) */}
+        {(formData.adresse ||
+          formData.profession ||
+          formData.nomMere ||
+          formData.numeroEmpreinte ||
+          formData.dateEtablissement) && (
+          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-xl text-gray-800">
+                  {t.backInfoTitle}
+                </h3>
+                <p className="text-gray-600 text-sm">{t.backInfoSubtitle}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {formData.adresse && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    {t.addressLabel}
+                  </label>
+                  <input
+                    type="text"
+                    name="adresse"
+                    value={formData.adresse}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.profession && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    {t.professionLabel}
+                  </label>
+                  <input
+                    type="text"
+                    name="profession"
+                    value={formData.profession}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.nomMere && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    {t.motherNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    name="nomMere"
+                    value={formData.nomMere}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.numeroEmpreinte && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Numéro d'empreinte
+                  </label>
+                  <input
+                    type="text"
+                    name="numeroEmpreinte"
+                    value={formData.numeroEmpreinte}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.dateEtablissement && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Date d'établissement
+                  </label>
+                  <input
+                    type="text"
+                    name="dateEtablissement"
+                    value={formData.dateEtablissement}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Nationalité (toujours fixe) */}
+        <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              {t.nationalityLabel} *
+            </label>
+            <input
+              type="text"
+              name="nationalite"
+              value={formData.nationalite}
+              readOnly
+              className="w-full p-3 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+            />
+          </div>
         </div>
-      </form>
+      </div>
+
+      <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
+        >
+          {t.cancel}
+        </button>
+        <button
+          onClick={downloadPDF}
+          className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
+          title={t.downloadPdfTitle}
+          type="button"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="group-hover:scale-110 transition-transform"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2 H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>{t.downloadPdf}</span>
+        </button>
+      </div>
+    </form>
   );
 };
 
@@ -1290,13 +1340,18 @@ const OCRScannerPage: React.FC = () => {
   const [backData, setBackData] = useState<OCRResponseData | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
-  const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
-  const [apiMessage, setApiMessage] = useState<string>('');
-  const [currentSide, setCurrentSide] = useState<'front' | 'back'>('front');
+  const [apiStatus, setApiStatus] = useState<
+    "checking" | "connected" | "error"
+  >("checking");
+  const [apiMessage, setApiMessage] = useState<string>("");
+  const [currentSide, setCurrentSide] = useState<"front" | "back">("front");
 
-  const [frontDetectedSide, setFrontDetectedSide] = useState<'front' | 'back' | null>(null);
-  const [backDetectedSide, setBackDetectedSide] = useState<'front' | 'back' | null>(null);
-
+  const [frontDetectedSide, setFrontDetectedSide] = useState<
+    "front" | "back" | null
+  >(null);
+  const [backDetectedSide, setBackDetectedSide] = useState<
+    "front" | "back" | null
+  >(null);
 
   const resetScan = () => {
     setFrontData(null);
@@ -1317,7 +1372,7 @@ const OCRScannerPage: React.FC = () => {
       setCurrentLanguage((prev) => (prev === lang ? prev : lang));
     };
 
-    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener("storage", handleStorageChange);
 
     const interval = setInterval(() => {
       const lang = getSelectedLanguage();
@@ -1325,7 +1380,7 @@ const OCRScannerPage: React.FC = () => {
     }, 500);
 
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener("storage", handleStorageChange);
       clearInterval(interval);
     };
   }, []);
@@ -1360,7 +1415,6 @@ const OCRScannerPage: React.FC = () => {
 
     return () => clearInterval(interval);
   }, []);
-
 
   const handleUploadComplete = (response: UploadResponse) => {
     if (!response.success || !response.data) return;
@@ -1436,31 +1490,39 @@ const OCRScannerPage: React.FC = () => {
           ocrData: scannedData,
           uploadMessage,
           apiStatus,
-          bank: selectedBank || t.genericBankLabel
-        }
-      }
+          bank: selectedBank || t.genericBankLabel,
+        },
+      },
     });
   };
 
   // Composant pour l'indicateur de statut API
   const ApiStatusIndicator = () => {
     return (
-        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-            apiStatus === 'connected'
-                ? 'bg-green-100 text-green-700 border border-green-200'
-                : apiStatus === 'error'
-                    ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
-                    : 'bg-blue-100 text-blue-700 border border-blue-200'
-        }`}>
-          <div className={`w-2 h-2 rounded-full ${
-              apiStatus === 'connected' ? 'bg-green-500'
-                  : apiStatus === 'error' ? 'bg-yellow-500'
-                      : 'bg-blue-500 animate-pulse'
-          }`}></div>
-          <span className="font-medium">
-          {apiStatus === 'connected' ? t.apiConnected
-              : apiStatus === 'error' ? t.apiLocalCors
-                  : t.apiConnecting}
+      <div
+        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+          apiStatus === "connected"
+            ? "bg-green-100 text-green-700 border border-green-200"
+            : apiStatus === "error"
+              ? "bg-yellow-100 text-yellow-700 border border-yellow-200"
+              : "bg-blue-100 text-blue-700 border border-blue-200"
+        }`}
+      >
+        <div
+          className={`w-2 h-2 rounded-full ${
+            apiStatus === "connected"
+              ? "bg-green-500"
+              : apiStatus === "error"
+                ? "bg-yellow-500"
+                : "bg-blue-500 animate-pulse"
+          }`}
+        ></div>
+        <span className="font-medium">
+          {apiStatus === "connected"
+            ? t.apiConnected
+            : apiStatus === "error"
+              ? t.apiLocalCors
+              : t.apiConnecting}
         </span>
       </div>
     );
@@ -1479,341 +1541,404 @@ const OCRScannerPage: React.FC = () => {
                 return;
               }
 
-    if (currentSide === 'front') {
-      navigate(-1);
-    } else {
-      setCurrentSide('front');
-    }
-  }}
-  className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
->
-  <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
-  <span className="font-medium text-gray-700 group-hover:text-gray-900">
-    {showForm ? t.backToScannerNav : (currentSide === 'front' ? t.backToChatNav : t.backToFrontNav)}
-  </span>
-</button>
-
-          </div>
+              if (currentSide === "front") {
+                navigate(-1);
+              } else {
+                setCurrentSide("front");
+              }
+            }}
+            className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
+            <span className="font-medium text-gray-700 group-hover:text-gray-900">
+              {showForm
+                ? t.backToScannerNav
+                : currentSide === "front"
+                  ? t.backToChatNav
+                  : t.backToFrontNav}
+            </span>
+          </button>
         </div>
+      </div>
 
-        <main className="w-full px-0 py-8">
-          {!showForm ? (
-              <div className="space-y-8 animate-fadeIn">
-                <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
-                  <div className="flex items-center justify-between mb-8">
-                    <div className="flex items-center gap-8">
-                      <div>
-                        <h2 className="text-2xl font-bold text-gray-900">{t.scanDocumentTitle}</h2>
-                        <p className="text-gray-600">{t.step1Subtitle}</p>
-                      </div>
-
-                      {/* Section logos des banques */}
-                      <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
-                        <span className="text-sm text-gray-500 font-medium">{t.partnersLabel}</span>
-                        <div className="flex items-center gap-4">
-                          {/* Logo STB - Bouton cliquable */}
-                          <button
-                              onClick={() => {
-                                localStorage.setItem('selectedBank', 'stb');
-                                setSelectedBank('stb');
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`group transition-all hover:scale-105 focus:outline-none ${
-                                  selectedBank === 'stb' ? 'ring-2 ring-blue-500 ring-offset-2' : ''
-                              }`}
-                              title={t.bankStbTitle}
-                          >
-                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-                              <img
-                                  src="/stb.jpg"
-                                  alt="STB"
-                                  className="w-full h-auto max-h-12 object-contain"
-                              />
-                            </div>
-                          </button>
-
-                          {/* Logo BH - Bouton cliquable */}
-                          <button
-                              onClick={() => {
-                                localStorage.setItem('selectedBank', 'bh');
-                                setSelectedBank('bh');
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`group transition-all hover:scale-105 focus:outline-none ${
-                                  selectedBank === 'bh' ? 'ring-2 ring-green-500 ring-offset-2' : ''
-                              }`}
-                              title={t.bankBhTitle}
-                          >
-                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-                              <img
-                                  src="/BH_BANK.png"
-                                  alt="BH"
-                                  className="w-full h-auto max-h-12 object-contain"
-                              />
-                            </div>
-                          </button>
-
-                          {/* Logo ATB - Bouton cliquable */}
-                          <button
-                              onClick={() => {
-                                localStorage.setItem('selectedBank', 'atb');
-                                setSelectedBank('atb');
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`group transition-all hover:scale-105 focus:outline-none ${
-                                  selectedBank === 'atb' ? 'ring-2 ring-purple-500 ring-offset-2' : ''
-                              }`}
-                              title={t.bankAtbTitle}
-                          >
-                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-                              <img
-                                  src="/atb.png"
-                                  alt="ATB"
-                                  className="w-full h-auto max-h-12 object-contain"
-                              />
-                            </div>
-                          </button>
-
-                          {/* Bouton "Aucune banque" */}
-                          <button
-                              onClick={() => {
-                                localStorage.removeItem('selectedBank');
-                                setSelectedBank(null);
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`text-sm px-3 py-1 rounded-lg transition-colors ${
-                                  selectedBank === null
-                                      ? 'bg-gray-100 text-gray-700 border border-gray-300'
-                                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                              }`}
-                              title={t.genericBankTitle}
-                          >
-                            {t.genericBankLabel}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
-                      {t.stepProgressLabel(currentSide === 'front' ? 1 : 2, 3)}
-                    </div>
+      <main className="w-full px-0 py-8">
+        {!showForm ? (
+          <div className="space-y-8 animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-8">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900">
+                      {t.scanDocumentTitle}
+                    </h2>
+                    <p className="text-gray-600">{t.step1Subtitle}</p>
                   </div>
 
-                  {/* Indicateur de banque sélectionnée */}
-                  {selectedBank && (
-                      <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300">
-                              <img
-                                  src={
-                                    selectedBank === 'stb' ? '/stb.jpg' :
-                                        selectedBank === 'bh' ? '/BH_BANK.png' :
-                                            selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
-                                  }
-                                  alt={selectedBank}
-                                  className="w-full h-full object-contain"
-                              />
-                            </div>
-                            <div>
-                              <p className="font-medium text-blue-800">
-                                {selectedBank === 'stb' ? t.bankStbName :
-                                    selectedBank === 'bh' ? t.bankBhName :
-                                        selectedBank === 'atb' ? t.bankAtbName : t.bankGenericName}
-                              </p>
-                              <p className="text-sm text-blue-600">
-                                {selectedBank === 'stb'
-                                    ? t.bankStbDescription
-                                    : t.bankStandardDescription}
-                              </p>
-                            </div>
-                          </div>
+                  {/* Section logos des banques */}
+                  <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
+                    <span className="text-sm text-gray-500 font-medium">
+                      {t.partnersLabel}
+                    </span>
+                    <div className="flex items-center gap-4">
+                      {/* Logo STB - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem("selectedBank", "stb");
+                          setSelectedBank("stb");
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${
+                          selectedBank === "stb"
+                            ? "ring-2 ring-blue-500 ring-offset-2"
+                            : ""
+                        }`}
+                        title={t.bankStbTitle}
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/stb.jpg"
+                            alt="STB"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
                         </div>
-                      </div>
-                  )}
+                      </button>
 
-                  <OCRScanner
+                      {/* Logo BH - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem("selectedBank", "bh");
+                          setSelectedBank("bh");
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${
+                          selectedBank === "bh"
+                            ? "ring-2 ring-green-500 ring-offset-2"
+                            : ""
+                        }`}
+                        title={t.bankBhTitle}
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/BH_BANK.png"
+                            alt="BH"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
+                        </div>
+                      </button>
 
-    onUploadComplete={handleUploadComplete}
-    apiStatus={apiStatus}
-    side={currentSide === 'front' ? 'recto' : 'verso'}
-    t={t}
-/>
+                      {/* Logo ATB - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem("selectedBank", "atb");
+                          setSelectedBank("atb");
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${
+                          selectedBank === "atb"
+                            ? "ring-2 ring-purple-500 ring-offset-2"
+                            : ""
+                        }`}
+                        title={t.bankAtbTitle}
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/atb.png"
+                            alt="ATB"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
+                        </div>
+                      </button>
+
+                      {/* Bouton "Aucune banque" */}
+                      <button
+                        onClick={() => {
+                          localStorage.removeItem("selectedBank");
+                          setSelectedBank(null);
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`text-sm px-3 py-1 rounded-lg transition-colors ${
+                          selectedBank === null
+                            ? "bg-gray-100 text-gray-700 border border-gray-300"
+                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                        }`}
+                        title={t.genericBankTitle}
+                      >
+                        {t.genericBankLabel}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
+                  {t.stepProgressLabel(currentSide === "front" ? 1 : 2, 3)}
                 </div>
               </div>
-          ) : (
-              <div className="animate-fadeIn">
-                <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
-                  {/* Bouton retour */}
-                  <div className="mb-4">
+
+              {/* Indicateur de banque sélectionnée */}
+              {selectedBank && (
+                <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300">
+                        <img
+                          src={
+                            selectedBank === "stb"
+                              ? "/stb.jpg"
+                              : selectedBank === "bh"
+                                ? "/BH_BANK.png"
+                                : selectedBank === "atb"
+                                  ? "/atb.png"
+                                  : "/bank-generic.png"
+                          }
+                          alt={selectedBank}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div>
+                        <p className="font-medium text-blue-800">
+                          {selectedBank === "stb"
+                            ? t.bankStbName
+                            : selectedBank === "bh"
+                              ? t.bankBhName
+                              : selectedBank === "atb"
+                                ? t.bankAtbName
+                                : t.bankGenericName}
+                        </p>
+                        <p className="text-sm text-blue-600">
+                          {selectedBank === "stb"
+                            ? t.bankStbDescription
+                            : t.bankStandardDescription}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <OCRScanner
+                onUploadComplete={handleUploadComplete}
+                apiStatus={apiStatus}
+                side={currentSide === "front" ? "recto" : "verso"}
+                t={t}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
+              {/* Bouton retour */}
+              <div className="mb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem("selectedBank");
+                  }}
+                  className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
+                >
+                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                  <span>{t.backToScanner}</span>
+                </button>
+              </div>
+
+              {/* En-tête principal */}
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    {t.verifyInfoTitle}
+                  </h2>
+                  <p className="text-gray-600">{t.step2Subtitle}</p>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
+                    {t.step3Badge}
+                  </div>
+                  <ApiStatusIndicator />
+                </div>
+              </div>
+
+              {/* Badge de banque sélectionnée */}
+              {selectedBank && (
+                <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300 shadow-sm">
+                        <img
+                          src={
+                            selectedBank === "stb"
+                              ? "/stb.jpg"
+                              : selectedBank === "bh"
+                                ? "/BH_BANK.png"
+                                : selectedBank === "atb"
+                                  ? "/atb.png"
+                                  : "/bank-generic.png"
+                          }
+                          alt={selectedBank}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div>
+                        <p className="font-bold text-blue-900">
+                          {selectedBank === "stb"
+                            ? t.bankFormTitleStb
+                            : selectedBank === "bh"
+                              ? t.bankFormTitleBh
+                              : selectedBank === "atb"
+                                ? t.bankFormTitleAtb
+                                : t.bankFormTitleGeneric}
+                        </p>
+                        <p className="text-sm text-blue-700">
+                          {selectedBank === "stb"
+                            ? t.bankFormSubtitleStb
+                            : t.bankFormSubtitleStandard}
+                        </p>
+                      </div>
+                    </div>
                     <button
-                        type="button"
-                        onClick={() => {
-                          setShowForm(false);
-                          setScannedData(null);
-                          setUploadMessage(null);
-                          setSelectedBank(null);
-                          localStorage.removeItem('selectedBank');
-                        }}
-                        className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
+                      onClick={() => {
+                        setSelectedBank(null);
+                        localStorage.removeItem("selectedBank");
+                      }}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
                     >
-                      <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                      <span>{t.backToScanner}</span>
+                      {t.changeBank}
                     </button>
                   </div>
+                </div>
+              )}
 
-                  {/* En-tête principal */}
-                  <div className="flex items-center justify-between mb-8">
-                    <div>
-                      <h2 className="text-2xl font-bold text-gray-900">{t.verifyInfoTitle}</h2>
-                      <p className="text-gray-600">{t.step2Subtitle}</p>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                      <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
-                        {t.step3Badge}
-                      </div>
-                      <ApiStatusIndicator />
+              {/* Données OCR extraites */}
+              {scannedData ? (
+                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-green-800">
+                        {t.ocrDataTitle}
+                      </h4>
+                      <p className="text-sm text-green-700">
+                        {t.ocrDataSubtitle}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Badge de banque sélectionnée */}
-                  {selectedBank && (
-                      <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300 shadow-sm">
-                              <img
-                                  src={
-                                    selectedBank === 'stb' ? '/stb.jpg' :
-                                        selectedBank === 'bh' ? '/BH_BANK.png' :
-                                            selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
-                                  }
-                                  alt={selectedBank}
-                                  className="w-full h-full object-contain"
-                              />
-                            </div>
-                            <div>
-                              <p className="font-bold text-blue-900">
-                                {selectedBank === 'stb' ? t.bankFormTitleStb :
-                                    selectedBank === 'bh' ? t.bankFormTitleBh :
-                                        selectedBank === 'atb' ? t.bankFormTitleAtb : t.bankFormTitleGeneric}
-                              </p>
-                              <p className="text-sm text-blue-700">
-                                {selectedBank === 'stb'
-                                    ? t.bankFormSubtitleStb
-                                    : t.bankFormSubtitleStandard}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                              onClick={() => {
-                                setSelectedBank(null);
-                                localStorage.removeItem('selectedBank');
-                              }}
-                              className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
-                          >
-                            {t.changeBank}
-                          </button>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      {scannedData.nom && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">
+                            {t.labelLastName}:
+                          </span>{" "}
+                          {scannedData.nom}
                         </div>
+                      )}
+                      {scannedData.prenom && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">
+                            {t.labelFirstName}:
+                          </span>{" "}
+                          {scannedData.prenom}
+                        </div>
+                      )}
+                      {scannedData.numeroCarte && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">
+                            {t.labelCardNumber}:
+                          </span>{" "}
+                          {scannedData.numeroCarte}
+                        </div>
+                      )}
+                      {scannedData.dateNaissance && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">
+                            {t.labelBirthDate}:
+                          </span>{" "}
+                          {scannedData.dateNaissance}
+                        </div>
+                      )}
+                    </div>
+
+                    {(scannedData.adresse ||
+                      scannedData.profession ||
+                      scannedData.nomMere ||
+                      scannedData.numeroEmpreinte ||
+                      scannedData.dateEtablissement) && (
+                      <div className="grid grid-cols-2 gap-3 text-sm mt-3">
+                        {scannedData.adresse && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">
+                              {t.addressLabel}:
+                            </span>{" "}
+                            {scannedData.adresse}
+                          </div>
+                        )}
+                        {scannedData.profession && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">
+                              {t.professionLabel}:
+                            </span>{" "}
+                            {scannedData.profession}
+                          </div>
+                        )}
+                        {scannedData.nomMere && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                            <span className="text-gray-600">
+                              {t.motherNameLabel}:
+                            </span>{" "}
+                            {scannedData.nomMere}
+                          </div>
+                        )}
+                        {scannedData.dateEtablissement && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                            <span className="text-gray-600">
+                              {t.issueDateLabel}:
+                            </span>{" "}
+                            {scannedData.dateEtablissement}
+                          </div>
+                        )}
+                        {scannedData.numeroEmpreinte && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                            <span className="text-gray-600">
+                              {t.fingerprintNumberLabel}:
+                            </span>{" "}
+                            {scannedData.numeroEmpreinte}
+                          </div>
+                        )}
                       </div>
-                  )}
+                    )}
 
-                  {/* Données OCR extraites */}
-                  {scannedData ? (
-                      <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
-                        <div className="flex items-center gap-3 mb-4">
-                          <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
-                          <div className="flex-1">
-                            <h4 className="font-semibold text-green-800">
-                              {t.ocrDataTitle}
-                            </h4>
-                            <p className="text-sm text-green-700">
-                              {t.ocrDataSubtitle}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            {scannedData.nom && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">{t.labelLastName}:</span> {scannedData.nom}
-                                </div>
-                            )}
-                            {scannedData.prenom && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">{t.labelFirstName}:</span> {scannedData.prenom}
-                                </div>
-                            )}
-                            {scannedData.numeroCarte && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">{t.labelCardNumber}:</span> {scannedData.numeroCarte}
-                                </div>
-                            )}
-                            {scannedData.dateNaissance && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">{t.labelBirthDate}:</span> {scannedData.dateNaissance}
-                                </div>
-                            )}
-                          </div>
-
-                          {(scannedData.adresse || scannedData.profession || scannedData.nomMere || scannedData.numeroEmpreinte || scannedData.dateEtablissement) && (
-                              <div className="grid grid-cols-2 gap-3 text-sm mt-3">
-                                {scannedData.adresse && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100">
-                                      <span className="text-gray-600">{t.addressLabel}:</span> {scannedData.adresse}
-                                    </div>
-                                )}
-                                {scannedData.profession && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100">
-                                      <span className="text-gray-600">{t.professionLabel}:</span> {scannedData.profession}
-                                    </div>
-                                )}
-                                {scannedData.nomMere && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">{t.motherNameLabel}:</span> {scannedData.nomMere}
-                                    </div>
-                                )}
-                                {scannedData.dateEtablissement && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">{t.issueDateLabel}:</span> {scannedData.dateEtablissement}
-                                    </div>
-                                )}
-                                {scannedData.numeroEmpreinte && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">{t.fingerprintNumberLabel}:</span> {scannedData.numeroEmpreinte}
-                                    </div>
-                                )}
-                              </div>
-                          )}
-
-                          {uploadMessage && (
-                              <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
-                                <p className="text-sm text-gray-700">{uploadMessage}</p>
-                              </div>
-                          )}
-                        </div>
+                    {uploadMessage && (
+                      <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
+                        <p className="text-sm text-gray-700">{uploadMessage}</p>
                       </div>
-                  ) : (
-                      <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-6 mb-6">
-                        <div className="flex items-center gap-3">
-                          <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
-                          <div>
-                            <p className="text-blue-800 font-medium">{t.manualModeTitle}</p>
-                            <p className="text-sm text-blue-700">
-                              {t.manualModeSubtitle}
-                            </p>
-                          </div>
-                        </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-center gap-3">
+                    <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
+                    <div>
+                      <p className="text-blue-800 font-medium">
+                        {t.manualModeTitle}
+                      </p>
+                      <p className="text-sm text-blue-700">
+                        {t.manualModeSubtitle}
+                      </p>
+                    </div>
+                  </div>
 
                   {uploadMessage && (
                     <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
@@ -1884,7 +2009,6 @@ const OCRScannerPage: React.FC = () => {
                     localStorage.removeItem("selectedBank");
                   }}
                   t={t}
-                  
                 />
               )}
             </div>
@@ -1896,4 +2020,3 @@ const OCRScannerPage: React.FC = () => {
 };
 
 export default OCRScannerPage;
-
