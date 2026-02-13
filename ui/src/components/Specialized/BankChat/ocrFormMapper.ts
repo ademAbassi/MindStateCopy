@@ -1,21 +1,5 @@
 import { BankBhFormData } from "./bankForm.types";
-
-/**
- * OCR Response Data structure from identity card scanning
- */
-export interface OCRResponseData {
-  nom: string; // Last name
-  prenom: string; // First name
-  dateNaissance: string; // Birth date (DD/MM/YYYY format)
-  lieuNaissance: string; // Place of birth
-  nationalite: string; // Nationality (default: "تونس")
-  numeroCarte: string; // ID card number
-  adresse?: string; // Address (from back of card)
-  profession?: string; // Profession (from back of card)
-  nomMere?: string; // Mother's name (from back of card)
-  numeroEmpreinte?: string; // Fingerprint number (from back)
-  dateEtablissement?: string; // Card establishment date (from back)
-}
+import { OCRResponseData, IdentityFormData } from "../../../api/ocrService";
 
 /**
  * Parse OCR date format (DD/MM/YYYY) to Date object
@@ -64,7 +48,7 @@ export function mapOCRToBankForm(
     // ✅ Auto-filled from OCR - Personal Information
     nameOrCompanyName: ocrData.nom || "",
     firstName: ocrData.prenom || "",
-    nationality: ocrData.nationalite || "Tunisie",
+    nationality: ocrData.nationalite || "Tunisienne",
     dateOfBirth: parseOCRDate(ocrData.dateNaissance),
     placeOfBirth: ocrData.lieuNaissance || "",
 
@@ -87,6 +71,46 @@ export function mapOCRToBankForm(
     readAndApproved: false,
 
     // ❌ Empty required fields (user must fill manually)
+    taxId: "",
+    mobilePhone: "",
+    email: "",
+    sectorOfActivity: "",
+    city: "",
+    postalCode: "",
+    governorate: "",
+    jurisdictionLocation: "",
+  };
+}
+
+/**
+ * Map language-filtered identity data (French/Arabic view) to BH form fields.
+ */
+export function mapIdentityToBankForm(
+  identity?: Partial<IdentityFormData>,
+): Partial<BankBhFormData> {
+  if (!identity) return {};
+
+  return {
+    customerType: "natural",
+    nameOrCompanyName: identity.nom || "",
+    firstName: identity.prenom || "",
+    nationality: identity.nationalite || "Tunisienne",
+    dateOfBirth: identity.dateNaissance
+      ? parseOCRDate(identity.dateNaissance)
+      : new Date(),
+    placeOfBirth: identity.lieuNaissance || "",
+    idType: "CIN",
+    idNumber: identity.numeroCarte || "",
+    idIssueDate: identity.dateEtablissement
+      ? parseOCRDate(identity.dateEtablissement)
+      : new Date(),
+    address: identity.adresse || "",
+    profession: identity.profession || "",
+    currency: "TND",
+    signatureManagement: 0,
+    agreementDate: new Date(),
+    dataUsageConsent: false,
+    readAndApproved: false,
     taxId: "",
     mobilePhone: "",
     email: "",
