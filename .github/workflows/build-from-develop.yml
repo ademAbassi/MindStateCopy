@@ -47,6 +47,7 @@ jobs:
             VITE_KEYCLOAK_REALM=mindstate
             VITE_KEYCLOAK_CLIENT_ID=mindstate-ui
             VITE_AI_URL=https://ai.mindstate.tech/ai
+            VITE_OCR_MOCK_MODE=false
 
       # AI image
       - name: Build and push AI image
