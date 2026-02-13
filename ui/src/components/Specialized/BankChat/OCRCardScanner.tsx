@@ -13,24 +13,13 @@ import {
   X,
   Upload,
   Loader2,
-  Server,
-} from "lucide-react";
-import {
-  ocrService,
-  OCRResponseData,
-  IdentityFormData,
-  UploadResponse,
-  combineFrontAndBackData,
-  getDataInLanguage,
-} from "../../../api/ocrService";
-import STBForm from "./STBForm";
-import FormulaireATB from "./FormulaireATB";
-import { BHFormOcr } from "./BHFormOcr";
-import {
-  mapOCRToBankForm,
-  getAutoFilledFields,
-  mapIdentityToBankForm,
-} from "./ocrFormMapper";
+  Server
+} from 'lucide-react';
+import { ocrService, OCRResponseData, IdentityFormData, UploadResponse, combineFrontAndBackData, getDataInLanguage } from '../../../api/ocrService';
+import STBForm from './STBForm';
+import FormulaireATB from './FormulaireATB';
+import { BHFormOcr } from './BHFormOcr';
+import { mapIdentityToBankForm, getAutoFilledFields } from './ocrFormMapper';
 
 type IdentityCardData = OCRResponseData;
 
@@ -1740,26 +1729,23 @@ const OCRScannerPage: React.FC = () => {
                     localStorage.removeItem("selectedBank");
                   }}
                 />
-              ) : selectedBank === "bh" ? (
+              ) : selectedBank === 'bh' ? (
                 <BHFormOcr
-                  initialData={
-                    scannedData ? mapOCRToBankForm(scannedData) : undefined
-                  }
+                  initialData={scannedData ? mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')) : undefined}
                   translations={
                     scannedData
                       ? {
-                          french: mapIdentityToBankForm(
-                            getDataInLanguage(scannedData, "french"),
-                          ),
-                          arabic: mapIdentityToBankForm(
-                            getDataInLanguage(scannedData, "arabic"),
-                          ),
+                          french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
+                          arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
                         }
                       : undefined
                   }
-                  autoFilledFields={
-                    scannedData ? getAutoFilledFields(scannedData) : []
-                  }
+                  autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                />
+              ) : selectedBank === 'atb' ? (
+                <FormulaireATB
+                  scannedData={scannedData || undefined}
+                  initialData={scannedData ? (getDataInLanguage(scannedData, "french") as any) : undefined}
                 />
               ) : selectedBank === "atb" ? (
                 <FormulaireATB scannedData={scannedData || undefined} />
