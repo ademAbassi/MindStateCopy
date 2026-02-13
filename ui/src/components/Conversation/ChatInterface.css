@@ -322,7 +322,7 @@
 
 /* ========== Message Rows ========== */
 .message-row-modern {
-    display: flex;
+    /* display: flex; */
     margin-bottom: 1.5rem;
     animation: messageSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -349,13 +349,13 @@
 
 /* ========== Message Bubbles ========== */
 .message-bubble-modern {
-    max-width: 75%;
+    max-width: 100%;
     padding: 1rem 1.25rem;
     border-radius: 20px;
     word-wrap: break-word;
     overflow-wrap: break-word;
     word-break: break-word;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); */
     transition: all 0.3s ease;
     overflow: hidden;
 }
@@ -396,12 +396,12 @@
     max-width: 100%;
 }
 
-.message-assistant-modern {
+/* .message-assistant-modern {
     background: #f3f4f6;
     color: #1f2937;
     border-bottom-left-radius: 6px;
     border: 1px solid rgba(0, 0, 0, 0.05);
-}
+} */
 .react-markdown p {
   margin: 0 0 0.2rem 0; /* reduce bottom space */
   line-height: 1.45;
@@ -1918,4 +1918,19 @@
     right: 15%;
     animation: floatBlue 10s ease-in-out infinite;
     mix-blend-mode: screen;
+}
+
+
+
+@media (max-width: 1024px) {
+    .message-bubble-modern {
+        max-width: 100%;  /* Change from 80% to 95% */
+    }
+}
+
+@media (max-width: 768px) {
+    .message-bubble-modern {
+        max-width: 100%;  /* Change from 90% to 95% */
+        padding: 0.875rem 1rem;
+    }
 }
