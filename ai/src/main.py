@@ -15,12 +15,9 @@ from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 
 from .agents.tuneps_agent.api.router import router as tuneps_router
-
+from .agents.knowledge_brain.api.router import router as knowledge_brain_router
 
 from .agents.travel_agent.api.routes.travel import router as travel_router
-
-
-from .clients.openai_middleware import OpenAIMonitorMiddleware
 
 from .clients.llm_middleware import LlmMonitorMiddleware
 

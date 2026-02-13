@@ -15,8 +15,9 @@ import {
   Loader2,
   Server
 } from 'lucide-react';
-import { ocrService, OCRResponseData, IdentityFormData, UploadResponse ,combineFrontAndBackData} from '../../../api/ocrService';
+import { ocrService, OCRResponseData, IdentityFormData, UploadResponse, combineFrontAndBackData } from '../../../api/ocrService';
 import STBForm from './STBForm';
+import MAREForm from './MAREForm';
 
 type IdentityCardData = OCRResponseData;
 
@@ -108,7 +109,7 @@ const OCRScanner: React.FC<{
       return copy;
     });
     if (sidePreviews[side]) {
-      try { URL.revokeObjectURL(sidePreviews[side] as string); } catch {}
+      try { URL.revokeObjectURL(sidePreviews[side] as string); } catch { }
     }
     setSidePreviews(prev => {
       const copy = { ...prev };
@@ -152,7 +153,7 @@ const OCRScanner: React.FC<{
                   alt="Recto preview"
                   className="w-full h-full object-contain"
                   onLoad={() => {
-                    try { URL.revokeObjectURL(sidePreviews.recto as string); } catch {}
+                    try { URL.revokeObjectURL(sidePreviews.recto as string); } catch { }
                   }}
                 />
               ) : (
@@ -167,11 +168,11 @@ const OCRScanner: React.FC<{
             <button
               onClick={() => {
                 // clear recto (use existing retry logic but explicit)
-                setSideFiles(prev => { const c = {...prev}; delete c.recto; return c; });
+                setSideFiles(prev => { const c = { ...prev }; delete c.recto; return c; });
                 if (sidePreviews.recto) {
-                  try { URL.revokeObjectURL(sidePreviews.recto); } catch {}
+                  try { URL.revokeObjectURL(sidePreviews.recto); } catch { }
                 }
-                setSidePreviews(prev => { const c = {...prev}; delete c.recto; return c; });
+                setSidePreviews(prev => { const c = { ...prev }; delete c.recto; return c; });
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -189,7 +190,7 @@ const OCRScanner: React.FC<{
                   alt="Verso preview"
                   className="w-full h-full object-contain"
                   onLoad={() => {
-                    try { URL.revokeObjectURL(sidePreviews.verso as string); } catch {}
+                    try { URL.revokeObjectURL(sidePreviews.verso as string); } catch { }
                   }}
                 />
               ) : (
@@ -202,11 +203,11 @@ const OCRScanner: React.FC<{
             </div>
             <button
               onClick={() => {
-                setSideFiles(prev => { const c = {...prev}; delete c.verso; return c; });
+                setSideFiles(prev => { const c = { ...prev }; delete c.verso; return c; });
                 if (sidePreviews.verso) {
-                  try { URL.revokeObjectURL(sidePreviews.verso); } catch {}
+                  try { URL.revokeObjectURL(sidePreviews.verso); } catch { }
                 }
-                setSidePreviews(prev => { const c = {...prev}; delete c.verso; return c; });
+                setSidePreviews(prev => { const c = { ...prev }; delete c.verso; return c; });
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -218,9 +219,8 @@ const OCRScanner: React.FC<{
 
       {/* ================= UPLOAD AREA (ALWAYS AVAILABLE) ================= */}
       <div
-        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
-          dragOver ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
-        } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
+        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${dragOver ? 'border-blue-500 bg-blue-50 scale-[1.02] shadow-lg' : 'border-gray-300 hover:border-blue-400 hover:shadow-md'
+          } ${isDisabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
         onClick={() => !isDisabled && fileInputRef.current?.click()}
         onDragOver={!isDisabled ? handleDragOver : undefined}
         onDragLeave={!isDisabled ? handleDragLeave : undefined}
@@ -241,7 +241,7 @@ const OCRScanner: React.FC<{
             <h4 className="font-semibold text-xl text-gray-800 mb-2">
               {/* UX: if current side already has one file -> prompt to add the other face,
                   otherwise default instruction */}
-              { (sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
+              {(sideFiles.recto || sideFiles.verso) && !(sideFiles.recto && sideFiles.verso)
                 ? `Ajouter l’autre face`
                 : 'Cliquez ou déposez votre fichier'
               }
@@ -258,11 +258,10 @@ const OCRScanner: React.FC<{
           </div>
 
           <button
-            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              isDisabled
-                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
-            }`}
+            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${isDisabled
+              ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+              : 'bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md'
+              }`}
             disabled={isDisabled}
           >
             {uploading ? (
@@ -406,17 +405,17 @@ const IdentityForm: React.FC<{
     };
 
     const htmlContent = Object.entries(formData)
-        .map(([key, value]) => {
-          if (!value) return "";
-          const label = fieldLabels[key] || key;
-          return `
+      .map(([key, value]) => {
+        if (!value) return "";
+        const label = fieldLabels[key] || key;
+        return `
           <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
             <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
             <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
           </div>
         `;
-        })
-        .join("");
+      })
+      .join("");
 
     const tempDiv = document.createElement("div");
     tempDiv.style.cssText = `
@@ -474,204 +473,204 @@ const IdentityForm: React.FC<{
   };
 
   return (
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <div className="space-y-6">
-          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
-                <User className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-xl text-gray-800">Informations recto CIN</h3>
-                <p className="text-gray-600 text-sm">Données extraites de la face avant</p>
-              </div>
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <div className="space-y-6">
+        <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
+              <User className="w-5 h-5 text-blue-600" />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Nom *</label>
-                <input
-                    type="text"
-                    name="nom"
-                    value={formData.nom}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Prénom *</label>
-                <input
-                    type="text"
-                    name="prenom"
-                    value={formData.prenom}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Date de naissance *</label>
-                <input
-                    type="text"
-                    name="dateNaissance"
-                    value={formData.dateNaissance}
-                    onChange={handleChange}
-                    placeholder="JJ/MM/AAAA"
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Lieu de naissance</label>
-                <input
-                    type="text"
-                    name="lieuNaissance"
-                    value={formData.lieuNaissance}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700">Numéro de carte *</label>
-                <input
-                    type="text"
-                    name="numeroCarte"
-                    value={formData.numeroCarte}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    required
-                />
-              </div>
+            <div>
+              <h3 className="font-semibold text-xl text-gray-800">Informations recto CIN</h3>
+              <p className="text-gray-600 text-sm">Données extraites de la face avant</p>
             </div>
           </div>
 
-          {/* Section 2: Verso (affichée seulement si données présentes) */}
-          {(formData.adresse || formData.profession || formData.nomMere || formData.numeroEmpreinte || formData.dateEtablissement) && (
-              <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
-                    <CreditCard className="w-5 h-5 text-green-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-xl text-gray-800">Informations verso</h3>
-                    <p className="text-gray-600 text-sm">Données extraites du verso</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {formData.adresse && (
-                      <div className="space-y-2 md:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700">Adresse</label>
-                        <input
-                            type="text"
-                            name="adresse"
-                            value={formData.adresse}
-                            onChange={handleChange}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.profession && (
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Profession</label>
-                        <input
-                            type="text"
-                            name="profession"
-                            value={formData.profession}
-                            onChange={handleChange}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.nomMere && (
-                      <div className="space-y-2 md:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700">Nom et prénom de la mère</label>
-                        <input
-                            type="text"
-                            name="nomMere"
-                            value={formData.nomMere}
-                            onChange={handleChange}
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.numeroEmpreinte && (
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Numéro d'empreinte</label>
-                        <input
-                          type="text"
-                          name="numeroEmpreinte"
-                          value={formData.numeroEmpreinte}
-                          onChange={handleChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                  {formData.dateEtablissement && (
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Date d'établissement</label>
-                        <input
-                          type="text"
-                          name="dateEtablissement"
-                          value={formData.dateEtablissement}
-                          onChange={handleChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                        />
-                      </div>
-                  )}
-                </div>
-              </div>
-          )}
-
-          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Nationalité *</label>
+              <label className="block text-sm font-medium text-gray-700">Nom *</label>
               <input
-                  type="text"
-                  name="nationalite"
-                  value={formData.nationalite}
-                  readOnly
-                  className="w-full p-3 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                type="text"
+                name="nom"
+                value={formData.nom}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Prénom *</label>
+              <input
+                type="text"
+                name="prenom"
+                value={formData.prenom}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Date de naissance *</label>
+              <input
+                type="text"
+                name="dateNaissance"
+                value={formData.dateNaissance}
+                onChange={handleChange}
+                placeholder="JJ/MM/AAAA"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Lieu de naissance</label>
+              <input
+                type="text"
+                name="lieuNaissance"
+                value={formData.lieuNaissance}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700">Numéro de carte *</label>
+              <input
+                type="text"
+                name="numeroCarte"
+                value={formData.numeroCarte}
+                onChange={handleChange}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                required
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
-          <button
-              type="button"
-              onClick={onBack}
-              className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
-          >
-            Annuler
-          </button>
-          <button
-              onClick={downloadPDF}
-              className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
-              title="Télécharger en PDF"
-              type="button"
-          >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="group-hover:scale-110 transition-transform"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2 H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span>Télécharger PDF</span>
-          </button>
+        {/* Section 2: Verso (affichée seulement si données présentes) */}
+        {(formData.adresse || formData.profession || formData.nomMere || formData.numeroEmpreinte || formData.dateEtablissement) && (
+          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-xl text-gray-800">Informations verso</h3>
+                <p className="text-gray-600 text-sm">Données extraites du verso</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {formData.adresse && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Adresse</label>
+                  <input
+                    type="text"
+                    name="adresse"
+                    value={formData.adresse}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.profession && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">Profession</label>
+                  <input
+                    type="text"
+                    name="profession"
+                    value={formData.profession}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.nomMere && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Nom et prénom de la mère</label>
+                  <input
+                    type="text"
+                    name="nomMere"
+                    value={formData.nomMere}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.numeroEmpreinte && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">Numéro d'empreinte</label>
+                  <input
+                    type="text"
+                    name="numeroEmpreinte"
+                    value={formData.numeroEmpreinte}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+              {formData.dateEtablissement && (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">Date d'établissement</label>
+                  <input
+                    type="text"
+                    name="dateEtablissement"
+                    value={formData.dateEtablissement}
+                    onChange={handleChange}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">Nationalité *</label>
+            <input
+              type="text"
+              name="nationalite"
+              value={formData.nationalite}
+              readOnly
+              className="w-full p-3 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+            />
+          </div>
         </div>
-      </form>
+      </div>
+
+      <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
+        >
+          Annuler
+        </button>
+        <button
+          onClick={downloadPDF}
+          className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
+          title="Télécharger en PDF"
+          type="button"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="group-hover:scale-110 transition-transform"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2 H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Télécharger PDF</span>
+        </button>
+      </div>
+    </form>
   );
 };
 
@@ -688,20 +687,20 @@ const OCRScannerPage: React.FC = () => {
   const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
   const [apiMessage, setApiMessage] = useState<string>('');
   const [currentSide, setCurrentSide] = useState<'front' | 'back'>('front');
-  
+
   const [frontDetectedSide, setFrontDetectedSide] = useState<'front' | 'back' | null>(null);
   const [backDetectedSide, setBackDetectedSide] = useState<'front' | 'back' | null>(null);
 
 
   const resetScan = () => {
-  setFrontData(null);
-  setBackData(null);
-  setFrontDetectedSide(null);
-  setBackDetectedSide(null);
-  setScannedData(null);
-  setShowForm(false);
-  setCurrentSide('front');
-};
+    setFrontData(null);
+    setBackData(null);
+    setFrontDetectedSide(null);
+    setBackDetectedSide(null);
+    setScannedData(null);
+    setShowForm(false);
+    setCurrentSide('front');
+  };
 
 
   // État pour la banque sélectionnée
@@ -720,9 +719,9 @@ const OCRScannerPage: React.FC = () => {
         setApiStatus('error');
         setApiMessage(result.message);
         console.warn(
-            `⚠️ API OCR non accessible.\n` +
-            `URL: ${import.meta.env.VITE_OCR_API_URL || 'http://localhost:8000/ocr/extract'}\n` +
-            `Message: ${result.message}\n\n`
+          `⚠️ API OCR non accessible.\n` +
+          `URL: ${import.meta.env.VITE_OCR_API_URL || 'http://localhost:8000/ocr/extract'}\n` +
+          `Message: ${result.message}\n\n`
         );
       }
     };
@@ -737,65 +736,65 @@ const OCRScannerPage: React.FC = () => {
 
     return () => clearInterval(interval);
   }, []);
-  
+
   const handleUploadComplete = (response: UploadResponse) => {
-  if (!response.success || !response.data) return;
+    if (!response.success || !response.data) return;
 
-  const data = response.data; // data.side === 'front' | 'back'
-  setUploadMessage(response.message || null);
-  const handleFileUploaded = (message?: string) => {
-    setUploadMessage(message || null);
-    setShowForm(true);
+    const data = response.data; // data.side === 'front' | 'back'
+    setUploadMessage(response.message || null);
+    const handleFileUploaded = (message?: string) => {
+      setUploadMessage(message || null);
+      setShowForm(true);
 
-    // Récupérer la banque depuis localStorage
-    const bank = localStorage.getItem('selectedBank');
-    if (bank) {
-      setSelectedBank(bank);
+      // Récupérer la banque depuis localStorage
+      const bank = localStorage.getItem('selectedBank');
+      if (bank) {
+        setSelectedBank(bank);
+      }
+    };
+
+    // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
+    if (!frontData && !backData) {
+      setFrontData(data);
+      setFrontDetectedSide((data.side as 'front' | 'back') ?? null);
+      setCurrentSide('back'); // prompt for second image
+      return;
+    }
+
+    // ----- 2) Second upload: occupy back slot and remember detected side
+    if (frontData && !backData) {
+      setBackData(data);
+      setBackDetectedSide((data.side as 'front' | 'back') ?? null);
+
+      // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
+      // based on OCR-detected sides for each slot.
+      // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
+      const slot1 = frontData;
+      const det1 = frontDetectedSide; // could be 'front' or 'back'
+      const slot2 = data;
+      const det2 = data.side as 'front' | 'back';
+
+      // Determine actual front & back sources (fallback to slot1/slot2)
+      const actualFront = det1 === 'front' ? slot1 : (det2 === 'front' ? slot2 : slot1);
+      const actualBack = det1 === 'back' ? slot1 : (det2 === 'back' ? slot2 : slot2);
+
+      const combined = combineFrontAndBackData(actualFront, actualBack);
+      setScannedData(combined);
+      setShowForm(true);
+      return;
+    }
+
+    // If we still miss the other side, switch the UI to the missing side so the
+    // user sees the upload area / button for the second image.
+    if (data.side === 'front') {
+      // front uploaded, prompt for back
+      setCurrentSide('back');
+    } else {
+      // back uploaded, prompt for front (optional). Most flows don't need this,
+      // but kept for completeness:
+      setCurrentSide('front');
     }
   };
-
-  // ----- 1) First upload: always occupy front slot (UI-first), but remember detected side
-  if (!frontData && !backData) {
-    setFrontData(data);
-    setFrontDetectedSide((data.side as 'front' | 'back') ?? null);
-    setCurrentSide('back'); // prompt for second image
-    return;
-  }
-
-  // ----- 2) Second upload: occupy back slot and remember detected side
-  if (frontData && !backData) {
-    setBackData(data);
-    setBackDetectedSide((data.side as 'front' | 'back') ?? null);
-
-    // Now decide which stored object actually contains the FRONT fields and which contains the BACK fields,
-    // based on OCR-detected sides for each slot.
-    // frontData is the first-upload slot, data is the second-upload slot (we just set it as back slot).
-    const slot1 = frontData;
-    const det1 = frontDetectedSide; // could be 'front' or 'back'
-    const slot2 = data;
-    const det2 = data.side as 'front' | 'back';
-
-    // Determine actual front & back sources (fallback to slot1/slot2)
-    const actualFront = det1 === 'front' ? slot1 : (det2 === 'front' ? slot2 : slot1);
-    const actualBack  = det1 === 'back'  ? slot1 : (det2 === 'back'  ? slot2 : slot2);
-
-    const combined = combineFrontAndBackData(actualFront, actualBack);
-    setScannedData(combined);
-    setShowForm(true);
-    return;
-  }
-
-  // If we still miss the other side, switch the UI to the missing side so the
-  // user sees the upload area / button for the second image.
-  if (data.side === 'front') {
-    // front uploaded, prompt for back
-    setCurrentSide('back');
-  } else {
-    // back uploaded, prompt for front (optional). Most flows don't need this,
-    // but kept for completeness:
-    setCurrentSide('front');
-  }
-};
 
 
   const handleFormSubmit = (formData: IdentityFormData) => {
@@ -820,435 +819,469 @@ const OCRScannerPage: React.FC = () => {
   // Composant pour l'indicateur de statut API
   const ApiStatusIndicator = () => {
     return (
-        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-            apiStatus === 'connected'
-                ? 'bg-green-100 text-green-700 border border-green-200'
-                : apiStatus === 'error'
-                    ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
-                    : 'bg-blue-100 text-blue-700 border border-blue-200'
+      <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === 'connected'
+        ? 'bg-green-100 text-green-700 border border-green-200'
+        : apiStatus === 'error'
+          ? 'bg-yellow-100 text-yellow-700 border border-yellow-200'
+          : 'bg-blue-100 text-blue-700 border border-blue-200'
         }`}>
-          <div className={`w-2 h-2 rounded-full ${
-              apiStatus === 'connected' ? 'bg-green-500'
-                  : apiStatus === 'error' ? 'bg-yellow-500'
-                      : 'bg-blue-500 animate-pulse'
+        <div className={`w-2 h-2 rounded-full ${apiStatus === 'connected' ? 'bg-green-500'
+          : apiStatus === 'error' ? 'bg-yellow-500'
+            : 'bg-blue-500 animate-pulse'
           }`}></div>
-          <span className="font-medium">
+        <span className="font-medium">
           {apiStatus === 'connected' ? 'API Connectée'
-              : apiStatus === 'error' ? 'Mode Local (CORS)'
-                  : 'Connexion...'}
+            : apiStatus === 'error' ? 'Mode Local (CORS)'
+              : 'Connexion...'}
         </span>
-        </div>
+      </div>
     );
   };
 
   return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-        {/* Header */}
-        <div className="w-full px-4 py-4">
-          <div className="flex items-center justify-between">
-           <button
-  onClick={() => {
-    if (showForm) {
-      // 👇 FULL reset when leaving the form
-      resetScan();
-      return;
-    }
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+      {/* Header */}
+      <div className="w-full px-4 py-4">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => {
+              if (showForm) {
+                // 👇 FULL reset when leaving the form
+                resetScan();
+                return;
+              }
 
-    if (currentSide === 'front') {
-      navigate(-1);
-    } else {
-      setCurrentSide('front');
-    }
-  }}
-  className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
->
-  <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
-  <span className="font-medium text-gray-700 group-hover:text-gray-900">
-    Retour {showForm ? 'au scanner' : (currentSide === 'front' ? 'au chat' : 'à la face recto')}
-  </span>
-</button>
+              if (currentSide === 'front') {
+                navigate(-1);
+              } else {
+                setCurrentSide('front');
+              }
+            }}
+            className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
+            <span className="font-medium text-gray-700 group-hover:text-gray-900">
+              Retour {showForm ? 'au scanner' : (currentSide === 'front' ? 'au chat' : 'à la face recto')}
+            </span>
+          </button>
 
-          </div>
         </div>
+      </div>
 
-        <main className="w-full px-0 py-8">
-          {!showForm ? (
-              <div className="space-y-8 animate-fadeIn">
-                <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
-                  <div className="flex items-center justify-between mb-8">
-                    <div className="flex items-center gap-8">
-                      <div>
-                        <h2 className="text-2xl font-bold text-gray-900">Scanner votre document</h2>
-                        <p className="text-gray-600">Étape 1 - Capture de votre carte d'identité</p>
-                      </div>
-
-                      {/* Section logos des banques */}
-                      <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
-                        <span className="text-sm text-gray-500 font-medium">Partenaires :</span>
-                        <div className="flex items-center gap-4">
-                          {/* Logo STB - Bouton cliquable */}
-                          <button
-                              onClick={() => {
-                                localStorage.setItem('selectedBank', 'stb');
-                                setSelectedBank('stb');
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`group transition-all hover:scale-105 focus:outline-none ${
-                                  selectedBank === 'stb' ? 'ring-2 ring-blue-500 ring-offset-2' : ''
-                              }`}
-                              title="STB - Société Tunisienne de Banque"
-                          >
-                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-                              <img
-                                  src="/stb.jpg"
-                                  alt="STB"
-                                  className="w-full h-auto max-h-12 object-contain"
-                              />
-                            </div>
-                          </button>
-
-                          {/* Logo BH - Bouton cliquable */}
-                          <button
-                              onClick={() => {
-                                localStorage.setItem('selectedBank', 'bh');
-                                setSelectedBank('bh');
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`group transition-all hover:scale-105 focus:outline-none ${
-                                  selectedBank === 'bh' ? 'ring-2 ring-green-500 ring-offset-2' : ''
-                              }`}
-                              title="BH - Banque de l'Habitat"
-                          >
-                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-                              <img
-                                  src="/BH_BANK.png"
-                                  alt="BH"
-                                  className="w-full h-auto max-h-12 object-contain"
-                              />
-                            </div>
-                          </button>
-
-                          {/* Logo ATB - Bouton cliquable */}
-                          <button
-                              onClick={() => {
-                                localStorage.setItem('selectedBank', 'atb');
-                                setSelectedBank('atb');
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`group transition-all hover:scale-105 focus:outline-none ${
-                                  selectedBank === 'atb' ? 'ring-2 ring-purple-500 ring-offset-2' : ''
-                              }`}
-                              title="ATB - Arab Tunisian Bank"
-                          >
-                            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-                              <img
-                                  src="/atb.png"
-                                  alt="ATB"
-                                  className="w-full h-auto max-h-12 object-contain"
-                              />
-                            </div>
-                          </button>
-
-                          {/* Bouton "Aucune banque" */}
-                          <button
-                              onClick={() => {
-                                localStorage.removeItem('selectedBank');
-                                setSelectedBank(null);
-                                if (showForm) {
-                                  setShowForm(true);
-                                }
-                              }}
-                              className={`text-sm px-3 py-1 rounded-lg transition-colors ${
-                                  selectedBank === null
-                                      ? 'bg-gray-100 text-gray-700 border border-gray-300'
-                                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                              }`}
-                              title="Formulaire générique"
-                          >
-                            Générique
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
-                      Étape {currentSide === 'front' ? '1' : '2'}/3
-                    </div>
+      <main className="w-full px-0 py-8">
+        {!showForm ? (
+          <div className="space-y-8 animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-8">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900">Scanner votre document</h2>
+                    <p className="text-gray-600">Étape 1 - Capture de votre carte d'identité</p>
                   </div>
 
-                  {/* Indicateur de banque sélectionnée */}
-                  {selectedBank && (
-                      <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300">
-                              <img
-                                  src={
-                                    selectedBank === 'stb' ? '/stb.jpg' :
-                                        selectedBank === 'bh' ? '/BH_BANK.png' :
-                                            selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
-                                  }
-                                  alt={selectedBank}
-                                  className="w-full h-full object-contain"
-                              />
-                            </div>
-                            <div>
-                              <p className="font-medium text-blue-800">
-                                {selectedBank === 'stb' ? 'Société Tunisienne de Banque (STB)' :
-                                    selectedBank === 'bh' ? 'Banque de l\'Habitat (BH)' :
-                                        selectedBank === 'atb' ? 'Arab Tunisian Bank (ATB)' : 'Banque générique'}
-                              </p>
-                              <p className="text-sm text-blue-600">
-                                {selectedBank === 'stb'
-                                    ? 'Formulaire spécifique STB avec champs optimisés'
-                                    : 'Formulaire standard'}
-                              </p>
-                            </div>
-                          </div>
+                  {/* Section logos des banques */}
+                  <div className="flex items-center gap-6 border-l border-gray-300 pl-8">
+                    <span className="text-sm text-gray-500 font-medium">Partenaires :</span>
+                    <div className="flex items-center gap-4 flex-wrap">
+                      {/* Logo STB - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem('selectedBank', 'stb');
+                          setSelectedBank('stb');
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'stb' ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+                          }`}
+                        title="STB - Société Tunisienne de Banque"
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/stb.jpg"
+                            alt="STB"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
                         </div>
-                      </div>
-                  )}
+                      </button>
 
-                  <OCRScanner
-    
-    onUploadComplete={handleUploadComplete}
-    apiStatus={apiStatus}
-    side={currentSide === 'front' ? 'recto' : 'verso'}
-/>
+                      {/* Logo BH - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem('selectedBank', 'bh');
+                          setSelectedBank('bh');
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'bh' ? 'ring-2 ring-green-500 ring-offset-2' : ''
+                          }`}
+                        title="BH - Banque de l'Habitat"
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/BH_BANK.png"
+                            alt="BH"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
+                        </div>
+                      </button>
+
+                      {/* Logo ATB - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem('selectedBank', 'atb');
+                          setSelectedBank('atb');
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'atb' ? 'ring-2 ring-purple-500 ring-offset-2' : ''
+                          }`}
+                        title="ATB - Arab Tunisian Bank"
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/atb.png"
+                            alt="ATB"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
+                        </div>
+                      </button>
+
+                      {/* Logo MARÉ - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem('selectedBank', 'mare');
+                          setSelectedBank('mare');
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'mare' ? 'ring-2 ring-cyan-500 ring-offset-2' : ''
+                          }`}
+                        title="MARÉ - Assurance Assistance au Voyage"
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img src="/mare2.png" alt="MARÉ" className="w-full h-full object-contain" />
+                        </div>
+                      </button>
+
+                      {/* Bouton "Aucune banque" */}
+                      <button
+                        onClick={() => {
+                          localStorage.removeItem('selectedBank');
+                          setSelectedBank(null);
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`text-sm px-3 py-1 rounded-lg transition-colors ${selectedBank === null
+                          ? 'bg-gray-100 text-gray-700 border border-gray-300'
+                          : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                          }`}
+                        title="Formulaire générique"
+                      >
+                        Générique
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium border border-blue-200">
+                  Étape {currentSide === 'front' ? '1' : '2'}/3
                 </div>
               </div>
-          ) : (
-              <div className="animate-fadeIn">
-                <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
-                  {/* Bouton retour */}
-                  <div className="mb-4">
-                    <button
-                        type="button"
-                        onClick={() => {
-                          setShowForm(false);
-                          setScannedData(null);
-                          setUploadMessage(null);
-                          setSelectedBank(null);
-                          localStorage.removeItem('selectedBank');
-                        }}
-                        className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
-                    >
-                      <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                      <span>Retour au scanner</span>
-                    </button>
-                  </div> 
 
-                  {/* En-tête principal */}
-                  <div className="flex items-center justify-between mb-8">
-                    <div>
-                      <h2 className="text-2xl font-bold text-gray-900">Vérification des informations</h2>
-                      <p className="text-gray-600">Étape 2 - Finalisez et validez vos informations</p>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                      <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
-                        Étape 3/3
+              {/* Indicateur de banque sélectionnée */}
+              {selectedBank && (
+                <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300">
+                        <img
+                          src={
+                            selectedBank === 'stb' ? '/stb.jpg' :
+                              selectedBank === 'bh' ? '/BH_BANK.png' :
+                                selectedBank === 'atb' ? '/atb.png' :
+                                  selectedBank === 'mare' ? '/mare2.png' : '/bank-generic.png'
+                          }
+                          alt={selectedBank}
+                          className="w-full h-full object-contain"
+                        />
                       </div>
-                      <ApiStatusIndicator />
+                      <div>
+                        <p className="font-medium text-blue-800">
+                          {selectedBank === 'stb' ? 'Société Tunisienne de Banque (STB)' :
+                            selectedBank === 'bh' ? 'Banque de l\'Habitat (BH)' :
+                              selectedBank === 'atb' ? 'Arab Tunisian Bank (ATB)' :
+                                selectedBank === 'mare' ? 'MARÉ - La Méditerranéenne d\'Assurances et de Réassurance' :
+                                  'Banque générique'}
+                        </p>
+                        <p className="text-sm text-blue-600">
+                          {selectedBank === 'stb'
+                            ? 'Formulaire spécifique STB avec champs optimisés'
+                            : selectedBank === 'mare'
+                              ? 'Formulaire d\'assurance assistance au voyage'
+                              : 'Formulaire standard'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <OCRScanner
+
+                onUploadComplete={handleUploadComplete}
+                apiStatus={apiStatus}
+                side={currentSide === 'front' ? 'recto' : 'verso'}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8 mx-0">
+              {/* Bouton retour */}
+              <div className="mb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem('selectedBank');
+                  }}
+                  className="group flex items-center gap-2 text-blue-600 hover:text-blue-800 transition-colors text-sm font-medium"
+                >
+                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                  <span>Retour au scanner</span>
+                </button>
+              </div>
+
+              {/* En-tête principal */}
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Vérification des informations</h2>
+                  <p className="text-gray-600">Étape 2 - Finalisez et validez vos informations</p>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium border border-green-200">
+                    Étape 3/3
+                  </div>
+                  <ApiStatusIndicator />
+                </div>
+              </div>
+
+              {/* Badge de banque sélectionnée */}
+              {selectedBank && (
+                <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300 shadow-sm">
+                        <img
+                          src={
+                            selectedBank === 'stb' ? '/stb.jpg' :
+                              selectedBank === 'bh' ? '/BH_BANK.png' :
+                                selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
+                          }
+                          alt={selectedBank}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div>
+                        <p className="font-bold text-blue-900">
+                          {selectedBank === 'stb' ? 'FORMULAIRE STB' :
+                            selectedBank === 'bh' ? 'FORMULAIRE BH' :
+                              selectedBank === 'atb' ? 'FORMULAIRE ATB' : 'FORMULAIRE GÉNÉRIQUE'}
+                        </p>
+                        <p className="text-sm text-blue-700">
+                          {selectedBank === 'stb'
+                            ? 'Formulaire spécifique Société Tunisienne de Banque'
+                            : 'Formulaire standard'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setSelectedBank(null);
+                        localStorage.removeItem('selectedBank');
+                      }}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
+                    >
+                      Changer
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Données OCR extraites */}
+              {scannedData ? (
+                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-green-800">
+                        Données extraites par OCR
+                      </h4>
+                      <p className="text-sm text-green-700">
+                        Vérifiez et complétez si nécessaire
+                      </p>
                     </div>
                   </div>
 
-                  {/* Badge de banque sélectionnée */}
-                  {selectedBank && (
-                      <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center p-2 border border-blue-300 shadow-sm">
-                              <img
-                                  src={
-                                    selectedBank === 'stb' ? '/stb.jpg' :
-                                        selectedBank === 'bh' ? '/BH_BANK.png' :
-                                            selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
-                                  }
-                                  alt={selectedBank}
-                                  className="w-full h-full object-contain"
-                              />
-                            </div>
-                            <div>
-                              <p className="font-bold text-blue-900">
-                                {selectedBank === 'stb' ? 'FORMULAIRE STB' :
-                                    selectedBank === 'bh' ? 'FORMULAIRE BH' :
-                                        selectedBank === 'atb' ? 'FORMULAIRE ATB' : 'FORMULAIRE GÉNÉRIQUE'}
-                              </p>
-                              <p className="text-sm text-blue-700">
-                                {selectedBank === 'stb'
-                                    ? 'Formulaire spécifique Société Tunisienne de Banque'
-                                    : 'Formulaire standard'}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                              onClick={() => {
-                                setSelectedBank(null);
-                                localStorage.removeItem('selectedBank');
-                              }}
-                              className="text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 hover:bg-blue-50 rounded-lg transition-colors"
-                          >
-                            Changer
-                          </button>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      {scannedData.nom && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">Nom:</span> {scannedData.nom}
                         </div>
-                      </div>
-                  )}
-
-                  {/* Données OCR extraites */}
-                  {scannedData ? (
-                      <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
-                        <div className="flex items-center gap-3 mb-4">
-                          <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
-                          <div className="flex-1">
-                            <h4 className="font-semibold text-green-800">
-                              Données extraites par OCR
-                            </h4>
-                            <p className="text-sm text-green-700">
-                              Vérifiez et complétez si nécessaire
-                            </p>
-                          </div>
+                      )}
+                      {scannedData.prenom && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">Prénom:</span> {scannedData.prenom}
                         </div>
-
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            {scannedData.nom && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">Nom:</span> {scannedData.nom}
-                                </div>
-                            )}
-                            {scannedData.prenom && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">Prénom:</span> {scannedData.prenom}
-                                </div>
-                            )}
-                            {scannedData.numeroCarte && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">N° Carte:</span> {scannedData.numeroCarte}
-                                </div>
-                            )}
-                            {scannedData.dateNaissance && (
-                                <div className="bg-white/70 p-2 rounded border border-green-100">
-                                  <span className="text-gray-600">Naissance:</span> {scannedData.dateNaissance}
-                                </div>
-                            )}
-                          </div>
-
-                          {(scannedData.adresse || scannedData.profession || scannedData.nomMere || scannedData.numeroEmpreinte || scannedData.dateEtablissement) && (
-                              <div className="grid grid-cols-2 gap-3 text-sm mt-3">
-                                {scannedData.adresse && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100">
-                                      <span className="text-gray-600">Adresse:</span> {scannedData.adresse}
-                                    </div>
-                                )}
-                                {scannedData.profession && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100">
-                                      <span className="text-gray-600">Profession:</span> {scannedData.profession}
-                                    </div>
-                                )}
-                                {scannedData.nomMere && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">Nom mère:</span> {scannedData.nomMere}
-                                    </div>
-                                )}
-                                {scannedData.dateEtablissement && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">Date établissement:</span> {scannedData.dateEtablissement}
-                                    </div>
-                                )}
-                                {scannedData.numeroEmpreinte && (
-                                    <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                                      <span className="text-gray-600">Numéro empreinte:</span> {scannedData.numeroEmpreinte}
-                                    </div>
-                                )}
-                              </div>
-                          )}
-
-                          {uploadMessage && (
-                              <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
-                                <p className="text-sm text-gray-700">{uploadMessage}</p>
-                              </div>
-                          )}
+                      )}
+                      {scannedData.numeroCarte && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">N° Carte:</span> {scannedData.numeroCarte}
                         </div>
-                      </div>
-                  ) : (
-                      <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-6 mb-6">
-                        <div className="flex items-center gap-3">
-                          <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
-                          <div>
-                            <p className="text-blue-800 font-medium">Mode manuel</p>
-                            <p className="text-sm text-blue-700">
-                              Veuillez remplir les champs ci-dessous
-                            </p>
-                          </div>
+                      )}
+                      {scannedData.dateNaissance && (
+                        <div className="bg-white/70 p-2 rounded border border-green-100">
+                          <span className="text-gray-600">Naissance:</span> {scannedData.dateNaissance}
                         </div>
+                      )}
+                    </div>
 
-                        {uploadMessage && (
-                            <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
-                              <p className="text-sm text-gray-700">{uploadMessage}</p>
-                            </div>
+                    {(scannedData.adresse || scannedData.profession || scannedData.nomMere || scannedData.numeroEmpreinte || scannedData.dateEtablissement) && (
+                      <div className="grid grid-cols-2 gap-3 text-sm mt-3">
+                        {scannedData.adresse && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">Adresse:</span> {scannedData.adresse}
+                          </div>
+                        )}
+                        {scannedData.profession && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100">
+                            <span className="text-gray-600">Profession:</span> {scannedData.profession}
+                          </div>
+                        )}
+                        {scannedData.nomMere && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                            <span className="text-gray-600">Nom mère:</span> {scannedData.nomMere}
+                          </div>
+                        )}
+                        {scannedData.dateEtablissement && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                            <span className="text-gray-600">Date établissement:</span> {scannedData.dateEtablissement}
+                          </div>
+                        )}
+                        {scannedData.numeroEmpreinte && (
+                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                            <span className="text-gray-600">Numéro empreinte:</span> {scannedData.numeroEmpreinte}
+                          </div>
                         )}
                       </div>
-                  )}
+                    )}
 
-                  {/* Formulaire conditionnel */}
-                  {selectedBank === 'stb' ? (
-                      <STBForm
-                          scannedData={scannedData}
-                          initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}
-                          onSubmit={(data) => {
-                            console.log("Formulaire STB soumis:", data);
-                            navigate('/bank-agent/chat', {
-                              state: {
-                                formData: {
-                                  ...data,
-                                  bank: 'STB',
-                                  source: 'ocr-scanner',
-                                  timestamp: new Date().toISOString(),
-                                  fileUploaded: !!scannedData,
-                                  ocrData: scannedData,
-                                  uploadMessage,
-                                  apiStatus
-                                }
-                              }
-                            });
-                            localStorage.removeItem('selectedBank');
-                            setSelectedBank(null);
-                          }}
-                          onBack={() => {
-                            setShowForm(false);
-                            setScannedData(null);
-                            setUploadMessage(null);
-                            setSelectedBank(null);
-                            localStorage.removeItem('selectedBank');
-                          }}
-                      />
-                  ) : (
-                      <IdentityForm
-                          initialData={scannedData ?
-                              ocrService.transformToFormData(scannedData)
-                              : undefined}
-                          onSubmit={handleFormSubmit}
-                          onBack={() => {
-                            setShowForm(false);
-                            setScannedData(null);
-                            setUploadMessage(null);
-                            setSelectedBank(null);
-                            localStorage.removeItem('selectedBank');
-                          }}
-                      />
+                    {uploadMessage && (
+                      <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
+                        <p className="text-sm text-gray-700">{uploadMessage}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-center gap-3">
+                    <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />
+                    <div>
+                      <p className="text-blue-800 font-medium">Mode manuel</p>
+                      <p className="text-sm text-blue-700">
+                        Veuillez remplir les champs ci-dessous
+                      </p>
+                    </div>
+                  </div>
+
+                  {uploadMessage && (
+                    <div className="mt-4 p-3 bg-white/80 rounded-lg border border-blue-100">
+                      <p className="text-sm text-gray-700">{uploadMessage}</p>
+                    </div>
                   )}
                 </div>
-              </div>
-          )}
-        </main>
-      </div>
+              )}
+
+              {/* Formulaire conditionnel */}
+              {selectedBank === 'stb' ? (
+                <STBForm
+                  scannedData={scannedData}
+                  initialData={scannedData ? ocrService.transformToFormData(scannedData) : undefined}
+                  onSubmit={(data) => {
+                    console.log("Formulaire STB soumis:", data);
+                    navigate('/bank-agent/chat', {
+                      state: {
+                        formData: {
+                          ...data,
+                          bank: 'STB',
+                          source: 'ocr-scanner',
+                          timestamp: new Date().toISOString(),
+                          fileUploaded: !!scannedData,
+                          ocrData: scannedData,
+                          uploadMessage,
+                          apiStatus
+                        }
+                      }
+                    });
+                    localStorage.removeItem('selectedBank');
+                    setSelectedBank(null);
+                  }}
+                  onBack={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem('selectedBank');
+                  }}
+                />
+              ) : selectedBank === 'mare' ? (
+                <MAREForm
+                  scannedData={scannedData}
+                  onSubmit={(data) => {
+                    console.log("Formulaire MARÉ soumis:", data);
+                    // Store the form data but don't redirect
+                    // User can manually navigate or download PDF
+                    alert('Formulaire soumis avec succès! Vous pouvez maintenant télécharger le PDF.');
+                  }}
+                  onBack={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem('selectedBank');
+                  }}
+                />
+              ) : (
+                <IdentityForm
+                  initialData={scannedData ?
+                    ocrService.transformToFormData(scannedData)
+                    : undefined}
+                  onSubmit={handleFormSubmit}
+                  onBack={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem('selectedBank');
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 };
 
