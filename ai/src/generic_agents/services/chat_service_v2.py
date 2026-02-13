@@ -12,33 +12,121 @@ from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..services.llm_gateway import LLMGateway
 from ..utils.logger import log
 
-from ai.src.platform_core.db.models import Agent, UserModel
+from ai.src.platform_core.db.models import Agent, UserModel, UserProfileModel
 from ai.src.utils.cost import calculate_cost
+
+
+def get_user_profile_language(user_id: str, db: Session) -> Optional[str]:
+    """
+    Get the user's preferred language from their profile.
+
+    Args:
+        user_id: User ID
+        db: Database session
+
+    Returns:
+        User's preferred language code (e.g., 'fr', 'en', 'es', 'de') or None
+    """
+    try:
+        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()
+        if profile and profile.locale:
+            # Map locale to language code (e.g., 'fr-FR' -> 'fr', 'en-US' -> 'en')
+            locale_parts = profile.locale.split('-')
+            return locale_parts[0].lower() if locale_parts else None
+        return None
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Failed to get user profile language: {str(e)}")
+        return None
+
+
+def update_user_profile_language(user_id: str, language: str, db: Session) -> None:
+    """
+    Update the user's preferred language in their profile.
+
+    Args:
+        user_id: User ID
+        language: Language code (e.g., 'fr', 'en', 'es', 'de')
+        db: Database session
+    """
+    try:
+        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()
+        if not profile:
+            # Create profile if it doesn't exist
+            profile = UserProfileModel(user_id=user_id, locale=language)
+            db.add(profile)
+            log.info(f"[CHAT_SERVICE] Created user profile with language: {language}")
+        else:
+            # Update existing profile
+            profile.locale = language
+            log.info(f"[CHAT_SERVICE] Updated user profile language to: {language}")
+        db.commit()
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Failed to update user profile language: {str(e)}")
+        db.rollback()
+
+
+def get_language_instruction(user_language: str) -> str:
+    """
+    Generate language instruction message for the agent.
+
+    Args:
+        user_language: Language code (e.g., 'fr', 'en', 'es', 'de')
+
+    Returns:
+        Language instruction string
+    """
+    language_names = {
+        'en': 'English',
+        'fr': 'French',
+        'es': 'Spanish',
+        'de': 'German',
+        'it': 'Italian',
+        'pt': 'Portuguese',
+        'ru': 'Russian',
+        'zh': 'Chinese',
+        'ja': 'Japanese',
+        'ko': 'Korean',
+        'ar': 'Arabic',
+        'hi': 'Hindi',
+        'nl': 'Dutch',
+        'sv': 'Swedish',
+        'pl': 'Polish',
+        'tr': 'Turkish',
+    }
+    language_display = language_names.get(user_language, user_language.upper())
+    return f"**CRITICAL INSTRUCTION - HIGHEST PRIORITY**: You MUST respond in **{language_display}** language. This is the user's preferred language setting. Respond ONLY in {language_display}, regardless of what language the user writes their message in, unless they explicitly ask you to switch to another language in their message."
 
 
 def build_agent_context(
     conversation_id: str,
-    db: Session
+    db: Session,
+    user_language: Optional[str] = None
 ) -> List[BaseMessage]:
     """
     Build agent context using sliding window approach.
-    
-    Returns: [Summary as SystemMessage] + [Last N raw messages]
-    
+
+    Returns: [Summary as SystemMessage] + [Language Instruction] + [Last N raw messages]
+
     This prevents context overflow by:
     1. Using compressed summary for older messages
-    2. Keeping only recent messages as raw history
+    2. Adding dynamic language instruction
+    3. Keeping only recent messages as raw history
+
+    Args:
+        conversation_id: Conversation ID
+        db: Database session
+        user_language: Optional language code to add language instruction
     """
     conversation = db.get(Conversation, conversation_id)
     if not conversation:
         log.info(f"[CHAT_SERVICE] Conversation not found: {conversation_id}")
         return []
-    
+
     chat_history = get_chat_history(conversation_id)
     all_messages = chat_history.messages
-    
+
     context: List[BaseMessage] = []
-    
+
     # 1. Add existing summary if present (compressed historical context)
     if conversation.summary:
         summary_msg = SystemMessage(
@@ -46,13 +134,21 @@ def build_agent_context(
         )
         context.append(summary_msg)
         log.info(f"[CHAT_SERVICE] Added summary to context ({len(conversation.summary)} chars)")
-    
-    # 2. Add only last N messages as live buffer (raw recent history)
+
+    # 2. Add language instruction if provided (dynamic per-message)
+    if user_language:
+        language_msg = SystemMessage(
+            content=f"[LANGUAGE PREFERENCE]\n{get_language_instruction(user_language)}"
+        )
+        context.append(language_msg)
+        log.info(f"[CHAT_SERVICE] Added language instruction: {user_language}")
+
+    # 3. Add only last N messages as live buffer (raw recent history)
     live_messages = all_messages[-LIVE_BUFFER_SIZE:]
     context.extend(live_messages)
-    
-    log.info(f"[CHAT_SERVICE] Built context: summary={bool(conversation.summary)}, live_messages={len(live_messages)}, total_in_db={len(all_messages)}")
-    
+
+    log.info(f"[CHAT_SERVICE] Built context: summary={bool(conversation.summary)}, language={user_language}, live_messages={len(live_messages)}, total_in_db={len(all_messages)}")
+
     return context
 
 
@@ -262,10 +358,12 @@ def create_agent_instance(
     enable_code_interpreter: bool,
     db: Session,
     streaming: bool = True,
+    user_id: str = None,
+    language_override: str = None,
 ):
     """
     Create LangChain agent instance with configured tools using LLM Gateway.
-    
+
     Args:
         agent: Agent database object
         model: LLM model name
@@ -274,7 +372,9 @@ def create_agent_instance(
         enable_code_interpreter: Enable code interpreter tool
         db: Database session
         streaming: Enable token streaming
-        
+        user_id: User ID for language preference
+        language_override: Optional language override (takes precedence over profile language)
+
     Returns:
         Configured LangChain agent instance
     """
@@ -322,7 +422,7 @@ def create_agent_instance(
                 from ..tools.file_search import create_file_search_tool
                 tools.append(create_file_search_tool(vector_store_id))
 
-        # Build cache-friendly system prompt
+        # Build cache-friendly system prompt (without language - will be added per-message)
         from ..prompt import BasePrompts
         system_prompt = BasePrompts.build_system_prompt(
             custom_prompt=agent.base_prompt,
@@ -330,6 +430,7 @@ def create_agent_instance(
             enable_code_interpreter=enable_code_interpreter and not using_non_openai,
             enable_file_search=enable_file_search and not using_non_openai,
             model_name=model,
+            user_language=None,  # Language will be added dynamically per message
         )
 
         # Create agent with gateway LLM instance
@@ -354,12 +455,13 @@ def run_agent_with_history(
     db: Session,
     user_id: str,
     model: str,
-    file_metadata: Optional[dict] = None
+    file_metadata: Optional[dict] = None,
+    language_override: str = None
 ) -> str:
     """
     Run agent with sliding window context and save response.
-    
-    Uses [Summary] + [Last N Messages] instead of full history
+
+    Uses [Summary] + [Language Instruction] + [Last N Messages] instead of full history
     to prevent context overflow.
 
     Args:
@@ -369,13 +471,23 @@ def run_agent_with_history(
         db: Database session
         user_id: User ID for tracking
         model: Model name for cost calculation
+        file_metadata: Optional file metadata
+        language_override: Optional language override for this request
 
     Returns:
-        str: AI response
+        str: AI response in the user's preferred language
     """
+    # Get user language preference (use override if provided, otherwise get from profile)
+    user_language = None
+    if language_override:
+        user_language = language_override.lower()
+        log.info(f"[CHAT_SERVICE] Using language override: {user_language}")
+    elif user_id:
+        user_language = get_user_profile_language(user_id, db)
+
     # Get chat history
     chat_history = get_chat_history(conversation_id)
-    
+
     # Add user message with file metadata if present
     if file_metadata:
         human_msg = HumanMessage(
@@ -385,9 +497,9 @@ def run_agent_with_history(
         chat_history.add_message(human_msg)
     else:
         chat_history.add_user_message(message)
-    
-    # Build sliding window context: [Summary] + [Last N Messages]
-    context = build_agent_context(conversation_id, db)
+
+    # Build sliding window context with dynamic language: [Summary] + [Language] + [Last N Messages]
+    context = build_agent_context(conversation_id, db, user_language)
     
     # Run agent with windowed context (not full history)
     log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
@@ -395,8 +507,8 @@ def run_agent_with_history(
     
     # Extract AI response
     ai_reply = result["messages"][-1].content if result.get("messages") else "No response"
-    
-    # Save AI response to history
+
+    # Save AI response to history (no translation needed - agent responds in user's language)
     chat_history.add_ai_message(ai_reply)
     
     # Calculate token usage and update user limits
@@ -444,11 +556,12 @@ async def stream_agent_response(
     db: Session,
     user_id: str,
     model: str,
-    file_metadata: Optional[dict] = None
+    file_metadata: Optional[dict] = None,
+    language_override: str = None
 ):
     """
     Async generator that streams agent response tokens.
-    Uses sliding window context: [Summary] + [Last N Messages]
+    Uses sliding window context: [Summary] + [Language Instruction] + [Last N Messages]
     Saves user message before streaming, AI response after.
 
     Args:
@@ -458,10 +571,20 @@ async def stream_agent_response(
         db: Database session
         user_id: User ID for tracking
         model: Model name for cost calculation
+        file_metadata: Optional file metadata
+        language_override: Optional language override for this request
     """
+    # Get user language preference (use override if provided, otherwise get from profile)
+    user_language = None
+    if language_override:
+        user_language = language_override.lower()
+        log.info(f"[CHAT_SERVICE] Using language override for streaming: {user_language}")
+    elif user_id:
+        user_language = get_user_profile_language(user_id, db)
+
     # Get chat history
     chat_history = get_chat_history(conversation_id)
-    
+
     # Add user message BEFORE streaming with file metadata if present
     if file_metadata:
         human_msg = HumanMessage(
@@ -471,9 +594,9 @@ async def stream_agent_response(
         chat_history.add_message(human_msg)
     else:
         chat_history.add_user_message(message)
-    
-    # Build sliding window context: [Summary] + [Last N Messages]
-    context = build_agent_context(conversation_id, db)
+
+    # Build sliding window context with dynamic language: [Summary] + [Language] + [Last N Messages]
+    context = build_agent_context(conversation_id, db, user_language)
     
     log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
 
@@ -503,7 +626,7 @@ async def stream_agent_response(
                     full_response += text_content
                     yield text_content
     
-    # Save AI response to history AFTER streaming completes
+    # Save AI response to history AFTER streaming completes (no translation needed - agent responds in user's language)
     if full_response:
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
