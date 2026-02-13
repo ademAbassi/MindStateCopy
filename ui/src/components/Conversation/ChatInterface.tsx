@@ -1,4 +1,7 @@
-import React, { ChangeEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
+import React, {ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
+import grokIcon from "../../assets/icons/grok.png";
+import claudeIcon from "../../assets/icons/claude.png";
+import openaiIcon from "../../assets/icons/openai.png";
 import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -15,7 +18,6 @@ import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import {
     Bar,
     BarChart,
@@ -82,6 +84,17 @@ const mapToUntitledType = (file: File): UntitledFileType => {
 
 const getSelectedLanguage = () => {
     return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+// Map UI language names to backend language codes
+const getLanguageCode = (languageName: string): string => {
+    const languageMap: { [key: string]: string } = {
+        "Français": "fr",
+        "English": "en",
+        "Español": "es",
+        "Deutsch": "de"
+    };
+    return languageMap[languageName] || "en";
 };
 
 const chatTranslations = {
@@ -638,6 +651,7 @@ interface Agent {
 interface LLM {
     id: string;
     name?: string;
+    provider?: string;
 }
 
 interface LLMListResponse {
@@ -647,6 +661,138 @@ interface LLMListResponse {
 interface DefaultLLMResponse {
     id: string;
 }
+
+const OpenAIIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={openaiIcon}
+        alt="OpenAI"
+        width={18}
+        height={18}
+    />
+);
+
+const AnthropicIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={claudeIcon}
+        alt="Claude"
+        width={18}
+        height={18}
+    />
+);
+
+const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M20.945 11a9 9 0 1 1 -3.284 -5.997l-2.655 2.392a5.5 5.5 0 1 0 2.119 6.605h-4.125v-3h7.945" />
+    </svg>
+);
+
+const MetaIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M12 10.174c1.766 -2.784 3.315 -4.174 4.648 -4.174c2 0 3.263 2.213 4 5.217c.704 2.869 .5 6.783 -2 6.783c-1.114 0 -2.648 -1.565 -4.148 -3.652a27.627 27.627 0 0 1 -2.5 -4.174" />
+        <path d="M12 10.174c-1.766 -2.784 -3.315 -4.174 -4.648 -4.174c-2 0 -3.263 2.213 -4 5.217c-.704 2.869 -.5 6.783 2 6.783c1.114 0 2.648 -1.565 4.148 -3.652c1 -1.391 1.833 -2.783 2.5 -4.174" />
+    </svg>
+);
+
+const GrokIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={grokIcon}
+        alt="Grok"
+        width={18}
+        height={18}
+    />
+);
+
+const MistralIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path d="M4 19V5l4 6l4 -6l4 6l4 -6v14" />
+    </svg>
+);
+
+const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <circle cx="9" cy="12" r="4" />
+        <circle cx="15" cy="12" r="4" />
+    </svg>
+);
+
+const getModelIcon = (llm: LLM) => {
+    const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+    if (source.includes("anthropic") || source.includes("claude")) {
+        return { node: <AnthropicIcon />, color: "#F97316" };
+    }
+    if (source.includes("grok") || source.includes("xai")) {
+        return { node: <GrokIcon />, color: "#111827" };
+    }
+    if (source.includes("google") || source.includes("gemini")) {
+        return { node: <GoogleIcon />, color: "#2563EB" };
+    }
+    if (source.includes("meta") || source.includes("llama")) {
+        return { node: <MetaIcon />, color: "#0B5FFF" };
+    }
+    if (source.includes("mistral")) {
+        return { node: <MistralIcon />, color: "#F59E0B" };
+    }
+    if (source.includes("cohere")) {
+        return { node: <CohereIcon />, color: "#0EA5E9" };
+    }
+    if (source.includes("openai") || source.includes("gpt")) {
+        return { node: <OpenAIIcon />, color: "#111827" };
+    }
+    return { node: <OpenAIIcon />, color: "#6B7280" };
+};
 
 // Speech Recognition Types
 interface SpeechRecognitionEvent extends Event {
@@ -1120,6 +1266,8 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
             </code>
         );
     }
+
+    const t = getChatTranslations(language);
 
     return (
         <div className="relative group my-4 rounded-lg overflow-hidden">
@@ -2707,6 +2855,10 @@ export default function ChatInterface({
             let streamedText = "";
             let receivedAnyChunk = false;
 
+            // Get current language code
+            const currentLanguage = getSelectedLanguage();
+            const languageCode = getLanguageCode(currentLanguage);
+
             const res = await sendMessage(
                 agentIdToUse,
                 userId,
@@ -2740,7 +2892,8 @@ export default function ChatInterface({
                             return updated;
                         });
                     }
-                }
+                },
+                languageCode  // Pass language code to backend
             );
 
             // If the streaming produced no chunks, try to use any final content from the response
@@ -3441,15 +3594,21 @@ export default function ChatInterface({
                                     {showLLMDropdown && (
                                         <div className="model-dropdown-list">
                                             {llms.length > 0 ? (
-                                                llms.map((llm) => (
+                                                llms.map((llm) => {
+                                                    const icon = getModelIcon(llm);
+                                                    return (
                                                     <div
                                                         key={llm.id}
                                                         className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
                                                         onClick={() => handleLLMChange(llm.id)}
                                                     >
-                                                        {llm.name || llm.id}
+                                                        <span className="model-provider-icon" style={{ color: icon.color }}>
+                                                            {icon.node}
+                                                        </span>
+                                                        <span className="model-provider-name">{llm.name || llm.id}</span>
                                                     </div>
-                                                ))
+                                                );
+                                                })
                                             ) : (
                                                 <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
                                             )}
