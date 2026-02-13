@@ -3,7 +3,7 @@ import countries from "i18n-iso-countries";
 import frLocale from "i18n-iso-countries/langs/fr.json";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { ocrService, type OCRResponseData } from "../../../api/ocrService";
+import { ocrService, type OCRResponseData, type IdentityFormData } from "../../../api/ocrService";
 
 import "./FormulaireATB.css";
 
@@ -390,9 +390,11 @@ function SubSectionTitle({ title }: { title: string }) {
 
 type FormulaireATBProps = {
     scannedData?: OCRResponseData;
+    initialData?: Partial<IdentityFormData>; // ✅ données FR (comme bank generic)
 };
 
-export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
+
+export default function FormulaireATB({ scannedData, initialData }: FormulaireATBProps) {
     const PDF_MARGIN_MM = 8;
     const EXPORT_FORM_WIDTH_MM = 210 - PDF_MARGIN_MM * 2;
 
@@ -454,7 +456,6 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
             .replace(/[إأآٱ]/g, "ا")
             .replace(/[^\p{L}]/gu, "");
 
-    // Convertir OCR date -> YYYY-MM-DD pour les inputs type="date"
     const toISODate = (d: string): string => {
         if (!d) return "";
         const value = d.replace(/\s+/g, " ").trim();
@@ -476,40 +477,125 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
     };
 
     const extractDeliveryDateAndPlace = (data: OCRResponseData): { date: string; place: string } => {
-        const rawDate = (data.dateDelivrance || data.dateEtablissement || "").trim();
+        // 1) Meilleure source (log): frenchData.date_realisation = "15 octobre 2020 Tunis en"
+        const fr = data.frenchData as Record<string, any> | undefined;
+
+        let rawFromFr = "";
+
+        if (fr && typeof fr.date_realisation === "string") {
+            rawFromFr = fr.date_realisation;
+        } else if (fr && typeof fr["date de délivrance"] === "string") {
+            rawFromFr = fr["date de délivrance"];
+        }
+
+        const rawDate = (data.dateDelivrance || data.dateEtablissement || rawFromFr || "").trim();
+
+        // Date ISO
         const date = toISODate(rawDate);
 
+        // 2) Lieu explicite déjà fourni ?
         if (data.lieuDelivrance?.trim()) {
             return { date, place: data.lieuDelivrance.trim() };
         }
 
-        const place = rawDate
-            .replace(/^\s*\d{1,2}\s+[^\s\d]+\s+\d{4}\s*/u, "")
+        // 3) Extraire le lieu du texte "15 octobre 2020 Tunis en" => "Tunis"
+        let place = rawDate
+            .replace(/^\s*\d{1,2}\s+[^\s\d]+\s+\d{4}\s*/u, "") // "15 octobre 2020 "
             .replace(/^\s*\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\s*/u, "")
             .replace(/(^|\s)(في|فى|ÙÙŠ|ÙÙ‰)(?=\s|$)/g, " ")
+            .replace(/\b(en)\b/gi, " ") // supprime "en" résiduel vu dans le log
             .replace(/\s+/g, " ")
             .trim();
 
+        // Normalisation courte (optionnelle)
+        if (/^tunis\b/i.test(place)) place = "Tunis";
+
         return { date, place };
     };
+
 
     // Appliquer les données OCR au formulaire
     const applyOCRData = (data: OCRResponseData) => {
         const delivery = extractDeliveryDateAndPlace(data);
 
+        // heuristique pays naissance depuis le log (Kairouan/Tunis + nationalité Tunisienne)
+        const shouldSetTunisiaBirthCountry =
+            !form.paysNaissance &&
+            (
+                (data.nationalite || "").toLowerCase().includes("tunis") ||
+                (data.lieuNaissance || "").toLowerCase().includes("kairouan") ||
+                (data.lieuNaissance || "").toLowerCase().includes("tunis")
+            );
+
         setForm((prev) => ({
             ...prev,
+
             nomFamille: data.nom || prev.nomFamille,
             prenom: data.prenom || prev.prenom,
-            dateNaissance: toISODate(data.dateNaissance) || prev.dateNaissance,
-            lieuNaissance: data.lieuNaissance || prev.lieuNaissance,
-            nationalite: data.nationalite || prev.nationalite,
+
+            pieceIdentite: "CIN",
             numeroPiece: data.numeroCarte || prev.numeroPiece,
+
+            dateNaissance: toISODate(data.dateNaissance || "") || prev.dateNaissance,
+
+            // ✅ ici: on utilise delivery.date (et pas data.dateEtablissement directement)
+            dateDelivrance: delivery.date || toISODate(data.dateEtablissement || "") || prev.dateDelivrance,
+
+            // ✅ ici: on remplit lieuDelivrance depuis delivery.place
+            lieuDelivrance: delivery.place || prev.lieuDelivrance,
+
+            // ✅ autres champs (log)
+            lieuNaissance: data.lieuNaissance || prev.lieuNaissance,
+            nationalite: data.nationalite || prev.nationalite || "Tunisienne",
             profession: data.profession || prev.profession,
             nomMere: data.nomMere || prev.nomMere,
-            dateDelivrance: delivery.date || prev.dateDelivrance,
-            lieuDelivrance: delivery.place || prev.lieuDelivrance,
-            pieceIdentite: data.numeroCarte ? "CIN" : prev.pieceIdentite,
+
+            // ✅ pays de naissance
+            paysNaissance: shouldSetTunisiaBirthCountry ? "Tunisie" : prev.paysNaissance,
+
+            residencePrincipale: {
+                ...prev.residencePrincipale,
+                adresse: data.adresse || prev.residencePrincipale.adresse,
+            },
+        }));
+    };
+
+
+    // ✅ Appliquer les données "bank generic" (FR) au formulaire ATB
+    const applyInitialData = (data: Partial<IdentityFormData>) => {
+        if (!data) return;
+
+        const deliveryISO = toISODate(data.dateEtablissement || data.dateDelivrance || "");
+
+        // petit fallback “Tunisie” si lieuNaissance tunisien + vide
+        const shouldSetTunisiaBirthCountry =
+            !form.paysNaissance &&
+            (
+                (data.nationalite || "").toLowerCase().includes("tunis") ||
+                (data.lieuNaissance || "").toLowerCase().includes("kairouan") ||
+                (data.lieuNaissance || "").toLowerCase().includes("tunis")
+            );
+
+        setForm((prev) => ({
+            ...prev,
+
+            nomFamille: data.nom || prev.nomFamille,
+            prenom: data.prenom || prev.prenom,
+
+            dateNaissance: toISODate(data.dateNaissance || "") || prev.dateNaissance,
+            lieuNaissance: data.lieuNaissance || prev.lieuNaissance,
+            nationalite: data.nationalite || prev.nationalite || "Tunisienne",
+
+            paysNaissance: shouldSetTunisiaBirthCountry ? "Tunisie" : prev.paysNaissance,
+
+            pieceIdentite: "CIN",
+            numeroPiece: data.numeroCarte || prev.numeroPiece,
+
+            dateDelivrance: deliveryISO || prev.dateDelivrance,
+
+            profession: data.profession || prev.profession,
+            nomMere: data.nomMere || prev.nomMere,
+
             residencePrincipale: {
                 ...prev.residencePrincipale,
                 adresse: data.adresse || prev.residencePrincipale.adresse,
@@ -518,10 +604,18 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
     };
 
     useEffect(() => {
-        if (!scannedData) return;
-        applyOCRData(scannedData);
-        setOcrMessage({ text: "Données OCR intégrées depuis le scan", type: "success" });
-    }, [scannedData]);
+        if (scannedData) {
+            applyOCRData(scannedData);
+            setOcrMessage({ text: "Données intégrées depuis le scan", type: "success" });
+            return;
+        }
+
+        if (initialData) {
+            applyInitialData(initialData);
+            setOcrMessage({ text: "Données (FR) intégrées", type: "success" });
+        }
+    }, [scannedData, initialData]);
+
 
     // Upload et traitement OCR
     const handleOCRUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1849,58 +1943,58 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                     </div>
                 </div>
 
-            {/* Réservé à la banque */}
-            <div className="atb-mt2 atb-border">
-                <div className="atb-sectionRow">Réservé à la banque</div>
+                {/* Réservé à la banque */}
+                <div className="atb-mt2 atb-border">
+                    <div className="atb-sectionRow">Réservé à la banque</div>
 
-                <div className="atb-bankReservedBody">
-                    <div className="atb-bankNumbersRow">
-                        <div className="atb-bankNumbersLabel">Les numéros de compte</div>
+                    <div className="atb-bankReservedBody">
+                        <div className="atb-bankNumbersRow">
+                            <div className="atb-bankNumbersLabel">Les numéros de compte</div>
 
-                        <div className="atb-bankNumbersGrid">
-                            {BANK_ACCOUNT_BLOCKS.map((cellsCount, blockIdx) => (
-                                <div key={blockIdx} className="atb-bankAccountBlock">
-                                    {Array.from({ length: 3 }).map((_, rowIdx) => (
-                                        <div key={rowIdx} className="atb-bankAccountRow">
-                                            {Array.from({ length: cellsCount }).map((_, cellIdx) => (
-                                                <input
-                                                    key={cellIdx}
-                                                    type="text"
-                                                    className="atb-bankAccountCell"
-                                                    maxLength={1}
-                                                    value={form.bankAccountNumbers[blockIdx]?.[rowIdx]?.[cellIdx] ?? ""}
-                                                    onChange={(e) => {
-                                                        const nextChar = e.target.value.slice(0, 1);
-                                                        set(
-                                                            "bankAccountNumbers",
-                                                            form.bankAccountNumbers.map((block, bIdx) =>
-                                                                block.map((row, rIdx) =>
-                                                                    row.map((cell, cIdx) =>
-                                                                        bIdx === blockIdx && rIdx === rowIdx && cIdx === cellIdx ? nextChar : cell
+                            <div className="atb-bankNumbersGrid">
+                                {BANK_ACCOUNT_BLOCKS.map((cellsCount, blockIdx) => (
+                                    <div key={blockIdx} className="atb-bankAccountBlock">
+                                        {Array.from({ length: 3 }).map((_, rowIdx) => (
+                                            <div key={rowIdx} className="atb-bankAccountRow">
+                                                {Array.from({ length: cellsCount }).map((_, cellIdx) => (
+                                                    <input
+                                                        key={cellIdx}
+                                                        type="text"
+                                                        className="atb-bankAccountCell"
+                                                        maxLength={1}
+                                                        value={form.bankAccountNumbers[blockIdx]?.[rowIdx]?.[cellIdx] ?? ""}
+                                                        onChange={(e) => {
+                                                            const nextChar = e.target.value.slice(0, 1);
+                                                            set(
+                                                                "bankAccountNumbers",
+                                                                form.bankAccountNumbers.map((block, bIdx) =>
+                                                                    block.map((row, rIdx) =>
+                                                                        row.map((cell, cIdx) =>
+                                                                            bIdx === blockIdx && rIdx === rowIdx && cIdx === cellIdx ? nextChar : cell
+                                                                        )
                                                                     )
                                                                 )
-                                                            )
-                                                        );
-                                                    }}
-                                                />
-                                            ))}
-                                        </div>
-                                    ))}
-                                </div>
-                            ))}
+                                                            );
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="atb-bankApprovalTitle">Contrôlé et approuvé par</div>
+
+                        <div className="atb-bankSignatures">
+                            <div className="atb-bankSignLabel">Nom du Chargé Clientèle :</div>
+                            <div className="atb-bankSignValue">Signature :</div>
+                            <div className="atb-bankSignLabel">Nom du Directeur d’Agence :</div>
+                            <div className="atb-bankSignValue">Signature :</div>
                         </div>
                     </div>
-
-                    <div className="atb-bankApprovalTitle">Contrôlé et approuvé par</div>
-
-                    <div className="atb-bankSignatures">
-                        <div className="atb-bankSignLabel">Nom du Chargé Clientèle :</div>
-                        <div className="atb-bankSignValue">Signature :</div>
-                        <div className="atb-bankSignLabel">Nom du Directeur d’Agence :</div>
-                        <div className="atb-bankSignValue">Signature :</div>
-                    </div>
                 </div>
-            </div>
 
                 {/* Notes (1..6) */}
                 <div className="atb-mt2 atb-border atb-pad2 atb-text11">
@@ -1947,14 +2041,6 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                         onChange={handleOCRUpload}
                         style={{ display: "none" }}
                     />
-                    <button
-                        type="button"
-                        className="atb-btn atb-btnOcr"
-                        disabled={isOcrLoading}
-                        onClick={() => ocrInputRef.current?.click()}
-                    >
-                        {isOcrLoading ? "Analyse en cours..." :  "Scanner CIN (OCR)"}
-                    </button>
                 </div>
 
                 {ocrMessage && (
