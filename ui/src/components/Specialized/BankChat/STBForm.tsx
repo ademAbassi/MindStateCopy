@@ -20,82 +20,528 @@ import {
     Upload
 } from 'lucide-react';
 
-interface STBFormData {
-    // === PARTIE RÉSERVÉE À LA BANQUE ===
-    agence: string;
-    codeAgence: string;
-    rib: string[];  // 20 cases individuelles
-    numeroCompte: string;
-    dateOuverture: string;
-    typeCompte: string;
-    natureCompte: string;
-    devise: string;
+// ─── Traductions pour STBForm ──────────────────────────────────────────────
+type STBTranslations = {
+    // En-tête
+    bankName: string;
+    formTitle: string;
+    formSubtitle: string;
+    formVersion: string;
+    formNumber: string;
 
-    // === 1. INFORMATIONS PERSONNELLES ===
-    nom: string;
-    prenom: string;
-    dateNaissance: string;
-    lieuNaissance: string;
-    nationalite: string;
-    sexe: 'M' | 'F' | '';
-    situationFamiliale: string;
-    numeroPiece: string;
-    dateDelivrance: string;
-    lieuDelivrance: string;
-    dateExpiration: string;
+    // Navigation
+    page: string;
+    of: string;
+    previousPage: string;
+    nextPage: string;
+    downloadPdf: string;
 
-    // === OCR - Données en arabe (UNIQUEMENT dans le formulaire React) ===
-    nomArabe: string;
-    prenomArabe: string;
+    // Sections
+    bankSection: string;
+    personalInfoSection: string;
+    addressSection: string;
+    professionalSection: string;
+    additionalInfoSection: string;
+    signatureSection: string;
+    declarationSection: string;
 
-    // === 2. ADRESSE ET COORDONNÉES ===
-    adresse: string;
-    ville: string;
-    codePostal: string;
-    gouvernorat: string;
-    telephone: string;
+    // Champs partie banque
+    agency: string;
+    agencyCode: string;
+    rib: string;
+    ribDigits: string;
+    accountNumber: string;
+    openingDate: string;
+    accountType: string;
+    accountNature: string;
+    currency: string;
+
+    // Types de comptes
+    currentAccount: string;
+    savingsAccount: string;
+    professionalAccount: string;
+
+    // Natures de compte
+    individual: string;
+    professional: string;
+    joint: string;
+
+    // Informations personnelles
+    lastName: string;
+    firstName: string;
+    lastNamePlaceholder: string;
+    firstNamePlaceholder: string;
+    birthDate: string;
+    birthPlace: string;
+    nationality: string;
+    gender: string;
+    male: string;
+    female: string;
+    maritalStatus: string;
+    single: string;
+    married: string;
+    divorced: string;
+    widowed: string;
+    idNumber: string;
+    issueDate: string;
+    issuePlace: string;
+    expiryDate: string;
+
+    // Adresse
+    fullAddress: string;
+    city: string;
+    postalCode: string;
+    governorate: string;
+    selectGovernorate: string;
+    phone: string;
     mobile: string;
     email: string;
 
-    // === 3. INFORMATIONS PROFESSIONNELLES ===
+    // Professionnel
     profession: string;
-    secteurActivite: string;
-    employeur: string;
-    adresseEmployeur: string;
-    telephoneProfessionnel: string;
-    revenusMensuels: string;
+    activitySector: string;
+    public: string;
+    private: string;
+    mixed: string;
+    selfEmployed: string;
+    employer: string;
+    employerAddress: string;
+    professionalPhone: string;
+    monthlyIncome: string;
 
-    // === 4. INFORMATIONS COMPLÉMENTAIRES ===
-    statut: 'Résident' | 'Non Résident' | '';
-    paysResidenceFiscale: string;
-    autresComptes: 'Oui' | 'Non' | '';
-    autresComptesPrecisions: string;
-    objetOuverture: string;
+    // Complémentaires
+    status: string;
+    resident: string;
+    nonResident: string;
+    taxResidenceCountry: string;
+    otherAccounts: string;
+    yes: string;
+    no: string;
+    ifYesSpecify: string;
+    accountPurpose: string;
+    salaryManagement: string;
+    savings: string;
+    investment: string;
+    other: string;
 
-    // === 5. SPÉCIMEN DE SIGNATURE ===
-    signature: File | null;
+    // Signature
+    drawSignature: string;
+    signatureSaved: string;
+    drawYourSignature: string;
+    signatureRequired: string;
 
-    // === DOCUMENTS ===
-    cinRecto: File | null;
-    cinVerso: File | null;
-    justificatifDomicile: File | null;
-    justificatifRevenu: File | null;
-    photoIdentite: File | null;
-}
+    // Déclaration
+    declarationText: string;
+    date: string;
+    accountHolderSignature: string;
 
-interface STBFormProps {
-    initialData?: Partial<STBFormData>;
-    scannedData?: any;
-    onSubmit: (data: STBFormData) => void;
-    onBack: () => void;
-}
+    // Boutons
+    clear: string;
+    import: string;
+    save: string;
+    toolPen: string;
+    toolEraser: string;
+    color: string;
+    size: string;
+
+    // Messages d'erreur
+    fieldRequired: (field: string) => string;
+    lastNameRequired: string;
+    firstNameRequired: string;
+    birthDateRequired: string;
+    genderRequired: string;
+    idNumberRequired: string;
+    addressRequired: string;
+    mobileRequired: string;
+    emailRequired: string;
+    signatureRequired: string;
+
+    // PDF Labels
+    pdfLabels: Record<string, string>;
+};
+
+const stbTranslations: Record<string, STBTranslations> = {
+    Français: {
+        // En-tête
+        bankName: "Société Tunisienne de Banque",
+        formTitle: "Formulaire d'ouverture de compte",
+        formSubtitle: "Version officielle",
+        formVersion: "Version 2.1",
+        formNumber: "Formulaire",
+
+        // Navigation
+        page: "Page",
+        of: "sur",
+        previousPage: "Page précédente",
+        nextPage: "Page suivante",
+        downloadPdf: "Télécharger le PDF",
+
+        // Sections
+        bankSection: "Partie réservée à la banque",
+        personalInfoSection: "1. Informations personnelles",
+        addressSection: "2. Adresse et coordonnées",
+        professionalSection: "3. Informations professionnelles",
+        additionalInfoSection: "4. Informations complémentaires",
+        signatureSection: "5. Spécimen de signature",
+        declarationSection: "Déclaration",
+
+        // Champs partie banque
+        agency: "Agence",
+        agencyCode: "Code agence",
+        rib: "RIB (20 chiffres)",
+        ribDigits: "Saisissez les 20 chiffres de votre RIB",
+        accountNumber: "N° de compte",
+        openingDate: "Date d'ouverture",
+        accountType: "Type de compte",
+        accountNature: "Nature du compte",
+        currency: "Devise",
+
+        // Types de comptes
+        currentAccount: "Compte courant",
+        savingsAccount: "Compte d'épargne",
+        professionalAccount: "Compte professionnel",
+
+        // Natures de compte
+        individual: "Particulier",
+        professional: "Professionnel",
+        joint: "Joint",
+
+        // Informations personnelles
+        lastName: "Nom",
+        firstName: "Prénom",
+        lastNamePlaceholder: "À taper en français",
+        firstNamePlaceholder: "À taper en français",
+        birthDate: "Date de naissance",
+        birthPlace: "Lieu de naissance",
+        nationality: "Nationalité",
+        gender: "Sexe",
+        male: "Masculin",
+        female: "Féminin",
+        maritalStatus: "Situation familiale",
+        single: "Célibataire",
+        married: "Marié(e)",
+        divorced: "Divorcé(e)",
+        widowed: "Veuf(ve)",
+        idNumber: "CIN / Passeport N°",
+        issueDate: "Date de délivrance",
+        issuePlace: "Lieu de délivrance",
+        expiryDate: "Date d'expiration",
+
+        // Adresse
+        fullAddress: "Adresse complète",
+        city: "Ville",
+        postalCode: "Code postal",
+        governorate: "Gouvernorat",
+        selectGovernorate: "Sélectionnez",
+        phone: "Téléphone",
+        mobile: "Mobile",
+        email: "Email",
+
+        // Professionnel
+        profession: "Profession",
+        activitySector: "Secteur d'activité",
+        public: "Public",
+        private: "Privé",
+        mixed: "Mixte",
+        selfEmployed: "Indépendant",
+        employer: "Employeur",
+        employerAddress: "Adresse employeur",
+        professionalPhone: "Téléphone professionnel",
+        monthlyIncome: "Revenus mensuels estimés (TND)",
+
+        // Complémentaires
+        status: "Statut",
+        resident: "Résident",
+        nonResident: "Non Résident",
+        taxResidenceCountry: "Pays de résidence fiscale",
+        otherAccounts: "Disposez-vous d'autres comptes bancaires ?",
+        yes: "Oui",
+        no: "Non",
+        ifYesSpecify: "Si oui, précisez",
+        accountPurpose: "Objet de l'ouverture du compte",
+        salaryManagement: "Gestion de salaire",
+        savings: "Épargne",
+        investment: "Investissement",
+        other: "Autre",
+
+        // Signature
+        drawSignature: "Dessinez votre signature dans la zone ci-dessous :",
+        signatureSaved: "Signature enregistrée",
+        drawYourSignature: "Dessinez votre signature",
+        signatureRequired: "Signature requise",
+
+        // Déclaration
+        declarationText: "\"Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte.\"",
+        date: "Date",
+        accountHolderSignature: "Signature du titulaire",
+
+        // Boutons
+        clear: "Effacer",
+        import: "Importer",
+        save: "Sauvegarder",
+        toolPen: "Stylo",
+        toolEraser: "Gomme",
+        color: "Couleur",
+        size: "Taille",
+
+        // Messages d'erreur
+        fieldRequired: (field: string) => `${field} requis`,
+        lastNameRequired: "Nom requis",
+        firstNameRequired: "Prénom requis",
+        birthDateRequired: "Date de naissance requise",
+        genderRequired: "Sexe requis",
+        idNumberRequired: "Numéro CIN requis",
+        addressRequired: "Adresse requise",
+        mobileRequired: "Mobile requis",
+        emailRequired: "Email requis",
+        signatureRequired: "Signature requise",
+
+        // PDF Labels
+        pdfLabels: {
+            agency: "Agence",
+            agencyCode: "Code agence",
+            rib: "RIB",
+            accountNumber: "N° de compte",
+            openingDate: "Date d'ouverture",
+            accountType: "Type de compte",
+            accountNature: "Nature du compte",
+            currency: "Devise",
+            lastName: "Nom",
+            firstName: "Prénom",
+            lastNameArabic: "Nom (Arabe)",
+            firstNameArabic: "Prénom (Arabe)",
+            birthDate: "Date de naissance",
+            birthPlace: "Lieu de naissance",
+            nationality: "Nationalité",
+            gender: "Sexe",
+            maritalStatus: "Situation familiale",
+            idNumber: "CIN / Passeport N°",
+            issueDate: "Date de délivrance",
+            issuePlace: "Lieu de délivrance",
+            expiryDate: "Date d'expiration",
+            address: "Adresse complète",
+            city: "Ville",
+            postalCode: "Code postal",
+            governorate: "Gouvernorat",
+            phone: "Téléphone",
+            mobile: "Mobile",
+            email: "Email",
+            profession: "Profession",
+            activitySector: "Secteur d'activité",
+            employer: "Employeur",
+            employerAddress: "Adresse employeur",
+            professionalPhone: "Téléphone professionnel",
+            monthlyIncome: "Revenus mensuels",
+            status: "Statut",
+            taxResidenceCountry: "Pays de résidence fiscale",
+            otherAccounts: "Autres comptes",
+            otherAccountsDetails: "Précisions",
+            accountPurpose: "Objet d'ouverture",
+            date: "Date",
+            signature: "Signature"
+        }
+    },
+    English: {
+        // Header
+        bankName: "Société Tunisienne de Banque",
+        formTitle: "Account Opening Form",
+        formSubtitle: "Official version",
+        formVersion: "Version 2.1",
+        formNumber: "Form",
+
+        // Navigation
+        page: "Page",
+        of: "of",
+        previousPage: "Previous page",
+        nextPage: "Next page",
+        downloadPdf: "Download PDF",
+
+        // Sections
+        bankSection: "Bank use only",
+        personalInfoSection: "1. Personal Information",
+        addressSection: "2. Address and Contact",
+        professionalSection: "3. Professional Information",
+        additionalInfoSection: "4. Additional Information",
+        signatureSection: "5. Signature Specimen",
+        declarationSection: "Declaration",
+
+        // Bank fields
+        agency: "Agency",
+        agencyCode: "Agency code",
+        rib: "RIB (20 digits)",
+        ribDigits: "Enter the 20 digits of your RIB",
+        accountNumber: "Account number",
+        openingDate: "Opening date",
+        accountType: "Account type",
+        accountNature: "Account nature",
+        currency: "Currency",
+
+        // Account types
+        currentAccount: "Current account",
+        savingsAccount: "Savings account",
+        professionalAccount: "Professional account",
+
+        // Account natures
+        individual: "Individual",
+        professional: "Professional",
+        joint: "Joint",
+
+        // Personal information
+        lastName: "Last name",
+        firstName: "First name",
+        lastNamePlaceholder: "Type in French",
+        firstNamePlaceholder: "Type in French",
+        birthDate: "Date of birth",
+        birthPlace: "Place of birth",
+        nationality: "Nationality",
+        gender: "Gender",
+        male: "Male",
+        female: "Female",
+        maritalStatus: "Marital status",
+        single: "Single",
+        married: "Married",
+        divorced: "Divorced",
+        widowed: "Widowed",
+        idNumber: "ID / Passport N°",
+        issueDate: "Issue date",
+        issuePlace: "Issue place",
+        expiryDate: "Expiry date",
+
+        // Address
+        fullAddress: "Full address",
+        city: "City",
+        postalCode: "Postal code",
+        governorate: "Governorate",
+        selectGovernorate: "Select",
+        phone: "Phone",
+        mobile: "Mobile",
+        email: "Email",
+
+        // Professional
+        profession: "Profession",
+        activitySector: "Activity sector",
+        public: "Public",
+        private: "Private",
+        mixed: "Mixed",
+        selfEmployed: "Self-employed",
+        employer: "Employer",
+        employerAddress: "Employer address",
+        professionalPhone: "Professional phone",
+        monthlyIncome: "Estimated monthly income (TND)",
+
+        // Additional
+        status: "Status",
+        resident: "Resident",
+        nonResident: "Non-resident",
+        taxResidenceCountry: "Tax residence country",
+        otherAccounts: "Do you have other bank accounts?",
+        yes: "Yes",
+        no: "No",
+        ifYesSpecify: "If yes, specify",
+        accountPurpose: "Account opening purpose",
+        salaryManagement: "Salary management",
+        savings: "Savings",
+        investment: "Investment",
+        other: "Other",
+
+        // Signature
+        drawSignature: "Draw your signature in the area below:",
+        signatureSaved: "Signature saved",
+        drawYourSignature: "Draw your signature",
+        signatureRequired: "Signature required",
+
+        // Declaration
+        declarationText: "\"I the undersigned, certify the accuracy of the information provided above and declare that I accept the general conditions governing the opening and operation of the account.\"",
+        date: "Date",
+        accountHolderSignature: "Account holder's signature",
+
+        // Buttons
+        clear: "Clear",
+        import: "Import",
+        save: "Save",
+        toolPen: "Pen",
+        toolEraser: "Eraser",
+        color: "Color",
+        size: "Size",
+
+        // Error messages
+        fieldRequired: (field: string) => `${field} required`,
+        lastNameRequired: "Last name required",
+        firstNameRequired: "First name required",
+        birthDateRequired: "Date of birth required",
+        genderRequired: "Gender required",
+        idNumberRequired: "ID number required",
+        addressRequired: "Address required",
+        mobileRequired: "Mobile required",
+        emailRequired: "Email required",
+        signatureRequired: "Signature required",
+
+        // PDF Labels
+        pdfLabels: {
+            agency: "Agency",
+            agencyCode: "Agency code",
+            rib: "RIB",
+            accountNumber: "Account number",
+            openingDate: "Opening date",
+            accountType: "Account type",
+            accountNature: "Account nature",
+            currency: "Currency",
+            lastName: "Last name",
+            firstName: "First name",
+            lastNameArabic: "Last name (Arabic)",
+            firstNameArabic: "First name (Arabic)",
+            birthDate: "Date of birth",
+            birthPlace: "Place of birth",
+            nationality: "Nationality",
+            gender: "Gender",
+            maritalStatus: "Marital status",
+            idNumber: "ID number",
+            issueDate: "Issue date",
+            issuePlace: "Issue place",
+            expiryDate: "Expiry date",
+            address: "Address",
+            city: "City",
+            postalCode: "Postal code",
+            governorate: "Governorate",
+            phone: "Phone",
+            mobile: "Mobile",
+            email: "Email",
+            profession: "Profession",
+            activitySector: "Activity sector",
+            employer: "Employer",
+            employerAddress: "Employer address",
+            professionalPhone: "Professional phone",
+            monthlyIncome: "Monthly income",
+            status: "Status",
+            taxResidenceCountry: "Tax residence country",
+            otherAccounts: "Other accounts",
+            otherAccountsDetails: "Details",
+            accountPurpose: "Purpose",
+            date: "Date",
+            signature: "Signature"
+        }
+    }
+};
+
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const getSTBTranslations = (language: string): STBTranslations => {
+    return stbTranslations[language as keyof typeof stbTranslations] || stbTranslations.Français;
+};
+
+// ────────────────────────────────────────────────────────────────────────────
+// ─── SignaturePad Component (unchanged but with translations) ──────────────
+// ────────────────────────────────────────────────────────────────────────────
 
 interface SignaturePadProps {
     onSignatureChange: (signatureDataUrl: string | null) => void;
     initialSignature?: string | null;
+    t: STBTranslations;
 }
 
-const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialSignature }) => {
+const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialSignature, t }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
@@ -389,7 +835,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                                 ? 'bg-blue-100 text-blue-700 border-2 border-blue-500'
                                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
                         }`}
-                        title="Stylo"
+                        title={t.toolPen}
                     >
                         <PenTool className="w-4 h-4" />
                     </button>
@@ -401,14 +847,14 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                                 ? 'bg-blue-100 text-blue-700 border-2 border-blue-500'
                                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
                         }`}
-                        title="Gomme"
+                        title={t.toolEraser}
                     >
                         <Eraser className="w-4 h-4" />
                     </button>
                 </div>
 
                 <div className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm border border-gray-200">
-                    <label className="text-xs font-medium text-gray-600">Couleur:</label>
+                    <label className="text-xs font-medium text-gray-600">{t.color}:</label>
                     <input
                         type="color"
                         value={penColor}
@@ -419,7 +865,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                 </div>
 
                 <div className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm border border-gray-200">
-                    <label className="text-xs font-medium text-gray-600">Taille:</label>
+                    <label className="text-xs font-medium text-gray-600">{t.size}:</label>
                     <div className="flex items-center gap-2">
                         <input
                             type="range"
@@ -440,10 +886,10 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                         type="button"
                         onClick={clearCanvas}
                         className="px-3 py-2 bg-red-50 text-red-700 rounded-md hover:bg-red-100 border border-red-200 flex items-center gap-1 text-sm"
-                        title="Effacer tout"
+                        title={t.clear}
                     >
                         <Trash2 className="w-4 h-4" />
-                        <span className="hidden sm:inline">Effacer</span>
+                        <span className="hidden sm:inline">{t.clear}</span>
                     </button>
 
                     <div className="relative">
@@ -459,7 +905,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                             className="px-3 py-2 bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 border border-blue-200 flex items-center gap-1 text-sm cursor-pointer"
                         >
                             <Upload className="w-4 h-4" />
-                            <span className="hidden sm:inline">Importer</span>
+                            <span className="hidden sm:inline">{t.import}</span>
                         </label>
                     </div>
                 </div>
@@ -492,12 +938,12 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                     {hasSignature ? (
                         <>
                             <CheckCircle className="w-4 h-4 text-green-600" />
-                            <span className="text-green-700">Signature enregistrée</span>
+                            <span className="text-green-700">{t.signatureSaved}</span>
                         </>
                     ) : (
                         <>
                             <AlertCircle className="w-4 h-4 text-amber-600" />
-                            <span className="text-amber-700">Dessinez votre signature</span>
+                            <span className="text-amber-700">{t.drawYourSignature}</span>
                         </>
                     )}
                 </div>
@@ -516,14 +962,91 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                     disabled={!hasSignature}
                 >
                     <Save className="w-3 h-3" />
-                    Sauvegarder
+                    {t.save}
                 </button>
             </div>
         </div>
     );
 };
 
+// ────────────────────────────────────────────────────────────────────────────
+// ─── STBForm Component with translations ───────────────────────────────────
+// ────────────────────────────────────────────────────────────────────────────
+
+interface STBFormData {
+    // === PARTIE RÉSERVÉE À LA BANQUE ===
+    agence: string;
+    codeAgence: string;
+    rib: string[];  // 20 cases individuelles
+    numeroCompte: string;
+    dateOuverture: string;
+    typeCompte: string;
+    natureCompte: string;
+    devise: string;
+
+    // === 1. INFORMATIONS PERSONNELLES ===
+    nom: string;
+    prenom: string;
+    dateNaissance: string;
+    lieuNaissance: string;
+    nationalite: string;
+    sexe: 'M' | 'F' | '';
+    situationFamiliale: string;
+    numeroPiece: string;
+    dateDelivrance: string;
+    lieuDelivrance: string;
+    dateExpiration: string;
+
+    // === OCR - Données en arabe (UNIQUEMENT dans le formulaire React) ===
+    nomArabe: string;
+    prenomArabe: string;
+
+    // === 2. ADRESSE ET COORDONNÉES ===
+    adresse: string;
+    ville: string;
+    codePostal: string;
+    gouvernorat: string;
+    telephone: string;
+    mobile: string;
+    email: string;
+
+    // === 3. INFORMATIONS PROFESSIONNELLES ===
+    profession: string;
+    secteurActivite: string;
+    employeur: string;
+    adresseEmployeur: string;
+    telephoneProfessionnel: string;
+    revenusMensuels: string;
+
+    // === 4. INFORMATIONS COMPLÉMENTAIRES ===
+    statut: 'Résident' | 'Non Résident' | '';
+    paysResidenceFiscale: string;
+    autresComptes: 'Oui' | 'Non' | '';
+    autresComptesPrecisions: string;
+    objetOuverture: string;
+
+    // === 5. SPÉCIMEN DE SIGNATURE ===
+    signature: File | null;
+
+    // === DOCUMENTS ===
+    cinRecto: File | null;
+    cinVerso: File | null;
+    justificatifDomicile: File | null;
+    justificatifRevenu: File | null;
+    photoIdentite: File | null;
+}
+
+interface STBFormProps {
+    initialData?: Partial<STBFormData>;
+    scannedData?: any;
+    onSubmit: (data: STBFormData) => void;
+    onBack: () => void;
+}
+
 const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, onBack }) => {
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const t = getSTBTranslations(currentLanguage);
+
     const ribInputs = useRef<(HTMLInputElement | null)[]>([]);
 
     const [formData, setFormData] = useState<STBFormData>({
@@ -533,8 +1056,8 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
         rib: Array(20).fill(''),
         numeroCompte: '',
         dateOuverture: '',
-        typeCompte: 'Compte courant',
-        natureCompte: 'Particulier',
+        typeCompte: t.currentAccount,
+        natureCompte: t.individual,
         devise: 'TND',
 
         // 1. INFORMATIONS PERSONNELLES
@@ -544,7 +1067,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
         lieuNaissance: '',
         nationalite: 'Tunisienne',
         sexe: '',
-        situationFamiliale: 'Célibataire',
+        situationFamiliale: t.single,
         numeroPiece: '',
         dateDelivrance: '',
         lieuDelivrance: '',
@@ -565,7 +1088,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
         // 3. PROFESSION
         profession: '',
-        secteurActivite: 'Privé',
+        secteurActivite: t.private,
         employeur: '',
         adresseEmployeur: '',
         telephoneProfessionnel: '',
@@ -576,7 +1099,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
         paysResidenceFiscale: 'Tunisie',
         autresComptes: '',
         autresComptesPrecisions: '',
-        objetOuverture: 'Gestion de salaire',
+        objetOuverture: t.salaryManagement,
 
         // 5. SIGNATURE
         signature: null,
@@ -593,6 +1116,74 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
     const [currentPage, setCurrentPage] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    // Mise à jour du formulaire quand la langue change
+    useEffect(() => {
+        // Mettre à jour les valeurs qui dépendent de la langue
+        setFormData(prev => ({
+            ...prev,
+            typeCompte: prev.typeCompte === 'Compte courant' || prev.typeCompte === 'Current account'
+                ? t.currentAccount
+                : prev.typeCompte === 'Compte d\'épargne' || prev.typeCompte === 'Savings account'
+                    ? t.savingsAccount
+                    : prev.typeCompte === 'Compte professionnel' || prev.typeCompte === 'Professional account'
+                        ? t.professionalAccount
+                        : t.currentAccount,
+            natureCompte: prev.natureCompte === 'Particulier' || prev.natureCompte === 'Individual'
+                ? t.individual
+                : prev.natureCompte === 'Professionnel' || prev.natureCompte === 'Professional'
+                    ? t.professional
+                    : prev.natureCompte === 'Joint' || prev.natureCompte === 'Joint'
+                        ? t.joint
+                        : t.individual,
+            situationFamiliale: prev.situationFamiliale === 'Célibataire' || prev.situationFamiliale === 'Single'
+                ? t.single
+                : prev.situationFamiliale === 'Marié(e)' || prev.situationFamiliale === 'Married'
+                    ? t.married
+                    : prev.situationFamiliale === 'Divorcé(e)' || prev.situationFamiliale === 'Divorced'
+                        ? t.divorced
+                        : prev.situationFamiliale === 'Veuf(ve)' || prev.situationFamiliale === 'Widowed'
+                            ? t.widowed
+                            : t.single,
+            secteurActivite: prev.secteurActivite === 'Public' || prev.secteurActivite === 'Public'
+                ? t.public
+                : prev.secteurActivite === 'Privé' || prev.secteurActivite === 'Private'
+                    ? t.private
+                    : prev.secteurActivite === 'Mixte' || prev.secteurActivite === 'Mixed'
+                        ? t.mixed
+                        : prev.secteurActivite === 'Indépendant' || prev.secteurActivite === 'Self-employed'
+                            ? t.selfEmployed
+                            : t.private,
+            objetOuverture: prev.objetOuverture === 'Gestion de salaire' || prev.objetOuverture === 'Salary management'
+                ? t.salaryManagement
+                : prev.objetOuverture === 'Épargne' || prev.objetOuverture === 'Savings'
+                    ? t.savings
+                    : prev.objetOuverture === 'Investissement' || prev.objetOuverture === 'Investment'
+                        ? t.investment
+                        : prev.objetOuverture === 'Autre' || prev.objetOuverture === 'Other'
+                            ? t.other
+                            : t.salaryManagement
+        }));
+    }, [currentLanguage, t]);
+
+    // Écouter les changements de langue
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = getSelectedLanguage();
+            setCurrentLanguage(prev => (prev === lang ? prev : lang));
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        const interval = setInterval(() => {
+            const lang = getSelectedLanguage();
+            setCurrentLanguage(prev => (prev === lang ? prev : lang));
+        }, 500);
+
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            clearInterval(interval);
+        };
+    }, []);
 
     // ✅ EXTRACTION OCR
     useEffect(() => {
@@ -708,15 +1299,15 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
     const validateForm = (): boolean => {
         const newErrors: Record<string, string> = {};
-        if (!formData.nom) newErrors.nom = 'Nom requis';
-        if (!formData.prenom) newErrors.prenom = 'Prénom requis';
-        if (!formData.dateNaissance) newErrors.dateNaissance = 'Date de naissance requise';
-        if (!formData.sexe) newErrors.sexe = 'Sexe requis';
-        if (!formData.numeroPiece) newErrors.numeroPiece = 'Numéro CIN requis';
-        if (!formData.adresse) newErrors.adresse = 'Adresse requise';
-        if (!formData.mobile) newErrors.mobile = 'Mobile requis';
-        if (!formData.email) newErrors.email = 'Email requis';
-        if (!signatureDataUrl) newErrors.signature = 'Signature requise';
+        if (!formData.nom) newErrors.nom = t.lastNameRequired;
+        if (!formData.prenom) newErrors.prenom = t.firstNameRequired;
+        if (!formData.dateNaissance) newErrors.dateNaissance = t.birthDateRequired;
+        if (!formData.sexe) newErrors.sexe = t.genderRequired;
+        if (!formData.numeroPiece) newErrors.numeroPiece = t.idNumberRequired;
+        if (!formData.adresse) newErrors.adresse = t.addressRequired;
+        if (!formData.mobile) newErrors.mobile = t.mobileRequired;
+        if (!formData.email) newErrors.email = t.emailRequired;
+        if (!signatureDataUrl) newErrors.signature = t.signatureRequired;
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -777,84 +1368,87 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
         const currentDatePDF = getCurrentDateForPDF();
 
+        // Utiliser les labels traduits pour le PDF
+        const pdfLabels = t.pdfLabels;
+
         const htmlContent = `
             <div style="font-family: Arial, sans-serif; padding: 20px; background: white; color: #000;">
-                <h2 style="text-align: center; font-size: 16px; margin-bottom: 5px; font-weight: bold;">FORMULAIRE D'OUVERTURE DE COMPTE - STB</h2>
-                <p style="text-align: center; font-size: 10px; margin-bottom: 20px;">Société Tunisienne de Banque</p>
+                <h2 style="text-align: center; font-size: 16px; margin-bottom: 5px; font-weight: bold;">${t.bankName} - ${t.formTitle}</h2>
+                <p style="text-align: center; font-size: 10px; margin-bottom: 20px;">${t.formSubtitle}</p>
                 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">PARTIE RÉSERVÉE À LA BANQUE</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.bankSection}</h3>
                     <div style="font-size: 10px; line-height: 1.8;">
-                        <div>Agence : ${formData.agence || '.................................'}</div>
-                        <div>Code agence : ${formData.codeAgence || '.................................'}</div>
-                        <div>RIB : ${formData.rib.join(' ')}</div>
-                        <div>N° de compte : ${formData.numeroCompte || '.................................'}</div>
-                        <div>Date d'ouverture : ${formatDateForDisplay(formData.dateOuverture) || '.................................'}</div>
-                        <div>Type de compte : ${formData.typeCompte || '.................................'}</div>
-                        <div>Nature du compte : ${formData.natureCompte || '.................................'}</div>
-                        <div>Devise : ${formData.devise || '.................................'}</div>
+                        <div>${pdfLabels.agency} : ${formData.agence || '.................................'}</div>
+                        <div>${pdfLabels.agencyCode} : ${formData.codeAgence || '.................................'}</div>
+                        <div>${pdfLabels.rib} : ${formData.rib.join(' ')}</div>
+                        <div>${pdfLabels.accountNumber} : ${formData.numeroCompte || '.................................'}</div>
+                        <div>${pdfLabels.openingDate} : ${formatDateForDisplay(formData.dateOuverture) || '.................................'}</div>
+                        <div>${pdfLabels.accountType} : ${formData.typeCompte || '.................................'}</div>
+                        <div>${pdfLabels.accountNature} : ${formData.natureCompte || '.................................'}</div>
+                        <div>${pdfLabels.currency} : ${formData.devise || '.................................'}</div>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">1. INFORMATIONS PERSONNELLES</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.personalInfoSection}</h3>
                     <div style="font-size: 10px; line-height: 1.8;">
-                        <div>Nom : ${formData.nom || '.................................'}</div>
+                        <div>${pdfLabels.lastName} : ${formData.nom || '.................................'}</div>
                         ${formData.nomArabe ? `<div style="text-align: right; direction: rtl; font-size: 12px; margin: 2px 0;">${formData.nomArabe}</div>` : ''}
-                        <div>Prénom : ${formData.prenom || '.................................'}</div>
+                        <div>${pdfLabels.firstName} : ${formData.prenom || '.................................'}</div>
                         ${formData.prenomArabe ? `<div style="text-align: right; direction: rtl; font-size: 12px; margin: 2px 0;">${formData.prenomArabe}</div>` : ''}
-                        <div>Date de naissance : ${formatDateForDisplay(formData.dateNaissance) || '.................................'}</div>
-                        <div>Lieu de naissance : ${formData.lieuNaissance || '.................................'}</div>
-                        <div>Nationalité : Tunisienne</div>
-                        <div>Sexe : ${formData.sexe === 'M' ? 'Masculin' : formData.sexe === 'F' ? 'Féminin' : '.................................'}</div>
-                        <div>Situation familiale : ${formData.situationFamiliale || '.................................'}</div>
-                        <div>CIN / Passeport N° : ${formData.numeroPiece || '.................................'}</div>
-                        <div>Date de délivrance : ${formatDateForDisplay(formData.dateDelivrance) || '.................................'}</div>
-                        <div>Lieu de délivrance : ${formData.lieuDelivrance || '.................................'}</div>
-                        <div>Date d'expiration : ${formatDateForDisplay(formData.dateExpiration) || '.................................'}</div>
+                        <div>${pdfLabels.birthDate} : ${formatDateForDisplay(formData.dateNaissance) || '.................................'}</div>
+                        <div>${pdfLabels.birthPlace} : ${formData.lieuNaissance || '.................................'}</div>
+                        <div>${pdfLabels.nationality} : Tunisienne</div>
+                        <div>${pdfLabels.gender} : ${formData.sexe === 'M' ? t.male : formData.sexe === 'F' ? t.female : '.................................'}</div>
+                        <div>${pdfLabels.maritalStatus} : ${formData.situationFamiliale || '.................................'}</div>
+                        <div>${pdfLabels.idNumber} : ${formData.numeroPiece || '.................................'}</div>
+                        <div>${pdfLabels.issueDate} : ${formatDateForDisplay(formData.dateDelivrance) || '.................................'}</div>
+                        <div>${pdfLabels.issuePlace} : ${formData.lieuDelivrance || '.................................'}</div>
+                        <div>${pdfLabels.expiryDate} : ${formatDateForDisplay(formData.dateExpiration) || '.................................'}</div>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">2. ADRESSE ET COORDONNÉES</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.addressSection}</h3>
                     <div style="font-size: 10px; line-height: 1.8;">
-                        <div>Adresse complète : ${formData.adresse || '.................................'}</div>
-                        <div>Ville : ${formData.ville || '.................................'}</div>
-                        <div>Code postal : ${formData.codePostal || '.................................'}</div>
-                        <div>Gouvernorat : ${formData.gouvernorat || '.................................'}</div>
-                        <div>Téléphone : ${formData.telephone || '.................................'}</div>
-                        <div>Mobile : ${formData.mobile || '.................................'}</div>
-                        <div>Email : ${formData.email || '.................................'}</div>
+                        <div>${pdfLabels.address} : ${formData.adresse || '.................................'}</div>
+                        <div>${pdfLabels.city} : ${formData.ville || '.................................'}</div>
+                        <div>${pdfLabels.postalCode} : ${formData.codePostal || '.................................'}</div>
+                        <div>${pdfLabels.governorate} : ${formData.gouvernorat || '.................................'}</div>
+                        <div>${pdfLabels.phone} : ${formData.telephone || '.................................'}</div>
+                        <div>${pdfLabels.mobile} : ${formData.mobile || '.................................'}</div>
+                        <div>${pdfLabels.email} : ${formData.email || '.................................'}</div>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">3. INFORMATIONS PROFESSIONNELLES</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.professionalSection}</h3>
                     <div style="font-size: 10px; line-height: 1.8;">
-                        <div>Profession : ${formData.profession || '.................................'}</div>
-                        <div>Secteur d'activité : ${formData.secteurActivite || '.................................'}</div>
-                        <div>Employeur : ${formData.employeur || '.................................'}</div>
-                        <div>Adresse employeur : ${formData.adresseEmployeur || '.................................'}</div>
-                        <div>Téléphone professionnel : ${formData.telephoneProfessionnel || '.................................'}</div>
-                        <div>Revenus mensuels estimés : ${formData.revenusMensuels || '......'} TND</div>
+                        <div>${pdfLabels.profession} : ${formData.profession || '.................................'}</div>
+                        <div>${pdfLabels.activitySector} : ${formData.secteurActivite || '.................................'}</div>
+                        <div>${pdfLabels.employer} : ${formData.employeur || '.................................'}</div>
+                        <div>${pdfLabels.employerAddress} : ${formData.adresseEmployeur || '.................................'}</div>
+                        <div>${pdfLabels.professionalPhone} : ${formData.telephoneProfessionnel || '.................................'}</div>
+                        <div>${pdfLabels.monthlyIncome} : ${formData.revenusMensuels || '......'} TND</div>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">4. INFORMATIONS COMPLÉMENTAIRES</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.additionalInfoSection}</h3>
                     <div style="font-size: 10px; line-height: 1.8;">
-                        <div>Statut : ${formData.statut === 'Résident' ? 'Résident' : formData.statut === 'Non Résident' ? 'Non Résident' : '.................................'}</div>
-                        <div>Pays de résidence fiscale : ${formData.paysResidenceFiscale || '.................................'}</div>
-                        <div>Disposez-vous d'autres comptes bancaires ? ${formData.autresComptes === 'Oui' ? 'Oui' : formData.autresComptes === 'Non' ? 'Non' : '.................................'}</div>
-                        ${formData.autresComptes === 'Oui' ? `<div>Si oui, précisez : ${formData.autresComptesPrecisions || '.................................'}</div>` : '<div>Si oui, précisez : .................................</div>'}
-                        <div>Objet de l'ouverture du compte : ${formData.objetOuverture || '.................................'}</div>
+                        <div>${pdfLabels.status} : ${formData.statut === 'Résident' ? t.resident : formData.statut === 'Non Résident' ? t.nonResident : '.................................'}</div>
+                        <div>${pdfLabels.taxResidenceCountry} : ${formData.paysResidenceFiscale || '.................................'}</div>
+                        <div>${pdfLabels.otherAccounts} : ${formData.autresComptes === 'Oui' ? t.yes : formData.autresComptes === 'Non' ? t.no : '.................................'}</div>
+                        ${formData.autresComptes === 'Oui' ? `<div>${pdfLabels.otherAccountsDetails} : ${formData.autresComptesPrecisions || '.................................'}</div>` : '<div>.................................</div>'}
+                        <div>${pdfLabels.accountPurpose} : ${formData.objetOuverture || '.................................'}</div>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">5. SPÉCIMEN DE SIGNATURE</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.signatureSection}</h3>
                     <div style="font-size: 10px; line-height: 1.8;">
-                        <div>Signature du client :</div>
+                        <div>${t.accountHolderSignature} :</div>
                         ${signatureDataUrl ?
             `<div style="margin: 10px 0; text-align: center;">
                                 <img src="${signatureDataUrl}" style="max-width: 200px; max-height: 60px;" />
@@ -865,12 +1459,12 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                 </div>
 
                 <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">DÉCLARATION</h3>
+                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.declarationSection}</h3>
                     <div style="font-size: 10px; line-height: 1.6;">
-                        <p style="font-style: italic; margin-bottom: 15px;">Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte.</p>
+                        <p style="font-style: italic; margin-bottom: 15px;">${t.declarationText}</p>
                         <div style="line-height: 1.8;">
-                            <div>Date : ${currentDatePDF}</div>
-                            <div>Signature : 
+                            <div>${pdfLabels.date} : ${currentDatePDF}</div>
+                            <div>${t.accountHolderSignature} : 
                                 ${signatureDataUrl ?
             `<div style="margin-top: 5px;"><img src="${signatureDataUrl}" style="max-width: 150px; max-height: 40px;" /></div>` :
             '.................................................'
@@ -952,7 +1546,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
             doc.addImage(imgData, "PNG", margin, yPosition, imgWidth, imgHeight);
         }
 
-        const fileName = `Formulaire_STB_${(formData.nom || "client").replace(/[^a-zA-Z0-9]/g, "_")}_${(formData.prenom || "").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
+        const fileName = `STB_${(formData.nom || "client").replace(/[^a-zA-Z0-9]/g, "_")}_${(formData.prenom || "").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
         doc.save(fileName);
     };
 
@@ -965,7 +1559,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
     const RIBInput = () => (
         <div className="mt-2">
-            <label className="block text-xs font-medium text-gray-700 mb-2">RIB (20 chiffres)</label>
+            <label className="block text-xs font-medium text-gray-700 mb-2">{t.rib}</label>
             <div className="flex flex-wrap gap-1">
                 {formData.rib.map((digit, index) => (
                     <input
@@ -981,12 +1575,52 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                     />
                 ))}
             </div>
-            <p className="text-xs text-gray-500 mt-1">Saisissez les 20 chiffres de votre RIB</p>
+            <p className="text-xs text-gray-500 mt-1">{t.ribDigits}</p>
+        </div>
+    );
+
+    // Language switcher component
+    const LanguageSwitcher = () => (
+        <div className="flex items-center justify-end gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl mb-6">
+            <span className="text-sm font-medium text-gray-700">Langue / Language:</span>
+            <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
+                <button
+                    type="button"
+                    onClick={() => {
+                        localStorage.setItem('selectedLanguage', 'Français');
+                        setCurrentLanguage('Français');
+                    }}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                        currentLanguage === 'Français'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                >
+                    Français
+                </button>
+                <button
+                    type="button"
+                    onClick={() => {
+                        localStorage.setItem('selectedLanguage', 'English');
+                        setCurrentLanguage('English');
+                    }}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                        currentLanguage === 'English'
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                >
+                    Arabe
+                </button>
+            </div>
         </div>
     );
 
     return (
         <div className="max-w-7xl mx-auto px-4 py-6">
+            {/* Language Switcher */}
+            <LanguageSwitcher />
+
             {/* EN-TÊTE STB */}
             <div className="mb-8 p-6 bg-gradient-to-r from-blue-900 to-blue-800 rounded-2xl text-white shadow-lg">
                 <div className="flex items-center justify-between">
@@ -1006,13 +1640,13 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                             />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold">Societe Tunisienne de Banque</h1>
-                            <p className="text-blue-200 text-sm">Formulaire d ouverture de compte - Version officielle</p>
+                            <h1 className="text-2xl font-bold">{t.bankName}</h1>
+                            <p className="text-blue-200 text-sm">{t.formTitle} - {t.formSubtitle}</p>
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="text-sm text-blue-200">Formulaire #STB-{new Date().getFullYear()}-{Math.floor(Math.random() * 1000)}</div>
-                        <div className="text-xs text-blue-300">Version 2.1</div>
+                        <div className="text-sm text-blue-200">{t.formNumber} #STB-{new Date().getFullYear()}-{Math.floor(Math.random() * 1000)}</div>
+                        <div className="text-xs text-blue-300">{t.formVersion}</div>
                     </div>
                 </div>
             </div>
@@ -1027,7 +1661,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                         <ChevronLeft className="w-5 h-5" />
                     </button>
                     <span className="px-4 py-1.5 bg-blue-100 text-blue-800 rounded-md font-medium text-sm">
-                        Page {currentPage}/2
+                        {t.page} {currentPage}/2
                     </span>
                     <button
                         onClick={() => setCurrentPage(Math.min(2, currentPage + 1))}
@@ -1042,7 +1676,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                     className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2 text-sm font-medium"
                 >
                     <Download className="w-4 h-4" />
-                    Telecharger PDF
+                    {t.downloadPdf}
                 </button>
             </div>
 
@@ -1052,25 +1686,25 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                         <div className="space-y-8">
                             {/* PARTIE BANQUE */}
                             <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">Partie reservee a la banque</h3>
+                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.bankSection}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Agence</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.agency}</label>
                                         <input type="text" name="agence" value={formData.agence} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Code agence</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.agencyCode}</label>
                                         <input type="text" name="codeAgence" value={formData.codeAgence} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div className="md:col-span-2">
                                         <RIBInput />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">N° de compte</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.accountNumber}</label>
                                         <input type="text" name="numeroCompte" value={formData.numeroCompte} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Date d ouverture</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.openingDate}</label>
                                         <input
                                             type="date"
                                             name="dateOuverture"
@@ -1080,23 +1714,23 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Type de compte</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.accountType}</label>
                                         <select name="typeCompte" value={formData.typeCompte} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="Compte courant">Compte courant</option>
-                                            <option value="Compte d epargne">Compte d epargne</option>
-                                            <option value="Compte professionnel">Compte professionnel</option>
+                                            <option value={t.currentAccount}>{t.currentAccount}</option>
+                                            <option value={t.savingsAccount}>{t.savingsAccount}</option>
+                                            <option value={t.professionalAccount}>{t.professionalAccount}</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Nature du compte</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.accountNature}</label>
                                         <select name="natureCompte" value={formData.natureCompte} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="Particulier">Particulier</option>
-                                            <option value="Professionnel">Professionnel</option>
-                                            <option value="Joint">Joint</option>
+                                            <option value={t.individual}>{t.individual}</option>
+                                            <option value={t.professional}>{t.professional}</option>
+                                            <option value={t.joint}>{t.joint}</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Devise</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.currency}</label>
                                         <select name="devise" value={formData.devise} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
                                             <option value="TND">TND</option>
                                             <option value="EUR">EUR</option>
@@ -1108,34 +1742,34 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
                             {/* INFORMATIONS PERSONNELLES */}
                             <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">1. Informations personnelles</h3>
+                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.personalInfoSection}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Nom *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.lastName} *</label>
                                         <input
                                             type="text"
                                             name="nom"
                                             value={formData.nom}
                                             onChange={handleChange}
                                             className={`w-full p-2 border ${errors.nom ? 'border-red-500' : 'border-gray-300'} rounded-md uppercase`}
-                                            placeholder="A taper en francais"
+                                            placeholder={t.lastNamePlaceholder}
                                         />
                                         {errors.nom && <p className="text-xs text-red-600 mt-1">{errors.nom}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Prenom *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.firstName} *</label>
                                         <input
                                             type="text"
                                             name="prenom"
                                             value={formData.prenom}
                                             onChange={handleChange}
                                             className={`w-full p-2 border ${errors.prenom ? 'border-red-500' : 'border-gray-300'} rounded-md`}
-                                            placeholder="A taper en francais"
+                                            placeholder={t.firstNamePlaceholder}
                                         />
                                         {errors.prenom && <p className="text-xs text-red-600 mt-1">{errors.prenom}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Date de naissance *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.birthDate} *</label>
                                         <input
                                             type="date"
                                             name="dateNaissance"
@@ -1146,15 +1780,15 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                         {errors.dateNaissance && <p className="text-xs text-red-600 mt-1">{errors.dateNaissance}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Lieu de naissance</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.birthPlace}</label>
                                         <input type="text" name="lieuNaissance" value={formData.lieuNaissance} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Nationalite</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.nationality}</label>
                                         <input type="text" name="nationalite" value={formData.nationalite} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Sexe *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.gender} *</label>
                                         <div className="flex items-center gap-4 mt-2">
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -1165,7 +1799,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                                     onChange={handleChange}
                                                     className="w-4 h-4"
                                                 />
-                                                <span className="text-sm">Masculin</span>
+                                                <span className="text-sm">{t.male}</span>
                                             </label>
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -1176,27 +1810,27 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                                     onChange={handleChange}
                                                     className="w-4 h-4"
                                                 />
-                                                <span className="text-sm">Feminin</span>
+                                                <span className="text-sm">{t.female}</span>
                                             </label>
                                         </div>
                                         {errors.sexe && <p className="text-xs text-red-600 mt-1">{errors.sexe}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Situation familiale</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.maritalStatus}</label>
                                         <select name="situationFamiliale" value={formData.situationFamiliale} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="Celibataire">Celibataire</option>
-                                            <option value="Marie(e)">Marie(e)</option>
-                                            <option value="Divorce(e)">Divorce(e)</option>
-                                            <option value="Veuf(ve)">Veuf(ve)</option>
+                                            <option value={t.single}>{t.single}</option>
+                                            <option value={t.married}>{t.married}</option>
+                                            <option value={t.divorced}>{t.divorced}</option>
+                                            <option value={t.widowed}>{t.widowed}</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">CIN / Passeport N° *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.idNumber} *</label>
                                         <input type="text" name="numeroPiece" value={formData.numeroPiece} onChange={handleChange} className={`w-full p-2 border ${errors.numeroPiece ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
                                         {errors.numeroPiece && <p className="text-xs text-red-600 mt-1">{errors.numeroPiece}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Date de delivrance</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.issueDate}</label>
                                         <input
                                             type="date"
                                             name="dateDelivrance"
@@ -1206,11 +1840,11 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Lieu de delivrance</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.issuePlace}</label>
                                         <input type="text" name="lieuDelivrance" value={formData.lieuDelivrance} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Date d expiration</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.expiryDate}</label>
                                         <input
                                             type="date"
                                             name="dateExpiration"
@@ -1224,39 +1858,39 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
                             {/* ADRESSE ET COORDONNÉES */}
                             <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">2. Adresse et coordonnees</h3>
+                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.addressSection}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700">Adresse complete *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.fullAddress} *</label>
                                         <input type="text" name="adresse" value={formData.adresse} onChange={handleChange} className={`w-full p-2 border ${errors.adresse ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
                                         {errors.adresse && <p className="text-xs text-red-600 mt-1">{errors.adresse}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Ville</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.city}</label>
                                         <input type="text" name="ville" value={formData.ville} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Code postal</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.postalCode}</label>
                                         <input type="text" name="codePostal" value={formData.codePostal} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Gouvernorat</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.governorate}</label>
                                         <select name="gouvernorat" value={formData.gouvernorat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="">Selectionnez</option>
+                                            <option value="">{t.selectGovernorate}</option>
                                             {gouvernoratsTunisie.map(gov => <option key={gov} value={gov}>{gov}</option>)}
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Telephone</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.phone}</label>
                                         <input type="text" name="telephone" value={formData.telephone} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Mobile *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.mobile} *</label>
                                         <input type="text" name="mobile" value={formData.mobile} onChange={handleChange} className={`w-full p-2 border ${errors.mobile ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
                                         {errors.mobile && <p className="text-xs text-red-600 mt-1">{errors.mobile}</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Email *</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.email} *</label>
                                         <input type="email" name="email" value={formData.email} onChange={handleChange} className={`w-full p-2 border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
                                         {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
                                     </div>
@@ -1269,35 +1903,35 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                         <div className="space-y-8">
                             {/* INFORMATIONS PROFESSIONNELLES */}
                             <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">3. Informations professionnelles</h3>
+                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.professionalSection}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Profession</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.profession}</label>
                                         <input type="text" name="profession" value={formData.profession} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Secteur d activite</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.activitySector}</label>
                                         <select name="secteurActivite" value={formData.secteurActivite} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="Public">Public</option>
-                                            <option value="Prive">Prive</option>
-                                            <option value="Mixte">Mixte</option>
-                                            <option value="Independant">Independant</option>
+                                            <option value={t.public}>{t.public}</option>
+                                            <option value={t.private}>{t.private}</option>
+                                            <option value={t.mixed}>{t.mixed}</option>
+                                            <option value={t.selfEmployed}>{t.selfEmployed}</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Employeur</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.employer}</label>
                                         <input type="text" name="employeur" value={formData.employeur} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700">Adresse employeur</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.employerAddress}</label>
                                         <input type="text" name="adresseEmployeur" value={formData.adresseEmployeur} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Telephone professionnel</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.professionalPhone}</label>
                                         <input type="text" name="telephoneProfessionnel" value={formData.telephoneProfessionnel} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Revenus mensuels estimes (TND)</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.monthlyIncome}</label>
                                         <input type="number" name="revenusMensuels" value={formData.revenusMensuels} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                 </div>
@@ -1305,10 +1939,10 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
                             {/* INFORMATIONS COMPLÉMENTAIRES */}
                             <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">4. Informations complementaires</h3>
+                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.additionalInfoSection}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-2">Statut</label>
+                                        <label className="block text-xs font-medium text-gray-700 mb-2">{t.status}</label>
                                         <div className="flex items-center gap-4">
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -1319,7 +1953,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                                     onChange={handleChange}
                                                     className="w-4 h-4"
                                                 />
-                                                <span className="text-sm">Resident</span>
+                                                <span className="text-sm">{t.resident}</span>
                                             </label>
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -1330,16 +1964,16 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                                     onChange={handleChange}
                                                     className="w-4 h-4"
                                                 />
-                                                <span className="text-sm">Non Resident</span>
+                                                <span className="text-sm">{t.nonResident}</span>
                                             </label>
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-700">Pays de residence fiscale</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.taxResidenceCountry}</label>
                                         <input type="text" name="paysResidenceFiscale" value={formData.paysResidenceFiscale} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
                                     </div>
                                     <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700 mb-2">Disposez-vous d autres comptes bancaires ?</label>
+                                        <label className="block text-xs font-medium text-gray-700 mb-2">{t.otherAccounts}</label>
                                         <div className="flex items-center gap-4">
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -1350,7 +1984,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                                     onChange={handleChange}
                                                     className="w-4 h-4"
                                                 />
-                                                <span className="text-sm">Oui</span>
+                                                <span className="text-sm">{t.yes}</span>
                                             </label>
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -1361,43 +1995,43 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                                     onChange={handleChange}
                                                     className="w-4 h-4"
                                                 />
-                                                <span className="text-sm">Non</span>
+                                                <span className="text-sm">{t.no}</span>
                                             </label>
                                         </div>
                                     </div>
                                     {formData.autresComptes === 'Oui' && (
                                         <div className="md:col-span-2">
-                                            <label className="block text-xs font-medium text-gray-700">Si oui, precisez</label>
-                                            <input type="text" name="autresComptesPrecisions" value={formData.autresComptesPrecisions} onChange={handleChange} placeholder="Banque(s), pays..." className="w-full p-2 border border-gray-300 rounded-md" />
+                                            <label className="block text-xs font-medium text-gray-700">{t.ifYesSpecify}</label>
+                                            <input type="text" name="autresComptesPrecisions" value={formData.autresComptesPrecisions} onChange={handleChange} placeholder={`${t.otherAccounts}, ${t.taxResidenceCountry}...`} className="w-full p-2 border border-gray-300 rounded-md" />
                                         </div>
                                     )}
                                     <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700">Objet de l ouverture du compte</label>
+                                        <label className="block text-xs font-medium text-gray-700">{t.accountPurpose}</label>
                                         <select name="objetOuverture" value={formData.objetOuverture} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="Gestion de salaire">Gestion de salaire</option>
-                                            <option value="Epargne">Epargne</option>
-                                            <option value="Professionnel">Professionnel</option>
-                                            <option value="Investissement">Investissement</option>
-                                            <option value="Autre">Autre</option>
+                                            <option value={t.salaryManagement}>{t.salaryManagement}</option>
+                                            <option value={t.savings}>{t.savings}</option>
+                                            <option value={t.investment}>{t.investment}</option>
+                                            <option value={t.other}>{t.other}</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* SIGNATURE - VERSION PAINT SANS VIBRATION */}
+                            {/* SIGNATURE */}
                             <div id="signature-section" className="border-l-4 border-blue-800 pl-4">
                                 <h3 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
                                     <FileSignature className="w-5 h-5" />
-                                    5. Spécimen de signature
+                                    {t.signatureSection}
                                 </h3>
                                 <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
                                     <p className="text-sm font-medium text-gray-700 mb-4">
-                                        Dessinez votre signature dans la zone ci-dessous :
+                                        {t.drawSignature}
                                     </p>
 
                                     <SignaturePad
                                         onSignatureChange={handleSignatureChange}
                                         initialSignature={signatureDataUrl}
+                                        t={t}
                                     />
 
                                     {errors.signature && (
@@ -1411,14 +2045,14 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
 
                             {/* DÉCLARATION */}
                             <div className="border-l-4 border-green-700 pl-4">
-                                <h3 className="text-lg font-bold text-green-800 mb-4">Declaration</h3>
+                                <h3 className="text-lg font-bold text-green-800 mb-4">{t.declarationSection}</h3>
                                 <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
                                     <p className="text-sm text-gray-700 italic leading-relaxed mb-6">
-                                        "Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte."
+                                        {t.declarationText}
                                     </p>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
-                                            <label className="block text-xs font-medium text-gray-700 mb-2">Date</label>
+                                            <label className="block text-xs font-medium text-gray-700 mb-2">{t.date}</label>
                                             <input
                                                 type="text"
                                                 value={getCurrentDateForPDF()}
@@ -1428,7 +2062,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                                         </div>
                                         <div>
                                             <label className="block text-xs font-medium text-gray-700 mb-2">
-                                                Signature du titulaire
+                                                {t.accountHolderSignature}
                                             </label>
                                             {signatureDataUrl ? (
                                                 <div className="border border-gray-300 rounded-md p-2 bg-white">
@@ -1457,7 +2091,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                         className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg font-medium disabled:opacity-50 hover:bg-gray-300"
                     >
                         <ChevronLeft className="w-4 h-4 inline mr-1" />
-                        Page precedente
+                        {t.previousPage}
                     </button>
 
                     {currentPage < 2 ? (
@@ -1466,7 +2100,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                             onClick={() => setCurrentPage(currentPage + 1)}
                             className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700"
                         >
-                            Page suivante
+                            {t.nextPage}
                             <ChevronRight className="w-4 h-4 inline ml-1" />
                         </button>
                     ) : (
@@ -1476,7 +2110,7 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                             className="px-8 py-2.5 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700"
                         >
                             <Download className="w-4 h-4 inline mr-1" />
-                            Télécharger le PDF
+                            {t.downloadPdf}
                         </button>
                     )}
                 </div>
