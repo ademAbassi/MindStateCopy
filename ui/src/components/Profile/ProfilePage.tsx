@@ -4,6 +4,7 @@ import "./profile.css";
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
 import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault} from "../../api/llms";
+import { getProfile, updateProfile } from "../../api/profile";
 import { User, Workspace, LLM } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
@@ -67,6 +68,7 @@ export default function ProfilePage() {
             phonePlaceholder: "Téléphone",
             lastConnectionLabel: "Dernière connexion",
             defaultPreferencesTitle: "Préférences par défaut",
+            languageLabel: "Langue",
             defaultModelLabel: "Modèle d'IA par défaut",
             defaultWorkspaceLabel: "Espace de travail par défaut",
             selectWorkspacePlaceholder: "-- Sélectionner un espace de travail --",
@@ -95,6 +97,7 @@ export default function ProfilePage() {
             phonePlaceholder: "Phone",
             lastConnectionLabel: "Last connection",
             defaultPreferencesTitle: "Default preferences",
+            languageLabel: "Language",
             defaultModelLabel: "Default AI model",
             defaultWorkspaceLabel: "Default workspace",
             selectWorkspacePlaceholder: "-- Select a workspace --",
@@ -220,11 +223,12 @@ export default function ProfilePage() {
         try {
             setIsLoading(true);
 
-            // Fetch user profile, available LLMs, and default LLM details in parallel
-            const [data, llmsData, defaultLLMData] = await Promise.all([
+            // Fetch user profile, available LLMs, default LLM details, and user locale in parallel
+            const [data, llmsData, defaultLLMData, profileData] = await Promise.all([
                 getUser(userId),
                 getLLMs(),
-                getUserEffectiveDefault(userId)
+                getUserEffectiveDefault(userId),
+                getProfile(userId).catch(() => null) // Get locale from profile
             ]);
 
             console.log("Loaded profile data:", data);
@@ -234,6 +238,11 @@ export default function ProfilePage() {
             setFamilyName(data.last_name ?? "");
             setEmail(data.email ?? "");
             setPhone(data?.phone || "");
+
+            // Set locale from profile if available
+            if (profileData && profileData.locale) {
+                setLocale(profileData.locale);
+            }
 
             // Set dynamic LLM data
             setAvailableLLMs(llmsData.llms);
@@ -294,7 +303,14 @@ export default function ProfilePage() {
             // send update profile
             const updated = await updateOwnProfile(userId, payload);
 
-            // 3) Update default LLM
+            // 3) Update profile with locale
+            await updateProfile(userId, {
+                user_id: userId,
+                locale: locale,
+                default_workspace_id: defaultWorkspaceId || undefined,
+            });
+
+            // 4) Update default LLM
             await setDefaultLLM({
                 scope: "user",
                 scope_id: userId,
@@ -549,10 +565,10 @@ export default function ProfilePage() {
                 <div className="section-container">
                     <div className="section-title">{t.defaultPreferencesTitle}</div>
                     <div className="preferences-grid">
-                        {/* Langue 
+                        {/* Langue */}
                         <div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>
                             <div className="preference-field">
-                                <div className="field-label">Langue</div>
+                                <div className="field-label">{t.languageLabel || "Langue"}</div>
                                 <div className="field-value-container">
                                     <div className="language-dropdown-trigger" onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}>
                                         <span>{getSelectedLanguageLabel()}</span>
@@ -572,6 +588,7 @@ export default function ProfilePage() {
                                             onClick={() => {
                                                 setLocale(language.value);
                                                 setIsLanguageDropdownOpen(false);
+                                                setIsEditing(true);
                                             }}
                                         >
                                             <div className="language-option-check">
@@ -586,7 +603,7 @@ export default function ProfilePage() {
                                     ))}
                                 </div>
                             )}
-                        </div>*/}
+                        </div>
 
                         <div className="info-row">
                             {/* Modèle IA */}

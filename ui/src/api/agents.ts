@@ -47,7 +47,8 @@ export async function sendMessage(
     enableWorkspaceFiles?: boolean,
     fileInfo?: { id: string; filename: string; content_type: string } | null,
     streaming?: boolean,
-    onStreamChunk?: (chunk: string) => void
+    onStreamChunk?: (chunk: string) => void,
+    language?: string | null
 ) {
     const form = new FormData();
 
@@ -65,6 +66,11 @@ export async function sendMessage(
 
     if (file) {
         form.append("file", file);
+    }
+
+    // Add language if provided
+    if (language) {
+        form.append("language", language);
     }
 
     // Send file info if available (for workspace files)

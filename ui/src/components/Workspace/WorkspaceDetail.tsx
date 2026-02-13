@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
+import grokIcon from "../../assets/icons/grok.png";
+import claudeIcon from "../../assets/icons/claude.png";
+import openaiIcon from "../../assets/icons/openai.png";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -419,6 +422,138 @@ const workspaceTranslations = {
 const getWorkspaceTranslations = (language?: string) => {
   const key = language || getSelectedLanguage();
   return workspaceTranslations[key as keyof typeof workspaceTranslations] || workspaceTranslations.Français;
+};
+
+const OpenAIIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <img
+    className={className}
+    src={openaiIcon}
+    alt="OpenAI"
+    width={18}
+    height={18}
+  />
+);
+
+const AnthropicIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <img
+    className={className}
+    src={claudeIcon}
+    alt="Claude"
+    width={18}
+    height={18}
+  />
+);
+
+const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M20.945 11a9 9 0 1 1 -3.284 -5.997l-2.655 2.392a5.5 5.5 0 1 0 2.119 6.605h-4.125v-3h7.945" />
+  </svg>
+);
+
+const MetaIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M12 10.174c1.766 -2.784 3.315 -4.174 4.648 -4.174c2 0 3.263 2.213 4 5.217c.704 2.869 .5 6.783 -2 6.783c-1.114 0 -2.648 -1.565 -4.148 -3.652a27.627 27.627 0 0 1 -2.5 -4.174" />
+    <path d="M12 10.174c-1.766 -2.784 -3.315 -4.174 -4.648 -4.174c-2 0 -3.263 2.213 -4 5.217c-.704 2.869 -.5 6.783 2 6.783c1.114 0 2.648 -1.565 4.148 -3.652c1 -1.391 1.833 -2.783 2.5 -4.174" />
+  </svg>
+);
+
+const GrokIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <img
+    className={className}
+    src={grokIcon}
+    alt="Grok"
+    width={18}
+    height={18}
+  />
+);
+
+const MistralIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4 19V5l4 6l4 -6l4 6l4 -6v14" />
+  </svg>
+);
+
+const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="9" cy="12" r="4" />
+    <circle cx="15" cy="12" r="4" />
+  </svg>
+);
+
+const getModelIcon = (model: LLM) => {
+  const source = `${model.provider || model.name || model.id || ""}`.toLowerCase();
+  if (source.includes("anthropic") || source.includes("claude")) {
+    return { node: <AnthropicIcon />, color: "#F97316" };
+  }
+  if (source.includes("grok") || source.includes("xai")) {
+    return { node: <GrokIcon />, color: "#111827" };
+  }
+  if (source.includes("google") || source.includes("gemini")) {
+    return { node: <GoogleIcon />, color: "#2563EB" };
+  }
+  if (source.includes("meta") || source.includes("llama")) {
+    return { node: <MetaIcon />, color: "#0B5FFF" };
+  }
+  if (source.includes("mistral")) {
+    return { node: <MistralIcon />, color: "#F59E0B" };
+  }
+  if (source.includes("cohere")) {
+    return { node: <CohereIcon />, color: "#0EA5E9" };
+  }
+  if (source.includes("openai") || source.includes("gpt")) {
+    return { node: <OpenAIIcon />, color: "#111827" };
+  }
+  return { node: <OpenAIIcon />, color: "#6B7280" };
 };
 
 const BackIcon = () => (
@@ -1142,7 +1277,9 @@ const ModelSelectPopover: React.FC<{
                     ) : llms.length === 0 ? (
                       <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
                   ) : (
-                    llms.map((model) => (
+                    llms.map((model) => {
+                      const icon = getModelIcon(model);
+                      return (
                       <div
                         key={model.id}
                         onClick={() => handleModelSelect(model.id, model.name || model.id)}
@@ -1150,9 +1287,18 @@ const ModelSelectPopover: React.FC<{
                           }`}
                       >
                         <div
-                          className={`w-2 h-2 rounded-full ${selectedModelId === model.id ? "bg-purple-600" : "bg-neutral-300"
-                            }`}
-                        />
+                          style={{
+                            width: 20,
+                            height: 20,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                            color: icon.color,
+                          }}
+                        >
+                          {icon.node}
+                        </div>
                         <span
                           className={`text-sm font-medium ${selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
                             }`}
@@ -1160,7 +1306,8 @@ const ModelSelectPopover: React.FC<{
                           {model.name || model.id}
                         </span>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -2007,7 +2154,10 @@ export interface WorkspaceDetailHandle {
   triggerFileUpload: () => void;
 }
 
-const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(({ onStartChat }, ref) => {
+const WorkspaceDetail = forwardRef(function WorkspaceDetail(
+  { onStartChat }: WorkspaceDetailProps,
+  ref: React.ForwardedRef<WorkspaceDetailHandle>
+) {
   const [openConvMenuId, setOpenConvMenuId] = useState<string | null>(null);
   const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
   const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -2757,32 +2907,27 @@ const cancelSpeechRecording = () => {
   }}
 >
   {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
-{isRecording && (
+{isRecording && createPortal(
   <div style={{
     position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    inset: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
     display: 'flex',
-    alignItems: 'flex-start',  // ← Aligne en haut
+    alignItems: 'center',
     justifyContent: 'center',
     zIndex: 9999,
     backdropFilter: 'blur(4px)',
+    padding: '24px',
   }}>
-    
     <div style={{
       backgroundColor: 'white',
       borderRadius: '20px',
       padding: '32px',
       maxWidth: '500px',
-      width: '90%',
+      width: '100%',
       boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-      position: 'absolute',
-      top: '20%',             // ← Positionne à 20% du haut de l'écran
-      left: '50%',
-      transform: 'translateX(-50%)',
+      maxHeight: '85vh',
+      overflowY: 'auto',
     }}>
         {/* En-tête */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
@@ -2899,8 +3044,9 @@ const cancelSpeechRecording = () => {
         </div>
 
       </div>
-    </div>
-  )}
+    </div>,
+  document.body
+)}
 
 
             {/* Zone de texte - grandit vers le haut */}
