@@ -1325,7 +1325,7 @@ const OCRScannerPage: React.FC = () => {
                           src={
                             selectedBank === 'stb' ? '/stb.jpg' :
                               selectedBank === 'bh' ? '/BH_BANK.png' :
-                                selectedBank === 'atb' ? '/atb.png' : '/bank-generic.png'
+                                selectedBank === 'atb' ? '/atb.png' :
                                 selectedBank === 'mare' ? '/mare2.png' : '/bank-generic.png'
                           }
                           alt={selectedBank}
@@ -1336,19 +1336,15 @@ const OCRScannerPage: React.FC = () => {
                         <p className="font-medium text-blue-800">
                           {selectedBank === 'stb' ? t.bankStbName :
                             selectedBank === 'bh' ? t.bankBhName :
-                              selectedBank === 'atb' ? t.bankAtbName : t.bankGenericName
+                              selectedBank === 'atb' ? t.bankAtbName :
                               selectedBank === 'mare' ? 'MARÉ - La Méditerranéenne d\'Assurances et de Réassurance' :
                                   'Banque générique'
                               }
-                              
                         </p>
                         <p className="text-sm text-blue-600">
-                          {selectedBank === 'stb' ? t.bankStbDescription : t.bankStandardDescription}
-                          
-                          { selectedBank === 'mare'
-                              ? 'Formulaire d\'assurance assistance au voyage'
-                              : 'Formulaire standard'}
-                          
+                          {selectedBank === 'stb' ? t.bankStbDescription :
+                           selectedBank === 'mare' ? 'Formulaire d\'assurance assistance au voyage' :
+                           t.bankStandardDescription}
                         </p>
                       </div>
                     </div>
