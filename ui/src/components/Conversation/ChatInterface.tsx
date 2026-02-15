@@ -1903,6 +1903,11 @@ export default function ChatInterface({
     const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
+    // GitHub code analysis modal state
+    const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
+    const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
+    const [isAnalyzingGitHub, setIsAnalyzingGitHub] = useState(false);
+
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
@@ -2190,6 +2195,33 @@ export default function ChatInterface({
         setSpeechText("");
         setInterimText("");
     };
+
+    // Handle GitHub code analysis
+    const handleAnalyzeGitHub = async () => {
+        if (!gitHubRepoUrl.trim()) {
+            toast.error("Please enter a valid GitHub repository URL");
+            return;
+        }
+
+        setIsAnalyzingGitHub(true);
+        try {
+            // Add a message to the chat about the GitHub analysis request
+            const analysisMessage = `Please analyze the code from this GitHub repository: ${gitHubRepoUrl}`;
+            setInput(analysisMessage);
+
+            // Close the modal
+            setIsGitHubModalOpen(false);
+            setGitHubRepoUrl("");
+
+            toast.success("GitHub repository URL loaded. Ready to analyze!");
+        } catch (err) {
+            console.error("Error handling GitHub analysis:", err);
+            toast.error("Failed to process GitHub repository");
+        } finally {
+            setIsAnalyzingGitHub(false);
+        }
+    };
+
     // keep in sync with prop if parent passes something later
     useEffect(() => {
         setEffectiveWorkspaceId(workspaceId || null);
@@ -3528,7 +3560,11 @@ export default function ChatInterface({
                                                                 key={key}
                                                                 className="plus-menu-item"
                                                                 onClick={() => {
-                                                                    window.open(conf.url, "_blank", "noopener,noreferrer");
+                                                                    if (key === 'github') {
+                                                                        setIsGitHubModalOpen(true);
+                                                                    } else {
+                                                                        window.open(conf.url, "_blank", "noopener,noreferrer");
+                                                                    }
                                                                     setShowPlusMenu(false);
                                                                     setShowIntegrationSubmenu(false);
                                                                 }}
@@ -3769,6 +3805,154 @@ export default function ChatInterface({
                     toast.success(t.agentCreatedSuccessToast);
                 }}
             />
+
+            {/* GitHub Code Analysis Modal */}
+            {isGitHubModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000,
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '32px',
+                        maxWidth: '500px',
+                        width: '90%',
+                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+                    }}>
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '24px',
+                        }}>
+                            <h2 style={{
+                                margin: 0,
+                                fontSize: '20px',
+                                fontWeight: '600',
+                                color: '#1F2937',
+                            }}>
+                                Analyze GitHub Repository
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setIsGitHubModalOpen(false);
+                                    setGitHubRepoUrl("");
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    fontSize: '24px',
+                                    cursor: 'pointer',
+                                    color: '#6B7280',
+                                }}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div style={{ marginBottom: '24px' }}>
+                            <label style={{
+                                display: 'block',
+                                marginBottom: '8px',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: '#374151',
+                            }}>
+                                GitHub Repository URL
+                            </label>
+                            <input
+                                type="text"
+                                placeholder="https://github.com/username/repository"
+                                value={gitHubRepoUrl}
+                                onChange={(e) => setGitHubRepoUrl(e.target.value)}
+                                onKeyPress={(e) => {
+                                    if (e.key === 'Enter' && !isAnalyzingGitHub) {
+                                        handleAnalyzeGitHub();
+                                    }
+                                }}
+                                style={{
+                                    width: '100%',
+                                    padding: '12px 16px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    fontSize: '14px',
+                                    fontFamily: 'inherit',
+                                    boxSizing: 'border-box',
+                                    transition: 'border-color 0.2s',
+                                }}
+                                onFocus={(e) => {
+                                    e.currentTarget.style.borderColor = '#7C3AED';
+                                    e.currentTarget.style.outline = 'none';
+                                }}
+                                onBlur={(e) => {
+                                    e.currentTarget.style.borderColor = '#D1D5DB';
+                                }}
+                            />
+                            <p style={{
+                                marginTop: '8px',
+                                fontSize: '12px',
+                                color: '#6B7280',
+                            }}>
+                                Enter a GitHub repository URL to analyze the code structure, dependencies, and codebase.
+                            </p>
+                        </div>
+
+                        <div style={{
+                            display: 'flex',
+                            gap: '12px',
+                            justifyContent: 'flex-end',
+                        }}>
+                            <button
+                                onClick={() => {
+                                    setIsGitHubModalOpen(false);
+                                    setGitHubRepoUrl("");
+                                }}
+                                disabled={isAnalyzingGitHub}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    backgroundColor: '#F9FAFB',
+                                    color: '#374151',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: isAnalyzingGitHub ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingGitHub ? 0.5 : 1,
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleAnalyzeGitHub}
+                                disabled={isAnalyzingGitHub || !gitHubRepoUrl.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: !gitHubRepoUrl.trim() || isAnalyzingGitHub ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingGitHub ? 0.7 : 1,
+                                }}
+                            >
+                                {isAnalyzingGitHub ? 'Analyzing...' : 'Analyze Code'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
         </div >
     );
 }
