@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { deleteUser, getUser, listUsers, provisionUser, updateUser, updateUserStatus } from "../../api/users";
+import {
+  AdminUpdateUserPayload,
+  deleteUser,
+  getUser,
+  listUsers,
+  provisionUser,
+  updateUser,
+  updateUserStatus
+} from "../../api/users";
 import type { User } from "../../types";
 import { FaUserEdit, FaUserPlus } from "react-icons/fa";
 import "./Admin.css";
