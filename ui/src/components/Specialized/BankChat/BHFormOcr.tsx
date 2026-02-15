@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { BankBhFormData, CustomerType } from "./bankForm.types";
 import toast from "react-hot-toast";
 import bhBankLogo from "../../../assets/BH-Bank.png";
@@ -99,6 +99,8 @@ const getInitialFormData = (): BankBhFormData => ({
   governorate: "",
   email: "",
   mobilePhone: "",
+  accountNumber: "",
+  openingDate: "",
   currency: "TND",
   signatureManagement: 0,
   mandatoryName: undefined,
@@ -109,14 +111,10 @@ const getInitialFormData = (): BankBhFormData => ({
   agreementDate: new Date(),
   readAndApproved: false,
   finalSignature: undefined,
+  bctAuthorization: "",
+  footerDate: "",
 });
 
-/**
- * 📚 REACT LESSON: Component Props Interface
- *
- * Props are how we pass data from PARENT to CHILD in React
- * Think of props like function parameters
- */
 interface BHFormOcrProps {
   initialData?: Partial<BankBhFormData>; // Data from OCR scan (optional)
   translations?: {
@@ -126,12 +124,6 @@ interface BHFormOcrProps {
   autoFilledFields?: string[]; // List of fields that were auto-filled
 }
 
-/**
- * 📚 REACT LESSON: Receiving Props
- *
- * Syntax: const MyComponent: React.FC<PropsInterface> = ({ prop1, prop2 }) => {}
- * We destructure the props object to get individual values
- */
 export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   initialData,
   translations,
@@ -151,18 +143,17 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         : "french",
   );
 
-  /**
-   * 📚 REACT LESSON: useEffect for Props
-   *
-   * useEffect runs when dependencies change
-   * Here, when initialData changes (OCR scan complete), we update formData
-   * This is how the CHILD responds to PARENT's data
-   */
+  // Keep latest props in refs so the effect only re-runs when dataLanguage changes
+  const translationsRef = useRef(translations);
+  const initialDataRef = useRef(initialData);
+  translationsRef.current = translations;
+  initialDataRef.current = initialData;
+
   useEffect(() => {
+    const t = translationsRef.current;
+    const d = initialDataRef.current;
     const next =
-      dataLanguage === "arabic"
-        ? translations?.arabic || translations?.french || initialData
-        : translations?.french || initialData;
+      dataLanguage === "arabic" ? t?.arabic || t?.french || d : t?.french || d;
 
     if (next) {
       console.log("📥 Receiving OCR data (", dataLanguage, "):", next);
@@ -171,7 +162,9 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         ...next,
       }));
     }
-  }, [initialData, translations, dataLanguage]);
+    // Only re-merge when the user toggles language
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataLanguage]);
 
   /**
    * Helper function to check if a field was auto-filled by OCR
@@ -244,6 +237,27 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       origTextareas.forEach((orig, i) => {
         const cl = cloneTextareas[i];
         if (cl) cl.textContent = orig.value;
+      });
+
+      // Bake canvas drawings (signatures) into <img> tags
+      const origCanvases = sourceEl.querySelectorAll("canvas");
+      const cloneCanvases = clone.querySelectorAll("canvas");
+      origCanvases.forEach((orig, i) => {
+        const cl = cloneCanvases[i];
+        if (!cl) return;
+        try {
+          const dataUrl = orig.toDataURL("image/png");
+          const img = document.createElement("img");
+          img.src = dataUrl;
+          img.style.width = "100%";
+          img.style.height = cl.style.height || "96px";
+          img.style.objectFit = "contain";
+          img.style.border = "1px solid #d1d5db";
+          img.style.background = "#fff";
+          cl.parentNode?.replaceChild(img, cl);
+        } catch {
+          // canvas tainted or empty — leave as-is
+        }
       });
 
       // Remove action buttons from clone
@@ -505,32 +519,40 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
             {/* Left: Account info */}
             <div className="border-r border-gray-300 p-3 space-y-2.5">
               <Row lbl="compte N°" lblAr="رقم الحساب">
-                <BoxCells count={20} />
+                <BoxCells
+                  count={13}
+                  value={formData.accountNumber || ""}
+                  onChange={(val) => handleInputChange("accountNumber", val)}
+                  maxLength={13}
+                />
               </Row>
               <Row lbl="Date d'ouverture" lblAr="تاريخ فتح الحساب">
-                <BoxCells count={8} />
+                <BoxCells
+                  count={8}
+                  value={formData.openingDate || ""}
+                  onChange={(val) => handleInputChange("openingDate", val)}
+                  maxLength={8}
+                />
               </Row>
               <Row lbl="Matricule fiscal" lblAr="المعرف الجبائي">
-                <input
-                  type="text"
+                <BoxCells
+                  count={11}
                   value={formData.taxId}
-                  onChange={(e) => handleInputChange("taxId", e.target.value)}
-                  className={inp("taxId")}
+                  onChange={(val) => handleInputChange("taxId", val)}
+                  maxLength={11}
                 />
               </Row>
               {errors.taxId && <p className={err}>{errors.taxId}</p>}
               <Row lbl="Code Devise" lblAr="رمز العملة">
-                <select
+                <BoxCells
+                  count={3}
                   value={formData.currency}
-                  onChange={(e) =>
-                    handleInputChange("currency", e.target.value)
+                  onChange={(val) =>
+                    handleInputChange("currency", val.toUpperCase())
                   }
-                  className={sel()}
-                >
-                  <option value="TND">TND</option>
-                  <option value="EUR">EUR</option>
-                  <option value="USD">USD</option>
-                </select>
+                  maxLength={3}
+                  inputType="alpha"
+                />
               </Row>
             </div>
 
@@ -582,29 +604,25 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <input
                   type="text"
                   disabled
-                  className={inp()}
+                  // className={inp()}
                   style={{ opacity: 0.4 }}
                 />
               </Row>
               <Row lbl="R.N.E*" lblAr="السجل الوطني للمؤسسات">
-                <input
-                  type="text"
+                <BoxCells
+                  count={11}
                   value={formData.rne || ""}
-                  onChange={(e) => handleInputChange("rne", e.target.value)}
-                  className={inp("rne")}
-                  disabled={customerType === "natural"}
-                  style={{ opacity: customerType === "natural" ? 0.4 : 1 }}
+                  onChange={(val) => handleInputChange("rne", val)}
+                  maxLength={11}
                 />
               </Row>
               {errors.rne && <p className={err}>{errors.rne}</p>}
               <Row lbl="Code en douane" lblAr="الرمز بالديوانة">
-                <input
-                  type="text"
+                <BoxCells
+                  count={8}
                   value={formData.customsCode || ""}
-                  onChange={(e) =>
-                    handleInputChange("customsCode", e.target.value)
-                  }
-                  className={inp()}
+                  onChange={(val) => handleInputChange("customsCode", val)}
+                  maxLength={8}
                 />
               </Row>
             </div>
@@ -1020,23 +1038,12 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <p className="text-[11px] text-[#003B7E] mb-2">
                   Spécimen de signature du (des) titulaire(s)
                 </p>
-                <div className="border border-gray-300 h-24 flex items-center justify-center cursor-pointer hover:bg-gray-50 transition">
-                  <label className="flex flex-col items-center gap-1 cursor-pointer text-gray-400 text-xs">
-                    <span>Signature</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files?.[0])
-                          handleInputChange(
-                            "signatureSpecimen",
-                            e.target.files[0],
-                          );
-                      }}
-                    />
-                  </label>
-                </div>
+                <SignaturePad
+                  value={formData.signatureSpecimen}
+                  onChange={(data) =>
+                    handleInputChange("signatureSpecimen", data)
+                  }
+                />
               </div>
               <div>
                 <p className="text-[11px] text-[#003B7E] font-medium mb-1">
@@ -1045,23 +1052,10 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <p className="text-[11px] text-[#003B7E] mb-2">
                   Spécimen de signature du mandataire
                 </p>
-                <div className="border border-gray-300 h-24 flex items-center justify-center cursor-pointer hover:bg-gray-50 transition">
-                  <label className="flex flex-col items-center gap-1 cursor-pointer text-gray-400 text-xs">
-                    <span>Signature</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files?.[0])
-                          handleInputChange(
-                            "finalSignature",
-                            e.target.files[0],
-                          );
-                      }}
-                    />
-                  </label>
-                </div>
+                <SignaturePad
+                  value={formData.finalSignature}
+                  onChange={(data) => handleInputChange("finalSignature", data)}
+                />
               </div>
             </div>
           </div>
@@ -1072,13 +1066,23 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
               <span className="text-[10px] text-[#003B7E] font-medium">
                 Autorisation BCT
               </span>
-              <BoxCells count={8} />
+              <BoxCells
+                count={8}
+                value={formData.bctAuthorization || ""}
+                onChange={(val) => handleInputChange("bctAuthorization", val)}
+                maxLength={8}
+              />
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-[#003B7E] font-medium">
                 Date
               </span>
-              <BoxCells count={8} />
+              <BoxCells
+                count={8}
+                value={formData.footerDate || ""}
+                onChange={(val) => handleInputChange("footerDate", val)}
+                maxLength={8}
+              />
             </div>
           </div>
 
@@ -1158,15 +1162,246 @@ function Row({
 }
 
 /** Small box cells used for account numbers, dates, etc. */
-function BoxCells({ count }: { count: number }) {
+function BoxCells({
+  count,
+  value,
+  onChange,
+  maxLength,
+  inputType = "numeric",
+}: {
+  count: number;
+  value?: string;
+  onChange?: (val: string) => void;
+  maxLength?: number;
+  inputType?: "numeric" | "alpha";
+}) {
+  const cellRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const effectiveMax = maxLength ?? count;
+  const chars = (value || "").split("");
+
+  const filterChar = (raw: string) =>
+    inputType === "alpha"
+      ? raw.replace(/[^a-zA-Z]/g, "")
+      : raw.replace(/\D/g, "");
+
+  // Non-interactive mode (e.g. footer boxes)
+  if (!onChange) {
+    return (
+      <div className="flex gap-px">
+        {Array.from({ length: count }).map((_, i) => (
+          <div
+            key={i}
+            className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 bg-white"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const handleCellChange = (idx: number, char: string) => {
+    const filtered = filterChar(char);
+    if (!filtered) return;
+
+    const arr = [...chars];
+    while (arr.length < idx) arr.push("");
+    arr[idx] = filtered;
+    const next = arr.join("").slice(0, effectiveMax);
+    onChange(next);
+
+    // Auto-focus next cell
+    if (idx < count - 1) {
+      cellRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (idx: number, e: React.KeyboardEvent) => {
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      const arr = [...chars];
+      if (arr[idx]) {
+        arr[idx] = "";
+        onChange(arr.join("").replace(/\s+$/g, ""));
+      } else if (idx > 0) {
+        arr[idx - 1] = "";
+        onChange(arr.join("").replace(/\s+$/g, ""));
+        cellRefs.current[idx - 1]?.focus();
+      }
+    } else if (e.key === "ArrowLeft" && idx > 0) {
+      cellRefs.current[idx - 1]?.focus();
+    } else if (e.key === "ArrowRight" && idx < count - 1) {
+      cellRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const pasted = filterChar(e.clipboardData.getData("text")).slice(
+      0,
+      effectiveMax,
+    );
+    if (pasted) {
+      onChange(pasted);
+      const focusIdx = Math.min(pasted.length, count - 1);
+      setTimeout(() => cellRefs.current[focusIdx]?.focus(), 0);
+    }
+  };
+
   return (
     <div className="flex gap-px">
       {Array.from({ length: count }).map((_, i) => (
-        <div
+        <input
           key={i}
-          className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 bg-white"
+          ref={(el) => {
+            cellRefs.current[i] = el;
+          }}
+          type="text"
+          inputMode={inputType === "alpha" ? "text" : "numeric"}
+          maxLength={1}
+          value={chars[i] || ""}
+          onChange={(e) => handleCellChange(i, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(i, e)}
+          onPaste={i === 0 ? handlePaste : undefined}
+          className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 bg-white focus:outline-none focus:border-[#003B7E] focus:ring-1 focus:ring-[#003B7E]/30 transition"
         />
       ))}
+    </div>
+  );
+}
+
+/* ── Drawable Signature Pad ── */
+function SignaturePad({
+  value,
+  onChange,
+}: {
+  value?: string;
+  onChange: (data: string | undefined) => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const isDrawing = useRef(false);
+
+  // Resize canvas to match its CSS size and redraw existing value
+  const initCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * window.devicePixelRatio;
+    canvas.height = rect.height * window.devicePixelRatio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#1a1a1a";
+
+    // Restore saved image if present
+    if (value) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      };
+      img.src = value;
+    }
+  }, [value]);
+
+  useEffect(() => {
+    initCanvas();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const getPos = (
+    e: React.MouseEvent | React.TouchEvent,
+  ): { x: number; y: number } => {
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    if ("touches" in e) {
+      return {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top,
+      };
+    }
+    return { x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY };
+  };
+
+  const startDraw = (e: React.MouseEvent | React.TouchEvent) => {
+    isDrawing.current = true;
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    const { x, y } = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  };
+
+  const draw = (e: React.MouseEvent | React.TouchEvent) => {
+    if (!isDrawing.current) return;
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    const { x, y } = getPos(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+
+  const endDraw = () => {
+    if (!isDrawing.current) return;
+    isDrawing.current = false;
+    const canvas = canvasRef.current;
+    if (canvas) {
+      onChange(canvas.toDataURL("image/png"));
+    }
+  };
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    onChange(undefined);
+  };
+
+  return (
+    <div className="relative group">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-24 border border-gray-300 cursor-crosshair bg-white rounded-sm touch-none"
+        onMouseDown={startDraw}
+        onMouseMove={draw}
+        onMouseUp={endDraw}
+        onMouseLeave={endDraw}
+        onTouchStart={startDraw}
+        onTouchMove={draw}
+        onTouchEnd={endDraw}
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={clearCanvas}
+          className="absolute top-1 right-1 bg-white/80 hover:bg-red-50 text-red-500 rounded-full p-0.5 text-xs opacity-0 group-hover:opacity-100 transition-opacity border border-red-200"
+          title="Effacer"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      )}
+      {!value && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <span className="text-gray-300 text-xs select-none">
+            Dessinez votre signature ici
+          </span>
+        </div>
+      )}
     </div>
   );
 }
