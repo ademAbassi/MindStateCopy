@@ -19,8 +19,8 @@ AVAILABLE_MODELS = [
     "gpt-5.1",
     "gpt-5.2",
     # Anthropic Claude Models
-    "claude-opus-4-6",
     "claude-sonnet-4-5",
+    "claude-opus-4-6",
     # xAI Grok Models
     "grok-4-1-fast-reasoning",
 ]

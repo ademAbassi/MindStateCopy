@@ -1,4 +1,4 @@
-import React, {ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState,} from "react";
+import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
 import grokIcon from "../../assets/icons/grok.png";
 import claudeIcon from "../../assets/icons/claude.png";
 import openaiIcon from "../../assets/icons/openai.png";
@@ -1706,6 +1706,22 @@ const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     </svg>
 );
 
+// Chevron Left Icon
+const ChevronLeftIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
+        <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+// App Integrations Icon
+const AppIntegrationsIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
+        <path d="M10 3.33331L16.6667 6.66665V13.3333L10 16.6666L3.33333 13.3333V6.66665L10 3.33331Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M10 7.5V12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M7.5 10H12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 // Microphone Icon for input
 const MicrophoneIcon: React.FC = () => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -1721,120 +1737,88 @@ const MicrophoneIcon: React.FC = () => (
 // et AVANT export default function ChatInterface
 
 type Integration = 'teams' | 'github' | 'slack' | 'outlook' | 'sharepoint';
-interface IntegrationButtonProps {
-    type: Integration;
-}
 
-const IntegrationButton: React.FC<IntegrationButtonProps> = ({ type }) => {
-    const config: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
-        teams: {
-            label: "Microsoft Teams",
-            url: "https://teams.microsoft.com",
-            content: (
-                <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/0/07/Microsoft_Office_Teams_(2025%E2%80%93present).svg"
-                    alt="Microsoft Teams"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                    onError={(e) => {
-                        e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-teams.png";
-                    }}
-                />
-            )
-        },
-        github: {
-            label: "GitHub",
-            url: "https://github.com",
-            content: (
-                <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/9/91/Octicons-mark-github.svg"
-                    alt="GitHub"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                />
-            )
-        },
-        slack: {
-            label: "Slack",
-            url: "https://slack.com",
-            content: (
-                <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_Logo.svg"
-                    alt="Slack"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                    onError={(e) => {
-                        e.currentTarget.src = "https://img.icons8.com/color/96/slack-new.png";
-                    }}
-                />
-            )
-        },
-        outlook: {
-            label: "Outlook",
-            url: "https://outlook.live.com",
-            content: (
-                <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/b/b3/Microsoft_Outlook_logo_%282024%E2%80%932025%29.svg"
-                    alt="Microsoft Outlook"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                    onError={(e) => {
-                        e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-outlook.png";
-                    }}
-                />
-            )
-        },
-        sharepoint: {
-            label: "SharePoint",
-            url: "https://sharepoint.com",
-            content: (
-                <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/2/28/Microsoft_Office_SharePoint_%282025%E2%80%93present%29.svg"
-                    alt="Microsoft SharePoint"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                    onError={(e) => {
-                        e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-sharepoint.png";
-                    }}
-                />
-            )
-        },
-    };
-
-    const { label, url, content } = config[type];
-
-    return (
-        <button
-            type="button"
-            title={label}
-            onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
-            style={{
-                background: 'none',
-                border: 'none',
-                padding: '4px',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                opacity: 0.9,
-                transition: 'opacity 0.18s ease, transform 0.18s ease',
-            }}
-            onMouseEnter={(e) => {
-                e.currentTarget.style.opacity = '1';
-                e.currentTarget.style.transform = 'scale(1.12)';
-            }}
-            onMouseLeave={(e) => {
-                e.currentTarget.style.opacity = '0.9';
-                e.currentTarget.style.transform = 'scale(1)';
-            }}
-        >
-            {content}
-        </button>
-    );
+const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
+    teams: {
+        label: "Microsoft Teams",
+        url: "https://teams.microsoft.com",
+        content: (
+            <img
+                src="https://upload.wikimedia.org/wikipedia/commons/0/07/Microsoft_Office_Teams_(2025%E2%80%93present).svg"
+                alt="Microsoft Teams"
+                width={32}
+                height={32}
+                style={{ display: 'block' }}
+                onError={(e) => {
+                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-teams.png";
+                }}
+            />
+        )
+    },
+    github: {
+        label: "GitHub",
+        url: "https://github.com",
+        content: (
+            <img
+                src="https://upload.wikimedia.org/wikipedia/commons/9/91/Octicons-mark-github.svg"
+                alt="GitHub"
+                width={32}
+                height={32}
+                style={{ display: 'block' }}
+            />
+        )
+    },
+    slack: {
+        label: "Slack",
+        url: "https://slack.com",
+        content: (
+            <img
+                src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_Logo.svg"
+                alt="Slack"
+                width={32}
+                height={32}
+                style={{ display: 'block' }}
+                onError={(e) => {
+                    e.currentTarget.src = "https://img.icons8.com/color/96/slack-new.png";
+                }}
+            />
+        )
+    },
+    outlook: {
+        label: "Outlook",
+        url: "https://outlook.live.com",
+        content: (
+            <img
+                src="https://upload.wikimedia.org/wikipedia/commons/b/b3/Microsoft_Outlook_logo_%282024%E2%80%932025%29.svg"
+                alt="Microsoft Outlook"
+                width={32}
+                height={32}
+                style={{ display: 'block' }}
+                onError={(e) => {
+                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-outlook.png";
+                }}
+            />
+        )
+    },
+    sharepoint: {
+        label: "SharePoint",
+        url: "https://sharepoint.com",
+        content: (
+            <img
+                src="https://upload.wikimedia.org/wikipedia/commons/2/28/Microsoft_Office_SharePoint_%282025%E2%80%93present%29.svg"
+                alt="Microsoft SharePoint"
+                width={32}
+                height={32}
+                style={{ display: 'block' }}
+                onError={(e) => {
+                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-sharepoint.png";
+                }}
+            />
+        )
+    },
 };
+
+
 
 // Send Icon
 const SendIcon: React.FC = () => (
@@ -1984,6 +1968,7 @@ export default function ChatInterface({
 
     // Plus menu and options states
     const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [showIntegrationSubmenu, setShowIntegrationSubmenu] = useState(false);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
@@ -2235,6 +2220,7 @@ export default function ChatInterface({
         const handleClickOutside = (event: MouseEvent) => {
             if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
                 setShowPlusMenu(false);
+                setShowIntegrationSubmenu(false);
             }
             if (llmDropdownRef.current && !llmDropdownRef.current.contains(event.target as Node)) {
                 setShowLLMDropdown(false);
@@ -2272,7 +2258,7 @@ export default function ChatInterface({
             setIsLoadingMessages(true);
             try {
                 const data = await getConversationMessages(targetId, userId);
-            setConversationTitle(data.title || t.conversationSubjectDefault);
+                setConversationTitle(data.title || t.conversationSubjectDefault);
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
@@ -3065,19 +3051,6 @@ export default function ChatInterface({
                                 <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
                             <div className="header-right">
-                                {/* Icônes d'intégration */}
-                                <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '12px',
-                                    marginRight: '12px',
-                                }}>
-                                    <IntegrationButton type="teams" />
-                                    <IntegrationButton type="github" />
-                                    <IntegrationButton type="slack" />
-                                    <IntegrationButton type="outlook" />
-                                    <IntegrationButton type="sharepoint" />
-                                </div>
 
                                 {/* Menu trois points */}
                                 <div className="header-menu" ref={headerMenuRef}>
@@ -3143,7 +3116,7 @@ export default function ChatInterface({
                                         alt={t.emptyStateAlt}
                                         className="empty-image-modern"
                                     />
-                                      <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
+                                    <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
                                     <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
                                 </div>
                             ) : (
@@ -3432,11 +3405,11 @@ export default function ChatInterface({
 
                             <textarea
                                 ref={inputRef}
-                                  placeholder={
-                                      selectedAgent
-                                          ? t.inputPlaceholderWithAgent
-                                          : t.inputPlaceholderNoAgent
-                                  }
+                                placeholder={
+                                    selectedAgent
+                                        ? t.inputPlaceholderWithAgent
+                                        : t.inputPlaceholderNoAgent
+                                }
                                 value={input}
                                 onChange={handleInputChange}
                                 onKeyDown={handleInputKeyDown}
@@ -3462,87 +3435,113 @@ export default function ChatInterface({
 
                                     {showPlusMenu && (
                                         <div className="plus-menu-dropdown">
-                                            <div
-                                                className="plus-menu-item"
-                                                onClick={() => {
-                                                    setIsAgentModalOpen(true);
-                                                    setShowPlusMenu(false);
-                                                }}
-                                            >
-                                                <CreateAgentIcon />
-                                                <span>{t.addAgentMenu}</span>
-                                            </div>
-                                            <div className="plus-menu-item" onClick={handleFileUploadClick}>
-                                                <AddFilesIcon />
-                                                <span>{t.addFilesMenu}</span>
-                                            </div>
-                                            <div
-                                                className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    setWebSearchEnabled(!webSearchEnabled);
-                                                }}
-                                            >
-                                                <WebSearchIcon active={webSearchEnabled} />
-                                                <span>{t.webSearchMenu}</span>
-                                            </div>
-                                            <div
-                                                className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
-                                                onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
-                                            >
-                                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                    <path
-                                                        d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
-                                                        stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
-                                                        stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M11.6663 3.33301L8.33301 16.6663"
-                                                        stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </svg>
-                                                <span>{t.codeInterpreterMenu}</span>
-                                            </div>
-                                            <div
-                                                className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
-                                                onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
-                                            >
-                                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                    <path
-                                                        d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
-                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M13.3337 8.33301H6.66699"
-                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M13.3337 11.667H6.66699"
-                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </svg>
-                                                <span>{t.workspaceFilesMenu}</span>
-                                            </div>
+                                            {!showIntegrationSubmenu ? (
+                                                <>
+                                                    <div
+                                                        className="plus-menu-item"
+                                                        onClick={() => {
+                                                            setIsAgentModalOpen(true);
+                                                            setShowPlusMenu(false);
+                                                        }}
+                                                    >
+                                                        <CreateAgentIcon />
+                                                        <span>{t.addAgentMenu}</span>
+                                                    </div>
+                                                    <div className="plus-menu-item" onClick={handleFileUploadClick}>
+                                                        <AddFilesIcon />
+                                                        <span>{t.addFilesMenu}</span>
+                                                    </div>
+                                                    <div
+                                                        className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+                                                        onClick={() => {
+                                                            setWebSearchEnabled(!webSearchEnabled);
+                                                        }}
+                                                    >
+                                                        <WebSearchIcon active={webSearchEnabled} />
+                                                        <span>{t.webSearchMenu}</span>
+                                                    </div>
+                                                    <div
+                                                        className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
+                                                        onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+                                                    >
+                                                        <CodeIntegratorIcon active={codeIntegratorEnabled} />
+                                                        <span>{t.codeInterpreterMenu}</span>
+                                                    </div>
+                                                    <div
+                                                        className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
+                                                        onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
+                                                    >
+                                                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                            <path
+                                                                d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
+                                                                stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                                strokeWidth="1.5"
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                            />
+                                                            <path
+                                                                d="M13.3337 8.33301H6.66699"
+                                                                stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                                strokeWidth="1.5"
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                            />
+                                                            <path
+                                                                d="M13.3337 11.667H6.66699"
+                                                                stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                                strokeWidth="1.5"
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                            />
+                                                        </svg>
+                                                        <span>{t.workspaceFilesMenu}</span>
+                                                    </div>
+                                                    <div style={{ height: 1, backgroundColor: '#E5E7EB', margin: '4px 0' }} />
+                                                    <div
+                                                        className="plus-menu-item"
+                                                        onClick={() => setShowIntegrationSubmenu(true)}
+                                                    >
+                                                        <AppIntegrationsIcon className="text-gray-600" />
+                                                        <span>App Integrations</span>
+                                                        <div style={{ marginLeft: 'auto', display: 'flex' }}>
+                                                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                <path d="M7.5 5L12.5 10L7.5 15" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                            </svg>
+                                                        </div>
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <div
+                                                        className="plus-menu-item"
+                                                        style={{ color: '#6B7280', fontSize: '13px', fontWeight: 500 }}
+                                                        onClick={() => setShowIntegrationSubmenu(false)}
+                                                    >
+                                                        <ChevronLeftIcon />
+                                                        <span>Back</span>
+                                                    </div>
+                                                    <div style={{ height: 1, backgroundColor: '#E5E7EB', margin: '2px 0 4px 0' }} />
+                                                    {(Object.keys(INTEGRATION_CONFIG) as Integration[]).map((key) => {
+                                                        const conf = INTEGRATION_CONFIG[key];
+                                                        return (
+                                                            <div
+                                                                key={key}
+                                                                className="plus-menu-item"
+                                                                onClick={() => {
+                                                                    window.open(conf.url, "_blank", "noopener,noreferrer");
+                                                                    setShowPlusMenu(false);
+                                                                    setShowIntegrationSubmenu(false);
+                                                                }}
+                                                            >
+                                                                <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                                    {React.cloneElement(conf.content as React.ReactElement, { width: 20, height: 20 })}
+                                                                </div>
+                                                                <span>{conf.label}</span>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -3597,17 +3596,17 @@ export default function ChatInterface({
                                                 llms.map((llm) => {
                                                     const icon = getModelIcon(llm);
                                                     return (
-                                                    <div
-                                                        key={llm.id}
-                                                        className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                                                        onClick={() => handleLLMChange(llm.id)}
-                                                    >
-                                                        <span className="model-provider-icon" style={{ color: icon.color }}>
-                                                            {icon.node}
-                                                        </span>
-                                                        <span className="model-provider-name">{llm.name || llm.id}</span>
-                                                    </div>
-                                                );
+                                                        <div
+                                                            key={llm.id}
+                                                            className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                            onClick={() => handleLLMChange(llm.id)}
+                                                        >
+                                                            <span className="model-provider-icon" style={{ color: icon.color }}>
+                                                                {icon.node}
+                                                            </span>
+                                                            <span className="model-provider-name">{llm.name || llm.id}</span>
+                                                        </div>
+                                                    );
                                                 })
                                             ) : (
                                                 <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
@@ -3770,6 +3769,6 @@ export default function ChatInterface({
                     toast.success(t.agentCreatedSuccessToast);
                 }}
             />
-        </div>
+        </div >
     );
 }
