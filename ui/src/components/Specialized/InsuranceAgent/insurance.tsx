@@ -5,10 +5,8 @@ import {
     ArrowLeft,
     CheckCircle,
     AlertCircle,
-    FileText,
     Camera,
     User,
-    CreditCard,
     Shield,
     X,
     Upload,
@@ -19,14 +17,11 @@ import {
     Calendar,
     Hash,
     Building,
-    Phone,
 } from "lucide-react";
 import {
     ocrService,
     OCRResponseData,
-    IdentityFormData,
     UploadResponse,
-    getDataInLanguage,
 } from "../../../api/ocrService";
 
 // ============= TYPES POUR CARTE GRISE =============

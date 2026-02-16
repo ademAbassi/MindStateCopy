@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
-    FileText,
     Loader2,
     Paperclip,
     Send,
@@ -11,7 +10,6 @@ import {
     ChevronDown,
     ChevronRight,
     Plus,
-    CreditCard,
     History,
     FileUp,
     Scan
@@ -21,7 +19,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import keycloak from "../../../auth/keycloak";
 import OCRCardScanner from "../OCRCardScanner";
-import { IdCard } from 'lucide-react';
 
 import {
     startConversation,
