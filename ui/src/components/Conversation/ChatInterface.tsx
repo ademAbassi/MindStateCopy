@@ -3513,7 +3513,7 @@ export default function ChatInterface({
                                         >
                                             <PlusIcon />
                                         </button>
-                                        <span className="chat-button-label">{t.addButtonLabel}</span>
+                                        {/*<span className="chat-button-label">{t.addButtonLabel}</span>*/}
                                     </div>
 
                                     {showPlusMenu && (
@@ -3594,7 +3594,7 @@ export default function ChatInterface({
                                         >
                                             <IntegrationsGridIcon />
                                         </button>
-                                        <span className="chat-button-label">{t.integrationsButtonLabel}</span>
+                                        {/*<span className="chat-button-label">{t.integrationsButtonLabel}</span>*/}
                                     </div>
 
                                     {showIntegrationsMenu && (
@@ -3696,7 +3696,7 @@ export default function ChatInterface({
                                             </div>
                                         )}
                                     </div>
-                                    <span className="chat-button-label">{t.modelButtonLabel}</span>
+                                    {/*<span className="chat-button-label">{t.modelButtonLabel}</span>*/}
                                 </div>
 
                                 {/* Microphone Button */}
@@ -3711,7 +3711,7 @@ export default function ChatInterface({
                                         >
                                             {isRecording ? <FaStop /> : <MicrophoneIcon />}
                                         </button>
-                                        <span className="chat-button-label">{t.voiceButtonLabel}</span>
+                                        {/*<span className="chat-button-label">{t.voiceButtonLabel}</span>*/}
                                     </div>
                                 )}
                             </div>
