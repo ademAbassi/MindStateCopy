@@ -2205,6 +2205,9 @@ export default function ChatInterface({
 
         setIsAnalyzingGitHub(true);
         try {
+            // Enable web search for GitHub analysis
+            setWebSearchEnabled(true);
+
             // Add a message to the chat about the GitHub analysis request
             const analysisMessage = `Please analyze the code from this GitHub repository: ${gitHubRepoUrl}`;
             setInput(analysisMessage);
