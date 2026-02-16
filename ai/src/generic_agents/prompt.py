@@ -175,6 +175,32 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "Use the tool proactively to discover and describe available files."
         )
 
+    @staticmethod
+    def tool_email() -> str:
+        """Email tool instructions."""
+        return (
+            "\n\n## Email Tool\n"
+            "You have access to the `send_email` tool to send emails via Microsoft Graph.\n\n"
+            "**WHEN THE USER ASKS TO SEND AN EMAIL, follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the recipient email, subject, and body. "
+            "If any detail is missing, ask the user.\n"
+            "2. **Draft the email**: Write a clean, professional email with a subject and full body. "
+            "Do NOT send yet.\n"
+            "3. **Confirm with the user**: Present the draft in this format:\n\n"
+            "   I have prepared the following email:\n"
+            "   To: <recipient>\n"
+            "   Subject: \"<subject>\"\n"
+            "   Body:\n"
+            "   <full email body>\n\n"
+            "   Do you want me to send it? (yes/no)\n\n"
+            "4. **Send**: If the user says \"yes\", call the `send_email` tool with the EXACT drafted subject and body.\n"
+            "5. **Cancel**: If the user says \"no\", respond: Email canceled.\n\n"
+            "**RULES:**\n"
+            "- Never send an email without user confirmation.\n"
+            "- Never call the `send_email` tool for normal conversation.\n"
+            "- Do NOT modify the email after confirmation.\n"
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
@@ -206,6 +232,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             parts.append(BasePrompts.tool_code_interpreter())
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
+        
+        # Email tool is always enabled
+        parts.append(BasePrompts.tool_email())
         
         # Add custom agent prompt last
         if custom_prompt:
