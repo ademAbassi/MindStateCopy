@@ -1,6 +1,12 @@
-import React, {useEffect, useState} from "react";
-import {BrowserRouter as Router, Navigate, Route, Routes, useLocation} from "react-router-dom";
-import {AnimatePresence, motion} from "framer-motion";
+import React, { useEffect, useState } from "react";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
@@ -32,325 +38,322 @@ import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/BankChat/OCRCardScanner";
 
-
-const PageTransition: React.FC<{ children: React.ReactNode }> = ({children}) => {
-    return (
-        <motion.div
-            className="page-transition-wrapper"
-            initial={{opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)"}}
-            animate={{opacity: 1, y: 0, scale: 1, filter: "blur(0px)"}}
-            // make the exiting node non-selectable & non-interactive
-            exit={{
-                opacity: 0,
-                y: -10,
-                scale: 0.985,
-                filter: "blur(8px)",
-                pointerEvents: "none",
-                userSelect: "none",
-            }}
-            transition={{duration: 0.18, ease: "easeOut"}}
-        >
-            {children}
-        </motion.div>
-    );
+const PageTransition: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  return (
+    <motion.div
+      className="page-transition-wrapper"
+      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      // make the exiting node non-selectable & non-interactive
+      exit={{
+        opacity: 0,
+        y: -10,
+        scale: 0.985,
+        filter: "blur(8px)",
+        pointerEvents: "none",
+        userSelect: "none",
+      }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+    >
+      {children}
+    </motion.div>
+  );
 };
 
-
 const ProtectedRoute: React.FC<{
-    children: React.ReactNode;
-    allowedRoles: string[];
-}> = ({children, allowedRoles}) => {
-    const [roles, setRoles] = useState<string[]>([]);
-    const [loading, setLoading] = useState(true);
+  children: React.ReactNode;
+  allowedRoles: string[];
+}> = ({ children, allowedRoles }) => {
+  const [roles, setRoles] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        if (keycloak.tokenParsed && keycloak.tokenParsed.realm_access) {
-            setRoles(keycloak.tokenParsed.realm_access.roles || []);
-        }
-        setLoading(false);
-    }, []);
-
-    if (loading) {
-        return null; // Ou un <div>Chargement...</div> si tu veux afficher un loader
+  useEffect(() => {
+    if (keycloak.tokenParsed && keycloak.tokenParsed.realm_access) {
+      setRoles(keycloak.tokenParsed.realm_access.roles || []);
     }
+    setLoading(false);
+  }, []);
 
-    const hasRequiredRole = allowedRoles.some((role) => roles.includes(role));
+  if (loading) {
+    return null; // Ou un <div>Chargement...</div> si tu veux afficher un loader
+  }
 
-    return hasRequiredRole ? <>{children}</> : <Navigate to="/home" replace/>;
+  const hasRequiredRole = allowedRoles.some((role) => roles.includes(role));
+
+  return hasRequiredRole ? <>{children}</> : <Navigate to="/home" replace />;
 };
 
 // 🔁 Séparation des routes pour pouvoir utiliser useLocation
 const AnimatedRoutes: React.FC = () => {
-    const location = useLocation();
+  const location = useLocation();
 
-    return (
-        <div className="min-h-screen bg-gray-100">
-            <Layout>
-                <AnimatePresence
-                    mode="wait"
-                    onExitComplete={() => {
-                        // ensure no stray selection remains after transitions
-                        const sel = window.getSelection?.();
-                        sel?.removeAllRanges();
-                    }}
-                >
-                    <Routes location={location} key={location.pathname}>
-                        <Route
-                            path="/"
-                            element={
-                                <PageTransition>
-                                    <Home/>
-                                </PageTransition>
-                            }
-                        />
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <Layout>
+        <AnimatePresence
+          mode="wait"
+          onExitComplete={() => {
+            // ensure no stray selection remains after transitions
+            const sel = window.getSelection?.();
+            sel?.removeAllRanges();
+          }}
+        >
+          <Routes location={location} key={location.pathname}>
+            <Route
+              path="/"
+              element={
+                <PageTransition>
+                  <Home />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/agent"
-                            element={
-                                <PageTransition>
-                                    <ConfigForm onCreated={() => {
-                                    }}/>
-                                </PageTransition>
-                            }
-                        />
+            <Route
+              path="/agent"
+              element={
+                <PageTransition>
+                  <ConfigForm onCreated={() => {}} />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/workspacesDefault"
-                            element={
-                                <PageTransition>
-                                    <WorkspaceDefault/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/ocr-scanner"
-                            element={
-                                <PageTransition>
-                                    <OCRScannerPage/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/workspaces"
-                            element={
-                                <PageTransition>
-                                    <WorkspacesInterface/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/home"
-                            element={
-                                <PageTransition>
-                                    <Home/>
-                                </PageTransition>
-                            }
-                        />
+            <Route
+              path="/workspacesDefault"
+              element={
+                <PageTransition>
+                  <WorkspaceDefault />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/ocr-scanner"
+              element={
+                <PageTransition>
+                  <OCRScannerPage />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/workspaces"
+              element={
+                <PageTransition>
+                  <WorkspacesInterface />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/home"
+              element={
+                <PageTransition>
+                  <Home />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/translate"
-                            element={
-                                <PageTransition>
-                                    <TranslatorInterface/>
-                                </PageTransition>
-                            }
-                        />
+            <Route
+              path="/translate"
+              element={
+                <PageTransition>
+                  <TranslatorInterface />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/convers"
-                            element={
-                                <PageTransition>
-                                    <ConversationsInterface/>
-                                </PageTransition>
-                            }
-                        />
+            <Route
+              path="/convers"
+              element={
+                <PageTransition>
+                  <ConversationsInterface />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/agents"
-                            element={
-                                <PageTransition>
-                                    <AgentsList/>
-                                </PageTransition>
-                            }
-                        />
+            <Route
+              path="/agents"
+              element={
+                <PageTransition>
+                  <AgentsList />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/admin"
-                            element={
-                                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-                                    <PageTransition>
-                                        <AdminDashboard/>
-                                    </PageTransition>
-                                </ProtectedRoute>
-                            }
-                        />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                  <PageTransition>
+                    <AdminDashboard />
+                  </PageTransition>
+                </ProtectedRoute>
+              }
+            />
 
-                        <Route
-                            path="/profile"
-                            element={
-                                <PageTransition>
-                                    <ProfilePage/>
-                                </PageTransition>
-                            }
-                        />
+            <Route
+              path="/profile"
+              element={
+                <PageTransition>
+                  <ProfilePage />
+                </PageTransition>
+              }
+            />
 
-                        <Route
-                            path="/superadmin"
-                            element={
-                                <ProtectedRoute allowedRoles={["super_admin"]}>
-                                    <PageTransition>
-                                        <ClientsInterface/>
-                                    </PageTransition>
-                                </ProtectedRoute>
-                            }
-                        />
+            <Route
+              path="/superadmin"
+              element={
+                <ProtectedRoute allowedRoles={["super_admin"]}>
+                  <PageTransition>
+                    <ClientsInterface />
+                  </PageTransition>
+                </ProtectedRoute>
+              }
+            />
 
-                        <Route
-                            path="/finance"
-                            element={
-                                <PageTransition>
-                                    <FinanceAgentInterface/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/market-analysis"
-                            element={
+            <Route
+              path="/finance"
+              element={
+                <PageTransition>
+                  <FinanceAgentInterface />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/market-analysis"
+              element={
+                <PageTransition>
+                  <InsightAgentChat />
+                </PageTransition>
+              }
+            />
 
-                                <PageTransition>
-                                    <InsightAgentChat/>
-                                </PageTransition>
+            {/* ✅ NEW: Recruiter route */}
+            <Route
+              path="/recruiter"
+              element={
+                <PageTransition>
+                  <Recruiter />
+                </PageTransition>
+              }
+            />
 
-                            }
-                        />
+            <Route
+              path="/smartdocs"
+              element={
+                <PageTransition>
+                  <SmartDocsChat />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/legal"
+              element={
+                <PageTransition>
+                  <LegalAgent />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/govflow"
+              element={
+                <PageTransition>
+                  <GovFlowLayout />
+                </PageTransition>
+              }
+            >
+              {/* default route: /govflow → companies */}
+              <Route index element={<GovFlowCompanies />} />
 
-                        {/* ✅ NEW: Recruiter route */}
-                        <Route
-                            path="/recruiter"
-                            element={
-                                <PageTransition>
-                                    <Recruiter/>
-                                </PageTransition>
-                            }
-                        />
+              {/* /govflow/companies */}
+              <Route path="companies" element={<GovFlowCompanies />} />
 
-                        <Route
-                            path="/smartdocs"
-                            element={
-                                <PageTransition>
-                                    <SmartDocsChat/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/legal"
-                            element={
-                                <PageTransition>
-                                    <LegalAgent/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/govflow"
-                            element={
-                                <PageTransition>
-                                    <GovFlowLayout/>
-                                </PageTransition>
-                            }
-                        >
-                            {/* default route: /govflow → companies */}
-                            <Route index element={<GovFlowCompanies/>}/>
+              {/* /govflow/achats */}
+              <Route path="achats" element={<GovFlowAchats />} />
 
-                            {/* /govflow/companies */}
-                            <Route path="companies" element={<GovFlowCompanies/>}/>
+              {/* /govflow/ventes */}
+              <Route path="ventes" element={<GovFlowVentes />} />
 
-                            {/* /govflow/achats */}
-                            <Route path="achats" element={<GovFlowAchats/>}/>
+              {/* /govflow/chat */}
+              <Route path="chat" element={<GovFlowChat />} />
+            </Route>
+            <Route
+              path="/workspaces/:workspaceId"
+              element={
+                <PageTransition>
+                  <WorkspaceDashboard />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/qatester"
+              element={
+                <PageTransition>
+                  <QATester />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/travel"
+              element={
+                <PageTransition>
+                  <TravelAgent />
+                </PageTransition>
+              }
+            />
+            <Route
+              path="/bank-agent"
+              element={
+                <PageTransition>
+                  <BankAgentLayout />
+                </PageTransition>
+              }
+            >
+              {/* route par défaut : /bank-agent → chat */}
+              <Route index element={<BankAgentChat />} />
 
-                            {/* /govflow/ventes */}
-                            <Route path="ventes" element={<GovFlowVentes/>}/>
+              {/* /bank-agent/chat */}
+              <Route path="chat" element={<BankAgentChat />} />
 
-                            {/* /govflow/chat */}
-                            <Route path="chat" element={<GovFlowChat/>}/>
-                        </Route>
-                        <Route
-                            path="/workspaces/:workspaceId"
-                            element={
-                                <PageTransition>
-                                    <WorkspaceDashboard/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/qatester"
-                            element={
-                                <PageTransition>
-                                    <QATester/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/travel"
-                            element={
-                                <PageTransition>
-                                    <TravelAgent/>
-                                </PageTransition>
-                            }
-                        />
-                        <Route
-                            path="/bank-agent"
-                            element={
-                                <PageTransition>
-                                    <BankAgentLayout/>
-                                </PageTransition>
-                            }
-                        >
-                            {/* route par défaut : /bank-agent → chat */}
-                            <Route index element={<BankAgentChat/>}/>
+              {/* /bank-agent/workspace */}
+              <Route path="workspace" element={<BankAgentWorkspace />} />
+            </Route>
 
-                            {/* /bank-agent/chat */}
-                            <Route path="chat" element={<BankAgentChat/>}/>
-
-                            {/* /bank-agent/workspace */}
-                            <Route path="workspace" element={<BankAgentWorkspace/>}/>
-                        </Route>
-
-                        <Route
-                            path="*"
-                            element={
-                                <PageTransition>
-                                    <div
-                                        className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
-                                        <div className="text-center">
-                                            <h1 className="text-9xl font-bold text-emerald-500">404</h1>
-                                            <p className="text-2xl mt-6">Page non trouvée</p>
-                                            <a
-                                                href="/"
-                                                className="mt-8 inline-block px-8 py-4 bg-emerald-600 rounded-xl hover:bg-emerald-500 transition"
-                                            >
-                                                ← Retour à l'accueil
-                                            </a>
-                                        </div>
-                                    </div>
-                                </PageTransition>
-                            }
-                        />
-                    </Routes>
-
-                </AnimatePresence>
-            </Layout>
-        </div>
-    );
+            <Route
+              path="*"
+              element={
+                <PageTransition>
+                  <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
+                    <div className="text-center">
+                      <h1 className="text-9xl font-bold text-emerald-500">
+                        404
+                      </h1>
+                      <p className="text-2xl mt-6">Page non trouvée</p>
+                      <a
+                        href="/"
+                        className="mt-8 inline-block px-8 py-4 bg-emerald-600 rounded-xl hover:bg-emerald-500 transition"
+                      >
+                        ← Retour à l'accueil
+                      </a>
+                    </div>
+                  </div>
+                </PageTransition>
+              }
+            />
+          </Routes>
+        </AnimatePresence>
+      </Layout>
+    </div>
+  );
 };
 
 function App() {
-    return (
-        <Router>
-            <RequireDefaultWorkspace>
-                <AnimatedRoutes/>
-            </RequireDefaultWorkspace>
-        </Router>
-    );
+  return (
+    <Router>
+      <RequireDefaultWorkspace>
+        <AnimatedRoutes />
+      </RequireDefaultWorkspace>
+    </Router>
+  );
 }
 
 export default App;
