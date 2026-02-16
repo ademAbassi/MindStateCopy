@@ -3,7 +3,7 @@ import "./profile.css";
 // API helpers
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
-import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault} from "../../api/llms";
+import { getLLMs, getDefaultLLM, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
 import { getProfile, updateProfile } from "../../api/profile";
 import { User, Workspace, LLM } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -38,6 +38,7 @@ export default function ProfilePage() {
     const [defaultWorkspaceId, setDefaultWorkspaceId] = useState<string>("");
     const [emailNotifications, setEmailNotifications] = useState<boolean>(false);
 
+    const [preferOriginalLanguage, setPreferOriginalLanguage] = useState<boolean>(true);
     const [availableLLMs, setAvailableLLMs] = useState<LLM[]>([]);
     const [workspaces, setWorkspaces] = useState<{ workspaces: Workspace[] }>({ workspaces: [] });
     const [profile, setProfile] = useState<User | null>(null);
@@ -82,6 +83,7 @@ export default function ProfilePage() {
             copySuccess: "ID copié dans le presse-papier !",
             unableToLoadProfile: "Impossible de charger le profil",
             selectModelPlaceholder: "Sélectionner un modèle",
+            preferOriginalLanguageLabel: "Garder la langue d'origine pour les réponses IA",
         },
         English: {
             pageTitle: "Profile & Settings",
@@ -111,6 +113,7 @@ export default function ProfilePage() {
             copySuccess: "ID copied to clipboard!",
             unableToLoadProfile: "Unable to load profile",
             selectModelPlaceholder: "Select a model",
+            preferOriginalLanguageLabel: "Keep original language for AI responses",
         },
         Espagnol: {
             pageTitle: "Perfil y configuración",
@@ -126,6 +129,7 @@ export default function ProfilePage() {
             phonePlaceholder: "Teléfono",
             lastConnectionLabel: "Última conexión",
             defaultPreferencesTitle: "Preferencias predeterminadas",
+            languageLabel: "Idioma",
             defaultModelLabel: "Modelo de IA predeterminado",
             defaultWorkspaceLabel: "Espacio de trabajo predeterminado",
             selectWorkspacePlaceholder: "-- Seleccionar un espacio de trabajo --",
@@ -139,6 +143,7 @@ export default function ProfilePage() {
             copySuccess: "¡ID copiado al portapapeles!",
             unableToLoadProfile: "No se pudo cargar el perfil",
             selectModelPlaceholder: "Seleccionar un modelo",
+            preferOriginalLanguageLabel: "Mantener el idioma original para las respuestas de IA",
         },
         Deutsch: {
             pageTitle: "Profil und Einstellungen",
@@ -154,6 +159,7 @@ export default function ProfilePage() {
             phonePlaceholder: "Telefon",
             lastConnectionLabel: "Letzte Verbindung",
             defaultPreferencesTitle: "Standardeinstellungen",
+            languageLabel: "Sprache",
             defaultModelLabel: "Standard-KI-Modell",
             defaultWorkspaceLabel: "Standard-Arbeitsbereich",
             selectWorkspacePlaceholder: "-- Arbeitsbereich auswählen --",
@@ -167,6 +173,7 @@ export default function ProfilePage() {
             copySuccess: "ID in die Zwischenablage kopiert!",
             unableToLoadProfile: "Profil konnte nicht geladen werden",
             selectModelPlaceholder: "Modell auswählen",
+            preferOriginalLanguageLabel: "Originalsprache der KI-Antworten beibehalten",
         },
     };
 
@@ -240,8 +247,15 @@ export default function ProfilePage() {
             setPhone(data?.phone || "");
 
             // Set locale from profile if available
-            if (profileData && profileData.locale) {
-                setLocale(profileData.locale);
+            if (profileData) {
+                if (profileData.locale) {
+                    setLocale(profileData.locale);
+                }
+                if (profileData.prefer_original_language !== undefined && profileData.prefer_original_language !== null) {
+                    setPreferOriginalLanguage(profileData.prefer_original_language);
+                } else {
+                    setPreferOriginalLanguage(true);
+                }
             }
 
             // Set dynamic LLM data
@@ -308,6 +322,7 @@ export default function ProfilePage() {
                 user_id: userId,
                 locale: locale,
                 default_workspace_id: defaultWorkspaceId || undefined,
+                prefer_original_language: preferOriginalLanguage
             });
 
             // 4) Update default LLM
@@ -409,7 +424,7 @@ export default function ProfilePage() {
         <div className="profile-page">
             {/* Header avec titre + icône crayon décorative */}
             <div className="profile-header">
-                    <div className="header-content">
+                <div className="header-content">
                     <div className="title-section">
                         <div className="profil-et-parametres">{t.pageTitle}</div>
                         {/* Icône crayon à côté du titre - visible mais non cliquable */}
@@ -526,7 +541,7 @@ export default function ProfilePage() {
                                     <div className="field-label">{t.userIdLabel}</div>
                                     <div className="field-value-container id-field">
                                         <div className="field-value user-id">{profile.id || profile.id}</div>
-                                        <button className="copy-btn" onClick={() => copyToClipboard(profile.id || profile.user_id)} title={t.copyIdTitle}>
+                                        <button className="copy-btn" onClick={() => copyToClipboard(profile.id || "")} title={t.copyIdTitle}>
                                             <svg className="copy-icon" viewBox="0 0 24 24" width="24" height="24">
                                                 <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="#595959" />
                                             </svg>
@@ -565,45 +580,27 @@ export default function ProfilePage() {
                 <div className="section-container">
                     <div className="section-title">{t.defaultPreferencesTitle}</div>
                     <div className="preferences-grid">
-                        {/*/!* Langue *!/*/}
-                        {/*<div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>*/}
-                        {/*    <div className="preference-field">*/}
-                        {/*        <div className="field-label">{t.languageLabel || "Langue"}</div>*/}
-                        {/*        <div className="field-value-container">*/}
-                        {/*            <div className="language-dropdown-trigger" onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}>*/}
-                        {/*                <span>{getSelectedLanguageLabel()}</span>*/}
-                        {/*                <svg className={`dropdown-arrow ${isLanguageDropdownOpen ? 'open' : ''}`} viewBox="0 0 24 24" width="18" height="18">*/}
-                        {/*                    <path d="M7 10l5 5 5-5z" fill="#262626"/>*/}
-                        {/*                </svg>*/}
-                        {/*            </div>*/}
-                        {/*        </div>*/}
-                        {/*    </div>*/}
 
-                        {/*    {isLanguageDropdownOpen && (*/}
-                        {/*        <div className="language-options">*/}
-                        {/*            {languageOptions.map((language) => (*/}
-                        {/*                <div*/}
-                        {/*                    key={language.value}*/}
-                        {/*                    className={`language-option ${locale === language.value ? 'selected' : ''}`}*/}
-                        {/*                    onClick={() => {*/}
-                        {/*                        setLocale(language.value);*/}
-                        {/*                        setIsLanguageDropdownOpen(false);*/}
-                        {/*                        setIsEditing(true);*/}
-                        {/*                    }}*/}
-                        {/*                >*/}
-                        {/*                    <div className="language-option-check">*/}
-                        {/*                        {locale === language.value && (*/}
-                        {/*                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">*/}
-                        {/*                                <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>*/}
-                        {/*                            </svg>*/}
-                        {/*                        )}*/}
-                        {/*                    </div>*/}
-                        {/*                    {language.label}*/}
-                        {/*                </div>*/}
-                        {/*            ))}*/}
-                        {/*        </div>*/}
-                        {/*    )}*/}
-                        {/*</div>*/}
+                        <div className="info-row">
+                            {/* Prefer Original Language Checkbox */}
+                            <div className="preference-field">
+                                <div className="field-label">{t.languageLabel || "Langue"}</div>
+                                <div className="field-value-container">
+                                    <label className="checkbox-container" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px', color: '#262626' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={preferOriginalLanguage}
+                                            onChange={(e) => {
+                                                setPreferOriginalLanguage(e.target.checked);
+                                                setIsEditing(true);
+                                            }}
+                                            style={{ accentColor: '#7A1ECB', width: '16px', height: '16px' }}
+                                        />
+                                        {t.preferOriginalLanguageLabel || "Garder la langue d'origine pour les réponses IA"}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
 
                         <div className="info-row">
                             {/* Modèle IA */}
@@ -674,23 +671,6 @@ export default function ProfilePage() {
                         </div>
                     </div>
                 </div>
-
-                {/* Notifications 
-                <div className="section-container email-notifications-container">
-                    <div className="notifications-header">
-                        <div className="section-title">Notifications par e-mail</div>
-                        <div className="notification-toggle">
-                            <label className="switch">
-                                <input
-                                    type="checkbox"
-                                    checked={emailNotifications}
-                                    onChange={e => setEmailNotifications(e.target.checked)}
-                                />
-                                <span className="slider round"></span>
-                            </label>
-                        </div>
-                    </div>
-                </div>*/}
 
                 {/* Bouton Enregistrer */}
                 {isEditing && (

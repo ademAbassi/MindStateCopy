@@ -483,7 +483,13 @@ def run_agent_with_history(
         user_language = language_override.lower()
         log.info(f"[CHAT_SERVICE] Using language override: {user_language}")
     elif user_id:
-        user_language = get_user_profile_language(user_id, db)
+        # Check if user prefers original language
+        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()
+        if profile and profile.prefer_original_language:
+            log.info(f"[CHAT_SERVICE] User {user_id} prefers original language - skipping language instruction")
+            user_language = None
+        else:
+            user_language = get_user_profile_language(user_id, db)
 
     # Get chat history
     chat_history = get_chat_history(conversation_id)
@@ -580,7 +586,13 @@ async def stream_agent_response(
         user_language = language_override.lower()
         log.info(f"[CHAT_SERVICE] Using language override for streaming: {user_language}")
     elif user_id:
-        user_language = get_user_profile_language(user_id, db)
+        # Check if user prefers original language
+        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()
+        if profile and profile.prefer_original_language:
+            log.info(f"[CHAT_SERVICE] User {user_id} prefers original language - skipping language instruction")
+            user_language = None
+        else:
+            user_language = get_user_profile_language(user_id, db)
 
     # Get chat history
     chat_history = get_chat_history(conversation_id)
