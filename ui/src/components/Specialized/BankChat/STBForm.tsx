@@ -1,544 +1,88 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { jsPDF } from "jspdf";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import toast from "react-hot-toast";
 import {
-    Building,
-    User,
-    CreditCard,
-    Briefcase,
-    Home,
-    FileText,
-    Download,
-    CheckCircle,
-    AlertCircle,
-    ChevronRight,
-    ChevronLeft,
     FileSignature,
     Eraser,
     PenTool,
     Trash2,
     Save,
-    Upload
+    Upload,
+    CheckCircle,
+    AlertCircle
 } from 'lucide-react';
 
-// ─── Traductions pour STBForm ──────────────────────────────────────────────
-type STBTranslations = {
-    // En-tête
-    bankName: string;
-    formTitle: string;
-    formSubtitle: string;
-    formVersion: string;
-    formNumber: string;
+// ─── Types STB ───────────────────────────────────────────────────────────
+interface STBFormData {
+    // === PARTIE RÉSERVÉE À LA BANQUE ===
+    agence: string;
+    codeAgence: string;
+    rib: string[]; // 20 cases individuelles
+    numeroCompte: string;
+    dateOuverture: string;
+    typeCompte: string;
+    natureCompte: string;
+    devise: string;
 
-    // Navigation
-    page: string;
-    of: string;
-    previousPage: string;
-    nextPage: string;
-    downloadPdf: string;
+    // === 1. INFORMATIONS PERSONNELLES ===
+    nom: string;
+    prenom: string;
+    dateNaissance: string;
+    lieuNaissance: string;
+    nationalite: string;
+    sexe: 'M' | 'F' | '';
+    situationFamiliale: string;
+    numeroPiece: string;
+    dateDelivrance: string;
+    lieuDelivrance: string;
+    dateExpiration: string;
 
-    // Sections
-    bankSection: string;
-    personalInfoSection: string;
-    addressSection: string;
-    professionalSection: string;
-    additionalInfoSection: string;
-    signatureSection: string;
-    declarationSection: string;
-
-    // Champs partie banque
-    agency: string;
-    agencyCode: string;
-    rib: string;
-    ribDigits: string;
-    accountNumber: string;
-    openingDate: string;
-    accountType: string;
-    accountNature: string;
-    currency: string;
-
-    // Types de comptes
-    currentAccount: string;
-    savingsAccount: string;
-    professionalAccount: string;
-
-    // Natures de compte
-    individual: string;
-    professional: string;
-    joint: string;
-
-    // Informations personnelles
-    lastName: string;
-    firstName: string;
-    lastNamePlaceholder: string;
-    firstNamePlaceholder: string;
-    birthDate: string;
-    birthPlace: string;
-    nationality: string;
-    gender: string;
-    male: string;
-    female: string;
-    maritalStatus: string;
-    single: string;
-    married: string;
-    divorced: string;
-    widowed: string;
-    idNumber: string;
-    issueDate: string;
-    issuePlace: string;
-    expiryDate: string;
-
-    // Adresse
-    fullAddress: string;
-    city: string;
-    postalCode: string;
-    governorate: string;
-    selectGovernorate: string;
-    phone: string;
+    // === 2. ADRESSE ET COORDONNÉES ===
+    adresse: string;
+    ville: string;
+    codePostal: string;
+    gouvernorat: string;
+    telephone: string;
     mobile: string;
     email: string;
 
-    // Professionnel
+    // === 3. INFORMATIONS PROFESSIONNELLES ===
     profession: string;
-    activitySector: string;
-    public: string;
-    private: string;
-    mixed: string;
-    selfEmployed: string;
-    employer: string;
-    employerAddress: string;
-    professionalPhone: string;
-    monthlyIncome: string;
+    secteurActivite: string;
+    employeur: string;
+    adresseEmployeur: string;
+    telephoneProfessionnel: string;
+    revenusMensuels: string;
 
-    // Complémentaires
-    status: string;
-    resident: string;
-    nonResident: string;
-    taxResidenceCountry: string;
-    otherAccounts: string;
-    yes: string;
-    no: string;
-    ifYesSpecify: string;
-    accountPurpose: string;
-    salaryManagement: string;
-    savings: string;
-    investment: string;
-    other: string;
+    // === 4. INFORMATIONS COMPLÉMENTAIRES ===
+    statut: 'Résident' | 'Non Résident' | '';
+    paysResidenceFiscale: string;
+    autresComptes: 'Oui' | 'Non' | '';
+    autresComptesPrecisions: string;
+    objetOuverture: string;
 
-    // Signature
-    drawSignature: string;
-    signatureSaved: string;
-    drawYourSignature: string;
+    // === 5. SPÉCIMEN DE SIGNATURE ===
+    signature: File | null;
+}
 
-    // Déclaration
-    declarationText: string;
-    date: string;
-    accountHolderSignature: string;
+interface STBFormProps {
+    initialData?: Partial<STBFormData>;
+    scannedData?: any;
+    translations?: {
+        french?: Partial<STBFormData>;
+        arabic?: Partial<STBFormData>;
+    };
+    autoFilledFields?: string[];
+    onSubmit: (data: STBFormData) => void;
+    onBack: () => void;
+}
 
-    // Boutons
-    clear: string;
-    import: string;
-    save: string;
-    toolPen: string;
-    toolEraser: string;
-    color: string;
-    size: string;
-
-    // Messages d'erreur
-    fieldRequired: (field: string) => string;
-    lastNameRequired: string;
-    firstNameRequired: string;
-    birthDateRequired: string;
-    genderRequired: string;
-    idNumberRequired: string;
-    addressRequired: string;
-    mobileRequired: string;
-    emailRequired: string;
-    signatureRequired: string;
-
-    // PDF Labels
-    pdfLabels: Record<string, string>;
-};
-
-const stbTranslations: Record<string, STBTranslations> = {
-    Français: {
-        // En-tête
-        bankName: "Société Tunisienne de Banque",
-        formTitle: "Formulaire d'ouverture de compte",
-        formSubtitle: "Version officielle",
-        formVersion: "Version 2.1",
-        formNumber: "Formulaire",
-
-        // Navigation
-        page: "Page",
-        of: "sur",
-        previousPage: "Page précédente",
-        nextPage: "Page suivante",
-        downloadPdf: "Télécharger le PDF",
-
-        // Sections
-        bankSection: "Partie réservée à la banque",
-        personalInfoSection: "1. Informations personnelles",
-        addressSection: "2. Adresse et coordonnées",
-        professionalSection: "3. Informations professionnelles",
-        additionalInfoSection: "4. Informations complémentaires",
-        signatureSection: "5. Spécimen de signature",
-        declarationSection: "Déclaration",
-
-        // Champs partie banque
-        agency: "Agence",
-        agencyCode: "Code agence",
-        rib: "RIB (20 chiffres)",
-        ribDigits: "Saisissez les 20 chiffres de votre RIB",
-        accountNumber: "N° de compte",
-        openingDate: "Date d'ouverture",
-        accountType: "Type de compte",
-        accountNature: "Nature du compte",
-        currency: "Devise",
-
-        // Types de comptes
-        currentAccount: "Compte courant",
-        savingsAccount: "Compte d'épargne",
-        professionalAccount: "Compte professionnel",
-
-        // Natures de compte
-        individual: "Particulier",
-        professional: "Professionnel",
-        joint: "Joint",
-
-        // Informations personnelles
-        lastName: "Nom",
-        firstName: "Prénom",
-        lastNamePlaceholder: "À taper en français",
-        firstNamePlaceholder: "À taper en français",
-        birthDate: "Date de naissance",
-        birthPlace: "Lieu de naissance",
-        nationality: "Nationalité",
-        gender: "Sexe",
-        male: "Masculin",
-        female: "Féminin",
-        maritalStatus: "Situation familiale",
-        single: "Célibataire",
-        married: "Marié(e)",
-        divorced: "Divorcé(e)",
-        widowed: "Veuf(ve)",
-        idNumber: "CIN / Passeport N°",
-        issueDate: "Date de délivrance",
-        issuePlace: "Lieu de délivrance",
-        expiryDate: "Date d'expiration",
-
-        // Adresse
-        fullAddress: "Adresse complète",
-        city: "Ville",
-        postalCode: "Code postal",
-        governorate: "Gouvernorat",
-        selectGovernorate: "Sélectionnez",
-        phone: "Téléphone",
-        mobile: "Mobile",
-        email: "Email",
-
-        // Professionnel
-        profession: "Profession",
-        activitySector: "Secteur d'activité",
-        public: "Public",
-        private: "Privé",
-        mixed: "Mixte",
-        selfEmployed: "Indépendant",
-        employer: "Employeur",
-        employerAddress: "Adresse employeur",
-        professionalPhone: "Téléphone professionnel",
-        monthlyIncome: "Revenus mensuels estimés (TND)",
-
-        // Complémentaires
-        status: "Statut",
-        resident: "Résident",
-        nonResident: "Non Résident",
-        taxResidenceCountry: "Pays de résidence fiscale",
-        otherAccounts: "Disposez-vous d'autres comptes bancaires ?",
-        yes: "Oui",
-        no: "Non",
-        ifYesSpecify: "Si oui, précisez",
-        accountPurpose: "Objet de l'ouverture du compte",
-        salaryManagement: "Gestion de salaire",
-        savings: "Épargne",
-        investment: "Investissement",
-        other: "Autre",
-
-        // Signature
-        drawSignature: "Dessinez votre signature dans la zone ci-dessous :",
-        signatureSaved: "Signature enregistrée",
-        drawYourSignature: "Dessinez votre signature",
-
-        // Déclaration
-        declarationText: "\"Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte.\"",
-        date: "Date",
-        accountHolderSignature: "Signature du titulaire",
-
-        // Boutons
-        clear: "Effacer",
-        import: "Importer",
-        save: "Sauvegarder",
-        toolPen: "Stylo",
-        toolEraser: "Gomme",
-        color: "Couleur",
-        size: "Taille",
-
-        // Messages d'erreur
-        fieldRequired: (field: string) => `${field} requis`,
-        lastNameRequired: "Nom requis",
-        firstNameRequired: "Prénom requis",
-        birthDateRequired: "Date de naissance requise",
-        genderRequired: "Sexe requis",
-        idNumberRequired: "Numéro CIN requis",
-        addressRequired: "Adresse requise",
-        mobileRequired: "Mobile requis",
-        emailRequired: "Email requis",
-        signatureRequired: "Signature requise",
-
-        // PDF Labels
-        pdfLabels: {
-            agency: "Agence",
-            agencyCode: "Code agence",
-            rib: "RIB",
-            accountNumber: "N° de compte",
-            openingDate: "Date d'ouverture",
-            accountType: "Type de compte",
-            accountNature: "Nature du compte",
-            currency: "Devise",
-            lastName: "Nom",
-            firstName: "Prénom",
-            lastNameArabic: "Nom (Arabe)",
-            firstNameArabic: "Prénom (Arabe)",
-            birthDate: "Date de naissance",
-            birthPlace: "Lieu de naissance",
-            nationality: "Nationalité",
-            gender: "Sexe",
-            maritalStatus: "Situation familiale",
-            idNumber: "CIN / Passeport N°",
-            issueDate: "Date de délivrance",
-            issuePlace: "Lieu de délivrance",
-            expiryDate: "Date d'expiration",
-            address: "Adresse complète",
-            city: "Ville",
-            postalCode: "Code postal",
-            governorate: "Gouvernorat",
-            phone: "Téléphone",
-            mobile: "Mobile",
-            email: "Email",
-            profession: "Profession",
-            activitySector: "Secteur d'activité",
-            employer: "Employeur",
-            employerAddress: "Adresse employeur",
-            professionalPhone: "Téléphone professionnel",
-            monthlyIncome: "Revenus mensuels",
-            status: "Statut",
-            taxResidenceCountry: "Pays de résidence fiscale",
-            otherAccounts: "Autres comptes",
-            otherAccountsDetails: "Précisions",
-            accountPurpose: "Objet d'ouverture",
-            date: "Date",
-            signature: "Signature"
-        }
-    },
-    English: {
-        // Header
-        bankName: "Société Tunisienne de Banque",
-        formTitle: "Account Opening Form",
-        formSubtitle: "Official version",
-        formVersion: "Version 2.1",
-        formNumber: "Form",
-
-        // Navigation
-        page: "Page",
-        of: "of",
-        previousPage: "Previous page",
-        nextPage: "Next page",
-        downloadPdf: "Download PDF",
-
-        // Sections
-        bankSection: "Bank use only",
-        personalInfoSection: "1. Personal Information",
-        addressSection: "2. Address and Contact",
-        professionalSection: "3. Professional Information",
-        additionalInfoSection: "4. Additional Information",
-        signatureSection: "5. Signature Specimen",
-        declarationSection: "Declaration",
-
-        // Bank fields
-        agency: "Agency",
-        agencyCode: "Agency code",
-        rib: "RIB (20 digits)",
-        ribDigits: "Enter the 20 digits of your RIB",
-        accountNumber: "Account number",
-        openingDate: "Opening date",
-        accountType: "Account type",
-        accountNature: "Account nature",
-        currency: "Currency",
-
-        // Account types
-        currentAccount: "Current account",
-        savingsAccount: "Savings account",
-        professionalAccount: "Professional account",
-
-        // Account natures
-        individual: "Individual",
-        professional: "Professional",
-        joint: "Joint",
-
-        // Personal information
-        lastName: "Last name",
-        firstName: "First name",
-        lastNamePlaceholder: "Type in French",
-        firstNamePlaceholder: "Type in French",
-        birthDate: "Date of birth",
-        birthPlace: "Place of birth",
-        nationality: "Nationality",
-        gender: "Gender",
-        male: "Male",
-        female: "Female",
-        maritalStatus: "Marital status",
-        single: "Single",
-        married: "Married",
-        divorced: "Divorced",
-        widowed: "Widowed",
-        idNumber: "ID / Passport N°",
-        issueDate: "Issue date",
-        issuePlace: "Issue place",
-        expiryDate: "Expiry date",
-
-        // Address
-        fullAddress: "Full address",
-        city: "City",
-        postalCode: "Postal code",
-        governorate: "Governorate",
-        selectGovernorate: "Select",
-        phone: "Phone",
-        mobile: "Mobile",
-        email: "Email",
-
-        // Professional
-        profession: "Profession",
-        activitySector: "Activity sector",
-        public: "Public",
-        private: "Private",
-        mixed: "Mixed",
-        selfEmployed: "Self-employed",
-        employer: "Employer",
-        employerAddress: "Employer address",
-        professionalPhone: "Professional phone",
-        monthlyIncome: "Estimated monthly income (TND)",
-
-        // Additional
-        status: "Status",
-        resident: "Resident",
-        nonResident: "Non-resident",
-        taxResidenceCountry: "Tax residence country",
-        otherAccounts: "Do you have other bank accounts?",
-        yes: "Yes",
-        no: "No",
-        ifYesSpecify: "If yes, specify",
-        accountPurpose: "Account opening purpose",
-        salaryManagement: "Salary management",
-        savings: "Savings",
-        investment: "Investment",
-        other: "Other",
-
-        // Signature
-        drawSignature: "Draw your signature in the area below:",
-        signatureSaved: "Signature saved",
-        drawYourSignature: "Draw your signature",
-
-        // Declaration
-        declarationText: "\"I the undersigned, certify the accuracy of the information provided above and declare that I accept the general conditions governing the opening and operation of the account.\"",
-        date: "Date",
-        accountHolderSignature: "Account holder's signature",
-
-        // Buttons
-        clear: "Clear",
-        import: "Import",
-        save: "Save",
-        toolPen: "Pen",
-        toolEraser: "Eraser",
-        color: "Color",
-        size: "Size",
-
-        // Error messages
-        fieldRequired: (field: string) => `${field} required`,
-        lastNameRequired: "Last name required",
-        firstNameRequired: "First name required",
-        birthDateRequired: "Date of birth required",
-        genderRequired: "Gender required",
-        idNumberRequired: "ID number required",
-        addressRequired: "Address required",
-        mobileRequired: "Mobile required",
-        emailRequired: "Email required",
-        signatureRequired: "Signature required",
-
-        // PDF Labels
-        pdfLabels: {
-            agency: "Agency",
-            agencyCode: "Agency code",
-            rib: "RIB",
-            accountNumber: "Account number",
-            openingDate: "Opening date",
-            accountType: "Account type",
-            accountNature: "Account nature",
-            currency: "Currency",
-            lastName: "Last name",
-            firstName: "First name",
-            lastNameArabic: "Last name (Arabic)",
-            firstNameArabic: "First name (Arabic)",
-            birthDate: "Date of birth",
-            birthPlace: "Place of birth",
-            nationality: "Nationality",
-            gender: "Gender",
-            maritalStatus: "Marital status",
-            idNumber: "ID number",
-            issueDate: "Issue date",
-            issuePlace: "Issue place",
-            expiryDate: "Expiry date",
-            address: "Address",
-            city: "City",
-            postalCode: "Postal code",
-            governorate: "Governorate",
-            phone: "Phone",
-            mobile: "Mobile",
-            email: "Email",
-            profession: "Profession",
-            activitySector: "Activity sector",
-            employer: "Employer",
-            employerAddress: "Employer address",
-            professionalPhone: "Professional phone",
-            monthlyIncome: "Monthly income",
-            status: "Status",
-            taxResidenceCountry: "Tax residence country",
-            otherAccounts: "Other accounts",
-            otherAccountsDetails: "Details",
-            accountPurpose: "Purpose",
-            date: "Date",
-            signature: "Signature"
-        }
-    }
-};
-
-const getSelectedLanguage = () => {
-    return localStorage.getItem("selectedLanguage") || "Français";
-};
-
-const getSTBTranslations = (language: string): STBTranslations => {
-    return stbTranslations[language as keyof typeof stbTranslations] || stbTranslations.Français;
-};
-
-// ────────────────────────────────────────────────────────────────────────────
-// ─── SignaturePad Component (unchanged but with translations) ──────────────
-// ────────────────────────────────────────────────────────────────────────────
-
+// ─── SignaturePad Component ─────────────────────────────────────────────
 interface SignaturePadProps {
     onSignatureChange: (signatureDataUrl: string | null) => void;
     initialSignature?: string | null;
-    t: STBTranslations;
 }
 
-const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialSignature, t }) => {
+const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialSignature }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
@@ -551,7 +95,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
     const rafId = useRef<number>();
     const points = useRef<{ x: number; y: number }[]>([]);
 
-    // Initialisation du canvas UNE SEULE FOIS
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas || isInitialized.current) return;
@@ -559,7 +102,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Définir la taille réelle du canvas
         const container = containerRef.current;
         if (container) {
             canvas.width = container.clientWidth;
@@ -569,7 +111,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
             canvas.height = 200;
         }
 
-        // Configuration initiale
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.strokeStyle = penColor;
@@ -577,7 +118,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Charger la signature initiale si elle existe
         if (initialSignature) {
             const img = new Image();
             img.onload = () => {
@@ -591,7 +131,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
         isInitialized.current = true;
     }, []);
 
-    // Mise à jour des styles de dessin
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -602,7 +141,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
         ctx.lineWidth = tool === 'eraser' ? penSize * 2 : penSize;
     }, [penColor, penSize, tool]);
 
-    // Gestion du redimensionnement SANS VIBRATION
     useEffect(() => {
         const canvas = canvasRef.current;
         const container = containerRef.current;
@@ -614,21 +152,17 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
 
-            // Sauvegarder l'état actuel
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-            // Redimensionner
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
 
-            // Restaurer la configuration
             ctx.fillStyle = '#ffffff';
             ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : penColor;
             ctx.lineWidth = tool === 'eraser' ? penSize * 2 : penSize;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
 
-            // Restaurer l'image
             ctx.putImageData(imageData, 0, 0);
         };
 
@@ -653,7 +187,6 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
         };
     }, [penColor, penSize, tool]);
 
-    // Dessin optimisé avec requestAnimationFrame
     const drawPoint = useCallback((x: number, y: number) => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -821,35 +354,37 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
 
     return (
         <div className="space-y-4">
-            {/* Barre d'outils Paint */}
+            {/* Toolbar */}
             <div className="flex flex-wrap items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center gap-1 bg-white p-1 rounded-md shadow-sm">
                     <button
                         type="button"
                         onClick={() => setTool('pen')}
-                        className={`p-2 rounded-md transition-colors ${tool === 'pen'
+                        className={`p-2 rounded-md transition-colors ${
+                            tool === 'pen'
                                 ? 'bg-blue-100 text-blue-700 border-2 border-blue-500'
                                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
-                            }`}
-                        title={t.toolPen}
+                        }`}
+                        title="Stylo"
                     >
                         <PenTool className="w-4 h-4" />
                     </button>
                     <button
                         type="button"
                         onClick={() => setTool('eraser')}
-                        className={`p-2 rounded-md transition-colors ${tool === 'eraser'
+                        className={`p-2 rounded-md transition-colors ${
+                            tool === 'eraser'
                                 ? 'bg-blue-100 text-blue-700 border-2 border-blue-500'
                                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
-                            }`}
-                        title={t.toolEraser}
+                        }`}
+                        title="Gomme"
                     >
                         <Eraser className="w-4 h-4" />
                     </button>
                 </div>
 
                 <div className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm border border-gray-200">
-                    <label className="text-xs font-medium text-gray-600">{t.color}:</label>
+                    <label className="text-xs font-medium text-gray-600">Couleur:</label>
                     <input
                         type="color"
                         value={penColor}
@@ -860,7 +395,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                 </div>
 
                 <div className="flex items-center gap-2 bg-white p-2 rounded-md shadow-sm border border-gray-200">
-                    <label className="text-xs font-medium text-gray-600">{t.size}:</label>
+                    <label className="text-xs font-medium text-gray-600">Taille:</label>
                     <div className="flex items-center gap-2">
                         <input
                             type="range"
@@ -881,10 +416,10 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                         type="button"
                         onClick={clearCanvas}
                         className="px-3 py-2 bg-red-50 text-red-700 rounded-md hover:bg-red-100 border border-red-200 flex items-center gap-1 text-sm"
-                        title={t.clear}
+                        title="Effacer"
                     >
                         <Trash2 className="w-4 h-4" />
-                        <span className="hidden sm:inline">{t.clear}</span>
+                        <span className="hidden sm:inline">Effacer</span>
                     </button>
 
                     <div className="relative">
@@ -900,13 +435,13 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                             className="px-3 py-2 bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 border border-blue-200 flex items-center gap-1 text-sm cursor-pointer"
                         >
                             <Upload className="w-4 h-4" />
-                            <span className="hidden sm:inline">{t.import}</span>
+                            <span className="hidden sm:inline">Importer</span>
                         </label>
                     </div>
                 </div>
             </div>
 
-            {/* Zone de signature - DIMENSIONS FIXES */}
+            {/* Signature area */}
             <div
                 ref={containerRef}
                 className="border-2 border-gray-300 rounded-lg overflow-hidden bg-white shadow-inner"
@@ -927,18 +462,18 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                 />
             </div>
 
-            {/* Indicateur de signature */}
+            {/* Signature indicator */}
             <div className="flex items-center justify-between text-xs text-gray-500">
                 <div className="flex items-center gap-2">
                     {hasSignature ? (
                         <>
                             <CheckCircle className="w-4 h-4 text-green-600" />
-                            <span className="text-green-700">{t.signatureSaved}</span>
+                            <span className="text-green-700">Signature enregistrée</span>
                         </>
                     ) : (
                         <>
                             <AlertCircle className="w-4 h-4 text-amber-600" />
-                            <span className="text-amber-700">{t.drawYourSignature}</span>
+                            <span className="text-amber-700">Dessinez votre signature</span>
                         </>
                     )}
                 </div>
@@ -957,291 +492,194 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                     disabled={!hasSignature}
                 >
                     <Save className="w-3 h-3" />
-                    {t.save}
+                    Sauvegarder
                 </button>
             </div>
         </div>
     );
 };
 
-// ────────────────────────────────────────────────────────────────────────────
-// ─── STBForm Component with translations ───────────────────────────────────
-// ────────────────────────────────────────────────────────────────────────────
+// ─── Validation ────────────────────────────────────────────────────────
+const validateForm = (data: STBFormData) => {
+    const newErrors: Partial<Record<keyof STBFormData, string>> = {};
 
-interface STBFormData {
-    // === PARTIE RÉSERVÉE À LA BANQUE ===
-    agence: string;
-    codeAgence: string;
-    rib: string[];  // 20 cases individuelles
-    numeroCompte: string;
-    dateOuverture: string;
-    typeCompte: string;
-    natureCompte: string;
-    devise: string;
+    if (!data.nom?.trim()) {
+        newErrors.nom = "Le nom est obligatoire";
+    }
 
-    // === 1. INFORMATIONS PERSONNELLES ===
-    nom: string;
-    prenom: string;
-    dateNaissance: string;
-    lieuNaissance: string;
-    nationalite: string;
-    sexe: 'M' | 'F' | '';
-    situationFamiliale: string;
-    numeroPiece: string;
-    dateDelivrance: string;
-    lieuDelivrance: string;
-    dateExpiration: string;
+    if (!data.prenom?.trim()) {
+        newErrors.prenom = "Le prénom est obligatoire";
+    }
 
-    // === OCR - Données en arabe (UNIQUEMENT dans le formulaire React) ===
-    nomArabe: string;
-    prenomArabe: string;
+    if (!data.nationalite?.trim()) {
+        newErrors.nationalite = "La nationalité est obligatoire";
+    }
 
-    // === 2. ADRESSE ET COORDONNÉES ===
-    adresse: string;
-    ville: string;
-    codePostal: string;
-    gouvernorat: string;
-    telephone: string;
-    mobile: string;
-    email: string;
+    if (!data.numeroPiece?.trim()) {
+        newErrors.numeroPiece = "Le numéro de pièce d'identité est obligatoire";
+    } else if (data.numeroPiece && !/^\d{8}$/.test(data.numeroPiece.trim())) {
+        newErrors.numeroPiece = "Le numéro CIN doit contenir exactement 8 chiffres";
+    }
 
-    // === 3. INFORMATIONS PROFESSIONNELLES ===
-    profession: string;
-    secteurActivite: string;
-    employeur: string;
-    adresseEmployeur: string;
-    telephoneProfessionnel: string;
-    revenusMensuels: string;
+    if (data.dateDelivrance && new Date(data.dateDelivrance) > new Date()) {
+        newErrors.dateDelivrance = "La date de délivrance ne peut pas être dans le futur";
+    }
 
-    // === 4. INFORMATIONS COMPLÉMENTAIRES ===
-    statut: 'Résident' | 'Non Résident' | '';
-    paysResidenceFiscale: string;
-    autresComptes: 'Oui' | 'Non' | '';
-    autresComptesPrecisions: string;
-    objetOuverture: string;
+    if (!data.adresse?.trim()) {
+        newErrors.adresse = "L'adresse est obligatoire";
+    }
 
-    // === 5. SPÉCIMEN DE SIGNATURE ===
-    signature: File | null;
+    if (data.codePostal && !/^\d{4}$/.test(data.codePostal.trim())) {
+        newErrors.codePostal = "Le code postal doit contenir 4 chiffres";
+    }
 
-    // === DOCUMENTS ===
-    cinRecto: File | null;
-    cinVerso: File | null;
-    justificatifDomicile: File | null;
-    justificatifRevenu: File | null;
-    photoIdentite: File | null;
-}
+    if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+        newErrors.email = "L'adresse e-mail n'est pas valide";
+    }
 
-interface STBFormProps {
-    initialData?: Partial<STBFormData>;
-    scannedData?: any;
-    onSubmit: (data: STBFormData) => void;
-    onBack: () => void;
-}
+    if (!data.mobile?.trim()) {
+        newErrors.mobile = "Le numéro de téléphone est obligatoire";
+    } else if (!/^(\+216)?\d{8}$/.test(data.mobile.replace(/\s/g, ""))) {
+        newErrors.mobile = "Format attendu : +216 suivi de 8 chiffres";
+    }
 
-const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, onBack }) => {
-    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
-    const t = getSTBTranslations(currentLanguage);
+    if (!data.signature) {
+        newErrors.signature = "La signature est obligatoire";
+    }
+
+    return newErrors;
+};
+
+const getInitialFormData = (): STBFormData => ({
+    agence: '',
+    codeAgence: '',
+    rib: Array(20).fill(''),
+    numeroCompte: '',
+    dateOuverture: '',
+    typeCompte: 'Compte courant',
+    natureCompte: 'Particulier',
+    devise: 'TND',
+    nom: '',
+    prenom: '',
+    dateNaissance: '',
+    lieuNaissance: '',
+    nationalite: 'Tunisienne',
+    sexe: '',
+    situationFamiliale: 'Célibataire',
+    numeroPiece: '',
+    dateDelivrance: '',
+    lieuDelivrance: '',
+    dateExpiration: '',
+    adresse: '',
+    ville: '',
+    codePostal: '',
+    gouvernorat: '',
+    telephone: '',
+    mobile: '',
+    email: '',
+    profession: '',
+    secteurActivite: 'Privé',
+    employeur: '',
+    adresseEmployeur: '',
+    telephoneProfessionnel: '',
+    revenusMensuels: '',
+    statut: '',
+    paysResidenceFiscale: 'Tunisie',
+    autresComptes: '',
+    autresComptesPrecisions: '',
+    objetOuverture: 'Gestion de salaire',
+    signature: null,
+});
+
+/**
+ * STB Form Component - Adapté du design BH avec extraction arabe
+ */
+export const STBForm: React.FC<STBFormProps> = ({
+                                                    initialData,
+                                                    scannedData,
+                                                    translations,
+                                                    autoFilledFields = [],
+                                                    onSubmit,
+                                                    onBack,
+                                                }) => {
+    const [formData, setFormData] = useState<STBFormData>(getInitialFormData);
+    const [errors, setErrors] = useState<Partial<Record<keyof STBFormData, string>>>({});
+    const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
+        translations?.french
+            ? "french"
+            : translations?.arabic
+                ? "arabic"
+                : "french",
+    );
+    const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const ribInputs = useRef<(HTMLInputElement | null)[]>([]);
+    const formRef = useRef<HTMLDivElement>(null);
+    const signatureCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-    const [formData, setFormData] = useState<STBFormData>({
-        // PARTIE BANQUE
-        agence: '',
-        codeAgence: '',
-        rib: Array(20).fill(''),
-        numeroCompte: '',
-        dateOuverture: '',
-        typeCompte: t.currentAccount,
-        natureCompte: t.individual,
-        devise: 'TND',
-
-        // 1. INFORMATIONS PERSONNELLES
-        nom: '',
-        prenom: '',
-        dateNaissance: '',
-        lieuNaissance: '',
-        nationalite: 'Tunisienne',
-        sexe: '',
-        situationFamiliale: t.single,
-        numeroPiece: '',
-        dateDelivrance: '',
-        lieuDelivrance: '',
-        dateExpiration: '',
-
-        // OCR - Arabe
-        nomArabe: '',
-        prenomArabe: '',
-
-        // 2. ADRESSE
-        adresse: '',
-        ville: '',
-        codePostal: '',
-        gouvernorat: '',
-        telephone: '',
-        mobile: '',
-        email: '',
-
-        // 3. PROFESSION
-        profession: '',
-        secteurActivite: t.private,
-        employeur: '',
-        adresseEmployeur: '',
-        telephoneProfessionnel: '',
-        revenusMensuels: '',
-
-        // 4. COMPLÉMENTAIRES
-        statut: '',
-        paysResidenceFiscale: 'Tunisie',
-        autresComptes: '',
-        autresComptesPrecisions: '',
-        objetOuverture: t.salaryManagement,
-
-        // 5. SIGNATURE
-        signature: null,
-
-        // DOCUMENTS
-        cinRecto: null,
-        cinVerso: null,
-        justificatifDomicile: null,
-        justificatifRevenu: null,
-        photoIdentite: null,
-    });
-
-    const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [errors, setErrors] = useState<Record<string, string>>({});
-
-    // Mise à jour du formulaire quand la langue change
+    /**
+     * Effet pour les données OCR - EXACTEMENT COMME DANS BH
+     */
     useEffect(() => {
-        // Mettre à jour les valeurs qui dépendent de la langue
-        setFormData(prev => ({
-            ...prev,
-            typeCompte: prev.typeCompte === 'Compte courant' || prev.typeCompte === 'Current account'
-                ? t.currentAccount
-                : prev.typeCompte === 'Compte d\'épargne' || prev.typeCompte === 'Savings account'
-                    ? t.savingsAccount
-                    : prev.typeCompte === 'Compte professionnel' || prev.typeCompte === 'Professional account'
-                        ? t.professionalAccount
-                        : t.currentAccount,
-            natureCompte: prev.natureCompte === 'Particulier' || prev.natureCompte === 'Individual'
-                ? t.individual
-                : prev.natureCompte === 'Professionnel' || prev.natureCompte === 'Professional'
-                    ? t.professional
-                    : prev.natureCompte === 'Joint' || prev.natureCompte === 'Joint'
-                        ? t.joint
-                        : t.individual,
-            situationFamiliale: prev.situationFamiliale === 'Célibataire' || prev.situationFamiliale === 'Single'
-                ? t.single
-                : prev.situationFamiliale === 'Marié(e)' || prev.situationFamiliale === 'Married'
-                    ? t.married
-                    : prev.situationFamiliale === 'Divorcé(e)' || prev.situationFamiliale === 'Divorced'
-                        ? t.divorced
-                        : prev.situationFamiliale === 'Veuf(ve)' || prev.situationFamiliale === 'Widowed'
-                            ? t.widowed
-                            : t.single,
-            secteurActivite: prev.secteurActivite === 'Public' || prev.secteurActivite === 'Public'
-                ? t.public
-                : prev.secteurActivite === 'Privé' || prev.secteurActivite === 'Private'
-                    ? t.private
-                    : prev.secteurActivite === 'Mixte' || prev.secteurActivite === 'Mixed'
-                        ? t.mixed
-                        : prev.secteurActivite === 'Indépendant' || prev.secteurActivite === 'Self-employed'
-                            ? t.selfEmployed
-                            : t.private,
-            objetOuverture: prev.objetOuverture === 'Gestion de salaire' || prev.objetOuverture === 'Salary management'
-                ? t.salaryManagement
-                : prev.objetOuverture === 'Épargne' || prev.objetOuverture === 'Savings'
-                    ? t.savings
-                    : prev.objetOuverture === 'Investissement' || prev.objetOuverture === 'Investment'
-                        ? t.investment
-                        : prev.objetOuverture === 'Autre' || prev.objetOuverture === 'Other'
-                            ? t.other
-                            : t.salaryManagement
-        }));
-    }, [currentLanguage, t]);
+        console.log("📥 STBForm - Données reçues:", {
+            scannedData,
+            initialData,
+            translations,
+            dataLanguage
+        });
 
-    // Écouter les changements de langue
-    useEffect(() => {
-        const handleStorageChange = () => {
-            const lang = getSelectedLanguage();
-            setCurrentLanguage(prev => (prev === lang ? prev : lang));
-        };
+        const next =
+            dataLanguage === "arabic"
+                ? translations?.arabic || translations?.french || initialData || scannedData
+                : translations?.french || initialData || scannedData;
 
-        window.addEventListener('storage', handleStorageChange);
-        const interval = setInterval(() => {
-            const lang = getSelectedLanguage();
-            setCurrentLanguage(prev => (prev === lang ? prev : lang));
-        }, 500);
+        if (next) {
+            console.log("📥 Données appliquées (", dataLanguage, "):", next);
 
-        return () => {
-            window.removeEventListener('storage', handleStorageChange);
-            clearInterval(interval);
-        };
-    }, []);
-
-    // ✅ EXTRACTION OCR
-    useEffect(() => {
-        if (scannedData) {
-            console.log("📄 Données OCR reçues:", scannedData);
-
-            // Convertir les dates au format YYYY-MM-DD pour input type="date"
             const formatDateForInput = (dateStr: string): string => {
                 if (!dateStr) return '';
-
-                // Si c'est déjà au format YYYY-MM-DD
-                if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-                    return dateStr;
-                }
-
-                // Si c'est au format JJ/MM/AAAA
+                if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) return dateStr;
                 if (dateStr.includes('/')) {
                     const parts = dateStr.split('/');
-                    if (parts.length === 3) {
-                        return `${parts[2]}-${parts[1]}-${parts[0]}`;
-                    }
+                    if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
                 }
-
-                // Si c'est au format AAAA-MM-JJ
-                if (dateStr.includes('-')) {
-                    const parts = dateStr.split('-');
-                    if (parts.length === 3) {
-                        return `${parts[0]}-${parts[1]}-${parts[2]}`;
-                    }
-                }
-
                 return dateStr;
             };
 
             setFormData(prev => ({
                 ...prev,
-                nom: scannedData.nom || prev.nom,
-                prenom: scannedData.prenom || prev.prenom,
-                lieuNaissance: scannedData.lieuNaissance || prev.lieuNaissance,
-                dateNaissance: formatDateForInput(scannedData.dateNaissance) || prev.dateNaissance,
-                nationalite: 'Tunisienne',
-                numeroPiece: scannedData.numeroCarte || scannedData.cin || prev.numeroPiece,
-                dateDelivrance: formatDateForInput(scannedData.dateDelivrance) || '',
-                lieuDelivrance: scannedData.lieuDelivrance || '',
-                dateExpiration: formatDateForInput(scannedData.dateExpiration) || '',
-                adresse: scannedData.adresse || prev.adresse,
-                ville: scannedData.ville || '',
-                gouvernorat: scannedData.gouvernorat || '',
-                profession: scannedData.profession || prev.profession,
-                nomArabe: scannedData.nomArabe || scannedData.nomAr || '',
-                prenomArabe: scannedData.prenomArabe || scannedData.prenomAr || '',
+                ...next,
+                // CORRECTION: Mapper correctement le numéro CIN
+                numeroPiece: next.numeroCarte || next.cin || next.numeroPiece || prev.numeroPiece,
+                dateNaissance: formatDateForInput(next.dateNaissance) || prev.dateNaissance,
+                dateDelivrance: formatDateForInput(next.dateDelivrance) || prev.dateDelivrance,
+                dateExpiration: formatDateForInput(next.dateExpiration) || prev.dateExpiration,
             }));
         }
+    }, [initialData, scannedData, translations, dataLanguage]);
 
-        if (initialData) {
-            setFormData(prev => ({ ...prev, ...initialData }));
-        }
-    }, [scannedData, initialData]);
+    /**
+     * Helper function to check if a field was auto-filled by OCR
+     */
+    const isAutoFilled = (fieldName: string): boolean => {
+        return autoFilledFields.includes(fieldName);
+    };
 
     const handleSignatureChange = (signatureDataUrl: string | null) => {
         setSignatureDataUrl(signatureDataUrl);
 
+        // Sauvegarder la référence du canvas pour le PDF
         if (signatureDataUrl) {
+            // Créer une image à partir du data URL
+            const img = new Image();
+            img.onload = () => {
+                // Stocker l'image pour le PDF
+                signatureCanvasRef.current = img as any;
+            };
+            img.src = signatureDataUrl;
+
+            // Convertir en File pour le formData
             fetch(signatureDataUrl)
                 .then(res => res.blob())
                 .then(blob => {
@@ -1250,18 +688,270 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                 });
         } else {
             setFormData(prev => ({ ...prev, signature: null }));
+            signatureCanvasRef.current = null;
         }
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-        if (errors[name]) {
-            setErrors(prev => {
-                const newErrors = { ...prev };
-                delete newErrors[name];
-                return newErrors;
+    /**
+     * Télécharger le formulaire en PDF avec design amélioré
+     */
+    const downloadPDF = async () => {
+        if (!formRef.current) return;
+
+        try {
+            toast.loading("Préparation du PDF...");
+
+            if (document.fonts?.ready) await document.fonts.ready;
+
+            const sourceEl = formRef.current;
+
+            const styleSheets: string[] = [];
+            document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
+                styleSheets.push((link as HTMLLinkElement).outerHTML);
             });
+            document.querySelectorAll("style").forEach((style) => {
+                styleSheets.push(style.outerHTML);
+            });
+
+            const clone = sourceEl.cloneNode(true) as HTMLElement;
+
+            // CORRECTION: Sauvegarder la signature dans le clone
+            if (signatureDataUrl) {
+                // Remplacer le canvas par une image dans le clone
+                const signatureContainers = clone.querySelectorAll('[data-signature-container="true"]');
+                signatureContainers.forEach(container => {
+                    // Remplacer le canvas par une image
+                    const img = document.createElement('img');
+                    img.src = signatureDataUrl;
+                    img.className = 'max-h-24 object-contain mx-auto border border-gray-200 p-1';
+                    img.alt = 'Signature';
+                    container.innerHTML = '';
+                    container.appendChild(img);
+                });
+
+                // Remplacer aussi dans la zone de déclaration
+                const declarationSignature = clone.querySelector('[data-declaration-signature="true"]');
+                if (declarationSignature) {
+                    const img = document.createElement('img');
+                    img.src = signatureDataUrl;
+                    img.className = 'max-h-8 object-contain mx-auto';
+                    img.alt = 'Signature';
+                    declarationSignature.innerHTML = '';
+                    declarationSignature.appendChild(img);
+                }
+            }
+
+            // Sauvegarder les valeurs des inputs
+            const origInputs = sourceEl.querySelectorAll("input");
+            const cloneInputs = clone.querySelectorAll("input");
+            origInputs.forEach((orig, i) => {
+                const cl = cloneInputs[i];
+                if (!cl) return;
+                if (orig.type === "radio" || orig.type === "checkbox") {
+                    if (orig.checked) cl.setAttribute("checked", "checked");
+                    else cl.removeAttribute("checked");
+                } else {
+                    cl.setAttribute("value", orig.value);
+                }
+            });
+
+            const origSelects = sourceEl.querySelectorAll("select");
+            const cloneSelects = clone.querySelectorAll("select");
+            origSelects.forEach((orig, i) => {
+                const cl = cloneSelects[i];
+                if (!cl) return;
+                Array.from(cl.options).forEach((opt, oi) => {
+                    if (oi === orig.selectedIndex) opt.setAttribute("selected", "selected");
+                    else opt.removeAttribute("selected");
+                });
+            });
+
+            // Supprimer les éléments interactifs
+            clone.querySelectorAll('[data-pdf-hide="true"]').forEach((el) => {
+                el.remove();
+            });
+
+            // Supprimer les toolbars de signature
+            clone.querySelectorAll('.signature-toolbar').forEach((el) => {
+                el.remove();
+            });
+
+            // Ajouter la date correcte
+            const today = new Date();
+            const formattedDate = today.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+
+            clone.style.boxShadow = "none";
+            clone.style.margin = "0 auto";
+            clone.style.fontFamily = "'Inter', 'Helvetica', 'Arial', sans-serif";
+
+            const printHTML = `<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demande d'ouverture de compte STB</title>
+  ${styleSheets.join("\n  ")}
+  <style>
+    @page { 
+      size: A4; 
+      margin: 1.5cm;
+    }
+    @media print {
+      html, body { 
+        margin: 0; 
+        padding: 0; 
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body { 
+        display: flex; 
+        justify-content: center;
+        font-size: 12pt;
+      }
+      [data-pdf-root="true"] {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100%;
+        width: 100%;
+        margin: 0 auto;
+        background: white;
+      }
+      .signature-toolbar { 
+        display: none !important; 
+      }
+      canvas { 
+        display: none !important; 
+      }
+      [data-signature-container="true"] img { 
+        display: block !important;
+        max-height: 80px;
+        border: 1px solid #e5e7eb;
+        padding: 4px;
+      }
+      [data-declaration-signature="true"] img {
+        max-height: 30px;
+      }
+      .bg-\\[\\#1e3a8a\\] {
+        background-color: #1e3a8a !important;
+        color: white !important;
+        print-color-adjust: exact;
+      }
+      .border-\\[\\#1e3a8a\\] {
+        border-color: #1e3a8a !important;
+      }
+      .text-\\[\\#1e3a8a\\] {
+        color: #1e3a8a !important;
+      }
+      input, select, textarea {
+        border: none !important;
+        border-bottom: 1px dotted #9ca3af !important;
+        background: transparent !important;
+        font-size: 11pt !important;
+        padding: 2px 0 !important;
+      }
+      input[type="radio"], input[type="checkbox"] {
+        border: 1px solid #4b5563 !important;
+        -webkit-appearance: none;
+        appearance: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 2px;
+      }
+      input[type="radio"]:checked {
+        background-color: #1e3a8a !important;
+        border: 2px solid white !important;
+        box-shadow: 0 0 0 1px #1e3a8a;
+      }
+      .box-cells input {
+        width: 18px !important;
+        height: 24px !important;
+        border: 1px solid #d1d5db !important;
+        text-align: center !important;
+      }
+    }
+    body {
+      font-family: 'Inter', 'Helvetica', 'Arial', sans-serif;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  ${clone.outerHTML.replace('value=""', `value="${formattedDate}"`)}
+  <script>
+    window.onload = function() {
+      // Mettre à jour la date dans la déclaration
+      const dateInputs = document.querySelectorAll('.declaration-date input');
+      dateInputs.forEach(input => {
+        input.value = "${formattedDate}";
+      });
+      
+      setTimeout(function() { 
+        window.print(); 
+      }, 500);
+    };
+    window.onafterprint = function() { 
+      window.close(); 
+    };
+  </script>
+</body>
+</html>`;
+
+            const printWindow = window.open("", "_blank", "width=900,height=700");
+            if (!printWindow) {
+                toast.dismiss();
+                toast.error("Veuillez autoriser les popups pour télécharger le PDF");
+                return;
+            }
+
+            printWindow.document.open();
+            printWindow.document.write(printHTML);
+            printWindow.document.close();
+
+            toast.dismiss();
+            toast.success('Choisissez "Enregistrer en PDF" dans la boîte de dialogue');
+        } catch (error) {
+            console.error("Erreur PDF:", error);
+            toast.dismiss();
+            toast.error("Erreur lors de la génération du PDF");
+        }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        const validationErrors = validateForm(formData);
+        if (Object.keys(validationErrors).length > 0) {
+            setErrors(validationErrors);
+            toast.error("Veuillez corriger les erreurs dans le formulaire");
+            setTimeout(() => {
+                const firstErrorEl = document.querySelector(".text-red-500");
+                firstErrorEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 100);
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            console.log("Formulaire soumis:", formData);
+            await onSubmit(formData);
+            toast.success("Formulaire envoyé avec succès !");
+        } catch (error) {
+            toast.error("Erreur lors de l'envoi du formulaire");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleInputChange = (field: keyof STBFormData, value: any) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
+        if (errors[field]) {
+            setErrors(prev => ({ ...prev, [field]: undefined }));
         }
     };
 
@@ -1287,263 +977,17 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
         }
     };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, fieldName: keyof STBFormData) => {
-        const file = e.target.files?.[0] || null;
-        setFormData(prev => ({ ...prev, [fieldName]: file }));
-    };
-
-    const validateForm = (): boolean => {
-        const newErrors: Record<string, string> = {};
-        if (!formData.nom) newErrors.nom = t.lastNameRequired;
-        if (!formData.prenom) newErrors.prenom = t.firstNameRequired;
-        if (!formData.dateNaissance) newErrors.dateNaissance = t.birthDateRequired;
-        if (!formData.sexe) newErrors.sexe = t.genderRequired;
-        if (!formData.numeroPiece) newErrors.numeroPiece = t.idNumberRequired;
-        if (!formData.adresse) newErrors.adresse = t.addressRequired;
-        if (!formData.mobile) newErrors.mobile = t.mobileRequired;
-        if (!formData.email) newErrors.email = t.emailRequired;
-        if (!signatureDataUrl) newErrors.signature = t.signatureRequired;
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!validateForm()) {
-            const firstErrorField = Object.keys(errors)[0];
-            if (firstErrorField === 'signature') {
-                document.getElementById('signature-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else {
-                document.querySelector(`[name="${firstErrorField}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-            return;
-        }
-        setIsSubmitting(true);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        onSubmit(formData);
-        setIsSubmitting(false);
-    };
-
-    // Fonction pour formater une date du format YYYY-MM-DD vers JJ/MM/AAAA pour l'affichage
-    const formatDateForDisplay = (dateStr: string): string => {
-        if (!dateStr) return '.................................';
-
-        // Si c'est au format YYYY-MM-DD
-        if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-            const parts = dateStr.split('-');
-            return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
-
-        return dateStr;
-    };
-
-    // Obtenir la date du jour au format JJ/MM/AAAA pour le PDF
-    const getCurrentDateForPDF = (): string => {
-        const today = new Date();
-        const day = String(today.getDate()).padStart(2, '0');
-        const month = String(today.getMonth() + 1).padStart(2, '0');
-        const year = today.getFullYear();
-        return `${day}/${month}/${year}`;
-    };
-
-    // ─────────────────────────────────────────────────────────────
-    //                     GÉNÉRATION PDF AVEC SIGNATURE
-    // ─────────────────────────────────────────────────────────────
-    const generatePDF = async () => {
-        const doc = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'a4'
-        });
-
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const margin = 20;
-        const contentWidth = pageWidth - margin * 2;
-
-        const currentDatePDF = getCurrentDateForPDF();
-
-        // Utiliser les labels traduits pour le PDF
-        const pdfLabels = t.pdfLabels;
-
-        const htmlContent = `
-            <div style="font-family: Arial, sans-serif; padding: 20px; background: white; color: #000;">
-                <h2 style="text-align: center; font-size: 16px; margin-bottom: 5px; font-weight: bold;">${t.bankName} - ${t.formTitle}</h2>
-                <p style="text-align: center; font-size: 10px; margin-bottom: 20px;">${t.formSubtitle}</p>
-                
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.bankSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.8;">
-                        <div>${pdfLabels.agency} : ${formData.agence || '.................................'}</div>
-                        <div>${pdfLabels.agencyCode} : ${formData.codeAgence || '.................................'}</div>
-                        <div>${pdfLabels.rib} : ${formData.rib.join(' ')}</div>
-                        <div>${pdfLabels.accountNumber} : ${formData.numeroCompte || '.................................'}</div>
-                        <div>${pdfLabels.openingDate} : ${formatDateForDisplay(formData.dateOuverture) || '.................................'}</div>
-                        <div>${pdfLabels.accountType} : ${formData.typeCompte || '.................................'}</div>
-                        <div>${pdfLabels.accountNature} : ${formData.natureCompte || '.................................'}</div>
-                        <div>${pdfLabels.currency} : ${formData.devise || '.................................'}</div>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.personalInfoSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.8;">
-                        <div>${pdfLabels.lastName} : ${formData.nom || '.................................'}</div>
-                        ${formData.nomArabe ? `<div style="text-align: right; direction: rtl; font-size: 12px; margin: 2px 0;">${formData.nomArabe}</div>` : ''}
-                        <div>${pdfLabels.firstName} : ${formData.prenom || '.................................'}</div>
-                        ${formData.prenomArabe ? `<div style="text-align: right; direction: rtl; font-size: 12px; margin: 2px 0;">${formData.prenomArabe}</div>` : ''}
-                        <div>${pdfLabels.birthDate} : ${formatDateForDisplay(formData.dateNaissance) || '.................................'}</div>
-                        <div>${pdfLabels.birthPlace} : ${formData.lieuNaissance || '.................................'}</div>
-                        <div>${pdfLabels.nationality} : Tunisienne</div>
-                        <div>${pdfLabels.gender} : ${formData.sexe === 'M' ? t.male : formData.sexe === 'F' ? t.female : '.................................'}</div>
-                        <div>${pdfLabels.maritalStatus} : ${formData.situationFamiliale || '.................................'}</div>
-                        <div>${pdfLabels.idNumber} : ${formData.numeroPiece || '.................................'}</div>
-                        <div>${pdfLabels.issueDate} : ${formatDateForDisplay(formData.dateDelivrance) || '.................................'}</div>
-                        <div>${pdfLabels.issuePlace} : ${formData.lieuDelivrance || '.................................'}</div>
-                        <div>${pdfLabels.expiryDate} : ${formatDateForDisplay(formData.dateExpiration) || '.................................'}</div>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.addressSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.8;">
-                        <div>${pdfLabels.address} : ${formData.adresse || '.................................'}</div>
-                        <div>${pdfLabels.city} : ${formData.ville || '.................................'}</div>
-                        <div>${pdfLabels.postalCode} : ${formData.codePostal || '.................................'}</div>
-                        <div>${pdfLabels.governorate} : ${formData.gouvernorat || '.................................'}</div>
-                        <div>${pdfLabels.phone} : ${formData.telephone || '.................................'}</div>
-                        <div>${pdfLabels.mobile} : ${formData.mobile || '.................................'}</div>
-                        <div>${pdfLabels.email} : ${formData.email || '.................................'}</div>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.professionalSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.8;">
-                        <div>${pdfLabels.profession} : ${formData.profession || '.................................'}</div>
-                        <div>${pdfLabels.activitySector} : ${formData.secteurActivite || '.................................'}</div>
-                        <div>${pdfLabels.employer} : ${formData.employeur || '.................................'}</div>
-                        <div>${pdfLabels.employerAddress} : ${formData.adresseEmployeur || '.................................'}</div>
-                        <div>${pdfLabels.professionalPhone} : ${formData.telephoneProfessionnel || '.................................'}</div>
-                        <div>${pdfLabels.monthlyIncome} : ${formData.revenusMensuels || '......'} TND</div>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.additionalInfoSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.8;">
-                        <div>${pdfLabels.status} : ${formData.statut === 'Résident' ? t.resident : formData.statut === 'Non Résident' ? t.nonResident : '.................................'}</div>
-                        <div>${pdfLabels.taxResidenceCountry} : ${formData.paysResidenceFiscale || '.................................'}</div>
-                        <div>${pdfLabels.otherAccounts} : ${formData.autresComptes === 'Oui' ? t.yes : formData.autresComptes === 'Non' ? t.no : '.................................'}</div>
-                        ${formData.autresComptes === 'Oui' ? `<div>${pdfLabels.otherAccountsDetails} : ${formData.autresComptesPrecisions || '.................................'}</div>` : '<div>.................................</div>'}
-                        <div>${pdfLabels.accountPurpose} : ${formData.objetOuverture || '.................................'}</div>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.signatureSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.8;">
-                        <div>${t.accountHolderSignature} :</div>
-                        ${signatureDataUrl ?
-                `<div style="margin: 10px 0; text-align: center;">
-                                <img src="${signatureDataUrl}" style="max-width: 200px; max-height: 60px;" />
-                            </div>` :
-                `<div style="margin-top: 5px;">.................................................................</div>`
-            }
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 11px; font-weight: bold; margin-bottom: 10px;">${t.declarationSection}</h3>
-                    <div style="font-size: 10px; line-height: 1.6;">
-                        <p style="font-style: italic; margin-bottom: 15px;">${t.declarationText}</p>
-                        <div style="line-height: 1.8;">
-                            <div>${pdfLabels.date} : ${currentDatePDF}</div>
-                            <div>${t.accountHolderSignature} : 
-                                ${signatureDataUrl ?
-                `<div style="margin-top: 5px;"><img src="${signatureDataUrl}" style="max-width: 150px; max-height: 40px;" /></div>` :
-                '.................................................'
-            }
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        const tempDiv = document.createElement("div");
-        tempDiv.style.cssText = `
-            position: absolute;
-            left: -9999px;
-            width: ${contentWidth * 3.78}px;
-            font-family: Arial, sans-serif;
-            background: white;
-        `;
-
-        tempDiv.innerHTML = htmlContent;
-        document.body.appendChild(tempDiv);
-
-        const html2canvas = (await import("html2canvas")).default;
-        const canvas = await html2canvas(tempDiv, {
-            scale: 2,
-            useCORS: true,
-            logging: false,
-            backgroundColor: "#ffffff",
-        });
-
-        document.body.removeChild(tempDiv);
-
-        const imgData = canvas.toDataURL("image/png");
-        const imgWidth = contentWidth;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-        let yPosition = 20;
-        const pageHeight = doc.internal.pageSize.getHeight();
-        const remainingHeight = pageHeight - yPosition - 20;
-
-        if (imgHeight > remainingHeight) {
-            let srcY = 0;
-            const pageContentHeight = pageHeight - 40;
-
-            while (srcY < canvas.height) {
-                const sliceHeight = Math.min(
-                    (pageContentHeight / imgWidth) * canvas.width,
-                    canvas.height - srcY
-                );
-
-                const sliceCanvas = document.createElement('canvas');
-                sliceCanvas.width = canvas.width;
-                sliceCanvas.height = sliceHeight;
-                const sliceCtx = sliceCanvas.getContext('2d');
-
-                if (sliceCtx) {
-                    sliceCtx.drawImage(
-                        canvas,
-                        0, srcY,
-                        canvas.width, sliceHeight,
-                        0, 0,
-                        canvas.width, sliceHeight
-                    );
-
-                    const sliceImgData = sliceCanvas.toDataURL('image/png');
-                    const sliceImgHeight = (sliceHeight * imgWidth) / canvas.width;
-
-                    doc.addImage(sliceImgData, 'PNG', margin, yPosition, imgWidth, sliceImgHeight);
-
-                    srcY += sliceHeight;
-                    if (srcY < canvas.height) {
-                        doc.addPage();
-                        yPosition = 20;
-                    }
-                }
-            }
-        } else {
-            doc.addImage(imgData, "PNG", margin, yPosition, imgWidth, imgHeight);
-        }
-
-        const fileName = `STB_${(formData.nom || "client").replace(/[^a-zA-Z0-9]/g, "_")}_${(formData.prenom || "").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
-        doc.save(fileName);
-    };
+    /* ── Shared styles (comme BH) ── */
+    const color = "#1e3a8a"; // Bleu STB
+    const inp = (f?: keyof STBFormData) =>
+        `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[${color}] transition ${
+            f && errors[f] ? "border-red-500 border-solid" : ""
+        } ${f && isAutoFilled(f) ? "bg-green-50" : ""}`;
+    const sel = () =>
+        `w-full bg-transparent border-b border-dotted border-gray-400 px-0 py-1 text-sm focus:outline-none focus:border-[${color}] transition`;
+    const hdr =
+        `bg-[${color}] text-white text-center text-xs font-bold py-1.5 tracking-wide`;
+    const err = "text-red-500 text-[10px] mt-0.5";
 
     const gouvernoratsTunisie = [
         'Tunis', 'Ariana', 'Ben Arous', 'La Manouba', 'Nabeul', 'Zaghouan', 'Bizerte',
@@ -1552,564 +996,783 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
         'Tataouine', 'Gafsa', 'Tozeur', 'Kébili'
     ];
 
-    const RIBInput = () => (
-        <div className="mt-2">
-            <label className="block text-xs font-medium text-gray-700 mb-2">{t.rib}</label>
-            <div className="flex flex-wrap gap-1">
-                {formData.rib.map((digit, index) => (
-                    <input
-                        key={index}
-                        ref={el => ribInputs.current[index] = el}
-                        type="text"
-                        value={digit}
-                        onChange={(e) => handleRIBChange(index, e.target.value)}
-                        onKeyDown={(e) => handleRIBKeyDown(index, e)}
-                        className="w-8 h-10 text-center border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-lg font-mono"
-                        maxLength={1}
-                        inputMode="numeric"
-                    />
-                ))}
-            </div>
-            <p className="text-xs text-gray-500 mt-1">{t.ribDigits}</p>
-        </div>
-    );
-
-    // Language switcher component
-    const LanguageSwitcher = () => (
-        <div className="flex items-center justify-end gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl mb-6">
-            <span className="text-sm font-medium text-gray-700">Langue / Language:</span>
-            <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
-                <button
-                    type="button"
-                    onClick={() => {
-                        localStorage.setItem('selectedLanguage', 'Français');
-                        setCurrentLanguage('Français');
-                    }}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentLanguage === 'Français'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-gray-600 hover:bg-gray-100'
-                        }`}
-                >
-                    Français
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        localStorage.setItem('selectedLanguage', 'English');
-                        setCurrentLanguage('English');
-                    }}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentLanguage === 'English'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-gray-600 hover:bg-gray-100'
-                        }`}
-                >
-                    Arabe
-                </button>
-            </div>
-        </div>
-    );
-
     return (
-        <div className="max-w-7xl mx-auto px-4 py-6">
-            {/* Language Switcher */}
-            <LanguageSwitcher />
+        <>
+            <style>{`
+        @page { size: A4; margin: 1.5cm; }
+        @media print {
+          [data-pdf-hide="true"] { display: none !important; }
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          [data-pdf-root="true"] { box-shadow: none !important; border: none !important; }
+        }
+        .box-cells input {
+          width: 20px;
+          height: 26px;
+          border: 1px solid #d1d5db;
+          text-align: center;
+          font-size: 12px;
+        }
+        .declaration-date input {
+          width: 100px;
+          text-align: center;
+        }
+      `}</style>
 
-            {/* EN-TÊTE STB */}
-            <div className="mb-8 p-6 bg-gradient-to-r from-blue-900 to-blue-800 rounded-2xl text-white shadow-lg">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center p-2 shadow-md">
-                            <img
-                                src="/stb.jpg"
-                                alt="STB"
-                                className="w-full h-full object-contain"
-                                onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.style.display = 'none';
-                                    if (target.parentElement) {
-                                        target.parentElement.innerHTML = '<Building className="w-10 h-10 text-blue-800" />';
-                                    }
-                                }}
+            <div
+                ref={formRef}
+                data-pdf-root="true"
+                className="max-w-[820px] mx-auto bg-white shadow-lg border border-gray-200 print:shadow-none print:border-0 rounded-lg overflow-hidden"
+            >
+                {/* Language toggle - EXACTEMENT COMME BH */}
+                <div
+                    className="flex items-center justify-end gap-2 px-4 pt-3"
+                    data-pdf-hide="true"
+                >
+                    <span className="text-xs text-gray-600">Version données</span>
+                    <div className="inline-flex rounded border border-gray-300 overflow-hidden">
+                        <button
+                            type="button"
+                            onClick={() => setDataLanguage("french")}
+                            disabled={!translations?.french && dataLanguage !== "french"}
+                            className={`px-3 py-1 text-xs font-medium transition-colors ${
+                                dataLanguage === "french"
+                                    ? `bg-[${color}] text-white`
+                                    : "bg-white text-gray-700 hover:bg-gray-100"
+                            } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
+                        >
+                            Français
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setDataLanguage("arabic")}
+                            disabled={!translations?.arabic && dataLanguage !== "arabic"}
+                            className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${
+                                dataLanguage === "arabic"
+                                    ? `bg-[${color}] text-white`
+                                    : "bg-white text-gray-700 hover:bg-gray-100"
+                            } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
+                        >
+                            عربي
+                        </button>
+                    </div>
+                </div>
+
+                {/* HEADER STB amélioré */}
+                <div className={`flex items-start justify-between px-6 pt-5 pb-4 border-b-2 border-[${color}] bg-gradient-to-r from-blue-50 to-white`}>
+                    {/* Logo */}
+                    <div className="flex items-center">
+                        <img
+                            src="/stb.jpg"
+                            alt="STB"
+                            className="h-14 w-auto object-contain"
+                            onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = 'none';
+                                if (target.parentElement) {
+                                    target.parentElement.innerHTML = '<div className="w-14 h-14 bg-[#1e3a8a] rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-md">STB</div>';
+                                }
+                            }}
+                        />
+                    </div>
+
+                    {/* Title */}
+                    <div className="text-center flex-1 px-4">
+                        <p className={`text-xs font-bold text-[${color}] uppercase tracking-wider`}>
+                            مطلب فتح حساب
+                        </p>
+                        <p className={`text-lg font-bold text-[${color}] mt-1`}>
+                            DEMANDE D'OUVERTURE DE COMPTE
+                        </p>
+                        <div className={`w-24 h-0.5 bg-[${color}] mx-auto mt-1`}></div>
+                    </div>
+
+                    {/* Date et référence */}
+                    <div className="text-right">
+                        <p className="text-xs text-gray-500">Date: {new Date().toLocaleDateString('fr-FR')}</p>
+                        <p className="text-xs text-gray-500 mt-1">Réf: ________</p>
+                    </div>
+                </div>
+
+                <form onSubmit={handleSubmit}>
+                    {/* TOP GRID — Infos banque / Pièce d'identité */}
+                    <div className="grid grid-cols-2 border-b border-gray-300">
+                        {/* Left: Infos banque */}
+                        <div className="border-r border-gray-300 p-4 space-y-3">
+                            <Row lbl="Agence" lblAr="الوكالة">
+                                <input
+                                    type="text"
+                                    name="agence"
+                                    value={formData.agence}
+                                    onChange={(e) => handleInputChange("agence", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                            <Row lbl="Code agence" lblAr="رمز الوكالة">
+                                <input
+                                    type="text"
+                                    name="codeAgence"
+                                    value={formData.codeAgence}
+                                    onChange={(e) => handleInputChange("codeAgence", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                            <Row lbl="RIB (20 chiffres)" lblAr="الحساب البنكي">
+                                <BoxCells
+                                    count={20}
+                                    values={formData.rib}
+                                    onChange={handleRIBChange}
+                                    onKeyDown={handleRIBKeyDown}
+                                    inputRefs={ribInputs}
+                                />
+                            </Row>
+                            <Row lbl="N° de compte" lblAr="رقم الحساب">
+                                <input
+                                    type="text"
+                                    name="numeroCompte"
+                                    value={formData.numeroCompte}
+                                    onChange={(e) => handleInputChange("numeroCompte", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                            <Row lbl="Date d'ouverture" lblAr="تاريخ الفتح">
+                                <input
+                                    type="date"
+                                    name="dateOuverture"
+                                    value={formData.dateOuverture}
+                                    onChange={(e) => handleInputChange("dateOuverture", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                            <Row lbl="Type de compte" lblAr="نوع الحساب">
+                                <select
+                                    name="typeCompte"
+                                    value={formData.typeCompte}
+                                    onChange={(e) => handleInputChange("typeCompte", e.target.value)}
+                                    className={sel()}
+                                >
+                                    <option value="Compte courant">Compte courant</option>
+                                    <option value="Compte d'épargne">Compte d'épargne</option>
+                                    <option value="Compte professionnel">Compte professionnel</option>
+                                </select>
+                            </Row>
+                            <Row lbl="Nature du compte" lblAr="طبيعة الحساب">
+                                <select
+                                    name="natureCompte"
+                                    value={formData.natureCompte}
+                                    onChange={(e) => handleInputChange("natureCompte", e.target.value)}
+                                    className={sel()}
+                                >
+                                    <option value="Particulier">Particulier</option>
+                                    <option value="Professionnel">Professionnel</option>
+                                    <option value="Joint">Joint</option>
+                                </select>
+                            </Row>
+                            <Row lbl="Devise" lblAr="العملة">
+                                <select
+                                    name="devise"
+                                    value={formData.devise}
+                                    onChange={(e) => handleInputChange("devise", e.target.value)}
+                                    className={sel()}
+                                >
+                                    <option value="TND">TND</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="USD">USD</option>
+                                </select>
+                            </Row>
+                        </div>
+
+                        {/* Right: Pièce d'identité */}
+                        <div className="p-4 space-y-3">
+                            <Row lbl="CIN / Passeport N°" lblAr="رقم بطاقة التعريف">
+                                <input
+                                    type="text"
+                                    name="numeroPiece"
+                                    value={formData.numeroPiece}
+                                    onChange={(e) => handleInputChange("numeroPiece", e.target.value)}
+                                    className={inp("numeroPiece")}
+                                />
+                            </Row>
+                            {errors.numeroPiece && <p className={err}>{errors.numeroPiece}</p>}
+
+                            <Row lbl="Date de délivrance" lblAr="تاريخ الإصدار">
+                                <input
+                                    type="date"
+                                    name="dateDelivrance"
+                                    value={formData.dateDelivrance}
+                                    onChange={(e) => handleInputChange("dateDelivrance", e.target.value)}
+                                    className={inp("dateDelivrance")}
+                                />
+                            </Row>
+                            {errors.dateDelivrance && <p className={err}>{errors.dateDelivrance}</p>}
+
+                            <Row lbl="Lieu de délivrance" lblAr="مكان الإصدار">
+                                <input
+                                    type="text"
+                                    name="lieuDelivrance"
+                                    value={formData.lieuDelivrance}
+                                    onChange={(e) => handleInputChange("lieuDelivrance", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+
+                            <Row lbl="Date d'expiration" lblAr="تاريخ الانتهاء">
+                                <input
+                                    type="date"
+                                    name="dateExpiration"
+                                    value={formData.dateExpiration}
+                                    onChange={(e) => handleInputChange("dateExpiration", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                        </div>
+                    </div>
+
+                    {/* INFORMATIONS PERSONNELLES */}
+                    <div className={hdr}>المعلومات الشخصية — INFORMATIONS PERSONNELLES</div>
+                    <div className="border-b border-gray-300 p-4 space-y-3">
+                        {/* Nom et prénom */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Row lbl="Nom" lblAr="اللقب">
+                                    <input
+                                        type="text"
+                                        name="nom"
+                                        value={formData.nom}
+                                        onChange={(e) => handleInputChange("nom", e.target.value)}
+                                        className={inp("nom")}
+                                    />
+                                </Row>
+                                {errors.nom && <p className={err}>{errors.nom}</p>}
+                            </div>
+                            <div>
+                                <Row lbl="Prénom" lblAr="الاسم">
+                                    <input
+                                        type="text"
+                                        name="prenom"
+                                        value={formData.prenom}
+                                        onChange={(e) => handleInputChange("prenom", e.target.value)}
+                                        className={inp("prenom")}
+                                    />
+                                </Row>
+                                {errors.prenom && <p className={err}>{errors.prenom}</p>}
+                            </div>
+                        </div>
+
+                        {/* Date et lieu de naissance */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Row lbl="Date de naissance" lblAr="تاريخ الميلاد">
+                                    <input
+                                        type="date"
+                                        name="dateNaissance"
+                                        value={formData.dateNaissance}
+                                        onChange={(e) => handleInputChange("dateNaissance", e.target.value)}
+                                        className={inp("dateNaissance")}
+                                    />
+                                </Row>
+                                {errors.dateNaissance && <p className={err}>{errors.dateNaissance}</p>}
+                            </div>
+                            <div>
+                                <Row lbl="Lieu de naissance" lblAr="مكان الميلاد">
+                                    <input
+                                        type="text"
+                                        name="lieuNaissance"
+                                        value={formData.lieuNaissance}
+                                        onChange={(e) => handleInputChange("lieuNaissance", e.target.value)}
+                                        className={inp()}
+                                    />
+                                </Row>
+                            </div>
+                        </div>
+
+                        {/* Nationalité, Sexe, Situation familiale */}
+                        <div className="grid grid-cols-3 gap-4">
+                            <div>
+                                <Row lbl="Nationalité" lblAr="الجنسية">
+                                    <input
+                                        type="text"
+                                        name="nationalite"
+                                        value={formData.nationalite}
+                                        onChange={(e) => handleInputChange("nationalite", e.target.value)}
+                                        className={inp("nationalite")}
+                                    />
+                                </Row>
+                                {errors.nationalite && <p className={err}>{errors.nationalite}</p>}
+                            </div>
+                            <div>
+                                <Row lbl="Sexe" lblAr="الجنس">
+                                    <div className="flex items-center gap-4 mt-1">
+                                        <label className="flex items-center gap-1">
+                                            <input
+                                                type="radio"
+                                                name="sexe"
+                                                value="M"
+                                                checked={formData.sexe === 'M'}
+                                                onChange={(e) => handleInputChange("sexe", e.target.value)}
+                                                className="w-3 h-3"
+                                            />
+                                            <span className="text-xs">M</span>
+                                        </label>
+                                        <label className="flex items-center gap-1">
+                                            <input
+                                                type="radio"
+                                                name="sexe"
+                                                value="F"
+                                                checked={formData.sexe === 'F'}
+                                                onChange={(e) => handleInputChange("sexe", e.target.value)}
+                                                className="w-3 h-3"
+                                            />
+                                            <span className="text-xs">F</span>
+                                        </label>
+                                    </div>
+                                </Row>
+                                {errors.sexe && <p className={err}>{errors.sexe}</p>}
+                            </div>
+                            <div>
+                                <Row lbl="Situation familiale" lblAr="الحالة العائلية">
+                                    <select
+                                        name="situationFamiliale"
+                                        value={formData.situationFamiliale}
+                                        onChange={(e) => handleInputChange("situationFamiliale", e.target.value)}
+                                        className={sel()}
+                                    >
+                                        <option value="Célibataire">Célibataire</option>
+                                        <option value="Marié(e)">Marié(e)</option>
+                                        <option value="Divorcé(e)">Divorcé(e)</option>
+                                        <option value="Veuf(ve)">Veuf(ve)</option>
+                                    </select>
+                                </Row>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ADRESSE ET COORDONNÉES */}
+                    <div className={hdr}>العنوان وبيانات الاتصال — ADRESSE ET COORDONNÉES</div>
+                    <div className="border-b border-gray-300 p-4 space-y-3">
+                        <div>
+                            <Row lbl="Adresse complète" lblAr="العنوان الكامل">
+                                <input
+                                    type="text"
+                                    name="adresse"
+                                    value={formData.adresse}
+                                    onChange={(e) => handleInputChange("adresse", e.target.value)}
+                                    className={inp("adresse")}
+                                />
+                            </Row>
+                            {errors.adresse && <p className={err}>{errors.adresse}</p>}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4">
+                            <div>
+                                <Row lbl="Ville" lblAr="المدينة">
+                                    <input
+                                        type="text"
+                                        name="ville"
+                                        value={formData.ville}
+                                        onChange={(e) => handleInputChange("ville", e.target.value)}
+                                        className={inp()}
+                                    />
+                                </Row>
+                            </div>
+                            <div>
+                                <Row lbl="Code postal" lblAr="الرمز البريدي">
+                                    <input
+                                        type="text"
+                                        name="codePostal"
+                                        value={formData.codePostal}
+                                        onChange={(e) => handleInputChange("codePostal", e.target.value)}
+                                        className={inp("codePostal")}
+                                    />
+                                </Row>
+                                {errors.codePostal && <p className={err}>{errors.codePostal}</p>}
+                            </div>
+                            <div>
+                                <Row lbl="Gouvernorat" lblAr="الولاية">
+                                    <select
+                                        name="gouvernorat"
+                                        value={formData.gouvernorat}
+                                        onChange={(e) => handleInputChange("gouvernorat", e.target.value)}
+                                        className={sel()}
+                                    >
+                                        <option value="">—</option>
+                                        {gouvernoratsTunisie.map(gov => (
+                                            <option key={gov} value={gov}>{gov}</option>
+                                        ))}
+                                    </select>
+                                </Row>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4">
+                            <div>
+                                <Row lbl="Téléphone" lblAr="الهاتف">
+                                    <input
+                                        type="tel"
+                                        name="telephone"
+                                        value={formData.telephone}
+                                        onChange={(e) => handleInputChange("telephone", e.target.value)}
+                                        className={inp()}
+                                    />
+                                </Row>
+                            </div>
+                            <div>
+                                <Row lbl="Mobile" lblAr="الهاتف المحمول">
+                                    <input
+                                        type="tel"
+                                        name="mobile"
+                                        value={formData.mobile}
+                                        onChange={(e) => handleInputChange("mobile", e.target.value)}
+                                        className={inp("mobile")}
+                                        placeholder="+216"
+                                    />
+                                </Row>
+                                {errors.mobile && <p className={err}>{errors.mobile}</p>}
+                            </div>
+                            <div>
+                                <Row lbl="Email" lblAr="البريد الإلكتروني">
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        value={formData.email}
+                                        onChange={(e) => handleInputChange("email", e.target.value)}
+                                        className={inp("email")}
+                                    />
+                                </Row>
+                                {errors.email && <p className={err}>{errors.email}</p>}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* INFORMATIONS PROFESSIONNELLES */}
+                    <div className={hdr}>المعلومات المهنية — INFORMATIONS PROFESSIONNELLES</div>
+                    <div className="border-b border-gray-300 p-4 space-y-3">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Row lbl="Profession" lblAr="المهنة">
+                                    <input
+                                        type="text"
+                                        name="profession"
+                                        value={formData.profession}
+                                        onChange={(e) => handleInputChange("profession", e.target.value)}
+                                        className={inp()}
+                                    />
+                                </Row>
+                            </div>
+                            <div>
+                                <Row lbl="Secteur d'activité" lblAr="قطاع النشاط">
+                                    <select
+                                        name="secteurActivite"
+                                        value={formData.secteurActivite}
+                                        onChange={(e) => handleInputChange("secteurActivite", e.target.value)}
+                                        className={sel()}
+                                    >
+                                        <option value="Public">Public</option>
+                                        <option value="Privé">Privé</option>
+                                        <option value="Mixte">Mixte</option>
+                                        <option value="Indépendant">Indépendant</option>
+                                    </select>
+                                </Row>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <Row lbl="Employeur" lblAr="صاحب العمل">
+                                <input
+                                    type="text"
+                                    name="employeur"
+                                    value={formData.employeur}
+                                    onChange={(e) => handleInputChange("employeur", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                            <Row lbl="Téléphone professionnel" lblAr="الهاتف المهني">
+                                <input
+                                    type="tel"
+                                    name="telephoneProfessionnel"
+                                    value={formData.telephoneProfessionnel}
+                                    onChange={(e) => handleInputChange("telephoneProfessionnel", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                        </div>
+
+                        <Row lbl="Adresse employeur" lblAr="عنوان صاحب العمل">
+                            <input
+                                type="text"
+                                name="adresseEmployeur"
+                                value={formData.adresseEmployeur}
+                                onChange={(e) => handleInputChange("adresseEmployeur", e.target.value)}
+                                className={inp()}
+                            />
+                        </Row>
+
+                        <Row lbl="Revenus mensuels (TND)" lblAr="الدخل الشهري">
+                            <input
+                                type="number"
+                                name="revenusMensuels"
+                                value={formData.revenusMensuels}
+                                onChange={(e) => handleInputChange("revenusMensuels", e.target.value)}
+                                className={inp()}
+                            />
+                        </Row>
+                    </div>
+
+                    {/* INFORMATIONS COMPLÉMENTAIRES */}
+                    <div className={hdr}>معلومات إضافية — INFORMATIONS COMPLÉMENTAIRES</div>
+                    <div className="border-b border-gray-300 p-4 space-y-3">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Row lbl="Statut" lblAr="الحالة">
+                                    <div className="flex items-center gap-4">
+                                        <label className="flex items-center gap-1">
+                                            <input
+                                                type="radio"
+                                                name="statut"
+                                                value="Résident"
+                                                checked={formData.statut === 'Résident'}
+                                                onChange={(e) => handleInputChange("statut", e.target.value as 'Résident')}
+                                                className="w-3 h-3"
+                                            />
+                                            <span className="text-xs">Résident</span>
+                                        </label>
+                                        <label className="flex items-center gap-1">
+                                            <input
+                                                type="radio"
+                                                name="statut"
+                                                value="Non Résident"
+                                                checked={formData.statut === 'Non Résident'}
+                                                onChange={(e) => handleInputChange("statut", e.target.value as 'Non Résident')}
+                                                className="w-3 h-3"
+                                            />
+                                            <span className="text-xs">Non Résident</span>
+                                        </label>
+                                    </div>
+                                </Row>
+                            </div>
+                            <Row lbl="Pays résidence fiscale" lblAr="بلد الإقامة الضريبية">
+                                <input
+                                    type="text"
+                                    name="paysResidenceFiscale"
+                                    value={formData.paysResidenceFiscale}
+                                    onChange={(e) => handleInputChange("paysResidenceFiscale", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                        </div>
+
+                        <Row lbl="Autres comptes bancaires" lblAr="حسابات بنكية أخرى">
+                            <div className="flex items-center gap-4">
+                                <label className="flex items-center gap-1">
+                                    <input
+                                        type="radio"
+                                        name="autresComptes"
+                                        value="Oui"
+                                        checked={formData.autresComptes === 'Oui'}
+                                        onChange={(e) => handleInputChange("autresComptes", e.target.value as 'Oui')}
+                                        className="w-3 h-3"
+                                    />
+                                    <span className="text-xs">Oui</span>
+                                </label>
+                                <label className="flex items-center gap-1">
+                                    <input
+                                        type="radio"
+                                        name="autresComptes"
+                                        value="Non"
+                                        checked={formData.autresComptes === 'Non'}
+                                        onChange={(e) => handleInputChange("autresComptes", e.target.value as 'Non')}
+                                        className="w-3 h-3"
+                                    />
+                                    <span className="text-xs">Non</span>
+                                </label>
+                            </div>
+                        </Row>
+
+                        {formData.autresComptes === 'Oui' && (
+                            <Row lbl="Précisions" lblAr="التفاصيل">
+                                <input
+                                    type="text"
+                                    name="autresComptesPrecisions"
+                                    value={formData.autresComptesPrecisions}
+                                    onChange={(e) => handleInputChange("autresComptesPrecisions", e.target.value)}
+                                    className={inp()}
+                                />
+                            </Row>
+                        )}
+
+                        <Row lbl="Objet de l'ouverture" lblAr="الغرض من فتح الحساب">
+                            <select
+                                name="objetOuverture"
+                                value={formData.objetOuverture}
+                                onChange={(e) => handleInputChange("objetOuverture", e.target.value)}
+                                className={sel()}
+                            >
+                                <option value="Gestion de salaire">Gestion de salaire</option>
+                                <option value="Épargne">Épargne</option>
+                                <option value="Investissement">Investissement</option>
+                                <option value="Autre">Autre</option>
+                            </select>
+                        </Row>
+                    </div>
+
+                    {/* SPÉCIMEN DE SIGNATURE */}
+                    <div className={hdr}>نموذج الإمضاء — SPÉCIMEN DE SIGNATURE</div>
+                    <div className="border-b border-gray-300 p-4">
+                        <div data-signature-container="true">
+                            <SignaturePad
+                                onSignatureChange={handleSignatureChange}
+                                initialSignature={signatureDataUrl}
                             />
                         </div>
-                        <div>
-                            <h1 className="text-2xl font-bold">{t.bankName}</h1>
-                            <p className="text-blue-200 text-sm">{t.formTitle} - {t.formSubtitle}</p>
-                        </div>
+                        {errors.signature && (
+                            <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" />
+                                {errors.signature}
+                            </p>
+                        )}
                     </div>
-                    <div className="text-right">
-                        <div className="text-sm text-blue-200">{t.formNumber} #STB-{new Date().getFullYear()}-{Math.floor(Math.random() * 1000)}</div>
-                        <div className="text-xs text-blue-300">{t.formVersion}</div>
-                    </div>
-                </div>
-            </div>
 
-            <div className="mb-6 flex items-center justify-between bg-white p-3 rounded-lg shadow-sm border border-gray-200">
-                <div className="flex items-center gap-2">
-                    <button
-                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                        disabled={currentPage === 1}
-                        className={`p-2 rounded-md ${currentPage === 1 ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-100'}`}
-                    >
-                        <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <span className="px-4 py-1.5 bg-blue-100 text-blue-800 rounded-md font-medium text-sm">
-                        {t.page} {currentPage}/2
-                    </span>
-                    <button
-                        onClick={() => setCurrentPage(Math.min(2, currentPage + 1))}
-                        disabled={currentPage === 2}
-                        className={`p-2 rounded-md ${currentPage === 2 ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-100'}`}
-                    >
-                        <ChevronRight className="w-5 h-5" />
-                    </button>
-                </div>
-                <button
-                    onClick={generatePDF}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2 text-sm font-medium"
-                >
-                    <Download className="w-4 h-4" />
-                    {t.downloadPdf}
-                </button>
-            </div>
+                    {/* DÉCLARATION */}
+                    <div className={hdr}>التصريح — DÉCLARATION</div>
+                    <div className="p-6 bg-gray-50">
+                        <p className="text-xs text-gray-700 italic text-center mb-4 leading-relaxed">
+                            "Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte."
+                        </p>
+                        <p className="text-xs text-gray-700 italic text-center mb-6 leading-relaxed">
+                            "أنا الموقع أدناه، أقر بصحة المعلومات المقدمة أعلاه وأوافق على الشروط العامة التي تحكم فتح وتشغيل الحساب."
+                        </p>
 
-            <form onSubmit={handleSubmit}>
-                <div className="bg-white rounded-xl shadow-md border border-gray-200 p-8 mb-6">
-                    {currentPage === 1 && (
-                        <div className="space-y-8">
-                            {/* PARTIE BANQUE */}
-                            <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.bankSection}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.agency}</label>
-                                        <input type="text" name="agence" value={formData.agence} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.agencyCode}</label>
-                                        <input type="text" name="codeAgence" value={formData.codeAgence} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div className="md:col-span-2">
-                                        <RIBInput />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.accountNumber}</label>
-                                        <input type="text" name="numeroCompte" value={formData.numeroCompte} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.openingDate}</label>
-                                        <input
-                                            type="date"
-                                            name="dateOuverture"
-                                            value={formData.dateOuverture}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-gray-300 rounded-md"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.accountType}</label>
-                                        <select name="typeCompte" value={formData.typeCompte} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value={t.currentAccount}>{t.currentAccount}</option>
-                                            <option value={t.savingsAccount}>{t.savingsAccount}</option>
-                                            <option value={t.professionalAccount}>{t.professionalAccount}</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.accountNature}</label>
-                                        <select name="natureCompte" value={formData.natureCompte} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value={t.individual}>{t.individual}</option>
-                                            <option value={t.professional}>{t.professional}</option>
-                                            <option value={t.joint}>{t.joint}</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.currency}</label>
-                                        <select name="devise" value={formData.devise} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="TND">TND</option>
-                                            <option value="EUR">EUR</option>
-                                            <option value="USD">USD</option>
-                                        </select>
-                                    </div>
-                                </div>
+                        <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
+                            <div className="flex items-center gap-3 declaration-date">
+                                <span className="text-xs font-medium text-[#1e3a8a]">Date :</span>
+                                <input
+                                    type="text"
+                                    value={new Date().toLocaleDateString('fr-FR')}
+                                    readOnly
+                                    className="w-28 bg-transparent border-b border-dotted border-gray-400 px-2 py-1 text-xs text-center font-mono"
+                                />
                             </div>
-
-                            {/* INFORMATIONS PERSONNELLES */}
-                            <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.personalInfoSection}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.lastName} *</label>
-                                        <input
-                                            type="text"
-                                            name="nom"
-                                            value={formData.nom}
-                                            onChange={handleChange}
-                                            className={`w-full p-2 border ${errors.nom ? 'border-red-500' : 'border-gray-300'} rounded-md uppercase`}
-                                            placeholder={t.lastNamePlaceholder}
+                            <div className="flex items-center gap-3">
+                                <span className="text-xs font-medium text-[#1e3a8a]">Signature :</span>
+                                <div data-declaration-signature="true" className="w-32 h-10 border border-gray-200 rounded bg-white p-1">
+                                    {signatureDataUrl ? (
+                                        <img
+                                            src={signatureDataUrl}
+                                            alt="Signature"
+                                            className="max-h-full max-w-full object-contain mx-auto"
                                         />
-                                        {errors.nom && <p className="text-xs text-red-600 mt-1">{errors.nom}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.firstName} *</label>
-                                        <input
-                                            type="text"
-                                            name="prenom"
-                                            value={formData.prenom}
-                                            onChange={handleChange}
-                                            className={`w-full p-2 border ${errors.prenom ? 'border-red-500' : 'border-gray-300'} rounded-md`}
-                                            placeholder={t.firstNamePlaceholder}
-                                        />
-                                        {errors.prenom && <p className="text-xs text-red-600 mt-1">{errors.prenom}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.birthDate} *</label>
-                                        <input
-                                            type="date"
-                                            name="dateNaissance"
-                                            value={formData.dateNaissance}
-                                            onChange={handleChange}
-                                            className={`w-full p-2 border ${errors.dateNaissance ? 'border-red-500' : 'border-gray-300'} rounded-md`}
-                                        />
-                                        {errors.dateNaissance && <p className="text-xs text-red-600 mt-1">{errors.dateNaissance}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.birthPlace}</label>
-                                        <input type="text" name="lieuNaissance" value={formData.lieuNaissance} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.nationality}</label>
-                                        <input type="text" name="nationalite" value={formData.nationalite} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.gender} *</label>
-                                        <div className="flex items-center gap-4 mt-2">
-                                            <label className="flex items-center gap-1">
-                                                <input
-                                                    type="radio"
-                                                    name="sexe"
-                                                    value="M"
-                                                    checked={formData.sexe === 'M'}
-                                                    onChange={handleChange}
-                                                    className="w-4 h-4"
-                                                />
-                                                <span className="text-sm">{t.male}</span>
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input
-                                                    type="radio"
-                                                    name="sexe"
-                                                    value="F"
-                                                    checked={formData.sexe === 'F'}
-                                                    onChange={handleChange}
-                                                    className="w-4 h-4"
-                                                />
-                                                <span className="text-sm">{t.female}</span>
-                                            </label>
-                                        </div>
-                                        {errors.sexe && <p className="text-xs text-red-600 mt-1">{errors.sexe}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.maritalStatus}</label>
-                                        <select name="situationFamiliale" value={formData.situationFamiliale} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value={t.single}>{t.single}</option>
-                                            <option value={t.married}>{t.married}</option>
-                                            <option value={t.divorced}>{t.divorced}</option>
-                                            <option value={t.widowed}>{t.widowed}</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.idNumber} *</label>
-                                        <input type="text" name="numeroPiece" value={formData.numeroPiece} onChange={handleChange} className={`w-full p-2 border ${errors.numeroPiece ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
-                                        {errors.numeroPiece && <p className="text-xs text-red-600 mt-1">{errors.numeroPiece}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.issueDate}</label>
-                                        <input
-                                            type="date"
-                                            name="dateDelivrance"
-                                            value={formData.dateDelivrance}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-gray-300 rounded-md"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.issuePlace}</label>
-                                        <input type="text" name="lieuDelivrance" value={formData.lieuDelivrance} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.expiryDate}</label>
-                                        <input
-                                            type="date"
-                                            name="dateExpiration"
-                                            value={formData.dateExpiration}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-gray-300 rounded-md"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* ADRESSE ET COORDONNÉES */}
-                            <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.addressSection}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700">{t.fullAddress} *</label>
-                                        <input type="text" name="adresse" value={formData.adresse} onChange={handleChange} className={`w-full p-2 border ${errors.adresse ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
-                                        {errors.adresse && <p className="text-xs text-red-600 mt-1">{errors.adresse}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.city}</label>
-                                        <input type="text" name="ville" value={formData.ville} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.postalCode}</label>
-                                        <input type="text" name="codePostal" value={formData.codePostal} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.governorate}</label>
-                                        <select name="gouvernorat" value={formData.gouvernorat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value="">{t.selectGovernorate}</option>
-                                            {gouvernoratsTunisie.map(gov => <option key={gov} value={gov}>{gov}</option>)}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.phone}</label>
-                                        <input type="text" name="telephone" value={formData.telephone} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.mobile} *</label>
-                                        <input type="text" name="mobile" value={formData.mobile} onChange={handleChange} className={`w-full p-2 border ${errors.mobile ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
-                                        {errors.mobile && <p className="text-xs text-red-600 mt-1">{errors.mobile}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.email} *</label>
-                                        <input type="email" name="email" value={formData.email} onChange={handleChange} className={`w-full p-2 border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-md`} />
-                                        {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {currentPage === 2 && (
-                        <div className="space-y-8">
-                            {/* INFORMATIONS PROFESSIONNELLES */}
-                            <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.professionalSection}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.profession}</label>
-                                        <input type="text" name="profession" value={formData.profession} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.activitySector}</label>
-                                        <select name="secteurActivite" value={formData.secteurActivite} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value={t.public}>{t.public}</option>
-                                            <option value={t.private}>{t.private}</option>
-                                            <option value={t.mixed}>{t.mixed}</option>
-                                            <option value={t.selfEmployed}>{t.selfEmployed}</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.employer}</label>
-                                        <input type="text" name="employeur" value={formData.employeur} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700">{t.employerAddress}</label>
-                                        <input type="text" name="adresseEmployeur" value={formData.adresseEmployeur} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.professionalPhone}</label>
-                                        <input type="text" name="telephoneProfessionnel" value={formData.telephoneProfessionnel} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.monthlyIncome}</label>
-                                        <input type="number" name="revenusMensuels" value={formData.revenusMensuels} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* INFORMATIONS COMPLÉMENTAIRES */}
-                            <div className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4">{t.additionalInfoSection}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-2">{t.status}</label>
-                                        <div className="flex items-center gap-4">
-                                            <label className="flex items-center gap-1">
-                                                <input
-                                                    type="radio"
-                                                    name="statut"
-                                                    value="Résident"
-                                                    checked={formData.statut === 'Résident'}
-                                                    onChange={handleChange}
-                                                    className="w-4 h-4"
-                                                />
-                                                <span className="text-sm">{t.resident}</span>
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input
-                                                    type="radio"
-                                                    name="statut"
-                                                    value="Non Résident"
-                                                    checked={formData.statut === 'Non Résident'}
-                                                    onChange={handleChange}
-                                                    className="w-4 h-4"
-                                                />
-                                                <span className="text-sm">{t.nonResident}</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700">{t.taxResidenceCountry}</label>
-                                        <input type="text" name="paysResidenceFiscale" value={formData.paysResidenceFiscale} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" />
-                                    </div>
-                                    <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700 mb-2">{t.otherAccounts}</label>
-                                        <div className="flex items-center gap-4">
-                                            <label className="flex items-center gap-1">
-                                                <input
-                                                    type="radio"
-                                                    name="autresComptes"
-                                                    value="Oui"
-                                                    checked={formData.autresComptes === 'Oui'}
-                                                    onChange={handleChange}
-                                                    className="w-4 h-4"
-                                                />
-                                                <span className="text-sm">{t.yes}</span>
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input
-                                                    type="radio"
-                                                    name="autresComptes"
-                                                    value="Non"
-                                                    checked={formData.autresComptes === 'Non'}
-                                                    onChange={handleChange}
-                                                    className="w-4 h-4"
-                                                />
-                                                <span className="text-sm">{t.no}</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    {formData.autresComptes === 'Oui' && (
-                                        <div className="md:col-span-2">
-                                            <label className="block text-xs font-medium text-gray-700">{t.ifYesSpecify}</label>
-                                            <input type="text" name="autresComptesPrecisions" value={formData.autresComptesPrecisions} onChange={handleChange} placeholder={`${t.otherAccounts}, ${t.taxResidenceCountry}...`} className="w-full p-2 border border-gray-300 rounded-md" />
-                                        </div>
-                                    )}
-                                    <div className="md:col-span-2">
-                                        <label className="block text-xs font-medium text-gray-700">{t.accountPurpose}</label>
-                                        <select name="objetOuverture" value={formData.objetOuverture} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md">
-                                            <option value={t.salaryManagement}>{t.salaryManagement}</option>
-                                            <option value={t.savings}>{t.savings}</option>
-                                            <option value={t.investment}>{t.investment}</option>
-                                            <option value={t.other}>{t.other}</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* SIGNATURE */}
-                            <div id="signature-section" className="border-l-4 border-blue-800 pl-4">
-                                <h3 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
-                                    <FileSignature className="w-5 h-5" />
-                                    {t.signatureSection}
-                                </h3>
-                                <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-                                    <p className="text-sm font-medium text-gray-700 mb-4">
-                                        {t.drawSignature}
-                                    </p>
-
-                                    <SignaturePad
-                                        onSignatureChange={handleSignatureChange}
-                                        initialSignature={signatureDataUrl}
-                                        t={t}
-                                    />
-
-                                    {errors.signature && (
-                                        <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
-                                            <AlertCircle className="w-3 h-3" />
-                                            {errors.signature}
-                                        </p>
+                                    ) : (
+                                        <div className="w-full h-full border-b-2 border-gray-300"></div>
                                     )}
                                 </div>
                             </div>
-
-                            {/* DÉCLARATION */}
-                            <div className="border-l-4 border-green-700 pl-4">
-                                <h3 className="text-lg font-bold text-green-800 mb-4">{t.declarationSection}</h3>
-                                <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-                                    <p className="text-sm text-gray-700 italic leading-relaxed mb-6">
-                                        {t.declarationText}
-                                    </p>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div>
-                                            <label className="block text-xs font-medium text-gray-700 mb-2">{t.date}</label>
-                                            <input
-                                                type="text"
-                                                value={getCurrentDateForPDF()}
-                                                readOnly
-                                                className="w-full p-2 border border-gray-300 rounded-md bg-gray-100"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-medium text-gray-700 mb-2">
-                                                {t.accountHolderSignature}
-                                            </label>
-                                            {signatureDataUrl ? (
-                                                <div className="border border-gray-300 rounded-md p-2 bg-white">
-                                                    <img
-                                                        src={signatureDataUrl}
-                                                        alt="Signature"
-                                                        className="max-h-16 object-contain"
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <div className="border-b-2 border-gray-400 w-full h-10 mt-2"></div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
-                    )}
-                </div>
+                    </div>
 
-                <div className="flex justify-between items-center bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-                    <button
-                        type="button"
-                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                        disabled={currentPage === 1}
-                        className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg font-medium disabled:opacity-50 hover:bg-gray-300"
+                    {/* ACTIONS (non imprimées) */}
+                    <div
+                        data-pdf-hide="true"
+                        className="flex justify-between gap-3 px-6 py-4 bg-gray-50 border-t border-gray-200"
                     >
-                        <ChevronLeft className="w-4 h-4 inline mr-1" />
-                        {t.previousPage}
-                    </button>
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className="px-6 py-2.5 text-sm rounded-lg border-2 border-gray-300 text-gray-600 hover:bg-gray-100 transition font-medium"
+                        >
+                            ← Retour
+                        </button>
 
-                    {currentPage < 2 ? (
-                        <button
-                            type="button"
-                            onClick={() => setCurrentPage(currentPage + 1)}
-                            className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700"
-                        >
-                            {t.nextPage}
-                            <ChevronRight className="w-4 h-4 inline ml-1" />
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={generatePDF}
-                            className="px-8 py-2.5 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700"
-                        >
-                            <Download className="w-4 h-4 inline mr-1" />
-                            {t.downloadPdf}
-                        </button>
-                    )}
-                </div>
-            </form>
-        </div>
+                        <div className="flex gap-3">
+                            <button
+                                type="button"
+                                onClick={downloadPDF}
+                                className={`px-6 py-2.5 text-sm rounded-lg border-2 border-[${color}] text-[${color}] hover:bg-[${color}] hover:text-white transition flex items-center gap-2 font-medium`}
+                            >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                                Télécharger PDF
+                            </button>
+
+
+
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </>
     );
 };
+
+/* ── Helper components ── */
+
+/** A labeled row with French + Arabic labels (comme BH) */
+function Row({
+                 lbl: label,
+                 lblAr: labelAr,
+                 children,
+             }: {
+    lbl: string;
+    lblAr: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex items-center gap-2">
+            <div className="shrink-0 min-w-0 w-24">
+                <p className="text-[11px] text-gray-500 leading-tight text-right">
+                    {labelAr}
+                </p>
+                <p className="text-[11px] font-medium text-[#1e3a8a] leading-tight">
+                    {label}
+                </p>
+            </div>
+            <div className="flex-1 min-w-0">{children}</div>
+        </div>
+    );
+}
+
+/** Small box cells for RIB - CORRIGÉ pour tenir sur une ligne */
+function BoxCells({
+                      count,
+                      values,
+                      onChange,
+                      onKeyDown,
+                      inputRefs
+                  }: {
+    count: number;
+    values: string[];
+    onChange: (index: number, value: string) => void;
+    onKeyDown: (index: number, e: React.KeyboardEvent<HTMLInputElement>) => void;
+    inputRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
+}) {
+    return (
+        <div className="flex flex-wrap gap-px">
+            {Array.from({ length: count }).map((_, i) => (
+                <input
+                    key={i}
+                    ref={el => inputRefs.current[i] = el}
+                    type="text"
+                    value={values[i] || ''}
+                    onChange={(e) => onChange(i, e.target.value)}
+                    onKeyDown={(e) => onKeyDown(i, e)}
+                    className="w-5 h-6 border border-gray-300 text-center text-xs leading-6 bg-white"
+                    maxLength={1}
+                    inputMode="numeric"
+                />
+            ))}
+        </div>
+    );
+}
 
 export default STBForm;

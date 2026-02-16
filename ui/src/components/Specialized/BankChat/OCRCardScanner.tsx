@@ -1923,44 +1923,46 @@ const OCRScannerPage: React.FC = () => {
                 </div>
               )}
 
+
               {selectedBank === "stb" ? (
-                <STBForm
-                  scannedData={scannedData}
-                  initialData={
-                    scannedData
-                      ? (getDataInLanguage(
-                          scannedData,
-                          "french",
-                        ) as Partial<IdentityFormData>)
-                      : undefined
-                  }
-                  onSubmit={(data) => {
-                    console.log("Formulaire STB soumis:", data);
-                    navigate("/bank-agent/chat", {
-                      state: {
-                        formData: {
-                          ...data,
-                          bank: "STB",
-                          source: "ocr-scanner",
-                          timestamp: new Date().toISOString(),
-                          fileUploaded: !!scannedData,
-                          ocrData: scannedData,
-                          uploadMessage,
-                          apiStatus,
-                        },
-                      },
-                    });
-                    localStorage.removeItem("selectedBank");
-                    setSelectedBank(null);
-                  }}
-                  onBack={() => {
-                    setShowForm(false);
-                    setScannedData(null);
-                    setUploadMessage(null);
-                    setSelectedBank(null);
-                    localStorage.removeItem("selectedBank");
-                  }}
-                />
+                  <STBForm
+                      scannedData={scannedData}
+                      translations={
+                        scannedData
+                            ? {
+                              french: getDataInLanguage(scannedData, 'french') as any,
+                              arabic: getDataInLanguage(scannedData, 'arabic') as any,
+                            }
+                            : undefined
+                      }
+                      autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                      onSubmit={(data) => {
+                        console.log("Formulaire STB soumis:", data);
+                        navigate("/bank-agent/chat", {
+                          state: {
+                            formData: {
+                              ...data,
+                              bank: "STB",
+                              source: "ocr-scanner",
+                              timestamp: new Date().toISOString(),
+                              fileUploaded: !!scannedData,
+                              ocrData: scannedData,
+                              uploadMessage,
+                              apiStatus,
+                            },
+                          },
+                        });
+                        localStorage.removeItem("selectedBank");
+                        setSelectedBank(null);
+                      }}
+                      onBack={() => {
+                        setShowForm(false);
+                        setScannedData(null);
+                        setUploadMessage(null);
+                        setSelectedBank(null);
+                        localStorage.removeItem("selectedBank");
+                      }}
+                  />
               ) : selectedBank === 'bh' ? (
                 <BHFormOcr
                   initialData={scannedData ? mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')) : undefined}
