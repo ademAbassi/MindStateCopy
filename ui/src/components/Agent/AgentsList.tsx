@@ -38,6 +38,7 @@ const AgentsList: React.FC = () => {
             // Noms des agents
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            BankChat2: "BankChat 2", // Deuxième BankChat
             QaTester: "QA Tester",
             Travel: "Agent de voyage",
             SmartDocs: "SmartDocs",
@@ -53,12 +54,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisez vos déclarations TVA et IS, analysez vos documents fiscaux et préparez vos audits en toute sérénité",
             qaTesterDescription: "Générez vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement",
             bankChatDescription: "Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7",
+            bankChat2Description: "Deuxième instance - Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7",
             travelDescription: "Réserver vos billets d'avion, de train ... et obtenez des conseils pour le logement",
 
             // Sous-titres
             recruiterSubtitle: "Matcher les meilleurs talents",
             qaTesterSubtitle: "Sécuriser votre Code & Qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
+            bankChat2Subtitle: "Gestion bancaire secondaire",
             smartDocsSubtitle: "Automatiser vos Documents & Signatures",
             legalSubtitle: "Sécuriser votre Conformité & Contrats",
             financeSubtitle: "Maîtriser votre Performance Financière",
@@ -79,6 +82,7 @@ const AgentsList: React.FC = () => {
             // Agent names
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            BankChat2: "BankChat 2",
             QaTester: "QA Tester",
             Travel: "TravelAgent",
             SmartDocs: "SmartDocs",
@@ -94,12 +98,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automate your VAT and IS declarations, analyze your tax documents and prepare your audits with peace of mind",
             qaTesterDescription: "Generate your unit, integration and E2E test suites while maximizing your code coverage automatically",
             bankChatDescription: "Analyze your flows, calculate your scoring and simulate your loans with 24/7 intelligent assistance",
+            bankChat2Description: "Second instance - Analyze your flows, calculate your scoring and simulate your loans with 24/7 intelligent assistance",
             travelDescription: "Book your plane and train tickets ... and get advice on accommodation",
 
             // Subtitles
             recruiterSubtitle: "Match the best talents",
             qaTesterSubtitle: "Secure your Code & Quality",
             bankChatSubtitle: "Manage your banking flows",
+            bankChat2Subtitle: "Secondary banking management",
             smartDocsSubtitle: "Automate your Documents & Signatures",
             legalSubtitle: "Secure your Compliance & Contracts",
             financeSubtitle: "Master your Financial Performance",
@@ -120,6 +126,7 @@ const AgentsList: React.FC = () => {
             // Nombres de agentes
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            BankChat2: "BankChat 2",
             QaTester: "QA Tester",
             Travel: "ViajarAgente",
             SmartDocs: "SmartDocs",
@@ -135,12 +142,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatice sus declaraciones de IVA e IS, analice sus documentos fiscales y prepare sus auditorías con tranquilidad",
             qaTesterDescription: "Genere sus suites de pruebas unitarias, de integración y E2E mientras maximiza su cobertura de código automáticamente",
             bankChatDescription: "Analice sus flujos, calcule su scoring y simule sus préstamos con asistencia inteligente 24/7",
+            bankChat2Description: "Segunda instancia - Analice sus flujos, calcule su scoring y simule sus préstamos con asistencia inteligente 24/7",
             travelDescription: "Reserva tus billetes de avión y tren ... y recibe asesoramiento sobre alojamiento",
 
             // Subtítulos
             recruiterSubtitle: "Emparejar los mejores talentos",
             qaTesterSubtitle: "Asegurar su Código & Calidad",
             bankChatSubtitle: "Gestionar sus flujos bancarios",
+            bankChat2Subtitle: "Gestión bancaria secundaria",
             smartDocsSubtitle: "Automatizar sus Documentos & Firmas",
             legalSubtitle: "Asegurar su Cumplimiento & Contratos",
             financeSubtitle: "Dominar su Rendimiento Financiero",
@@ -161,6 +170,7 @@ const AgentsList: React.FC = () => {
             // Agentennamen
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            BankChat2: "BankChat 2",
             QaTester: "QA Tester",
             Travel: "ReisenAgent",
             SmartDocs: "SmartDocs",
@@ -176,12 +186,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisieren Sie Ihre MwSt- und IS-Erklärungen, analysieren Sie Ihre Steuerdokumente und bereiten Sie Ihre Audits in Ruhe vor",
             qaTesterDescription: "Generieren Sie Ihre Unit-, Integrations- und E2E-Testsuiten und maximieren Sie automatisch Ihre Code-Abdeckung",
             bankChatDescription: "Analysieren Sie Ihre Cashflows, berechnen Sie Ihr Scoring und simulieren Sie Ihre Kredite mit intelligenter 24/7-Unterstützung",
+            bankChat2Description: "Zweite Instanz - Analysieren Sie Ihre Cashflows, berechnen Sie Ihr Scoring und simulieren Sie Ihre Kredite mit intelligenter 24/7-Unterstützung",
             travelDescription: "Buchen Sie Ihre Flug- und Bahntickets ... und lassen Sie sich zu Unterkünften beraten",
 
             // Untertitel
             recruiterSubtitle: "Die besten Talente finden",
             qaTesterSubtitle: "Sichern Sie Ihren Code & Qualität",
             bankChatSubtitle: "Verwalten Sie Ihre Bankflüsse",
+            bankChat2Subtitle: "Sekundäre Bankverwaltung",
             smartDocsSubtitle: "Automatisieren Sie Ihre Dokumente & Signaturen",
             legalSubtitle: "Sichern Sie Ihre Compliance & Verträge",
             financeSubtitle: "Beherrschen Sie Ihre Finanzleistung",
@@ -221,10 +233,12 @@ const AgentsList: React.FC = () => {
         fetchAgents();
     }, [userId, isAuthenticated, currentLanguage]); // Recharger quand la langue change
 
+    // MODIFICATION ICI: Ajout d'un deuxième BankChat dans STATIC_AGENTS_BASE
     const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
         { id: "static-recruiter", agentKey: "recruiter", basePrompt: "", temperature: 0 },
         { id: "static-qatester", agentKey: "qaTester", basePrompt: "", temperature: 0 },
         { id: "static-bankchat", agentKey: "bankChat", basePrompt: "", temperature: 0 },
+        { id: "static-bankchat2", agentKey: "bankChat2", basePrompt: "", temperature: 0 }, // DEUXIÈME BANKCHAT
         { id: "static-smartdocs", agentKey: "smartDocs", basePrompt: "", temperature: 0 },
         { id: "static-legal", agentKey: "legal", basePrompt: "", temperature: 0 },
         { id: "static-finance", agentKey: "finance", basePrompt: "", temperature: 0 },
@@ -240,6 +254,8 @@ const AgentsList: React.FC = () => {
                 return { ...agent, name: t.QaTester, description: t.qaTesterDescription };
             case "bankChat":
                 return { ...agent, name: t.BankChat, description: t.bankChatDescription };
+            case "bankChat2": // DEUXIÈME BANKCHAT
+                return { ...agent, name: t.BankChat2, description: t.bankChat2Description };
             case "smartDocs":
                 return { ...agent, name: t.SmartDocs, description: t.smartDocsDescription };
             case "legal":
@@ -311,7 +327,7 @@ const AgentsList: React.FC = () => {
                             d="M23.75 28.5C23.75 29.7598 24.2504 30.968 25.1412 31.8588C26.032 32.7496 27.2402 33.25 28.5 33.25C29.7598 33.25 30.968 32.7496 31.8588 31.8588C32.7496 30.968 33.25 29.7598 33.25 28.5C33.25 27.2402 32.7496 26.032 31.8588 25.1412C30.968 24.2504 29.7598 23.75 28.5 23.75C27.2402 23.75 26.032 24.2504 25.1412 25.1412C24.2504 26.032 23.75 27.2402 23.75 28.5Z"
                             stroke="#822FD2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M31.9833 31.9833L34.8333 34.8333" stroke="#822FD2" strokeWidth="2.5"
-                            strokeLinecap="round" strokeLinejoin="round" />
+                              strokeLinecap="round" strokeLinejoin="round" />
                     </g>
                     <defs>
                         <clipPath id="clip0_1434_3353">
@@ -331,21 +347,56 @@ const AgentsList: React.FC = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
                     <g clipPath="url(#clip0_1434_3372)">
                         <path d="M4.75 33.25H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M4.75 15.8333H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M7.91669 9.5L19 4.75L30.0834 9.5" stroke="#0053E0" strokeWidth="2.5"
-                            strokeLinecap="round" strokeLinejoin="round" />
+                              strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M6.33331 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M31.6667 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M12.6667 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M19 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M25.3333 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
+                    </g>
+                    <defs>
+                        <clipPath id="clip0_1434_3372">
+                            <rect width="38" height="38" fill="white" />
+                        </clipPath>
+                    </defs>
+                </svg>
+            ),
+        },
+        // DEUXIÈME BANKCHAT - Même configuration que le premier
+        bankChat2: {
+            color: "blue",
+            bgColor: "bg-blue-700",
+            outlineColor: "outline-blue-700",
+            glowColor: "bg-blue-400",
+            tagColor: "bg-blue-700",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
+                    <g clipPath="url(#clip0_1434_3372)">
+                        <path d="M4.75 33.25H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
+                        <path d="M4.75 15.8333H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
+                        <path d="M7.91669 9.5L19 4.75L30.0834 9.5" stroke="#0053E0" strokeWidth="2.5"
+                              strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M6.33331 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
+                        <path d="M31.6667 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
+                        <path d="M12.6667 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
+                        <path d="M19 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
+                        <path d="M25.3333 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
+                              strokeLinejoin="round" />
                     </g>
                     <defs>
                         <clipPath id="clip0_1434_3372">
@@ -368,7 +419,7 @@ const AgentsList: React.FC = () => {
                             d="M15.28 27.7947C11.2657 26.5503 7.90217 23.7765 5.91624 20.0726C3.93031 16.3687 3.48144 12.0321 4.66662 8C8.82066 8.19009 12.8855 6.75543 16 4C19.1144 6.75543 23.1793 8.19009 27.3333 8C28.2382 11.0788 28.1964 14.3586 27.2133 17.4133"
                             stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M20 25.3333L22.6667 28L28 22.6667" stroke="#DC2626" strokeWidth="2.5"
-                            strokeLinecap="round" strokeLinejoin="round" />
+                              strokeLinecap="round" strokeLinejoin="round" />
                     </g>
                     <defs>
                         <clipPath id="clip0_1434_3395">
@@ -397,7 +448,7 @@ const AgentsList: React.FC = () => {
                             d="M4.75 22.1667C4.75 23.4264 5.25045 24.6346 6.14124 25.5254C7.03204 26.4162 8.24022 26.9167 9.5 26.9167C10.7598 26.9167 11.968 26.4162 12.8588 25.5254C13.7496 24.6346 14.25 23.4264 14.25 22.1667C14.25 20.9069 13.7496 19.6987 12.8588 18.8079C11.968 17.9171 10.7598 17.4167 9.5 17.4167C8.24022 17.4167 7.03204 17.9171 6.14124 18.8079C5.25045 19.6987 4.75 20.9069 4.75 22.1667Z"
                             stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M7.125 26.9167L4.75 34.8333L9.5 32.4583L14.25 34.8333L11.875 26.9167" stroke="#4F46E5"
-                            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                              strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                     </g>
                     <defs>
                         <clipPath id="clip0_1434_3413">
@@ -417,11 +468,11 @@ const AgentsList: React.FC = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
                     <g clipPath="url(#clip0_1434_3432)">
                         <path d="M11.0833 31.6667H26.9166" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M9.5 9.49999L19 7.91666L28.5 9.49999" stroke="#1E293B" strokeWidth="2.5"
-                            strokeLinecap="round" strokeLinejoin="round" />
+                              strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M19 4.75V31.6667" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path
                             d="M14.25 19L9.5 9.5L4.75 19C4.75 20.2598 5.25045 21.468 6.14124 22.3588C7.03204 23.2496 8.24022 23.75 9.5 23.75C10.7598 23.75 11.968 23.2496 12.8588 22.3588C13.7496 21.468 14.25 20.2598 14.25 19Z"
                             stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -447,20 +498,20 @@ const AgentsList: React.FC = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
                     <g clipPath="url(#clip0_1434_3452)">
                         <path d="M14.25 19V12.6667" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M23.75 19V15.8333" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M19 19V17.4167" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M4.75 6.33334H33.25" stroke="#007C9F" strokeWidth="2" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path
                             d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334"
                             stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M19 25.3333V31.6667" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path d="M14.25 31.6667H23.75" stroke="#007C9F" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                     </g>
                     <defs>
                         <clipPath id="clip0_1434_3452">
@@ -480,7 +531,7 @@ const AgentsList: React.FC = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
                     <g clipPath="url(#clip0_1434_3475)">
                         <path d="M14.25 22.1667L23.75 12.6667" stroke="#00815A" strokeWidth="2.5" strokeLinecap="round"
-                            strokeLinejoin="round" />
+                              strokeLinejoin="round" />
                         <path
                             d="M15.0417 14.25C15.4789 14.25 15.8333 13.8956 15.8333 13.4584C15.8333 13.0211 15.4789 12.6667 15.0417 12.6667C14.6044 12.6667 14.25 13.0211 14.25 13.4584C14.25 13.8956 14.6044 14.25 15.0417 14.25Z"
                             fill="#00815A" stroke="#00815A" strokeWidth="2.5" strokeLinecap="round"
@@ -558,6 +609,9 @@ const AgentsList: React.FC = () => {
             case "bankChat":
                 navigate("/bank-agent");
                 break;
+            case "bankChat2": // Même navigation pour les deux BankChat
+                navigate("/bank-agent2");
+                break;
             case "travel":
                 navigate("/travel");
                 break;
@@ -617,6 +671,8 @@ const AgentsList: React.FC = () => {
                 return t.qaTesterSubtitle;
             case "bankChat":
                 return t.bankChatSubtitle;
+            case "bankChat2":
+                return t.bankChat2Subtitle;
             case "smartDocs":
                 return t.smartDocsSubtitle;
             case "legal":
