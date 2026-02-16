@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
-import grokIcon from "../../assets/icons/grok.png";
-import claudeIcon from "../../assets/icons/claude.png";
-import openaiIcon from "../../assets/icons/openai.png";
+import grokIcon from "/icons/grok.png";
+import claudeIcon from "/icons/claude.png";
+import openaiIcon from "/icons/openai.png";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -10,7 +10,7 @@ import { KeycloakTokenParsed } from "keycloak-js";
 import { FaTimes } from "react-icons/fa";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { getUser } from "../../api/users"; 
+import { getUser } from "../../api/users";
 import {
   listWorkspaces,
   listWorkspaceFiles,
@@ -25,8 +25,7 @@ import { getAgentsByUser, createAgent, updateAgent, deleteAgent } from "../../ap
 import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault } from "../../api/llms";
-import { sendMessage } from "../../api/agents";
+import { getLLMs, getDefaultLLM, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
 import { FaCheck, FaStop } from "react-icons/fa";
 interface Conversation {
   id: string;
@@ -957,7 +956,7 @@ const ToolsMenuPopover: React.FC<{
     // Update on scroll and resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-    
+
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
@@ -968,9 +967,9 @@ const ToolsMenuPopover: React.FC<{
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        popoverRef.current && 
+        popoverRef.current &&
         !popoverRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
@@ -980,7 +979,7 @@ const ToolsMenuPopover: React.FC<{
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -1165,11 +1164,11 @@ const ModelSelectPopover: React.FC<{
           setSelectedModelId(defaultId);
           const defaultModel = models.find((m) => m.id === defaultId);
           setSelectedModelName(defaultModel?.name || defaultId || t.modelUnknown);
-          } catch (err) {
-            console.error("Erreur chargement modèles :", err);
-            toast.error(t.genericError);
-            setSelectedModelName(t.modelError);
-          } finally {
+        } catch (err) {
+          console.error("Erreur chargement modèles :", err);
+          toast.error(t.genericError);
+          setSelectedModelName(t.modelError);
+        } finally {
           setLoading(false);
         }
       };
@@ -1194,7 +1193,7 @@ const ModelSelectPopover: React.FC<{
       // Update on scroll and resize
       window.addEventListener('scroll', updatePosition, true);
       window.addEventListener('resize', updatePosition);
-      
+
       return () => {
         window.removeEventListener('scroll', updatePosition, true);
         window.removeEventListener('resize', updatePosition);
@@ -1205,9 +1204,9 @@ const ModelSelectPopover: React.FC<{
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
         if (
-          popoverRef.current && 
+          popoverRef.current &&
           !popoverRef.current.contains(event.target as Node) &&
-          buttonRef.current && 
+          buttonRef.current &&
           !buttonRef.current.contains(event.target as Node)
         ) {
           setIsOpen(false);
@@ -1217,7 +1216,7 @@ const ModelSelectPopover: React.FC<{
       if (isOpen) {
         document.addEventListener('mousedown', handleClickOutside);
       }
-      
+
       return () => {
         document.removeEventListener('mousedown', handleClickOutside);
       };
@@ -1257,9 +1256,9 @@ const ModelSelectPopover: React.FC<{
         {isOpen && buttonPosition &&
           createPortal(
             <>
-              <div 
-                className="fixed inset-0 z-40" 
-                onClick={() => setIsOpen(false)} 
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setIsOpen(false)}
               />
               <div
                 ref={popoverRef}
@@ -1272,40 +1271,40 @@ const ModelSelectPopover: React.FC<{
                 }}
               >
                 <div className="self-stretch flex flex-col justify-start items-start gap-1">
-                    {loading ? (
-                      <div className="w-full p-4 text-center text-neutral-500">{t.modelsLoading}</div>
-                    ) : llms.length === 0 ? (
-                      <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
+                  {loading ? (
+                    <div className="w-full p-4 text-center text-neutral-500">{t.modelsLoading}</div>
+                  ) : llms.length === 0 ? (
+                    <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
                   ) : (
                     llms.map((model) => {
                       const icon = getModelIcon(model);
                       return (
-                      <div
-                        key={model.id}
-                        onClick={() => handleModelSelect(model.id, model.name || model.id)}
-                        className={`w-full p-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors ${selectedModelId === model.id ? "bg-purple-50" : "hover:bg-neutral-50"
-                          }`}
-                      >
                         <div
-                          style={{
-                            width: 20,
-                            height: 20,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            color: icon.color,
-                          }}
-                        >
-                          {icon.node}
-                        </div>
-                        <span
-                          className={`text-sm font-medium ${selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
+                          key={model.id}
+                          onClick={() => handleModelSelect(model.id, model.name || model.id)}
+                          className={`w-full p-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors ${selectedModelId === model.id ? "bg-purple-50" : "hover:bg-neutral-50"
                             }`}
                         >
-                          {model.name || model.id}
-                        </span>
-                      </div>
+                          <div
+                            style={{
+                              width: 20,
+                              height: 20,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              color: icon.color,
+                            }}
+                          >
+                            {icon.node}
+                          </div>
+                          <span
+                            className={`text-sm font-medium ${selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
+                              }`}
+                          >
+                            {model.name || model.id}
+                          </span>
+                        </div>
                       );
                     })
                   )}
@@ -1347,7 +1346,7 @@ const FileMenuPopover: React.FC<{
     // Update on scroll and resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-    
+
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
@@ -1358,9 +1357,9 @@ const FileMenuPopover: React.FC<{
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        popoverRef.current && 
+        popoverRef.current &&
         !popoverRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
@@ -1370,7 +1369,7 @@ const FileMenuPopover: React.FC<{
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -1404,9 +1403,9 @@ const FileMenuPopover: React.FC<{
       {isOpen && buttonPosition &&
         createPortal(
           <>
-            <div 
-              className="fixed inset-0 z-40" 
-              onClick={() => setIsOpen(false)} 
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setIsOpen(false)}
               style={{ zIndex: 9998 }}
             />
             <div
@@ -1470,7 +1469,7 @@ const FileMenuPopover: React.FC<{
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
               >
                 <IconTrash size={16} />
-                  {isDeleting ? t.deletingAction : t.deleteAction}
+                {isDeleting ? t.deletingAction : t.deleteAction}
               </button>
             </div>
           </>,
@@ -1509,7 +1508,7 @@ const AgentMenuPopover: React.FC<{
     // Update on scroll and resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-    
+
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
@@ -1520,9 +1519,9 @@ const AgentMenuPopover: React.FC<{
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        popoverRef.current && 
+        popoverRef.current &&
         !popoverRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
@@ -1532,7 +1531,7 @@ const AgentMenuPopover: React.FC<{
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -1557,9 +1556,9 @@ const AgentMenuPopover: React.FC<{
       {isOpen && buttonPosition &&
         createPortal(
           <>
-            <div 
-              className="fixed inset-0 z-40" 
-              onClick={() => setIsOpen(false)} 
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setIsOpen(false)}
               style={{ zIndex: 9998 }}
             />
             <div
@@ -1581,13 +1580,13 @@ const AgentMenuPopover: React.FC<{
                   className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ marginRight: "4px" }}>
-                    <path d="M8 3.33337V12.6667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M3.33301 8H12.6663" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M8 3.33337V12.6667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M3.33301 8H12.6663" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                    {t.openConversation}
-                  </button>
-                )}
-              
+                  {t.openConversation}
+                </button>
+              )}
+
               <button
                 onClick={() => {
                   onEdit();
@@ -1595,10 +1594,10 @@ const AgentMenuPopover: React.FC<{
                 }}
                 className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
               >
-                  <IconPencil size={16} />
-                  {t.editAction}
-                </button>
-              
+                <IconPencil size={16} />
+                {t.editAction}
+              </button>
+
               <button
                 onClick={() => {
                   onDelete();
@@ -1606,9 +1605,9 @@ const AgentMenuPopover: React.FC<{
                 }}
                 className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors text-sm"
               >
-                  <IconTrash size={16} />
-                  {t.deleteAction}
-                </button>
+                <IconTrash size={16} />
+                {t.deleteAction}
+              </button>
             </div>
           </>,
           document.body
@@ -1793,9 +1792,9 @@ const AgentModal: React.FC<AgentModalProps> = ({
           {/* Nom */}
           <div className="self-stretch flex flex-col gap-3">
             <div className="self-stretch flex items-center gap-1">
-                <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                  {t.agentNameLabel}
-                </span>
+              <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+                {t.agentNameLabel}
+              </span>
               <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
             </div>
             <input
@@ -1844,14 +1843,14 @@ const AgentModal: React.FC<AgentModalProps> = ({
           </div>
 
           {/* Workspace */}
-            <div className="self-stretch flex flex-col gap-3">
-              <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                {t.workspaceLabel}
-              </div>
+          <div className="self-stretch flex flex-col gap-3">
+            <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
+              {t.workspaceLabel}
+            </div>
             <div className="self-stretch h-11 px-2 py-3 bg-neutral-100 rounded-xl outline outline-[0.50px] outline-zinc-300 flex items-center">
-                <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">
-                  {workspaceName || t.workspaceFallback}
-                </div>
+              <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">
+                {workspaceName || t.workspaceFallback}
+              </div>
             </div>
           </div>
 
@@ -1959,8 +1958,8 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
       <div style={{ width: 480, padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-            <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>{t.editWorkspaceTitle}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>{t.editWorkspaceTitle}</span>
           <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
             <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
           </button>
@@ -2116,9 +2115,9 @@ const AgentMentionPopover: React.FC<{ agents: Agent[]; onSelect: (agentName: str
     <div className="fixed z-50 bottom-32 left-1/2 -translate-x-1/2">
       <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
         <div className="self-stretch flex flex-col justify-start items-start gap-1">
-            <div className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2">
-              <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">{t.agentsTab}</div>
-            </div>
+          <div className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2">
+            <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">{t.agentsTab}</div>
+          </div>
           {agents.map((agent) => (
             <div
               key={agent.id}
@@ -2216,17 +2215,17 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
   const [isFocused, setIsFocused] = useState(false);
   const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-const [isRecording, setIsRecording] = useState(false);
-const [speechText, setSpeechText] = useState("");
-const [interimText, setInterimText] = useState("");
-const [audioLevel, setAudioLevel] = useState(0);
-const [speechSupported, setSpeechSupported] = useState(true);
+  const [isRecording, setIsRecording] = useState(false);
+  const [speechText, setSpeechText] = useState("");
+  const [interimText, setInterimText] = useState("");
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [speechSupported, setSpeechSupported] = useState(true);
 
-const recognitionRef = useRef<SpeechRecognition | null>(null);
-const audioContextRef = useRef<AudioContext | null>(null);
-const analyserRef = useRef<AnalyserNode | null>(null);
-const mediaStreamRef = useRef<MediaStream | null>(null);
-const animationFrameRef = useRef<number | null>(null);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
   const [showMentionPopover, setShowMentionPopover] = useState(false);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -2304,54 +2303,54 @@ const animationFrameRef = useRef<number | null>(null);
       .finally(() => setLoadingConversations(false));
   }, [workspaceId, userId]);
 
-useEffect(() => {
-  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognitionAPI) {
-    console.warn("Reconnaissance vocale non supportée par ce navigateur");
-    setSpeechSupported(false);
-  } else {
-    console.log("Reconnaissance vocale supportée ✓");
-  }
-}, []);
-
-useEffect(() => {
-  return () => {
-    // Arrêter la reconnaissance vocale si active
-    if (recognitionRef.current) {
-      recognitionRef.current.abort();
+  useEffect(() => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      console.warn("Reconnaissance vocale non supportée par ce navigateur");
+      setSpeechSupported(false);
+    } else {
+      console.log("Reconnaissance vocale supportée ✓");
     }
-    
-    // Arrêter le flux média
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach(track => track.stop());
-    }
-    
-    // Fermer le contexte audio
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      audioContextRef.current.close();
-    }
-    
-    // Arrêter l'animation frame
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-  };
-}, []);
+  }, []);
 
   useEffect(() => {
-  if (!userId || !isAuthenticated) return;
+    return () => {
+      // Arrêter la reconnaissance vocale si active
+      if (recognitionRef.current) {
+        recognitionRef.current.abort();
+      }
 
-  const loadUserProfile = async () => {
-    try {
-      const profileData = await getUser(userId);
-      setUserProfile(profileData);
-    } catch (err) {
-      console.error("Erreur chargement profil pour avatar:", err);
-    }
-  };
+      // Arrêter le flux média
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      }
 
-  loadUserProfile();
-}, [userId, isAuthenticated]);
+      // Fermer le contexte audio
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+      }
+
+      // Arrêter l'animation frame
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !isAuthenticated) return;
+
+    const loadUserProfile = async () => {
+      try {
+        const profileData = await getUser(userId);
+        setUserProfile(profileData);
+      } catch (err) {
+        console.error("Erreur chargement profil pour avatar:", err);
+      }
+    };
+
+    loadUserProfile();
+  }, [userId, isAuthenticated]);
 
   // delete a conversation
   const handleDeleteConversation = async (id: string) => {
@@ -2360,7 +2359,7 @@ useEffect(() => {
     try {
       await deleteConversation(id, userId);
       setConversations((prev) => prev.filter((c) => c.id !== id));
-        toast.success(t.conversationDeleted);
+      toast.success(t.conversationDeleted);
     } catch (err: any) {
       console.error(err);
       toast.error(err?.message || t.deleteError);
@@ -2463,28 +2462,28 @@ useEffect(() => {
     }
   };
 
-const handleDeleteFile = async (fileId: string) => {
-  if (!workspaceId) return;
-  setDeletingFileId(fileId);
-  try {
-    await deleteWorkspaceFile(workspaceId, fileId);
-    setFiles((p) => p.filter((f) => f.id !== fileId));
-    setFileCount((p) => Math.max(p - 1, 0));
-    toast.success(t.fileDeleted);
-  } catch (err: any) {
-    toast.error(err.message || t.genericError);
-  } finally {
-    setDeletingFileId(null);
-  }
-};
+  const handleDeleteFile = async (fileId: string) => {
+    if (!workspaceId) return;
+    setDeletingFileId(fileId);
+    try {
+      await deleteWorkspaceFile(workspaceId, fileId);
+      setFiles((p) => p.filter((f) => f.id !== fileId));
+      setFileCount((p) => Math.max(p - 1, 0));
+      toast.success(t.fileDeleted);
+    } catch (err: any) {
+      toast.error(err.message || t.genericError);
+    } finally {
+      setDeletingFileId(null);
+    }
+  };
 
   const handleDownloadFile = async (file: WorkspaceFile) => {
     if (!workspaceId) return;
-  try {
-    await downloadWorkspaceFile(workspaceId, file.id, file.filename);
-  } catch (err: any) {
+    try {
+      await downloadWorkspaceFile(workspaceId, file.id, file.filename);
+    } catch (err: any) {
       toast.error(err.message || t.genericError);
-  }
+    }
   };
 
   const handleAgentCreated = (a: Agent) => {
@@ -2503,13 +2502,13 @@ const handleDeleteFile = async (fileId: string) => {
   const handleEditAgent = (a: Agent) => {
     setEditingAgent(a);
     setIsAgentModalOpen(true);
-    
+
   };
 
   const handleDeleteAgent = (id: string, name: string) => {
     setDeleteTarget({ type: "agent", id, name });
     setDeleteModalOpen(true);
-   
+
   };
 
   const confirmDelete = async () => {
@@ -2693,188 +2692,188 @@ const handleDeleteFile = async (fileId: string) => {
     }
   };
 
-const startAudioAnalyzer = async () => {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaStreamRef.current = stream;
+  const startAudioAnalyzer = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
 
-    audioContextRef.current = new AudioContext();
-    analyserRef.current = audioContextRef.current.createAnalyser();
-    const source = audioContextRef.current.createMediaStreamSource(stream);
-    source.connect(analyserRef.current);
+      audioContextRef.current = new AudioContext();
+      analyserRef.current = audioContextRef.current.createAnalyser();
+      const source = audioContextRef.current.createMediaStreamSource(stream);
+      source.connect(analyserRef.current);
 
-    analyserRef.current.fftSize = 256;
-    const bufferLength = analyserRef.current.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
+      analyserRef.current.fftSize = 256;
+      const bufferLength = analyserRef.current.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
 
-    const updateLevel = () => {
-      if (!analyserRef.current || !isRecording) return;
+      const updateLevel = () => {
+        if (!analyserRef.current || !isRecording) return;
 
-      analyserRef.current.getByteFrequencyData(dataArray);
-      const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-      setAudioLevel(average / 255);
+        analyserRef.current.getByteFrequencyData(dataArray);
+        const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+        setAudioLevel(average / 255);
 
-      animationFrameRef.current = requestAnimationFrame(updateLevel);
-    };
+        animationFrameRef.current = requestAnimationFrame(updateLevel);
+      };
 
-    updateLevel();
-  } catch (err) {
-    console.error("Erreur d'accès au microphone :", err);
-  }
-};
-
-// Arrêter l'analyseur audio
-const stopAudioAnalyzer = () => {
-  if (animationFrameRef.current) {
-    cancelAnimationFrame(animationFrameRef.current);
-  }
-  if (mediaStreamRef.current) {
-    mediaStreamRef.current.getTracks().forEach(track => track.stop());
-  }
-  if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-    audioContextRef.current.close();
-  }
-  setAudioLevel(0);
-};
-
-// Démarrer l'enregistrement vocal
-const startRecording = () => {
-  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognitionAPI) {
-    setError(t.speechNotSupported);
-    return;
-  }
-
-  const recognition = new SpeechRecognitionAPI();
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recognition.lang = 'fr-FR';
-
-  recognition.onstart = () => {
-    setIsRecording(true);
-    setSpeechText("");
-    setInterimText("");
-    startAudioAnalyzer();
+      updateLevel();
+    } catch (err) {
+      console.error("Erreur d'accès au microphone :", err);
+    }
   };
 
-  recognition.onresult = (event: SpeechRecognitionEvent) => {
-    let finalTranscript = "";
-    let interimTranscript = "";
-
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const transcript = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        finalTranscript += transcript;
-      } else {
-        interimTranscript += transcript;
-      }
+  // Arrêter l'analyseur audio
+  const stopAudioAnalyzer = () => {
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
     }
-
-    if (finalTranscript) {
-      setSpeechText(prev => prev + finalTranscript);
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
     }
-    setInterimText(interimTranscript);
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+    }
+    setAudioLevel(0);
   };
 
-  let isRetrying = false;
-  let retryCount = 0;
-  const maxRetries = 2;
-
-  recognition.onerror = (event: any) => {
-    console.error("Erreur reconnaissance vocale :", event.error);
-
-    if (event.error === 'network' && retryCount < maxRetries) {
-      retryCount++;
-      isRetrying = true;
-      console.log(`Nouvelle tentative... (${retryCount}/${maxRetries})`);
-      setTimeout(() => {
-        if (isRecording) {
-          try {
-            recognition.start();
-            isRetrying = false;
-          } catch (e) {
-            console.error("Échec de la tentative :", e);
-            isRetrying = false;
-            stopRecording();
-            setError(t.speechServiceError);
-          }
-        }
-      }, 1000);
+  // Démarrer l'enregistrement vocal
+  const startRecording = () => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      setError(t.speechNotSupported);
       return;
     }
 
-    if (event.error === 'not-allowed') {
-      setError(t.speechMicDenied);
-    } else if (event.error === 'network') {
-      setError(t.speechNetworkError);
-    } else if (event.error !== 'aborted') {
-      setError(`${t.speechErrorPrefix} : ${event.error}`);
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'fr-FR';
+
+    recognition.onstart = () => {
+      setIsRecording(true);
+      setSpeechText("");
+      setInterimText("");
+      startAudioAnalyzer();
+    };
+
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      let finalTranscript = "";
+      let interimTranscript = "";
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      if (finalTranscript) {
+        setSpeechText(prev => prev + finalTranscript);
+      }
+      setInterimText(interimTranscript);
+    };
+
+    let isRetrying = false;
+    let retryCount = 0;
+    const maxRetries = 2;
+
+    recognition.onerror = (event: any) => {
+      console.error("Erreur reconnaissance vocale :", event.error);
+
+      if (event.error === 'network' && retryCount < maxRetries) {
+        retryCount++;
+        isRetrying = true;
+        console.log(`Nouvelle tentative... (${retryCount}/${maxRetries})`);
+        setTimeout(() => {
+          if (isRecording) {
+            try {
+              recognition.start();
+              isRetrying = false;
+            } catch (e) {
+              console.error("Échec de la tentative :", e);
+              isRetrying = false;
+              stopRecording();
+              setError(t.speechServiceError);
+            }
+          }
+        }, 1000);
+        return;
+      }
+
+      if (event.error === 'not-allowed') {
+        setError(t.speechMicDenied);
+      } else if (event.error === 'network') {
+        setError(t.speechNetworkError);
+      } else if (event.error !== 'aborted') {
+        setError(`${t.speechErrorPrefix} : ${event.error}`);
+      }
+      stopRecording();
+    };
+
+    recognition.onend = () => {
+      if (isRecording && !isRetrying && recognitionRef.current) {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error("Redémarrage échoué :", e);
+          stopRecording();
+        }
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+    } catch (err) {
+      setError(t.speechStartError);
+    }
+  };
+
+  // Arrêter l'enregistrement
+  const stopRecording = () => {
+    setIsRecording(false);
+    if (recognitionRef.current) {
+      recognitionRef.current.abort();
+      recognitionRef.current = null;
+    }
+    stopAudioAnalyzer();
+  };
+
+  // Confirmer et insérer le texte vocal
+  const confirmSpeechText = () => {
+    const finalText = (speechText + interimText).trim();
+    if (finalText) {
+      setMessage(prev => prev + (prev ? " " : "") + finalText);
     }
     stopRecording();
+    setSpeechText("");
+    setInterimText("");
+    textareaRef.current?.focus();
   };
 
-  recognition.onend = () => {
-    if (isRecording && !isRetrying && recognitionRef.current) {
-      try {
-        recognition.start();
-      } catch (e) {
-        console.error("Redémarrage échoué :", e);
-        stopRecording();
-      }
-    }
+  // Annuler l'enregistrement
+  const cancelSpeechRecording = () => {
+    stopRecording();
+    setSpeechText("");
+    setInterimText("");
   };
+  const getInitials = () => {
+    if (!userProfile) return "A";
 
-  recognitionRef.current = recognition;
+    const first = userProfile.first_name || userProfile.given_name || "";
+    const last = userProfile.last_name || userProfile.family_name || "";
 
-  try {
-    recognition.start();
-  } catch (err) {
-    setError(t.speechStartError);
-  }
-};
+    if (first && last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+    if (first) return first.charAt(0).toUpperCase();
+    if (last) return last.charAt(0).toUpperCase();
+    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+    if (userProfile.email) return userProfile.email.charAt(0).toUpperCase();
 
-// Arrêter l'enregistrement
-const stopRecording = () => {
-  setIsRecording(false);
-  if (recognitionRef.current) {
-    recognitionRef.current.abort();
-    recognitionRef.current = null;
-  }
-  stopAudioAnalyzer();
-};
-
-// Confirmer et insérer le texte vocal
-const confirmSpeechText = () => {
-  const finalText = (speechText + interimText).trim();
-  if (finalText) {
-    setMessage(prev => prev + (prev ? " " : "") + finalText);
-  }
-  stopRecording();
-  setSpeechText("");
-  setInterimText("");
-  textareaRef.current?.focus();
-};
-
-// Annuler l'enregistrement
-const cancelSpeechRecording = () => {
-  stopRecording();
-  setSpeechText("");
-  setInterimText("");
-};
- const getInitials = () => {
-  if (!userProfile) return "A";
-
-  const first = userProfile.first_name || userProfile.given_name || "";
-  const last = userProfile.last_name || userProfile.family_name || "";
-
-  if (first && last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
-  if (first) return first.charAt(0).toUpperCase();
-  if (last) return last.charAt(0).toUpperCase();
-  if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
-  if (userProfile.email) return userProfile.email.charAt(0).toUpperCase();
-
-  return "A";
-};
+    return "A";
+  };
   return (
     <div style={{ width: "100%", minHeight: "100vh", padding: 24, fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
@@ -2890,378 +2889,378 @@ const cancelSpeechRecording = () => {
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
           {/* Description de l'espace */}
           {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
-     <div
-  data-propriété-1="activated"
-  style={{
-    alignSelf: 'stretch',
-    padding: 24,
-    background: 'white',
-    borderRadius: 12,
-    outline: '1px solid #BB8DFE',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'flex-end',
-    minHeight: 180,
-    gap: 8,
-    position: 'relative', // ⭐ AJOUTEZ CETTE LIGNE
-  }}
->
-  {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
-{isRecording && createPortal(
-  <div style={{
-    position: 'fixed',
-    inset: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 9999,
-    backdropFilter: 'blur(4px)',
-    padding: '24px',
-  }}>
-    <div style={{
-      backgroundColor: 'white',
-      borderRadius: '20px',
-      padding: '32px',
-      maxWidth: '500px',
-      width: '100%',
-      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-      maxHeight: '85vh',
-      overflowY: 'auto',
-    }}>
-        {/* En-tête */}
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
-            <div style={{
-              width: '12px',
-              height: '12px',
-              backgroundColor: '#EF4444',
-              borderRadius: '50%',
-              animation: 'pulse 1.5s infinite',
-            }} />
-            <span style={{
-              fontSize: '18px',
-              fontWeight: 600,
-              color: '#1F2937',
-            }}>
-              {t.speechRecordingTitle}
-            </span>
-          </div>
-          <p style={{ fontSize: '14px', color: '#6B7280' }}>
-            {t.speechRecordingHint}
-          </p>
-        </div>
-
-        {/* Visualiseur audio */}
-        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
-
-        {/* Aperçu du texte */}
-        <div style={{
-          marginTop: '24px',
-          padding: '16px',
-          backgroundColor: '#F9FAFB',
-          borderRadius: '12px',
-          minHeight: '96px',
-        }}>
-          {speechText || interimText ? (
-            <div>
-              <p style={{ color: '#1F2937', fontSize: '16px', lineHeight: 1.5, marginBottom: '4px' }}>
-                {speechText}
-              </p>
-              {interimText && (
-                <p style={{ color: '#7C3AED', fontSize: '16px', lineHeight: 1.5, fontStyle: 'italic' }}>
-                  {interimText}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
-              {t.speechStartHint}
-            </p>
-          )}
-        </div>
-
-        {/* Boutons d'action */}
-        <div style={{ display: 'flex', gap: '12px', marginTop: '32px' }}>
-          <button
-            onClick={cancelSpeechRecording}
+          <div
+            data-propriété-1="activated"
             style={{
-              flex: 1,
-              padding: '14px 20px',
-              backgroundColor: '#F3F4F6',
-              border: '1px solid #E5E7EB',
-              borderRadius: '12px',
-              color: '#4B5563',
-              fontSize: '16px',
-              fontWeight: 500,
-              cursor: 'pointer',
+              alignSelf: 'stretch',
+              padding: 24,
+              background: 'white',
+              borderRadius: 12,
+              outline: '1px solid #BB8DFE',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E5E7EB'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
-          >
-            <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
-            {t.cancelAction}
-          </button>
-          
-          <button
-            onClick={confirmSpeechText}
-            disabled={!speechText && !interimText}
-            style={{
-              flex: 1,
-              padding: '14px 20px',
-              backgroundColor: (!speechText && !interimText) ? '#9CA3AF' : '#7C3AED',
-              border: 'none',
-              borderRadius: '12px',
-              color: 'white',
-              fontSize: '16px',
-              fontWeight: 500,
-              cursor: (!speechText && !interimText) ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              if (!(!speechText && !interimText)) {
-                e.currentTarget.style.backgroundColor = '#6D28D9';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!(!speechText && !interimText)) {
-                e.currentTarget.style.backgroundColor = '#7C3AED';
-              }
+              flexDirection: 'column',
+              justifyContent: 'flex-end',
+              minHeight: 180,
+              gap: 8,
+              position: 'relative', // ⭐ AJOUTEZ CETTE LIGNE
             }}
           >
-            <FaCheck style={{ fontSize: '18px' }} />
-            {t.confirmAction}
-          </button>
-        </div>
+            {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
+            {isRecording && createPortal(
+              <div style={{
+                position: 'fixed',
+                inset: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 9999,
+                backdropFilter: 'blur(4px)',
+                padding: '24px',
+              }}>
+                <div style={{
+                  backgroundColor: 'white',
+                  borderRadius: '20px',
+                  padding: '32px',
+                  maxWidth: '500px',
+                  width: '100%',
+                  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+                  maxHeight: '85vh',
+                  overflowY: 'auto',
+                }}>
+                  {/* En-tête */}
+                  <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
+                      <div style={{
+                        width: '12px',
+                        height: '12px',
+                        backgroundColor: '#EF4444',
+                        borderRadius: '50%',
+                        animation: 'pulse 1.5s infinite',
+                      }} />
+                      <span style={{
+                        fontSize: '18px',
+                        fontWeight: 600,
+                        color: '#1F2937',
+                      }}>
+                        {t.speechRecordingTitle}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '14px', color: '#6B7280' }}>
+                      {t.speechRecordingHint}
+                    </p>
+                  </div>
 
-      </div>
-    </div>,
-  document.body
-)}
+                  {/* Visualiseur audio */}
+                  <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+
+                  {/* Aperçu du texte */}
+                  <div style={{
+                    marginTop: '24px',
+                    padding: '16px',
+                    backgroundColor: '#F9FAFB',
+                    borderRadius: '12px',
+                    minHeight: '96px',
+                  }}>
+                    {speechText || interimText ? (
+                      <div>
+                        <p style={{ color: '#1F2937', fontSize: '16px', lineHeight: 1.5, marginBottom: '4px' }}>
+                          {speechText}
+                        </p>
+                        {interimText && (
+                          <p style={{ color: '#7C3AED', fontSize: '16px', lineHeight: 1.5, fontStyle: 'italic' }}>
+                            {interimText}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
+                        {t.speechStartHint}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Boutons d'action */}
+                  <div style={{ display: 'flex', gap: '12px', marginTop: '32px' }}>
+                    <button
+                      onClick={cancelSpeechRecording}
+                      style={{
+                        flex: 1,
+                        padding: '14px 20px',
+                        backgroundColor: '#F3F4F6',
+                        border: '1px solid #E5E7EB',
+                        borderRadius: '12px',
+                        color: '#4B5563',
+                        fontSize: '16px',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        transition: 'all 0.2s',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E5E7EB'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
+                    >
+                      <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
+                      {t.cancelAction}
+                    </button>
+
+                    <button
+                      onClick={confirmSpeechText}
+                      disabled={!speechText && !interimText}
+                      style={{
+                        flex: 1,
+                        padding: '14px 20px',
+                        backgroundColor: (!speechText && !interimText) ? '#9CA3AF' : '#7C3AED',
+                        border: 'none',
+                        borderRadius: '12px',
+                        color: 'white',
+                        fontSize: '16px',
+                        fontWeight: 500,
+                        cursor: (!speechText && !interimText) ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        transition: 'all 0.2s',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!(!speechText && !interimText)) {
+                          e.currentTarget.style.backgroundColor = '#6D28D9';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!(!speechText && !interimText)) {
+                          e.currentTarget.style.backgroundColor = '#7C3AED';
+                        }
+                      }}
+                    >
+                      <FaCheck style={{ fontSize: '18px' }} />
+                      {t.confirmAction}
+                    </button>
+                  </div>
+
+                </div>
+              </div>,
+              document.body
+            )}
 
 
             {/* Zone de texte - grandit vers le haut */}
-  {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
-<div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
-  
-  {/* ==================== FICHIERS ATTACHÉS (EN HAUT) ==================== */}
-  {(chatFile || files.length > 0) && (
-    <div style={{
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginBottom: 12, // ← marginBottom pour espace avec le texte
-    }}>
-      {/* Fichier uploadé via chat - MÊME DESIGN QUE VOTRE CAPTURE */}
-      {chatFile && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '6px 12px',
-          background: '#fff',
-          borderRadius: 12,
-          border: '0.5px solid #E4E4E7',
-          maxWidth: '200px',
-          minWidth: '120px',
-          flexShrink: 0,
-        }}>
-          {getFileIcon(chatFile.type, chatFile.name)}
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minWidth: 0,
-          }}>
-            <span style={{
-              color: '#52525B',
-              fontSize: 14,
-              fontWeight: 500,
-              fontFamily: 'Inter',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}>
-              {chatFile.name}
-            </span>
-            <span style={{
-              color: '#A3A3A3',
-              fontSize: 12,
-              fontFamily: 'Inter',
-              marginTop: 2,
-            }}>
-              {formatFileSize(chatFile.size)}
-            </span>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setChatFile(null);
-            }}
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: '4px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#A3A3A3',
-              flexShrink: 0,
-              marginLeft: 'auto',
-              borderRadius: '50%',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#F5F5F5'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-          >
-            <FaTimes size={12} />
-          </button>
-        </div>
-      )}
-      
-      {/* Fichiers du workspace - MÊME DESIGN */}
-    
-      
-      {files.length > (chatFile ? 2 : 3) && (
-        <div style={{
-          padding: '6px 12px',
-          background: '#fafafa',
-          borderRadius: 12,
-          border: '0.5px solid #E4E4E7',
-          color: '#A3A3A3',
-          fontSize: 14,
-          fontWeight: 500,
-          flexShrink: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-          +{files.length - (chatFile ? 2 : 3)} autres
-        </div>
-      )}
-    </div>
-  )}
+            {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
 
-  {/* ==================== AGENT BADGE (si sélectionné) ==================== */}
-  {selectedAgentId && (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      background: 'rgba(124, 58, 237, 0.1)',
-      padding: '4px 8px',
-      borderRadius: '8px',
-      gap: '8px',
-      marginBottom: '8px',
-      alignSelf: 'flex-start',
-      border: '1px solid rgba(124, 58, 237, 0.2)'
-    }}>
-      <span style={{
-        width: '20px',
-        height: '20px',
-        borderRadius: '50%',
-        background: '#7C3AED',
-        color: 'white',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '10px',
-        fontWeight: 'bold'
-      }}>
-        {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
-      </span>
-      <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
-        {getAgentNameById(selectedAgentId)}
-      </span>
-      {!agentLocked && (
-        <button
-          onClick={removeSelectedAgent}
-          style={{
-            background: 'none',
-            border: 'none',
-            padding: '2px',
-            cursor: 'pointer',
-            color: '#7C3AED',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: '50%',
-            transition: 'background 0.2s'
-          }}
-        >
-          <FaTimes size={12} />
-        </button>
-      )}
-    </div>
-  )}
+              {/* ==================== FICHIERS ATTACHÉS (EN HAUT) ==================== */}
+              {(chatFile || files.length > 0) && (
+                <div style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginBottom: 12, // ← marginBottom pour espace avec le texte
+                }}>
+                  {/* Fichier uploadé via chat - MÊME DESIGN QUE VOTRE CAPTURE */}
+                  {chatFile && (
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '6px 12px',
+                      background: '#fff',
+                      borderRadius: 12,
+                      border: '0.5px solid #E4E4E7',
+                      maxWidth: '200px',
+                      minWidth: '120px',
+                      flexShrink: 0,
+                    }}>
+                      {getFileIcon(chatFile.type, chatFile.name)}
+                      <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        flex: 1,
+                        minWidth: 0,
+                      }}>
+                        <span style={{
+                          color: '#52525B',
+                          fontSize: 14,
+                          fontWeight: 500,
+                          fontFamily: 'Inter',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {chatFile.name}
+                        </span>
+                        <span style={{
+                          color: '#A3A3A3',
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          marginTop: 2,
+                        }}>
+                          {formatFileSize(chatFile.size)}
+                        </span>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setChatFile(null);
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: '4px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#A3A3A3',
+                          flexShrink: 0,
+                          marginLeft: 'auto',
+                          borderRadius: '50%',
+                          transition: 'background-color 0.2s',
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#F5F5F5'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                      >
+                        <FaTimes size={12} />
+                      </button>
+                    </div>
+                  )}
 
-  {/* ==================== PLACEHOLDER (quand vide) ==================== */}
-{/* ==================== PLACEHOLDER (quand vide ET pas de fichier) ==================== */}
-{message.trim() === '' && !isFocused && !chatFile && (
-  <div
-    onClick={() => textareaRef.current?.focus()}
-    style={{
-      position: 'absolute',
-      top: selectedAgentId ? 48 : 12,
-      left: 0,
-      right: 0,
-      pointerEvents: 'auto',
-      cursor: 'text',
-      color: '#8C8C8C',
-      fontSize: 16,
-      fontFamily: 'Inter',
-      fontWeight: '400',
-      lineHeight: '19.2px',
-    }}
-  >
-    {t.inputPlaceholderNoAgent.split("@agent")[0]}
-    <span style={{ color: '#BB8DFE' }}>@agent</span>
-    {t.inputPlaceholderNoAgent.split("@agent")[1]}
-  </div>
-)}
+                  {/* Fichiers du workspace - MÊME DESIGN */}
 
-  {/* ==================== TEXTAREA (message) EN BAS ==================== */}
-  <textarea
-    ref={textareaRef}
-    value={message}
-    onChange={handleMessageChange}
-    onFocus={() => setIsFocused(true)}
-    onBlur={() => setIsFocused(false)}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        if (message.trim()) handleSendMessage();
-      }
-    }}
-    placeholder=""
-    style={{
-      alignSelf: 'stretch',
-      minHeight: 80,
-      maxHeight: 300,
-      padding: '8px 0',
-      background: 'transparent',
-      border: 'none',
-      resize: 'none',
-      fontSize: 16,
-      fontFamily: 'Inter',
-      color: '#262626',
-      outline: 'none',
-      marginTop: 4, // ← marginTop pour espace avec les fichiers
-      position: 'relative',
-      zIndex: 1,
-    }}
-    rows={3}
-  />
-</div>
+
+                  {files.length > (chatFile ? 2 : 3) && (
+                    <div style={{
+                      padding: '6px 12px',
+                      background: '#fafafa',
+                      borderRadius: 12,
+                      border: '0.5px solid #E4E4E7',
+                      color: '#A3A3A3',
+                      fontSize: 14,
+                      fontWeight: 500,
+                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                      +{files.length - (chatFile ? 2 : 3)} autres
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ==================== AGENT BADGE (si sélectionné) ==================== */}
+              {selectedAgentId && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(124, 58, 237, 0.1)',
+                  padding: '4px 8px',
+                  borderRadius: '8px',
+                  gap: '8px',
+                  marginBottom: '8px',
+                  alignSelf: 'flex-start',
+                  border: '1px solid rgba(124, 58, 237, 0.2)'
+                }}>
+                  <span style={{
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: '50%',
+                    background: '#7C3AED',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '10px',
+                    fontWeight: 'bold'
+                  }}>
+                    {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
+                  </span>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
+                    {getAgentNameById(selectedAgentId)}
+                  </span>
+                  {!agentLocked && (
+                    <button
+                      onClick={removeSelectedAgent}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: '2px',
+                        cursor: 'pointer',
+                        color: '#7C3AED',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: '50%',
+                        transition: 'background 0.2s'
+                      }}
+                    >
+                      <FaTimes size={12} />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* ==================== PLACEHOLDER (quand vide) ==================== */}
+              {/* ==================== PLACEHOLDER (quand vide ET pas de fichier) ==================== */}
+              {message.trim() === '' && !isFocused && !chatFile && (
+                <div
+                  onClick={() => textareaRef.current?.focus()}
+                  style={{
+                    position: 'absolute',
+                    top: selectedAgentId ? 48 : 12,
+                    left: 0,
+                    right: 0,
+                    pointerEvents: 'auto',
+                    cursor: 'text',
+                    color: '#8C8C8C',
+                    fontSize: 16,
+                    fontFamily: 'Inter',
+                    fontWeight: '400',
+                    lineHeight: '19.2px',
+                  }}
+                >
+                  {t.inputPlaceholderNoAgent.split("@agent")[0]}
+                  <span style={{ color: '#BB8DFE' }}>@agent</span>
+                  {t.inputPlaceholderNoAgent.split("@agent")[1]}
+                </div>
+              )}
+
+              {/* ==================== TEXTAREA (message) EN BAS ==================== */}
+              <textarea
+                ref={textareaRef}
+                value={message}
+                onChange={handleMessageChange}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (message.trim()) handleSendMessage();
+                  }
+                }}
+                placeholder=""
+                style={{
+                  alignSelf: 'stretch',
+                  minHeight: 80,
+                  maxHeight: 300,
+                  padding: '8px 0',
+                  background: 'transparent',
+                  border: 'none',
+                  resize: 'none',
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  color: '#262626',
+                  outline: 'none',
+                  marginTop: 4, // ← marginTop pour espace avec les fichiers
+                  position: 'relative',
+                  zIndex: 1,
+                }}
+                rows={3}
+              />
+            </div>
 
             {/* Hint + icônes - tout en bas, plus compact */}
             <div style={{
@@ -3298,7 +3297,7 @@ const cancelSpeechRecording = () => {
                     enableWorkspaceFiles={enableWorkspaceFiles}
                     setEnableWorkspaceFiles={setEnableWorkspaceFiles}
                   />
-                 {/*{chatFile && (
+                  {/*{chatFile && (
   <div className="flex items-center gap-2 bg-neutral-100 px-2 py-1 rounded text-xs">
     <span>📎 {chatFile.name}</span>
     <button onClick={(e) => { e.stopPropagation(); setChatFile(null); }}>×</button>
@@ -3313,65 +3312,65 @@ const cancelSpeechRecording = () => {
                   />
                 </div>
 
-        <div style={{ display: 'flex', gap: 12 }}>
-  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
-  {speechSupported ? (
-    <button
-      onClick={isRecording ? stopRecording : startRecording}
-      disabled={isSending}
-      style={{
-        padding: '8px',
-        borderRadius: '50%',
-        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
-        border: 'none',
-        cursor: isSending ? 'not-allowed' : 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        transition: 'all 0.2s',
-        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
-      }}
-      title={isRecording ? t.speechStopTitle : t.speechStartTitle}
-      type="button"
-      onMouseEnter={(e) => {
-        if (!isRecording && !isSending) {
-          e.currentTarget.style.backgroundColor = '#F5F5F5';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isRecording && !isSending) {
-          e.currentTarget.style.backgroundColor = '#FAFAFA';
-        }
-      }}
-    >
-      {isRecording ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
-        </div>
-      ) : (
-        <AudioIconChat />
-      )}
-    </button>
-  ) : (
-    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
-      <AudioIconChat />
-    </div>
-  )}
-  {/* ============ FIN BOUTON MICROPHONE ============ */}
-  
-  <div
-    style={{
-      padding: 8,
-      background: '#7A1ECB',
-      borderRadius: '50%',
-      cursor: message.trim() ? 'pointer' : 'not-allowed',
-      opacity: message.trim() ? 1 : 0.5,
-    }}
-    onClick={message.trim() ? handleSendMessage : undefined}
-  >
-    <SendButtonIcon />
-  </div>
-</div>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
+                  {speechSupported ? (
+                    <button
+                      onClick={isRecording ? stopRecording : startRecording}
+                      disabled={isSending}
+                      style={{
+                        padding: '8px',
+                        borderRadius: '50%',
+                        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
+                        border: 'none',
+                        cursor: isSending ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.2s',
+                        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
+                      }}
+                      title={isRecording ? t.speechStopTitle : t.speechStartTitle}
+                      type="button"
+                      onMouseEnter={(e) => {
+                        if (!isRecording && !isSending) {
+                          e.currentTarget.style.backgroundColor = '#F5F5F5';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isRecording && !isSending) {
+                          e.currentTarget.style.backgroundColor = '#FAFAFA';
+                        }
+                      }}
+                    >
+                      {isRecording ? (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
+                        </div>
+                      ) : (
+                        <AudioIconChat />
+                      )}
+                    </button>
+                  ) : (
+                    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
+                      <AudioIconChat />
+                    </div>
+                  )}
+                  {/* ============ FIN BOUTON MICROPHONE ============ */}
+
+                  <div
+                    style={{
+                      padding: 8,
+                      background: '#7A1ECB',
+                      borderRadius: '50%',
+                      cursor: message.trim() ? 'pointer' : 'not-allowed',
+                      opacity: message.trim() ? 1 : 0.5,
+                    }}
+                    onClick={message.trim() ? handleSendMessage : undefined}
+                  >
+                    <SendButtonIcon />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -3477,55 +3476,55 @@ const cancelSpeechRecording = () => {
                           }}
                         >
                           {/* Avatar */}
-                       <div 
-  className="user-avatar" 
-  style={{ 
-    width: 40, 
-    height: 40, 
-    borderRadius: "50%", 
-    overflow: "hidden", 
-    position: "relative",
-    backgroundColor: "white"  // fond violet par défaut (fallback)
-  }}
->
-  {/* Photo de profil si elle existe */}
-  {userProfile?.profile_image_url && (
-    <img
-      src={userProfile.profile_image_url}
-      alt="Photo de profil"
-      style={{
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        position: "absolute",
-        top: 0,
-        left: 0,
-      }}
-      onError={(e) => {
-        // Si l’image ne charge pas ou lien cassé → on la cache
-        e.currentTarget.style.display = "none";
-      }}
-    />
-  )}
+                          <div
+                            className="user-avatar"
+                            style={{
+                              width: 40,
+                              height: 40,
+                              borderRadius: "50%",
+                              overflow: "hidden",
+                              position: "relative",
+                              backgroundColor: "white"  // fond violet par défaut (fallback)
+                            }}
+                          >
+                            {/* Photo de profil si elle existe */}
+                            {userProfile?.profile_image_url && (
+                              <img
+                                src={userProfile.profile_image_url}
+                                alt="Photo de profil"
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "cover",
+                                  position: "absolute",
+                                  top: 0,
+                                  left: 0,
+                                }}
+                                onError={(e) => {
+                                  // Si l’image ne charge pas ou lien cassé → on la cache
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                            )}
 
-  {/* Initiales – toujours présentes, mais masquées si photo valide */}
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "white",
-      fontSize: 16,
-      fontWeight: "bold",
-      // Masque les initiales uniquement si une image est présente ET visible
-      visibility: userProfile?.profile_image_url ? "hidden" : "visible",
-    }}
-  >
-    {getInitials()}
-  </div>
-</div>
+                            {/* Initiales – toujours présentes, mais masquées si photo valide */}
+                            <div
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                color: "white",
+                                fontSize: 16,
+                                fontWeight: "bold",
+                                // Masque les initiales uniquement si une image est présente ET visible
+                                visibility: userProfile?.profile_image_url ? "hidden" : "visible",
+                              }}
+                            >
+                              {getInitials()}
+                            </div>
+                          </div>
 
                           {/* Content */}
                           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -3701,12 +3700,12 @@ const cancelSpeechRecording = () => {
                 ) : (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                     {agents.map((agent) => (
-                    <div
-  key={agent.id}
-  className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2"
-  style={{ cursor: "default" }}  // ← REMPLACE cursor-pointer par default
-  // onClick={() => handleOpenConversation(agent.id)}  ← SUPPRIME cette ligne
->
+                      <div
+                        key={agent.id}
+                        className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2"
+                        style={{ cursor: "default" }}  // ← REMPLACE cursor-pointer par default
+                      // onClick={() => handleOpenConversation(agent.id)}  ← SUPPRIME cette ligne
+                      >
                         <div className="p-2 flex items-start gap-3">
                           {/* Icône Agent (ton SVG avec les deux silhouettes) */}
                           <div className="w-10 h-10 p-2 bg-purple-100 rounded-[20px] flex items-center justify-center flex-shrink-0">
@@ -3738,11 +3737,11 @@ const cancelSpeechRecording = () => {
                           </div>
 
                           {/* Trois points — version ultra minimaliste sans SVG */}
-                      <AgentMenuPopover
-  agent={agent}
-  onEdit={() => handleEditAgent(agent)}
-  onDelete={() => handleDeleteAgent(agent.id, agent.name)}
-/>
+                          <AgentMenuPopover
+                            agent={agent}
+                            onEdit={() => handleEditAgent(agent)}
+                            onDelete={() => handleDeleteAgent(agent.id, agent.name)}
+                          />
                         </div>
 
                         {/* Bouton Ouvrir la conversation */}
@@ -3756,7 +3755,7 @@ const cancelSpeechRecording = () => {
       Ouvrir la conversation
     </button>*/}
 
-                   
+
                         <div data-agent={agent.id} className="absolute w-0 h-0 pointer-events-none" />
                       </div>
                     ))}
@@ -3844,14 +3843,14 @@ const cancelSpeechRecording = () => {
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
                               {formatFileSize(file.file_size_bytes || 0)}
                             </td>
-                     <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
-  <FileMenuPopover
-    file={file}
-    onDownload={() => handleDownloadFile(file)}
-    onDelete={() => handleDeleteFile(file.id)}
-    isDeleting={deletingFileId === file.id}
-  />
-</td>
+                            <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
+                              <FileMenuPopover
+                                file={file}
+                                onDownload={() => handleDownloadFile(file)}
+                                onDelete={() => handleDeleteFile(file.id)}
+                                isDeleting={deletingFileId === file.id}
+                              />
+                            </td>
 
                           </tr>
                         ))}

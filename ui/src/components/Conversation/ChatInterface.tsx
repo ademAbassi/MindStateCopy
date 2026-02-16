@@ -1,7 +1,7 @@
 import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
-import grokIcon from "../../assets/icons/grok.png";
-import claudeIcon from "../../assets/icons/claude.png";
-import openaiIcon from "../../assets/icons/openai.png";
+import grokIcon from "/icons/grok.png";
+import claudeIcon from "/icons/claude.png";
+import openaiIcon from "/icons/openai.png";
 import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -1744,14 +1744,11 @@ const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; cont
         url: "https://teams.microsoft.com",
         content: (
             <img
-                src="https://upload.wikimedia.org/wikipedia/commons/0/07/Microsoft_Office_Teams_(2025%E2%80%93present).svg"
+                src="/icons/teams.png"
                 alt="Microsoft Teams"
                 width={32}
                 height={32}
                 style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-teams.png";
-                }}
             />
         )
     },
@@ -1760,7 +1757,7 @@ const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; cont
         url: "https://github.com",
         content: (
             <img
-                src="https://upload.wikimedia.org/wikipedia/commons/9/91/Octicons-mark-github.svg"
+                src="/icons/github.png"
                 alt="GitHub"
                 width={32}
                 height={32}
@@ -1773,14 +1770,11 @@ const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; cont
         url: "https://slack.com",
         content: (
             <img
-                src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_Logo.svg"
+                src="/icons/slack.png"
                 alt="Slack"
                 width={32}
                 height={32}
                 style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/slack-new.png";
-                }}
             />
         )
     },
@@ -1789,14 +1783,11 @@ const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; cont
         url: "https://outlook.live.com",
         content: (
             <img
-                src="https://upload.wikimedia.org/wikipedia/commons/b/b3/Microsoft_Outlook_logo_%282024%E2%80%932025%29.svg"
+                src="/icons/outlook.png"
                 alt="Microsoft Outlook"
                 width={32}
                 height={32}
                 style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-outlook.png";
-                }}
             />
         )
     },
@@ -1805,14 +1796,11 @@ const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; cont
         url: "https://sharepoint.com",
         content: (
             <img
-                src="https://upload.wikimedia.org/wikipedia/commons/2/28/Microsoft_Office_SharePoint_%282025%E2%80%93present%29.svg"
+                src="/icons/sharepoint.png"
                 alt="Microsoft SharePoint"
                 width={32}
                 height={32}
                 style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-sharepoint.png";
-                }}
             />
         )
     },
