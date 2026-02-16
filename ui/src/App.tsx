@@ -210,7 +210,7 @@ const AnimatedRoutes: React.FC = () => {
               }
             />
               <Route
-                  path="/bank-agent2"
+                  path="/insurance-agent"
                   element={
                       <PageTransition>
                           <Cartegrise />

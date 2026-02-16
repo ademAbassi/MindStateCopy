@@ -24,6 +24,7 @@ export interface AgentConfig {
     | "recruiter"
     | "qaTester"
     | "bankChat"
+    | "insuranceChat"
     | "smartDocs"
     | "legal"
     | "finance"
