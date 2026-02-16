@@ -30,7 +30,6 @@ async def start_chat(
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
-    language: Optional[str] = Form(None),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
@@ -46,11 +45,7 @@ async def start_chat(
     """
     try:
         log.info(f"[CHAT] Starting new conversation - Agent: {agent_id}, User: {user_id}, Streaming: {streaming}")
-
-        # 0. Update user profile language if provided
-        if language:
-            chat_service_v2.update_user_profile_language(user_id, language, db)
-
+        
         # 1. Ensure workspace exists
         workspace_id = workspace_id if workspace_id else None
         workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
@@ -90,7 +85,7 @@ async def start_chat(
                 enable_workspace_files=enable_workspace_files,
                 db=db
             )
-
+        
         # 6. Create LangChain agent
         agent_instance = chat_service_v2.create_agent_instance(
             agent=agent,
@@ -100,10 +95,8 @@ async def start_chat(
             enable_code_interpreter=enable_code_interpreter,
             db=db,
             streaming=streaming,
-            user_id=user_id,
-            language_override=None,  # Language handled per-message now
         )
-
+        
         # 7. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
@@ -114,9 +107,6 @@ async def start_chat(
                     message=message,
                     db=db,
                     file_metadata=file_metadata,
-                    user_id=user_id,
-                    model=model,
-                    language_override=language
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -128,9 +118,6 @@ async def start_chat(
                 message=message,
                 db=db,
                 file_metadata=file_metadata,
-                user_id=user_id,
-                model=model,
-                language_override=language
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
@@ -148,7 +135,7 @@ async def start_chat(
             }
         
     except Exception as e:
-        log.error(f"[CHAT] Failed to start conversation: {str(e)}")
+        log.info(f"[CHAT] Failed to start conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
@@ -164,7 +151,6 @@ async def continue_chat(
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
-    language: Optional[str] = Form(None),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
@@ -179,11 +165,7 @@ async def continue_chat(
     """
     try:
         log.info(f"[CHAT] Continuing conversation: {conversation_id}, Streaming: {streaming}")
-
-        # 0. Update user profile language if provided
-        if language:
-            chat_service_v2.update_user_profile_language(user_id, language, db)
-
+        
         # 1. Get existing conversation
         conversation = db.get(Conversation, conversation_id)
         if not conversation:
@@ -213,7 +195,7 @@ async def continue_chat(
             enable_workspace_files=enable_workspace_files,
             db=db
         )
-
+        
         # 6. Create LangChain agent
         agent_instance = chat_service_v2.create_agent_instance(
             agent=agent,
@@ -223,10 +205,8 @@ async def continue_chat(
             enable_code_interpreter=enable_code_interpreter,
             db=db,
             streaming=streaming,
-            user_id=user_id,
-            language_override=None,  # Language handled per-message now
         )
-
+        
         # 7. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
@@ -237,9 +217,6 @@ async def continue_chat(
                     message=message,
                     db=db,
                     file_metadata=file_metadata,
-                    user_id=user_id,
-                    model=model,
-                    language_override=language
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -251,9 +228,6 @@ async def continue_chat(
                 message=message,
                 db=db,
                 file_metadata=file_metadata,
-                user_id=user_id,
-                model=model,
-                language_override=language
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
@@ -273,6 +247,6 @@ async def continue_chat(
     except HTTPException:
         raise
     except Exception as e:
-        log.error(f"[CHAT] Failed to continue conversation: {str(e)}")
+        log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")

@@ -37,7 +37,7 @@ import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/BankChat/OCRCardScanner";
-
+import Cartegrise from "./components/Specialized/BankChat/cartegrise";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -209,8 +209,17 @@ const AnimatedRoutes: React.FC = () => {
                 </ProtectedRoute>
               }
             />
+              <Route
+                  path="/insurance-agent"
+                  element={
+                      <PageTransition>
+                          <Cartegrise />
+                      </PageTransition>
+                  }
+              />
 
-            <Route
+
+              <Route
               path="/finance"
               element={
                 <PageTransition>
