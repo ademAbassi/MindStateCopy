@@ -12620,6 +12620,14 @@
         "documentation": {}
     },
     {
+        "label": "UserProfileModel",
+        "importPath": "ai.src.platform_core.db.models",
+        "description": "ai.src.platform_core.db.models",
+        "isExtraImport": true,
+        "detail": "ai.src.platform_core.db.models",
+        "documentation": {}
+    },
+    {
         "label": "Workspace",
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
@@ -22124,11 +22132,38 @@
         "documentation": {}
     },
     {
+        "label": "get_user_profile_language",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.chat_service_v2",
+        "description": "ai.src.generic_agents.services.chat_service_v2",
+        "peekOfCode": "def get_user_profile_language(user_id: str, db: Session) -> Optional[str]:\n    \"\"\"\n    Get the user's preferred language from their profile.\n    Args:\n        user_id: User ID\n        db: Database session\n    Returns:\n        User's preferred language code (e.g., 'fr', 'en', 'es', 'de') or None\n    \"\"\"\n    try:",
+        "detail": "ai.src.generic_agents.services.chat_service_v2",
+        "documentation": {}
+    },
+    {
+        "label": "update_user_profile_language",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.chat_service_v2",
+        "description": "ai.src.generic_agents.services.chat_service_v2",
+        "peekOfCode": "def update_user_profile_language(user_id: str, language: str, db: Session) -> None:\n    \"\"\"\n    Update the user's preferred language in their profile.\n    Args:\n        user_id: User ID\n        language: Language code (e.g., 'fr', 'en', 'es', 'de')\n        db: Database session\n    \"\"\"\n    try:\n        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()",
+        "detail": "ai.src.generic_agents.services.chat_service_v2",
+        "documentation": {}
+    },
+    {
+        "label": "get_language_instruction",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.chat_service_v2",
+        "description": "ai.src.generic_agents.services.chat_service_v2",
+        "peekOfCode": "def get_language_instruction(user_language: str) -> str:\n    \"\"\"\n    Generate language instruction message for the agent.\n    Args:\n        user_language: Language code (e.g., 'fr', 'en', 'es', 'de')\n    Returns:\n        Language instruction string\n    \"\"\"\n    language_names = {\n        'en': 'English',",
+        "detail": "ai.src.generic_agents.services.chat_service_v2",
+        "documentation": {}
+    },
+    {
         "label": "build_agent_context",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def build_agent_context(\n    conversation_id: str,\n    db: Session\n) -> List[BaseMessage]:\n    \"\"\"\n    Build agent context using sliding window approach.\n    Returns: [Summary as SystemMessage] + [Last N raw messages]\n    This prevents context overflow by:\n    1. Using compressed summary for older messages\n    2. Keeping only recent messages as raw history",
+        "peekOfCode": "def build_agent_context(\n    conversation_id: str,\n    db: Session,\n    user_language: Optional[str] = None\n) -> List[BaseMessage]:\n    \"\"\"\n    Build agent context using sliding window approach.\n    Returns: [Summary as SystemMessage] + [Language Instruction] + [Last N raw messages]\n    This prevents context overflow by:\n    1. Using compressed summary for older messages",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22164,7 +22199,7 @@
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def create_agent_instance(\n    agent: Agent,\n    model: str,\n    conversation_id: str,\n    enable_web_search: bool,\n    enable_code_interpreter: bool,\n    db: Session,\n    streaming: bool = True,\n):\n    \"\"\"",
+        "peekOfCode": "def create_agent_instance(\n    agent: Agent,\n    model: str,\n    conversation_id: str,\n    enable_web_search: bool,\n    enable_code_interpreter: bool,\n    db: Session,\n    streaming: bool = True,\n    user_id: str = None,\n    language_override: str = None,",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22173,7 +22208,7 @@
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def run_agent_with_history(\n    agent_instance,\n    conversation_id: str,\n    message: str,\n    db: Session,\n    user_id: str,\n    model: str,\n    file_metadata: Optional[dict] = None\n) -> str:\n    \"\"\"",
+        "peekOfCode": "def run_agent_with_history(\n    agent_instance,\n    conversation_id: str,\n    message: str,\n    db: Session,\n    user_id: str,\n    model: str,\n    file_metadata: Optional[dict] = None,\n    language_override: str = None\n) -> str:",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },

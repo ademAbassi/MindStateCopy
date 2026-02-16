@@ -142,6 +142,7 @@ class UserProfileModel(Base, TimestampMixin):
     default_workspace_id = Column(String)
     default_agent_id = Column(String)
     default_model = Column(String)
+    prefer_original_language = Column(Boolean, default=True)
 
 
 class UserCreate(BaseModel):
@@ -154,6 +155,7 @@ class UserCreate(BaseModel):
     phone: Optional[str] = None
     prompt: Optional[str] = None
     selected_agent: Optional[str] = None
+    prefer_original_language: bool | None = True
 
 
 class MessageRequest(BaseModel):

@@ -10,3 +10,4 @@ class Profile(BaseModel):
     default_workspace_id: str | None = None
     default_agent_id: str | None = None
     default_model: str | None = None
+    prefer_original_language: bool | None = True
