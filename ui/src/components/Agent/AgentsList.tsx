@@ -381,7 +381,7 @@ const AgentsList: React.FC = () => {
             icon: (
                 <Building2
                     size={32}
-                    strokeWidth={1.8}
+                    strokeWidth={1.6}
                     className="text-green-600"
                 />
             ),
