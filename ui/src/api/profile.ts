@@ -10,6 +10,7 @@ export interface Profile {
     default_workspace_id?: string;
     default_agent_id?: string;
     default_model?: string;
+    prefer_original_language?: boolean;
 }
 
 // ✅ Get a profile

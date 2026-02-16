@@ -21,14 +21,14 @@ export interface AgentConfig {
     clientId?: string;
     workspaceId?: string;
     agentKey?:
-        | "recruiter"
-        | "qaTester"
-        | "bankChat"
-        | "smartDocs"
-        | "legal"
-        | "finance"
-        | "govFlow"
-        | "travel";
+    | "recruiter"
+    | "qaTester"
+    | "bankChat"
+    | "smartDocs"
+    | "legal"
+    | "finance"
+    | "govFlow"
+    | "travel";
 }
 
 export interface User {
@@ -73,6 +73,7 @@ export interface Profile {
     default_workspace_id?: string;
     default_agent_id?: string;
     default_model?: string;
+    prefer_original_language?: boolean;
 }
 
 export type AvailableModel = string;
