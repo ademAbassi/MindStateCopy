@@ -981,7 +981,7 @@ const CarteGriseForm: React.FC<{
 };
 
 // ─── Main Page Component ───────────────────────────────────────────────────
-const Cartegrise: React.FC = () => {
+const Insurance: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
@@ -1254,4 +1254,4 @@ const Cartegrise: React.FC = () => {
     );
 };
 
-export default Cartegrise;
+export default Insurance;

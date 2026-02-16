@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { BankBhFormData } from "./bankForm.types";
+import { BankBhFormData } from "../BankChat/bankForm.types";
 import toast from "react-hot-toast";
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import {PDFDocument, PDFFont, rgb, StandardFonts} from 'pdf-lib';
 
 interface ComarFormData {
   // PARTIE A: Véhicule

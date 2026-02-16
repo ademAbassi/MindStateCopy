@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { jsPDF } from "jspdf";
-import { ComarOCR } from "./ComarOCR";
+import { ComarOCR } from "./InsuranceAgent/ComarOCR";
 import {
   ArrowLeft,
   CheckCircle,
@@ -23,16 +23,16 @@ import {
   UploadResponse,
   combineFrontAndBackData,
   getDataInLanguage,
-} from "../../../api/ocrService";
-import STBForm from "./STBForm";
-import FormulaireATB from "./FormulaireATB";
-import { BHFormOcr } from "./BHFormOcr";
-import MAREForm from './MAREForm';
+} from "../../api/ocrService";
+import STBForm from "./BankChat/STBForm";
+import FormulaireATB from "./BankChat/FormulaireATB";
+import { BHFormOcr } from "./BankChat/BHFormOcr";
+import MAREForm from './BankChat/MAREForm';
 import {
   mapOCRToBankForm,
   getAutoFilledFields,
   mapIdentityToBankForm,
-} from "./ocrFormMapper";
+} from "./BankChat/ocrFormMapper";
 type IdentityCardData = OCRResponseData;
 
 type OCRTranslations = {
