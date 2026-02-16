@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { jsPDF } from "jspdf";
+import { ComarOCR } from "./ComarOCR";
 import {
   ArrowLeft,
   CheckCircle,
@@ -122,11 +123,15 @@ type OCRTranslations = {
   bankStbTitle: string;
   bankBhTitle: string;
   bankAtbTitle: string;
+  bankComarName: string;
+  bankComarTitle: string;
   bankFormTitleStb: string;
   bankFormTitleBh: string;
   bankFormTitleAtb: string;
+  bankFormTitleComar: string;
   bankFormTitleGeneric: string;
   bankFormSubtitleStb: string;
+  bankFormSubtitleComar: string;
   bankFormSubtitleStandard: string;
   genericBankLabel: string;
   genericBankTitle: string;
@@ -214,6 +219,10 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     manualModeSubtitle: "Veuillez remplir les champs ci-dessous",
     apiConnected: "API Connectée",
     apiLocalCors: "Mode Local (CORS)",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Assurance Automobile",
+    bankFormTitleComar: "FORMULAIRE COMAR",
+    bankFormSubtitleComar: "Formulaire d'assurance automobile Comar",
     apiConnecting: "Connexion...",
     stepProgressLabel: (current: number, total: number) =>
       `Étape ${current}/${total}`,
@@ -341,11 +350,15 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Automobile Insurance",
     bankFormTitleStb: "STB FORM",
     bankFormTitleBh: "BH FORM",
     bankFormTitleAtb: "ATB FORM",
+    bankFormTitleComar: "COMAR FORM",
     bankFormTitleGeneric: "GENERIC FORM",
     bankFormSubtitleStb: "STB-specific form",
+    bankFormSubtitleComar: "Comar automobile insurance form",
     bankFormSubtitleStandard: "Standard form",
     genericBankLabel: "Generic",
     genericBankTitle: "Generic form",
@@ -452,11 +465,15 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Seguro Automóvil",
     bankFormTitleStb: "FORMULARIO STB",
     bankFormTitleBh: "FORMULARIO BH",
     bankFormTitleAtb: "FORMULARIO ATB",
+    bankFormTitleComar: "FORMULARIO COMAR",
     bankFormTitleGeneric: "FORMULARIO GENÉRICO",
     bankFormSubtitleStb: "Formulario específico de STB",
+    bankFormSubtitleComar: "Formulario de seguro automóvil Comar",
     bankFormSubtitleStandard: "Formulario estándar",
     genericBankLabel: "Genérico",
     genericBankTitle: "Formulario genérico",
@@ -563,17 +580,22 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Kfz‑Versicherung",
     bankFormTitleStb: "STB‑FORMULAR",
     bankFormTitleBh: "BH‑FORMULAR",
     bankFormTitleAtb: "ATB‑FORMULAR",
+    bankFormTitleComar: "COMAR‑FORMULAR",
     bankFormTitleGeneric: "GENERISCHES FORMULAR",
     bankFormSubtitleStb: "STB‑spezifisches Formular",
+    bankFormSubtitleComar: "Comar‑Kfz‑Versicherungsformular",
     bankFormSubtitleStandard: "Standardformular",
     genericBankLabel: "Generisch",
     genericBankTitle: "Generisches Formular",
     showInArabic: "Auf Arabisch anzeigen",
     showInFrench: "Auf Französisch anzeigen",
     dataLanguage: "Datensprache",
+    
     pdfLabels: {
       nom: "Nachname",
       prenom: "Vorname",
@@ -1466,6 +1488,7 @@ const OCRScannerPage: React.FC = () => {
 
       const combined = combineFrontAndBackData(actualFront, actualBack);
       setScannedData(combined);
+      console.log("Données combinées:", combined);
       setShowForm(true);
 
       const bank = localStorage.getItem("selectedBank");
@@ -1602,6 +1625,29 @@ const OCRScannerPage: React.FC = () => {
                           />
                         </div>
                       </button>
+
+                      <button
+  onClick={() => {
+    localStorage.setItem("selectedBank", "comar");
+    setSelectedBank("comar");
+    if (showForm) setShowForm(true);
+  }}
+  className={`group transition-all hover:scale-105 focus:outline-none ${
+    selectedBank === "comar"
+      ? "ring-2 ring-red-500 ring-offset-2"
+      : ""
+  }`}
+  title="Comar Assurances"
+>
+  <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+    <img
+      src="/comar-logo.png"
+      alt="Comar"
+      className="w-full h-auto max-h-12 object-contain"
+    />
+  </div>
+</button>
+
                       <button
                         onClick={() => {
                           localStorage.setItem("selectedBank", "bh");
@@ -1763,7 +1809,9 @@ const OCRScannerPage: React.FC = () => {
                                 ? "/BH_BANK.png"
                                 : selectedBank === "atb"
                                   ? "/atb.png"
-                                  : "/bank-generic.png"
+                                  : selectedBank === "comar"
+                                    ? "/comar.png"
+                                    : "/bank-generic.png"
                           }
                           alt={selectedBank}
                           className="w-full h-full object-contain"
@@ -1777,12 +1825,18 @@ const OCRScannerPage: React.FC = () => {
                               ? t.bankFormTitleBh
                               : selectedBank === "atb"
                                 ? t.bankFormTitleAtb
-                                : t.bankFormTitleGeneric}
+                                : selectedBank === "comar"
+                                  ? t.bankFormTitleComar
+                                  : t.bankFormTitleGeneric}
                         </p>
                         <p className="text-sm text-blue-700">
                           {selectedBank === "stb"
                             ? t.bankFormSubtitleStb
-                            : t.bankFormSubtitleStandard}
+                            : selectedBank === "comar"
+                              ? t.bankFormSubtitleComar
+                              : selectedBank === "bh" || selectedBank === "atb"
+                                ? t.bankFormSubtitleStandard
+                                : t.bankFormSubtitleStandard}
                         </p>
                       </div>
                     </div>
@@ -1981,8 +2035,19 @@ const OCRScannerPage: React.FC = () => {
                   scannedData={scannedData || undefined}
                   initialData={scannedData ? (getDataInLanguage(scannedData, "french") as any) : undefined}
                 />
-              ) : selectedBank === "atb" ? (
-                <FormulaireATB scannedData={scannedData || undefined} />
+              ) : selectedBank === "comar" ? (
+                <ComarOCR
+                  initialData={scannedData ? mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')) : undefined}
+                  translations={
+                    scannedData
+                      ? {
+                          french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
+                          arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
+                        }
+                      : undefined
+                  }
+                  autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                />
               ) : (
                 <IdentityForm
                   initialData={
