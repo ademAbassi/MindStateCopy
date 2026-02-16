@@ -38,7 +38,7 @@ const AgentsList: React.FC = () => {
             // Noms des agents
             Recruiter: "Recruiter",
             BankChat: "BankChat",
-            BankChat2: "BankChat 2", // Deuxième BankChat
+            BankChat2: "Agent d'assurance",
             QaTester: "QA Tester",
             Travel: "Agent de voyage",
             SmartDocs: "SmartDocs",
@@ -54,14 +54,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisez vos déclarations TVA et IS, analysez vos documents fiscaux et préparez vos audits en toute sérénité",
             qaTesterDescription: "Générez vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement",
             bankChatDescription: "Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7",
-            bankChat2Description: "Deuxième instance - Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7",
+            bankChat2Description: "Gérez vos contrats d'assurance, obtenez des devis personnalisés et simulez vos garanties avec une assistance intelligente 24/7",
             travelDescription: "Réserver vos billets d'avion, de train ... et obtenez des conseils pour le logement",
 
             // Sous-titres
             recruiterSubtitle: "Matcher les meilleurs talents",
             qaTesterSubtitle: "Sécuriser votre Code & Qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
-            bankChat2Subtitle: "Gestion bancaire secondaire",
+            bankChat2Subtitle: "Gestion de vos assurances",
             smartDocsSubtitle: "Automatiser vos Documents & Signatures",
             legalSubtitle: "Sécuriser votre Conformité & Contrats",
             financeSubtitle: "Maîtriser votre Performance Financière",
@@ -82,7 +82,7 @@ const AgentsList: React.FC = () => {
             // Agent names
             Recruiter: "Recruiter",
             BankChat: "BankChat",
-            BankChat2: "BankChat 2",
+            BankChat2: "Insurance Agent",
             QaTester: "QA Tester",
             Travel: "TravelAgent",
             SmartDocs: "SmartDocs",
@@ -98,14 +98,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automate your VAT and IS declarations, analyze your tax documents and prepare your audits with peace of mind",
             qaTesterDescription: "Generate your unit, integration and E2E test suites while maximizing your code coverage automatically",
             bankChatDescription: "Analyze your flows, calculate your scoring and simulate your loans with 24/7 intelligent assistance",
-            bankChat2Description: "Second instance - Analyze your flows, calculate your scoring and simulate your loans with 24/7 intelligent assistance",
+            bankChat2Description: "Manage your insurance contracts, get personalized quotes and simulate your coverage with 24/7 intelligent assistance",
             travelDescription: "Book your plane and train tickets ... and get advice on accommodation",
 
             // Subtitles
             recruiterSubtitle: "Match the best talents",
             qaTesterSubtitle: "Secure your Code & Quality",
             bankChatSubtitle: "Manage your banking flows",
-            bankChat2Subtitle: "Secondary banking management",
+            bankChat2Subtitle: "Insurance management",
             smartDocsSubtitle: "Automate your Documents & Signatures",
             legalSubtitle: "Secure your Compliance & Contracts",
             financeSubtitle: "Master your Financial Performance",
@@ -126,7 +126,7 @@ const AgentsList: React.FC = () => {
             // Nombres de agentes
             Recruiter: "Recruiter",
             BankChat: "BankChat",
-            BankChat2: "BankChat 2",
+            BankChat2: "Agente de seguros",
             QaTester: "QA Tester",
             Travel: "ViajarAgente",
             SmartDocs: "SmartDocs",
@@ -142,14 +142,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatice sus declaraciones de IVA e IS, analice sus documentos fiscales y prepare sus auditorías con tranquilidad",
             qaTesterDescription: "Genere sus suites de pruebas unitarias, de integración y E2E mientras maximiza su cobertura de código automáticamente",
             bankChatDescription: "Analice sus flujos, calcule su scoring y simule sus préstamos con asistencia inteligente 24/7",
-            bankChat2Description: "Segunda instancia - Analice sus flujos, calcule su scoring y simule sus préstamos con asistencia inteligente 24/7",
+            bankChat2Description: "Gestione sus contratos de seguro, obtenga presupuestos personalizados y simule sus coberturas con asistencia inteligente 24/7",
             travelDescription: "Reserva tus billetes de avión y tren ... y recibe asesoramiento sobre alojamiento",
 
             // Subtítulos
             recruiterSubtitle: "Emparejar los mejores talentos",
             qaTesterSubtitle: "Asegurar su Código & Calidad",
             bankChatSubtitle: "Gestionar sus flujos bancarios",
-            bankChat2Subtitle: "Gestión bancaria secundaria",
+            bankChat2Subtitle: "Gestión de seguros",
             smartDocsSubtitle: "Automatizar sus Documentos & Firmas",
             legalSubtitle: "Asegurar su Cumplimiento & Contratos",
             financeSubtitle: "Dominar su Rendimiento Financiero",
@@ -170,7 +170,7 @@ const AgentsList: React.FC = () => {
             // Agentennamen
             Recruiter: "Recruiter",
             BankChat: "BankChat",
-            BankChat2: "BankChat 2",
+            BankChat2: "Versicherungsagent",
             QaTester: "QA Tester",
             Travel: "ReisenAgent",
             SmartDocs: "SmartDocs",
@@ -186,14 +186,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisieren Sie Ihre MwSt- und IS-Erklärungen, analysieren Sie Ihre Steuerdokumente und bereiten Sie Ihre Audits in Ruhe vor",
             qaTesterDescription: "Generieren Sie Ihre Unit-, Integrations- und E2E-Testsuiten und maximieren Sie automatisch Ihre Code-Abdeckung",
             bankChatDescription: "Analysieren Sie Ihre Cashflows, berechnen Sie Ihr Scoring und simulieren Sie Ihre Kredite mit intelligenter 24/7-Unterstützung",
-            bankChat2Description: "Zweite Instanz - Analysieren Sie Ihre Cashflows, berechnen Sie Ihr Scoring und simulieren Sie Ihre Kredite mit intelligenter 24/7-Unterstützung",
+            bankChat2Description: "Verwalten Sie Ihre Versicherungsverträge, erhalten Sie personalisierte Angebote und simulieren Sie Ihre Deckung mit intelligenter 24/7-Unterstützung",
             travelDescription: "Buchen Sie Ihre Flug- und Bahntickets ... und lassen Sie sich zu Unterkünften beraten",
 
             // Untertitel
             recruiterSubtitle: "Die besten Talente finden",
             qaTesterSubtitle: "Sichern Sie Ihren Code & Qualität",
             bankChatSubtitle: "Verwalten Sie Ihre Bankflüsse",
-            bankChat2Subtitle: "Sekundäre Bankverwaltung",
+            bankChat2Subtitle: "Versicherungsverwaltung",
             smartDocsSubtitle: "Automatisieren Sie Ihre Dokumente & Signaturen",
             legalSubtitle: "Sichern Sie Ihre Compliance & Verträge",
             financeSubtitle: "Beherrschen Sie Ihre Finanzleistung",
@@ -371,38 +371,18 @@ const AgentsList: React.FC = () => {
                 </svg>
             ),
         },
-        // DEUXIÈME BANKCHAT - Même configuration que le premier
+        // DEUXIÈME BANKCHAT - Configuration unique pour l'agent d'assurance
         bankChat2: {
-            color: "blue",
-            bgColor: "bg-blue-700",
-            outlineColor: "outline-blue-700",
-            glowColor: "bg-blue-400",
-            tagColor: "bg-blue-700",
+            color: "green",
+            bgColor: "bg-green-600",
+            outlineColor: "outline-green-600",
+            glowColor: "bg-green-400",
+            tagColor: "bg-green-600",
             icon: (
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
-                    <g clipPath="url(#clip0_1434_3372)">
-                        <path d="M4.75 33.25H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                        <path d="M4.75 15.8333H33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                        <path d="M7.91669 9.5L19 4.75L30.0834 9.5" stroke="#0053E0" strokeWidth="2.5"
-                              strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M6.33331 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                        <path d="M31.6667 15.8333V33.25" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                        <path d="M12.6667 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                        <path d="M19 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                        <path d="M25.3333 22.1667V26.9167" stroke="#0053E0" strokeWidth="2.5" strokeLinecap="round"
-                              strokeLinejoin="round" />
-                    </g>
-                    <defs>
-                        <clipPath id="clip0_1434_3372">
-                            <rect width="38" height="38" fill="white" />
-                        </clipPath>
-                    </defs>
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="M12 8v4" />
+                    <path d="M12 16h.01" />
                 </svg>
             ),
         },
