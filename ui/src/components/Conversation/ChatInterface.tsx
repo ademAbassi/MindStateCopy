@@ -1908,6 +1908,12 @@ export default function ChatInterface({
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
     const [isAnalyzingGitHub, setIsAnalyzingGitHub] = useState(false);
 
+    // SharePoint folder analysis modal state
+    const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
+    const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
+    const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
+
+
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
@@ -2224,6 +2230,36 @@ export default function ChatInterface({
             setIsAnalyzingGitHub(false);
         }
     };
+
+    // Handle SharePoint folder analysis
+    const handleAnalyzeSharePoint = async () => {
+        if (!sharePointFolderUrl.trim()) {
+            toast.error("Please enter a valid SharePoint folder URL");
+            return;
+        }
+
+        setIsAnalyzingSharePoint(true);
+        try {
+            // Enable web search for SharePoint analysis
+            setWebSearchEnabled(true);
+
+            // Add a message to the chat about the SharePoint analysis request
+            const analysisMessage = `Please analyze the public folder from this SharePoint location: ${sharePointFolderUrl}`;
+            setInput(analysisMessage);
+
+            // Close the modal
+            setIsSharePointModalOpen(false);
+            setSharePointFolderUrl("");
+
+            toast.success("SharePoint folder URL loaded. Ready to analyze!");
+        } catch (err) {
+            console.error("Error handling SharePoint analysis:", err);
+            toast.error("Failed to process SharePoint folder");
+        } finally {
+            setIsAnalyzingSharePoint(false);
+        }
+    };
+
 
     // keep in sync with prop if parent passes something later
     useEffect(() => {
@@ -3565,6 +3601,8 @@ export default function ChatInterface({
                                                                 onClick={() => {
                                                                     if (key === 'github') {
                                                                         setIsGitHubModalOpen(true);
+                                                                    } else if (key === 'sharepoint') {
+                                                                        setIsSharePointModalOpen(true);
                                                                     } else {
                                                                         window.open(conf.url, "_blank", "noopener,noreferrer");
                                                                     }
@@ -3950,6 +3988,160 @@ export default function ChatInterface({
                                 }}
                             >
                                 {isAnalyzingGitHub ? 'Analyzing...' : 'Analyze Code'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* SharePoint Folder Analysis Modal */}
+            {isSharePointModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 10000,
+                }}
+                    onClick={() => {
+                        setIsSharePointModalOpen(false);
+                        setSharePointFolderUrl("");
+                    }}
+                >
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '24px',
+                        width: '90%',
+                        maxWidth: '500px',
+                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '20px',
+                        }}>
+                            <h2 style={{
+                                margin: 0,
+                                fontSize: '20px',
+                                fontWeight: '600',
+                                color: '#111827',
+                            }}>
+                                Analyze SharePoint Folder
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setIsSharePointModalOpen(false);
+                                    setSharePointFolderUrl("");
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    fontSize: '24px',
+                                    cursor: 'pointer',
+                                    color: '#6B7280',
+                                    padding: '0',
+                                    lineHeight: '1',
+                                }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{
+                                display: 'block',
+                                marginBottom: '8px',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: '#374151',
+                            }}>
+                                SharePoint Folder URL
+                            </label>
+                            <input
+                                type="text"
+                                value={sharePointFolderUrl}
+                                onChange={(e) => setSharePointFolderUrl(e.target.value)}
+                                placeholder="https://yourcompany.sharepoint.com/sites/yoursite/Shared Documents/folder"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAnalyzingSharePoint) {
+                                        handleAnalyzeSharePoint();
+                                    }
+                                }}
+                                style={{
+                                    width: '100%',
+                                    padding: '10px 12px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    fontSize: '14px',
+                                    outline: 'none',
+                                    boxSizing: 'border-box',
+                                }}
+                            />
+                        </div>
+
+                        <div style={{
+                            padding: '12px',
+                            backgroundColor: '#F3F4F6',
+                            borderRadius: '8px',
+                            marginBottom: '20px',
+                        }}>
+                            <p style={{
+                                margin: 0,
+                                fontSize: '13px',
+                                color: '#6B7280',
+                                lineHeight: '1.5',
+                            }}>
+                                Enter a SharePoint folder URL to analyze the public documents, structure, and content within the folder.
+                            </p>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => {
+                                    setIsSharePointModalOpen(false);
+                                    setSharePointFolderUrl("");
+                                }}
+                                disabled={isAnalyzingSharePoint}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    backgroundColor: '#F9FAFB',
+                                    color: '#374151',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingSharePoint ? 0.5 : 1,
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleAnalyzeSharePoint}
+                                disabled={isAnalyzingSharePoint || !sharePointFolderUrl.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: !sharePointFolderUrl.trim() || isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingSharePoint ? 0.7 : 1,
+                                }}
+                            >
+                                {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
                             </button>
                         </div>
                     </div>
