@@ -128,7 +128,6 @@ type STBTranslations = {
     drawSignature: string;
     signatureSaved: string;
     drawYourSignature: string;
-    signatureRequired: string;
 
     // Déclaration
     declarationText: string;
@@ -268,7 +267,6 @@ const stbTranslations: Record<string, STBTranslations> = {
         drawSignature: "Dessinez votre signature dans la zone ci-dessous :",
         signatureSaved: "Signature enregistrée",
         drawYourSignature: "Dessinez votre signature",
-        signatureRequired: "Signature requise",
 
         // Déclaration
         declarationText: "\"Je soussigné(e), certifie l'exactitude des informations fournies ci-dessus et déclare accepter les conditions générales régissant l'ouverture et le fonctionnement du compte.\"",
@@ -448,7 +446,6 @@ const stbTranslations: Record<string, STBTranslations> = {
         drawSignature: "Draw your signature in the area below:",
         signatureSaved: "Signature saved",
         drawYourSignature: "Draw your signature",
-        signatureRequired: "Signature required",
 
         // Declaration
         declarationText: "\"I the undersigned, certify the accuracy of the information provided above and declare that I accept the general conditions governing the opening and operation of the account.\"",
@@ -830,11 +827,10 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                     <button
                         type="button"
                         onClick={() => setTool('pen')}
-                        className={`p-2 rounded-md transition-colors ${
-                            tool === 'pen'
+                        className={`p-2 rounded-md transition-colors ${tool === 'pen'
                                 ? 'bg-blue-100 text-blue-700 border-2 border-blue-500'
                                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
-                        }`}
+                            }`}
                         title={t.toolPen}
                     >
                         <PenTool className="w-4 h-4" />
@@ -842,11 +838,10 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSignatureChange, initialS
                     <button
                         type="button"
                         onClick={() => setTool('eraser')}
-                        className={`p-2 rounded-md transition-colors ${
-                            tool === 'eraser'
+                        className={`p-2 rounded-md transition-colors ${tool === 'eraser'
                                 ? 'bg-blue-100 text-blue-700 border-2 border-blue-500'
                                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
-                        }`}
+                            }`}
                         title={t.toolEraser}
                     >
                         <Eraser className="w-4 h-4" />
@@ -1450,11 +1445,11 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                     <div style="font-size: 10px; line-height: 1.8;">
                         <div>${t.accountHolderSignature} :</div>
                         ${signatureDataUrl ?
-            `<div style="margin: 10px 0; text-align: center;">
+                `<div style="margin: 10px 0; text-align: center;">
                                 <img src="${signatureDataUrl}" style="max-width: 200px; max-height: 60px;" />
                             </div>` :
-            `<div style="margin-top: 5px;">.................................................................</div>`
-        }
+                `<div style="margin-top: 5px;">.................................................................</div>`
+            }
                     </div>
                 </div>
 
@@ -1466,9 +1461,9 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                             <div>${pdfLabels.date} : ${currentDatePDF}</div>
                             <div>${t.accountHolderSignature} : 
                                 ${signatureDataUrl ?
-            `<div style="margin-top: 5px;"><img src="${signatureDataUrl}" style="max-width: 150px; max-height: 40px;" /></div>` :
-            '.................................................'
-        }
+                `<div style="margin-top: 5px;"><img src="${signatureDataUrl}" style="max-width: 150px; max-height: 40px;" /></div>` :
+                '.................................................'
+            }
                             </div>
                         </div>
                     </div>
@@ -1590,11 +1585,10 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                         localStorage.setItem('selectedLanguage', 'Français');
                         setCurrentLanguage('Français');
                     }}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                        currentLanguage === 'Français'
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentLanguage === 'Français'
                             ? 'bg-blue-600 text-white shadow-sm'
                             : 'text-gray-600 hover:bg-gray-100'
-                    }`}
+                        }`}
                 >
                     Français
                 </button>
@@ -1604,11 +1598,10 @@ const STBForm: React.FC<STBFormProps> = ({ initialData, scannedData, onSubmit, o
                         localStorage.setItem('selectedLanguage', 'English');
                         setCurrentLanguage('English');
                     }}
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                        currentLanguage === 'English'
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentLanguage === 'English'
                             ? 'bg-blue-600 text-white shadow-sm'
                             : 'text-gray-600 hover:bg-gray-100'
-                    }`}
+                        }`}
                 >
                     Arabe
                 </button>

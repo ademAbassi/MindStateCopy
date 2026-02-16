@@ -565,45 +565,45 @@ export default function ProfilePage() {
                 <div className="section-container">
                     <div className="section-title">{t.defaultPreferencesTitle}</div>
                     <div className="preferences-grid">
-                        {/* Langue */}
-                        <div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>
-                            <div className="preference-field">
-                                <div className="field-label">{t.languageLabel || "Langue"}</div>
-                                <div className="field-value-container">
-                                    <div className="language-dropdown-trigger" onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}>
-                                        <span>{getSelectedLanguageLabel()}</span>
-                                        <svg className={`dropdown-arrow ${isLanguageDropdownOpen ? 'open' : ''}`} viewBox="0 0 24 24" width="18" height="18">
-                                            <path d="M7 10l5 5 5-5z" fill="#262626"/>
-                                        </svg>
-                                    </div>
-                                </div>
-                            </div>
+                        {/*/!* Langue *!/*/}
+                        {/*<div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>*/}
+                        {/*    <div className="preference-field">*/}
+                        {/*        <div className="field-label">{t.languageLabel || "Langue"}</div>*/}
+                        {/*        <div className="field-value-container">*/}
+                        {/*            <div className="language-dropdown-trigger" onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}>*/}
+                        {/*                <span>{getSelectedLanguageLabel()}</span>*/}
+                        {/*                <svg className={`dropdown-arrow ${isLanguageDropdownOpen ? 'open' : ''}`} viewBox="0 0 24 24" width="18" height="18">*/}
+                        {/*                    <path d="M7 10l5 5 5-5z" fill="#262626"/>*/}
+                        {/*                </svg>*/}
+                        {/*            </div>*/}
+                        {/*        </div>*/}
+                        {/*    </div>*/}
 
-                            {isLanguageDropdownOpen && (
-                                <div className="language-options">
-                                    {languageOptions.map((language) => (
-                                        <div
-                                            key={language.value}
-                                            className={`language-option ${locale === language.value ? 'selected' : ''}`}
-                                            onClick={() => {
-                                                setLocale(language.value);
-                                                setIsLanguageDropdownOpen(false);
-                                                setIsEditing(true);
-                                            }}
-                                        >
-                                            <div className="language-option-check">
-                                                {locale === language.value && (
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                    </svg>
-                                                )}
-                                            </div>
-                                            {language.label}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        {/*    {isLanguageDropdownOpen && (*/}
+                        {/*        <div className="language-options">*/}
+                        {/*            {languageOptions.map((language) => (*/}
+                        {/*                <div*/}
+                        {/*                    key={language.value}*/}
+                        {/*                    className={`language-option ${locale === language.value ? 'selected' : ''}`}*/}
+                        {/*                    onClick={() => {*/}
+                        {/*                        setLocale(language.value);*/}
+                        {/*                        setIsLanguageDropdownOpen(false);*/}
+                        {/*                        setIsEditing(true);*/}
+                        {/*                    }}*/}
+                        {/*                >*/}
+                        {/*                    <div className="language-option-check">*/}
+                        {/*                        {locale === language.value && (*/}
+                        {/*                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">*/}
+                        {/*                                <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>*/}
+                        {/*                            </svg>*/}
+                        {/*                        )}*/}
+                        {/*                    </div>*/}
+                        {/*                    {language.label}*/}
+                        {/*                </div>*/}
+                        {/*            ))}*/}
+                        {/*        </div>*/}
+                        {/*    )}*/}
+                        {/*</div>*/}
 
                         <div className="info-row">
                             {/* Modèle IA */}
