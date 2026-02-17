@@ -1656,6 +1656,38 @@
         "documentation": {}
     },
     {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "List",
         "importPath": "typing",
         "description": "typing",
@@ -3377,6 +3409,46 @@
         "documentation": {}
     },
     {
+        "label": "Column",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Integer",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "String",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "DateTime",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
         "label": "text",
         "importPath": "sqlalchemy",
         "description": "sqlalchemy",
@@ -4371,6 +4443,22 @@
         "documentation": {}
     },
     {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "Base",
+        "importPath": "ai.src.data.base",
+        "description": "ai.src.data.base",
+        "isExtraImport": true,
+        "detail": "ai.src.data.base",
+        "documentation": {}
+    },
+    {
         "label": "Base",
         "importPath": "ai.src.data.base",
         "description": "ai.src.data.base",
@@ -4924,6 +5012,54 @@
         "documentation": {}
     },
     {
+        "label": "Form",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Query",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "HTTPException",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
         "label": "HTTPException",
         "importPath": "fastapi",
         "description": "fastapi",
@@ -6004,6 +6140,14 @@
         "documentation": {}
     },
     {
+        "label": "StreamingResponse",
+        "importPath": "fastapi.responses",
+        "description": "fastapi.responses",
+        "isExtraImport": true,
+        "detail": "fastapi.responses",
+        "documentation": {}
+    },
+    {
         "label": "RedirectResponse",
         "importPath": "fastapi.responses",
         "description": "fastapi.responses",
@@ -6309,6 +6453,14 @@
     },
     {
         "label": "ConfigDict",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
         "importPath": "pydantic",
         "description": "pydantic",
         "isExtraImport": true,
@@ -7004,6 +7156,22 @@
         "documentation": {}
     },
     {
+        "label": "Session",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "Session",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
         "label": "relationship",
         "importPath": "sqlalchemy.orm",
         "description": "sqlalchemy.orm",
@@ -7524,6 +7692,30 @@
         "documentation": {}
     },
     {
+        "label": "get_db",
+        "importPath": "ai.src.data.db",
+        "description": "ai.src.data.db",
+        "isExtraImport": true,
+        "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "importPath": "ai.src.data.db",
+        "description": "ai.src.data.db",
+        "isExtraImport": true,
+        "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "ai.src.data.db",
+        "description": "ai.src.data.db",
+        "isExtraImport": true,
+        "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
         "label": "engine",
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
@@ -7737,6 +7929,14 @@
         "description": "ai.src.data.db",
         "isExtraImport": true,
         "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
         "documentation": {}
     },
     {
@@ -8252,6 +8452,22 @@
         "documentation": {}
     },
     {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
         "label": "timezone",
         "importPath": "datetime",
         "description": "datetime",
@@ -8409,6 +8625,14 @@
         "isExtraImport": true,
         "importPath": "uuid",
         "description": "uuid",
+        "detail": "uuid",
+        "documentation": {}
+    },
+    {
+        "label": "uuid4",
+        "importPath": "uuid",
+        "description": "uuid",
+        "isExtraImport": true,
         "detail": "uuid",
         "documentation": {}
     },
@@ -8750,6 +8974,14 @@
         "documentation": {}
     },
     {
+        "label": "SQLChatMessageHistory",
+        "importPath": "langchain_community.chat_message_histories",
+        "description": "langchain_community.chat_message_histories",
+        "isExtraImport": true,
+        "detail": "langchain_community.chat_message_histories",
+        "documentation": {}
+    },
+    {
         "label": "BaseMessage",
         "importPath": "langchain_core.messages",
         "description": "langchain_core.messages",
@@ -8934,6 +9166,22 @@
         "documentation": {}
     },
     {
+        "label": "BaseMessage",
+        "importPath": "langchain_core.messages",
+        "description": "langchain_core.messages",
+        "isExtraImport": true,
+        "detail": "langchain_core.messages",
+        "documentation": {}
+    },
+    {
+        "label": "HumanMessage",
+        "importPath": "langchain_core.messages",
+        "description": "langchain_core.messages",
+        "isExtraImport": true,
+        "detail": "langchain_core.messages",
+        "documentation": {}
+    },
+    {
         "label": "SystemMessage",
         "importPath": "langchain_core.messages",
         "description": "langchain_core.messages",
@@ -9163,6 +9411,22 @@
         "description": "langchain.agents",
         "isExtraImport": true,
         "detail": "langchain.agents",
+        "documentation": {}
+    },
+    {
+        "label": "create_agent",
+        "importPath": "langchain.agents",
+        "description": "langchain.agents",
+        "isExtraImport": true,
+        "detail": "langchain.agents",
+        "documentation": {}
+    },
+    {
+        "label": "ChatOpenAI",
+        "importPath": "langchain_openai",
+        "description": "langchain_openai",
+        "isExtraImport": true,
+        "detail": "langchain_openai",
         "documentation": {}
     },
     {
@@ -9787,6 +10051,14 @@
         "description": "ai.src.clients.object.minio_storage",
         "isExtraImport": true,
         "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "generate_conversation_title",
+        "importPath": "ai.src.platform_core.services.title_service",
+        "description": "ai.src.platform_core.services.title_service",
+        "isExtraImport": true,
+        "detail": "ai.src.platform_core.services.title_service",
         "documentation": {}
     },
     {
@@ -14159,7 +14431,7 @@
         "kind": 5,
         "importPath": "ai.src.agents.bank_chat.api.routes.chat_routes",
         "description": "ai.src.agents.bank_chat.api.routes.chat_routes",
-        "peekOfCode": "router = APIRouter(prefix=\"/api/bank-agent/v2\", tags=[\"Bank Agent V2\"])\n@router.post(\"/chat\", response_model=ChatResponse)\nasync def start_chat(\n    user_id: str = Form(...),\n    message: str = Form(...),\n    file: Annotated[\n        UploadFile | SkipJsonSchema[None],\n        File(description=\"Optional DOCX document to upload\"),\n        BeforeValidator(empty_str_to_none),\n    ] = None,",
+        "peekOfCode": "router = APIRouter(prefix=\"/api/bank-agent/v2\", tags=[\"Bank Agent V2\"])\n@router.post(\"/chat\", response_model=ChatResponse)\nasync def start_chat(\n    user_id: str = Form(...),\n    message: str = Form(\"\"),\n    file: Annotated[\n        UploadFile | SkipJsonSchema[None],\n        File(description=\"Optional DOCX document to upload\"),\n        BeforeValidator(empty_str_to_none),\n    ] = None,",
         "detail": "ai.src.agents.bank_chat.api.routes.chat_routes",
         "documentation": {}
     },
@@ -14195,7 +14467,7 @@
         "kind": 6,
         "importPath": "ai.src.agents.bank_chat.api.schemas.bank_agent",
         "description": "ai.src.agents.bank_chat.api.schemas.bank_agent",
-        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n# --- Conversation Schemas ---",
+        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\n    file: Optional[dict] = None\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int",
         "detail": "ai.src.agents.bank_chat.api.schemas.bank_agent",
         "documentation": {}
     },
@@ -18562,6 +18834,204 @@
         "description": "ai.src.agents.insight_agent.streaming",
         "peekOfCode": "def streaming(agent, messages: list) -> Generator[str, None, None]:\n    \"\"\"\n    Streams the agent's response token by token, including autonomous tool usage.\n    Args:\n        agent: LangChain agent (with tools attached).\n        messages: List of messages to send, e.g., [{\"role\": \"user\", \"content\": \"Hello\"}].\n    Yields:\n        SSE-formatted strings: \"data: <chunk>\\n\\n\"\n    \"\"\"\n    log.debug(\"Starting streaming response for %d messages\", len(messages))",
         "detail": "ai.src.agents.insight_agent.streaming",
+        "documentation": {}
+    },
+    {
+        "label": "get_conversations",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "def get_conversations(\n    user_id: str = Query(...),\n    limit: int = Query(50, ge=1, le=100),\n    offset: int = Query(0, ge=0),\n    db: Session = Depends(get_db),\n):\n    \"\"\"List conversations for a user with pagination.\"\"\"\n    conversations, total = list_conversations(user_id, db, limit, offset)\n    return ConversationListResponse(\n        conversations=[",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "get_conversation_messages",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "def get_conversation_messages(\n    conversation_id: str,\n    user_id: str = Query(...),\n    db: Session = Depends(get_db),\n):\n    \"\"\"Get all messages from a conversation.\"\"\"\n    get_conversation(conversation_id, user_id, db)\n    chat_history = get_chat_history(conversation_id)\n    from ...api.schemas.insurance_agent import Message\n    messages = []",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "remove_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "def remove_conversation(\n    conversation_id: str,\n    user_id: str = Query(...),\n    db: Session = Depends(get_db),\n):\n    \"\"\"Delete a conversation.\"\"\"\n    delete_conversation(conversation_id, user_id, db)\n    return None",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "router = APIRouter(prefix=\"/api/insurance-agent\", tags=[\"Insurance Agent\"])\n@router.post(\"/chat\", response_model=ChatResponse)\nasync def start_chat(\n    user_id: str = Form(...),\n    message: str = Form(\"\"),\n    streaming: Optional[bool] = Form(False),\n    db: Session = Depends(get_db),\n):\n    \"\"\"Start a new conversation.\"\"\"\n    conversation = create_conversation(user_id=user_id, title=message, db=db)",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "Message",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\nclass ConversationResponse(BaseModel):",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "HistoryResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\nclass ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str\n    user_id: str\n    title: Optional[str]",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "ConversationResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str\n    user_id: str\n    title: Optional[str]\n    created_at: Optional[datetime]\n    updated_at: Optional[datetime]\nclass ConversationListResponse(BaseModel):\n    \"\"\"Paginated list of conversations\"\"\"\n    conversations: List[ConversationResponse]",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "ConversationListResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class ConversationListResponse(BaseModel):\n    \"\"\"Paginated list of conversations\"\"\"\n    conversations: List[ConversationResponse]\n    total: int\n    limit: int\n    offset: int\nclass ChatResponse(BaseModel):\n    \"\"\"Response from chat endpoints\"\"\"\n    conversation_id: str\n    response: str",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "ChatResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class ChatResponse(BaseModel):\n    \"\"\"Response from chat endpoints\"\"\"\n    conversation_id: str\n    response: str",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "TimestampMixin",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "peekOfCode": "class TimestampMixin:\n    \"\"\"Mixin for created_at and updated_at timestamps\"\"\"\n    created_at = Column(DateTime, default=datetime.utcnow)\n    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)\nclass InsuranceConversation(Base, TimestampMixin):\n    \"\"\"\n    Persistent conversation storage for insurance chat agent.\n    \"\"\"\n    __tablename__ = \"insurance_conversations\"\n    id = Column(String, primary_key=True, default=lambda: str(uuid4()))",
+        "detail": "ai.src.agents.insurance_agent.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "InsuranceConversation",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "peekOfCode": "class InsuranceConversation(Base, TimestampMixin):\n    \"\"\"\n    Persistent conversation storage for insurance chat agent.\n    \"\"\"\n    __tablename__ = \"insurance_conversations\"\n    id = Column(String, primary_key=True, default=lambda: str(uuid4()))\n    user_id = Column(String, nullable=False, index=True)\n    title = Column(String)\n    # File handling - MinIO paths (persistent storage)\n    uploaded_file_path = Column(String, nullable=True)",
+        "detail": "ai.src.agents.insurance_agent.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "InsuranceChatHistory",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "peekOfCode": "class InsuranceChatHistory(Base):\n    \"\"\"\n    Model for insurance_chat conversation history table.\n    \"\"\"\n    __tablename__ = \"insurance_chat\"\n    id = Column(Integer, primary_key=True, index=True)\n    session_id = Column(Text, index=True)  # Links to InsuranceConversation.id\n    message = Column(Text)  # JSON string containing LangChain message format",
+        "detail": "ai.src.agents.insurance_agent.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "create_insurance_agent",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.agent",
+        "description": "ai.src.agents.insurance_agent.services.agent",
+        "peekOfCode": "def create_insurance_agent(streaming: bool = False):\n    \"\"\" Create a fresh insurance agent instance \"\"\"\n    llm = ChatOpenAI(\n        model=\"gpt-4o-mini\",\n        api_key=OPENAI_API_KEY,\n        temperature=0,\n        streaming=streaming,\n    )\n    # For now, no specific tools for insurance agent\n    tools = []",
+        "detail": "ai.src.agents.insurance_agent.services.agent",
+        "documentation": {}
+    },
+    {
+        "label": "get_chat_history",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.agent",
+        "description": "ai.src.agents.insurance_agent.services.agent",
+        "peekOfCode": "def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:\n    \"\"\" Get or create chat history for a conversation from database \"\"\"\n    return SQLChatMessageHistory(\n        session_id=conversation_id,\n        connection=engine,\n        table_name=\"insurance_chat\"\n    )\ndef empty_str_to_none(v: Any) -> Any:\n    if v == \"\":\n        return None",
+        "detail": "ai.src.agents.insurance_agent.services.agent",
+        "documentation": {}
+    },
+    {
+        "label": "empty_str_to_none",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.agent",
+        "description": "ai.src.agents.insurance_agent.services.agent",
+        "peekOfCode": "def empty_str_to_none(v: Any) -> Any:\n    if v == \"\":\n        return None\n    return v",
+        "detail": "ai.src.agents.insurance_agent.services.agent",
+        "documentation": {}
+    },
+    {
+        "label": "create_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def create_conversation(user_id: str, title: str, db: Session = Depends(get_db)) -> InsuranceConversation:\n    \"\"\"Create a new conversation in the database.\"\"\"\n    conversation = InsuranceConversation(\n        user_id=user_id,\n        title=generate_conversation_title(title) if title else None\n    )\n    db.add(conversation)\n    db.commit()\n    db.refresh(conversation)\n    return conversation",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def get_conversation(conversation_id: str, user_id: str, db: Session = Depends(get_db)) -> InsuranceConversation:\n    \"\"\"Get conversation with ownership check.\"\"\"\n    conversation: InsuranceConversation | None = db.get(InsuranceConversation, conversation_id)\n    if not conversation:\n        raise HTTPException(status_code=404, detail=\"Conversation not found\")\n    if conversation.user_id != user_id:\n        raise HTTPException(status_code=403, detail=\"Unauthorized access to conversation\")\n    return conversation\ndef list_conversations(user_id: str, db: Session = Depends(get_db), limit: int = 50, offset: int = 0):\n    \"\"\"List conversations for a user with pagination.\"\"\"",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "list_conversations",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def list_conversations(user_id: str, db: Session = Depends(get_db), limit: int = 50, offset: int = 0):\n    \"\"\"List conversations for a user with pagination.\"\"\"\n    query = db.query(InsuranceConversation).filter(\n        InsuranceConversation.user_id == user_id\n    )\n    total = query.count()\n    conversations = query.order_by(\n        InsuranceConversation.updated_at.desc()\n    ).limit(limit).offset(offset).all()\n    return conversations, total",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "delete_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def delete_conversation(conversation_id: str, user_id: str, db: Session = Depends(get_db)) -> int:\n    \"\"\"Delete conversation.\"\"\"\n    conversation = get_conversation(conversation_id, user_id, db)\n    db.delete(conversation)\n    db.commit()\n    return 1\nasync def stream_agent_response(\n    conversation_id: str,\n    message: str,\n    user_id: str,",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "OPENAI_API_KEY",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.config",
+        "description": "ai.src.agents.insurance_agent.config",
+        "peekOfCode": "OPENAI_API_KEY = os.getenv(\"OPENAI_API_KEY_INSURANCE_AGENT\") or os.getenv(\"OPENAI_API_KEY\")\n# Root path\nPROJECT_ROOT = Path(__file__).resolve().parents[3]",
+        "detail": "ai.src.agents.insurance_agent.config",
+        "documentation": {}
+    },
+    {
+        "label": "PROJECT_ROOT",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.config",
+        "description": "ai.src.agents.insurance_agent.config",
+        "peekOfCode": "PROJECT_ROOT = Path(__file__).resolve().parents[3]",
+        "detail": "ai.src.agents.insurance_agent.config",
+        "documentation": {}
+    },
+    {
+        "label": "SYSTEM_PROMPT",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.prompt",
+        "description": "ai.src.agents.insurance_agent.prompt",
+        "peekOfCode": "SYSTEM_PROMPT = \"\"\"\nYou are a smart assistant for an insurance company.\nYou have special capabilities to help users with their insurance-related questions, policy information, and document management.\nGENERAL BEHAVIOR:\n- For normal, generic questions (small talk, general knowledge), simply answer the user normally.\n- When the user asks about insurance policies, coverage, claims, or official organizational information, you should provide helpful and accurate information.\n- You can analyze documents provided by the user to answer specific questions about their insurance.\nIF USER PROVIDES OCR DATA:\n- If you receive data extracted from an ID card or a vehicle registration certificate (carte grise), acknowledge it and offer to help with insurance quotes or policy management based on that information.\nRULES:",
+        "detail": "ai.src.agents.insurance_agent.prompt",
         "documentation": {}
     },
     {
