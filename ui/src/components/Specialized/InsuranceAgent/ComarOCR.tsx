@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { BankBhFormData } from "../BankChat/bankForm.types";
 import toast from "react-hot-toast";
 import {PDFDocument, PDFFont, rgb, StandardFonts} from 'pdf-lib';
-
+import fontkit from '@pdf-lib/fontkit';
 interface ComarFormData {
   // PARTIE A: Véhicule
   marqueType: string;
@@ -244,10 +244,10 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       // Fetch template
       const templateUrl = '/comar_merged.pdf';
       const existingPdfBytes = await fetch(templateUrl).then(res => res.arrayBuffer());
-
+      
       // Load PDF
       const pdfDoc = await PDFDocument.load(existingPdfBytes);
-
+      pdfDoc.registerFontkit(fontkit);
       // Get form if fillable
       const form = pdfDoc.getForm();
 
@@ -259,14 +259,9 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
       // Embed font for Arabic support (adjust path; use Helvetica as fallback)
       let font: PDFFont;
-      try {
-        const fontUrl = '/noto-sans-arabic.ttf'; // Path to your Arabic TTF in public
-        const fontBytes = await fetch(fontUrl).then(res => res.arrayBuffer());
-        font = await pdfDoc.embedFont(fontBytes, { subset: true });
-      } catch {
-        console.warn('Arabic font not loaded; using fallback.');
-        font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-      }
+      const fontUrl = '/Rubik-VariableFont_wght.ttf';
+      const fontBytes = await fetch(fontUrl).then(res => res.arrayBuffer());
+      font = await pdfDoc.embedFont(fontBytes, { subset: true });
 
       // Map from formData (populated via OCR mappings and language toggle)
       const fullName = formData.nomPrenom; // From OCR: nameOrCompanyName + firstName
@@ -319,15 +314,18 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
         // Example placeholders (replace with real measurements):
         page.drawText(fullName, { x: 794, y: 635, size: fontSize, font, color: textColor }); // Nom et Prénom pos 1
       page.drawText(fullName, { x: 737, y: 469, size: fontSize, font, color: textColor }); // Nom et Prénom pos 2
-        page.drawText(dateOfBirth, { x: 120, y: 750 - 40, size: fontSize, font, color: textColor });
+        page.drawText(dateOfBirth, { x: 800, y: 421, size: fontSize, font, color: textColor });
         page.drawText(gender, { x: 120, y: 750 - 60, size: fontSize, font, color: textColor });
         page.drawText(nationality, { x: 120, y: 750 - 80, size: fontSize, font, color: textColor });
-        page.drawText(placeOfBirth, { x: 120, y: 750 - 100, size: fontSize, font, color: textColor });
+        page.drawText(placeOfBirth, { x: 1071, y: 420, size: fontSize, font, color: textColor });
         page.drawText(idNumber, { x: 944, y: 593, size: fontSize, font, color: textColor }); // Numero CIN
+        page.drawText(idNumber, { x: 997, y: 383, size: fontSize, font, color: textColor });
         page.drawText(idType, { x: 120, y: 750 - 140, size: fontSize, font, color: textColor });
         page.drawText(idIssueDate, { x: 985, y: 579, size: fontSize, font, color: textColor }); // Délivré le
+         page.drawText(idIssueDate, { x: 985, y: 367, size: fontSize, font, color: textColor });
         page.drawText(address, { x: 725, y: 452, size: fontSize, font, color: textColor }); // Résidence
-        page.drawText(profession, { x: 1099, y: 593, size: fontSize, font, color: textColor }); // Profession
+        page.drawText(profession, { x: 1099, y: 593, size: fontSize, font, color: textColor });
+        page.drawText(profession, { x: 1135, y: 383, size: fontSize, font, color: textColor });
       }
 
       // Save and download
@@ -337,11 +335,11 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       const blob = new Blob([uint8], { type: 'application/pdf' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'Comar_Assurance_Recto_Filled.pdf';
+      link.download = 'Comar_Assurances_Recto_Verso.pdf';
       link.click();
 
       toast.dismiss();
-      toast.success("PDF Recto téléchargé avec succès!");
+      toast.success("PDF Recto-Verso téléchargé avec succès!");
     } catch (error) {
       console.error("Error generating recto PDF:", error);
       toast.dismiss();
