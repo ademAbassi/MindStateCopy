@@ -48,6 +48,11 @@ def get_session_history(session_id: str, db: Session) -> HistoryResponse:
                 "content": content,
             }
 
+            # Include file metadata if present
+            additional_kwargs = data.get("additional_kwargs", {})
+            if additional_kwargs.get("file"):
+                mapped["file"] = additional_kwargs["file"]
+
             messages.append(Message(**mapped))
 
         log.info(f"[HISTORY_SERVICE] Retrieved {len(messages)} messages for session: {session_id}")
