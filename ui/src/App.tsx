@@ -35,9 +35,11 @@ import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies"
 import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
+import InsuranceAgentLayout from "./components/Specialized/InsuranceAgent/InsuranceAgentLayout";
+import InsuranceAgentChat from "./components/Specialized/InsuranceAgent/InsuranceAgentChat";
+import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
-import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -114,7 +116,7 @@ const AnimatedRoutes: React.FC = () => {
               path="/agent"
               element={
                 <PageTransition>
-                  <ConfigForm onCreated={() => {}} />
+                  <ConfigForm onCreated={() => { }} />
                 </PageTransition>
               }
             />
@@ -209,17 +211,22 @@ const AnimatedRoutes: React.FC = () => {
                 </ProtectedRoute>
               }
             />
-              <Route
-                  path="/insurance-agent"
-                  element={
-                      <PageTransition>
-                          <Insurance />
-                      </PageTransition>
-                  }
-              />
+
+            <Route
+              path="/insurance-agent"
+              element={
+                <PageTransition>
+                  <InsuranceAgentLayout />
+                </PageTransition>
+              }
+            >
+              <Route index element={<InsuranceAgentChat />} />
+              <Route path="chat" element={<InsuranceAgentChat />} />
+              <Route path="scan" element={<Insurance />} />
+            </Route>
 
 
-              <Route
+            <Route
               path="/finance"
               element={
                 <PageTransition>
