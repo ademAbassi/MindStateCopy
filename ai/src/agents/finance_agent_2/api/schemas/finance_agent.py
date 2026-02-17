@@ -15,6 +15,7 @@ class HistoryResponse(BaseModel):
     conversation_id: str
     messages: List[Message]
     count: int
+    charts: Optional[List['ChartData']] = None  # All charts generated in this conversation
 
 
 # --- Conversation Schemas ---
