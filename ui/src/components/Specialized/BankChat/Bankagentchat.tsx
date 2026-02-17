@@ -44,7 +44,7 @@ interface BankAgentSession {
 interface Message {
     role: "user" | "assistant";
     content: string;
-    file?: File;
+    file?: File | { name: string; size: number };
     downloadUrl?: string;
     filename?: string;
     timestamp?: Date;
@@ -912,6 +912,12 @@ const BankAgentChat: React.FC = () => {
                 const formattedMessages: Message[] = history.messages.map((msg: any) => ({
                     role: msg.role as "user" | "assistant",
                     content: msg.content,
+                    ...(msg.file && {
+                        file: {
+                            name: msg.file.name,
+                            size: msg.file.size,
+                        }
+                    }),
                     timestamp: new Date(),
                 }));
                 setMessages(formattedMessages);
@@ -2567,7 +2573,7 @@ const BankAgentChat: React.FC = () => {
                 <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
                     ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
                     : "bg-red-50/95 border-red-300 text-red-800"
-                }`}>
+                    }`}>
                     {notification.type === "success" ? (
                         <CheckCircle className="w-5 h-5 flex-shrink-0" />
                     ) : (
@@ -2971,7 +2977,7 @@ const BankAgentChat: React.FC = () => {
                                                                                     : downloadedFiles.has(msg.filename || "")
                                                                                         ? "bg-[#008500]"
                                                                                         : "bg-blue-700 hover:bg-blue-800"
-                                                                                }`}
+                                                                                    }`}
                                                                             >
                                                                                 {downloadingFiles.has(msg.filename || "") ? (
                                                                                     // Animation de chargement avec icône blanche
