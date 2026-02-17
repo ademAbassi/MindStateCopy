@@ -544,6 +544,22 @@
         "documentation": {}
     },
     {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Annotated",
         "importPath": "typing",
         "description": "typing",
@@ -2472,6 +2488,30 @@
         "documentation": {}
     },
     {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Optional",
         "importPath": "typing",
         "description": "typing",
@@ -2509,6 +2549,14 @@
         "description": "typing",
         "isExtraImport": true,
         "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
         "documentation": {}
     },
     {
@@ -3849,6 +3897,38 @@
         "documentation": {}
     },
     {
+        "label": "create_engine",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "inspect",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "postgresql",
+        "importPath": "sqlalchemy.dialects",
+        "description": "sqlalchemy.dialects",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects",
+        "documentation": {}
+    },
+    {
         "label": "postgresql",
         "importPath": "sqlalchemy.dialects",
         "description": "sqlalchemy.dialects",
@@ -4032,6 +4112,22 @@
         "importPath": "os",
         "description": "os",
         "detail": "os",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
         "documentation": {}
     },
     {
@@ -5500,14 +5596,6 @@
         "documentation": {}
     },
     {
-        "label": "HTTPException",
-        "importPath": "fastapi",
-        "description": "fastapi",
-        "isExtraImport": true,
-        "detail": "fastapi",
-        "documentation": {}
-    },
-    {
         "label": "APIRouter",
         "importPath": "fastapi",
         "description": "fastapi",
@@ -6556,6 +6644,22 @@
         "documentation": {}
     },
     {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
         "label": "validator",
         "importPath": "pydantic",
         "description": "pydantic",
@@ -7245,6 +7349,14 @@
     },
     {
         "label": "Session",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "sessionmaker",
         "importPath": "sqlalchemy.orm",
         "description": "sqlalchemy.orm",
         "isExtraImport": true,
@@ -8228,7 +8340,7 @@
         "documentation": {}
     },
     {
-        "label": "datetime",
+        "label": "timedelta",
         "importPath": "datetime",
         "description": "datetime",
         "isExtraImport": true,
@@ -8236,7 +8348,7 @@
         "documentation": {}
     },
     {
-        "label": "timedelta",
+        "label": "datetime",
         "importPath": "datetime",
         "description": "datetime",
         "isExtraImport": true,
@@ -10067,6 +10179,14 @@
     },
     {
         "label": "tool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
         "importPath": "langchain_core.tools",
         "description": "langchain_core.tools",
         "isExtraImport": true,
@@ -12612,22 +12732,6 @@
         "documentation": {}
     },
     {
-        "label": "UserModel",
-        "importPath": "ai.src.platform_core.db.models",
-        "description": "ai.src.platform_core.db.models",
-        "isExtraImport": true,
-        "detail": "ai.src.platform_core.db.models",
-        "documentation": {}
-    },
-    {
-        "label": "UserProfileModel",
-        "importPath": "ai.src.platform_core.db.models",
-        "description": "ai.src.platform_core.db.models",
-        "isExtraImport": true,
-        "detail": "ai.src.platform_core.db.models",
-        "documentation": {}
-    },
-    {
         "label": "Workspace",
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
@@ -12753,14 +12857,6 @@
         "description": "ai.src.platform_core.db.models",
         "isExtraImport": true,
         "detail": "ai.src.platform_core.db.models",
-        "documentation": {}
-    },
-    {
-        "label": "calculate_cost",
-        "importPath": "ai.src.utils.cost",
-        "description": "ai.src.utils.cost",
-        "isExtraImport": true,
-        "detail": "ai.src.utils.cost",
         "documentation": {}
     },
     {
@@ -13894,6 +13990,24 @@
         "description": "ai.migrations.versions.e1c4dda0f9b9_add_finance_agent_v2_tables",
         "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.drop_index(op.f('ix_travel_clients_user_id'), table_name='travel_clients')\n    op.create_index(op.f('ix_clients_user_id'), 'travel_clients', ['user_id'], unique=False)\n    op.drop_index(op.f('ix_travel_agent_chat_id'), table_name='travel_agent_chat')\n    op.alter_column('travel_agent_chat', 'message',\n               existing_type=postgresql.JSONB(astext_type=sa.Text()),\n               nullable=True)\n    op.alter_column('travel_agent_chat', 'session_id',",
         "detail": "ai.migrations.versions.e1c4dda0f9b9_add_finance_agent_v2_tables",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "description": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.add_column('user_profiles', sa.Column('prefer_original_language', sa.Boolean(), nullable=True))\n    # ### end Alembic commands ###\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.drop_column('user_profiles', 'prefer_original_language')\n    # ### end Alembic commands ###",
+        "detail": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "description": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.drop_column('user_profiles', 'prefer_original_language')\n    # ### end Alembic commands ###",
+        "detail": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
         "documentation": {}
     },
     {
@@ -22132,38 +22246,11 @@
         "documentation": {}
     },
     {
-        "label": "get_user_profile_language",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def get_user_profile_language(user_id: str, db: Session) -> Optional[str]:\n    \"\"\"\n    Get the user's preferred language from their profile.\n    Args:\n        user_id: User ID\n        db: Database session\n    Returns:\n        User's preferred language code (e.g., 'fr', 'en', 'es', 'de') or None\n    \"\"\"\n    try:",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "update_user_profile_language",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def update_user_profile_language(user_id: str, language: str, db: Session) -> None:\n    \"\"\"\n    Update the user's preferred language in their profile.\n    Args:\n        user_id: User ID\n        language: Language code (e.g., 'fr', 'en', 'es', 'de')\n        db: Database session\n    \"\"\"\n    try:\n        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "get_language_instruction",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def get_language_instruction(user_language: str) -> str:\n    \"\"\"\n    Generate language instruction message for the agent.\n    Args:\n        user_language: Language code (e.g., 'fr', 'en', 'es', 'de')\n    Returns:\n        Language instruction string\n    \"\"\"\n    language_names = {\n        'en': 'English',",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
         "label": "build_agent_context",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def build_agent_context(\n    conversation_id: str,\n    db: Session,\n    user_language: Optional[str] = None\n) -> List[BaseMessage]:\n    \"\"\"\n    Build agent context using sliding window approach.\n    Returns: [Summary as SystemMessage] + [Language Instruction] + [Last N raw messages]\n    This prevents context overflow by:\n    1. Using compressed summary for older messages",
+        "peekOfCode": "def build_agent_context(\n    conversation_id: str,\n    db: Session\n) -> List[BaseMessage]:\n    \"\"\"\n    Build agent context using sliding window approach.\n    Returns: [Summary as SystemMessage] + [Last N raw messages]\n    This prevents context overflow by:\n    1. Using compressed summary for older messages\n    2. Keeping only recent messages as raw history",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22177,29 +22264,11 @@
         "documentation": {}
     },
     {
-        "label": "get_user_usage_status",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def get_user_usage_status(user_id: str, db: Session) -> dict:\n    \"\"\"\n    Get current usage status for a user.\n    Args:\n        user_id: User ID\n        db: Database session\n    Returns:\n        Dict with usage status information\n    \"\"\"\n    user = db.query(UserModel).filter(UserModel.id == user_id).first()",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "check_user_limits_and_update_usage",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def check_user_limits_and_update_usage(user_id: str, model: str, input_tokens: int, output_tokens: int, db: Session):\n    \"\"\"\n    Check user limits and update usage statistics.\n    Args:\n        user_id: User ID\n        model: Model name used\n        input_tokens: Number of input tokens\n        output_tokens: Number of output tokens\n        db: Database session\n    Raises:",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
         "label": "create_agent_instance",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def create_agent_instance(\n    agent: Agent,\n    model: str,\n    conversation_id: str,\n    enable_web_search: bool,\n    enable_code_interpreter: bool,\n    db: Session,\n    streaming: bool = True,\n    user_id: str = None,\n    language_override: str = None,",
+        "peekOfCode": "def create_agent_instance(\n    agent: Agent,\n    model: str,\n    conversation_id: str,\n    enable_web_search: bool,\n    enable_code_interpreter: bool,\n    db: Session,\n    streaming: bool = True,\n):\n    \"\"\"",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22208,7 +22277,7 @@
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def run_agent_with_history(\n    agent_instance,\n    conversation_id: str,\n    message: str,\n    db: Session,\n    user_id: str,\n    model: str,\n    file_metadata: Optional[dict] = None,\n    language_override: str = None\n) -> str:",
+        "peekOfCode": "def run_agent_with_history(\n    agent_instance,\n    conversation_id: str,\n    message: str,\n    db: Session,\n    file_metadata: Optional[dict] = None,\n) -> str:\n    \"\"\"\n    Run agent with sliding window context and save response.\n    Uses [Summary] + [Last N Messages] instead of full history",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22354,6 +22423,60 @@
         "description": "ai.src.generic_agents.services.file_service",
         "peekOfCode": "client = OpenAI(api_key=os.getenv(\"OPENAI_API_KEY_WORKSPACES_FILES\"))\ndef wait_for_vector_store_ready(vector_store_id: str, max_wait_seconds: int = 60) -> bool:\n    \"\"\" Wait for vector store to finish indexing files \"\"\"\n    log.info(f\"[FILE_SERVICE] Waiting for vector store to be ready: {vector_store_id}\")\n    start_time = time.time()\n    while time.time() - start_time < max_wait_seconds:\n        try:\n            vector_store = client.vector_stores.retrieve(vector_store_id)\n            # Check if all files are indexed\n            file_counts = vector_store.file_counts",
         "detail": "ai.src.generic_agents.services.file_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_graph_token",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "def get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,\n        \"scope\": \"https://graph.microsoft.com/.default\",",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "send_email_graph",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):\n    \"\"\"\n    Send an email using Microsoft Graph as SENDER_EMAIL.\n    Supports To, CC and BCC as documented in Microsoft Graph API.\n    https://learn.microsoft.com/en-us/graph/api/resources/message\n    \"\"\"\n    log.info(f\"[GRAPH_MAIL] Sending email to: {to}, subject: {subject[:30]}...\")\n    # Get access token\n    try:\n        access_token = get_graph_token()",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_TENANT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\nMICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_SECRET",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "SENDER_EMAIL",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "SENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
         "documentation": {}
     },
     {
@@ -22615,6 +22738,33 @@
         "description": "ai.src.generic_agents.tools.code_interpreter",
         "peekOfCode": "code_interpreter_tool = StructuredTool.from_function(\n    name=\"openai_code_interpreter\",\n    description=(\n        \"Use this tool to run Python code using OpenAI Code Interpreter. \"\n        \"Ideal for calculations, data analysis, file processing, and \"\n        \"complex transformations.\"\n    ),\n    func=openai_code_interpreter\n)",
         "detail": "ai.src.generic_agents.tools.code_interpreter",
+        "documentation": {}
+    },
+    {
+        "label": "EmailInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.email_tool",
+        "description": "ai.src.generic_agents.tools.email_tool",
+        "peekOfCode": "class EmailInput(BaseModel):\n    to: str = Field(..., description=\"Recipient email address\")\n    subject: str = Field(..., description=\"Email subject\")\n    body: str = Field(..., description=\"Email body content\")\n    cc: Optional[List[str]] = Field(\n        default=None,\n        description=\"Optional list of CC recipients\"\n    )\n    bcc: Optional[List[str]] = Field(\n        default=None,",
+        "detail": "ai.src.generic_agents.tools.email_tool",
+        "documentation": {}
+    },
+    {
+        "label": "email_sender",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.email_tool",
+        "description": "ai.src.generic_agents.tools.email_tool",
+        "peekOfCode": "def email_sender(to: str, subject: str, body: str, cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None):\n    log.info(f\"[EMAIL_TOOL] Sending email via Microsoft Graph to: {to}\")\n    if cc:\n        log.info(f\"[EMAIL_TOOL] CC: {', '.join(cc)}\")\n    if bcc:\n        log.info(f\"[EMAIL_TOOL] BCC: {', '.join(bcc)}\")\n    result = send_email_graph(\n        to=to,\n        subject=subject,\n        body=body,",
+        "detail": "ai.src.generic_agents.tools.email_tool",
+        "documentation": {}
+    },
+    {
+        "label": "email_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.email_tool",
+        "description": "ai.src.generic_agents.tools.email_tool",
+        "peekOfCode": "email_tool = StructuredTool(\n    name=\"send_email\",\n    description=(\n        \"Send an email using Microsoft Graph. \"\n        \"Supports To, CC, and BCC recipients.\"\n    ),\n    func=email_sender,\n    args_schema=EmailInput,\n)",
+        "detail": "ai.src.generic_agents.tools.email_tool",
         "documentation": {}
     },
     {
@@ -23126,7 +23276,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.profile",
         "description": "ai.src.platform_core.api.schema.profile",
-        "peekOfCode": "class Profile(BaseModel):\n    user_id: str\n    display_name: str | None = None\n    locale: str | None = \"en\"\n    notifications_enabled: bool = True\n    default_workspace_id: str | None = None\n    default_agent_id: str | None = None\n    default_model: str | None = None",
+        "peekOfCode": "class Profile(BaseModel):\n    user_id: str\n    display_name: str | None = None\n    locale: str | None = \"en\"\n    notifications_enabled: bool = True\n    default_workspace_id: str | None = None\n    default_agent_id: str | None = None\n    default_model: str | None = None\n    prefer_original_language: bool | None = True",
         "detail": "ai.src.platform_core.api.schema.profile",
         "documentation": {}
     },
@@ -23135,7 +23285,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.users",
         "description": "ai.src.platform_core.api.schema.users",
-        "peekOfCode": "class UserIn(UserCreate):\n    email: EmailStr\nclass AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\nclass UserOut(BaseModel):",
+        "peekOfCode": "class UserIn(UserCreate):\n    email: EmailStr\nclass AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\n    prefer_original_language: bool | None = True",
         "detail": "ai.src.platform_core.api.schema.users",
         "documentation": {}
     },
@@ -23144,7 +23294,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.users",
         "description": "ai.src.platform_core.api.schema.users",
-        "peekOfCode": "class AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\nclass UserOut(BaseModel):\n    id: str\n    first_name: str | None = None",
+        "peekOfCode": "class AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\n    prefer_original_language: bool | None = True\nclass UserOut(BaseModel):\n    id: str",
         "detail": "ai.src.platform_core.api.schema.users",
         "documentation": {}
     },
@@ -23162,7 +23312,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.users",
         "description": "ai.src.platform_core.api.schema.users",
-        "peekOfCode": "class AdminUpdateUser(BaseModel):\n    first_name: str | None = None\n    last_name: str | None = None\n    email: EmailStr | None = None\n    phone: str | None = None\n    password: str | None = None\n    role: str | None = None\n    default_workspace_id: str | None = None",
+        "peekOfCode": "class AdminUpdateUser(BaseModel):\n    first_name: str | None = None\n    last_name: str | None = None\n    email: EmailStr | None = None\n    phone: str | None = None\n    password: str | None = None\n    role: str | None = None\n    default_workspace_id: str | None = None\n    prefer_original_language: bool | None = None",
         "detail": "ai.src.platform_core.api.schema.users",
         "documentation": {}
     },
@@ -23261,7 +23411,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
-        "peekOfCode": "class UserProfileModel(Base, TimestampMixin):\n    __tablename__ = \"user_profiles\"\n    user_id = Column(String, primary_key=True)\n    display_name = Column(String)\n    locale = Column(String, default=\"en\")\n    notifications_enabled = Column(Boolean, default=True)\n    default_workspace_id = Column(String)\n    default_agent_id = Column(String)\n    default_model = Column(String)\nclass UserCreate(BaseModel):",
+        "peekOfCode": "class UserProfileModel(Base, TimestampMixin):\n    __tablename__ = \"user_profiles\"\n    user_id = Column(String, primary_key=True)\n    display_name = Column(String)\n    locale = Column(String, default=\"en\")\n    notifications_enabled = Column(Boolean, default=True)\n    default_workspace_id = Column(String)\n    default_agent_id = Column(String)\n    default_model = Column(String)\n    prefer_original_language = Column(Boolean, default=True)",
         "detail": "ai.src.platform_core.db.models",
         "documentation": {}
     },
@@ -23270,7 +23420,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
-        "peekOfCode": "class UserCreate(BaseModel):\n    \"\"\"Schema for creating a user via the API.\"\"\"\n    id: str | None = None\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: Optional[str] = None\n    prompt: Optional[str] = None\n    selected_agent: Optional[str] = None\nclass MessageRequest(BaseModel):",
+        "peekOfCode": "class UserCreate(BaseModel):\n    \"\"\"Schema for creating a user via the API.\"\"\"\n    id: str | None = None\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: Optional[str] = None\n    prompt: Optional[str] = None\n    selected_agent: Optional[str] = None\n    prefer_original_language: bool | None = True",
         "detail": "ai.src.platform_core.db.models",
         "documentation": {}
     },
@@ -23830,6 +23980,69 @@
         "description": "ai.src.main",
         "peekOfCode": "api_router = APIRouter(prefix=\"/ai\")\napi_router.include_router(documents.router)\napi_router.include_router(email_relay.router)\napi_router.include_router(embed.router)\napi_router.include_router(notifications.router)\napi_router.include_router(usage.router)\nlog.info(\"Email Relay API initialized\")\n# -----------        platform core          -----------\napi_router.include_router(users.router)\napi_router.include_router(workspaces.router)",
         "detail": "ai.src.main",
+        "documentation": {}
+    },
+    {
+        "label": "BASE_URL",
+        "kind": 5,
+        "importPath": "ai.test.api.verify_api",
+        "description": "ai.test.api.verify_api",
+        "peekOfCode": "BASE_URL = \"http://localhost:8000\"  # Adjust if different\n# We need a user ID. Usually there is a default user or I can create one?\n# Or I can try to list users if there is an admin endpoint.\n# Let's assume I can use a hardcoded ID if I knew one, or I have to login.\n# Since I don't have a token, I might need to skip auth or use a test user.\n# Actually, the user's `pipenv run ai` command suggests the backend is running.\n# Let's try to verify if the server is up and if I can hit the profile endpoint.\n# I will try to get a profile for a dummy user, or see if I can find a user in the DB.\n# But I can't easily access the DB directly without credentials.\n# Let's check `ai/src/data/db.py` to see how DB is configured, maybe I can use python to query DB directly.",
+        "detail": "ai.test.api.verify_api",
+        "documentation": {}
+    },
+    {
+        "label": "verify_column",
+        "kind": 2,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "def verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')\n    found = False\n    for col in columns:\n        if col['name'] == 'prefer_original_language':\n            print(f\"Column 'prefer_original_language' found! Type: {col['type']}\")\n            found = True\n            break\n    if not found:",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "verify_persistence",
+        "kind": 2,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "def verify_persistence():\n    session = SessionLocal()\n    try:\n        # Create or get a dummy user profile\n        user_id = \"verification_test_user_default\"\n        # Delete if exists\n        session.execute(text(\"DELETE FROM user_profiles WHERE user_id = :uid\"), {\"uid\": user_id})\n        session.commit()\n        # Insert WITHOUT specifying prefer_original_language\n        print(\"Inserting test profile without specifying prefer_original_language (expecting default=True)...\")",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "verify_io",
+        "kind": 2,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "def verify_io():\n    session = SessionLocal()\n    user_id = \"verification_test_user\"\n    try:\n         session.execute(text(\"DELETE FROM user_profiles WHERE user_id = :uid\"), {\"uid\": user_id})\n         session.commit()\n         # Insert True\n         session.execute(text(\"\"\"\n            INSERT INTO user_profiles (user_id, prefer_original_language)\n            VALUES (:uid, :pref)",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "DATABASE_URL",
+        "kind": 5,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "DATABASE_URL = os.getenv(\"DATABASE_URL\")\nif not DATABASE_URL:\n    print(\"DATABASE_URL not found in env\")\n    sys.exit(1)\nprint(f\"Connecting to database...\")\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\ndef verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "kind": 5,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\ndef verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')\n    found = False\n    for col in columns:\n        if col['name'] == 'prefer_original_language':\n            print(f\"Column 'prefer_original_language' found! Type: {col['type']}\")\n            found = True",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "SessionLocal",
+        "kind": 5,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "SessionLocal = sessionmaker(bind=engine)\ndef verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')\n    found = False\n    for col in columns:\n        if col['name'] == 'prefer_original_language':\n            print(f\"Column 'prefer_original_language' found! Type: {col['type']}\")\n            found = True\n            break",
+        "detail": "ai.test.db.verify_db",
         "documentation": {}
     },
     {
