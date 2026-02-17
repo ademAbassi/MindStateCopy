@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import toast from "react-hot-toast";
 import {
-    FileSignature,
     Eraser,
     PenTool,
     Trash2,
