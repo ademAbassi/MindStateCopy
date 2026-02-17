@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { jsPDF } from "jspdf";
-import { ComarOCR } from "./ComarOCR";
 import {
     ArrowLeft,
     CheckCircle,
     AlertCircle,
     Camera,
     User,
-    CreditCard,
     Shield,
     X,
     Upload,
