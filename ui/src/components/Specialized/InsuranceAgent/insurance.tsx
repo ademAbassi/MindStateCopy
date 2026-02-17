@@ -25,6 +25,7 @@ import {
     getDataInLanguage,
 } from "../../../api/ocrService";
 import { BankBhFormData } from "../BankChat/bankForm.types";
+import {ComarOCR} from "./ComarOCR";
 
 // ============= TYPES POUR CARTE GRISE =============
 interface CarteGriseData {
