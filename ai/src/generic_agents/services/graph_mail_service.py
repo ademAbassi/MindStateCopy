@@ -1,7 +1,9 @@
 # ai/src/generic_agents/services/graph_mail_service.py
 import os
 import json
+import base64
 import requests
+from pathlib import Path
 from dotenv import load_dotenv
 
 from ..utils.logger import log
@@ -12,6 +14,42 @@ MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")
 MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID")
 MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET")
 SENDER_EMAIL = os.getenv("SENDER_EMAIL")
+
+# Path to the signature template
+_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+
+
+def _build_html_body(body: str) -> str:
+    """
+    Wrap plain-text body in HTML and append the email signature.
+    """
+    # Convert plain text to HTML paragraphs
+    paragraphs = body.strip().split("\n\n")
+    html_paragraphs = []
+    for p in paragraphs:
+        lines = p.replace("\n", "<br>")
+        html_paragraphs.append(f"<p style='margin:0 0 12px 0;font-family:Arial,sans-serif;font-size:14px;color:#333;'>{lines}</p>")
+    body_html = "\n".join(html_paragraphs)
+
+    # Load signature template
+    sig_path = _TEMPLATES_DIR / "email_signature.html"
+    try:
+        signature_html = sig_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        log.info("[GRAPH_MAIL] Signature template not found, sending without signature")
+        signature_html = ""
+
+
+
+    # Combine body + separator + signature
+    return f"""
+        <div style="font-family:Arial,sans-serif;">
+        {body_html}
+        <br>
+        <hr style="border:none;border-top:1px solid #e0e0e0;margin:20px 0;">
+        {signature_html}
+        </div>
+        """.strip()
 
 
 def get_graph_token():
@@ -64,13 +102,30 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
     message = {
         "subject": subject,
         "body": {
-            "contentType": "Text",
-            "content": body,
+            "contentType": "HTML",
+            "content": _build_html_body(body),
         },
         "toRecipients": [
             {"emailAddress": {"address": to}}
         ]
     }
+
+    # Attach logo as inline CID attachment
+    logo_path = _TEMPLATES_DIR / "logo_mindstate.png"
+    try:
+        logo_b64 = base64.b64encode(logo_path.read_bytes()).decode("utf-8")
+        message["attachments"] = [
+            {
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                "name": "logo_mindstate.png",
+                "contentType": "image/png",
+                "contentBytes": logo_b64,
+                "contentId": "logo_mindstate",
+                "isInline": True
+            }
+        ]
+    except FileNotFoundError:
+        log.info("[GRAPH_MAIL] Logo file not found, skipping inline attachment")
 
     # Add CC recipients if provided
     if cc:
