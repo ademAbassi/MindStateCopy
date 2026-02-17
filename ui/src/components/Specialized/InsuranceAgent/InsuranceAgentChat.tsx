@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     Loader2,
     Send,
@@ -7,6 +8,7 @@ import {
     ChevronDown,
     ChevronRight,
     AlertCircle,
+    Camera,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -51,6 +53,7 @@ const InsuranceAgentAvatar = () => (
 );
 
 const InsuranceAgentChat: React.FC = () => {
+    const navigate = useNavigate();
     const { userId } = useKeycloakUser();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
@@ -225,7 +228,6 @@ const InsuranceAgentChat: React.FC = () => {
 
             {/* Main Chat Area */}
             <div className="flex-1 flex flex-col relative h-full">
-                {/* Header */}
                 <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-6 shadow-sm z-10">
                     <div className="flex items-center gap-4">
                         <button onClick={() => setShowHistorySidebar(!showHistorySidebar)} className="md:hidden p-2 text-gray-500">
@@ -240,6 +242,14 @@ const InsuranceAgentChat: React.FC = () => {
                             </div>
                         </div>
                     </div>
+
+                    <button
+                        onClick={() => navigate("/insurance-agent/scan")}
+                        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all shadow-md active:scale-95"
+                    >
+                        <Camera size={18} />
+                        <span className="font-semibold text-sm">Scanner des documents</span>
+                    </button>
                 </header>
 
                 {/* Messages Container */}

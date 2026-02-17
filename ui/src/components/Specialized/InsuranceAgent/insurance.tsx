@@ -1192,22 +1192,20 @@ const Insurance: React.FC = () => {
     const ApiStatusIndicator = () => {
         return (
             <div
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-                    apiStatus === "connected"
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === "connected"
                         ? "bg-green-100 text-green-700 border border-green-200"
                         : apiStatus === "error"
                             ? "bg-yellow-100 text-yellow-700 border border-yellow-200"
                             : "bg-blue-100 text-blue-700 border border-blue-200"
-                }`}
+                    }`}
             >
                 <div
-                    className={`w-2 h-2 rounded-full ${
-                        apiStatus === "connected"
+                    className={`w-2 h-2 rounded-full ${apiStatus === "connected"
                             ? "bg-green-500"
                             : apiStatus === "error"
                                 ? "bg-yellow-500"
                                 : "bg-blue-500 animate-pulse"
-                    }`}
+                        }`}
                 ></div>
                 <span className="font-medium">
                     {apiStatus === "connected"
@@ -1254,7 +1252,7 @@ const Insurance: React.FC = () => {
                             } else if (showForm) {
                                 resetScan();
                             } else if (currentUploadStep === "cinFront") {
-                                navigate(-1);
+                                navigate("/insurance-agent/chat");
                             } else if (currentUploadStep === "cinBack") {
                                 setCurrentUploadStep("cinFront");
                                 handleRemoveFile("cinFront");
@@ -1379,11 +1377,10 @@ const Insurance: React.FC = () => {
                                     <div
                                         className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
                                         style={{
-                                            width: `${
-                                                (cinFrontData ? 33.33 : 0) +
+                                            width: `${(cinFrontData ? 33.33 : 0) +
                                                 (cinBackData ? 33.33 : 0) +
                                                 (carteGriseData ? 33.33 : 0)
-                                            }%`
+                                                }%`
                                         }}
                                     ></div>
                                 </div>
