@@ -129,6 +129,29 @@ interface ComarOCRProps {
   autoFilledFields?: string[];
 }
 
+// Helper function to parse dates from OCR (handles DD/MM/YYYY and YYYY/MM/DD formats)
+const parseDateString = (dateStr: string | Date | undefined): string => {
+  if (!dateStr) return "";
+  if (dateStr instanceof Date) {
+    return dateStr.toLocaleDateString('fr-FR');
+  }
+  
+  const str = String(dateStr);
+  // Handle DD/MM/YYYY format
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+    return str;
+  }
+  // Handle YYYY/MM/DD format (convert to DD/MM/YYYY)
+  if (/^\d{4}\/\d{2}\/\d{2,4}$/.test(str)) {
+    const parts = str.split('/');
+    const year = parts[0];
+    const month = parts[1];
+    const day = parts[2].padStart(2, '0');
+    return `${day}/${month}/${year}`;
+  }
+  return str;
+};
+
 const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData => ({
   // From OCR - Identité
   nom_prenom_raison_sociale: ocrData?.nameOrCompanyName && ocrData?.firstName 
@@ -136,9 +159,7 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
     : "",
   profession_souscripteur: ocrData?.profession || "",
   cin_passeport_num_souscripteur: ocrData?.idNumber || "",
-  cin_passeport_date_souscripteur: ocrData?.idIssueDate instanceof Date
-    ? ocrData.idIssueDate.toLocaleDateString('fr-FR')
-    : "",
+  cin_passeport_date_souscripteur: parseDateString(ocrData?.idIssueDate),
   identifiant_unique: "",
   telephone_souscripteur: "",
   fax_souscripteur: "",
@@ -154,15 +175,11 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
   residence_assure: ocrData?.address || "",
   ville_assure: "",
   code_postal_assure: "",
-  date_naissance_assure: ocrData?.dateOfBirth instanceof Date 
-    ? ocrData.dateOfBirth.toLocaleDateString('fr-FR')
-    : "",
+  date_naissance_assure: parseDateString(ocrData?.dateOfBirth),
   lieu_naissance_assure: ocrData?.placeOfBirth || "",
   profession_assure: ocrData?.profession || "",
   cin_passeport_num_assure: ocrData?.idNumber || "",
-  cin_passeport_date_assure: ocrData?.idIssueDate instanceof Date
-    ? ocrData.idIssueDate.toLocaleDateString('fr-FR')
-    : "",
+  cin_passeport_date_assure: parseDateString(ocrData?.idIssueDate),
   numero_permis_conduire: "",
   permis_delivre_le: "",
   permis_delivre_a: "",
@@ -275,37 +292,40 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
   useEffect(() => {
     const t = translationsRef.current;
-    const d = initialDataRef.current;
-    const next = dataLanguage === "arabic" ? t?.arabic || t?.french || d : t?.french || d;
-
-    if (next) {
-      console.log("📥 Receiving OCR data (", dataLanguage, "):", next);
-      setFormData(prev => ({
-        ...prev,
-        nom_prenom_raison_sociale: next.nameOrCompanyName && next.firstName 
-          ? `${next.nameOrCompanyName} ${next.firstName}` 
-          : prev.nom_prenom_raison_sociale,
-        nom_prenom_assure: next.nameOrCompanyName && next.firstName 
-          ? `${next.nameOrCompanyName} ${next.firstName}` 
-          : prev.nom_prenom_assure,
-        date_naissance_assure: next.dateOfBirth instanceof Date 
-          ? next.dateOfBirth.toLocaleDateString('fr-FR')
-          : prev.date_naissance_assure,
-        lieu_naissance_assure: next.placeOfBirth || prev.lieu_naissance_assure,
-        cin_passeport_num_souscripteur: next.idNumber || prev.cin_passeport_num_souscripteur,
-        cin_passeport_num_assure: next.idNumber || prev.cin_passeport_num_assure,
-        cin_passeport_date_souscripteur: next.idIssueDate instanceof Date
-          ? next.idIssueDate.toLocaleDateString('fr-FR')
-          : prev.cin_passeport_date_souscripteur,
-        cin_passeport_date_assure: next.idIssueDate instanceof Date
-          ? next.idIssueDate.toLocaleDateString('fr-FR')
-          : prev.cin_passeport_date_assure,
-        adresse_souscripteur: next.address || prev.adresse_souscripteur,
-        residence_assure: next.address || prev.residence_assure,
-        profession_souscripteur: next.profession || prev.profession_souscripteur,
-        profession_assure: next.profession || prev.profession_assure,
-      }));
+    if (!t) {
+      console.log("⚠️ No translations available");
+      return;
     }
+
+    // Get the correct translation based on selected language
+    const translation = dataLanguage === "arabic" ? t.arabic : t.french;
+    if (!translation) {
+      console.log("⚠️ No translation for language:", dataLanguage);
+      return;
+    }
+
+    console.log("📥 Receiving OCR translation data (", dataLanguage, "):", translation);
+    
+    setFormData(prev => ({
+      ...prev,
+      // Update all identity fields from translation
+      nom_prenom_raison_sociale: translation.nom && translation.prenom 
+        ? `${translation.nom} ${translation.prenom}` 
+        : prev.nom_prenom_raison_sociale,
+      nom_prenom_assure: translation.nom && translation.prenom 
+        ? `${translation.nom} ${translation.prenom}` 
+        : prev.nom_prenom_assure,
+      date_naissance_assure: translation.dateNaissance || prev.date_naissance_assure,
+      lieu_naissance_assure: translation.lieuNaissance || prev.lieu_naissance_assure,
+      cin_passeport_num_souscripteur: translation.numeroCarte || prev.cin_passeport_num_souscripteur,
+      cin_passeport_num_assure: translation.numeroCarte || prev.cin_passeport_num_assure,
+      cin_passeport_date_souscripteur: translation.dateEtablissement || prev.cin_passeport_date_souscripteur,
+      cin_passeport_date_assure: translation.dateEtablissement || prev.cin_passeport_date_assure,
+      adresse_souscripteur: translation.adresse || prev.adresse_souscripteur,
+      residence_assure: translation.adresse || prev.residence_assure,
+      profession_souscripteur: translation.profession || prev.profession_souscripteur,
+      profession_assure: translation.profession || prev.profession_assure,
+    }));
   }, [dataLanguage]);
 
   const handleInputChange = (field: keyof ComarFormData, value: any) => {
