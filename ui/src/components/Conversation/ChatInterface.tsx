@@ -1932,10 +1932,15 @@ export default function ChatInterface({
     const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
-    // GitHub code analysis modal state
+    // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
-    const [isAnalyzingGitHub, setIsAnalyzingGitHub] = useState(false);
+    const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr'>('analyze');
+    const [gitHubPrTitle, setGitHubPrTitle] = useState("");
+    const [gitHubPrHead, setGitHubPrHead] = useState("");
+    const [gitHubPrBase, setGitHubPrBase] = useState("main");
+    const [gitHubPrBody, setGitHubPrBody] = useState("");
+    const [isGitHubActionLoading, setIsGitHubActionLoading] = useState(false);
 
     // SharePoint folder analysis modal state
     const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
@@ -2259,25 +2264,60 @@ export default function ChatInterface({
             return;
         }
 
-        setIsAnalyzingGitHub(true);
+        setIsGitHubActionLoading(true);
         try {
             // Enable web search for GitHub analysis
             setWebSearchEnabled(true);
 
             // Add a message to the chat about the GitHub analysis request
             const analysisMessage = `Please analyze the code from this GitHub repository: ${gitHubRepoUrl}`;
-            setInput(analysisMessage);
 
             // Close the modal
             setIsGitHubModalOpen(false);
             setGitHubRepoUrl("");
 
-            toast.success("GitHub repository URL loaded. Ready to analyze!");
+            await handleSend(analysisMessage);
+            toast.success("GitHub repository analysis request sent.");
         } catch (err) {
             console.error("Error handling GitHub analysis:", err);
             toast.error("Failed to process GitHub repository");
         } finally {
-            setIsAnalyzingGitHub(false);
+            setIsGitHubActionLoading(false);
+        }
+    };
+
+    // Handle GitHub PR creation
+    const handleCreateGitHubPR = async () => {
+        if (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) {
+            toast.error("Please fill in all required fields (Repo URL, Title, and Head Branch)");
+            return;
+        }
+
+        setIsGitHubActionLoading(true);
+        try {
+            const prompt = `Please create a Pull Request for the following repository:\n\n` +
+                `Repository: ${gitHubRepoUrl.trim()}\n` +
+                `Title: ${gitHubPrTitle.trim()}\n` +
+                `Base Branch: ${gitHubPrBase.trim()}\n` +
+                `Head Branch: ${gitHubPrHead.trim()}\n\n` +
+                `Body:\n${gitHubPrBody.trim() || "No description provided."}\n\n` +
+                `Confirm and create the PR.`;
+
+            // Close the modal
+            setIsGitHubModalOpen(false);
+            setGitHubRepoUrl("");
+            setGitHubPrTitle("");
+            setGitHubPrHead("");
+            setGitHubPrBase("main");
+            setGitHubPrBody("");
+
+            await handleSend(prompt);
+            toast.success("Pull Request creation request sent to agent.");
+        } catch (err) {
+            console.error("Error creating PR request:", err);
+            toast.error("Failed to process PR request");
+        } finally {
+            setIsGitHubActionLoading(false);
         }
     };
 
@@ -3954,7 +3994,7 @@ export default function ChatInterface({
                 }}
             />
 
-            {/* GitHub Code Analysis Modal */}
+            {/* GitHub Integration Modal */}
             {isGitHubModalOpen && createPortal(
                 <div style={{
                     position: 'fixed',
@@ -3966,136 +4006,283 @@ export default function ChatInterface({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    zIndex: 1000,
-                }}>
+                    zIndex: 10000,
+                }}
+                    onClick={() => setIsGitHubModalOpen(false)}
+                >
                     <div style={{
                         backgroundColor: 'white',
-                        borderRadius: '12px',
-                        padding: '32px',
-                        maxWidth: '500px',
+                        borderRadius: '16px',
+                        padding: '0',
+                        maxWidth: '560px',
                         width: '90%',
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-                    }}>
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                        overflow: 'hidden',
+                    }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Header */}
                         <div style={{
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            marginBottom: '24px',
+                            padding: '24px 24px 16px',
+                            borderBottom: '1px solid #F3F4F6',
                         }}>
-                            <h2 style={{
-                                margin: 0,
-                                fontSize: '20px',
-                                fontWeight: '600',
-                                color: '#1F2937',
-                            }}>
-                                Analyze GitHub Repository
-                            </h2>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <img src={githubIcon} alt="GitHub" width={28} height={28} />
+                                <h2 style={{
+                                    margin: 0,
+                                    fontSize: '20px',
+                                    fontWeight: '600',
+                                    color: '#111827',
+                                }}>
+                                    GitHub Actions
+                                </h2>
+                            </div>
                             <button
-                                onClick={() => {
-                                    setIsGitHubModalOpen(false);
-                                    setGitHubRepoUrl("");
-                                }}
+                                onClick={() => setIsGitHubModalOpen(false)}
                                 style={{
                                     background: 'none',
                                     border: 'none',
                                     fontSize: '24px',
                                     cursor: 'pointer',
-                                    color: '#6B7280',
+                                    color: '#9CA3AF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
                                 }}
                             >
-                                ✕
+                                <IconX size={24} />
                             </button>
                         </div>
 
-                        <div style={{ marginBottom: '24px' }}>
-                            <label style={{
-                                display: 'block',
-                                marginBottom: '8px',
-                                fontSize: '14px',
-                                fontWeight: '500',
-                                color: '#374151',
-                            }}>
-                                GitHub Repository URL
-                            </label>
-                            <input
-                                type="text"
-                                placeholder="https://github.com/username/repository"
-                                value={gitHubRepoUrl}
-                                onChange={(e) => setGitHubRepoUrl(e.target.value)}
-                                onKeyPress={(e) => {
-                                    if (e.key === 'Enter' && !isAnalyzingGitHub) {
-                                        handleAnalyzeGitHub();
-                                    }
-                                }}
+                        {/* Tabs */}
+                        <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 16px' }}>
+                            <button
+                                onClick={() => setGitHubActiveTab('analyze')}
                                 style={{
-                                    width: '100%',
                                     padding: '12px 16px',
-                                    border: '1px solid #D1D5DB',
-                                    borderRadius: '8px',
                                     fontSize: '14px',
-                                    fontFamily: 'inherit',
-                                    boxSizing: 'border-box',
-                                    transition: 'border-color 0.2s',
+                                    fontWeight: '500',
+                                    color: gitHubActiveTab === 'analyze' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                    borderRight: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
                                 }}
-                                onFocus={(e) => {
-                                    e.currentTarget.style.borderColor = '#7C3AED';
-                                    e.currentTarget.style.outline = 'none';
+                            >
+                                Analyze Repository
+                            </button>
+                            <button
+                                onClick={() => setGitHubActiveTab('pr')}
+                                style={{
+                                    padding: '12px 16px',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: gitHubActiveTab === 'pr' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'pr' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                    borderRight: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
                                 }}
-                                onBlur={(e) => {
-                                    e.currentTarget.style.borderColor = '#D1D5DB';
-                                }}
-                            />
-                            <p style={{
-                                marginTop: '8px',
-                                fontSize: '12px',
-                                color: '#6B7280',
-                            }}>
-                                Enter a GitHub repository URL to analyze the code structure, dependencies, and codebase.
-                            </p>
+                            >
+                                Create Pull Request
+                            </button>
                         </div>
 
-                        <div style={{
-                            display: 'flex',
-                            gap: '12px',
-                            justifyContent: 'flex-end',
-                        }}>
-                            <button
-                                onClick={() => {
-                                    setIsGitHubModalOpen(false);
-                                    setGitHubRepoUrl("");
-                                }}
-                                disabled={isAnalyzingGitHub}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: '1px solid #D1D5DB',
-                                    borderRadius: '8px',
-                                    backgroundColor: '#F9FAFB',
+                        <div style={{ padding: '24px', maxHeight: '70vh', overflowY: 'auto' }}>
+                            <div style={{ marginBottom: '20px' }}>
+                                <label style={{
+                                    display: 'block',
+                                    marginBottom: '8px',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
                                     color: '#374151',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: isAnalyzingGitHub ? 'not-allowed' : 'pointer',
-                                    opacity: isAnalyzingGitHub ? 0.5 : 1,
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleAnalyzeGitHub}
-                                disabled={isAnalyzingGitHub || !gitHubRepoUrl.trim()}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: !gitHubRepoUrl.trim() || isAnalyzingGitHub ? 'not-allowed' : 'pointer',
-                                    opacity: isAnalyzingGitHub ? 0.7 : 1,
-                                }}
-                            >
-                                {isAnalyzingGitHub ? 'Analyzing...' : 'Analyze Code'}
-                            </button>
+                                }}>
+                                    Repository URL <span style={{ color: '#EF4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="https://github.com/username/repository"
+                                    value={gitHubRepoUrl}
+                                    onChange={(e) => setGitHubRepoUrl(e.target.value)}
+                                    style={{
+                                        width: '100%',
+                                        padding: '12px 16px',
+                                        border: '1px solid #D1D5DB',
+                                        borderRadius: '8px',
+                                        fontSize: '14px',
+                                        fontFamily: 'inherit',
+                                        boxSizing: 'border-box',
+                                    }}
+                                />
+                            </div>
+
+                            {gitHubActiveTab === 'analyze' ? (
+                                <div>
+                                    <div style={{
+                                        padding: '16px',
+                                        backgroundColor: '#F9FAFB',
+                                        borderRadius: '12px',
+                                        marginBottom: '24px',
+                                        border: '1px solid #E5E7EB',
+                                    }}>
+                                        <p style={{
+                                            margin: 0,
+                                            fontSize: '13px',
+                                            color: '#6B7280',
+                                            lineHeight: '1.6',
+                                        }}>
+                                            The agent will explore the repository structure, read key files, and provide a comprehensive analysis of the codebase.
+                                        </p>
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => setIsGitHubModalOpen(false)}
+                                            disabled={isGitHubActionLoading}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleAnalyzeGitHub}
+                                            disabled={isGitHubActionLoading || !gitHubRepoUrl.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: !gitHubRepoUrl.trim() || isGitHubActionLoading ? 'not-allowed' : 'pointer',
+                                                transition: 'background-color 0.2s',
+                                            }}
+                                        >
+                                            {isGitHubActionLoading ? 'Processing...' : 'Analyze Code'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                    <div>
+                                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            PR Title <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Introduce new feature X"
+                                            value={gitHubPrTitle}
+                                            onChange={(e) => setGitHubPrTitle(e.target.value)}
+                                            style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                        />
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '16px' }}>
+                                        <div style={{ flex: 1 }}>
+                                            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                                Base Branch <span style={{ color: '#EF4444' }}>*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="main"
+                                                value={gitHubPrBase}
+                                                onChange={(e) => setGitHubPrBase(e.target.value)}
+                                                style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                            />
+                                        </div>
+                                        <div style={{ flex: 1 }}>
+                                            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                                Head Branch (Source) <span style={{ color: '#EF4444' }}>*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="feature-branch"
+                                                value={gitHubPrHead}
+                                                onChange={(e) => setGitHubPrHead(e.target.value)}
+                                                style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            Description
+                                        </label>
+                                        <textarea
+                                            placeholder="What does this PR change?"
+                                            value={gitHubPrBody}
+                                            onChange={(e) => setGitHubPrBody(e.target.value)}
+                                            rows={4}
+                                            style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'vertical' }}
+                                        />
+                                    </div>
+
+                                    <div style={{
+                                        padding: '12px 16px',
+                                        backgroundColor: '#EFF6FF',
+                                        borderRadius: '10px',
+                                        border: '1px solid #DBEAFE',
+                                        fontSize: '12px',
+                                        color: '#3B82F6',
+                                    }}>
+                                        ℹ️ The agent will check branch existence and draft the PR. Final confirmation will happen in the chat.
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                                        <button
+                                            onClick={() => setIsGitHubModalOpen(false)}
+                                            disabled={isGitHubActionLoading}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleCreateGitHubPR}
+                                            disabled={isGitHubActionLoading || !gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) ? '#D1D5DB' : '#7C3AED',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim() || isGitHubActionLoading) ? 'not-allowed' : 'pointer',
+                                                transition: 'background-color 0.2s',
+                                            }}
+                                        >
+                                            {isGitHubActionLoading ? 'Preparing...' : 'Create PR'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>,
