@@ -385,8 +385,7 @@ def create_bar_chart(
     y_column: str,
     title: Optional[str] = None,
     color_column: Optional[str] = None,
-    orientation: Optional[str] = "v",
-    insight: Optional[str] = None
+    orientation: Optional[str] = "v"
 ) -> str:
     """
     Create a bar chart from the uploaded data.
@@ -397,8 +396,6 @@ def create_bar_chart(
         title: Chart title (optional, auto-generated if not provided)
         color_column: Column to use for color grouping (optional)
         orientation: 'v' for vertical bars, 'h' for horizontal bars
-        insight: Detailed analytical commentary about what this chart shows.
-                 REQUIRED: Provide 2-3 sentences of deep insight.
         
     Returns:
         Message with chart ID that will be displayed
@@ -515,17 +512,15 @@ def create_bar_chart(
             "x_column": x_column,
             "y_column": y_column,
             "color_column": color_column,
-            "orientation": orientation,
-            "insight": insight
+            "orientation": orientation
         }
         chart_data = _save_chart(fig, "bar", title, metadata)
         
-        insight_text = f"\n\n**Analysis:** {insight}" if insight else ""
         return f"""📊 **Bar Chart Created: {title}**
 
 [CHART_ID:{chart_data['id']}]
 
-The chart shows {y_column} values grouped by {x_column}.{insight_text}
+The chart shows {y_column} values grouped by {x_column}.
 """
     except Exception as e:
         log.error(f"[CHART] Error creating bar chart: {e}")
@@ -537,8 +532,7 @@ def create_line_chart(
     x_column: str,
     y_column: str,
     title: Optional[str] = None,
-    color_column: Optional[str] = None,
-    insight: Optional[str] = None
+    color_column: Optional[str] = None
 ) -> str:
     """
     Create a line chart from the uploaded data. Best for time series or trends.
@@ -548,8 +542,6 @@ def create_line_chart(
         y_column: Column name for Y axis (values)
         title: Chart title (optional)
         color_column: Column to use for multiple lines (optional)
-        insight: Detailed analytical commentary about what this chart shows.
-                 REQUIRED: Provide 2-3 sentences of deep insight.
         
     Returns:
         Message with chart ID that will be displayed
@@ -601,15 +593,14 @@ def create_line_chart(
             type='linear', autorange=True, rangemode='tozero',
         )
 
-        metadata = {"x_column": x_column, "y_column": y_column, "insight": insight}
+        metadata = {"x_column": x_column, "y_column": y_column}
         chart_data = _save_chart(fig, "line", title, metadata)
         
-        insight_text = f"\n\n**Analysis:** {insight}" if insight else ""
         return f"""📈 **Line Chart Created: {title}**
 
 [CHART_ID:{chart_data['id']}]
 
-The chart shows the trend of {y_column} across {x_column}.{insight_text}
+The chart shows the trend of {y_column} across {x_column}.
 """
     except Exception as e:
         log.error(f"[CHART] Error creating line chart: {e}")
