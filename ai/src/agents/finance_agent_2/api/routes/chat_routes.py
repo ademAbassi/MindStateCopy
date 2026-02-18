@@ -19,7 +19,8 @@ from ...services.finance_chat_service import (
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
 from ...tools.finance_tool import get_finance_context
-from ...tools.chart_tool import get_charts, clear_charts
+from ...tools.chart_tool import get_charts, clear_charts, get_charts_from_db
+from ...tools.report_tool import get_report, clear_report
 from ...api.schemas.finance_agent import (
     ChatResponse, 
     ConversationResponse, 
@@ -251,6 +252,7 @@ async def get_history(
 ):
     """
     Get conversation history.
+    Returns messages AND any charts that were generated during this conversation.
     """
     conversation = get_conversation(conversation_id=conversation_id, db=db)
     if not conversation:
@@ -259,13 +261,27 @@ async def get_history(
     history = get_session_history(conversation_id)
     messages = history.messages
     
+    # Load persisted charts from database
+    saved_charts = get_charts_from_db(conversation_id)
+    chart_data_list = [
+        ChartData(
+            id=c["id"],
+            type=c["type"],
+            title=c["title"],
+            plotly_json=c["plotly_json"],
+        )
+        for c in saved_charts
+        if c.get("plotly_json")
+    ] or None
+    
     return HistoryResponse(
         conversation_id=conversation_id,
         messages=[
             Message(role="user" if m.type == "human" else "assistant", content=m.content)
             for m in messages
         ],
-        count=len(messages)
+        count=len(messages),
+        charts=chart_data_list,
     )
 
 
@@ -300,3 +316,21 @@ async def get_chart(conversation_id: str, filename: str):
         chart_path = fallback_path
         
     return FileResponse(chart_path)
+
+
+@router.get("/reports/{conversation_id}/{filename}")
+async def get_report_file(conversation_id: str, filename: str):
+    """
+    Serve a generated PDF report file.
+    """
+    from ...config import TEMP_DIR
+
+    report_path = TEMP_DIR / "reports" / conversation_id / filename
+    if not report_path.exists():
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    return FileResponse(
+        report_path,
+        media_type="application/pdf",
+        filename=filename,
+    )
