@@ -84,6 +84,7 @@ export interface HistoryResponse {
     conversation_id: string;
     messages: Message[];
     count: number;
+    charts?: ChartData[];  // All charts generated in this conversation
 }
 
 export interface SessionInfo {

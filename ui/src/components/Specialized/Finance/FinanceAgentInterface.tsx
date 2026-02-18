@@ -206,7 +206,7 @@ interface SessionInfo {
     messageCount: number;
 }
 
-// Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
+// Avatar pour l'utilisateur (modifié pour correspondre à l'icône de référence)
 const UserAvatar = ({
     profileImage,
     initials = "U",
@@ -220,63 +220,65 @@ const UserAvatar = ({
         <div style={{
             width: '40px',
             height: '40px',
-            borderRadius: '20px',
-            background: '#F0F0F0',
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #7CF0A4 0%, #5EE38B 50%, #4CD47A 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
-            boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
+            position: 'relative',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
         }}>
-            {profileImage ? (
-                <img
-                    src={profileImage}
-                    alt={profileAlt}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-            ) : (
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#595959' }}>{initials}</div>
-            )}
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                {/* Silhouette Tête */}
+                <circle cx="12" cy="8" r="4" fill="#1A1C3C" />
+                {/* Silhouette Corps */}
+                <path d="M4 21C4 16.5817 7.58172 13 12 13C16.4183 13 20 16.5817 20 21V22H4V21Z" fill="#1A1C3C" />
+                {/* Point vert au centre du corps (comme sur la référence) */}
+                <circle cx="12" cy="17.5" r="1.5" fill="#5EE38B" />
+            </svg>
         </div>
     );
 };
 
-// Avatar pour l'agent financier (avec le nouveau SVG)
+// Avatar pour l'agent financier (gradient circle design — matches reference sphere)
 const FinanceAgentAvatar = () => (
     <div style={{
         width: '40px',
         height: '40px',
-        borderRadius: '20px',
-        background: '#007C9F',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
+        borderRadius: '50%',
+        position: 'relative',
+        /* soft green glow around the sphere */
+        boxShadow: '0 0 12px 4px rgba(140, 200, 100, 0.25)',
     }}>
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
-            <g clipPath="url(#clip0_1434_3452)">
-                <path d="M14.25 19V12.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M23.75 19V15.8333" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M19 19V17.4167" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M4.75 6.33334H33.25" stroke="white" strokeWidth="2" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path
-                    d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334"
-                    stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M19 25.3333V31.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M14.25 31.6667H23.75" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-            </g>
-            <defs>
-                <clipPath id="clip0_1434_3452">
-                    <rect width="38" height="38" fill="white" />
-                </clipPath>
-            </defs>
-        </svg>
+        {/* Base sphere: dark top-left → olive-yellow bottom-left → green bottom-right */}
+        <div style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: '50%',
+            background: `
+                radial-gradient(circle at 35% 75%, rgba(180, 190, 60, 0.95) 0%, transparent 55%),
+                radial-gradient(circle at 70% 80%, rgba(60, 170, 90, 0.9) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(30, 60, 30, 1) 0%, rgba(15, 30, 20, 1) 100%)
+            `,
+        }} />
+        {/* 3-D shading: dark vignette on top half, lighter on bottom */}
+        <div style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: '50%',
+            background: `
+                radial-gradient(ellipse 80% 60% at 50% 25%, rgba(0, 0, 0, 0.55) 0%, transparent 70%),
+                radial-gradient(circle at 50% 90%, rgba(120, 180, 80, 0.3) 0%, transparent 50%)
+            `,
+        }} />
+        {/* Specular highlight — small subtle light on upper-left */}
+        <div style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.12) 0%, transparent 35%)',
+        }} />
     </div>
 );
 
@@ -391,11 +393,11 @@ const QuickActionCards = ({
             className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="text-sm text-gray-700">{riskLabel}</span>
         </button>
@@ -408,8 +410,8 @@ const QuickActionCards = ({
             className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="text-sm text-gray-700">{auditLabel}</span>
         </button>
@@ -441,7 +443,14 @@ const translations = {
         welcomeMessage: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
         placeholder: "Posez votre question financière ici...",
         agentTitle: "Agent Financier",
-        thinking: "Analyse en cours...",
+        thinking: "Agent Financier réfléchit ...",
+        thinkingSteps: [
+            "Analyse de votre demande...",
+            "Consultation des données financières...",
+            "Calcul des indicateurs clés...",
+            "Génération des graphiques...",
+            "Finalisation de la réponse..."
+        ],
         processing: "Traitement du fichier...",
         download: "Télécharger",
         downloaded: "Téléchargé",
@@ -499,7 +508,14 @@ const translations = {
         welcomeMessage: "Welcome to Finance Agent - Pro Intelligence 👋",
         placeholder: "Ask your financial question here...",
         agentTitle: "Financial Agent",
-        thinking: "Analysis in progress...",
+        thinking: "Financial Agent is thinking ...",
+        thinkingSteps: [
+            "Analyzing your request...",
+            "Consulting financial data...",
+            "Calculating key metrics...",
+            "Generating charts...",
+            "Finalizing response..."
+        ],
         processing: "File processing...",
         download: "Download",
         downloaded: "Downloaded",
@@ -703,6 +719,7 @@ export default function FinanceAgentInterface() {
 
     // État pour la langue actuelle
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const [thinkingMessage, setThinkingMessage] = useState("");
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -747,7 +764,30 @@ export default function FinanceAgentInterface() {
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, thinking, uploading]);
+    }, [messages, thinking, uploading, thinkingMessage]);
+
+    // Dynamic thinking message effect
+    useEffect(() => {
+        if (!thinking && !uploading) {
+            setThinkingMessage("");
+            return;
+        }
+
+        const steps = t.thinkingSteps || [t.thinking];
+        let index = 0;
+
+        // Set initial message
+        setThinkingMessage(uploading ? t.processing : steps[0]);
+
+        if (uploading) return; // Keep static message for uploading if preferred, or use a separate list
+
+        const interval = setInterval(() => {
+            index = (index + 1) % steps.length;
+            setThinkingMessage(steps[index]);
+        }, 3000);
+
+        return () => clearInterval(interval);
+    }, [thinking, uploading, t]);
 
     useEffect(() => {
         loadSessions();
@@ -877,6 +917,18 @@ export default function FinanceAgentInterface() {
                 pdfUrl: msg.pdf_url,
                 timestamp: new Date(),
             }));
+
+            // Attach persisted charts to the last assistant message so they re-render
+            if (history.charts && history.charts.length > 0 && formattedMessages.length > 0) {
+                // Find the last assistant message and attach all charts to it
+                for (let i = formattedMessages.length - 1; i >= 0; i--) {
+                    if (formattedMessages[i].role === 'assistant') {
+                        formattedMessages[i].charts = history.charts;
+                        break;
+                    }
+                }
+            }
+
             setMessages(formattedMessages.length > 0 ? formattedMessages : [{
                 role: "assistant",
                 content: t.welcomeMessage,
@@ -1088,20 +1140,26 @@ export default function FinanceAgentInterface() {
     const handleFileUpload = async (userMessage?: string) => {
         if (!file || uploading) return;
 
+        // Capture des données avant de vider le state pour un feedback immédiat
+        const fileToUpload = file;
+        const messageContent = userMessage?.trim();
+
         setUploading(true);
         setShowWelcomeScreen(false);
+
+        // On vide les champs immédiatement pour une sensation de réactivité
+        setFile(null);
+        setInput("");
 
         const userMsg: Message = {
             role: "user",
             timestamp: new Date(),
         };
 
-        if (userMessage && userMessage.trim()) {
-            userMsg.content = userMessage.trim();
+        if (messageContent) {
+            userMsg.content = messageContent;
         }
-        if (file) {
-            userMsg.file = file;
-        }
+        userMsg.file = fileToUpload;
 
         setMessages(prev => [...prev, userMsg]);
 
@@ -1112,19 +1170,19 @@ export default function FinanceAgentInterface() {
             if (sessionId) {
                 setThinking(true);
                 response = await financeAgentService.sendMessage(
-                    userMessage || t.analyzeFile,
+                    messageContent || t.analyzeFile,
                     sessionId,
-                    file
+                    fileToUpload
                 );
             } else {
-                response = await financeAgentService.startSession(userMessage || t.analyzeFile, file);
+                response = await financeAgentService.startSession(messageContent || t.analyzeFile, fileToUpload);
                 currentConversationId = response.conversation_id;
                 setSessionId(currentConversationId);
 
                 const newSession: SessionInfo = {
                     id: currentConversationId,
-                    title: `${file.name.split('.')[0]}`,
-                    preview: userMessage?.trim() || t.fileUploaded,
+                    title: `${fileToUpload.name.split('.')[0]}`,
+                    preview: messageContent || t.fileUploaded,
                     lastActivity: new Date().toISOString(),
                     messageCount: 2
                 };
@@ -1137,14 +1195,14 @@ export default function FinanceAgentInterface() {
                 ...prev,
                 {
                     role: "assistant",
-                    content: response.response || `${file.name} ${t.uploadSuccess}`,
+                    content: response.response || `${fileToUpload.name} ${t.uploadSuccess}`,
                     kpis: response.kpis || undefined,
                     charts: response.charts || undefined,
                     timestamp: new Date(),
                 },
             ]);
 
-            showNotification("success", `${file.name} ${t.uploadSuccess}`);
+            showNotification("success", `${fileToUpload.name} ${t.uploadSuccess}`);
 
         } catch (error: any) {
             const errorMsg = error.message || t.uploadError;
@@ -1157,7 +1215,6 @@ export default function FinanceAgentInterface() {
         } finally {
             setUploading(false);
             setThinking(false);
-            setFile(null);
         }
     };
 
@@ -1172,8 +1229,8 @@ export default function FinanceAgentInterface() {
         setShowWelcomeScreen(false);
 
         if (file) {
-            await handleFileUpload(input.trim());
-            setInput("");
+            const userMsg = input.trim();
+            handleFileUpload(userMsg); // On ne l'attend plus ici pour vider les champs tout de suite
             return;
         }
 
@@ -1397,6 +1454,11 @@ export default function FinanceAgentInterface() {
     };
 
     const styles = `
+        * {
+            box-sizing: border-box;
+            outline: none !important;
+        }
+
         .conversations-sidebar-new {
             width: 320px;
             min-width: 320px;
@@ -1563,16 +1625,53 @@ export default function FinanceAgentInterface() {
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            border-radius: 16px;
-            border: 1px solid #F0F0F0;
+            border-radius: 0;
+            border: none !important;
             margin: 0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            box-shadow: none !important;
             height: 100%;
             transition: margin-right 0.3s ease;
             margin-right: ${showHistorySidebar ? '320px' : '0'};
         }
 
-        .message-input-container {
+        /* Thinking indicator */
+        .thinking-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.04);
+            border-radius: 16px;
+            width: fit-content;
+            margin-top: 8px;
+        }
+
+        .thinking-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #B0B8C1;
+            animation: thinkingPulse 1.5s ease-in-out infinite;
+        }
+
+        .thinking-text {
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 400;
+            color: #8C9BAA;
+            letter-spacing: 0.01em;
+        }
+
+        @keyframes thinkingPulse {
+            0%, 100% { opacity: 0.4; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .message-input-container,
+        .message-input-container:focus,
+        .message-input-container:focus-within,
+        .message-input-container:focus-visible,
+        .message-input-container:active {
             display: flex;
             width: 100%;
             max-width: 1000px;
@@ -1582,10 +1681,12 @@ export default function FinanceAgentInterface() {
             gap: 12px;
             border-radius: 16px;
             background: #F5F5F5;
-            margin: 0 auto 24px auto;
+            margin: 0 auto 8px auto;
             box-sizing: border-box;
             position: relative;
-            border: 1px solid #E5E5E5;
+            border: none !important;
+            box-shadow: none !important;
+            outline: none !important;
         }
 
         .input-content {
@@ -1665,9 +1766,6 @@ export default function FinanceAgentInterface() {
         }
 
         .input-info-text {
-            position: absolute;
-            left: 16px;
-            bottom: 80px;
             color: #8C8C8C;
             font-size: 12px;
             font-family: 'Inter', sans-serif;
@@ -1676,6 +1774,11 @@ export default function FinanceAgentInterface() {
             align-items: center;
             gap: 4px;
             pointer-events: none;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto 16px auto;
+            padding: 0 8px;
+            box-sizing: border-box;
         }
 
         .info-icon {
@@ -1687,13 +1790,22 @@ export default function FinanceAgentInterface() {
             color: #8C8C8C;
         }
 
-        .input-wrapper {
+        .input-wrapper,
+        .input-wrapper:focus,
+        .input-wrapper:focus-within,
+        .input-wrapper:focus-visible,
+        .input-wrapper:active {
             width: 100%;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+            align-items: center;
             padding: 0 24px;
             box-sizing: border-box;
             position: relative;
+            flex-shrink: 0;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
         }
 
         .messages-container {
@@ -1702,6 +1814,12 @@ export default function FinanceAgentInterface() {
             padding: 24px;
             min-height: 0;
             position: relative;
+        }
+
+        .messages-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
         }
 
    .messages-container::before {
@@ -1804,9 +1922,10 @@ export default function FinanceAgentInterface() {
         }
 
         .user-message-avatar {
-            background: #059669;
+            background: transparent;
             order: 1;
             margin-top: 8px;
+            box-shadow: none !important;
         }
 
         .avatar-image-in-message {
@@ -1885,10 +2004,11 @@ export default function FinanceAgentInterface() {
             gap: 12px;
             padding: 12px;
             background: white;
-            border: 1px solid #D9D9D9;
+            border: none;
             border-radius: 12px;
             width: fit-content;
             max-width: 100%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
         .file-message-container {
@@ -1897,11 +2017,12 @@ export default function FinanceAgentInterface() {
             gap: 12px;
             padding: 12px;
             background: white;
-            border: 1px solid #D9D9D9;
+            border: none;
             border-radius: 12px;
             margin-bottom: 8px;
             width: fit-content;
             max-width: 100%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
         .file-icon-new {
@@ -2366,6 +2487,9 @@ export default function FinanceAgentInterface() {
             justify-content: center;
             min-height: 60vh;
             text-align: center;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
         }
 
         .welcome-glow {
@@ -2402,12 +2526,11 @@ export default function FinanceAgentInterface() {
             z-index: 10;
             width: 64px;
             height: 64px;
-            border-radius: 32px;
-            background: #007C9F;
+            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 20px rgba(0, 124, 159, 0.3);
+            overflow: hidden;
         }
 
         .welcome-title {
@@ -2438,7 +2561,7 @@ export default function FinanceAgentInterface() {
                 <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
                     ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
                     : "bg-red-50/95 border-red-300 text-red-800"
-                }`}>
+                    }`}>
                     {notification.type === "success" ? (
                         <CheckCircle className="w-5 h-5 flex-shrink-0" />
                     ) : (
@@ -2610,38 +2733,45 @@ export default function FinanceAgentInterface() {
                         </div>
 
                         {/* ZONE MESSAGES */}
-                        <div className="messages-container" ref={messagesEndRef}>
+                        <div className="messages-container">
                             {showWelcomeScreen ? (
                                 /* ÉCRAN D'ACCUEIL AVEC CARTES D'ACTIONS RAPIDES */
                                 <div className="welcome-screen">
                                     <div className="welcome-glow"></div>
 
                                     <div className="welcome-avatar-container">
-                                        <div className="welcome-avatar">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 38 38" fill="none">
-                                                <g clipPath="url(#clip0_1434_3452)">
-                                                    <path d="M14.25 19V12.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M23.75 19V15.8333" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M19 19V17.4167" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M4.75 6.33334H33.25" stroke="white" strokeWidth="2" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path
-                                                        d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334"
-                                                        stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                    <path d="M19 25.3333V31.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M14.25 31.6667H23.75" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                </g>
-                                                <defs>
-                                                    <clipPath id="clip0_1434_3452">
-                                                        <rect width="38" height="38" fill="white" />
-                                                    </clipPath>
-                                                </defs>
-                                            </svg>
+                                        <div className="welcome-avatar" style={{
+                                            position: 'relative',
+                                            boxShadow: '0 0 20px 6px rgba(140, 200, 100, 0.3)',
+                                        }}>
+                                            {/* Base sphere */}
+                                            <div style={{
+                                                position: 'absolute',
+                                                inset: 0,
+                                                borderRadius: '50%',
+                                                background: `
+                                                    radial-gradient(circle at 35% 75%, rgba(180, 190, 60, 0.95) 0%, transparent 55%),
+                                                    radial-gradient(circle at 70% 80%, rgba(60, 170, 90, 0.9) 0%, transparent 50%),
+                                                    radial-gradient(circle at 50% 50%, rgba(30, 60, 30, 1) 0%, rgba(15, 30, 20, 1) 100%)
+                                                `,
+                                            }} />
+                                            {/* 3-D shading */}
+                                            <div style={{
+                                                position: 'absolute',
+                                                inset: 0,
+                                                borderRadius: '50%',
+                                                background: `
+                                                    radial-gradient(ellipse 80% 60% at 50% 25%, rgba(0, 0, 0, 0.55) 0%, transparent 70%),
+                                                    radial-gradient(circle at 50% 90%, rgba(120, 180, 80, 0.3) 0%, transparent 50%)
+                                                `,
+                                            }} />
+                                            {/* Specular highlight */}
+                                            <div style={{
+                                                position: 'absolute',
+                                                inset: 0,
+                                                borderRadius: '50%',
+                                                background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.12) 0%, transparent 35%)',
+                                            }} />
                                         </div>
                                     </div>
 
@@ -2662,257 +2792,235 @@ export default function FinanceAgentInterface() {
                                 </div>
                             ) : (
                                 /* MESSAGES NORMAUX */
-                                <div className="space-y-6 pb-4">
-                                    {messages.map((msg, i) => {
-                                        const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
-                                        const chartInfo = msg.content ? detectChartData(msg.content) : null;
-                                        const isFirstMessage = i === 0;
-                                        const isLastMessage = i === messages.length - 1;
-                                        const isFirstUserMsgAndThinking = isFirstUserMessage && thinking && msg.role === "user" && isLastMessage;
+                                <div className="messages-inner">
+                                    <div className="space-y-6 pb-4">
+                                        {messages.map((msg, i) => {
+                                            const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
+                                            const chartInfo = msg.content ? detectChartData(msg.content) : null;
+                                            const isFirstMessage = i === 0;
+                                            const isLastMessage = i === messages.length - 1;
+                                            const isFirstUserMsgAndThinking = isFirstUserMessage && thinking && msg.role === "user" && isLastMessage;
 
-                                        return (
-                                            <div
-                                                key={i}
-                                                className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
-                                            >
-                                                <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
-                                                    {/* Avatar */}
-                                                    <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
-                                                        {msg.role === "user" ? (
-                                                            <>
-                                                                {/* Afficher le loader pour le premier message utilisateur en cours d'envoi */}
-                                                                {isFirstUserMsgAndThinking ? (
-                                                                    <div className="relative w-full h-full flex items-center justify-center">
-                                                                        <div className="avatar-loader-overlay">
-                                                                            <div className="avatar-loading-spinner"></div>
-                                                                        </div>
-                                                                        {profileImage ? (
-                                                                            <img
-                                                                                src={profileImage}
-                                                                                alt={t.profileAlt}
-                                                                                className="avatar-image-in-message opacity-30"
-                                                                            />
-                                                                        ) : (
-                                                                            <div className="avatar-initials-in-message user-avatar-initials opacity-30">
-                                                                                {getInitialsFromName()}
+                                            return (
+                                                <div
+                                                    key={i}
+                                                    className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
+                                                >
+                                                    <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
+                                                        {/* Avatar */}
+                                                        <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                            {msg.role === "user" ? (
+                                                                <>
+                                                                    {isFirstUserMsgAndThinking ? (
+                                                                        <div className="relative w-full h-full flex items-center justify-center">
+                                                                            <div className="avatar-loader-overlay">
+                                                                                <div className="avatar-loading-spinner"></div>
                                                                             </div>
-                                                                        )}
-                                                                    </div>
-                                                                ) : (
-                                                                    <>
-                                                                        {profileImage ? (
-                                                                            <img
-                                                                                src={profileImage}
-                                                                                alt={t.profileAlt}
-                                                                                className="avatar-image-in-message"
-                                                                            />
-                                                                        ) : (
-                                                                            <div className="avatar-initials-in-message user-avatar-initials">
-                                                                                {getInitialsFromName()}
+                                                                            <div className="opacity-30">
+                                                                                <UserAvatar profileImage={profileImage} initials={getInitialsFromName()} />
                                                                             </div>
-                                                                        )}
-                                                                    </>
-                                                                )}
-                                                            </>
-                                                        ) : (
-                                                            <FinanceAgentAvatar />
-                                                        )}
-                                                    </div>
-
-                                                    {/* Message */}
-                                                    <div className="message-bubble-container">
-                                                        {msg.role === "user" ? (
-                                                            <div className="user-message-bubble">
-                                                                {msg.file && (
-                                                                    renderFileInMessage(msg.file.name, msg.file.size)
-                                                                )}
-                                                                {msg.content && (
-                                                                    <div className="user-message-content">
-                                                                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        ) : (
-                                                            <div className="assistant-message-bubble">
-                                                                <div className="assistant-content">
-                                                                    {/* Afficher le loader si c'est le dernier message et le bot est en train de réfléchir */}
-                                                                    {thinking && isLastMessage ? (
-                                                                        <div className="typing-loader">
-                                                                            <div className="typing-dots">
-                                                                                <div className="typing-dot"></div>
-                                                                                <div className="typing-dot"></div>
-                                                                                <div className="typing-dot"></div>
-                                                                            </div>
-                                                                            <span className="text-sm text-gray-600 ml-2">
-                                                                                {t.thinking}
-                                                                            </span>
                                                                         </div>
                                                                     ) : (
-                                                                        <>
-                                                                            {(() => {
-                                                                                if (chartInfo) {
-                                                                                    const textWithoutChart = msg.content?.replace(/```json[\s\S]*?```/gi, '').trim() || '';
-                                                                                    return (
-                                                                                        <>
-                                                                                            {textWithoutChart && (
-                                                                                                <ReactMarkdown
-                                                                                                    remarkPlugins={[remarkGfm]}
-                                                                                                    components={{
-                                                                                                        code: renderCodeBlock
-                                                                                                    }}
-                                                                                                >
-                                                                                                    {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
-                                                                                                </ReactMarkdown>
-                                                                                            )}
-                                                                                            <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
-                                                                                        </>
-                                                                                    );
-                                                                                }
-                                                                                return (
-                                                                                    <ReactMarkdown
-                                                                                        remarkPlugins={[remarkGfm]}
-                                                                                        components={{
-                                                                                            code: renderCodeBlock
-                                                                                        }}
-                                                                                    >
-                                                                                        {msg.content?.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '') || ''}
-                                                                                    </ReactMarkdown>
-                                                                                );
-                                                                            })()}
-                                                                        </>
+                                                                        <UserAvatar profileImage={profileImage} initials={getInitialsFromName()} />
                                                                     )}
+                                                                </>
+                                                            ) : (
+                                                                <FinanceAgentAvatar />
+                                                            )}
+                                                        </div>
 
-                                                                    {msg.kpis && !isFirstMessage && (
-                                                                        <div className="mt-4 pt-4 border-t border-gray-200">
-                                                                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                                                                {Object.entries(msg.kpis).map(([k, v]) => (
-                                                                                    <div key={k} className="bg-emerald-50 rounded-xl p-3 text-center">
-                                                                                        <p className="text-xs text-emerald-700 truncate">{k.replace(/_/g, " ")}</p>
-                                                                                        <p className="text-lg font-bold text-emerald-800">
-                                                                                            {typeof v === "number" ? (k.includes("percent") ? `${v.toFixed(1)}%` : v.toLocaleString()) : v}
-                                                                                        </p>
-                                                                                    </div>
-                                                                                ))}
-                                                                            </div>
-                                                                        </div>
+                                                        {/* Message */}
+                                                        <div className="message-bubble-container">
+                                                            {msg.role === "user" ? (
+                                                                <div className="user-message-bubble">
+                                                                    {msg.file && (
+                                                                        renderFileInMessage(msg.file.name, msg.file.size)
                                                                     )}
-
-                                                                    {msg.charts && !isFirstMessage && msg.charts.length > 0 && (
-                                                                        <div className="mt-4 space-y-4">
-                                                                            {msg.charts.map((chart) => (
-                                                                                <PlotlyChart
-                                                                                    key={chart.id}
-                                                                                    plotlyJson={chart.plotly_json}
-                                                                                    title={chart.title}
-                                                                                    className="!bg-white/95"
-                                                                                />
-                                                                            ))}
-                                                                        </div>
-                                                                    )}
-
-                                                                    {pdfLink && !isFirstMessage && (
-                                                                        <div className="mt-4 pt-4 border-t border-gray-200 text-center">
-                                                                            <button onClick={() => handleDownload(pdfLink, t.reportFilename(new Date().toISOString().split('T')[0]), msg.kpis)}
-                                                                                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition">
-                                                                                <Download size={18} /> {t.downloadReportLabel}
-                                                                            </button>
+                                                                    {msg.content && (
+                                                                        <div className="user-message-content">
+                                                                            <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                                                                         </div>
                                                                     )}
                                                                 </div>
-                                                            </div>
-                                                        )}
+                                                            ) : (
+                                                                <div className="assistant-message-bubble">
+                                                                    <div className="assistant-content">
+                                                                        {/* Afficher le loader si c'est le dernier message et le bot est en train de réfléchir */}
+                                                                        {thinking && isLastMessage ? (
+                                                                            <div className="typing-loader">
+                                                                                <div className="typing-dots">
+                                                                                    <div className="typing-dot"></div>
+                                                                                    <div className="typing-dot"></div>
+                                                                                    <div className="typing-dot"></div>
+                                                                                </div>
+                                                                                <span className="text-sm text-gray-600 ml-2">
+                                                                                    {t.thinking}
+                                                                                </span>
+                                                                            </div>
+                                                                        ) : (
+                                                                            <>
+                                                                                {(() => {
+                                                                                    if (chartInfo) {
+                                                                                        const textWithoutChart = msg.content?.replace(/```json[\s\S]*?```/gi, '').trim() || '';
+                                                                                        return (
+                                                                                            <>
+                                                                                                {textWithoutChart && (
+                                                                                                    <ReactMarkdown
+                                                                                                        remarkPlugins={[remarkGfm]}
+                                                                                                        components={{
+                                                                                                            code: renderCodeBlock
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
+                                                                                                    </ReactMarkdown>
+                                                                                                )}
+                                                                                                <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
+                                                                                            </>
+                                                                                        );
+                                                                                    }
+                                                                                    return (
+                                                                                        <ReactMarkdown
+                                                                                            remarkPlugins={[remarkGfm]}
+                                                                                            components={{
+                                                                                                code: renderCodeBlock
+                                                                                            }}
+                                                                                        >
+                                                                                            {msg.content?.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '') || ''}
+                                                                                        </ReactMarkdown>
+                                                                                    );
+                                                                                })()}
+                                                                            </>
+                                                                        )}
+
+                                                                        {msg.kpis && !isFirstMessage && (
+                                                                            <div className="mt-4 pt-4 border-t border-gray-200">
+                                                                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                                                    {Object.entries(msg.kpis).map(([k, v]) => (
+                                                                                        <div key={k} className="bg-emerald-50 rounded-xl p-3 text-center">
+                                                                                            <p className="text-xs text-emerald-700 truncate">{k.replace(/_/g, " ")}</p>
+                                                                                            <p className="text-lg font-bold text-emerald-800">
+                                                                                                {typeof v === "number" ? (k.includes("percent") ? `${v.toFixed(1)}%` : v.toLocaleString()) : v}
+                                                                                            </p>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            </div>
+                                                                        )}
+
+                                                                        {msg.charts && !isFirstMessage && msg.charts.length > 0 && (
+                                                                            <div className="mt-4 space-y-4">
+                                                                                {msg.charts.map((chart) => (
+                                                                                    <PlotlyChart
+                                                                                        key={chart.id}
+                                                                                        plotlyJson={chart.plotly_json}
+                                                                                        title={chart.title}
+                                                                                        className="!bg-white/95"
+                                                                                    />
+                                                                                ))}
+                                                                            </div>
+                                                                        )}
+
+                                                                        {pdfLink && !isFirstMessage && (
+                                                                            <div className="mt-4 pt-4 border-t border-gray-200 text-center">
+                                                                                <button onClick={() => handleDownload(pdfLink, t.reportFilename(new Date().toISOString().split('T')[0]), msg.kpis)}
+                                                                                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition">
+                                                                                    <Download size={18} /> {t.downloadReportLabel}
+                                                                                </button>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </div>
+                                            );
+                                        })}
+
+                                        {(uploading || thinking) && (
+                                            <div className="thinking-indicator">
+                                                <div className="thinking-dot" />
+                                                <span className="thinking-text">
+                                                    {thinkingMessage || (uploading ? t.processing : t.thinking)}
+                                                </span>
                                             </div>
-                                        );
-                                    })}
-
-                                    {uploading && (
-                                        <div className="flex justify-start">
-                                            <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="flex space-x-2">
-                                                        {[0, 150, 300].map(d => <div key={d} className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
-                                                    </div>
-                                                    <span className="text-gray-600">
-                                                        {t.processing}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* INPUT - ZONE DE TEXTE IDENTIQUE */}
-                        <div className="message-input-container">
-                            <div className="input-content">
-                                <div className="input-left-section">
-                                    {/* Bouton Attacher fichier */}
-                                    <button
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="file-attach-button"
-                                        title={t.attachFileTitle}
-                                        disabled={uploading}
-                                    >
-                                        {uploading ? <Loader2 className="animate-spin w-5 h-5 text-[#595959]" /> : <Paperclip className="w-5 h-5 text-[#595959]" />}
-                                    </button>
-
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        className="hidden"
-                                        accept=".xlsx,.xls,.csv"
-                                        onChange={handleFileChange}
-                                    />
-
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={(e) => setInput(e.target.value)}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder={t.placeholder}
-                                        className="message-textarea"
-                                        rows={1}
-                                    />
-                                </div>
-
-                                <button
-                                    onClick={sendMessage}
-                                    disabled={uploading || thinking || (!input.trim() && !file)}
-                                    className="send-button"
-                                    title={t.sendMessageTitle}
-                                >
-                                    {uploading || thinking ? (
-                                        <Loader2 className="w-5 h-5 animate-spin text-white" />
-                                    ) : (
-                                        <Send className="w-5 h-5 text-white" />
-                                    )}
-                                </button>
-                            </div>
-
-                            {/* Afficher le fichier attaché dans l'input AVANT envoi */}
-                            {file && (
-                                <div className="attached-file-preview">
-                                    <div className="file-preview-container">
-                                        <div className="file-icon-new">
-                                            <FileSpreadsheet className="text-emerald-600" size={24} />
-                                        </div>
-                                        <div className="file-details-new">
-                                            <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
-                                            <div className="file-size-new">{(file.size / 1024 / 1024).toFixed(1)} {t.mb}</div>
-                                        </div>
-                                        <button
-                                            className="file-remove-btn-new"
-                                            onClick={resetFileInput}
-                                            title={t.removeFileTitle}
-                                        >
-                                            <XIcon />
-                                        </button>
+                                        )}
                                     </div>
                                 </div>
                             )}
+                            <div ref={messagesEndRef} />
+                        </div>
+
+                        {/* INPUT WRAPPER - Centered like messages */}
+                        <div className="input-wrapper">
+                            <div className="message-input-container">
+                                <div className="input-content">
+                                    <div className="input-left-section">
+                                        {/* Bouton Attacher fichier */}
+                                        <button
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="file-attach-button"
+                                            title={t.attachFileTitle}
+                                            disabled={uploading}
+                                        >
+                                            {uploading ? <Loader2 className="animate-spin w-5 h-5 text-[#595959]" /> : <Paperclip className="w-5 h-5 text-[#595959]" />}
+                                        </button>
+
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            className="hidden"
+                                            accept=".xlsx,.xls,.csv"
+                                            onChange={handleFileChange}
+                                        />
+
+                                        <textarea
+                                            ref={textareaRef}
+                                            value={input}
+                                            onChange={(e) => setInput(e.target.value)}
+                                            onKeyPress={handleKeyPress}
+                                            placeholder={t.placeholder}
+                                            className="message-textarea"
+                                            rows={1}
+                                        />
+                                    </div>
+
+                                    <button
+                                        onClick={sendMessage}
+                                        disabled={uploading || thinking || (!input.trim() && !file)}
+                                        className="send-button"
+                                        title={t.sendMessageTitle}
+                                    >
+                                        {uploading || thinking ? (
+                                            <Loader2 className="w-5 h-5 animate-spin text-white" />
+                                        ) : (
+                                            <Send className="w-5 h-5 text-white" />
+                                        )}
+                                    </button>
+                                </div>
+
+                                {/* Afficher le fichier attaché dans l'input AVANT envoi */}
+                                {file && (
+                                    <div className="attached-file-preview">
+                                        <div className="file-preview-container">
+                                            <div className="file-icon-new">
+                                                <FileSpreadsheet className="text-emerald-600" size={24} />
+                                            </div>
+                                            <div className="file-details-new">
+                                                <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
+                                                <div className="file-size-new">{(file.size / 1024 / 1024).toFixed(1)} {t.mb}</div>
+                                            </div>
+                                            <button
+                                                className="file-remove-btn-new"
+                                                onClick={resetFileInput}
+                                                title={t.removeFileTitle}
+                                            >
+                                                <XIcon />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
 
                             {/* TEXTE D'INFORMATION EN BAS */}
                             <div className="input-info-text">
