@@ -7,6 +7,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from ..utils.logger import log
+from ..utils.chart_renderer import process_body_charts
 
 load_dotenv()
 
@@ -97,34 +98,53 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
 
     url = f"https://graph.microsoft.com/v1.0/users/{SENDER_EMAIL}/sendMail"
 
+    # Process chart JSON blocks into rendered images
+    processed_body, chart_attachments = process_body_charts(body)
+
     # Base message structure
     message = {
         "subject": subject,
         "body": {
             "contentType": "HTML",
-            "content": _build_html_body(body),
+            "content": _build_html_body(processed_body),
         },
         "toRecipients": [
             {"emailAddress": {"address": to}}
         ]
     }
 
+    # Inline attachments (logo + charts)
+    inline_attachments = []
+
     # Attach logo as inline CID attachment
     logo_path = _TEMPLATES_DIR / "logo_mindstate.png"
     try:
         logo_b64 = base64.b64encode(logo_path.read_bytes()).decode("utf-8")
-        message["attachments"] = [
-            {
-                "@odata.type": "#microsoft.graph.fileAttachment",
-                "name": "logo_mindstate.png",
-                "contentType": "image/png",
-                "contentBytes": logo_b64,
-                "contentId": "logo_mindstate",
-                "isInline": True
-            }
-        ]
+        inline_attachments.append({
+            "@odata.type": "#microsoft.graph.fileAttachment",
+            "name": "logo_mindstate.png",
+            "contentType": "image/png",
+            "contentBytes": logo_b64,
+            "contentId": "logo_mindstate",
+            "isInline": True
+        })
     except FileNotFoundError:
         log.info("[GRAPH_MAIL] Logo file not found, skipping inline attachment")
+
+    # Attach rendered chart images
+    for chart in chart_attachments:
+        chart_b64 = base64.b64encode(chart["bytes"]).decode("utf-8")
+        inline_attachments.append({
+            "@odata.type": "#microsoft.graph.fileAttachment",
+            "name": f"{chart['id']}.png",
+            "contentType": "image/png",
+            "contentBytes": chart_b64,
+            "contentId": chart["id"],
+            "isInline": True
+        })
+
+    if inline_attachments:
+        message["attachments"] = inline_attachments
 
     # Add CC recipients if provided
     if cc:
