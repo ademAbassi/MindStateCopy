@@ -189,6 +189,8 @@ async def continue_chat(
         if github_repo_url is not None:
             conversation.github_repo_url = github_repo_url
         conversation.enable_outlook_mcp = enable_outlook_mcp
+        db.commit()
+        db.refresh(conversation)
         
         # 3. Get agent from conversation (ignore path agent_id - backend handles it)
         agent = db.get(Agent, int(conversation.agent_id))
