@@ -1,4 +1,5 @@
-# ai/src/platform_core/api/schema/users.py
+from datetime import datetime
+from typing import Optional
 from ai.src.platform_core.db.models import UserCreate
 from pydantic import BaseModel, EmailStr
 
@@ -14,6 +15,7 @@ class AdminCreateUser(BaseModel):
     phone: str | None = None
     password: str
     role: str
+    prefer_original_language: bool | None = True
 
 class UserOut(BaseModel):
     id: str
@@ -25,6 +27,7 @@ class UserOut(BaseModel):
     selected_agent: str | None = None
     status: str | None = None
     last_connection: datetime | None = None
+    prefer_original_language: bool | None = None
 
     class Config:
         orm_mode = True
@@ -37,3 +40,4 @@ class AdminUpdateUser(BaseModel):
     password: str | None = None
     role: str | None = None
     default_workspace_id: str | None = None
+    prefer_original_language: bool | None = None

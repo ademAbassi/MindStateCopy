@@ -31,6 +31,7 @@ def get_profile(user_id: str, db: Session = Depends(get_db)):
         "default_workspace_id": profile.default_workspace_id,
         "default_agent_id": profile.default_agent_id,
         "default_model": profile.default_model,
+        "prefer_original_language": profile.prefer_original_language,
     }
 
 
@@ -51,6 +52,7 @@ def update_profile(user_id: str, prof: Profile, db: Session = Depends(get_db)):
     profile.default_workspace_id = prof.default_workspace_id
     profile.default_agent_id = prof.default_agent_id
     profile.default_model = prof.default_model
+    profile.prefer_original_language = prof.prefer_original_language
     db.commit()
 
     return {"ok": True, "profile": prof.dict()}

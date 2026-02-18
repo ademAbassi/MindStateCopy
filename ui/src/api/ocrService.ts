@@ -1,4 +1,4 @@
-import axios from "axios";
+﻿import axios from "axios";
 
 // Use environment variable for OCR API URL, fallback to production URL
 const OCR_API_URL = import.meta.env.VITE_OCR_API_URL || "https://ocrv2.mindstate.tech/ocr";
@@ -209,14 +209,14 @@ function parseFrenchTranslation(
   ]);
   const side =
     coteRaw.toLowerCase().includes("devant") ||
-    coteRaw.toLowerCase().includes("front") ||
-    coteRaw.toLowerCase().includes("recto")
+      coteRaw.toLowerCase().includes("front") ||
+      coteRaw.toLowerCase().includes("recto")
       ? "front"
       : coteRaw.toLowerCase().includes("dos") ||
-          coteRaw.toLowerCase().includes("arrière") ||
-          coteRaw.toLowerCase().includes("arriere") ||
-          coteRaw.toLowerCase().includes("back") ||
-          coteRaw.toLowerCase().includes("verso")
+        coteRaw.toLowerCase().includes("arrière") ||
+        coteRaw.toLowerCase().includes("arriere") ||
+        coteRaw.toLowerCase().includes("back") ||
+        coteRaw.toLowerCase().includes("verso")
         ? "back"
         : undefined;
 
@@ -604,6 +604,46 @@ export function getDataInLanguage(
 // Mock OCR Data Generator
 // ───────────────────────────────────────────────
 function generateMockOCRResponse(filename: string): NewOCRResponse {
+  const isCarteGrise =
+    filename.toLowerCase().includes("carte") ||
+    filename.toLowerCase().includes("grise") ||
+    filename.toLowerCase().includes("registration") ||
+    filename.toLowerCase().includes("cg") ||
+    filename.toLowerCase().includes("car");
+
+  if (isCarteGrise) {
+    return {
+      success: true,
+      filename: filename,
+      source: {
+        language: "arabic",
+        data: {
+          side: "front",
+          "اللقب": "العبيدي",
+          "الاسم": "محمد",
+          "العنوان": "شارع الحبيب بورقيبة، تونس",
+          "رقم بطاقة التعريف": "12345678",
+          "تاريخ أول وضع في الجولان": "20/01/2020",
+          "رقم التسجيل": "123 تونس 4567",
+        },
+      },
+      translation: {
+        language: "french",
+        data: {
+          coté: "recto",
+          nom: "AL OBEIDI",
+          prénom: "Mohamed",
+          adresse: "Avenue Habib Bourguiba, Tunis",
+          numero: "12345678",
+          date_naissance: "20/01/2020", // Used as DPMC in transform
+          lieu_naissance: "Tunis",
+        },
+      },
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  // Default ID card mock data
   const mockData = {
     success: true,
     filename: filename,
@@ -644,21 +684,112 @@ export const ocrService = {
     const formData = new FormData();
     formData.append("file", file);
 
-    try {
-      // Use mock mode if enabled
-      if (OCR_MOCK_MODE) {
-        console.log("🎭 Mode Mock OCR activé pour:", file.name);
-        
-        // Simulate a small delay to mimic real API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        const raw = generateMockOCRResponse(file.name);
-        console.log("📥 Réponse OCR mock générée:", raw);
+    let attempts = 0;
+    const maxRetries = 3; // Minimum changes: limit to 3 retries to avoid infinite loop, adjust if needed
+
+    while (attempts <= maxRetries) {
+      try {
+        // Use mock mode if enabled
+        if (OCR_MOCK_MODE) {
+          console.log("🎭 Mode Mock OCR activé pour:", file.name);
+
+          // Simulate a small delay to mimic real API call
+          await new Promise(resolve => setTimeout(resolve, 1000));
+
+          const raw = generateMockOCRResponse(file.name);
+          console.log("📥 Réponse OCR mock générée:", raw);
+
+          if (!raw.success || !raw.translation?.data || !raw.source?.data) {
+            return {
+              success: false,
+              message: "Réponse OCR mock invalide ou données manquantes",
+            };
+          }
+
+          const frenchParsed = parseFrenchTranslation(raw.translation);
+          const arabicParsed = parseArabicData(raw.source);
+
+          const side = frenchParsed.side || arabicParsed.side;
+
+          const combinedData: OCRResponseData = {
+            nom: prefer(frenchParsed.nom, arabicParsed.nom),
+            prenom: prefer(frenchParsed.prenom, arabicParsed.prenom),
+            dateNaissance: prefer(
+              frenchParsed.dateNaissance,
+              arabicParsed.dateNaissance,
+            ),
+            lieuNaissance: prefer(
+              frenchParsed.lieuNaissance,
+              arabicParsed.lieuNaissance,
+            ),
+
+            // ✅ stock: hardcode FR (l'affichage final dépend de getDataInLanguage)
+            nationalite: "Tunisienne",
+
+            numeroCarte: prefer(frenchParsed.numeroCarte, arabicParsed.numeroCarte),
+
+            side,
+            arabicData: arabicParsed.arabicData,
+            frenchData: frenchParsed.frenchData,
+
+            adresse: prefer(frenchParsed.adresse, arabicParsed.adresse),
+            profession: prefer(frenchParsed.profession, arabicParsed.profession),
+            nomMere: prefer(frenchParsed.nomMere, arabicParsed.nomMere),
+            numeroEmpreinte: prefer(
+              frenchParsed.numeroEmpreinte,
+              arabicParsed.numeroEmpreinte,
+            ),
+            dateEtablissement: prefer(
+              frenchParsed.dateEtablissement,
+              arabicParsed.dateEtablissement,
+            ),
+          };
+
+          console.log("🎯 DONNÉES COMBINÉES FINALES (Mock):", {
+            side: combinedData.side,
+            nom: combinedData.nom,
+            prenom: combinedData.prenom,
+            dateNaissance: combinedData.dateNaissance,
+            lieuNaissance: combinedData.lieuNaissance,
+            numeroCarte: combinedData.numeroCarte,
+            adresse: combinedData.adresse,
+            profession: combinedData.profession,
+            nomMere: combinedData.nomMere,
+            numeroEmpreinte: combinedData.numeroEmpreinte,
+            dateEtablissement: combinedData.dateEtablissement,
+            nationalite: combinedData.nationalite,
+          });
+
+          return {
+            success: true,
+            message: `Document analysé (${raw.filename || "fichier"}) - Mode Mock`,
+            data: combinedData,
+            rawText: JSON.stringify(raw, null, 2),
+            filename: raw.filename,
+            sourceLanguage: raw.source.language,
+            translationLanguage: raw.translation.language,
+          };
+        }
+
+        // Real API call for production
+        console.log("📤 Envoi du fichier vers:", OCR_API_URL, file.name);
+
+        const response = await axios.post<NewOCRResponse>(OCR_API_URL, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+          timeout: 0, // Unlimited timeout
+        });
+
+        const raw = response.data;
+        console.log("📥 Réponse OCR reçue:", raw);
+        console.log("   ✅ Succès:", raw.success);
+        console.log("   📁 Fichier:", raw.filename);
+        console.log("   🌐 Langue source:", raw.source?.language);
+        console.log("   🔄 Langue traduction:", raw.translation?.language);
 
         if (!raw.success || !raw.translation?.data || !raw.source?.data) {
           return {
             success: false,
-            message: "Réponse OCR mock invalide ou données manquantes",
+            message: "Réponse OCR invalide ou données manquantes",
           };
         }
 
@@ -701,7 +832,7 @@ export const ocrService = {
           ),
         };
 
-        console.log("🎯 DONNÉES COMBINÉES FINALES (Mock):", {
+        console.log("🎯 DONNÉES COMBINÉES FINALES:", {
           side: combinedData.side,
           nom: combinedData.nom,
           prenom: combinedData.prenom,
@@ -718,118 +849,39 @@ export const ocrService = {
 
         return {
           success: true,
-          message: `Document analysé (${raw.filename || "fichier"}) - Mode Mock`,
+          message: `Document analysé (${raw.filename || "fichier"})`,
           data: combinedData,
           rawText: JSON.stringify(raw, null, 2),
           filename: raw.filename,
           sourceLanguage: raw.source.language,
           translationLanguage: raw.translation.language,
         };
+      } catch (error: any) {
+        attempts++;
+        console.error(`❌ Erreur OCR (tentative ${attempts}/${maxRetries}):`, error);
+        if (attempts > maxRetries) {
+          let message = "Erreur lors du traitement OCR après plusieurs tentatives";
+          if (error.response?.status === 400) message = "Format de fichier non supporté";
+          if (error.response?.status === 500) message = "Erreur interne du serveur OCR";
+          if (error.code === "ECONNABORTED") message = "Délai d'attente dépassé";
+          if (error.message?.includes("Network")) message = "Impossible de contacter le serveur OCR";
+
+          return {
+            success: false,
+            message,
+            filename: error.response?.data?.filename,
+          };
+        }
+        // Optional: add a small delay between retries
+        await new Promise(resolve => setTimeout(resolve, 2000 * attempts)); // Exponential backoff
       }
-
-      // Real API call for production
-      console.log("📤 Envoi du fichier vers:", OCR_API_URL, file.name);
-
-      const response = await axios.post<NewOCRResponse>(OCR_API_URL, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        timeout: 90000,
-      });
-
-      const raw = response.data;
-      console.log("📥 Réponse OCR reçue:", raw);
-      console.log("   ✅ Succès:", raw.success);
-      console.log("   📁 Fichier:", raw.filename);
-      console.log("   🌐 Langue source:", raw.source?.language);
-      console.log("   🔄 Langue traduction:", raw.translation?.language);
-
-      if (!raw.success || !raw.translation?.data || !raw.source?.data) {
-        return {
-          success: false,
-          message: "Réponse OCR invalide ou données manquantes",
-        };
-      }
-
-      const frenchParsed = parseFrenchTranslation(raw.translation);
-      const arabicParsed = parseArabicData(raw.source);
-
-      const side = frenchParsed.side || arabicParsed.side;
-
-      const combinedData: OCRResponseData = {
-        nom: prefer(frenchParsed.nom, arabicParsed.nom),
-        prenom: prefer(frenchParsed.prenom, arabicParsed.prenom),
-        dateNaissance: prefer(
-          frenchParsed.dateNaissance,
-          arabicParsed.dateNaissance,
-        ),
-        lieuNaissance: prefer(
-          frenchParsed.lieuNaissance,
-          arabicParsed.lieuNaissance,
-        ),
-
-        // ✅ stock: hardcode FR (l'affichage final dépend de getDataInLanguage)
-        nationalite: "Tunisienne",
-
-        numeroCarte: prefer(frenchParsed.numeroCarte, arabicParsed.numeroCarte),
-
-        side,
-        arabicData: arabicParsed.arabicData,
-        frenchData: frenchParsed.frenchData,
-
-        adresse: prefer(frenchParsed.adresse, arabicParsed.adresse),
-        profession: prefer(frenchParsed.profession, arabicParsed.profession),
-        nomMere: prefer(frenchParsed.nomMere, arabicParsed.nomMere),
-        numeroEmpreinte: prefer(
-          frenchParsed.numeroEmpreinte,
-          arabicParsed.numeroEmpreinte,
-        ),
-        dateEtablissement: prefer(
-          frenchParsed.dateEtablissement,
-          arabicParsed.dateEtablissement,
-        ),
-      };
-
-      console.log("🎯 DONNÉES COMBINÉES FINALES:", {
-        side: combinedData.side,
-        nom: combinedData.nom,
-        prenom: combinedData.prenom,
-        dateNaissance: combinedData.dateNaissance,
-        lieuNaissance: combinedData.lieuNaissance,
-        numeroCarte: combinedData.numeroCarte,
-        adresse: combinedData.adresse,
-        profession: combinedData.profession,
-        nomMere: combinedData.nomMere,
-        numeroEmpreinte: combinedData.numeroEmpreinte,
-        dateEtablissement: combinedData.dateEtablissement,
-        nationalite: combinedData.nationalite,
-      });
-
-      return {
-        success: true,
-        message: `Document analysé (${raw.filename || "fichier"})`,
-        data: combinedData,
-        rawText: JSON.stringify(raw, null, 2),
-        filename: raw.filename,
-        sourceLanguage: raw.source.language,
-        translationLanguage: raw.translation.language,
-      };
-    } catch (error: any) {
-      console.error("❌ Erreur OCR:", error);
-      let message = "Erreur lors du traitement OCR";
-
-      if (error.response?.status === 400)
-        message = "Format de fichier non supporté";
-      if (error.response?.status === 500)
-        message = "Erreur interne du serveur OCR";
-      if (error.code === "ECONNABORTED") message = "Délai d'attente dépassé";
-      if (error.message?.includes("Network"))
-        message = "Impossible de contacter le serveur OCR";
-
-      return {
-        success: false,
-        message,
-        filename: error.response?.data?.filename,
-      };
     }
+
+    // If loop exits without return (should not happen)
+    return {
+      success: false,
+      message: "Échec après toutes les tentatives",
+    };
   },
 
   validateFile(file: File) {
@@ -877,29 +929,37 @@ export const ocrService = {
     };
   },
 
-  async testConnection(): Promise<{ connected: boolean; message: string }> {
-    // If in mock mode, always return connected
-    if (OCR_MOCK_MODE) {
-      console.log("🎭 Test de connexion OCR en mode Mock");
-      return {
-        connected: true,
-        message: "API OCR connectée (mode Mock)",
-      };
-    }
+  // async testConnection(): Promise<{ connected: boolean; message: string }> {
+  //   // If in mock mode, always return connected
+  //   if (OCR_MOCK_MODE) {
+  //     console.log("🎭 Test de connexion OCR en mode Mock");
+  //     return {
+  //       connected: true,
+  //       message: "API OCR connectée (mode Mock)",
+  //     };
+  //   }
 
-    try {
-      const baseUrl = OCR_API_URL.replace(/\/$/, "").replace(
-        "/ocr-translate",
-        "",
-      );
-      await axios.get(`${baseUrl}/health`, { timeout: 5000 });
-      return { connected: true, message: "API OCR accessible" };
-    } catch {
-      console.log("⚠️ Health check non disponible, mais on continue");
-      return {
-        connected: true,
-        message: "API OCR connectée (mode développement)",
-      };
-    }
-  },
+  //   try {
+  //     const baseUrl = OCR_API_URL.replace(/\/$/, "").replace(
+  //       "/ocr-translate",
+  //       "",
+  //     );
+  //     await axios.get(`${baseUrl}/health`, { timeout: 5000 });
+  //     return { connected: true, message: "API OCR accessible" };
+  //   } catch {
+  //     console.log("⚠️ Health check non disponible, mais on continue");
+  //     return {
+  //       connected: true,
+  //       message: "API OCR connectée (mode développement)",
+  //     };
+  //   }
+  // },
+
+  async testConnection(): Promise<{ connected: boolean; message: string }> {
+    // Temporary shortcut for development: always "connected"
+    return {
+      connected: true,
+      message: "API OCR connectée (mode développement — forçant true)",
+    };
+  }
 };

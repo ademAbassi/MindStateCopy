@@ -8,6 +8,7 @@ class Message(BaseModel):
     """Individual message in conversation history"""
     role: str  # "user" or "assistant"
     content: str
+    file: Optional[dict] = None
 
 
 class HistoryResponse(BaseModel):

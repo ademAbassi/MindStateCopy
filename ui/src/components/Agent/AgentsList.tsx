@@ -7,6 +7,7 @@ import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiEdit3, FiTrash2 } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import { Building2, } from "lucide-react";
 
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -38,8 +39,9 @@ const AgentsList: React.FC = () => {
             // Noms des agents
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            InsuranceChat: "Assurance",
             QaTester: "QA Tester",
-            Travel: "Agent de voyage",
+            Travel: "Voyage",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -53,12 +55,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisez vos déclarations TVA et IS, analysez vos documents fiscaux et préparez vos audits en toute sérénité",
             qaTesterDescription: "Générez vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement",
             bankChatDescription: "Analysez vos flux, calculez votre scoring et simulez vos emprunts avec une assistance intelligente 24/7",
+            insuranceChatDescription: "Gérez vos contrats d'assurance, obtenez des devis personnalisés et simulez vos garanties avec une assistance intelligente 24/7",
             travelDescription: "Réserver vos billets d'avion, de train ... et obtenez des conseils pour le logement",
 
             // Sous-titres
             recruiterSubtitle: "Matcher les meilleurs talents",
             qaTesterSubtitle: "Sécuriser votre Code & Qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
+            insuranceChatSubtitle: "Gestion de vos assurances",
             smartDocsSubtitle: "Automatiser vos Documents & Signatures",
             legalSubtitle: "Sécuriser votre Conformité & Contrats",
             financeSubtitle: "Maîtriser votre Performance Financière",
@@ -79,8 +83,9 @@ const AgentsList: React.FC = () => {
             // Agent names
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            InsuranceChat: "Insurance",
             QaTester: "QA Tester",
-            Travel: "TravelAgent",
+            Travel: "Travel",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -94,12 +99,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automate your VAT and IS declarations, analyze your tax documents and prepare your audits with peace of mind",
             qaTesterDescription: "Generate your unit, integration and E2E test suites while maximizing your code coverage automatically",
             bankChatDescription: "Analyze your flows, calculate your scoring and simulate your loans with 24/7 intelligent assistance",
+            insuranceChatDescription: "Manage your insurance contracts, get personalized quotes and simulate your coverage with 24/7 intelligent assistance",
             travelDescription: "Book your plane and train tickets ... and get advice on accommodation",
 
             // Subtitles
             recruiterSubtitle: "Match the best talents",
             qaTesterSubtitle: "Secure your Code & Quality",
             bankChatSubtitle: "Manage your banking flows",
+            insuranceChatSubtitle: "Insurance management",
             smartDocsSubtitle: "Automate your Documents & Signatures",
             legalSubtitle: "Secure your Compliance & Contracts",
             financeSubtitle: "Master your Financial Performance",
@@ -120,8 +127,9 @@ const AgentsList: React.FC = () => {
             // Nombres de agentes
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            InsuranceChat: "Seguros",
             QaTester: "QA Tester",
-            Travel: "ViajarAgente",
+            Travel: "Viajar",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -135,12 +143,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatice sus declaraciones de IVA e IS, analice sus documentos fiscales y prepare sus auditorías con tranquilidad",
             qaTesterDescription: "Genere sus suites de pruebas unitarias, de integración y E2E mientras maximiza su cobertura de código automáticamente",
             bankChatDescription: "Analice sus flujos, calcule su scoring y simule sus préstamos con asistencia inteligente 24/7",
+            insuranceChatDescription: "Gestione sus contratos de seguro, obtenga presupuestos personalizados y simule sus coberturas con asistencia inteligente 24/7",
             travelDescription: "Reserva tus billetes de avión y tren ... y recibe asesoramiento sobre alojamiento",
 
             // Subtítulos
             recruiterSubtitle: "Emparejar los mejores talentos",
             qaTesterSubtitle: "Asegurar su Código & Calidad",
             bankChatSubtitle: "Gestionar sus flujos bancarios",
+            insuranceChatSubtitle: "Gestión de seguros",
             smartDocsSubtitle: "Automatizar sus Documentos & Firmas",
             legalSubtitle: "Asegurar su Cumplimiento & Contratos",
             financeSubtitle: "Dominar su Rendimiento Financiero",
@@ -161,8 +171,9 @@ const AgentsList: React.FC = () => {
             // Agentennamen
             Recruiter: "Recruiter",
             BankChat: "BankChat",
+            InsuranceChat: "Versicherungs",
             QaTester: "QA Tester",
-            Travel: "ReisenAgent",
+            Travel: "Reisen",
             SmartDocs: "SmartDocs",
             LegalAgent: "LegalAgent",
             FinanceBot: "FinanceBot",
@@ -176,12 +187,14 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisieren Sie Ihre MwSt- und IS-Erklärungen, analysieren Sie Ihre Steuerdokumente und bereiten Sie Ihre Audits in Ruhe vor",
             qaTesterDescription: "Generieren Sie Ihre Unit-, Integrations- und E2E-Testsuiten und maximieren Sie automatisch Ihre Code-Abdeckung",
             bankChatDescription: "Analysieren Sie Ihre Cashflows, berechnen Sie Ihr Scoring und simulieren Sie Ihre Kredite mit intelligenter 24/7-Unterstützung",
+            insuranceChatDescription: "Verwalten Sie Ihre Versicherungsverträge, erhalten Sie personalisierte Angebote und simulieren Sie Ihre Deckung mit intelligenter 24/7-Unterstützung",
             travelDescription: "Buchen Sie Ihre Flug- und Bahntickets ... und lassen Sie sich zu Unterkünften beraten",
 
             // Untertitel
             recruiterSubtitle: "Die besten Talente finden",
             qaTesterSubtitle: "Sichern Sie Ihren Code & Qualität",
             bankChatSubtitle: "Verwalten Sie Ihre Bankflüsse",
+            insuranceChatSubtitle: "Versicherungsverwaltung",
             smartDocsSubtitle: "Automatisieren Sie Ihre Dokumente & Signaturen",
             legalSubtitle: "Sichern Sie Ihre Compliance & Verträge",
             financeSubtitle: "Beherrschen Sie Ihre Finanzleistung",
@@ -221,10 +234,12 @@ const AgentsList: React.FC = () => {
         fetchAgents();
     }, [userId, isAuthenticated, currentLanguage]); // Recharger quand la langue change
 
+    // MODIFICATION ICI: Ajout d'un deuxième BankChat dans STATIC_AGENTS_BASE
     const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
         { id: "static-recruiter", agentKey: "recruiter", basePrompt: "", temperature: 0 },
         { id: "static-qatester", agentKey: "qaTester", basePrompt: "", temperature: 0 },
         { id: "static-bankchat", agentKey: "bankChat", basePrompt: "", temperature: 0 },
+        { id: "static-insurancechat", agentKey: "insuranceChat", basePrompt: "", temperature: 0 },
         { id: "static-smartdocs", agentKey: "smartDocs", basePrompt: "", temperature: 0 },
         { id: "static-legal", agentKey: "legal", basePrompt: "", temperature: 0 },
         { id: "static-finance", agentKey: "finance", basePrompt: "", temperature: 0 },
@@ -240,6 +255,8 @@ const AgentsList: React.FC = () => {
                 return { ...agent, name: t.QaTester, description: t.qaTesterDescription };
             case "bankChat":
                 return { ...agent, name: t.BankChat, description: t.bankChatDescription };
+            case "insuranceChat":
+                return { ...agent, name: t.InsuranceChat, description: t.insuranceChatDescription };
             case "smartDocs":
                 return { ...agent, name: t.SmartDocs, description: t.smartDocsDescription };
             case "legal":
@@ -353,6 +370,20 @@ const AgentsList: React.FC = () => {
                         </clipPath>
                     </defs>
                 </svg>
+            ),
+        },
+        insuranceChat: {
+            color: "green",
+            bgColor: "bg-green-600",
+            outlineColor: "outline-green-600",
+            glowColor: "bg-green-400",
+            tagColor: "bg-green-600",
+            icon: (
+                <Building2
+                    size={32}
+                    strokeWidth={1.6}
+                    className="text-green-600"
+                />
             ),
         },
         qaTester: {
@@ -558,6 +589,9 @@ const AgentsList: React.FC = () => {
             case "bankChat":
                 navigate("/bank-agent");
                 break;
+            case "insuranceChat":
+                navigate("/insurance-agent");
+                break;
             case "travel":
                 navigate("/travel");
                 break;
@@ -617,6 +651,8 @@ const AgentsList: React.FC = () => {
                 return t.qaTesterSubtitle;
             case "bankChat":
                 return t.bankChatSubtitle;
+            case "insuranceChat":
+                return t.insuranceChatSubtitle;
             case "smartDocs":
                 return t.smartDocsSubtitle;
             case "legal":

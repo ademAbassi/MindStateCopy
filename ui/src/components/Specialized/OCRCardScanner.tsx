@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { jsPDF } from "jspdf";
+import { ComarOCR } from "./InsuranceAgent/ComarOCR";
 import {
   ArrowLeft,
   CheckCircle,
@@ -22,16 +23,16 @@ import {
   UploadResponse,
   combineFrontAndBackData,
   getDataInLanguage,
-} from "../../../api/ocrService";
-import STBForm from "./STBForm";
-import FormulaireATB from "./FormulaireATB";
-import { BHFormOcr } from "./BHFormOcr";
+} from "../../api/ocrService";
+import STBForm from "./BankChat/STBForm";
+import FormulaireATB from "./BankChat/FormulaireATB";
+import { BHFormOcr } from "./BankChat/BHFormOcr";
+import MAREForm from './BankChat/MAREForm';
 import {
   mapOCRToBankForm,
   getAutoFilledFields,
   mapIdentityToBankForm,
-} from "./ocrFormMapper";
-
+} from "./BankChat/ocrFormMapper";
 type IdentityCardData = OCRResponseData;
 
 type OCRTranslations = {
@@ -122,11 +123,15 @@ type OCRTranslations = {
   bankStbTitle: string;
   bankBhTitle: string;
   bankAtbTitle: string;
+  bankComarName: string;
+  bankComarTitle: string;
   bankFormTitleStb: string;
   bankFormTitleBh: string;
   bankFormTitleAtb: string;
+  bankFormTitleComar: string;
   bankFormTitleGeneric: string;
   bankFormSubtitleStb: string;
+  bankFormSubtitleComar: string;
   bankFormSubtitleStandard: string;
   genericBankLabel: string;
   genericBankTitle: string;
@@ -214,6 +219,10 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     manualModeSubtitle: "Veuillez remplir les champs ci-dessous",
     apiConnected: "API Connectée",
     apiLocalCors: "Mode Local (CORS)",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Assurance Automobile",
+    bankFormTitleComar: "FORMULAIRE COMAR",
+    bankFormSubtitleComar: "Formulaire d'assurance automobile Comar",
     apiConnecting: "Connexion...",
     stepProgressLabel: (current: number, total: number) =>
       `Étape ${current}/${total}`,
@@ -341,11 +350,15 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Automobile Insurance",
     bankFormTitleStb: "STB FORM",
     bankFormTitleBh: "BH FORM",
     bankFormTitleAtb: "ATB FORM",
+    bankFormTitleComar: "COMAR FORM",
     bankFormTitleGeneric: "GENERIC FORM",
     bankFormSubtitleStb: "STB-specific form",
+    bankFormSubtitleComar: "Comar automobile insurance form",
     bankFormSubtitleStandard: "Standard form",
     genericBankLabel: "Generic",
     genericBankTitle: "Generic form",
@@ -452,11 +465,15 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Seguro Automóvil",
     bankFormTitleStb: "FORMULARIO STB",
     bankFormTitleBh: "FORMULARIO BH",
     bankFormTitleAtb: "FORMULARIO ATB",
+    bankFormTitleComar: "FORMULARIO COMAR",
     bankFormTitleGeneric: "FORMULARIO GENÉRICO",
     bankFormSubtitleStb: "Formulario específico de STB",
+    bankFormSubtitleComar: "Formulario de seguro automóvil Comar",
     bankFormSubtitleStandard: "Formulario estándar",
     genericBankLabel: "Genérico",
     genericBankTitle: "Formulario genérico",
@@ -563,17 +580,22 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankComarName: "Comar Assurances",
+    bankComarTitle: "Comar - Kfz‑Versicherung",
     bankFormTitleStb: "STB‑FORMULAR",
     bankFormTitleBh: "BH‑FORMULAR",
     bankFormTitleAtb: "ATB‑FORMULAR",
+    bankFormTitleComar: "COMAR‑FORMULAR",
     bankFormTitleGeneric: "GENERISCHES FORMULAR",
     bankFormSubtitleStb: "STB‑spezifisches Formular",
+    bankFormSubtitleComar: "Comar‑Kfz‑Versicherungsformular",
     bankFormSubtitleStandard: "Standardformular",
     genericBankLabel: "Generisch",
     genericBankTitle: "Generisches Formular",
     showInArabic: "Auf Arabisch anzeigen",
     showInFrench: "Auf Französisch anzeigen",
     dataLanguage: "Datensprache",
+    
     pdfLabels: {
       nom: "Nachname",
       prenom: "Vorname",
@@ -694,7 +716,7 @@ const OCRScanner: React.FC<{
     if (sidePreviews[side]) {
       try {
         URL.revokeObjectURL(sidePreviews[side] as string);
-      } catch {}
+      } catch { }
     }
     setSidePreviews((prev) => {
       const copy = { ...prev };
@@ -734,7 +756,7 @@ const OCRScanner: React.FC<{
                   onLoad={() => {
                     try {
                       URL.revokeObjectURL(sidePreviews.recto as string);
-                    } catch {}
+                    } catch { }
                   }}
                 />
               ) : (
@@ -756,7 +778,7 @@ const OCRScanner: React.FC<{
                 if (sidePreviews.recto) {
                   try {
                     URL.revokeObjectURL(sidePreviews.recto);
-                  } catch {}
+                  } catch { }
                 }
                 setSidePreviews((prev) => {
                   const c = { ...prev };
@@ -781,7 +803,7 @@ const OCRScanner: React.FC<{
                   onLoad={() => {
                     try {
                       URL.revokeObjectURL(sidePreviews.verso as string);
-                    } catch {}
+                    } catch { }
                   }}
                 />
               ) : (
@@ -803,7 +825,7 @@ const OCRScanner: React.FC<{
                 if (sidePreviews.verso) {
                   try {
                     URL.revokeObjectURL(sidePreviews.verso);
-                  } catch {}
+                  } catch { }
                 }
                 setSidePreviews((prev) => {
                   const c = { ...prev };
@@ -821,11 +843,10 @@ const OCRScanner: React.FC<{
 
       {/* Upload area */}
       <div
-        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${
-          dragOver
-            ? "border-blue-500 bg-blue-50 scale-[1.02] shadow-lg"
-            : "border-gray-300 hover:border-blue-400 hover:shadow-md"
-        } ${isDisabled ? "opacity-75 cursor-not-allowed" : "cursor-pointer"}`}
+        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${dragOver
+          ? "border-blue-500 bg-blue-50 scale-[1.02] shadow-lg"
+          : "border-gray-300 hover:border-blue-400 hover:shadow-md"
+          } ${isDisabled ? "opacity-75 cursor-not-allowed" : "cursor-pointer"}`}
         onClick={() => !isDisabled && fileInputRef.current?.click()}
         onDragOver={!isDisabled ? handleDragOver : undefined}
         onDragLeave={!isDisabled ? handleDragLeave : undefined}
@@ -847,7 +868,7 @@ const OCRScanner: React.FC<{
           <div className="text-center">
             <h4 className="font-semibold text-xl text-gray-800 mb-2">
               {(sideFiles.recto || sideFiles.verso) &&
-              !(sideFiles.recto && sideFiles.verso)
+                !(sideFiles.recto && sideFiles.verso)
                 ? t.addOtherSide
                 : t.clickOrDrop}
             </h4>
@@ -865,11 +886,10 @@ const OCRScanner: React.FC<{
           </div>
 
           <button
-            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              isDisabled
-                ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                : "bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md"
-            }`}
+            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${isDisabled
+              ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+              : "bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md"
+              }`}
             disabled={isDisabled}
           >
             {uploading ? (
@@ -1104,22 +1124,20 @@ const IdentityForm: React.FC<{
             <button
               type="button"
               onClick={() => setDataLanguage("french")}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                dataLanguage === "french"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-100"
-              }`}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "french"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-gray-600 hover:bg-gray-100"
+                }`}
             >
               {t.showInFrench}
             </button>
             <button
               type="button"
               onClick={() => setDataLanguage("arabic")}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                dataLanguage === "arabic"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-100"
-              }`}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "arabic"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-gray-600 hover:bg-gray-100"
+                }`}
             >
               {t.showInArabic}
             </button>
@@ -1216,92 +1234,92 @@ const IdentityForm: React.FC<{
           formData.nomMere ||
           formData.numeroEmpreinte ||
           formData.dateEtablissement) && (
-          <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-green-600" />
+            <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm hover:shadow-md transition-shadow">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
+                  <CreditCard className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-xl text-gray-800">
+                    {t.backInfoTitle}
+                  </h3>
+                  <p className="text-gray-600 text-sm">{t.backInfoSubtitle}</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-semibold text-xl text-gray-800">
-                  {t.backInfoTitle}
-                </h3>
-                <p className="text-gray-600 text-sm">{t.backInfoSubtitle}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {formData.adresse && (
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t.addressLabel}
+                    </label>
+                    <input
+                      type="text"
+                      name="adresse"
+                      value={formData.adresse}
+                      onChange={handleChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+                )}
+                {formData.profession && (
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t.professionLabel}
+                    </label>
+                    <input
+                      type="text"
+                      name="profession"
+                      value={formData.profession}
+                      onChange={handleChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+                )}
+                {formData.nomMere && (
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t.motherNameLabel}
+                    </label>
+                    <input
+                      type="text"
+                      name="nomMere"
+                      value={formData.nomMere}
+                      onChange={handleChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+                )}
+                {formData.numeroEmpreinte && (
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t.fingerprintNumberLabel}
+                    </label>
+                    <input
+                      type="text"
+                      name="numeroEmpreinte"
+                      value={formData.numeroEmpreinte}
+                      onChange={handleChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+                )}
+                {formData.dateEtablissement && (
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t.issueDateLabel}
+                    </label>
+                    <input
+                      type="text"
+                      name="dateEtablissement"
+                      value={formData.dateEtablissement}
+                      onChange={handleChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+                )}
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {formData.adresse && (
-                <div className="space-y-2 md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t.addressLabel}
-                  </label>
-                  <input
-                    type="text"
-                    name="adresse"
-                    value={formData.adresse}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                  />
-                </div>
-              )}
-              {formData.profession && (
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t.professionLabel}
-                  </label>
-                  <input
-                    type="text"
-                    name="profession"
-                    value={formData.profession}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                  />
-                </div>
-              )}
-              {formData.nomMere && (
-                <div className="space-y-2 md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t.motherNameLabel}
-                  </label>
-                  <input
-                    type="text"
-                    name="nomMere"
-                    value={formData.nomMere}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                  />
-                </div>
-              )}
-              {formData.numeroEmpreinte && (
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t.fingerprintNumberLabel}
-                  </label>
-                  <input
-                    type="text"
-                    name="numeroEmpreinte"
-                    value={formData.numeroEmpreinte}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                  />
-                </div>
-              )}
-              {formData.dateEtablissement && (
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t.issueDateLabel}
-                  </label>
-                  <input
-                    type="text"
-                    name="dateEtablissement"
-                    value={formData.dateEtablissement}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+          )}
 
         {/* Nationality */}
         <div className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm">
@@ -1392,6 +1410,14 @@ const OCRScannerPage: React.FC = () => {
     setCurrentSide("front");
   };
 
+  // Restore selected bank from localStorage on mount
+  useEffect(() => {
+    const savedBank = localStorage.getItem("selectedBank");
+    if (savedBank) {
+      setSelectedBank(savedBank);
+    }
+  }, []);
+
   useEffect(() => {
     const handleStorageChange = () => {
       const lang = getSelectedLanguage();
@@ -1430,7 +1456,6 @@ const OCRScannerPage: React.FC = () => {
 
     testApi();
     const interval = setInterval(testApi, 30000);
-    localStorage.removeItem("selectedBank");
 
     return () => clearInterval(interval);
   }, []);
@@ -1466,6 +1491,7 @@ const OCRScannerPage: React.FC = () => {
 
       const combined = combineFrontAndBackData(actualFront, actualBack);
       setScannedData(combined);
+      console.log("Données combinées:", combined);
       setShowForm(true);
 
       const bank = localStorage.getItem("selectedBank");
@@ -1503,22 +1529,20 @@ const OCRScannerPage: React.FC = () => {
   const ApiStatusIndicator = () => {
     return (
       <div
-        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-          apiStatus === "connected"
-            ? "bg-green-100 text-green-700 border border-green-200"
-            : apiStatus === "error"
-              ? "bg-yellow-100 text-yellow-700 border border-yellow-200"
-              : "bg-blue-100 text-blue-700 border border-blue-200"
-        }`}
+        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === "connected"
+          ? "bg-green-100 text-green-700 border border-green-200"
+          : apiStatus === "error"
+            ? "bg-yellow-100 text-yellow-700 border border-yellow-200"
+            : "bg-blue-100 text-blue-700 border border-blue-200"
+          }`}
       >
         <div
-          className={`w-2 h-2 rounded-full ${
-            apiStatus === "connected"
-              ? "bg-green-500"
-              : apiStatus === "error"
-                ? "bg-yellow-500"
-                : "bg-blue-500 animate-pulse"
-          }`}
+          className={`w-2 h-2 rounded-full ${apiStatus === "connected"
+            ? "bg-green-500"
+            : apiStatus === "error"
+              ? "bg-yellow-500"
+              : "bg-blue-500 animate-pulse"
+            }`}
         ></div>
         <span className="font-medium">
           {apiStatus === "connected"
@@ -1587,11 +1611,10 @@ const OCRScannerPage: React.FC = () => {
                           setSelectedBank("stb");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${
-                          selectedBank === "stb"
-                            ? "ring-2 ring-blue-500 ring-offset-2"
-                            : ""
-                        }`}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "stb"
+                          ? "ring-2 ring-blue-500 ring-offset-2"
+                          : ""
+                          }`}
                         title={t.bankStbTitle}
                       >
                         <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
@@ -1602,17 +1625,39 @@ const OCRScannerPage: React.FC = () => {
                           />
                         </div>
                       </button>
+
+                      <button
+  onClick={() => {
+    localStorage.setItem("selectedBank", "comar");
+    setSelectedBank("comar");
+    if (showForm) setShowForm(true);
+  }}
+  className={`group transition-all hover:scale-105 focus:outline-none ${
+    selectedBank === "comar"
+      ? "ring-2 ring-red-500 ring-offset-2"
+      : ""
+  }`}
+  title="Comar Assurances"
+>
+  <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+    <img
+      src="/comar-logo.png"
+      alt="Comar"
+      className="w-full h-auto max-h-12 object-contain"
+    />
+  </div>
+</button>
+
                       <button
                         onClick={() => {
                           localStorage.setItem("selectedBank", "bh");
                           setSelectedBank("bh");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${
-                          selectedBank === "bh"
-                            ? "ring-2 ring-green-500 ring-offset-2"
-                            : ""
-                        }`}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "bh"
+                          ? "ring-2 ring-green-500 ring-offset-2"
+                          : ""
+                          }`}
                         title={t.bankBhTitle}
                       >
                         <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
@@ -1629,11 +1674,10 @@ const OCRScannerPage: React.FC = () => {
                           setSelectedBank("atb");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${
-                          selectedBank === "atb"
-                            ? "ring-2 ring-purple-500 ring-offset-2"
-                            : ""
-                        }`}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "atb"
+                          ? "ring-2 ring-purple-500 ring-offset-2"
+                          : ""
+                          }`}
                         title={t.bankAtbTitle}
                       >
                         <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
@@ -1644,17 +1688,36 @@ const OCRScannerPage: React.FC = () => {
                           />
                         </div>
                       </button>
+
+                      {/* Logo MARÉ - Bouton cliquable */}
+                      <button
+                        onClick={() => {
+                          localStorage.setItem('selectedBank', 'mare');
+                          setSelectedBank('mare');
+                          if (showForm) {
+                            setShowForm(true);
+                          }
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'mare' ? 'ring-2 ring-cyan-500 ring-offset-2' : ''
+                          }`}
+                        title="MARÉ - Assurance Assistance au Voyage"
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img src="/mare2.png" alt="MARÉ" className="w-full h-full object-contain" />
+                        </div>
+                      </button>
+
+                      {/* Bouton "Aucune banque" */}
                       <button
                         onClick={() => {
                           localStorage.removeItem("selectedBank");
                           setSelectedBank(null);
                           if (showForm) setShowForm(true);
                         }}
-                        className={`text-sm px-3 py-1 rounded-lg transition-colors ${
-                          selectedBank === null
-                            ? "bg-gray-100 text-gray-700 border border-gray-300"
-                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                        }`}
+                        className={`text-sm px-3 py-1 rounded-lg transition-colors ${selectedBank === null
+                          ? "bg-gray-100 text-gray-700 border border-gray-300"
+                          : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                          }`}
                         title={t.genericBankTitle}
                       >
                         {t.genericBankLabel}
@@ -1679,8 +1742,8 @@ const OCRScannerPage: React.FC = () => {
                               : selectedBank === "bh"
                                 ? "/BH_BANK.png"
                                 : selectedBank === "atb"
-                                  ? "/atb.png"
-                                  : "/bank-generic.png"
+                                  ? "/atb.png" :
+                                  selectedBank === 'mare' ? '/mare2.png' : '/bank-generic.png'
                           }
                           alt={selectedBank}
                           className="w-full h-full object-contain"
@@ -1694,12 +1757,14 @@ const OCRScannerPage: React.FC = () => {
                               ? t.bankBhName
                               : selectedBank === "atb"
                                 ? t.bankAtbName
-                                : t.bankGenericName}
+                                : selectedBank === 'mare' ? 'MARÉ - La Méditerranéenne d\'Assurances et de Réassurance' :
+                                  t.bankGenericName}
                         </p>
                         <p className="text-sm text-blue-600">
                           {selectedBank === "stb"
                             ? t.bankStbDescription
-                            : t.bankStandardDescription}
+                            : selectedBank === 'mare' ? 'Formulaire d\'assurance assistance au voyage' :
+                              t.bankStandardDescription}
                         </p>
                       </div>
                     </div>
@@ -1763,7 +1828,11 @@ const OCRScannerPage: React.FC = () => {
                                 ? "/BH_BANK.png"
                                 : selectedBank === "atb"
                                   ? "/atb.png"
-                                  : "/bank-generic.png"
+                                  : selectedBank === "comar"
+                                    ? "/comar.png"
+                                  : selectedBank === "mare"
+                                    ? "/mare2.png"
+                                    : "/bank-generic.png"
                           }
                           alt={selectedBank}
                           className="w-full h-full object-contain"
@@ -1777,12 +1846,22 @@ const OCRScannerPage: React.FC = () => {
                               ? t.bankFormTitleBh
                               : selectedBank === "atb"
                                 ? t.bankFormTitleAtb
-                                : t.bankFormTitleGeneric}
+                                : selectedBank === "comar"
+                                  ? t.bankFormTitleComar
+                                : selectedBank === "mare"
+                                  ? "FORMULAIRE MARÉ"
+                                  : t.bankFormTitleGeneric}
                         </p>
                         <p className="text-sm text-blue-700">
                           {selectedBank === "stb"
                             ? t.bankFormSubtitleStb
-                            : t.bankFormSubtitleStandard}
+                            : selectedBank === "comar"
+                              ? t.bankFormSubtitleComar
+                              : selectedBank === "bh" || selectedBank === "atb"
+                                ? t.bankFormSubtitleStandard
+                                : selectedBank === "mare"
+                                  ? "Formulaire d'assurance assistance au voyage"
+                                  : t.bankFormSubtitleStandard}
                         </p>
                       </div>
                     </div>
@@ -1852,49 +1931,49 @@ const OCRScannerPage: React.FC = () => {
                       scannedData.nomMere ||
                       scannedData.numeroEmpreinte ||
                       scannedData.dateEtablissement) && (
-                      <div className="grid grid-cols-2 gap-3 text-sm mt-3">
-                        {scannedData.adresse && (
-                          <div className="bg-white/70 p-2 rounded border border-green-100">
-                            <span className="text-gray-600">
-                              {t.addressLabel}:
-                            </span>{" "}
-                            {scannedData.adresse}
-                          </div>
-                        )}
-                        {scannedData.profession && (
-                          <div className="bg-white/70 p-2 rounded border border-green-100">
-                            <span className="text-gray-600">
-                              {t.professionLabel}:
-                            </span>{" "}
-                            {scannedData.profession}
-                          </div>
-                        )}
-                        {scannedData.nomMere && (
-                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                            <span className="text-gray-600">
-                              {t.motherNameLabel}:
-                            </span>{" "}
-                            {scannedData.nomMere}
-                          </div>
-                        )}
-                        {scannedData.dateEtablissement && (
-                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                            <span className="text-gray-600">
-                              {t.issueDateLabel}:
-                            </span>{" "}
-                            {scannedData.dateEtablissement}
-                          </div>
-                        )}
-                        {scannedData.numeroEmpreinte && (
-                          <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
-                            <span className="text-gray-600">
-                              {t.fingerprintNumberLabel}:
-                            </span>{" "}
-                            {scannedData.numeroEmpreinte}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                        <div className="grid grid-cols-2 gap-3 text-sm mt-3">
+                          {scannedData.adresse && (
+                            <div className="bg-white/70 p-2 rounded border border-green-100">
+                              <span className="text-gray-600">
+                                {t.addressLabel}:
+                              </span>{" "}
+                              {scannedData.adresse}
+                            </div>
+                          )}
+                          {scannedData.profession && (
+                            <div className="bg-white/70 p-2 rounded border border-green-100">
+                              <span className="text-gray-600">
+                                {t.professionLabel}:
+                              </span>{" "}
+                              {scannedData.profession}
+                            </div>
+                          )}
+                          {scannedData.nomMere && (
+                            <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                              <span className="text-gray-600">
+                                {t.motherNameLabel}:
+                              </span>{" "}
+                              {scannedData.nomMere}
+                            </div>
+                          )}
+                          {scannedData.dateEtablissement && (
+                            <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                              <span className="text-gray-600">
+                                {t.issueDateLabel}:
+                              </span>{" "}
+                              {scannedData.dateEtablissement}
+                            </div>
+                          )}
+                          {scannedData.numeroEmpreinte && (
+                            <div className="bg-white/70 p-2 rounded border border-green-100 col-span-2">
+                              <span className="text-gray-600">
+                                {t.fingerprintNumberLabel}:
+                              </span>{" "}
+                              {scannedData.numeroEmpreinte}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     {uploadMessage && (
                       <div className="mt-4 p-3 bg-white/80 rounded-lg border border-green-100">
                         <p className="text-sm text-gray-700">{uploadMessage}</p>
@@ -1923,17 +2002,19 @@ const OCRScannerPage: React.FC = () => {
                 </div>
               )}
 
+
               {selectedBank === "stb" ? (
                 <STBForm
                   scannedData={scannedData}
-                  initialData={
+                  translations={
                     scannedData
-                      ? (getDataInLanguage(
-                          scannedData,
-                          "french",
-                        ) as Partial<IdentityFormData>)
+                      ? {
+                        french: getDataInLanguage(scannedData, 'french') as any,
+                        arabic: getDataInLanguage(scannedData, 'arabic') as any,
+                      }
                       : undefined
                   }
+                  autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
                   onSubmit={(data) => {
                     console.log("Formulaire STB soumis:", data);
                     navigate("/bank-agent/chat", {
@@ -1967,9 +2048,9 @@ const OCRScannerPage: React.FC = () => {
                   translations={
                     scannedData
                       ? {
-                          french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
-                          arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
-                        }
+                        french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
+                        arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
+                      }
                       : undefined
                   }
                   autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
@@ -1979,8 +2060,49 @@ const OCRScannerPage: React.FC = () => {
                   scannedData={scannedData || undefined}
                   initialData={scannedData ? (getDataInLanguage(scannedData, "french") as any) : undefined}
                 />
-              ) : selectedBank === "atb" ? (
-                <FormulaireATB scannedData={scannedData || undefined} />
+              ) : selectedBank === "comar" ? (
+                <ComarOCR
+                  initialData={scannedData ? mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')) : undefined}
+                  translations={
+                    scannedData
+                      ? {
+                          french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
+                          arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
+                        }
+                      : undefined
+                  }
+                  autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                />
+              ) : selectedBank === 'mare' ? (
+                <MAREForm
+                  scannedData={scannedData || undefined}
+                  onSubmit={(data) => {
+                    console.log("Formulaire MARÉ soumis:", data);
+                    navigate("/bank-agent/chat", {
+                      state: {
+                        formData: {
+                          ...data,
+                          bank: "MARÉ",
+                          source: "ocr-scanner",
+                          timestamp: new Date().toISOString(),
+                          fileUploaded: !!scannedData,
+                          ocrData: scannedData,
+                          uploadMessage,
+                          apiStatus,
+                        },
+                      },
+                    });
+                    localStorage.removeItem("selectedBank");
+                    setSelectedBank(null);
+                  }}
+                  onBack={() => {
+                    setShowForm(false);
+                    setScannedData(null);
+                    setUploadMessage(null);
+                    setSelectedBank(null);
+                    localStorage.removeItem("selectedBank");
+                  }}
+                />
               ) : (
                 <IdentityForm
                   initialData={

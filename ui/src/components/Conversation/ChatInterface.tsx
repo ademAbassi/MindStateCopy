@@ -1,7 +1,12 @@
 import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
-import grokIcon from "../../assets/icons/grok.png";
-import claudeIcon from "../../assets/icons/claude.png";
-import openaiIcon from "../../assets/icons/openai.png";
+import grokIcon from "/icons/grok.png";
+import claudeIcon from "/icons/claude.png";
+import openaiIcon from "/icons/openai.png";
+import teamsIcon from "/icons/teams.png";
+import githubIcon from "/icons/github.png";
+import slackIcon from "/icons/slack.png";
+import outlookIcon from "/icons/outlook.png";
+import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -131,6 +136,11 @@ const chatTranslations = {
         webSearchMenu: "Recherche Web",
         codeInterpreterMenu: "Interpréteur de code",
         workspaceFilesMenu: "Fichiers de l'espace",
+        addButtonLabel: "Ajouter",
+        integrationsButtonLabel: "Intégrations",
+        voiceButtonLabel: "Voix",
+        sendButtonLabel: "Envoyer",
+        modelButtonLabel: "Modèles",
         noModelsAvailable: "Aucun modèle disponible",
         stopRecordingTitle: "Arrêter l'enregistrement",
         startRecordingTitle: "Reconnaissance vocale",
@@ -153,6 +163,11 @@ const chatTranslations = {
         inputPlaceholderWithAgent: "Décrivez la mission de votre agent...",
         inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou mentionnez-le avec @agent...",
         conversationSubjectDefault: "Sujet de la conversation",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
     English: {
         agentModalTitle: "Create an agent",
@@ -187,6 +202,11 @@ const chatTranslations = {
         webSearchMenu: "Web search",
         codeInterpreterMenu: "Code Interpreter",
         workspaceFilesMenu: "Workspace files",
+        addButtonLabel: "Add",
+        integrationsButtonLabel: "Integrations",
+        voiceButtonLabel: "Voice",
+        sendButtonLabel: "Send",
+        modelButtonLabel: "Models",
         noModelsAvailable: "No models available",
         stopRecordingTitle: "Stop recording",
         startRecordingTitle: "Speech recognition",
@@ -209,6 +229,11 @@ const chatTranslations = {
         inputPlaceholderWithAgent: "Describe your agent's mission...",
         inputPlaceholderNoAgent: "Describe your agent's mission or mention @agent...",
         conversationSubjectDefault: "Conversation subject",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
     Espagnol: {
         agentModalTitle: "Crear un agente",
@@ -243,6 +268,11 @@ const chatTranslations = {
         webSearchMenu: "Búsqueda web",
         codeInterpreterMenu: "Intérprete de código",
         workspaceFilesMenu: "Archivos del espacio",
+        addButtonLabel: "Agregar",
+        integrationsButtonLabel: "Integraciones",
+        voiceButtonLabel: "Voz",
+        sendButtonLabel: "Enviar",
+        modelButtonLabel: "Modelos",
         noModelsAvailable: "No hay modelos disponibles",
         stopRecordingTitle: "Detener grabación",
         startRecordingTitle: "Reconocimiento de voz",
@@ -264,7 +294,12 @@ const chatTranslations = {
         removeAgentAria: "Eliminar el agente seleccionado",
         inputPlaceholderWithAgent: "Describa la misión de su agente...",
         inputPlaceholderNoAgent: "Describa la misión de su agente o mencione @agent...",
-        conversationSubjectDefault: "Asunto de la conversación",
+        conversationSubjectDefault: "Asunto de la conversation",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
     Deutsch: {
         agentModalTitle: "Agent erstellen",
@@ -299,6 +334,11 @@ const chatTranslations = {
         webSearchMenu: "Websuche",
         codeInterpreterMenu: "Code-Interpreter",
         workspaceFilesMenu: "Arbeitsbereichsdateien",
+        addButtonLabel: "Hinzufügen",
+        integrationsButtonLabel: "Integrationen",
+        voiceButtonLabel: "Sprache",
+        sendButtonLabel: "Senden",
+        modelButtonLabel: "Modelle",
         noModelsAvailable: "Keine Modelle verfügbar",
         stopRecordingTitle: "Aufnahme stoppen",
         startRecordingTitle: "Spracherkennung",
@@ -319,8 +359,13 @@ const chatTranslations = {
         emptyStateSubtitle: "Wählen Sie einen Agenten und ein Modell, und geben Sie dann Ihre Nachricht ein, um zu beginnen.",
         removeAgentAria: "Ausgewählten Agenten entfernen",
         inputPlaceholderWithAgent: "Beschreiben Sie die Aufgabe Ihres Agenten...",
-        inputPlaceholderNoAgent: "Beschreiben Sie die Aufgabe Ihres Agenten oder erwähnen Sie @agent...",
+        inputPlaceholderNoAgent: "Beschreiben Sie die Mission Ihres Agenten oder erwähnen Sie @agent...",
         conversationSubjectDefault: "Gesprächsthema",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
 };
 
@@ -1706,19 +1751,14 @@ const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     </svg>
 );
 
-// Chevron Left Icon
-const ChevronLeftIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
-        <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-);
-
-// App Integrations Icon
-const AppIntegrationsIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className={className}>
-        <path d="M10 3.33331L16.6667 6.66665V13.3333L10 16.6666L3.33333 13.3333V6.66665L10 3.33331Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M10 7.5V12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M7.5 10H12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+// Integrations Grid Icon
+const IntegrationsGridIcon: React.FC = () => (
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="13" y="3" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="3" y="13" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M16 13V19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M13 16H19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
 );
 
@@ -1738,85 +1778,6 @@ const MicrophoneIcon: React.FC = () => (
 
 type Integration = 'teams' | 'github' | 'slack' | 'outlook' | 'sharepoint';
 
-const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
-    teams: {
-        label: "Microsoft Teams",
-        url: "https://teams.microsoft.com",
-        content: (
-            <img
-                src="https://upload.wikimedia.org/wikipedia/commons/0/07/Microsoft_Office_Teams_(2025%E2%80%93present).svg"
-                alt="Microsoft Teams"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-teams.png";
-                }}
-            />
-        )
-    },
-    github: {
-        label: "GitHub",
-        url: "https://github.com",
-        content: (
-            <img
-                src="https://upload.wikimedia.org/wikipedia/commons/9/91/Octicons-mark-github.svg"
-                alt="GitHub"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-            />
-        )
-    },
-    slack: {
-        label: "Slack",
-        url: "https://slack.com",
-        content: (
-            <img
-                src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_Logo.svg"
-                alt="Slack"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/slack-new.png";
-                }}
-            />
-        )
-    },
-    outlook: {
-        label: "Outlook",
-        url: "https://outlook.live.com",
-        content: (
-            <img
-                src="https://upload.wikimedia.org/wikipedia/commons/b/b3/Microsoft_Outlook_logo_%282024%E2%80%932025%29.svg"
-                alt="Microsoft Outlook"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-outlook.png";
-                }}
-            />
-        )
-    },
-    sharepoint: {
-        label: "SharePoint",
-        url: "https://sharepoint.com",
-        content: (
-            <img
-                src="https://upload.wikimedia.org/wikipedia/commons/2/28/Microsoft_Office_SharePoint_%282025%E2%80%93present%29.svg"
-                alt="Microsoft SharePoint"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-                onError={(e) => {
-                    e.currentTarget.src = "https://img.icons8.com/color/96/microsoft-sharepoint.png";
-                }}
-            />
-        )
-    },
-};
 
 
 
@@ -1853,6 +1814,74 @@ export default function ChatInterface({
     const { userId, isAuthenticated } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
     const t = getChatTranslations(currentLanguage);
+
+    const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
+        teams: {
+            label: (t as any).teamsLabel,
+            url: "https://teams.microsoft.com",
+            content: (
+                <img
+                    src={teamsIcon}
+                    alt="Microsoft Teams"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        github: {
+            label: (t as any).githubLabel,
+            url: "https://github.com",
+            content: (
+                <img
+                    src={githubIcon}
+                    alt="GitHub"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        slack: {
+            label: (t as any).slackLabel,
+            url: "https://slack.com",
+            content: (
+                <img
+                    src={slackIcon}
+                    alt="Slack"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        outlook: {
+            label: (t as any).outlookLabel,
+            url: "https://outlook.live.com",
+            content: (
+                <img
+                    src={outlookIcon}
+                    alt="Microsoft Outlook"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        sharepoint: {
+            label: (t as any).sharepointLabel,
+            url: "https://sharepoint.com",
+            content: (
+                <img
+                    src={sharepointIcon}
+                    alt="Microsoft SharePoint"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+    };
 
     useEffect(() => {
         const handleStorageChange = () => {
@@ -1907,6 +1936,12 @@ export default function ChatInterface({
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
     const [isAnalyzingGitHub, setIsAnalyzingGitHub] = useState(false);
+
+    // SharePoint folder analysis modal state
+    const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
+    const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
+    const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
+
 
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
@@ -1973,7 +2008,7 @@ export default function ChatInterface({
 
     // Plus menu and options states
     const [showPlusMenu, setShowPlusMenu] = useState(false);
-    const [showIntegrationSubmenu, setShowIntegrationSubmenu] = useState(false);
+    const [showIntegrationsMenu, setShowIntegrationsMenu] = useState(false);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
@@ -2205,6 +2240,9 @@ export default function ChatInterface({
 
         setIsAnalyzingGitHub(true);
         try {
+            // Enable web search for GitHub analysis
+            setWebSearchEnabled(true);
+
             // Add a message to the chat about the GitHub analysis request
             const analysisMessage = `Please analyze the code from this GitHub repository: ${gitHubRepoUrl}`;
             setInput(analysisMessage);
@@ -2222,6 +2260,36 @@ export default function ChatInterface({
         }
     };
 
+    // Handle SharePoint folder analysis
+    const handleAnalyzeSharePoint = async () => {
+        if (!sharePointFolderUrl.trim()) {
+            toast.error("Please enter a valid SharePoint folder URL");
+            return;
+        }
+
+        setIsAnalyzingSharePoint(true);
+        try {
+            // Enable web search for SharePoint analysis
+            setWebSearchEnabled(true);
+
+            // Add a message to the chat about the SharePoint analysis request
+            const analysisMessage = `Please analyze the public folder from this SharePoint location: ${sharePointFolderUrl}`;
+            setInput(analysisMessage);
+
+            // Close the modal
+            setIsSharePointModalOpen(false);
+            setSharePointFolderUrl("");
+
+            toast.success("SharePoint folder URL loaded. Ready to analyze!");
+        } catch (err) {
+            console.error("Error handling SharePoint analysis:", err);
+            toast.error("Failed to process SharePoint folder");
+        } finally {
+            setIsAnalyzingSharePoint(false);
+        }
+    };
+
+
     // keep in sync with prop if parent passes something later
     useEffect(() => {
         setEffectiveWorkspaceId(workspaceId || null);
@@ -2236,6 +2304,7 @@ export default function ChatInterface({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const plusMenuRef = useRef<HTMLDivElement>(null);
+    const integrationsMenuRef = useRef<HTMLDivElement>(null);
     const llmDropdownRef = useRef<HTMLDivElement>(null);
     const headerMenuRef = useRef<HTMLDivElement>(null);
 
@@ -2252,7 +2321,9 @@ export default function ChatInterface({
         const handleClickOutside = (event: MouseEvent) => {
             if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
                 setShowPlusMenu(false);
-                setShowIntegrationSubmenu(false);
+            }
+            if (integrationsMenuRef.current && !integrationsMenuRef.current.contains(event.target as Node)) {
+                setShowIntegrationsMenu(false);
             }
             if (llmDropdownRef.current && !llmDropdownRef.current.contains(event.target as Node)) {
                 setShowLLMDropdown(false);
@@ -3457,223 +3528,232 @@ export default function ChatInterface({
                             <div className="input-left-controls">
                                 {/* Plus Button with Menu */}
                                 <div className="plus-menu-wrapper" ref={plusMenuRef}>
-                                    <button
-                                        className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
-                                        onClick={() => setShowPlusMenu(!showPlusMenu)}
-                                        type="button"
-                                    >
-                                        <PlusIcon />
-                                    </button>
+                                    <div className="chat-button-group">
+                                        <button
+                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+                                            onClick={() => {
+                                                setShowPlusMenu(!showPlusMenu);
+                                                setShowIntegrationsMenu(false);
+                                            }}
+                                            type="button"
+                                        >
+                                            <PlusIcon />
+                                        </button>
+                                        {/*<span className="chat-button-label">{t.addButtonLabel}</span>*/}
+                                    </div>
 
                                     {showPlusMenu && (
                                         <div className="plus-menu-dropdown">
-                                            {!showIntegrationSubmenu ? (
-                                                <>
+                                            <div
+                                                className="plus-menu-item"
+                                                onClick={() => {
+                                                    setIsAgentModalOpen(true);
+                                                    setShowPlusMenu(false);
+                                                }}
+                                            >
+                                                <CreateAgentIcon />
+                                                <span>{t.addAgentMenu}</span>
+                                            </div>
+                                            <div className="plus-menu-item" onClick={handleFileUploadClick}>
+                                                <AddFilesIcon />
+                                                <span>{t.addFilesMenu}</span>
+                                            </div>
+                                            <div
+                                                className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+                                                onClick={() => {
+                                                    setWebSearchEnabled(!webSearchEnabled);
+                                                }}
+                                            >
+                                                <WebSearchIcon active={webSearchEnabled} />
+                                                <span>{t.webSearchMenu}</span>
+                                            </div>
+                                            <div
+                                                className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
+                                                onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+                                            >
+                                                <CodeIntegratorIcon active={codeIntegratorEnabled} />
+                                                <span>{t.codeInterpreterMenu}</span>
+                                            </div>
+                                            <div
+                                                className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
+                                                onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
+                                            >
+                                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                    <path
+                                                        d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
+                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                    <path
+                                                        d="M13.3337 8.33301H6.66699"
+                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                    <path
+                                                        d="M13.3337 11.667H6.66699"
+                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                </svg>
+                                                <span>{t.workspaceFilesMenu}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* App Integrations Button */}
+                                <div className="integrations-menu-wrapper" ref={integrationsMenuRef}>
+                                    <div className="chat-button-group">
+                                        <button
+                                            className={`integrations-btn ${showIntegrationsMenu ? 'active' : ''}`}
+                                            onClick={() => {
+                                                setShowIntegrationsMenu(!showIntegrationsMenu);
+                                                setShowPlusMenu(false);
+                                            }}
+                                            type="button"
+                                        >
+                                            <IntegrationsGridIcon />
+                                        </button>
+                                        {/*<span className="chat-button-label">{t.integrationsButtonLabel}</span>*/}
+                                    </div>
+
+                                    {showIntegrationsMenu && (
+                                        <div className="integrations-menu-dropdown">
+                                            {(Object.keys(INTEGRATION_CONFIG) as Integration[]).map((key) => {
+                                                const conf = INTEGRATION_CONFIG[key];
+                                                return (
                                                     <div
+                                                        key={key}
                                                         className="plus-menu-item"
                                                         onClick={() => {
-                                                            setIsAgentModalOpen(true);
-                                                            setShowPlusMenu(false);
+                                                            if (key === 'github') {
+                                                                setIsGitHubModalOpen(true);
+                                                            } else if (key === 'sharepoint') {
+                                                                setIsSharePointModalOpen(true);
+                                                            } else {
+                                                                window.open(conf.url, "_blank", "noopener,noreferrer");
+                                                            }
+                                                            setShowIntegrationsMenu(false);
                                                         }}
                                                     >
-                                                        <CreateAgentIcon />
-                                                        <span>{t.addAgentMenu}</span>
-                                                    </div>
-                                                    <div className="plus-menu-item" onClick={handleFileUploadClick}>
-                                                        <AddFilesIcon />
-                                                        <span>{t.addFilesMenu}</span>
-                                                    </div>
-                                                    <div
-                                                        className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
-                                                        onClick={() => {
-                                                            setWebSearchEnabled(!webSearchEnabled);
-                                                        }}
-                                                    >
-                                                        <WebSearchIcon active={webSearchEnabled} />
-                                                        <span>{t.webSearchMenu}</span>
-                                                    </div>
-                                                    <div
-                                                        className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
-                                                        onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
-                                                    >
-                                                        <CodeIntegratorIcon active={codeIntegratorEnabled} />
-                                                        <span>{t.codeInterpreterMenu}</span>
-                                                    </div>
-                                                    <div
-                                                        className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
-                                                        onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
-                                                    >
-                                                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                            <path
-                                                                d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
-                                                                stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                                strokeWidth="1.5"
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                            />
-                                                            <path
-                                                                d="M13.3337 8.33301H6.66699"
-                                                                stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                                strokeWidth="1.5"
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                            />
-                                                            <path
-                                                                d="M13.3337 11.667H6.66699"
-                                                                stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                                strokeWidth="1.5"
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                            />
-                                                        </svg>
-                                                        <span>{t.workspaceFilesMenu}</span>
-                                                    </div>
-                                                    <div style={{ height: 1, backgroundColor: '#E5E7EB', margin: '4px 0' }} />
-                                                    <div
-                                                        className="plus-menu-item"
-                                                        onClick={() => setShowIntegrationSubmenu(true)}
-                                                    >
-                                                        <AppIntegrationsIcon className="text-gray-600" />
-                                                        <span>App Integrations</span>
-                                                        <div style={{ marginLeft: 'auto', display: 'flex' }}>
-                                                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                                                                <path d="M7.5 5L12.5 10L7.5 15" stroke="#9CA3AF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                            </svg>
+                                                        <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            {React.cloneElement(conf.content as React.ReactElement<any>, { width: 20, height: 20 })}
                                                         </div>
+                                                        <span>{conf.label}</span>
                                                     </div>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <div
-                                                        className="plus-menu-item"
-                                                        style={{ color: '#6B7280', fontSize: '13px', fontWeight: 500 }}
-                                                        onClick={() => setShowIntegrationSubmenu(false)}
-                                                    >
-                                                        <ChevronLeftIcon />
-                                                        <span>Back</span>
-                                                    </div>
-                                                    <div style={{ height: 1, backgroundColor: '#E5E7EB', margin: '2px 0 4px 0' }} />
-                                                    {(Object.keys(INTEGRATION_CONFIG) as Integration[]).map((key) => {
-                                                        const conf = INTEGRATION_CONFIG[key];
-                                                        return (
-                                                            <div
-                                                                key={key}
-                                                                className="plus-menu-item"
-                                                                onClick={() => {
-                                                                    if (key === 'github') {
-                                                                        setIsGitHubModalOpen(true);
-                                                                    } else {
-                                                                        window.open(conf.url, "_blank", "noopener,noreferrer");
-                                                                    }
-                                                                    setShowPlusMenu(false);
-                                                                    setShowIntegrationSubmenu(false);
-                                                                }}
-                                                            >
-                                                                <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                                    {React.cloneElement(conf.content as React.ReactElement, { width: 20, height: 20 })}
-                                                                </div>
-                                                                <span>{conf.label}</span>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </>
-                                            )}
+                                                );
+                                            })}
                                         </div>
                                     )}
                                 </div>
 
                                 {/* Model display */}
-                                <div className="model-display-area" ref={llmDropdownRef}>
-                                    <div
-                                        className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
-                                        onClick={() => setShowLLMDropdown(!showLLMDropdown)}
-                                    >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="20"
-                                            height="20"
-                                            viewBox="0 0 20 20"
-                                            fill="none"
-                                            className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+                                <div className="chat-button-group">
+                                    <div className="model-display-area" ref={llmDropdownRef}>
+                                        <div
+                                            className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
+                                            onClick={() => setShowLLMDropdown(!showLLMDropdown)}
                                         >
-                                            <g clipPath="url(#clip0_1387_6776)">
-                                                <path
-                                                    d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
-                                                    stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                                <path
-                                                    d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
-                                                    stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </g>
-                                            <defs>
-                                                <clipPath id="clip0_1387_6776">
-                                                    <rect width="20" height="20" fill="white" />
-                                                </clipPath>
-                                            </defs>
-                                        </svg>
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 20 20"
+                                                fill="none"
+                                                className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+                                            >
+                                                <g clipPath="url(#clip0_1387_6776)">
+                                                    <path
+                                                        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
+                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                    <path
+                                                        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
+                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                </g>
+                                                <defs>
+                                                    <clipPath id="clip0_1387_6776">
+                                                        <rect width="20" height="20" fill="white" />
+                                                    </clipPath>
+                                                </defs>
+                                            </svg>
 
-                                        {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
-                                            <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-                                                {getSelectedLLMName()}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {showLLMDropdown && (
-                                        <div className="model-dropdown-list">
-                                            {llms.length > 0 ? (
-                                                llms.map((llm) => {
-                                                    const icon = getModelIcon(llm);
-                                                    return (
-                                                        <div
-                                                            key={llm.id}
-                                                            className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                                                            onClick={() => handleLLMChange(llm.id)}
-                                                        >
-                                                            <span className="model-provider-icon" style={{ color: icon.color }}>
-                                                                {icon.node}
-                                                            </span>
-                                                            <span className="model-provider-name">{llm.name || llm.id}</span>
-                                                        </div>
-                                                    );
-                                                })
-                                            ) : (
-                                                <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
+                                            {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
+                                                <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+                                                    {getSelectedLLMName()}
+                                                </span>
                                             )}
                                         </div>
-                                    )}
+
+                                        {showLLMDropdown && (
+                                            <div className="model-dropdown-list">
+                                                {llms.length > 0 ? (
+                                                    llms.map((llm) => {
+                                                        const icon = getModelIcon(llm);
+                                                        return (
+                                                            <div
+                                                                key={llm.id}
+                                                                className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                                onClick={() => handleLLMChange(llm.id)}
+                                                            >
+                                                                <span className="model-provider-icon" style={{ color: icon.color }}>
+                                                                    {icon.node}
+                                                                </span>
+                                                                <span className="model-provider-name">{llm.name || llm.id}</span>
+                                                            </div>
+                                                        );
+                                                    })
+                                                ) : (
+                                                    <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {/*<span className="chat-button-label">{t.modelButtonLabel}</span>*/}
                                 </div>
 
                                 {/* Microphone Button */}
                                 {speechSupported && (
-                                    <button
-                                        className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                        onClick={isRecording ? stopRecording : startRecording}
-                                        disabled={isSending}
-                                        type="button"
-                                        title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
-                                    >
-                                        {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                    </button>
+                                    <div className="chat-button-group">
+                                        <button
+                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                            onClick={isRecording ? stopRecording : startRecording}
+                                            disabled={isSending}
+                                            type="button"
+                                            title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
+                                        >
+                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                        </button>
+                                        {/*<span className="chat-button-label">{t.voiceButtonLabel}</span>*/}
+                                    </div>
                                 )}
                             </div>
 
                             {/* Send Button */}
-                            <button
-                                type="button"
-                                onClick={() => handleSend()}
-                                disabled={!input.trim() || isSending}
-                                className="send-btn-new"
-                            >
-                                {isSending ? <div className="spinner-new"></div> : <SendIcon />}
-                            </button>
+                            <div className="chat-button-group">
+                                <button
+                                    type="button"
+                                    onClick={() => handleSend()}
+                                    disabled={!input.trim() || isSending}
+                                    className="send-btn-new"
+                                >
+                                    {isSending ? <div className="spinner-new"></div> : <SendIcon />}
+                                </button>
+                                <span className="chat-button-label">{t.sendButtonLabel}</span>
+                            </div>
                         </div>
 
                         {/* File preview displayed under the input controls */}
@@ -3947,6 +4027,160 @@ export default function ChatInterface({
                                 }}
                             >
                                 {isAnalyzingGitHub ? 'Analyzing...' : 'Analyze Code'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* SharePoint Folder Analysis Modal */}
+            {isSharePointModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 10000,
+                }}
+                    onClick={() => {
+                        setIsSharePointModalOpen(false);
+                        setSharePointFolderUrl("");
+                    }}
+                >
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '24px',
+                        width: '90%',
+                        maxWidth: '500px',
+                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '20px',
+                        }}>
+                            <h2 style={{
+                                margin: 0,
+                                fontSize: '20px',
+                                fontWeight: '600',
+                                color: '#111827',
+                            }}>
+                                Analyze SharePoint Folder
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setIsSharePointModalOpen(false);
+                                    setSharePointFolderUrl("");
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    fontSize: '24px',
+                                    cursor: 'pointer',
+                                    color: '#6B7280',
+                                    padding: '0',
+                                    lineHeight: '1',
+                                }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{
+                                display: 'block',
+                                marginBottom: '8px',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: '#374151',
+                            }}>
+                                SharePoint Folder URL
+                            </label>
+                            <input
+                                type="text"
+                                value={sharePointFolderUrl}
+                                onChange={(e) => setSharePointFolderUrl(e.target.value)}
+                                placeholder="https://yourcompany.sharepoint.com/sites/yoursite/Shared Documents/folder"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAnalyzingSharePoint) {
+                                        handleAnalyzeSharePoint();
+                                    }
+                                }}
+                                style={{
+                                    width: '100%',
+                                    padding: '10px 12px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    fontSize: '14px',
+                                    outline: 'none',
+                                    boxSizing: 'border-box',
+                                }}
+                            />
+                        </div>
+
+                        <div style={{
+                            padding: '12px',
+                            backgroundColor: '#F3F4F6',
+                            borderRadius: '8px',
+                            marginBottom: '20px',
+                        }}>
+                            <p style={{
+                                margin: 0,
+                                fontSize: '13px',
+                                color: '#6B7280',
+                                lineHeight: '1.5',
+                            }}>
+                                Enter a SharePoint folder URL to analyze the public documents, structure, and content within the folder.
+                            </p>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => {
+                                    setIsSharePointModalOpen(false);
+                                    setSharePointFolderUrl("");
+                                }}
+                                disabled={isAnalyzingSharePoint}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    backgroundColor: '#F9FAFB',
+                                    color: '#374151',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingSharePoint ? 0.5 : 1,
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleAnalyzeSharePoint}
+                                disabled={isAnalyzingSharePoint || !sharePointFolderUrl.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: !sharePointFolderUrl.trim() || isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingSharePoint ? 0.7 : 1,
+                                }}
+                            >
+                                {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
                             </button>
                         </div>
                     </div>

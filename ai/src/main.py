@@ -14,6 +14,7 @@ from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
 from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 from .agents.travel_agent.api.routes.travel import router as travel_router
+from .agents.insurance_agent.api.routes.chat_routes import router as insurance_router
 
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
@@ -137,6 +138,10 @@ log.info("Insight Agent initialized")
 # travel agent
 api_router.include_router(travel_router)
 log.info("Travel Agent initialized")
+
+# insurance agent
+api_router.include_router(insurance_router)
+log.info("Insurance Agent initialized")
 
 
 app.include_router(api_router)

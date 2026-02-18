@@ -41,18 +41,24 @@ export interface BankBhFormData {
   mobilePhone: string;
 
   // Section 6: Account Configuration
+  accountNumber?: string;
+  openingDate?: string;
   currency: string;
   signatureManagement: SignatureOption;
 
   // Section 7: Mandatories
   mandatoryName?: string;
   mandateTitle?: string;
-  signatureSpecimen?: File;
+  signatureSpecimen?: string; // Base64 signature data from canvas
 
   // Section 8: Legal Consents
   dataUsageConsent: boolean;
   jurisdictionLocation: string;
   agreementDate: Date;
   readAndApproved: boolean;
-  finalSignature?: string; // Base64 signature data
+  finalSignature?: string; // Base64 signature data from canvas
+
+  // Section 9: Footer
+  bctAuthorization?: string;
+  footerDate?: string;
 }

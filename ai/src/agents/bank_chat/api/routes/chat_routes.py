@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/bank-agent/v2", tags=["Bank Agent V2"])
 @router.post("/chat", response_model=ChatResponse)
 async def start_chat(
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Optional DOCX document to upload"),
@@ -45,8 +45,9 @@ async def start_chat(
     """
     log.info(f"[CHAT_ROUTES] Starting new conversation for user: {user_id}, Streaming: {streaming}")
     
-    # Create conversation
-    conversation = create_conversation(user_id=user_id, title=message, db=db)
+    # Create conversation (fallback title if message is empty)
+    title = message.strip() or (file.filename if file else "New conversation")
+    conversation = create_conversation(user_id=user_id, title=title, db=db)
     
     # Set tool context for DOCX editing
     # Note: For streaming, context is handled inside the wrapper
@@ -104,7 +105,7 @@ async def start_chat(
 async def continue_chat(
     conversation_id: str,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Optional DOCX document to upload"),
