@@ -227,6 +227,32 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "- Do NOT modify the message after confirmation.\n"
         )
 
+    @staticmethod
+    def tool_slack() -> str:
+        """Slack tool instructions."""
+        return (
+            "\n\n## Slack Tool\n"
+            "You have access to the `send_slack_message` tool to post messages to a Slack channel.\n\n"
+            "**WHEN THE USER ASKS TO SEND OR POST A MESSAGE TO SLACK, follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the message content. "
+            "If the user has not provided a channel, ask them for the channel ID or name (e.g. #general or C01234ABCDE). "
+            "Channel IDs can be found by right-clicking a channel in Slack → Copy link.\n"
+            "2. **Draft the message**: Write the message content clearly.\n"
+            "3. **Confirm with the user**: Present the draft in this format:\n\n"
+            "   I will post the following message to Slack:\n"
+            "   Channel: <channel>\n"
+            "   Message:\n"
+            "   <full message content>\n\n"
+            "   Do you want me to send it? (yes/no)\n\n"
+            "4. **Send**: If the user says \"yes\", call the `send_slack_message` tool.\n"
+            "5. **Cancel**: If the user says \"no\", respond: Slack message canceled.\n\n"
+            "**RULES:**\n"
+            "- Never post to Slack without user confirmation.\n"
+            "- Never call the `send_slack_message` tool for normal conversation.\n"
+            "- Do NOT modify the message after confirmation.\n"
+            "- If the bot is not in the channel, tell the user to invite it with /invite @BotName.\n"
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
@@ -259,9 +285,10 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
         
-        # Email and Teams tools are always enabled
+        # Email, Teams, and Slack tools are always enabled
         parts.append(BasePrompts.tool_email())
         parts.append(BasePrompts.tool_teams())
+        parts.append(BasePrompts.tool_slack())
         
         # Add custom agent prompt last
         if custom_prompt:

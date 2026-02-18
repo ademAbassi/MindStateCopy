@@ -1958,6 +1958,12 @@ export default function ChatInterface({
     const [outlookBody, setOutlookBody] = useState("");
     const [isSendingOutlook, setIsSendingOutlook] = useState(false);
 
+    // Slack message modal state
+    const [isSlackModalOpen, setIsSlackModalOpen] = useState(false);
+    const [slackChannel, setSlackChannel] = useState("");
+    const [slackMessage, setSlackMessage] = useState("");
+    const [isSendingToSlack, setIsSendingToSlack] = useState(false);
+
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
@@ -3143,6 +3149,18 @@ export default function ChatInterface({
         await handleSend(prompt);
     };
 
+    /* ------------------------ Send to Slack ------------------------ */
+    const handleSendToSlack = async () => {
+        if (!slackChannel.trim() || !slackMessage.trim()) return;
+        setIsSendingToSlack(true);
+        const prompt = `Please post the following message to the Slack channel:\n\nChannel: ${slackChannel.trim()}\n\nMessage:\n${slackMessage.trim()}\n\nConfirm and send it.`;
+        setIsSlackModalOpen(false);
+        setSlackChannel("");
+        setSlackMessage("");
+        setIsSendingToSlack(false);
+        await handleSend(prompt);
+    };
+
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Enter (without Shift)
         if (e.key === "Enter" && !e.shiftKey && !isSending && !showAgentDropdown) {
@@ -3684,6 +3702,8 @@ export default function ChatInterface({
                                                                 setIsTeamsModalOpen(true);
                                                             } else if (key === 'outlook') {
                                                                 setIsOutlookModalOpen(true);
+                                                            } else if (key === 'slack') {
+                                                                setIsSlackModalOpen(true);
                                                             } else {
                                                                 window.open(conf.url, "_blank", "noopener,noreferrer");
                                                             }
@@ -4521,6 +4541,128 @@ export default function ChatInterface({
                                 }}
                             >
                                 {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* Slack Message Modal */}
+            {isSlackModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        width: '100%',
+                        maxWidth: '500px',
+                        padding: '24px',
+                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                            <h2 style={{
+                                fontSize: '20px',
+                                fontWeight: '600',
+                                color: '#1F2937',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '10px'
+                            }}>
+                                <img src={slackIcon} width={24} height={24} alt="Slack" />
+                                Post to Slack
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setIsSlackModalOpen(false);
+                                    setSlackChannel("");
+                                    setSlackMessage("");
+                                }}
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                            >
+                                <IconX size={24} />
+                            </button>
+                        </div>
+
+                        <div style={{ marginBottom: '16px' }}>
+                            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                Channel ID or Name <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={slackChannel}
+                                onChange={(e) => setSlackChannel(e.target.value)}
+                                placeholder="#general or C01234ABCDE"
+                                style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                            />
+                            <p style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px' }}>
+                                Tip: Right-click a channel in Slack → Copy link to find the ID.
+                            </p>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                Message <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <textarea
+                                value={slackMessage}
+                                onChange={(e) => setSlackMessage(e.target.value)}
+                                placeholder="What would you like to post?"
+                                rows={5}
+                                style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'none' }}
+                            />
+                        </div>
+
+                        <div style={{
+                            backgroundColor: '#FEF3C7',
+                            border: '1px solid #FCD34D',
+                            borderRadius: '8px',
+                            padding: '12px',
+                            marginBottom: '20px',
+                            fontSize: '13px',
+                            color: '#92400E'
+                        }}>
+                            <strong>Note:</strong> The agent will draft the message and ask for your final confirmation before actually posting it.
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                            <button
+                                onClick={() => {
+                                    setIsSlackModalOpen(false);
+                                    setSlackChannel("");
+                                    setSlackMessage("");
+                                }}
+                                disabled={isSendingToSlack}
+                                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToSlack ? 'not-allowed' : 'pointer', opacity: isSendingToSlack ? 0.5 : 1 }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSendToSlack}
+                                disabled={isSendingToSlack || !slackChannel.trim() || !slackMessage.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: (!slackChannel.trim() || !slackMessage.trim()) ? '#D1D5DB' : '#4A154B',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: (!slackChannel.trim() || !slackMessage.trim() || isSendingToSlack) ? 'not-allowed' : 'pointer',
+                                    opacity: isSendingToSlack ? 0.7 : 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                }}
+                            >
+                                {isSendingToSlack ? 'Sending...' : '📨 Post to Slack'}
                             </button>
                         </div>
                     </div>

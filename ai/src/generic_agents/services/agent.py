@@ -13,6 +13,7 @@ from ...generic_agents.tools.code_interpreter import code_interpreter_tool
 from ...generic_agents.tools.file_search import create_file_search_tool
 from ...generic_agents.tools.email_tool import email_tool
 from ...generic_agents.tools.teams_tool import teams_tool
+from ...generic_agents.tools.slack_tool import slack_tool
 from ...generic_agents.services.llm_factory import get_llm, is_claude_model, is_grok_model
 from ...generic_agents.utils.logger import log
 
@@ -37,7 +38,7 @@ def create_generic_agent(
     using_non_openai = is_claude_model(model) or is_grok_model(model)
     
     # Build tools list based on configuration
-    tools = [email_tool, teams_tool]
+    tools = [email_tool, teams_tool, slack_tool]
     
     # Web search works with all providers
     if enable_web_search:
