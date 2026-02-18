@@ -375,6 +375,7 @@ const CarteGriseForm: React.FC<{
       console.log("Initial data reçu:", initialData);
       setFormData((prev) => ({ ...prev, ...initialData }));
     }
+    console.log("Form data après initialisation:", formData);
   }, [initialData]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1005,6 +1006,11 @@ const Insurance: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const [comarVehicleTranslations, setComarVehicleTranslations] = useState<{
+    french?: any;
+    arabic?: any;
+  } | null>(null);
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Fonction pour obtenir les données dans la langue sélectionnée
@@ -1037,7 +1043,10 @@ const Insurance: React.FC = () => {
   // Mettre à jour les données carte grise quand la langue change
   useEffect(() => {
     if (carteGriseRawData) {
-      const transformed = transformOCRToCarteGrise(carteGriseRawData);
+      const transformed = transformOCRToCarteGrise(
+        carteGriseRawData,
+        dataLanguage,
+      );
       setCarteGriseData(transformed);
     }
   }, [carteGriseRawData, dataLanguage]);
@@ -1088,11 +1097,11 @@ const Insurance: React.FC = () => {
 
   const transformOCRToCarteGrise = (
     ocrData: OCRResponseData,
+    language: "french" | "arabic",
   ): Partial<CarteGriseData> => {
-    const dataInLang = getDataInLanguage(ocrData, dataLanguage);
+    const dataInLang = getDataInLanguage(ocrData, language);
     const fr = ocrData.frenchData as any;
     const ar = ocrData.arabicData as any;
-
     return {
       "Nom et Prénom":
         `${dataInLang.prenom || ""} ${dataInLang.nom || ""}`.trim() ||
@@ -1239,6 +1248,15 @@ const Insurance: React.FC = () => {
   const handleContinueToComar = (formData: CarteGriseData) => {
     const transformedData = transformCombinedToComar(combinedCinData, formData);
     setComarFormData(transformedData);
+    if (carteGriseRawData) {
+      const french = transformOCRToCarteGrise(carteGriseRawData, "french");
+      const arabic = transformOCRToCarteGrise(carteGriseRawData, "arabic");
+      // Use edited formData for the current language, transformed for the other
+      setComarVehicleTranslations({
+        french: dataLanguage === "french" ? formData : french,
+        arabic: dataLanguage === "arabic" ? formData : arabic,
+      });
+    }
     setShowComarForm(true);
   };
 
@@ -1400,6 +1418,7 @@ const Insurance: React.FC = () => {
                       }
                     : undefined
                 }
+                vehicleTranslations={comarVehicleTranslations || undefined}
                 autoFilledFields={[
                   "nameOrCompanyName",
                   "firstName",
@@ -1410,6 +1429,9 @@ const Insurance: React.FC = () => {
                   "nom",
                   "prenom",
                   "cin",
+                  "marque_type_vehicule",
+                  "numero_immatriculation_vehicule",
+                  "date_mise_circulation_vehicule",
                 ]}
               />
             </div>
