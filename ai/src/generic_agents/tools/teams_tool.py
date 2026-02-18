@@ -3,7 +3,7 @@
 Microsoft Teams tool for the generic agent.
 Sends messages to a Teams channel via Microsoft Graph API.
 """
-from typing import Optional, List
+from typing import Optional
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 

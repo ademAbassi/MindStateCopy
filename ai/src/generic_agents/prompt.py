@@ -258,8 +258,11 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         """GitHub tool instructions."""
         return (
             "\n\n## GitHub Tool\n"
-            "You have access to the `create_github_pull_request` tool to create pull requests on GitHub.\n\n"
-            "**WHEN THE USER ASKS TO CREATE A PULL REQUEST (PR), follow these steps:**\n\n"
+            "You have tools to interact with GitHub: `analyze_github_repository` and `create_github_pull_request`.\n\n"
+            "**WHEN THE USER ASKS TO ANALYZE OR EXPLORE A REPOSITORY:**\n"
+            "1. Call `analyze_github_repository` with the repository URL or 'owner/repo'.\n"
+            "2. Present the repository description, primary language, and top-level file structure to the user.\n\n"
+            "**WHEN THE USER ASKS TO CREATE A PULL REQUEST (PR):**\n"
             "1. **Understand the request**: Extract the repository (owner/repo), PR title, head branch, and target base branch (default is 'main').\n"
             "2. **Draft the PR**: Present the PR draft to the user in the following format:\n\n"
             "   I will create the following Pull Request:\n"
@@ -271,8 +274,8 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "3. **Execute**: If the user says \"yes\", call the `create_github_pull_request` tool.\n"
             "4. **Cancel**: If the user says \"no\", respond: PR creation canceled.\n\n"
             "**RULES:**\n"
-            "- Never create a PR without user confirmation.\n"
-            "- Never call the tool for normal conversation.\n"
+            "- You HAVE the ability to access GitHub. Never tell the user you cannot browse GitHub repositories.\n"
+            "- Never create a PR without explicit user confirmation.\n"
             "- Ensure the repository is in 'owner/repo' format or a valid GitHub URL.\n"
         )
 

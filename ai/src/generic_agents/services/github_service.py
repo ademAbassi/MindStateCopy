@@ -118,3 +118,54 @@ def create_pull_request(
         error_msg = f"GitHub API error ({response.status_code}): {github_msg}"
         log.info(f"[GITHUB] {error_msg}")
         return {"status": "error", "message": error_msg}
+
+def get_repository_info(repo: str) -> dict:
+    """
+    Fetch metadata and the root file structure of a GitHub repository.
+    """
+    owner, repo_name = parse_github_repo(repo)
+    if not owner or not repo_name:
+        return {"status": "error", "message": f"Invalid repository: {repo}"}
+
+    log.info(f"[GITHUB] Fetching info for {owner}/{repo_name}")
+
+    if not GITHUB_TOKEN:
+        # Fallback to public API if token missing, but rate limits are low
+        headers = {"Accept": "application/vnd.github.v3+json"}
+    else:
+        headers = {
+            "Authorization": f"token {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github.v3+json",
+        }
+
+    try:
+        # 1. Get Repo Metadata
+        repo_url = f"https://api.github.com/repos/{owner}/{repo_name}"
+        repo_res = requests.get(repo_url, headers=headers, timeout=20)
+        if repo_res.status_code != 200:
+            return {"status": "error", "message": f"Repo not found or inaccessible ({repo_res.status_code})"}
+        
+        meta = repo_res.json()
+        
+        # 2. Get Root Contents
+        contents_url = f"https://api.github.com/repos/{owner}/{repo_name}/contents/"
+        cont_res = requests.get(contents_url, headers=headers, timeout=20)
+        
+        structure = []
+        if cont_res.status_code == 200:
+            for item in cont_res.json():
+                item_type = item.get("type", "file")
+                structure.append(f"{'📁' if item_type == 'dir' else '📄'} {item.get('name')}")
+
+        return {
+            "status": "success",
+            "full_name": meta.get("full_name"),
+            "description": meta.get("description"),
+            "language": meta.get("language"),
+            "stars": meta.get("stargazers_count"),
+            "files_root": structure[:30], # Limit to first 30 items
+            "note": f"Successfully retrieved info for {meta.get('full_name')}."
+        }
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}

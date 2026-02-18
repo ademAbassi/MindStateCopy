@@ -7,8 +7,14 @@ from typing import Optional
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
-from ..services.github_service import create_pull_request
+from ..services.github_service import create_pull_request, get_repository_info
 from ..utils.logger import log
+
+class GitHubAnalyzeInput(BaseModel):
+    repository: str = Field(
+        ...,
+        description="The GitHub repository URL or 'owner/repo' string to analyze."
+    )
 
 class GitHubPRInput(BaseModel):
     repository: str = Field(
@@ -49,13 +55,33 @@ def github_pr_creator(
     )
     return result
 
-github_tool = StructuredTool(
+def github_repo_analyzer(
+    repository: str,
+) -> dict:
+    log.info(f"[GITHUB_TOOL] Analyzing repo={repository}")
+    result = get_repository_info(repo=repository)
+    return result
+
+create_github_pr_tool = StructuredTool(
     name="create_github_pull_request",
     description=(
         "Create a Pull Request on GitHub. "
-        "Use this when the user specifically asks to create a PR, provide their repository details, and confirm the draft. "
+        "Use this when the user specifically asks to create a PR. "
         "Requires repository, title, and head branch."
     ),
     func=github_pr_creator,
     args_schema=GitHubPRInput,
 )
+
+analyze_github_repo_tool = StructuredTool(
+    name="analyze_github_repository",
+    description=(
+        "Analyze a GitHub repository to see its description, language, and root file structure. "
+        "Use this when a user provides a GitHub URL and asks you to analyze, explore, or tell them about the repository."
+    ),
+    func=github_repo_analyzer,
+    args_schema=GitHubAnalyzeInput,
+)
+
+# Export for agent
+github_tools = [create_github_pr_tool, analyze_github_repo_tool]
