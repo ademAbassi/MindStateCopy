@@ -8124,6 +8124,14 @@
         "documentation": {}
     },
     {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
         "label": "delete_vectors_by_source",
         "importPath": "ai.src.clients.vector.qdrant_storage",
         "description": "ai.src.clients.vector.qdrant_storage",
@@ -13233,6 +13241,14 @@
         "description": "ai.src.agents.finance_agent_2.db.models",
         "isExtraImport": true,
         "detail": "ai.src.agents.finance_agent_2.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "*",
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "isExtraImport": true,
+        "detail": "ai.src.agents.insurance_agent.db.models",
         "documentation": {}
     },
     {
@@ -22297,7 +22313,7 @@
         "kind": 5,
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
-        "peekOfCode": "DATABASE_URL = os.getenv(\"DATABASE_URL\")\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\n#Base.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:",
+        "peekOfCode": "DATABASE_URL = os.getenv(\"DATABASE_URL\")\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\nBase.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:",
         "detail": "ai.src.data.db",
         "documentation": {}
     },
@@ -22306,7 +22322,7 @@
         "kind": 5,
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
-        "peekOfCode": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\n#Base.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()",
+        "peekOfCode": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\nBase.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()",
         "detail": "ai.src.data.db",
         "documentation": {}
     },
@@ -22315,7 +22331,7 @@
         "kind": 5,
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
-        "peekOfCode": "SessionLocal = sessionmaker(bind=engine)\n#Base.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()\n        raise",
+        "peekOfCode": "SessionLocal = sessionmaker(bind=engine)\nBase.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()\n        raise",
         "detail": "ai.src.data.db",
         "documentation": {}
     },
@@ -22918,7 +22934,7 @@
         "kind": 5,
         "importPath": "ai.src.generic_agents.services.graph_mail_service",
         "description": "ai.src.generic_agents.services.graph_mail_service",
-        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\nMICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\nMICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Wrap plain-text body in HTML and append the email signature.\n    \"\"\"",
         "detail": "ai.src.generic_agents.services.graph_mail_service",
         "documentation": {}
     },
@@ -22927,7 +22943,7 @@
         "kind": 5,
         "importPath": "ai.src.generic_agents.services.graph_mail_service",
         "description": "ai.src.generic_agents.services.graph_mail_service",
-        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Wrap plain-text body in HTML and append the email signature.\n    \"\"\"\n    # Convert plain text to HTML paragraphs",
         "detail": "ai.src.generic_agents.services.graph_mail_service",
         "documentation": {}
     },
@@ -22936,7 +22952,7 @@
         "kind": 5,
         "importPath": "ai.src.generic_agents.services.graph_mail_service",
         "description": "ai.src.generic_agents.services.graph_mail_service",
-        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Wrap plain-text body in HTML and append the email signature.\n    \"\"\"\n    # Convert plain text to HTML paragraphs\n    paragraphs = body.strip().split(\"\\n\\n\")",
         "detail": "ai.src.generic_agents.services.graph_mail_service",
         "documentation": {}
     },
@@ -22945,7 +22961,16 @@
         "kind": 5,
         "importPath": "ai.src.generic_agents.services.graph_mail_service",
         "description": "ai.src.generic_agents.services.graph_mail_service",
-        "peekOfCode": "SENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\ndef get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,",
+        "peekOfCode": "SENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Wrap plain-text body in HTML and append the email signature.\n    \"\"\"\n    # Convert plain text to HTML paragraphs\n    paragraphs = body.strip().split(\"\\n\\n\")\n    html_paragraphs = []",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "_TEMPLATES_DIR",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Wrap plain-text body in HTML and append the email signature.\n    \"\"\"\n    # Convert plain text to HTML paragraphs\n    paragraphs = body.strip().split(\"\\n\\n\")\n    html_paragraphs = []\n    for p in paragraphs:\n        lines = p.replace(\"\\n\", \"<br>\")",
         "detail": "ai.src.generic_agents.services.graph_mail_service",
         "documentation": {}
     },
