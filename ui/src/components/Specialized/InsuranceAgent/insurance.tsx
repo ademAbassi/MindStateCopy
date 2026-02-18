@@ -574,16 +574,6 @@ const CarteGriseForm: React.FC<{
         doc.save(t.pdfFileName);
     };
 
-    const fillMockData = () => {
-        setFormData({
-            "Nom et Prénom": "Mohamed AL OBEIDI",
-            "Adresse": "Avenue Habib Bourguiba, Tunis",
-            "CIN": "12345678",
-            "DPMC": "20/01/2020",
-            "Immatriculation": "123 TUN 4567",
-            "Marque": "VOLKSWAGEN GOLF 7",
-        });
-    };
 
     return (
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -658,13 +648,6 @@ const CarteGriseForm: React.FC<{
                         className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
                     >
                         {t.cancel}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={fillMockData}
-                        className="px-6 py-3 border border-blue-200 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 font-medium transition-colors"
-                    >
-                        Mock Data
                     </button>
                 </div>
                 <div className="flex gap-3">
