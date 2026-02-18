@@ -452,8 +452,8 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       page1.drawText(formData.cin_passeport_num_assure, { x: 997, y: 383, size: fontSize, font, color: textColor });
       page1.drawText(formData.cin_passeport_date_assure, { x: 985, y: 367, size: fontSize, font, color: textColor });
       page1.drawText(formData.numero_permis_conduire, { x: 843, y: 384, size: fontSize, font, color: textColor });
-      page1.drawText(formData.permis_delivre_le, { x: 848, y: 367, size: fontSize, font, color: textColor });
-      page1.drawText(formData.permis_delivre_a, { x: 839, y: 353, size: fontSize, font, color: textColor });
+      page1.drawText(formData.permis_delivre_le, { x: 830, y: 367, size: fontSize, font, color: textColor });
+      page1.drawText(formData.permis_delivre_a, { x: 820, y: 353, size: fontSize, font, color: textColor });
       page1.drawText(formData.telephone_assure, { x: 699, y: 381, size: fontSize, font, color: textColor });
       page1.drawText(formData.fax_assure, { x: 700, y: 368, size: fontSize, font, color: textColor });
       page1.drawText(formData.email_assure, { x: 687, y: 353, size: fontSize, font, color: textColor });
