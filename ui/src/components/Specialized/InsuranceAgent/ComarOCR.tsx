@@ -128,6 +128,7 @@ interface ComarOCRProps {
     french?: Partial<BankBhFormData>;
     arabic?: Partial<BankBhFormData>;
   };
+  vehicleTranslations?: { french?: any; arabic?: any };
   autoFilledFields?: string[];
 }
 
@@ -153,7 +154,23 @@ const parseDateString = (dateStr: string | Date | undefined): string => {
   }
   return str;
 };
-
+const normalizeDate = (dateStr: string): string => {
+    if (!dateStr) return "";
+    if (dateStr.includes("/")) return dateStr;
+    const months: Record<string, string> = {
+      'janvier': '01', 'février': '02', 'mars': '03', 'avril': '04',
+      'mai': '05', 'juin': '06', 'juillet': '07', 'août': '08',
+      'septembre': '09', 'octobre': '10', 'novembre': '11', 'décembre': '12'
+    };
+    const parts = dateStr.toLowerCase().split(' ');
+    if (parts.length === 3) {
+      const day = parts[0].padStart(2, '0');
+      const month = months[parts[1]] || '01';
+      const year = parts[2];
+      return `${day}/${month}/${year}`;
+    }
+    return dateStr;
+  };
 const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData => ({
   // From OCR - Identité
   nom_prenom_raison_sociale: ocrData?.nameOrCompanyName && ocrData?.firstName 
@@ -282,12 +299,16 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
 export const ComarOCR: React.FC<ComarOCRProps> = ({
   initialData,
   translations,
+  vehicleTranslations,
   autoFilledFields = [],
 }) => {
   const [formData, setFormData] = useState<ComarFormData>(getInitialFormData(initialData));
   const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
     translations?.french ? "french" : translations?.arabic ? "arabic" : "french"
   );
+  console.log( "Received vehicle translations:", vehicleTranslations);
+  const vehicleTranslationsRef = useRef(vehicleTranslations);
+  vehicleTranslationsRef.current = vehicleTranslations;
 
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
@@ -295,42 +316,55 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
   initialDataRef.current = initialData;
 
   useEffect(() => {
-    const t = translationsRef.current;
-    if (!t) {
-      console.log("⚠️ No translations available");
-      return;
-    }
+  const t = translationsRef.current;
+  if (!t) {
+    console.log("⚠️ No translations available");
+    return;
+  }
 
-    // Get the correct translation based on selected language
-    const translation = dataLanguage === "arabic" ? t.arabic : t.french;
-    if (!translation) {
-      console.log("⚠️ No translation for language:", dataLanguage);
-      return;
-    }
+  // Get primary translation based on language
+  const primary = dataLanguage === "arabic" ? t.arabic : t.french;
+  // Get fallback translation
+  const fallback = dataLanguage === "arabic" ? t.french : t.arabic;
 
-    console.log("📥 Receiving OCR translation data (", dataLanguage, "):", translation);
-    
-    setFormData(prev => ({
-      ...prev,
-      // Update all identity fields from translation
-      nom_prenom_raison_sociale: translation.nom && translation.prenom 
-        ? `${translation.nom} ${translation.prenom}` 
-        : prev.nom_prenom_raison_sociale,
-      nom_prenom_assure: translation.nom && translation.prenom 
-        ? `${translation.nom} ${translation.prenom}` 
-        : prev.nom_prenom_assure,
-      date_naissance_assure: translation.dateNaissance || prev.date_naissance_assure,
-      lieu_naissance_assure: translation.lieuNaissance || prev.lieu_naissance_assure,
-      cin_passeport_num_souscripteur: translation.numeroCarte || prev.cin_passeport_num_souscripteur,
-      cin_passeport_num_assure: translation.numeroCarte || prev.cin_passeport_num_assure,
-      cin_passeport_date_souscripteur: translation.dateEtablissement || prev.cin_passeport_date_souscripteur,
-      cin_passeport_date_assure: translation.dateEtablissement || prev.cin_passeport_date_assure,
-      adresse_souscripteur: translation.adresse || prev.adresse_souscripteur,
-      residence_assure: translation.adresse || prev.residence_assure,
-      profession_souscripteur: translation.profession || prev.profession_souscripteur,
-      profession_assure: translation.profession || prev.profession_assure,
-    }));
-  }, [dataLanguage]);
+  if (!primary) {
+    console.log("⚠️ No primary translation for language:", dataLanguage);
+    return;
+  }
+
+  console.log("📥 Receiving OCR translation data (", dataLanguage, "):", primary);
+
+  setFormData(prev => ({
+    ...prev,
+    // Merge: primary || fallback || prev
+    nom_prenom_raison_sociale: (primary.nom && primary.prenom ? `${primary.nom} ${primary.prenom}` : fallback?.nom && fallback?.prenom ? `${fallback.nom} ${fallback.prenom}` : prev.nom_prenom_raison_sociale),
+    nom_prenom_assure: (primary.nom && primary.prenom ? `${primary.nom} ${primary.prenom}` : fallback?.nom && fallback?.prenom ? `${fallback.nom} ${fallback.prenom}` : prev.nom_prenom_assure),
+    date_naissance_assure: primary.dateNaissance || fallback?.dateNaissance || prev.date_naissance_assure,
+    lieu_naissance_assure: primary.lieuNaissance || fallback?.lieuNaissance || prev.lieu_naissance_assure,
+    cin_passeport_num_souscripteur: primary.numeroCarte || fallback?.numeroCarte || prev.cin_passeport_num_souscripteur,
+    cin_passeport_num_assure: primary.numeroCarte || fallback?.numeroCarte || prev.cin_passeport_num_assure,
+    cin_passeport_date_souscripteur: primary.dateEtablissement || fallback?.dateEtablissement || prev.cin_passeport_date_souscripteur,
+    cin_passeport_date_assure: primary.dateEtablissement || fallback?.dateEtablissement || prev.cin_passeport_date_assure,
+    adresse_souscripteur: primary.adresse || fallback?.adresse || prev.adresse_souscripteur,
+    residence_assure: primary.adresse || fallback?.adresse || prev.residence_assure,
+    profession_souscripteur: primary.profession || fallback?.profession || prev.profession_souscripteur,
+    profession_assure: primary.profession || fallback?.profession || prev.profession_assure,
+  }));
+
+  const vt = vehicleTranslationsRef.current;
+  if (vt) {
+    const vprimary = dataLanguage === "arabic" ? vt.arabic : vt.french;
+    const vfallback = dataLanguage === "arabic" ? vt.french : vt.arabic;
+    if (vprimary || vfallback) {
+      setFormData((prev) => ({
+        ...prev,
+        marque_type_vehicule: vprimary?.["Marque"] || vfallback?.["Marque"] || prev.marque_type_vehicule,
+        numero_immatriculation_vehicule: vprimary?.["Immatriculation"] || vfallback?.["Immatriculation"] || prev.numero_immatriculation_vehicule,
+        date_mise_circulation_vehicule: normalizeDate(vprimary?.["DPMC"] || vfallback?.["DPMC"] || '') || prev.date_mise_circulation_vehicule,
+      }));
+    }
+  }
+}, [dataLanguage]);
 
   const handleInputChange = (field: keyof ComarFormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -420,34 +454,35 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
       // ═══ PAGE 2 ═══
       // Partie A: Véhicule
-      page2.drawText(formData.marque_type_vehicule, { x: 288, y: 800, size: fontSize, font, color: textColor });
-      page2.drawText(formData.numero_serie_vehicule, { x: 290, y: 781, size: fontSize, font, color: textColor });
-      page2.drawText(formData.numero_immatriculation_vehicule, { x: 291, y: 764, size: fontSize, font, color: textColor });
-      page2.drawText(formData.genre_vehicule, { x: 287, y: 747, size: fontSize, font, color: textColor });
-      page2.drawText(formData.nombre_places_vehicule, { x: 287, y: 730, size: fontSize, font, color: textColor });
-      page2.drawText(formData.puissance_vehicule, { x: 285, y: 712, size: fontSize, font, color: textColor });
-      page2.drawText(formData.poids_vide_vehicule, { x: 287, y: 695, size: fontSize, font, color: textColor });
-      page2.drawText(formData.charge_utile_vehicule, { x: 287, y: 678, size: fontSize, font, color: textColor });
-      page2.drawText(formData.ptac_vehicule, { x: 290, y: 662, size: fontSize, font, color: textColor });
-      page2.drawText(formData.ptra_vehicule, { x: 287, y: 645, size: fontSize, font, color: textColor });
-      page2.drawText(formData.date_mise_circulation_vehicule, { x: 287, y: 628, size: fontSize, font, color: textColor });
-      page2.drawText(formData.valeur_neuf_vehicule, { x: 287, y: 611, size: fontSize, font, color: textColor });
-      page2.drawText(formData.valeur_venale_vehicule, { x: 284, y: 595, size: fontSize, font, color: textColor });
+      page2.drawText(formData.marque_type_vehicule, { x: 275, y: 795, size: fontSize, font, color: textColor });
+      page2.drawText(formData.numero_serie_vehicule, { x: 275, y: 776, size: fontSize, font, color: textColor });
+      page2.drawText(formData.numero_immatriculation_vehicule, { x: 275, y: 759, size: fontSize, font, color: textColor });
+      page2.drawText(formData.genre_vehicule, { x: 275, y: 742, size: fontSize, font, color: textColor });
+      page2.drawText(formData.nombre_places_vehicule, { x: 275, y: 725, size: fontSize, font, color: textColor });
+      page2.drawText(formData.puissance_vehicule, { x: 275, y: 709, size: fontSize, font, color: textColor });
+      page2.drawText(formData.poids_vide_vehicule, { x: 275, y: 690, size: fontSize, font, color: textColor });
+      page2.drawText(formData.charge_utile_vehicule, { x: 275, y: 672, size: fontSize, font, color: textColor });
+      page2.drawText(formData.ptac_vehicule, { x: 275, y: 657, size: fontSize, font, color: textColor });
+      page2.drawText(formData.ptra_vehicule, { x: 275, y: 640, size: fontSize, font, color: textColor });
+      page2.drawText(formData.date_mise_circulation_vehicule, { x: 275, y: 623, size: fontSize, font, color: textColor });
+      page2.drawText(formData.valeur_neuf_vehicule, { x: 275, y: 609, size: fontSize, font, color: textColor });
+      page2.drawText(formData.valeur_venale_vehicule, { x: 275, y: 590, size: fontSize, font, color: textColor });
 
       // Partie A: Remorque
-      page2.drawText(formData.marque_type_remorque, { x: 406, y: 800, size: fontSize, font, color: textColor });
-      page2.drawText(formData.numero_serie_remorque, { x: 404, y: 780, size: fontSize, font, color: textColor });
-      page2.drawText(formData.numero_immatriculation_remorque, { x: 404, y: 764, size: fontSize, font, color: textColor });
-      page2.drawText(formData.genre_remorque, { x: 404, y: 748, size: fontSize, font, color: textColor });
-      page2.drawText(formData.nombre_places_remorque, { x: 398, y: 730, size: fontSize, font, color: textColor });
-      page2.drawText(formData.puissance_remorque, { x: 406, y: 712, size: fontSize, font, color: textColor });
-      page2.drawText(formData.poids_vide_remorque, { x: 398, y: 697, size: fontSize, font, color: textColor });
-      page2.drawText(formData.charge_utile_remorque, { x: 400, y: 681, size: fontSize, font, color: textColor });
-      page2.drawText(formData.ptac_remorque, { x: 397, y: 662, size: fontSize, font, color: textColor });
-      page2.drawText(formData.ptra_remorque, { x: 398, y: 646, size: fontSize, font, color: textColor });
-      page2.drawText(formData.date_mise_circulation_remorque, { x: 404, y: 628, size: fontSize, font, color: textColor });
-      page2.drawText(formData.valeur_neuf_remorque, { x: 401, y: 611, size: fontSize, font, color: textColor });
-      page2.drawText(formData.valeur_venale_remorque, { x: 394, y: 596, size: fontSize, font, color: textColor });
+      page2.drawText(formData.marque_type_remorque, { x: 388, y: 790, size: fontSize, font, color: textColor });
+page2.drawText(formData.numero_serie_remorque, { x: 388, y: 775, size: fontSize, font, color: textColor });
+page2.drawText(formData.numero_immatriculation_remorque, { x: 388, y: 759, size: fontSize, font, color: textColor });
+page2.drawText(formData.genre_remorque, { x: 388, y: 743, size: fontSize, font, color: textColor });
+page2.drawText(formData.nombre_places_remorque, { x: 388, y: 725, size: fontSize, font, color: textColor });
+page2.drawText(formData.puissance_remorque, { x: 388, y: 707, size: fontSize, font, color: textColor });
+page2.drawText(formData.poids_vide_remorque, { x: 388, y: 692, size: fontSize, font, color: textColor });
+page2.drawText(formData.charge_utile_remorque, { x: 388, y: 676, size: fontSize, font, color: textColor });
+page2.drawText(formData.ptac_remorque, { x: 388, y: 657, size: fontSize, font, color: textColor });
+page2.drawText(formData.ptra_remorque, { x: 388, y: 641, size: fontSize, font, color: textColor });
+page2.drawText(formData.date_mise_circulation_remorque, { x: 388, y: 623, size: fontSize, font, color: textColor });
+page2.drawText(formData.valeur_neuf_remorque, { x: 388, y: 606, size: fontSize, font, color: textColor });
+page2.drawText(formData.valeur_venale_remorque, { x: 388, y: 591, size: fontSize, font, color: textColor });
+
 
       // Exonérations
       if (formData.exoneration_fiscale) page2.drawText("X", { x: 416, y: 560, size: 12, font, color: textColor });
@@ -483,10 +518,10 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       // Bénéficiaires
       const benYPositions = [574, 557, 540, 524, 506, 488, 472, 455];
       formData.beneficiaires.forEach((ben, idx) => {
-        const y = benYPositions[idx];
+        const y = benYPositions[idx] -5;
         if (y) {
           page2.drawText(ben.nomPrenom, { x: 876, y, size: fontSize, font, color: textColor });
-          page2.drawText(ben.sexe, { x: 785, y, size: fontSize, font, color: textColor });
+          page2.drawText(ben.sexe, { x: 774, y, size: fontSize, font, color: textColor });
           page2.drawText(ben.dateNaissance, { x: 698, y, size: fontSize, font, color: textColor });
         }
       });
