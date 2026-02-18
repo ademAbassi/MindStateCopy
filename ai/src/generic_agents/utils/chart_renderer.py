@@ -9,8 +9,9 @@ import matplotlib.pyplot as plt
 
 from .logger import log
 
-# MindState brand color
+# MindState brand colors
 _PRIMARY = "#E91E84"
+_PALETTE = ["#E91E84", "#36A2EB", "#FF6384", "#4BC0C0", "#FFCE56", "#9966FF", "#FF9F40", "#C9CBCF"]
 _FONT = {"family": "Arial", "size": 11}
 plt.rc("font", **_FONT)
 
@@ -92,52 +93,79 @@ def _render_chart(chart_data: dict) -> bytes:
 
     labels = [d["label"] for d in data]
     values = [d["value"] for d in data]
+    colors = [_PALETTE[i % len(_PALETTE)] for i in range(len(data))]
 
-    fig, ax = plt.subplots(figsize=(8, 4))
+    # Pie / doughnut charts need different figure setup
+    if chart_type in ("pie", "doughnut"):
+        fig, ax = plt.subplots(figsize=(6, 6))
+        wedge_props = {"edgecolor": "white", "linewidth": 2}
 
-    if chart_type == "line":
-        ax.plot(
-            labels, values,
-            color=_PRIMARY,
-            marker="o",
-            linewidth=2.5,
-            markersize=7,
-            markerfacecolor="white",
-            markeredgewidth=2,
-            markeredgecolor=_PRIMARY,
+        wedges, texts, autotexts = ax.pie(
+            values,
+            labels=labels,
+            colors=colors,
+            autopct="%1.1f%%",
+            startangle=90,
+            wedgeprops=wedge_props,
+            pctdistance=0.75,
         )
-        # Light fill under the line
-        ax.fill_between(range(len(labels)), values, alpha=0.08, color=_PRIMARY)
 
-    elif chart_type == "bar":
-        bars = ax.bar(labels, values, color=_PRIMARY, width=0.55, edgecolor="none")
-        # Add value labels on bars
-        for bar, val in zip(bars, values):
-            y_pos = bar.get_height()
-            va = "bottom" if val >= 0 else "top"
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                y_pos,
-                f"{val:g}",
-                ha="center",
-                va=va,
-                fontsize=9,
-                fontweight="bold",
-                color="#555",
-            )
+        # Style percentage text
+        for at in autotexts:
+            at.set_fontsize(11)
+            at.set_fontweight("bold")
+            at.set_color("white")
+        for t in texts:
+            t.set_fontsize(10)
+
+        # Doughnut = pie with a white center circle
+        if chart_type == "doughnut":
+            centre = plt.Circle((0, 0), 0.55, fc="white")
+            ax.add_artist(centre)
+
+        ax.set_title(title, fontsize=13, fontweight="bold", pad=18, color="#1a1a1a")
 
     else:
-        # Fallback to bar
-        ax.bar(labels, values, color=_PRIMARY, width=0.55)
+        # Line / bar charts
+        fig, ax = plt.subplots(figsize=(8, 4))
 
-    # Styling
-    ax.set_title(title, fontsize=13, fontweight="bold", pad=14, color="#1a1a1a")
-    ax.grid(axis="y", alpha=0.25, linestyle="--")
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_alpha(0.3)
-    ax.spines["bottom"].set_alpha(0.3)
-    ax.tick_params(colors="#666")
+        if chart_type == "line":
+            ax.plot(
+                labels, values,
+                color=_PRIMARY,
+                marker="o",
+                linewidth=2.5,
+                markersize=7,
+                markerfacecolor="white",
+                markeredgewidth=2,
+                markeredgecolor=_PRIMARY,
+            )
+            ax.fill_between(range(len(labels)), values, alpha=0.08, color=_PRIMARY)
+
+        else:
+            # bar (default)
+            bars = ax.bar(labels, values, color=_PRIMARY, width=0.55, edgecolor="none")
+            for bar, val in zip(bars, values):
+                y_pos = bar.get_height()
+                va = "bottom" if val >= 0 else "top"
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    y_pos,
+                    f"{val:g}",
+                    ha="center",
+                    va=va,
+                    fontsize=9,
+                    fontweight="bold",
+                    color="#555",
+                )
+
+        ax.set_title(title, fontsize=13, fontweight="bold", pad=14, color="#1a1a1a")
+        ax.grid(axis="y", alpha=0.25, linestyle="--")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_alpha(0.3)
+        ax.spines["bottom"].set_alpha(0.3)
+        ax.tick_params(colors="#666")
 
     plt.tight_layout()
 
