@@ -1,12 +1,13 @@
-# ai/src/generic_agents/services/graph_mail_service.py
 import os
 import json
 import base64
 import requests
 from pathlib import Path
 from dotenv import load_dotenv
+import markdown
 
 from ..utils.logger import log
+from ..utils.chart_renderer import process_body_charts
 
 load_dotenv()
 
@@ -18,18 +19,35 @@ SENDER_EMAIL = os.getenv("SENDER_EMAIL")
 # Path to the signature template
 _TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 
+# Inline CSS for email tables (email clients ignore <style> blocks)
+_TABLE_CSS = (
+    'style="border-collapse:collapse;width:100%;margin:12px 0;'
+    'font-family:Arial,sans-serif;font-size:13px;"'
+)
+_TH_CSS = (
+    'style="border:1px solid #ddd;padding:8px 12px;background:#f5f5f5;'
+    'text-align:left;font-weight:bold;color:#333;"'
+)
+_TD_CSS = 'style="border:1px solid #ddd;padding:8px 12px;color:#444;"'
+
+
+def _inject_table_styles(html: str) -> str:
+    """Add inline styles to table elements for email compatibility."""
+    html = html.replace("<table>", f"<table {_TABLE_CSS}>")
+    html = html.replace("<th>", f"<th {_TH_CSS}>")
+    html = html.replace("<td>", f"<td {_TD_CSS}>")
+    return html
+
 
 def _build_html_body(body: str) -> str:
     """
-    Wrap plain-text body in HTML and append the email signature.
+    Convert markdown body to HTML and append the email signature.
     """
-    # Convert plain text to HTML paragraphs
-    paragraphs = body.strip().split("\n\n")
-    html_paragraphs = []
-    for p in paragraphs:
-        lines = p.replace("\n", "<br>")
-        html_paragraphs.append(f"<p style='margin:0 0 12px 0;font-family:Arial,sans-serif;font-size:14px;color:#333;'>{lines}</p>")
-    body_html = "\n".join(html_paragraphs)
+    # Convert markdown → HTML (tables, bold, headers, lists, hr, etc.)
+    body_html = markdown.markdown(body, extensions=["tables", "nl2br"])
+
+    # Inject inline styles for tables
+    body_html = _inject_table_styles(body_html)
 
     # Load signature template
     sig_path = _TEMPLATES_DIR / "email_signature.html"
@@ -39,11 +57,9 @@ def _build_html_body(body: str) -> str:
         log.info("[GRAPH_MAIL] Signature template not found, sending without signature")
         signature_html = ""
 
-
-
     # Combine body + separator + signature
     return f"""
-        <div style="font-family:Arial,sans-serif;">
+        <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
         {body_html}
         <br>
         <hr style="border:none;border-top:1px solid #e0e0e0;margin:20px 0;">
@@ -98,34 +114,53 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
 
     url = f"https://graph.microsoft.com/v1.0/users/{SENDER_EMAIL}/sendMail"
 
+    # Process chart JSON blocks into rendered images
+    processed_body, chart_attachments = process_body_charts(body)
+
     # Base message structure
     message = {
         "subject": subject,
         "body": {
             "contentType": "HTML",
-            "content": _build_html_body(body),
+            "content": _build_html_body(processed_body),
         },
         "toRecipients": [
             {"emailAddress": {"address": to}}
         ]
     }
 
+    # Inline attachments (logo + charts)
+    inline_attachments = []
+
     # Attach logo as inline CID attachment
     logo_path = _TEMPLATES_DIR / "logo_mindstate.png"
     try:
         logo_b64 = base64.b64encode(logo_path.read_bytes()).decode("utf-8")
-        message["attachments"] = [
-            {
-                "@odata.type": "#microsoft.graph.fileAttachment",
-                "name": "logo_mindstate.png",
-                "contentType": "image/png",
-                "contentBytes": logo_b64,
-                "contentId": "logo_mindstate",
-                "isInline": True
-            }
-        ]
+        inline_attachments.append({
+            "@odata.type": "#microsoft.graph.fileAttachment",
+            "name": "logo_mindstate.png",
+            "contentType": "image/png",
+            "contentBytes": logo_b64,
+            "contentId": "logo_mindstate",
+            "isInline": True
+        })
     except FileNotFoundError:
         log.info("[GRAPH_MAIL] Logo file not found, skipping inline attachment")
+
+    # Attach rendered chart images
+    for chart in chart_attachments:
+        chart_b64 = base64.b64encode(chart["bytes"]).decode("utf-8")
+        inline_attachments.append({
+            "@odata.type": "#microsoft.graph.fileAttachment",
+            "name": f"{chart['id']}.png",
+            "contentType": "image/png",
+            "contentBytes": chart_b64,
+            "contentId": chart["id"],
+            "isInline": True
+        })
+
+    if inline_attachments:
+        message["attachments"] = inline_attachments
 
     # Add CC recipients if provided
     if cc:
