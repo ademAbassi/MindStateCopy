@@ -129,6 +129,7 @@ interface ComarOCRProps {
     arabic?: Partial<BankBhFormData>;
   };
   vehicleTranslations?: { french?: any; arabic?: any };
+  permisTranslations?: { french?: any; arabic?: any };
   autoFilledFields?: string[];
 }
 
@@ -300,15 +301,20 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
   initialData,
   translations,
   vehicleTranslations,
+  permisTranslations,
   autoFilledFields = [],
 }) => {
   const [formData, setFormData] = useState<ComarFormData>(getInitialFormData(initialData));
   const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
     translations?.french ? "french" : translations?.arabic ? "arabic" : "french"
   );
+  console.log("permisTranslations:", permisTranslations);
   console.log( "Received vehicle translations:", vehicleTranslations);
   const vehicleTranslationsRef = useRef(vehicleTranslations);
   vehicleTranslationsRef.current = vehicleTranslations;
+
+  const permisTranslationsRef = useRef(permisTranslations);
+ permisTranslationsRef.current = permisTranslations;
 
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
@@ -350,6 +356,22 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
     profession_souscripteur: primary.profession || fallback?.profession || prev.profession_souscripteur,
     profession_assure: primary.profession || fallback?.profession || prev.profession_assure,
   }));
+  
+  const pt = permisTranslationsRef.current;
+   if (pt) {
+     const primary = dataLanguage === "arabic" ? pt.arabic : pt.french;
+     const fallback = dataLanguage === "arabic" ? pt.french : pt.arabic;
+     if (primary || fallback) {
+       setFormData((prev) => ({
+         ...prev,
+         numero_permis_conduire: primary?.["Numéro Permis"] || fallback?.["Numéro Permis"] || prev.numero_permis_conduire,
+         permis_delivre_le: normalizeDate(primary?.["Date Naissance"] || fallback?.["Date Naissance"] || '') || prev.permis_delivre_le,
+         permis_delivre_a: primary?.["Lieu Naissance"] || fallback?.["Lieu Naissance"] || prev.permis_delivre_a,
+         // Optional: If you want to override date_naissance_assure from permis "Date Naissance"
+         // date_naissance_assure: normalizeDate(primary?.["Date Naissance"] || fallback?.["Date Naissance"] || '') || prev.date_naissance_assure,
+       }));
+     }
+    }
 
   const vt = vehicleTranslationsRef.current;
   if (vt) {

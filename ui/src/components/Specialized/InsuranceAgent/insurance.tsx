@@ -920,7 +920,7 @@ const Insurance: React.FC = () => {
 
     // État pour la langue des données OCR (français/arabe)
     const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">("french");
-
+    const [permisTranslations, setPermisTranslations] = useState<{ french?: any; arabic?: any; } | undefined>(undefined);
     const [cinFrontData, setCinFrontData] = useState<OCRResponseData | null>(null);
     const [cinBackData, setCinBackData] = useState<OCRResponseData | null>(null);
     const [carteGriseRawData, setCarteGriseRawData] = useState<OCRResponseData | null>(null);
@@ -1098,7 +1098,7 @@ const Insurance: React.FC = () => {
                 }, 1000);
             } else if (currentUploadStep === "carteGrise") {
                 setCarteGriseRawData(data);
-                const transformed = transformOCRToCarteGrise(data);
+                const transformed = transformOCRToCarteGrise(data, dataLanguage);
                 setCarteGriseData(transformed);
                 setTimeout(() => {
                     setCurrentUploadStep("permis");
@@ -1182,6 +1182,14 @@ const Insurance: React.FC = () => {
       arabic: dataLanguage === 'arabic' ? formData : arabic,
     });
   }
+  if (permisRawData) {
+     const french = transformOCRToPermis(permisRawData, 'french');
+     const arabic = transformOCRToPermis(permisRawData, 'arabic');
+     setPermisTranslations({
+       french: dataLanguage === 'french' ? permisData : french,
+       arabic: dataLanguage === 'arabic' ? permisData : arabic,
+     });
+   }
   setShowComarForm(true);
 };
 
@@ -1335,6 +1343,7 @@ const Insurance: React.FC = () => {
                                         : undefined
                                 }
                                 vehicleTranslations={comarVehicleTranslations || undefined}
+                                permisTranslations={permisTranslations}
                                 autoFilledFields={[
                                     'nameOrCompanyName',
                                     'firstName',
