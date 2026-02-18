@@ -877,6 +877,18 @@ export default function FinanceAgentInterface() {
                 pdfUrl: msg.pdf_url,
                 timestamp: new Date(),
             }));
+
+            // Attach persisted charts to the last assistant message so they re-render
+            if (history.charts && history.charts.length > 0 && formattedMessages.length > 0) {
+                // Find the last assistant message and attach all charts to it
+                for (let i = formattedMessages.length - 1; i >= 0; i--) {
+                    if (formattedMessages[i].role === 'assistant') {
+                        formattedMessages[i].charts = history.charts;
+                        break;
+                    }
+                }
+            }
+
             setMessages(formattedMessages.length > 0 ? formattedMessages : [{
                 role: "assistant",
                 content: t.welcomeMessage,

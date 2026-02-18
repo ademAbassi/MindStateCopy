@@ -86,3 +86,29 @@ class FinanceKPIReport(Base, TimestampMixin):
     file_id = Column(Integer, index=True)
     kpis_json = Column(JSON)  # Full KPI data
     report_type = Column(String)  # summary, monthly, quarterly, etc.
+
+
+class FinanceChart(Base, TimestampMixin):
+    """
+    Stored charts generated during conversations.
+    """
+    __tablename__ = "finance_charts"
+
+    id = Column(String, primary_key=True)  # chart_id
+    conversation_id = Column(String, index=True, nullable=False)  # Links to FinanceConversation.id
+    user_id = Column(String, index=True, nullable=False)
+    chart_type = Column(String, nullable=False)  # bar, line, pie, scatter, etc.
+    title = Column(String)
+    
+    # Storage paths in MinIO
+    html_minio_path = Column(String)  # Interactive HTML chart
+    png_minio_path = Column(String, nullable=True)  # PNG snapshot
+    json_minio_path = Column(String)  # Plotly JSON specification
+    
+    # Full Plotly JSON stored directly for fast retrieval on history load
+    plotly_json = Column(Text, nullable=True)
+    
+    # Chart metadata
+    x_column = Column(String, nullable=True)
+    y_column = Column(String, nullable=True)
+    chart_metadata = Column(JSON, nullable=True)  # Additional parameters (renamed from 'metadata' to avoid SQLAlchemy conflict)
