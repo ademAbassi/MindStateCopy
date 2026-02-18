@@ -467,3 +467,17 @@
     page-break-inside: avoid;
   }
 }
+
+.atb-bankSignRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+}
+.atb-bankSignLabel{
+  min-width:220px;
+}
+.atb-bankSignInput{
+  flex:1;
+  max-width:260px;
+}
