@@ -2,38 +2,38 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { jsPDF } from "jspdf";
 import {
-  ArrowLeft,
-  CheckCircle,
-  AlertCircle,
-  Camera,
-  User,
-  X,
-  Upload,
-  Loader2,
-  Car,
-  MapPin,
-  Calendar,
-  Hash,
-  Check,
+    ArrowLeft,
+    CheckCircle,
+    AlertCircle,
+    Camera,
+    User,
+    X,
+    Upload,
+    Loader2,
+    Car,
+    MapPin,
+    Calendar,
+    Hash,
+    Check,
 } from "lucide-react";
 import {
-  ocrService,
-  OCRResponseData,
-  UploadResponse,
-  combineFrontAndBackData,
-  getDataInLanguage,
+    ocrService,
+    OCRResponseData,
+    UploadResponse,
+    combineFrontAndBackData,
+    getDataInLanguage,
 } from "../../../api/ocrService";
 import { BankBhFormData } from "../BankChat/bankForm.types";
 import { ComarOCR } from "./ComarOCR";
 
 // ============= TYPES POUR CARTE GRISE =============
 interface CarteGriseData {
-  "Nom et Prénom": string;
-  Adresse: string;
-  CIN: string;
-  DPMC: string;
-  Immatriculation: string;
-  Marque: string;
+    "Nom et Prénom": string;
+    "Adresse": string;
+    "CIN": string;
+    "DPMC": string;
+    "Immatriculation": string;
+    "Marque": string;
 }
 
 interface PermisData {
@@ -49,93 +49,93 @@ interface PermisData {
 }
 
 type OCRTranslations = {
-  secureService: string;
-  scanIdTitle: string;
-  scanIdSubtitle: string;
-  scanSideTitle: (sideLabel: string) => string;
-  analyzing: string;
-  checkingConnection: string;
-  clickOrDrop: string;
-  addOtherSide: string;
-  dragDropBrowse: string;
-  waitingApi: string;
-  maxSize: string;
-  supportedFormats: string;
-  processing: string;
-  browseFiles: string;
-  dropHere: string;
-  processingInProgress: string;
-  rectoShort: string;
-  versoShort: string;
-  rectoFaceLabel: string;
-  versoFaceLabel: string;
-  rectoPreviewAlt: string;
-  versoPreviewAlt: string;
-  quickFixTitle: string;
-  corsInstall: string;
-  corsStartServer: string;
-  corsCheckUrl: string;
-  goToForm: string;
-  ocrFailure: string;
-  unexpectedError: string;
-  manualModeActivated: string;
-  frontInfoTitle: string;
-  frontInfoSubtitle: string;
-  backInfoTitle: string;
-  backInfoSubtitle: string;
-  lastNameLabel: string;
-  firstNameLabel: string;
-  birthDateLabel: string;
-  birthPlaceLabel: string;
-  cardNumberLabel: string;
-  addressLabel: string;
-  professionLabel: string;
-  motherNameLabel: string;
-  nationalityLabel: string;
-  datePlaceholder: string;
-  cancel: string;
-  downloadPdfTitle: string;
-  downloadPdf: string;
-  extractedInfoTitle: string;
-  generatedBy: string;
-  pdfFileName: string;
-  backToChat: string;
-  scanDocumentTitle: string;
-  step1Subtitle: string;
-  step1Badge: string;
-  backToScanner: string;
-  backToScannerNav: string;
-  backToChatNav: string;
-  backToFrontNav: string;
-  verifyInfoTitle: string;
-  step2Subtitle: string;
-  step2Badge: string;
-  step3Badge: string;
-  ocrDataTitle: string;
-  ocrDataSubtitle: string;
-  labelLastName: string;
-  labelFirstName: string;
-  labelCardNumber: string;
-  labelBirthDate: string;
-  issueDateLabel: string;
-  fingerprintNumberLabel: string;
-  manualModeTitle: string;
-  manualModeSubtitle: string;
-  apiConnected: string;
-  apiLocalCors: string;
-  apiConnecting: string;
-  stepProgressLabel: (current: number, total: number) => string;
-  showInArabic: string;
-  showInFrench: string;
-  dataLanguage: string;
+    secureService: string;
+    scanIdTitle: string;
+    scanIdSubtitle: string;
+    scanSideTitle: (sideLabel: string) => string;
+    analyzing: string;
+    checkingConnection: string;
+    clickOrDrop: string;
+    addOtherSide: string;
+    dragDropBrowse: string;
+    waitingApi: string;
+    maxSize: string;
+    supportedFormats: string;
+    processing: string;
+    browseFiles: string;
+    dropHere: string;
+    processingInProgress: string;
+    rectoShort: string;
+    versoShort: string;
+    rectoFaceLabel: string;
+    versoFaceLabel: string;
+    rectoPreviewAlt: string;
+    versoPreviewAlt: string;
+    quickFixTitle: string;
+    corsInstall: string;
+    corsStartServer: string;
+    corsCheckUrl: string;
+    goToForm: string;
+    ocrFailure: string;
+    unexpectedError: string;
+    manualModeActivated: string;
+    frontInfoTitle: string;
+    frontInfoSubtitle: string;
+    backInfoTitle: string;
+    backInfoSubtitle: string;
+    lastNameLabel: string;
+    firstNameLabel: string;
+    birthDateLabel: string;
+    birthPlaceLabel: string;
+    cardNumberLabel: string;
+    addressLabel: string;
+    professionLabel: string;
+    motherNameLabel: string;
+    nationalityLabel: string;
+    datePlaceholder: string;
+    cancel: string;
+    downloadPdfTitle: string;
+    downloadPdf: string;
+    extractedInfoTitle: string;
+    generatedBy: string;
+    pdfFileName: string;
+    backToChat: string;
+    scanDocumentTitle: string;
+    step1Subtitle: string;
+    step1Badge: string;
+    backToScanner: string;
+    backToScannerNav: string;
+    backToChatNav: string;
+    backToFrontNav: string;
+    verifyInfoTitle: string;
+    step2Subtitle: string;
+    step2Badge: string;
+    step3Badge: string;
+    ocrDataTitle: string;
+    ocrDataSubtitle: string;
+    labelLastName: string;
+    labelFirstName: string;
+    labelCardNumber: string;
+    labelBirthDate: string;
+    issueDateLabel: string;
+    fingerprintNumberLabel: string;
+    manualModeTitle: string;
+    manualModeSubtitle: string;
+    apiConnected: string;
+    apiLocalCors: string;
+    apiConnecting: string;
+    stepProgressLabel: (current: number, total: number) => string;
+    showInArabic: string;
+    showInFrench: string;
+    dataLanguage: string;
 
-  // Champs spécifiques carte grise
-  nomPrenomLabel: string;
-  adresseLabel: string;
-  cinLabel: string;
-  dpmcLabel: string;
-  immatriculationLabel: string;
-  marqueLabel: string;
+    // Champs spécifiques carte grise
+    nomPrenomLabel: string;
+    adresseLabel: string;
+    cinLabel: string;
+    dpmcLabel: string;
+    immatriculationLabel: string;
+    marqueLabel: string;
 
     permisTitle: string;
     permisSubtitle: string;
@@ -249,13 +249,13 @@ const t: OCRTranslations = {
     showInFrench: "Français",
     dataLanguage: "Langue",
 
-    // Champs spécifiques carte grise
-    nomPrenomLabel: "Nom et Prénom",
-    adresseLabel: "Adresse",
-    cinLabel: "N° CIN",
-    dpmcLabel: "DPMC",
-    immatriculationLabel: "Immatriculation",
-    marqueLabel: "Marque",
+        // Champs spécifiques carte grise
+        nomPrenomLabel: "Nom et Prénom",
+        adresseLabel: "Adresse",
+        cinLabel: "N° CIN",
+        dpmcLabel: "DPMC",
+        immatriculationLabel: "Immatriculation",
+        marqueLabel: "Marque",
 
     // Champs spécifiques permis
     permisTitle: "Permis de Conduire",
@@ -284,6 +284,86 @@ const t: OCRTranslations = {
         "Date Naissance": "Date Naissance",
         "Lieu Naissance": "Lieu",
     },
+    English: {
+        secureService: "Secure OCR service",
+        scanIdTitle: "Scan your documents",
+        scanIdSubtitle: "Upload clear photos of your documents",
+        scanSideTitle: (sideLabel: string) => `Scan ${sideLabel}`,
+        analyzing: "Analyzing...",
+        checkingConnection: "Checking connection...",
+        clickOrDrop: "Click or drop your file",
+        addOtherSide: "Add the other side",
+        dragDropBrowse: "Drag and drop your file here or click to browse",
+        waitingApi: "Connecting to API...",
+        maxSize: "Max 20MB",
+        supportedFormats: "JPG, PNG, PDF",
+        processing: "Processing...",
+        browseFiles: "Browse",
+        dropHere: "Drop your file",
+        processingInProgress: "Processing...",
+        rectoShort: "front",
+        versoShort: "back",
+        rectoFaceLabel: "Front side",
+        versoFaceLabel: "Back side",
+        rectoPreviewAlt: "Front preview",
+        versoPreviewAlt: "Back preview",
+        quickFixTitle: "Quick fix:",
+        corsInstall: 'Install "Allow CORS" extension',
+        corsStartServer: "Start server:",
+        corsCheckUrl: "Check URL: http://localhost:8000",
+        goToForm: "Go to form",
+        ocrFailure: "OCR extraction failed",
+        unexpectedError: "Unexpected error",
+        manualModeActivated: "Manual mode",
+        frontInfoTitle: "Registration certificate",
+        frontInfoSubtitle: "Data extracted",
+        backInfoTitle: "Back side",
+        backInfoSubtitle: "Data extracted",
+        lastNameLabel: "Last name",
+        firstNameLabel: "First name",
+        birthDateLabel: "Birth date",
+        birthPlaceLabel: "Birth place",
+        cardNumberLabel: "Card No.",
+        addressLabel: "Address",
+        professionLabel: "Profession",
+        motherNameLabel: "Mother's name",
+        nationalityLabel: "Nationality",
+        datePlaceholder: "DD/MM/YYYY",
+        cancel: "Cancel",
+        downloadPdfTitle: "Download PDF",
+        downloadPdf: "Download PDF",
+        extractedInfoTitle: "Extracted information",
+        generatedBy: "© Generated by MindState AI",
+        pdfFileName: "Registration_Certificate_Data.pdf",
+        backToChat: "Back to chat",
+        scanDocumentTitle: "Scan documents",
+        step1Subtitle: "Step 1 - Upload documents",
+        step1Badge: "Step 1/3",
+        backToScanner: "Back to scanner",
+        backToScannerNav: "Back",
+        backToChatNav: "Back to chat",
+        backToFrontNav: "Back to front",
+        verifyInfoTitle: "Verification",
+        step2Subtitle: "Step 2 - Verify information",
+        step2Badge: "Step 2/3",
+        step3Badge: "Step 3/3",
+        ocrDataTitle: "Registration certificate data",
+        ocrDataSubtitle: "Review extracted information",
+        labelLastName: "Last name",
+        labelFirstName: "First name",
+        labelCardNumber: "Card No.",
+        labelBirthDate: "Birth",
+        issueDateLabel: "Issue date",
+        fingerprintNumberLabel: "Fingerprint No.",
+        manualModeTitle: "Manual mode",
+        manualModeSubtitle: "Fill in the fields",
+        apiConnected: "API Connected",
+        apiLocalCors: "Local mode",
+        apiConnecting: "Connecting...",
+        stepProgressLabel: (current: number, total: number) => `Step ${current}/${total}`,
+        showInArabic: "Arabic",
+        showInFrench: "French",
+        dataLanguage: "Language",
 
     // Nouveaux libellés
     comarFormTitle: "FORMULAIRE COMAR",
@@ -305,30 +385,28 @@ const t: OCRTranslations = {
 
 // Fonction pour transformer les données combinées (CIN + carte grise) au format BankBhFormData
 const transformCombinedToComar = (
-  cinData: OCRResponseData | null,
-  carteGrise: CarteGriseData | null,
+    cinData: OCRResponseData | null,
+    carteGrise: CarteGriseData | null
 ): Partial<BankBhFormData> => {
-  const result: Partial<BankBhFormData> = {};
+    const result: Partial<BankBhFormData> = {};
 
-  if (cinData) {
-    result.nameOrCompanyName = cinData.nom || "";
-    result.firstName = cinData.prenom || "";
-    result.address = cinData.adresse || "";
-    result.idNumber = cinData.numeroCarte || "";
-    result.dateOfBirth = cinData.dateNaissance
-      ? new Date(cinData.dateNaissance)
-      : undefined;
-    result.placeOfBirth = cinData.lieuNaissance || "";
-    result.nationality = cinData.nationalite || "";
-  }
+    if (cinData) {
+        result.nameOrCompanyName = cinData.nom || "";
+        result.firstName = cinData.prenom || "";
+        result.address = cinData.adresse || "";
+        result.idNumber = cinData.numeroCarte || "";
+        result.dateOfBirth = cinData.dateNaissance ? new Date(cinData.dateNaissance) : undefined;
+        result.placeOfBirth = cinData.lieuNaissance || "";
+        result.nationality = cinData.nationalite || "";
+    }
 
-  if (carteGrise && !cinData) {
-    result.nameOrCompanyName = carteGrise["Nom et Prénom"] || "";
-    result.address = carteGrise["Adresse"] || "";
-    result.idNumber = carteGrise["CIN"] || "";
-  }
+    if (carteGrise && !cinData) {
+        result.nameOrCompanyName = carteGrise["Nom et Prénom"] || "";
+        result.address = carteGrise["Adresse"] || "";
+        result.idNumber = carteGrise["CIN"] || "";
+    }
 
-  return result;
+    return result;
 };
 
 // Fonction pour transformer les données OCR en format Permis
@@ -365,114 +443,114 @@ const CarteGriseForm: React.FC<{
         "Marque": "",
     });
 
-  useEffect(() => {
-    if (initialData) {
-      console.log("Initial data reçu:", initialData);
-      setFormData((prev) => ({ ...prev, ...initialData }));
-    }
-  }, [initialData]);
+    useEffect(() => {
+        if (initialData) {
+            console.log("Initial data reçu:", initialData);
+            setFormData((prev) => ({ ...prev, ...initialData }));
+        }
+    }, [initialData]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
-  };
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSubmit(formData);
+    };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({ ...prev, [name]: value }));
+    };
 
-  const downloadPDF = async () => {
-    if (!formData) return;
+    const downloadPDF = async () => {
+        if (!formData) return;
 
-    const doc = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4",
-    });
+        const doc = new jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4",
+        });
 
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const margin = 20;
-    const contentWidth = pageWidth - margin * 2;
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 20;
+        const contentWidth = pageWidth - margin * 2;
 
-    try {
-      const logoImg = new Image();
-      logoImg.crossOrigin = "anonymous";
-      logoImg.src = "/MSAI.png";
+        try {
+            const logoImg = new Image();
+            logoImg.crossOrigin = "anonymous";
+            logoImg.src = "/MSAI.png";
 
-      await new Promise<void>((resolve) => {
-        logoImg.onload = () => {
-          try {
-            const logoHeightMM = 6;
-            const aspect =
-              (logoImg.naturalWidth || logoImg.width) /
-              (logoImg.naturalHeight || logoImg.height || 1);
-            const logoWidthMM = logoHeightMM * aspect;
-            const scale = 3;
+            await new Promise<void>((resolve) => {
+                logoImg.onload = () => {
+                    try {
+                        const logoHeightMM = 6;
+                        const aspect =
+                            (logoImg.naturalWidth || logoImg.width) /
+                            (logoImg.naturalHeight || logoImg.height || 1);
+                        const logoWidthMM = logoHeightMM * aspect;
+                        const scale = 3;
 
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
-            canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
-            const ctx = canvas.getContext("2d");
-            if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
+                        canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
+                        const ctx = canvas.getContext("2d");
+                        if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
 
-            const pngDataUrl = canvas.toDataURL("image/png");
+                        const pngDataUrl = canvas.toDataURL("image/png");
 
-            doc.setFontSize(9);
-            doc.setTextColor(107, 114, 128);
+                        doc.setFontSize(9);
+                        doc.setTextColor(107, 114, 128);
 
-            const copyrightText = t.generatedBy;
-            const textWidth = doc.getTextWidth(copyrightText);
-            const spacing = 2;
-            const totalWidth = logoWidthMM + spacing + textWidth;
+                        const copyrightText = t.generatedBy;
+                        const textWidth = doc.getTextWidth(copyrightText);
+                        const spacing = 2;
+                        const totalWidth = logoWidthMM + spacing + textWidth;
 
-            const groupX = (pageWidth - totalWidth) / 2;
-            const groupYTop = 18;
+                        const groupX = (pageWidth - totalWidth) / 2;
+                        const groupYTop = 18;
 
-            doc.addImage(
-              pngDataUrl,
-              "PNG",
-              groupX,
-              groupYTop,
-              logoWidthMM,
-              logoHeightMM,
-            );
-            doc.text(
-              copyrightText,
-              groupX + logoWidthMM + spacing,
-              groupYTop + logoHeightMM * 0.7,
-            );
-          } catch (e) {
-            console.error("Logo error", e);
-          }
-          resolve();
-        };
-        logoImg.onerror = () => resolve();
-      });
-    } catch (e) {
-      /* fallback */
-    }
+                        doc.addImage(
+                            pngDataUrl,
+                            "PNG",
+                            groupX,
+                            groupYTop,
+                            logoWidthMM,
+                            logoHeightMM,
+                        );
+                        doc.text(
+                            copyrightText,
+                            groupX + logoWidthMM + spacing,
+                            groupYTop + logoHeightMM * 0.7,
+                        );
+                    } catch (e) {
+                        console.error("Logo error", e);
+                    }
+                    resolve();
+                };
+                logoImg.onerror = () => resolve();
+            });
+        } catch (e) {
+            /* fallback */
+        }
 
-    doc.setDrawColor(229, 231, 235);
-    doc.line(margin, 35, pageWidth - margin, 35);
+        doc.setDrawColor(229, 231, 235);
+        doc.line(margin, 35, pageWidth - margin, 35);
 
-    const fieldLabels = t.pdfLabels;
+        const fieldLabels = t.pdfLabels;
 
-    const htmlContent = Object.entries(formData)
-      .map(([key, value]) => {
-        if (!value) return "";
-        const label = fieldLabels[key] || key;
-        return `
+        const htmlContent = Object.entries(formData)
+            .map(([key, value]) => {
+                if (!value) return "";
+                const label = fieldLabels[key] || key;
+                return `
           <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
             <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
             <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
           </div>
         `;
-      })
-      .join("");
+            })
+            .join("");
 
-    const tempDiv = document.createElement("div");
-    tempDiv.style.cssText = `
+        const tempDiv = document.createElement("div");
+        tempDiv.style.cssText = `
       position: absolute;
       left: -9999px;
       width: ${contentWidth * 3.78}px;
@@ -481,32 +559,32 @@ const CarteGriseForm: React.FC<{
       background: white;
       direction: ltr;
     `;
-    tempDiv.innerHTML = `
+        tempDiv.innerHTML = `
       <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
       <div style="font-size: 14px; line-height: 1.6;">
         ${htmlContent}
       </div>
     `;
 
-    document.body.appendChild(tempDiv);
+        document.body.appendChild(tempDiv);
 
-    const html2canvas = (await import("html2canvas")).default;
-    const canvas = await html2canvas(tempDiv, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      backgroundColor: "#ffffff",
-    });
+        const html2canvas = (await import("html2canvas")).default;
+        const canvas = await html2canvas(tempDiv, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: "#ffffff",
+        });
 
-    document.body.removeChild(tempDiv);
+        document.body.removeChild(tempDiv);
 
-    const imgData = canvas.toDataURL("image/png");
-    const imgWidth = contentWidth;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        const imgData = canvas.toDataURL("image/png");
+        const imgWidth = contentWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
-    doc.save(t.pdfFileName);
-  };
+        doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
+        doc.save(t.pdfFileName);
+    };
 
     return (
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -919,10 +997,8 @@ const Insurance: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-  // État pour la langue des données OCR (français/arabe)
-  const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
-    "french",
-  );
+    // État pour la langue des données OCR (français/arabe)
+    const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">("french");
 
     const [cinFrontData, setCinFrontData] = useState<OCRResponseData | null>(null);
     const [cinBackData, setCinBackData] = useState<OCRResponseData | null>(null);
@@ -942,33 +1018,24 @@ const Insurance: React.FC = () => {
     const [carteGriseData, setCarteGriseData] = useState<Partial<CarteGriseData> | null>(null);
     const [permisData, setPermisData] = useState<Partial<PermisData> | null>(null);
 
-  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
-  const [apiStatus, setApiStatus] = useState<
-    "checking" | "connected" | "error"
-  >("checking");
-  const [apiMessage, setApiMessage] = useState<string>("");
-  const [showForm, setShowForm] = useState(false);
-  const [showComarForm, setShowComarForm] = useState(false);
-  const [comarFormData, setComarFormData] =
-    useState<Partial<BankBhFormData> | null>(null);
+    const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+    const [apiStatus, setApiStatus] = useState<"checking" | "connected" | "error">("checking");
+    const [apiMessage, setApiMessage] = useState<string>("");
+    const [showForm, setShowForm] = useState(false);
+    const [showComarForm, setShowComarForm] = useState(false);
+    const [comarFormData, setComarFormData] = useState<Partial<BankBhFormData> | null>(null);
 
     const [currentUploadStep, setCurrentUploadStep] = useState<"cinFront" | "cinBack" | "carteGrise" | "permis">("cinFront");
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  // Fonction pour obtenir les données dans la langue sélectionnée
-  const getDataInCurrentLanguage = (data: OCRResponseData | null) => {
-    if (!data) return null;
-    return getDataInLanguage(data, dataLanguage);
-  };
-
-  useEffect(() => {
-    const handleStorageChange = () => {
-      const lang = getSelectedLanguage();
-      setCurrentLanguage((prev) => (prev === lang ? prev : lang));
+    // Fonction pour obtenir les données dans la langue sélectionnée
+    const getDataInCurrentLanguage = (data: OCRResponseData | null) => {
+        if (!data) return null;
+        return getDataInLanguage(data, dataLanguage);
     };
 
     useEffect(() => {
@@ -987,21 +1054,21 @@ const Insurance: React.FC = () => {
     }
   }, [cinFrontData, cinBackData]);
 
-  // Mettre à jour les données carte grise quand la langue change
-  useEffect(() => {
-    if (carteGriseRawData) {
-      const transformed = transformOCRToCarteGrise(carteGriseRawData);
-      setCarteGriseData(transformed);
-    }
-  }, [carteGriseRawData, dataLanguage]);
+    // Combiner les données CIN recto/verso
+    useEffect(() => {
+        if (cinFrontData && cinBackData) {
+            const combined = combineFrontAndBackData(cinFrontData, cinBackData);
+            setCombinedCinData(combined);
+        }
+    }, [cinFrontData, cinBackData]);
 
-  useEffect(() => {
-    return () => {
-      if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
-      if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
-      if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
-    };
-  }, []);
+    // Mettre à jour les données carte grise quand la langue change
+    useEffect(() => {
+        if (carteGriseRawData) {
+            const transformed = transformOCRToCarteGrise(carteGriseRawData);
+            setCarteGriseData(transformed);
+        }
+    }, [carteGriseRawData, dataLanguage]);
 
     // Mettre à jour les données permis quand la langue change
     useEffect(() => {
@@ -1037,47 +1104,30 @@ const Insurance: React.FC = () => {
         }
         return dateStr;
     };
-    const parts = dateStr.toLowerCase().split(" ");
-    if (parts.length === 3) {
-      const day = parts[0].padStart(2, "0");
-      const month = months[parts[1]] || "01";
-      const year = parts[2];
-      return `${day}/${month}/${year}`;
-    }
-    return dateStr;
-  };
 
-  const transformOCRToCarteGrise = (
-    ocrData: OCRResponseData,
-  ): Partial<CarteGriseData> => {
-    const dataInLang = getDataInLanguage(ocrData, dataLanguage);
-    const fr = ocrData.frenchData as any;
-    const ar = ocrData.arabicData as any;
+    const transformOCRToCarteGrise = (ocrData: OCRResponseData): Partial<CarteGriseData> => {
+        const dataInLang = getDataInLanguage(ocrData, dataLanguage);
+        const fr = ocrData.frenchData as any;
+        const ar = ocrData.arabicData as any;
 
-    return {
-      "Nom et Prénom":
-        `${dataInLang.prenom || ""} ${dataInLang.nom || ""}`.trim() ||
-        fr?.nom_prenom ||
-        "",
-      Adresse:
-        dataInLang.adresse || dataInLang.lieuNaissance || fr?.adresse || "",
-      CIN: dataInLang.numeroCarte || fr?.numero_cin || "",
-      DPMC: dataInLang.dateNaissance
-        ? normalizeDate(dataInLang.dateNaissance)
-        : fr?.dpmc || "",
-      Immatriculation: fr?.immatriculation || ar?.["رقم التسجيل"] || "",
-      Marque: fr?.marque || "",
+        return {
+            "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || (fr?.nom_prenom) || "",
+            "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || (fr?.adresse) || "",
+            "CIN": dataInLang.numeroCarte || (fr?.numero_cin) || "",
+            "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : (fr?.dpmc) || "",
+            "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
+            "Marque": (fr?.marque) || "",
+        };
     };
-  };
 
-  const handleFileSelect = async (file: File) => {
-    setIsUploading(true);
-    setUploadError(null);
-    setUploadProgress(0);
+    const handleFileSelect = async (file: File) => {
+        setIsUploading(true);
+        setUploadError(null);
+        setUploadProgress(0);
 
-    const interval = setInterval(() => {
-      setUploadProgress((prev) => Math.min(prev + 10, 90));
-    }, 200);
+        const interval = setInterval(() => {
+            setUploadProgress(prev => Math.min(prev + 10, 90));
+        }, 200);
 
         try {
             if (file.type.startsWith("image/")) {
@@ -1097,15 +1147,15 @@ const Insurance: React.FC = () => {
                 }
             }
 
-      const result = await ocrService.uploadDocument(file);
-      clearInterval(interval);
-      setUploadProgress(100);
+            const result = await ocrService.uploadDocument(file);
+            clearInterval(interval);
+            setUploadProgress(100);
 
-      if (!result.success || !result.data) {
-        throw new Error(result.message || t.ocrFailure);
-      }
+            if (!result.success || !result.data) {
+                throw new Error(result.message || t.ocrFailure);
+            }
 
-      const data = result.data;
+            const data = result.data;
 
             if (currentUploadStep === "cinFront") {
                 setCinFrontData(data);
@@ -1203,13 +1253,7 @@ const Insurance: React.FC = () => {
 
     const resetScan = () => {
         if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
-        setCinFrontFile(null);
-        setCinFrontPreview(null);
-      } else if (currentUploadStep === "cinBack") {
         if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
-        setCinBackFile(null);
-        setCinBackPreview(null);
-      } else if (currentUploadStep === "carteGrise") {
         if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
         if (permisPreview) URL.revokeObjectURL(permisPreview);
 
@@ -1286,33 +1330,8 @@ const Insurance: React.FC = () => {
         }
     };
 
-  const resetScan = () => {
-    if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
-    if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
-    if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
+    const { file: currentFile, preview: currentPreview } = getCurrentFileAndPreview();
 
-    setCinFrontData(null);
-    setCinBackData(null);
-    setCarteGriseRawData(null);
-    setCombinedCinData(null);
-    setCarteGriseData(null);
-    setCinFrontFile(null);
-    setCinBackFile(null);
-    setCarteGriseFile(null);
-    setCinFrontPreview(null);
-    setCinBackPreview(null);
-    setCarteGrisePreview(null);
-    setCurrentUploadStep("cinFront");
-    setShowForm(false);
-    setShowComarForm(false);
-    setComarFormData(null);
-    setUploadMessage(null);
-    setUploadError(null);
-    setIsUploading(false);
-    setUploadProgress(0);
-  };
-
-  const ApiStatusIndicator = () => {
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
@@ -1355,11 +1374,21 @@ const Insurance: React.FC = () => {
                 </div>
             </div>
 
-  const getCurrentStep = () => {
-    if (currentUploadStep === "cinFront") return 1;
-    if (currentUploadStep === "cinBack") return 2;
-    return 3;
-  };
+            <main className="w-full px-4 py-8 max-w-7xl mx-auto">
+                {showComarForm && comarFormData ? (
+                    <div className="animate-fadeIn">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
+                            <div className="flex items-center justify-between mb-8">
+                                <div>
+                                    <h2 className="text-2xl font-bold text-gray-900">
+                                        {t.comarFormTitle}
+                                    </h2>
+                                    <p className="text-gray-600">{t.comarFormSubtitle}</p>
+                                </div>
+                                <div className="px-4 py-2 bg-gradient-to-r from-purple-100 to-pink-100 text-purple-800 rounded-full text-sm font-medium">
+                                    COMAR
+                                </div>
+                            </div>
 
                             <ComarOCR
                                 initialData={comarFormData}
@@ -1472,112 +1501,42 @@ const Insurance: React.FC = () => {
                                         </div>
                                     </div>
 
-              <ComarOCR
-                initialData={comarFormData}
-                translations={
-                  combinedCinData
-                    ? {
-                        french: getDataInLanguage(
-                          combinedCinData,
-                          "french",
-                        ) as any,
-                        arabic: getDataInLanguage(
-                          combinedCinData,
-                          "arabic",
-                        ) as any,
-                      }
-                    : undefined
-                }
-                autoFilledFields={[
-                  "nameOrCompanyName",
-                  "firstName",
-                  "address",
-                  "idNumber",
-                  "dateOfBirth",
-                  "placeOfBirth",
-                  "nom",
-                  "prenom",
-                  "cin",
-                ]}
-              />
-            </div>
-          </div>
-        ) : !showForm ? (
-          <div className="space-y-4 sm:space-y-8 animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-4xl font-bold text-gray-900">
-                    {t.scanDocumentTitle}
-                  </h2>
-                  <p className="text-gray-600">{t.step1Subtitle}</p>
-                </div>
-                <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium">
-                  {t.stepProgressLabel(getCurrentStep(), 3)}
-                </div>
-              </div>
+                                    {isUploading && (
+                                        <div className="w-full max-w-md">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="text-sm font-medium text-blue-600">{t.processingFile}</span>
+                                                <span className="text-sm text-gray-500">{uploadProgress}%</span>
+                                            </div>
+                                            <div className="w-full bg-gray-200 rounded-full h-2.5">
+                                                <div
+                                                    className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
+                                                    style={{ width: `${uploadProgress}%` }}
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    )}
 
-              {/* Indicateur de progression */}
-              <div className="mb-8">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={`flex items-center gap-2 ${cinFrontData ? "text-green-600" : "text-gray-400"}`}
-                    >
-                      <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center ${cinFrontData ? "bg-green-100" : "bg-gray-100"}`}
-                      >
-                        {cinFrontData ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <span className="text-xs">1</span>
-                        )}
-                      </div>
-                      <span className="text-sm">{t.cinFrontTitle}</span>
-                    </div>
-                    <div
-                      className={`flex items-center gap-2 ${cinBackData ? "text-green-600" : "text-gray-400"}`}
-                    >
-                      <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center ${cinBackData ? "bg-green-100" : "bg-gray-100"}`}
-                      >
-                        {cinBackData ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <span className="text-xs">2</span>
-                        )}
-                      </div>
-                      <span className="text-sm">{t.cinBackTitle}</span>
-                    </div>
-                    <div
-                      className={`flex items-center gap-2 ${carteGriseData ? "text-green-600" : "text-gray-400"}`}
-                    >
-                      <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center ${carteGriseData ? "bg-green-100" : "bg-gray-100"}`}
-                      >
-                        {carteGriseData ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <span className="text-xs">3</span>
-                        )}
-                      </div>
-                      <span className="text-sm">{t.carteGriseTitle}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2.5">
-                  <div
-                    className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
-                    style={{
-                      width: `${
-                        (cinFrontData ? 33.33 : 0) +
-                        (cinBackData ? 33.33 : 0) +
-                        (carteGriseData ? 33.33 : 0)
-                      }%`,
-                    }}
-                  ></div>
-                </div>
-              </div>
+                                    {currentFile && currentPreview && !isUploading && (
+                                        <div className="w-full max-w-md bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4">
+                                            <div className="w-20 h-16 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
+                                                <img
+                                                    src={currentPreview}
+                                                    alt="Aperçu"
+                                                    className="w-full h-full object-contain"
+                                                />
+                                            </div>
+                                            <div className="flex-1">
+                                                <div className="font-medium text-gray-800 truncate">{currentFile?.name}</div>
+                                                <div className="text-sm text-gray-500">{(currentFile?.size || 0 / 1024).toFixed(2)} Ko</div>
+                                            </div>
+                                            <button
+                                                onClick={() => handleRemoveFile(currentUploadStep)}
+                                                className="p-2 hover:bg-gray-100 rounded-lg transition"
+                                            >
+                                                <X className="w-5 h-5 text-gray-500" />
+                                            </button>
+                                        </div>
+                                    )}
 
                                     {!isUploading && !currentFile && (
                                         <button
@@ -1593,65 +1552,29 @@ const Insurance: React.FC = () => {
                                         </button>
                                     )}
 
-                  <div className="text-center">
-                    <h4 className="font-semibold text-xl text-gray-800 mb-2">
-                      {currentUploadStep === "cinFront" && t.cinFrontTitle}
-                      {currentUploadStep === "cinBack" && t.cinBackTitle}
-                      {currentUploadStep === "carteGrise" && t.carteGriseTitle}
-                    </h4>
-                    <p className="text-gray-600 mb-3">{t.scanIdSubtitle}</p>
-                    <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
-                      <span className="px-2 py-1 bg-gray-100 rounded-full">
-                        {t.maxSize}
-                      </span>
-                      <span className="px-2 py-1 bg-gray-100 rounded-full">
-                        {t.supportedFormats}
-                      </span>
-                    </div>
-                  </div>
+                                    {apiStatus !== "connected" && !isUploading && (
+                                        <p className="text-sm text-yellow-600 bg-yellow-50 px-4 py-2 rounded-lg">
+                                            {t.waitingApi}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
 
-                  {isUploading && (
-                    <div className="w-full max-w-md">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-blue-600">
-                          {t.processingFile}
-                        </span>
-                        <span className="text-sm text-gray-500">
-                          {uploadProgress}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2.5">
-                        <div
-                          className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
-                          style={{ width: `${uploadProgress}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  )}
-
-                  {currentFile && currentPreview && !isUploading && (
-                    <div className="w-full max-w-md bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4">
-                      <div className="w-20 h-16 bg-gray-50 rounded overflow-hidden flex items-center justify-center border">
-                        <img
-                          src={currentPreview}
-                          alt="Aperçu"
-                          className="w-full h-full object-contain"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-800 truncate">
-                          {currentFile?.name}
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                className="hidden"
+                                accept=".jpg,.jpeg,.png,.pdf,.heic"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                        handleFileSelect(file);
+                                        e.target.value = '';
+                                    }
+                                }}
+                                disabled={isUploading || apiStatus !== "connected"}
+                            />
                         </div>
-                        <div className="text-sm text-gray-500">
-                          {(currentFile?.size || 0 / 1024).toFixed(2)} Ko
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => handleRemoveFile(currentUploadStep)}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition"
-                      >
-                        <X className="w-5 h-5 text-gray-500" />
-                      </button>
                     </div>
                 ) : (
                     <div className="animate-fadeIn">
@@ -1924,144 +1847,10 @@ const Insurance: React.FC = () => {
                             </div>
                         </div>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    {getDataInCurrentLanguage(combinedCinData)?.nom && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600">Nom:</span>{" "}
-                        {getDataInCurrentLanguage(combinedCinData)?.nom}
-                      </div>
-                    )}
-                    {getDataInCurrentLanguage(combinedCinData)?.prenom && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600">Prénom:</span>{" "}
-                        {getDataInCurrentLanguage(combinedCinData)?.prenom}
-                      </div>
-                    )}
-                    {getDataInCurrentLanguage(combinedCinData)?.numeroCarte && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600">N° Carte:</span>{" "}
-                        {getDataInCurrentLanguage(combinedCinData)?.numeroCarte}
-                      </div>
-                    )}
-                    {getDataInCurrentLanguage(combinedCinData)
-                      ?.dateNaissance && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600">Naissance:</span>{" "}
-                        {
-                          getDataInCurrentLanguage(combinedCinData)
-                            ?.dateNaissance
-                        }
-                      </div>
-                    )}
-                    {getDataInCurrentLanguage(combinedCinData)
-                      ?.lieuNaissance && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600">Lieu:</span>{" "}
-                        {
-                          getDataInCurrentLanguage(combinedCinData)
-                            ?.lieuNaissance
-                        }
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Données carte grise avec la langue sélectionnée */}
-              {carteGriseData && (
-                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Car className="w-6 h-6 text-green-600" />
-                    <div>
-                      <h4 className="font-semibold text-green-800">
-                        {t.ocrDataTitle}
-                      </h4>
-                      <p className="text-sm text-green-700">
-                        {t.ocrDataSubtitle} (
-                        {dataLanguage === "french" ? "Français" : "العربية"})
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 text-sm">
-                    {carteGriseData["Nom et Prénom"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.nomPrenomLabel}:
-                        </span>{" "}
-                        {carteGriseData["Nom et Prénom"]}
-                      </div>
-                    )}
-                    {carteGriseData["Adresse"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.adresseLabel}:
-                        </span>{" "}
-                        {carteGriseData["Adresse"]}
-                      </div>
-                    )}
-                    {carteGriseData["CIN"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.cinLabel}:
-                        </span>{" "}
-                        {carteGriseData["CIN"]}
-                      </div>
-                    )}
-                    {carteGriseData["DPMC"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.dpmcLabel}:
-                        </span>{" "}
-                        {carteGriseData["DPMC"]}
-                      </div>
-                    )}
-                    {carteGriseData["Immatriculation"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.immatriculationLabel}:
-                        </span>{" "}
-                        {carteGriseData["Immatriculation"]}
-                      </div>
-                    )}
-                    {carteGriseData["Marque"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.marqueLabel}:
-                        </span>{" "}
-                        {carteGriseData["Marque"]}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <CarteGriseForm
-                initialData={carteGriseData || undefined}
-                onSubmit={handleFormSubmit}
-                onBack={resetScan}
-                t={t}
-              />
-
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={() =>
-                    carteGriseData &&
-                    handleContinueToComar(carteGriseData as CarteGriseData)
-                  }
-                  className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-md hover:shadow-lg transition-all font-medium flex items-center gap-2"
-                  disabled={!carteGriseData}
-                >
-                  <Car className="w-5 h-5" />
-                  <span>{t.continueToComar}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
+                )}
+            </main>
+        </div>
+    );
 };
 
 export default Insurance;
