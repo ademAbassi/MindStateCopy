@@ -137,7 +137,7 @@ const parseDateString = (dateStr: string | Date | undefined): string => {
   if (dateStr instanceof Date) {
     return dateStr.toLocaleDateString('fr-FR');
   }
-  
+
   const str = String(dateStr);
   // Handle DD/MM/YYYY format
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
@@ -156,8 +156,8 @@ const parseDateString = (dateStr: string | Date | undefined): string => {
 
 const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData => ({
   // From OCR - Identité
-  nom_prenom_raison_sociale: ocrData?.nameOrCompanyName && ocrData?.firstName 
-    ? `${ocrData.nameOrCompanyName} ${ocrData.firstName}` 
+  nom_prenom_raison_sociale: ocrData?.nameOrCompanyName && ocrData?.firstName
+    ? `${ocrData.nameOrCompanyName} ${ocrData.firstName}`
     : "",
   profession_souscripteur: ocrData?.profession || "",
   cin_passeport_num_souscripteur: ocrData?.idNumber || "",
@@ -171,8 +171,8 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
   code_postal_souscripteur: "",
 
   // Identité assuré
-  nom_prenom_assure: ocrData?.nameOrCompanyName && ocrData?.firstName 
-    ? `${ocrData.nameOrCompanyName} ${ocrData.firstName}` 
+  nom_prenom_assure: ocrData?.nameOrCompanyName && ocrData?.firstName
+    ? `${ocrData.nameOrCompanyName} ${ocrData.firstName}`
     : "",
   residence_assure: ocrData?.address || "",
   ville_assure: "",
@@ -309,24 +309,24 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
     }
 
     console.log("📥 Receiving OCR translation data (", dataLanguage, "):", translation);
-    
+
     setFormData(prev => ({
       ...prev,
       // Update all identity fields from translation
-      nom_prenom_raison_sociale: translation.nom && translation.prenom 
-        ? `${translation.nom} ${translation.prenom}` 
+      nom_prenom_raison_sociale: translation.nameOrCompanyName && translation.firstName
+        ? `${translation.nameOrCompanyName} ${translation.firstName}`
         : prev.nom_prenom_raison_sociale,
-      nom_prenom_assure: translation.nom && translation.prenom 
-        ? `${translation.nom} ${translation.prenom}` 
+      nom_prenom_assure: translation.nameOrCompanyName && translation.firstName
+        ? `${translation.nameOrCompanyName} ${translation.firstName}`
         : prev.nom_prenom_assure,
-      date_naissance_assure: translation.dateNaissance || prev.date_naissance_assure,
-      lieu_naissance_assure: translation.lieuNaissance || prev.lieu_naissance_assure,
-      cin_passeport_num_souscripteur: translation.numeroCarte || prev.cin_passeport_num_souscripteur,
-      cin_passeport_num_assure: translation.numeroCarte || prev.cin_passeport_num_assure,
-      cin_passeport_date_souscripteur: translation.dateEtablissement || prev.cin_passeport_date_souscripteur,
-      cin_passeport_date_assure: translation.dateEtablissement || prev.cin_passeport_date_assure,
-      adresse_souscripteur: translation.adresse || prev.adresse_souscripteur,
-      residence_assure: translation.adresse || prev.residence_assure,
+      date_naissance_assure: translation.dateOfBirth ? translation.dateOfBirth.toISOString().split('T')[0] : prev.date_naissance_assure,
+      lieu_naissance_assure: translation.placeOfBirth || prev.lieu_naissance_assure,
+      cin_passeport_num_souscripteur: translation.idNumber || prev.cin_passeport_num_souscripteur,
+      cin_passeport_num_assure: translation.idNumber || prev.cin_passeport_num_assure,
+      cin_passeport_date_souscripteur: translation.idIssueDate ? translation.idIssueDate.toISOString().split('T')[0] : prev.cin_passeport_date_souscripteur,
+      cin_passeport_date_assure: translation.idIssueDate ? translation.idIssueDate.toISOString().split('T')[0] : prev.cin_passeport_date_assure,
+      adresse_souscripteur: translation.address || prev.adresse_souscripteur,
+      residence_assure: translation.address || prev.residence_assure,
       profession_souscripteur: translation.profession || prev.profession_souscripteur,
       profession_assure: translation.profession || prev.profession_assure,
     }));
@@ -339,7 +339,7 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
   const handleBeneficiaireChange = (index: number, field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
-      beneficiaires: prev.beneficiaires.map((ben, i) => 
+      beneficiaires: prev.beneficiaires.map((ben, i) =>
         i === index ? { ...ben, [field]: value } : ben
       )
     }));
@@ -351,7 +351,7 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
       const templateUrl = '/comar_merged.pdf';
       const existingPdfBytes = await fetch(templateUrl).then(res => res.arrayBuffer());
-      
+
       const pdfDoc = await PDFDocument.load(existingPdfBytes);
       pdfDoc.registerFontkit(fontkit);
 
@@ -553,100 +553,100 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       `}</style>
 
       {/* Language Toggle */}
-      <div className="flex items-center justify-end gap-2 px-4 py-3 bg-gray-50" data-pdf-hide="true">
-        <span className="text-xs text-gray-600">Version données:</span>
-        <div className="inline-flex rounded border border-gray-300 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setDataLanguage("french")}
-            disabled={!translations?.french && dataLanguage !== "french"}
-            className={`px-3 py-1 text-xs font-medium transition-colors ${
-              dataLanguage === "french" ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
-            } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
-          >
-            Français
-          </button>
-          <button
-            type="button"
-            onClick={() => setDataLanguage("arabic")}
-            disabled={!translations?.arabic && dataLanguage !== "arabic"}
-            className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${
-              dataLanguage === "arabic" ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"
-            } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
-          >
-            عربي
-          </button>
+      <div className="flex flex-col sm:flex-center md:items-center md:justify-end gap-3 px-4 py-3 bg-gray-50 border-b border-gray-100" data-pdf-hide="true">
+        <div className="flex items-center justify-between w-full md:w-auto gap-4">
+          <span className="text-xs text-gray-600 font-medium">Version des données:</span>
+          <div className="inline-flex rounded-lg border border-gray-300 overflow-hidden shadow-sm">
+            <button
+              type="button"
+              onClick={() => setDataLanguage("french")}
+              disabled={!translations?.french && dataLanguage !== "french"}
+              className={`px-4 py-2 text-xs font-semibold transition-all ${dataLanguage === "french" ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-50"
+                } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
+            >
+              Français
+            </button>
+            <button
+              type="button"
+              onClick={() => setDataLanguage("arabic")}
+              disabled={!translations?.arabic && dataLanguage !== "arabic"}
+              className={`px-4 py-2 text-xs font-semibold border-l border-gray-300 transition-all ${dataLanguage === "arabic" ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-50"
+                } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
+            >
+              عربي
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Download Button */}
-      <div className="flex justify-center gap-4 px-4 py-3 bg-gray-50 border-b border-gray-200" data-pdf-hide="true">
+      <div className="flex justify-center px-4 py-4 bg-white border-b border-gray-200" data-pdf-hide="true">
         <button
           type="button"
           onClick={downloadPDF}
-          className="px-5 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-2 font-medium"
+          className="w-full sm:w-auto px-8 py-3 text-sm rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95 flex items-center justify-center gap-3 font-semibold"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Télécharger PDF Complet
+          Générer & Télécharger le PDF
         </button>
       </div>
 
       <div className="max-w-6xl mx-auto p-6 space-y-8">
         {/* PAGE 1: Identité */}
-        <div className="bg-white shadow-lg rounded-lg border border-gray-300 p-6">
-          <h2 className="text-2xl font-bold text-blue-900 mb-6 pb-3 border-b-2 border-blue-900">
+        <div className="bg-white shadow-xl rounded-2xl border border-gray-200 p-4 sm:p-8">
+          <h2 className="text-xl sm:text-2xl font-bold text-blue-900 mb-6 pb-3 border-b-2 border-blue-900 leading-tight">
             Page 1 - Identité & Usage
           </h2>
 
           {/* Identité du souscripteur */}
           <Section title="Identité du souscripteur" titleAr="هوية المشترك">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <Field lbl="Nom et Prénom / Raison Sociale" lblAr="الاسم واللقب / الإسم الاجتماعي">
-                <input type="text" value={formData.nom_prenom_raison_sociale} 
+                <input type="text" value={formData.nom_prenom_raison_sociale}
                   onChange={(e) => handleInputChange("nom_prenom_raison_sociale", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Profession" lblAr="المهنة">
-                <input type="text" value={formData.profession_souscripteur} 
+                <input type="text" value={formData.profession_souscripteur}
                   onChange={(e) => handleInputChange("profession_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="CIN / Passeport N°" lblAr="رقم البطاقة / جواز السفر">
-                <input type="text" value={formData.cin_passeport_num_souscripteur} 
+                <input type="text" value={formData.cin_passeport_num_souscripteur}
                   onChange={(e) => handleInputChange("cin_passeport_num_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Date de délivrance" lblAr="تاريخ الإصدار">
-                <input type="text" value={formData.cin_passeport_date_souscripteur} 
+                <input type="text" value={formData.cin_passeport_date_souscripteur}
                   onChange={(e) => handleInputChange("cin_passeport_date_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Identifiant unique" lblAr="المعرف الفريد">
-                <input type="text" value={formData.identifiant_unique} 
+                <input type="text" value={formData.identifiant_unique}
                   onChange={(e) => handleInputChange("identifiant_unique", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Téléphone" lblAr="الهاتف">
-                <input type="text" value={formData.telephone_souscripteur} 
+                <input type="text" value={formData.telephone_souscripteur}
                   onChange={(e) => handleInputChange("telephone_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Fax" lblAr="الفاكس">
-                <input type="text" value={formData.fax_souscripteur} 
+                <input type="text" value={formData.fax_souscripteur}
                   onChange={(e) => handleInputChange("fax_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Email" lblAr="البريد الإلكتروني">
-                <input type="email" value={formData.email_souscripteur} 
+                <input type="email" value={formData.email_souscripteur}
                   onChange={(e) => handleInputChange("email_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Adresse" lblAr="العنوان">
-                <input type="text" value={formData.adresse_souscripteur} 
+                <input type="text" value={formData.adresse_souscripteur}
                   onChange={(e) => handleInputChange("adresse_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Ville" lblAr="المدينة">
-                <input type="text" value={formData.ville_souscripteur} 
+                <input type="text" value={formData.ville_souscripteur}
                   onChange={(e) => handleInputChange("ville_souscripteur", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Code Postal" lblAr="الرمز البريدي">
-                <input type="text" value={formData.code_postal_souscripteur} 
+                <input type="text" value={formData.code_postal_souscripteur}
                   onChange={(e) => handleInputChange("code_postal_souscripteur", e.target.value)} className={inp} />
               </Field>
             </div>
@@ -654,65 +654,65 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
           {/* Identité de l'assuré */}
           <Section title="Identité de l'assuré" titleAr="هوية المؤمن له">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <Field lbl="Nom et Prénom" lblAr="الاسم واللقب">
-                <input type="text" value={formData.nom_prenom_assure} 
+                <input type="text" value={formData.nom_prenom_assure}
                   onChange={(e) => handleInputChange("nom_prenom_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Résidence" lblAr="مكان الإقامة">
-                <input type="text" value={formData.residence_assure} 
+                <input type="text" value={formData.residence_assure}
                   onChange={(e) => handleInputChange("residence_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Ville" lblAr="المدينة">
-                <input type="text" value={formData.ville_assure} 
+                <input type="text" value={formData.ville_assure}
                   onChange={(e) => handleInputChange("ville_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Code Postal" lblAr="الرمز البريدي">
-                <input type="text" value={formData.code_postal_assure} 
+                <input type="text" value={formData.code_postal_assure}
                   onChange={(e) => handleInputChange("code_postal_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Date de naissance" lblAr="تاريخ الولادة">
-                <input type="text" value={formData.date_naissance_assure} 
+                <input type="text" value={formData.date_naissance_assure}
                   onChange={(e) => handleInputChange("date_naissance_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Lieu de naissance" lblAr="مكان الولادة">
-                <input type="text" value={formData.lieu_naissance_assure} 
+                <input type="text" value={formData.lieu_naissance_assure}
                   onChange={(e) => handleInputChange("lieu_naissance_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Profession" lblAr="المهنة">
-                <input type="text" value={formData.profession_assure} 
+                <input type="text" value={formData.profession_assure}
                   onChange={(e) => handleInputChange("profession_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="CIN / Passeport N°" lblAr="رقم البطاقة">
-                <input type="text" value={formData.cin_passeport_num_assure} 
+                <input type="text" value={formData.cin_passeport_num_assure}
                   onChange={(e) => handleInputChange("cin_passeport_num_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Délivré le" lblAr="مسلم في">
-                <input type="text" value={formData.cin_passeport_date_assure} 
+                <input type="text" value={formData.cin_passeport_date_assure}
                   onChange={(e) => handleInputChange("cin_passeport_date_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="N° Permis de conduire" lblAr="رقم رخصة السياقة">
-                <input type="text" value={formData.numero_permis_conduire} 
+                <input type="text" value={formData.numero_permis_conduire}
                   onChange={(e) => handleInputChange("numero_permis_conduire", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Délivré le" lblAr="مسلم في">
-                <input type="text" value={formData.permis_delivre_le} 
+                <input type="text" value={formData.permis_delivre_le}
                   onChange={(e) => handleInputChange("permis_delivre_le", e.target.value)} className={inp} />
               </Field>
               <Field lbl="À" lblAr="في">
-                <input type="text" value={formData.permis_delivre_a} 
+                <input type="text" value={formData.permis_delivre_a}
                   onChange={(e) => handleInputChange("permis_delivre_a", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Téléphone" lblAr="الهاتف">
-                <input type="text" value={formData.telephone_assure} 
+                <input type="text" value={formData.telephone_assure}
                   onChange={(e) => handleInputChange("telephone_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Fax" lblAr="الفاكس">
-                <input type="text" value={formData.fax_assure} 
+                <input type="text" value={formData.fax_assure}
                   onChange={(e) => handleInputChange("fax_assure", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Email" lblAr="البريد الإلكتروني">
-                <input type="email" value={formData.email_assure} 
+                <input type="email" value={formData.email_assure}
                   onChange={(e) => handleInputChange("email_assure", e.target.value)} className={inp} />
               </Field>
             </div>
@@ -732,16 +732,16 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
               ))}
             </div>
             <Field lbl="Nombre de personnes vivant sous le même toit" lblAr="عدد الأشخاص تحت سقف واحد">
-              <input type="number" value={formData.nb_personnes_meme_toit} 
+              <input type="number" value={formData.nb_personnes_meme_toit}
                 onChange={(e) => handleInputChange("nb_personnes_meme_toit", e.target.value)} className={inp} />
             </Field>
           </Section>
 
           {/* Usage du véhicule */}
           <Section title="Usage du véhicule" titleAr="استخدام المركبة">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <Field lbl="Type d'usage" lblAr="نوع الاستخدام">
-                <input type="text" value={formData.usage_vehicule} 
+                <input type="text" value={formData.usage_vehicule}
                   onChange={(e) => handleInputChange("usage_vehicule", e.target.value)} className={inp} />
               </Field>
               <div>
@@ -762,19 +762,19 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
                 </div>
               </div>
               <Field lbl="Nature des marchandises" lblAr="طبيعة البضائع">
-                <input type="text" value={formData.nature_marchandises} 
+                <input type="text" value={formData.nature_marchandises}
                   onChange={(e) => handleInputChange("nature_marchandises", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Type d'emballage" lblAr="نوع التغليف">
-                <input type="text" value={formData.type_emballage} 
+                <input type="text" value={formData.type_emballage}
                   onChange={(e) => handleInputChange("type_emballage", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Fréquence des voyages" lblAr="تواتر الرحلات">
-                <input type="text" value={formData.frequence_voyages} 
+                <input type="text" value={formData.frequence_voyages}
                   onChange={(e) => handleInputChange("frequence_voyages", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Quantité par voyage" lblAr="الكمية لكل رحلة">
-                <input type="text" value={formData.quantite_par_voyage} 
+                <input type="text" value={formData.quantite_par_voyage}
                   onChange={(e) => handleInputChange("quantite_par_voyage", e.target.value)} className={inp} />
               </Field>
             </div>
@@ -782,8 +782,8 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
         </div>
 
         {/* PAGE 2: Véhicule & Assistances */}
-        <div className="bg-white shadow-lg rounded-lg border border-gray-300 p-6">
-          <h2 className="text-2xl font-bold text-blue-900 mb-6 pb-3 border-b-2 border-blue-900">
+        <div className="bg-white shadow-xl rounded-2xl border border-gray-200 p-4 sm:p-8">
+          <h2 className="text-xl sm:text-2xl font-bold text-blue-900 mb-6 pb-3 border-b-2 border-blue-900 leading-tight">
             Page 2 - Véhicule & Assistances
           </h2>
 
@@ -799,67 +799,67 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  <TableRow label="Marque et Type / الصنع والنوع" 
+                  <TableRow label="Marque et Type / الصنع والنوع"
                     value1={formData.marque_type_vehicule}
                     onChange1={(v) => handleInputChange("marque_type_vehicule", v)}
                     value2={formData.marque_type_remorque}
                     onChange2={(v) => handleInputChange("marque_type_remorque", v)} />
-                  <TableRow label="N° de série / رقم التسلسل" 
+                  <TableRow label="N° de série / رقم التسلسل"
                     value1={formData.numero_serie_vehicule}
                     onChange1={(v) => handleInputChange("numero_serie_vehicule", v)}
                     value2={formData.numero_serie_remorque}
                     onChange2={(v) => handleInputChange("numero_serie_remorque", v)} />
-                  <TableRow label="N° Immatriculation / رقم التسجيل" 
+                  <TableRow label="N° Immatriculation / رقم التسجيل"
                     value1={formData.numero_immatriculation_vehicule}
                     onChange1={(v) => handleInputChange("numero_immatriculation_vehicule", v)}
                     value2={formData.numero_immatriculation_remorque}
                     onChange2={(v) => handleInputChange("numero_immatriculation_remorque", v)} />
-                  <TableRow label="Genre / الصنف" 
+                  <TableRow label="Genre / الصنف"
                     value1={formData.genre_vehicule}
                     onChange1={(v) => handleInputChange("genre_vehicule", v)}
                     value2={formData.genre_remorque}
                     onChange2={(v) => handleInputChange("genre_remorque", v)} />
-                  <TableRow label="Nombre de places / عدد المقاعد" 
+                  <TableRow label="Nombre de places / عدد المقاعد"
                     value1={formData.nombre_places_vehicule}
                     onChange1={(v) => handleInputChange("nombre_places_vehicule", v)}
                     value2={formData.nombre_places_remorque}
                     onChange2={(v) => handleInputChange("nombre_places_remorque", v)} />
-                  <TableRow label="Puissance / القوة" 
+                  <TableRow label="Puissance / القوة"
                     value1={formData.puissance_vehicule}
                     onChange1={(v) => handleInputChange("puissance_vehicule", v)}
                     value2={formData.puissance_remorque}
                     onChange2={(v) => handleInputChange("puissance_remorque", v)} />
-                  <TableRow label="Poids à vide / الوزن الفارغ" 
+                  <TableRow label="Poids à vide / الوزن الفارغ"
                     value1={formData.poids_vide_vehicule}
                     onChange1={(v) => handleInputChange("poids_vide_vehicule", v)}
                     value2={formData.poids_vide_remorque}
                     onChange2={(v) => handleInputChange("poids_vide_remorque", v)} />
-                  <TableRow label="Charge utile / الحمولة" 
+                  <TableRow label="Charge utile / الحمولة"
                     value1={formData.charge_utile_vehicule}
                     onChange1={(v) => handleInputChange("charge_utile_vehicule", v)}
                     value2={formData.charge_utile_remorque}
                     onChange2={(v) => handleInputChange("charge_utile_remorque", v)} />
-                  <TableRow label="P.T.A.C / الوزن الإجمالي" 
+                  <TableRow label="P.T.A.C / الوزن الإجمالي"
                     value1={formData.ptac_vehicule}
                     onChange1={(v) => handleInputChange("ptac_vehicule", v)}
                     value2={formData.ptac_remorque}
                     onChange2={(v) => handleInputChange("ptac_remorque", v)} />
-                  <TableRow label="P.T.R.A / الوزن الطرقي" 
+                  <TableRow label="P.T.R.A / الوزن الطرقي"
                     value1={formData.ptra_vehicule}
                     onChange1={(v) => handleInputChange("ptra_vehicule", v)}
                     value2={formData.ptra_remorque}
                     onChange2={(v) => handleInputChange("ptra_remorque", v)} />
-                  <TableRow label="Date de mise en circulation / تاريخ الدخول" 
+                  <TableRow label="Date de mise en circulation / تاريخ الدخول"
                     value1={formData.date_mise_circulation_vehicule}
                     onChange1={(v) => handleInputChange("date_mise_circulation_vehicule", v)}
                     value2={formData.date_mise_circulation_remorque}
                     onChange2={(v) => handleInputChange("date_mise_circulation_remorque", v)} />
-                  <TableRow label="Valeur à neuf / القيمة الجديدة" 
+                  <TableRow label="Valeur à neuf / القيمة الجديدة"
                     value1={formData.valeur_neuf_vehicule}
                     onChange1={(v) => handleInputChange("valeur_neuf_vehicule", v)}
                     value2={formData.valeur_neuf_remorque}
                     onChange2={(v) => handleInputChange("valeur_neuf_remorque", v)} />
-                  <TableRow label="Valeur vénale / القيمة السوقية" 
+                  <TableRow label="Valeur vénale / القيمة السوقية"
                     value1={formData.valeur_venale_vehicule}
                     onChange1={(v) => handleInputChange("valeur_venale_vehicule", v)}
                     value2={formData.valeur_venale_remorque}
@@ -885,35 +885,35 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
           <Section title="PARTIE B : Antécédents du risque" titleAr="الجزء ب: سوابق الخطر">
             <div className="space-y-4">
               <Field lbl="1- Ancienne compagnie" lblAr="الشركة السابقة">
-                <input type="text" value={formData.ancienne_compagnie} 
+                <input type="text" value={formData.ancienne_compagnie}
                   onChange={(e) => handleInputChange("ancienne_compagnie", e.target.value)} className={inp} />
               </Field>
               <Field lbl="N° du Contrat" lblAr="رقم العقد">
-                <input type="text" value={formData.numero_contrat} 
+                <input type="text" value={formData.numero_contrat}
                   onChange={(e) => handleInputChange("numero_contrat", e.target.value)} className={inp} />
               </Field>
               <Field lbl="2- Nombre d'accidents déclarés" lblAr="عدد الحوادث المصرح بها">
-                <input type="text" value={formData.nombre_accidents} 
+                <input type="text" value={formData.nombre_accidents}
                   onChange={(e) => handleInputChange("nombre_accidents", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Nombre d'accidents dont responsable" lblAr="عدد الحوادث المسؤول عنها">
-                <input type="text" value={formData.nombre_accidents_responsable} 
+                <input type="text" value={formData.nombre_accidents_responsable}
                   onChange={(e) => handleInputChange("nombre_accidents_responsable", e.target.value)} className={inp} />
               </Field>
               <Field lbl="3- Motif de résiliation" lblAr="سبب الفسخ">
-                <input type="text" value={formData.motif_resiliation} 
+                <input type="text" value={formData.motif_resiliation}
                   onChange={(e) => handleInputChange("motif_resiliation", e.target.value)} className={inp} />
               </Field>
               <Field lbl="4- Classe Bonus/Malus" lblAr="درجة المكافأة/العقوبة">
-                <input type="text" value={formData.classe_bonus_malus} 
+                <input type="text" value={formData.classe_bonus_malus}
                   onChange={(e) => handleInputChange("classe_bonus_malus", e.target.value)} className={inp} />
               </Field>
               <Field lbl="5- Autres contrats d'assurance" lblAr="عقود تأمين أخرى">
-                <input type="text" value={formData.autres_contrats} 
+                <input type="text" value={formData.autres_contrats}
                   onChange={(e) => handleInputChange("autres_contrats", e.target.value)} className={inp} />
               </Field>
               <Field lbl="Si oui, indiquer lesquels et auprès de quelle(s) compagnie(s)" lblAr="إذا نعم، حدد أيها والشركات">
-                <input type="text" value={formData.autres_contrats_details} 
+                <input type="text" value={formData.autres_contrats_details}
                   onChange={(e) => handleInputChange("autres_contrats_details", e.target.value)} className={inp} />
               </Field>
             </div>
@@ -1019,8 +1019,8 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
           </Section>
 
           {/* DII: Bénéficiaires */}
-          <Section title="DII - Renseignements concernant le conjoint, les ascendants et les descendants" 
-                   titleAr="د.2 - معلومات حول القرين والصاعدين والمتحدرين">
+          <Section title="DII - Renseignements concernant le conjoint, les ascendants et les descendants"
+            titleAr="د.2 - معلومات حول القرين والصاعدين والمتحدرين">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse border border-gray-300 text-sm">
                 <thead className="bg-gray-100">
@@ -1056,7 +1056,7 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
           {/* DIII: Habitation */}
           <Section title="DIII - Renseignements concernant l'habitation" titleAr="د.3 - معلومات حول المسكن">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <div>
                 <p className="text-xs mb-2">Type d'habitation / نوع المسكن</p>
                 <div className="flex gap-4">
@@ -1129,7 +1129,7 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
               <div>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={formData.declarationSanctionsConfirmee}
-                    onChange={(e) => handleInputChange("declarationSanctionsConfirmee", e.target.checked)} 
+                    onChange={(e) => handleInputChange("declarationSanctionsConfirmee", e.target.checked)}
                     className="mt-1" />
                   <span className="text-xs text-gray-700">
                     Je certifie que les informations ci-dessus sont exactes et complètes
@@ -1142,13 +1142,13 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
                 <label className="block text-xs font-semibold text-gray-700 mb-2">
                   Signature du souscripteur / توقيع المشترك
                 </label>
-                <div className="flex gap-4">
-                  <div className="flex-1">
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="w-full sm:flex-1">
                     <canvas
                       id="signatureCanvas"
-                      width={300}
-                      height={120}
-                      className="border-2 border-dotted border-gray-400 bg-white rounded cursor-crosshair"
+                      width={400}
+                      height={150}
+                      className="w-full h-auto border-2 border-dotted border-gray-300 bg-white rounded-xl shadow-inner cursor-crosshair"
                       ref={(canvas) => {
                         if (canvas) {
                           // Setup canvas drawing

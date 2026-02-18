@@ -13,7 +13,8 @@ import {
     History,
     FileUp,
     Scan,
-    Camera
+    Camera,
+    Menu
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
@@ -155,6 +156,7 @@ const InsuranceAgentChat: React.FC = () => {
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["Aujourd'hui"]));
     const [showHistorySidebar, setShowHistorySidebar] = useState(true);
     const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [userProfile, setUserProfile] = useState<{ firstName?: string; lastName?: string }>({});
 
@@ -298,11 +300,17 @@ const InsuranceAgentChat: React.FC = () => {
             content: m.content,
             timestamp: new Date()
         })));
+        if (window.innerWidth < 768) {
+            setIsSidebarOpen(false);
+        }
     };
 
     const startNewChat = () => {
         setConversationId(null);
         setMessages([{ role: "assistant", content: t.welcomeMessage, timestamp: new Date() }]);
+        if (window.innerWidth < 768) {
+            setIsSidebarOpen(false);
+        }
     };
 
     const deleteSession = async (id: string, e: React.MouseEvent) => {
@@ -360,9 +368,9 @@ const InsuranceAgentChat: React.FC = () => {
     };
 
     const styles = `
-        .main-container { overflow: hidden; max-width: 100%; height: 100vh; font-family: 'Inter', sans-serif; }
+        .main-container { overflow: hidden; max-width: 100%; height: 100vh; font-family: 'Inter', sans-serif; background: #FFF; }
         .conversations-container { display: flex; height: 100vh; background: #FCFCFC; padding: 16px; gap: 8px; padding-top: 24px; overflow: hidden; position: relative; }
-        .conversations-sidebar-new { width: 320px; height: 100%; background: #FFF; border-radius: 16px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); }
+        .conversations-sidebar-new { width: 320px; height: 100%; background: #FFF; border-radius: 16px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); transition: all 0.3s ease; z-index: 100; }
         .sidebar-header { padding: 24px; border-bottom: 1px solid #F0F0F0; display: flex; justify-content: space-between; align-items: center; }
         .sidebar-title { color: #262626; font-size: 20px; font-weight: 600; }
         .sidebar-content { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
@@ -383,49 +391,78 @@ const InsuranceAgentChat: React.FC = () => {
         .conversation-title-text { flex: 1; color: #595959; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .conversation-menu-button { width: 20px; height: 20px; background: transparent; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
         .menu-dot { width: 4px; height: 4px; border-radius: 50%; background: #BFBFBF; }
-        .chat-area { flex: 1; background: #ffffff; overflow: hidden; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid #F0F0F0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); }
+        .chat-area { flex: 1; background: #ffffff; overflow: hidden; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid #F0F0F0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); height: 100%; transition: all 0.3s ease; }
         .messages-container { flex: 1; overflow-y: auto; padding: 24px; position: relative; }
         .messages-container::-webkit-scrollbar { display: none; }
-        .message-wrapper { margin-bottom: 24px; display: flex; flex-direction: column; }
+        .message-wrapper { margin-bottom: 24px; display: flex; flex-direction: column; width: 100%; }
         .user-message-wrapper { align-items: flex-end; }
         .assistant-message-wrapper { align-items: flex-start; }
-        .message-content { display: flex; gap: 12px; max-width: 80%; align-items: flex-start; }
+        .message-content { display: flex; gap: 12px; max-width: 85%; align-items: flex-start; }
         .message-avatar { flex-shrink: 0; width: 40px; height: 40px; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #F0F0F0; box-shadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25); }
         .user-message-avatar { background: #2563EB; order: 1; }
         .message-bubble-container { max-width: calc(100% - 52px); }
-        .user-message-content { background: #F3F4F6; color: #1F2937; padding: 12px 16px; border-radius: 16px; width: fit-content; max-width: 100%; margin-top: 8px; }
-        .assistant-content { font-size: 14px; line-height: 1.5; color: #374151; padding-top: 4px; }
-        .message-input-container { display: flex; width: 100%; max-width: 1000px; padding: 12px; flex-direction: column; align-items: flex-start; gap: 12px; border-radius: 16px; background: #F9FAFB; margin: 0 auto 24px auto; border: 1px solid #E5E7EB; }
-        .input-content { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; }
-        .message-textarea { flex: 1; background: transparent; border: none; outline: none; font-size: 14px; font-weight: 500; line-height: 1.5; color: #111827; resize: none; min-height: 24px; max-height: 120px; }
-        .send-button { width: 48px; height: 48px; background: #2563EB; border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); transition: all 0.2s; }
+        .user-message-content { background: #F3F4F6; color: #1F2937; padding: 12px 16px; border-radius: 16px; width: fit-content; max-width: 100%; margin-top: 8px; word-break: break-word; }
+        .assistant-content { font-size: 14px; line-height: 1.5; color: #374151; padding-top: 4px; word-break: break-word; }
+        .assistant-content p { margin-bottom: 0.5rem; }
+        .message-input-container { display: flex; width: 100%; max-width: 1000px; padding: 12px; flex-direction: column; align-items: flex-start; gap: 12px; border-radius: 16px; background: #F9FAFB; margin: 0 auto 12px auto; border: 1px solid #E5E7EB; }
+        .input-content { display: flex; align-items: flex-end; width: 100%; gap: 12px; }
+        .message-textarea { flex: 1; background: transparent; border: none; outline: none; font-size: 14px; font-weight: 500; line-height: 1.5; color: #111827; resize: none; min-height: 24px; max-height: 120px; padding: 8px 0; }
+        .send-button { width: 40px; height: 40px; min-width: 40px; min-height: 40px; max-width: 40px; max-height: 40px; background: #2563EB; border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); transition: all 0.2s; flex-shrink: 0; padding: 0; margin-bottom: 2px; }
         .send-button:hover:not(:disabled) { background: #1D4ED8; transform: translateY(-1px); }
-        .send-button:disabled { opacity: 0.5; }
+        .send-button:disabled { opacity: 0.5; cursor: not-allowed; }
         .messages-container:has(.message-wrapper:only-child) { display: flex; align-items: center; justify-content: center; min-height: 60vh; }
         .messages-container:has(.message-wrapper:only-child) .message-wrapper { min-height: 60vh; display: flex; justify-content: center; align-items: center; margin-bottom: 0; }
-        .messages-container:has(.message-wrapper:only-child) .message-content { flex-direction: column; align-items: center; text-align: center; }
+        .messages-container:has(.message-wrapper:only-child) .message-content { flex-direction: column; align-items: center; text-align: center; max-width: 100%; }
         .messages-container:has(.message-wrapper:only-child) .assistant-content { display: flex; flex-direction: column; align-items: center; padding-top: 20px; font-size: 18px; font-weight: 500; color: #1F2937; max-width: 600px; }
-        .messages-container::before { content: ''; position: absolute; width: 300px; height: 200px; background: radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, transparent 70%); border-radius: 50%; filter: blur(60px); opacity: 0; top: 20%; left: 50%; transform: translateX(-50%); transition: opacity 0.5s ease; }
-        .messages-container:has(.message-wrapper:only-child)::before { opacity: 1; }
-        .floating-plus-button { position: absolute; right: 24px; top: 26px; z-index: 30; width: 24px; height: 24px; display: block; cursor: pointer; transition: transform 0.2s ease; border-radius: 0; background: transparent !important; border:none !important; outline: none !important; }
-        .floating-plus-button:hover { transform: scale(1.1); }
-        .floating-plus-button svg { stroke: #595959; transition: stroke 0.2s ease; }
-        .floating-plus-button:hover svg { stroke: #2563EB; }
-        .plus-menu { position: absolute; right: 24px; top: 72px; z-index: 50; background: white; border-radius: 12px; border: 1px solid #F0F0F0; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); min-width: 200px; }
-        .plus-menu-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; width: 100%; border: none; background: transparent; cursor: pointer; transition: background 0.2s; font-size: 14px; font-weight: 500; color: #4B5563; }
-        .plus-menu-item:hover { background: #F3F4F6; }
-        .plus-menu-icon { color: #6B7280; width: 20px; height: 20px; }
+        .floating-plus-button { position: absolute; right: 16px; top: 16px; z-index: 30; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s ease; border-radius: 50%; background: #F3F4F6 !important; border:none !important; outline: none !important; }
+        .floating-plus-button:hover { transform: scale(1.1); background: #E5E7EB !important; }
+        .plus-menu { position: absolute; right: 16px; top: 56px; z-index: 50; background: white; border-radius: 12px; border: 1px solid #F0F0F0; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); min-width: 200px; }
+        .sidebar-toggle-mobile { display: none; margin-right: 12px; }
+
+        @media (max-width: 768px) {
+            .conversations-container { padding: 8px; pt: 16px; gap: 0; }
+            .conversations-sidebar-new { 
+                position: absolute; 
+                left: -330px; 
+                top: 0; 
+                bottom: 0; 
+                border-radius: 0; 
+                margin: 0; 
+                box-shadow: 4px 0 12px rgba(0,0,0,0.1);
+            }
+            .conversations-sidebar-new.open { left: 0; }
+            .sidebar-toggle-mobile { display: flex; align-items: center; cursor: pointer; padding: 4px; border-radius: 8px; background: #F3F4F6; }
+            .message-content { max-width: 95%; }
+            .message-input-container { margin-bottom: 8px; width: calc(100% - 16px); }
+            .sidebar-overlay { 
+                position: absolute; 
+                inset: 0; 
+                background: rgba(0,0,0,0.4); 
+                z-index: 95; 
+                opacity: 0; 
+                pointer-events: none; 
+                transition: opacity 0.3s ease; 
+            }
+            .sidebar-overlay.active { opacity: 1; pointer-events: auto; }
+            .messages-container { padding: 16px; }
+        }
     `;
 
     return (
         <div className="main-container">
             <style>{styles}</style>
+            <div className={`sidebar-overlay ${isSidebarOpen ? 'active' : ''}`} onClick={() => setIsSidebarOpen(false)} />
             <div className="conversations-container">
                 {/* Sidebar */}
-                <div className="conversations-sidebar-new">
+                <div className={`conversations-sidebar-new ${isSidebarOpen ? 'open' : ''}`}>
                     <div className="sidebar-header">
                         <h2 className="sidebar-title">{t.history}</h2>
-                        <ThreeDotsIcon />
+                        <div className="flex items-center gap-2">
+                            <ThreeDotsIcon />
+                            <button className="md:hidden p-1" onClick={() => setIsSidebarOpen(false)}>
+                                <X size={20} />
+                            </button>
+                        </div>
                     </div>
                     <div className="sidebar-content">
                         <div className="search-box">
@@ -474,7 +511,7 @@ const InsuranceAgentChat: React.FC = () => {
                 {/* Chat Area */}
                 <div className="flex-1 h-full relative">
                     <button className="floating-plus-button" onClick={() => setShowPlusMenu(!showPlusMenu)}>
-                        <Plus size={24} color="#333" />
+                        <Plus size={18} color="#333" />
                     </button>
 
                     {showPlusMenu && (
@@ -491,12 +528,17 @@ const InsuranceAgentChat: React.FC = () => {
                     )}
 
                     <div className="chat-area">
-                        <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
-                            <div className="flex items-center gap-4">
-                                <div className="text-xl font-semibold text-[#262626]">{t.agentTitle}</div>
+                        <div className="p-4 md:p-6 border-b border-[#F0F0F0] flex-shrink-0">
+                            <div className="flex items-center justify-between md:justify-start gap-4">
+                                <div className="flex items-center gap-3">
+                                    <button className="sidebar-toggle-mobile" onClick={() => setIsSidebarOpen(true)}>
+                                        <Menu size={20} />
+                                    </button>
+                                    <div className="text-lg md:text-xl font-semibold text-[#262626]">{t.agentTitle}</div>
+                                </div>
                                 <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                                    <div className="text-[16px] font-medium text-[#8C8C8C]">{t.activeStatus}</div>
+                                    <div className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></div>
+                                    <div className="text-sm md:text-[16px] font-medium text-[#8C8C8C]">{t.activeStatus}</div>
                                 </div>
                             </div>
                         </div>
