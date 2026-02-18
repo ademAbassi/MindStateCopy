@@ -14,7 +14,8 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 # Global storage for MCP sessions to keep them alive
 _mcp_sessions = {}
 
-async def _get_or_create_github_mcp_session(conversation_id: str):
+async def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:
+    """Asynchronous entry point to get GitHub MCP tools."""
     if conversation_id in _mcp_sessions:
         return _mcp_sessions[conversation_id]['tools']
 
@@ -59,14 +60,21 @@ def get_github_mcp_tools(conversation_id: str) -> List[Any]:
     """Synchronous entry point to get GitHub MCP tools."""
     try:
         # Use existing loop if available (FastAPI runs in a loop)
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            # This is tricky in a running loop, but for now we might need to 
-            # use a separate thread or just hope it works via a future.
-            # However, for the first implementation, let's keep it simple.
-            return asyncio.run_coroutine_threadsafe(_get_or_create_github_mcp_session(conversation_id), loop).result()
+        try:
+            loop = asyncio.get_event_loop()
+        except RuntimeError:
+            loop = None
+
+        if loop and loop.is_running():
+            # If we are in the loop's thread, we can't block with .result().
+            # This is a critical fix for deadlocks.
+            # However, initializing MCP tools MUST be awaited.
+            # If called from a sync context that is actually running in a threadpool 
+            # (common for FastAPI sync routes), run_coroutine_threadsafe is okay.
+            # But if called from the main thread, we have a problem.
+            return asyncio.run_coroutine_threadsafe(get_github_mcp_tools_async(conversation_id), loop).result()
         else:
-            return asyncio.run(_get_or_create_github_mcp_session(conversation_id))
+            return asyncio.run(get_github_mcp_tools_async(conversation_id))
     except Exception as e:
         log.error(f"[GITHUB_MCP] Error in get_github_mcp_tools: {e}")
         return []

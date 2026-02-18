@@ -89,7 +89,7 @@ async def start_chat(
             )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
@@ -203,7 +203,7 @@ async def continue_chat(
         )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,

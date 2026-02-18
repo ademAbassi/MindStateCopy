@@ -133,8 +133,8 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
-def create_agent_instance(
-    agent: Agent,
+async def create_agent_instance(
+    agent,
     model: str,
     conversation_id: str,
     enable_web_search: bool,
@@ -144,18 +144,6 @@ def create_agent_instance(
 ):
     """
     Create LangChain agent instance with configured tools.
-    
-    Args:
-        agent: Agent database object
-        model: LLM model name
-        conversation_id: ID of the conversation
-        enable_web_search: Enable web search tool
-        enable_code_interpreter: Enable code interpreter tool
-        db: Database session
-        streaming: Enable token streaming
-        
-    Returns:
-        Configured LangChain agent instance
     """
     # Get correct vector store for agent
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
@@ -167,7 +155,7 @@ def create_agent_instance(
     
     log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Streaming:{streaming}")
     
-    agent_instance = create_generic_agent(
+    agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
         base_prompt=agent.base_prompt,

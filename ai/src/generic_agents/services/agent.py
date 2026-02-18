@@ -21,7 +21,7 @@ from ...generic_agents.utils.logger import log
 load_dotenv()
 
 
-def create_generic_agent(
+async def create_generic_agent(
     model: str,
     temperature: float = 0.7,
     base_prompt: Optional[str] = None,
@@ -33,10 +33,12 @@ def create_generic_agent(
     conversation_id: Optional[str] = None,
     streaming: bool = True,
 ):
-    """ Create a generic LangChain agent with configurable tools """
-    from ...generic_agents.tools.github_mcp import get_github_mcp_tools
+    """
+    Create a generic LangChain agent with requested tools.
+    """
+    from ...generic_agents.tools.github_mcp import get_github_mcp_tools_async
     # Initialize LLM via factory
-    llm = get_llm(model=model, temperature=temperature, streaming=streaming)
+    llm = get_llm(model, temperature, streaming)
     
     # Check if using non-OpenAI provider (some tools are OpenAI-only)
     using_non_openai = is_claude_model(model) or is_grok_model(model)
@@ -48,7 +50,7 @@ def create_generic_agent(
     # Add GitHub MCP tools if enabled
     if enable_github_mcp and conversation_id:
         log.info(f"[AGENT] Loading GitHub MCP tools for conversation: {conversation_id}")
-        mcp_tools = get_github_mcp_tools(conversation_id)
+        mcp_tools = await get_github_mcp_tools_async(conversation_id)
         if mcp_tools:
             tools.extend(mcp_tools)
             log.info(f"[AGENT] Added {len(mcp_tools)} GitHub MCP tools")
@@ -77,10 +79,12 @@ def create_generic_agent(
         enable_web_search=enable_web_search,
         enable_code_interpreter=enable_code_interpreter and not using_non_openai,
         enable_file_search=enable_file_search and not using_non_openai,
+        enable_github_mcp=enable_github_mcp,
         model_name=model,
     )
     
     # Create agent
+    log.info(f"[AGENT] Initializing agent with {len(tools)} tools: {[t.name for t in tools]}")
     agent = create_agent(
         model=llm,
         tools=tools,

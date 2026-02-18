@@ -1,4 +1,5 @@
 # ai/src/generic_agents/prompt.py
+from typing import Optional
 """
 Cache-Friendly Prompt Structure for Generic Agents.
 
@@ -22,7 +23,7 @@ class BasePrompts:
     # ========================================================================
     
     @staticmethod
-    def static_core(model_name: str = None) -> str:
+    def static_core(model_name: Optional[str] = None) -> str:
         """
         Static system instructions that NEVER change.
         This is the most cacheable part of the prompt.
@@ -254,6 +255,20 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     @staticmethod
+    def tool_github_mcp() -> str:
+        """Advanced GitHub MCP tool instructions."""
+        return (
+            "\n\n## Advanced GitHub Tools (MCP)\n"
+            "You have access to an expanded set of GitHub tools via the Model Context Protocol (MCP). "
+            "These tools allow for direct repository interaction, including:\n"
+            "- **Pushing Changes**: Create, update, or delete files directly in a repository.\n"
+            "- **Search**: Search for code, repositories, issues, and users with high precision.\n"
+            "- **Issue Management**: Create, update, and comment on issues.\n"
+            "- **Advanced Repository Interaction**: Fork repositories, create branches, and more.\n\n"
+            "Use these tools proactively when the user asks for direct actions beyond basic analysis or PR creation."
+        )
+
+    @staticmethod
     def tool_github() -> str:
         """GitHub tool instructions."""
         return (
@@ -285,11 +300,12 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
     
     @staticmethod
     def build_system_prompt(
-        custom_prompt: str = None,
+        custom_prompt: Optional[str] = None,
         enable_web_search: bool = False,
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
-        model_name: str = None,
+        enable_github_mcp: bool = False,
+        model_name: Optional[str] = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
@@ -316,6 +332,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         parts.append(BasePrompts.tool_teams())
         parts.append(BasePrompts.tool_slack())
         parts.append(BasePrompts.tool_github())
+        
+        if enable_github_mcp:
+            parts.append(BasePrompts.tool_github_mcp())
         
         # Add custom agent prompt last
         if custom_prompt:
