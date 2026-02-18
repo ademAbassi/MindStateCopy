@@ -209,14 +209,14 @@ function parseFrenchTranslation(
   ]);
   const side =
     coteRaw.toLowerCase().includes("devant") ||
-    coteRaw.toLowerCase().includes("front") ||
-    coteRaw.toLowerCase().includes("recto")
+      coteRaw.toLowerCase().includes("front") ||
+      coteRaw.toLowerCase().includes("recto")
       ? "front"
       : coteRaw.toLowerCase().includes("dos") ||
-          coteRaw.toLowerCase().includes("arrière") ||
-          coteRaw.toLowerCase().includes("arriere") ||
-          coteRaw.toLowerCase().includes("back") ||
-          coteRaw.toLowerCase().includes("verso")
+        coteRaw.toLowerCase().includes("arrière") ||
+        coteRaw.toLowerCase().includes("arriere") ||
+        coteRaw.toLowerCase().includes("back") ||
+        coteRaw.toLowerCase().includes("verso")
         ? "back"
         : undefined;
 
@@ -604,6 +604,46 @@ export function getDataInLanguage(
 // Mock OCR Data Generator
 // ───────────────────────────────────────────────
 function generateMockOCRResponse(filename: string): NewOCRResponse {
+  const isCarteGrise =
+    filename.toLowerCase().includes("carte") ||
+    filename.toLowerCase().includes("grise") ||
+    filename.toLowerCase().includes("registration") ||
+    filename.toLowerCase().includes("cg") ||
+    filename.toLowerCase().includes("car");
+
+  if (isCarteGrise) {
+    return {
+      success: true,
+      filename: filename,
+      source: {
+        language: "arabic",
+        data: {
+          side: "front",
+          "اللقب": "العبيدي",
+          "الاسم": "محمد",
+          "العنوان": "شارع الحبيب بورقيبة، تونس",
+          "رقم بطاقة التعريف": "12345678",
+          "تاريخ أول وضع في الجولان": "20/01/2020",
+          "رقم التسجيل": "123 تونس 4567",
+        },
+      },
+      translation: {
+        language: "french",
+        data: {
+          coté: "recto",
+          nom: "AL OBEIDI",
+          prénom: "Mohamed",
+          adresse: "Avenue Habib Bourguiba, Tunis",
+          numero: "12345678",
+          date_naissance: "20/01/2020", // Used as DPMC in transform
+          lieu_naissance: "Tunis",
+        },
+      },
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  // Default ID card mock data
   const mockData = {
     success: true,
     filename: filename,
@@ -652,10 +692,10 @@ export const ocrService = {
         // Use mock mode if enabled
         if (OCR_MOCK_MODE) {
           console.log("🎭 Mode Mock OCR activé pour:", file.name);
-          
+
           // Simulate a small delay to mimic real API call
           await new Promise(resolve => setTimeout(resolve, 1000));
-          
+
           const raw = generateMockOCRResponse(file.name);
           console.log("📥 Réponse OCR mock générée:", raw);
 
@@ -916,10 +956,10 @@ export const ocrService = {
   // },
 
   async testConnection(): Promise<{ connected: boolean; message: string }> {
-  // Temporary shortcut for development: always "connected"
-  return {
-    connected: true,
-    message: "API OCR connectée (mode développement — forçant true)",
-  };
-}
+    // Temporary shortcut for development: always "connected"
+    return {
+      connected: true,
+      message: "API OCR connectée (mode développement — forçant true)",
+    };
+  }
 };
