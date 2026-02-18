@@ -28,12 +28,12 @@ import { ComarOCR } from "./ComarOCR";
 
 // ============= TYPES POUR CARTE GRISE =============
 interface CarteGriseData {
-  "Nom et Prénom": string;
-  Adresse: string;
-  CIN: string;
-  DPMC: string;
-  Immatriculation: string;
-  Marque: string;
+    "Immatriculation": string;
+    "Marque": string;
+    "Nom et Prénom": string;
+    "Adresse": string;
+    "CIN": string;
+    "DPMC": string;
 }
 
 interface PermisData {
@@ -46,6 +46,18 @@ interface PermisData {
   "Date Délivrance": string;
   "Date Expiration": string;
   Adresse: string;
+}
+
+interface PermisData {
+    "Numéro Permis": string;
+    "Nom": string;
+    "Prénom": string;
+    "Date Naissance": string;
+    "Lieu Naissance": string;
+    "Catégories": string;
+    "Date Délivrance": string;
+    "Date Expiration": string;
+    "Adresse": string;
 }
 
 type OCRTranslations = {
@@ -341,18 +353,17 @@ const transformOCRToPermis = (
   const fr = ocrData.frenchData as any;
   const ar = ocrData.arabicData as any;
 
-  return {
-    "Numéro Permis":
-      dataInLang.numeroCarte || fr?.numero_permis || ar?.["رقم الرخصة"] || "",
-    Nom: dataInLang.nom || fr?.nom || ar?.["اللقب"] || "",
-    Prénom: dataInLang.prenom || fr?.prenom || ar?.["الاسم"] || "",
-    "Date Naissance": dataInLang.dateNaissance || fr?.date_naissance || "",
-    "Lieu Naissance": dataInLang.lieuNaissance || fr?.lieu_naissance || "",
-    Catégories: fr?.categories || ar?.["الفئات"] || "",
-    "Date Délivrance": fr?.date_delivrance || ar?.["تاريخ التسليم"] || "",
-    "Date Expiration": fr?.date_expiration || ar?.["تاريخ الانتهاء"] || "",
-    Adresse: dataInLang.adresse || fr?.adresse || "",
-  };
+    return {
+        "Numéro Permis": dataInLang.numeroCarte || fr?.license_number || ar?.license_number || "",
+        "Nom": dataInLang.nom || fr?.last_name || ar?.last_name || "",
+        "Prénom": dataInLang.prenom || fr?.first_name || ar?.first_name || "",
+        "Date Naissance": dataInLang.dateNaissance || "",
+        "Lieu Naissance": dataInLang.lieuNaissance || fr?.place_of_birth || ar?.place_of_birth || "",
+        "Catégories": fr?.categories || ar?.categories || "",
+        "Date Délivrance": "",
+        "Date Expiration": "",
+        "Adresse": dataInLang.adresse || fr?.address || ar?.address || "",
+    };
 };
 
 // ─── Formulaire Carte Grise ─────────────────────────────────────
@@ -999,10 +1010,10 @@ const Insurance: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const [comarVehicleTranslations, setComarVehicleTranslations] = useState<{
-    french?: any;
-    arabic?: any;
-  } | null>(null);
+    const [comarVehicleTranslations, setComarVehicleTranslations] = useState<{
+        french?: any;
+        arabic?: any;
+    } | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -1044,13 +1055,13 @@ const Insurance: React.FC = () => {
     }
   }, [carteGriseRawData, dataLanguage]);
 
-  // Mettre à jour les données permis quand la langue change
-  useEffect(() => {
-    if (permisRawData) {
-      const transformed = transformOCRToPermis(permisRawData, dataLanguage);
-      setPermisData(transformed);
-    }
-  }, [permisRawData, dataLanguage]);
+    // Mettre à jour les données carte grise quand la langue change
+    useEffect(() => {
+        if (carteGriseRawData) {
+            const transformed = transformOCRToCarteGrise(carteGriseRawData, dataLanguage);
+            setCarteGriseData(transformed);
+        }
+    }, [carteGriseRawData, dataLanguage]);
 
   useEffect(() => {
     return () => {
@@ -1109,12 +1120,59 @@ const Insurance: React.FC = () => {
       Immatriculation: fr?.immatriculation || ar?.["رقم التسجيل"] || "",
       Marque: fr?.marque || "",
     };
-  };
 
-  const handleFileSelect = async (file: File) => {
-    setIsUploading(true);
-    setUploadError(null);
-    setUploadProgress(0);
+    const transformOCRToCarteGrise = (
+        ocrData: OCRResponseData,
+        language: "french" | "arabic"
+    ): Partial<CarteGriseData> => {
+        const dataInLang = getDataInLanguage(ocrData, language);
+        const fr = ocrData.frenchData as any;
+        const ar = ocrData.arabicData as any;
+
+        // Read from new Ocr-2.0 bilingual keys
+        const src = language === "arabic" ? (ar || fr) : (fr || ar);
+        const fallback = language === "arabic" ? fr : ar;
+
+        const nomPrenom = src?.["Nom et Prénom / الإسم واللقب"]
+            || fallback?.["Nom et Prénom / الإسم واللقب"]
+            || `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim();
+
+        const adresse = src?.["Adresse / العنوان"]
+            || fallback?.["Adresse / العنوان"]
+            || dataInLang.adresse || "";
+
+        const cin = src?.["CIN (ou MF) / ب ت و (أو م ج)"]
+            || fallback?.["CIN (ou MF) / ب ت و (أو م ج)"]
+            || dataInLang.numeroCarte || "";
+
+        const dpmc = src?.["DPMC / تاريخ أول إذن بالجولان"]
+            || fallback?.["DPMC / تاريخ أول إذن بالجولان"]
+            || "";
+
+        const immatriculation = src?.["N° d'immatriculation"]
+            || fallback?.["N° d'immatriculation"]
+            || "";
+
+        const marque = src?.["Type commercial / النوع التجاري"]
+            || fallback?.["Type commercial / النوع التجاري"]
+            || src?.["Constructeur / الصانع"]
+            || fallback?.["Constructeur / الصانع"]
+            || "";
+
+        return {
+            "Nom et Prénom": nomPrenom || "",
+            "Adresse": adresse,
+            "CIN": cin,
+            "DPMC": dpmc ? normalizeDate(dpmc) : "",
+            "Immatriculation": immatriculation,
+            "Marque": marque,
+        };
+    };
+
+    const handleFileSelect = async (file: File) => {
+        setIsUploading(true);
+        setUploadError(null);
+        setUploadProgress(0);
 
     const interval = setInterval(() => {
       setUploadProgress((prev) => Math.min(prev + 10, 90));
@@ -1138,9 +1196,17 @@ const Insurance: React.FC = () => {
         }
       }
 
-      const result = await ocrService.uploadDocument(file);
-      clearInterval(interval);
-      setUploadProgress(100);
+            // Map step to backend document_type
+            const STEP_TO_DOC_TYPE: Record<string, string> = {
+                cinFront: "front_id_card",
+                cinBack: "back_id_card",
+                carteGrise: "registry_card",
+                permis: "permis_card",
+            };
+            const docType = STEP_TO_DOC_TYPE[currentUploadStep] || "front_id_card";
+            const result = await ocrService.uploadDocument(file, docType);
+            clearInterval(interval);
+            setUploadProgress(100);
 
       if (!result.success || !result.data) {
         throw new Error(result.message || t.ocrFailure);
@@ -1206,6 +1272,137 @@ const Insurance: React.FC = () => {
         }
     };
 
+    const handleCarteGriseChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setCarteGriseData((prev) => prev ? ({ ...prev, [name]: value }) : null);
+    };
+
+    const downloadPDF = async () => {
+        if (!carteGriseData) return;
+
+        const doc = new jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4",
+        });
+
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 20;
+        const contentWidth = pageWidth - margin * 2;
+
+        try {
+            const logoImg = new Image();
+            logoImg.crossOrigin = "anonymous";
+            logoImg.src = "/MSAI.png";
+
+            await new Promise<void>((resolve) => {
+                logoImg.onload = () => {
+                    try {
+                        const logoHeightMM = 6;
+                        const aspect =
+                            (logoImg.naturalWidth || logoImg.width) /
+                            (logoImg.naturalHeight || logoImg.height || 1);
+                        const logoWidthMM = logoHeightMM * aspect;
+                        const scale = 3;
+
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
+                        canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
+                        const ctx = canvas.getContext("2d");
+                        if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+
+                        const pngDataUrl = canvas.toDataURL("image/png");
+
+                        doc.setFontSize(9);
+                        doc.setTextColor(107, 114, 128);
+
+                        const copyrightText = t.generatedBy;
+                        const textWidth = doc.getTextWidth(copyrightText);
+                        const spacing = 2;
+                        const totalWidth = logoWidthMM + spacing + textWidth;
+
+                        const groupX = (pageWidth - totalWidth) / 2;
+                        const groupYTop = 18;
+
+                        doc.addImage(
+                            pngDataUrl,
+                            "PNG",
+                            groupX,
+                            groupYTop,
+                            logoWidthMM,
+                            logoHeightMM,
+                        );
+                        doc.text(
+                            copyrightText,
+                            groupX + logoWidthMM + spacing,
+                            groupYTop + logoHeightMM * 0.7,
+                        );
+                    } catch (e) {
+                        console.error("Logo error", e);
+                    }
+                    resolve();
+                };
+                logoImg.onerror = () => resolve();
+            });
+        } catch (e) {
+            /* fallback */
+        }
+
+        doc.setDrawColor(229, 231, 235);
+        doc.line(margin, 35, pageWidth - margin, 35);
+
+        const fieldLabels = t.pdfLabels;
+
+        const htmlContent = Object.entries(carteGriseData)
+            .map(([key, value]) => {
+                if (!value) return "";
+                const label = fieldLabels[key] || key;
+                return `
+          <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
+            <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
+          </div>
+        `;
+            })
+            .join("");
+
+        const tempDiv = document.createElement("div");
+        tempDiv.style.cssText = `
+      position: absolute;
+      left: -9999px;
+      width: ${contentWidth * 3.78}px;
+      font-family: 'Arial', sans-serif;
+      padding: 40px;
+      background: white;
+      direction: ltr;
+    `;
+        tempDiv.innerHTML = `
+      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
+      <div style="font-size: 14px; line-height: 1.6;">
+        ${htmlContent}
+      </div>
+    `;
+
+        document.body.appendChild(tempDiv);
+
+        const html2canvas = (await import("html2canvas")).default;
+        const canvas = await html2canvas(tempDiv, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: "#ffffff",
+        });
+
+        document.body.removeChild(tempDiv);
+
+        const imgData = canvas.toDataURL("image/png");
+        const imgWidth = contentWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
+        doc.save(t.pdfFileName);
+    };
+
     const handleRemoveFile = (step: "cinFront" | "cinBack" | "carteGrise" | "permis") => {
         if (step === "cinFront") {
             if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
@@ -1236,28 +1433,28 @@ const Insurance: React.FC = () => {
         navigate(-1);
     };
 
-   const handleContinueToComar = (formData: CarteGriseData) => {
-  const transformedData = transformCombinedToComar(combinedCinData, formData);
-  setComarFormData(transformedData);
-  if (carteGriseRawData) {
-    const french = transformOCRToCarteGrise(carteGriseRawData, 'french');
-    const arabic = transformOCRToCarteGrise(carteGriseRawData, 'arabic');
-    // Use edited formData for the current language, transformed for the other
-    setComarVehicleTranslations({
-      french: dataLanguage === 'french' ? formData : french,
-      arabic: dataLanguage === 'arabic' ? formData : arabic,
-    });
-  }
-  if (permisRawData) {
-     const french = transformOCRToPermis(permisRawData, 'french');
-     const arabic = transformOCRToPermis(permisRawData, 'arabic');
-     setPermisTranslations({
-       french: dataLanguage === 'french' ? permisData : french,
-       arabic: dataLanguage === 'arabic' ? permisData : arabic,
-     });
-   }
-  setShowComarForm(true);
-};
+    const handleContinueToComar = (formData: CarteGriseData) => {
+        const transformedData = transformCombinedToComar(combinedCinData, formData);
+        setComarFormData(transformedData);
+        if (carteGriseRawData) {
+            const french = transformOCRToCarteGrise(carteGriseRawData, 'french');
+            const arabic = transformOCRToCarteGrise(carteGriseRawData, 'arabic');
+            // Use edited formData for the current language, transformed for the other
+            setComarVehicleTranslations({
+                french: dataLanguage === 'french' ? formData : french,
+                arabic: dataLanguage === 'arabic' ? formData : arabic,
+            });
+        }
+        if (permisRawData) {
+            const french = transformOCRToPermis(permisRawData, 'french');
+            const arabic = transformOCRToPermis(permisRawData, 'arabic');
+            setPermisTranslations({
+                french: dataLanguage === 'french' ? permisData : french,
+                arabic: dataLanguage === 'arabic' ? permisData : arabic,
+            });
+        }
+        setShowComarForm(true);
+    };
 
     const resetScan = () => {
         if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
@@ -1279,33 +1476,34 @@ const Insurance: React.FC = () => {
     }
   };
 
-  const handleRemoveFile = (
-    step: "cinFront" | "cinBack" | "carteGrise" | "permis",
-  ) => {
-    if (step === "cinFront") {
-      if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
-      setCinFrontFile(null);
-      setCinFrontPreview(null);
-      setCinFrontData(null);
-    } else if (step === "cinBack") {
-      if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
-      setCinBackFile(null);
-      setCinBackPreview(null);
-      setCinBackData(null);
-    } else if (step === "carteGrise") {
-      if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
-      setCarteGriseFile(null);
-      setCarteGrisePreview(null);
-      setCarteGriseRawData(null);
-      setCarteGriseData(null);
-    } else if (step === "permis") {
-      if (permisPreview) URL.revokeObjectURL(permisPreview);
-      setPermisFile(null);
-      setPermisPreview(null);
-      setPermisRawData(null);
-      setPermisData(null);
-    }
-  };
+    const ApiStatusIndicator = () => {
+        return (
+            <div
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === "connected"
+                    ? "bg-green-100 text-green-700"
+                    : apiStatus === "error"
+                        ? "bg-yellow-100 text-yellow-700"
+                        : "bg-blue-100 text-blue-700"
+                    }`}
+            >
+                <div
+                    className={`w-2 h-2 rounded-full ${apiStatus === "connected"
+                        ? "bg-green-500"
+                        : apiStatus === "error"
+                            ? "bg-yellow-500"
+                            : "bg-blue-500 animate-pulse"
+                        }`}
+                ></div>
+                <span className="font-medium">
+                    {apiStatus === "connected"
+                        ? t.apiConnected
+                        : apiStatus === "error"
+                            ? t.apiLocalCors
+                            : t.apiConnecting}
+                </span>
+            </div>
+        );
+    };
 
   const handleFormSubmit = (formData: CarteGriseData | PermisData) => {
     navigate(-1);
@@ -1439,8 +1637,48 @@ const Insurance: React.FC = () => {
                                 </div>
                             </div>
 
-  const { file: currentFile, preview: currentPreview } =
-    getCurrentFileAndPreview();
+                            {/* Indicateur de progression */}
+                            <div className="mb-8">
+                                <div className="flex items-center justify-between mb-4">
+                                    <div className="flex items-center gap-4">
+                                        <div className={`flex items-center gap-2 ${cinFrontData ? 'text-green-600' : 'text-gray-400'}`}>
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${cinFrontData ? 'bg-green-100' : 'bg-gray-100'}`}>
+                                                {cinFrontData ? <Check className="w-4 h-4" /> : <span className="text-xs">1</span>}
+                                            </div>
+                                            <span className="text-sm">{t.cinFrontTitle}</span>
+                                        </div>
+                                        <div className={`flex items-center gap-2 ${cinBackData ? 'text-green-600' : 'text-gray-400'}`}>
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${cinBackData ? 'bg-green-100' : 'bg-gray-100'}`}>
+                                                {cinBackData ? <Check className="w-4 h-4" /> : <span className="text-xs">2</span>}
+                                            </div>
+                                            <span className="text-sm">{t.cinBackTitle}</span>
+                                        </div>
+                                        <div className={`flex items-center gap-2 ${carteGriseData ? 'text-green-600' : 'text-gray-400'}`}>
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${carteGriseData ? 'bg-green-100' : 'bg-gray-100'}`}>
+                                                {carteGriseData ? <Check className="w-4 h-4" /> : <span className="text-xs">3</span>}
+                                            </div>
+                                            <span className="text-sm">{t.carteGriseTitle}</span>
+                                        </div>
+                                        <div className={`flex items-center gap-2 ${permisData ? 'text-green-600' : 'text-gray-400'}`}>
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${permisData ? 'bg-green-100' : 'bg-gray-100'}`}>
+                                                {permisData ? <Check className="w-4 h-4" /> : <span className="text-xs">4</span>}
+                                            </div>
+                                            <span className="text-sm">{t.permisTitle}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div
+                                        className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
+                                        style={{
+                                            width: `${(cinFrontData ? 25 : 0) +
+                                                (cinBackData ? 25 : 0) +
+                                                (carteGriseData ? 25 : 0) +
+                                                (permisData ? 25 : 0)}%`
+                                        }}
+                                    ></div>
+                                </div>
+                            </div>
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -1702,7 +1940,47 @@ const Insurance: React.FC = () => {
                         <X className="w-5 h-5 text-gray-500" />
                       </button>
                     </div>
-                  )}
+                ) : (
+                    <div className="animate-fadeIn">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
+                            <div className="flex items-center justify-between mb-8">
+                                <div>
+                                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
+                                        {t.verifyInfoTitle}
+                                    </h2>
+                                    <p className="text-sm sm:text-base text-gray-600">{t.step2Subtitle}</p>
+                                </div>
+                                <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 sm:gap-4">
+                                    {/* Language Toggle - Switch français/arabe */}
+                                    {combinedCinData && combinedCinData.arabicData && combinedCinData.frenchData && (
+                                        <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
+                                            <button
+                                                type="button"
+                                                onClick={() => setDataLanguage("french")}
+                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "french"
+                                                    ? "bg-blue-600 text-white shadow-sm"
+                                                    : "text-gray-600 hover:bg-gray-100"
+                                                    }`}
+                                            >
+                                                {t.showInFrench}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDataLanguage("arabic")}
+                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "arabic"
+                                                    ? "bg-blue-600 text-white shadow-sm"
+                                                    : "text-gray-600 hover:bg-gray-100"
+                                                    }`}
+                                            >
+                                                {t.showInArabic}
+                                            </button>
+                                        </div>
+                                    )}
+                                    <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium">
+                                        {t.step3Badge}
+                                    </div>
+                                </div>
+                            </div>
 
                   {!isUploading && !currentFile && (
                     <button
@@ -1984,201 +2262,97 @@ const Insurance: React.FC = () => {
                 </div>
               )}
 
-              {/* Données carte grise avec la langue sélectionnée */}
-              {carteGriseData && (
-                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Car className="w-6 h-6 text-green-600" />
-                    <div>
-                      <h4 className="font-semibold text-green-800">
-                        {t.ocrDataTitle}
-                      </h4>
-                      <p className="text-sm text-green-700">
-                        {t.ocrDataSubtitle} (
-                        {dataLanguage === "french" ? "Français" : "العربية"})
-                      </p>
+                            {/* Données carte grise avec la langue sélectionnée */}
+                            {carteGriseData && (
+                                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <Car className="w-6 h-6 text-green-600" />
+                                        <div>
+                                            <h4 className="font-semibold text-green-800">{t.ocrDataTitle}</h4>
+                                            <p className="text-sm text-green-700">{t.ocrDataSubtitle} ({dataLanguage === "french" ? "Français" : "العربية"})</p>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                        <div className="bg-white/70 p-3 rounded-lg border border-green-200">
+                                            <label className="text-gray-600 font-semibold block mb-1">{t.immatriculationLabel}</label>
+                                            <input
+                                                type="text"
+                                                name="Immatriculation"
+                                                value={carteGriseData["Immatriculation"] || ""}
+                                                onChange={handleCarteGriseChange}
+                                                className="w-full bg-transparent border-b border-green-300 focus:border-green-600 outline-none py-1 transition-colors"
+                                            />
+                                        </div>
+                                        <div className="bg-white/70 p-3 rounded-lg border border-green-200">
+                                            <label className="text-gray-600 font-semibold block mb-1">{t.marqueLabel}</label>
+                                            <input
+                                                type="text"
+                                                name="Marque"
+                                                value={carteGriseData["Marque"] || ""}
+                                                onChange={handleCarteGriseChange}
+                                                className="w-full bg-transparent border-b border-green-300 focus:border-green-600 outline-none py-1 transition-colors"
+                                            />
+                                        </div>
+                                        {carteGriseData["Nom et Prénom"] && (
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.nomPrenomLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["Nom et Prénom"]}</span>
+                                            </div>
+                                        )}
+                                        {carteGriseData["Adresse"] && (
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.adresseLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["Adresse"]}</span>
+                                            </div>
+                                        )}
+                                        {carteGriseData["CIN"] && (
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.cinLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["CIN"]}</span>
+                                            </div>
+                                        )}
+                                        {carteGriseData["DPMC"] && (
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.dpmcLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["DPMC"]}</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-8 flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-green-200">
+                                        <div className="flex gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={resetScan}
+                                                className="px-6 py-2.5 border border-green-300 rounded-lg hover:bg-green-100 text-green-700 font-medium transition-colors"
+                                            >
+                                                {t.cancel}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={downloadPDF}
+                                                className="px-6 py-2.5 bg-white border border-green-300 text-green-700 rounded-lg hover:bg-green-100 transition-all flex items-center gap-2 font-medium"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+                                                {t.downloadPdf}
+                                            </button>
+                                        </div>
+                                        <button
+                                            onClick={() => handleContinueToComar(carteGriseData as CarteGriseData)}
+                                            className="px-8 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 shadow-md hover:shadow-lg transition-all font-bold flex items-center justify-center gap-2"
+                                        >
+                                            <Car className="w-5 h-5" />
+                                            <span>{t.continueToComar}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 text-sm">
-                    {carteGriseData["Nom et Prénom"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.nomPrenomLabel}:
-                        </span>{" "}
-                        {carteGriseData["Nom et Prénom"]}
-                      </div>
-                    )}
-                    {carteGriseData["Adresse"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.adresseLabel}:
-                        </span>{" "}
-                        {carteGriseData["Adresse"]}
-                      </div>
-                    )}
-                    {carteGriseData["CIN"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.cinLabel}:
-                        </span>{" "}
-                        {carteGriseData["CIN"]}
-                      </div>
-                    )}
-                    {carteGriseData["DPMC"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.dpmcLabel}:
-                        </span>{" "}
-                        {carteGriseData["DPMC"]}
-                      </div>
-                    )}
-                    {carteGriseData["Immatriculation"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.immatriculationLabel}:
-                        </span>{" "}
-                        {carteGriseData["Immatriculation"]}
-                      </div>
-                    )}
-                    {carteGriseData["Marque"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.marqueLabel}:
-                        </span>{" "}
-                        {carteGriseData["Marque"]}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Données permis avec la langue sélectionnée */}
-              {permisData && (
-                <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl p-6 mb-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-6 h-6 text-purple-600">🚗</div>
-                    <div>
-                      <h4 className="font-semibold text-purple-800">
-                        {t.permisTitle}
-                      </h4>
-                      <p className="text-sm text-purple-700">
-                        {t.ocrDataSubtitle} (
-                        {dataLanguage === "french" ? "Français" : "العربية"})
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    {permisData["Numéro Permis"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.permisNumberLabel}:
-                        </span>{" "}
-                        {permisData["Numéro Permis"]}
-                      </div>
-                    )}
-                    {permisData["Nom"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.permisLastNameLabel}:
-                        </span>{" "}
-                        {permisData["Nom"]}
-                      </div>
-                    )}
-                    {permisData["Prénom"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.permisFirstNameLabel}:
-                        </span>{" "}
-                        {permisData["Prénom"]}
-                      </div>
-                    )}
-                    {permisData["Date Naissance"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.birthDateLabel}:
-                        </span>{" "}
-                        {permisData["Date Naissance"]}
-                      </div>
-                    )}
-                    {permisData["Lieu Naissance"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.birthPlaceLabel}:
-                        </span>{" "}
-                        {permisData["Lieu Naissance"]}
-                      </div>
-                    )}
-                    {permisData["Catégories"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.permisCategoriesLabel}:
-                        </span>{" "}
-                        {permisData["Catégories"]}
-                      </div>
-                    )}
-                    {permisData["Date Délivrance"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.permisDateDelivranceLabel}:
-                        </span>{" "}
-                        {permisData["Date Délivrance"]}
-                      </div>
-                    )}
-                    {permisData["Date Expiration"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.permisDateExpirationLabel}:
-                        </span>{" "}
-                        {permisData["Date Expiration"]}
-                      </div>
-                    )}
-                    {permisData["Adresse"] && (
-                      <div className="bg-white/70 p-2 rounded">
-                        <span className="text-gray-600 font-medium">
-                          {t.adresseLabel}:
-                        </span>{" "}
-                        {permisData["Adresse"]}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Afficher le formulaire approprié */}
-              {permisData && (
-                <PermisForm
-                  initialData={permisData || undefined}
-                  onSubmit={handleFormSubmit}
-                  onBack={resetScan}
-                />
-              )}
-              {!permisData && carteGriseData && (
-                <CarteGriseForm
-                  initialData={carteGriseData || undefined}
-                  onSubmit={handleFormSubmit}
-                  onBack={resetScan}
-                />
-              )}
-
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={() =>
-                    carteGriseData &&
-                    handleContinueToComar(carteGriseData as CarteGriseData)
-                  }
-                  className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-md hover:shadow-lg transition-all font-medium flex items-center gap-2"
-                  disabled={!carteGriseData}
-                >
-                  <Car className="w-5 h-5" />
-                  <span>{t.continueToComar}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
+                )}
+            </main>
+        </div>
+    );
 };
 
 export default Insurance;

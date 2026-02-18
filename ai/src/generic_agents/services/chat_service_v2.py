@@ -133,8 +133,8 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
-def create_agent_instance(
-    agent: Agent,
+async def create_agent_instance(
+    agent,
     model: str,
     conversation_id: str,
     enable_web_search: bool,
@@ -144,26 +144,20 @@ def create_agent_instance(
 ):
     """
     Create LangChain agent instance with configured tools.
-    
-    Args:
-        agent: Agent database object
-        model: LLM model name
-        conversation_id: ID of the conversation
-        enable_web_search: Enable web search tool
-        enable_code_interpreter: Enable code interpreter tool
-        db: Database session
-        streaming: Enable token streaming
-        
-    Returns:
-        Configured LangChain agent instance
     """
     # Get correct vector store for agent
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
+    # Get conversation to check settings
+    conversation = db.get(Conversation, conversation_id)
+    enable_github_mcp = conversation.enable_github_mcp if conversation else False
+    enable_outlook_mcp = conversation.enable_outlook_mcp if conversation else False
+    github_repo_url = conversation.github_repo_url if conversation else None
     
-    agent_instance = create_generic_agent(
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Streaming:{streaming}")
+    
+    agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
         base_prompt=agent.base_prompt,
@@ -171,6 +165,10 @@ def create_agent_instance(
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
+        enable_github_mcp=enable_github_mcp,
+        enable_outlook_mcp=enable_outlook_mcp,
+        github_repo_url=github_repo_url,
+        conversation_id=conversation_id,
         streaming=streaming,
     )
     

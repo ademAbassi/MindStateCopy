@@ -142,6 +142,7 @@ const chatTranslations = {
         sendButtonLabel: "Envoyer",
         modelButtonLabel: "Modèles",
         noModelsAvailable: "Aucun modèle disponible",
+        githubMCPMenu: "Outils GitHub avancés (MCP)",
         stopRecordingTitle: "Arrêter l'enregistrement",
         startRecordingTitle: "Reconnaissance vocale",
         uploadingLabel: "Téléversement...",
@@ -168,6 +169,7 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        outlookMCPMenu: "Outils Outlook avancés (MCP)",
     },
     English: {
         agentModalTitle: "Create an agent",
@@ -208,6 +210,7 @@ const chatTranslations = {
         sendButtonLabel: "Send",
         modelButtonLabel: "Models",
         noModelsAvailable: "No models available",
+        githubMCPMenu: "Advanced GitHub Tools (MCP)",
         stopRecordingTitle: "Stop recording",
         startRecordingTitle: "Speech recognition",
         uploadingLabel: "Uploading...",
@@ -234,6 +237,7 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        outlookMCPMenu: "Advanced Outlook Tools (MCP)",
     },
     Espagnol: {
         agentModalTitle: "Crear un agente",
@@ -300,6 +304,8 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        githubMCPMenu: "Herramientas avanzadas de GitHub (MCP)",
+        outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
     },
     Deutsch: {
         agentModalTitle: "Agent erstellen",
@@ -366,6 +372,8 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        githubMCPMenu: "Erweiterte GitHub-Tools (MCP)",
+        outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
     },
 };
 
@@ -910,7 +918,12 @@ interface ChatInterfaceProps {
     onPromptHandled?: () => void;
     initialWorkspaceFiles?: boolean;
     onAddAgentClick?: () => void;
+    initialGithubMcp?: boolean;
+    initialOutlookMcp?: boolean;
+    initialGithubRepoUrl?: string | null;
+    onToggleSidebar?: () => void;
 }
+
 
 /*charting libs */
 // Chart colors matching the gradient theme
@@ -1808,7 +1821,10 @@ export default function ChatInterface({
     initialModelId,
     hideHeader = false,
     onPromptHandled,
-    initialWorkspaceFiles = false
+    initialWorkspaceFiles = false,
+    initialGithubMcp = false,
+    initialOutlookMcp = false,
+    initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
     const { userId, isAuthenticated } = useKeycloakUser();
@@ -1816,19 +1832,6 @@ export default function ChatInterface({
     const t = getChatTranslations(currentLanguage);
 
     const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
-        teams: {
-            label: (t as any).teamsLabel,
-            url: "https://teams.microsoft.com",
-            content: (
-                <img
-                    src={teamsIcon}
-                    alt="Microsoft Teams"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                />
-            )
-        },
         github: {
             label: (t as any).githubLabel,
             url: "https://github.com",
@@ -1836,19 +1839,6 @@ export default function ChatInterface({
                 <img
                     src={githubIcon}
                     alt="GitHub"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                />
-            )
-        },
-        slack: {
-            label: (t as any).slackLabel,
-            url: "https://slack.com",
-            content: (
-                <img
-                    src={slackIcon}
-                    alt="Slack"
                     width={32}
                     height={32}
                     style={{ display: 'block' }}
@@ -1868,6 +1858,19 @@ export default function ChatInterface({
                 />
             )
         },
+        slack: {
+            label: (t as any).slackLabel,
+            url: "https://slack.com",
+            content: (
+                <img
+                    src={slackIcon}
+                    alt="Slack"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
         sharepoint: {
             label: (t as any).sharepointLabel,
             url: "https://sharepoint.com",
@@ -1875,6 +1878,19 @@ export default function ChatInterface({
                 <img
                     src={sharepointIcon}
                     alt="Microsoft SharePoint"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        teams: {
+            label: (t as any).teamsLabel,
+            url: "https://teams.microsoft.com",
+            content: (
+                <img
+                    src={teamsIcon}
+                    alt="Microsoft Teams"
                     width={32}
                     height={32}
                     style={{ display: 'block' }}
@@ -1932,16 +1948,42 @@ export default function ChatInterface({
     const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
-    // GitHub code analysis modal state
+    // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
-    const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
-    const [isAnalyzingGitHub, setIsAnalyzingGitHub] = useState(false);
+    const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr' | 'mcp'>('analyze');
+    const [gitHubPrTitle, setGitHubPrTitle] = useState("");
+    const [gitHubPrHead, setGitHubPrHead] = useState("");
+    const [gitHubPrBase, setGitHubPrBase] = useState("main");
+    const [gitHubPrBody, setGitHubPrBody] = useState("");
+    const [isGitHubActionLoading, setIsGitHubActionLoading] = useState(false);
 
     // SharePoint folder analysis modal state
     const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
     const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
     const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
 
+    // Teams message modal state
+    const [isTeamsModalOpen, setIsTeamsModalOpen] = useState(false);
+    const [teamsTeamId, setTeamsTeamId] = useState("");
+    const [teamsChannelId, setTeamsChannelId] = useState("");
+    const [teamsMessage, setTeamsMessage] = useState("");
+    const [teamsSubject, setTeamsSubject] = useState("");
+    const [isSendingToTeams, setIsSendingToTeams] = useState(false);
+
+    // Outlook email compose modal state
+    const [isOutlookModalOpen, setIsOutlookModalOpen] = useState(false);
+    const [outlookTo, setOutlookTo] = useState("");
+    const [outlookCc, setOutlookCc] = useState("");
+    const [outlookSubject, setOutlookSubject] = useState("");
+    const [outlookBody, setOutlookBody] = useState("");
+    const [outlookActiveTab, setOutlookActiveTab] = useState<'email' | 'mcp'>('email');
+    const [isSendingOutlook, setIsSendingOutlook] = useState(false);
+
+    // Slack message modal state
+    const [isSlackModalOpen, setIsSlackModalOpen] = useState(false);
+    const [slackChannel, setSlackChannel] = useState("");
+    const [slackMessage, setSlackMessage] = useState("");
+    const [isSendingToSlack, setIsSendingToSlack] = useState(false);
 
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
@@ -2012,6 +2054,9 @@ export default function ChatInterface({
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
+    const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(initialGithubMcp);
+    const [enableOutlookMcp, setEnableOutlookMcp] = useState<boolean>(initialOutlookMcp);
+    const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
@@ -2238,25 +2283,60 @@ export default function ChatInterface({
             return;
         }
 
-        setIsAnalyzingGitHub(true);
+        setIsGitHubActionLoading(true);
         try {
             // Enable web search for GitHub analysis
             setWebSearchEnabled(true);
 
             // Add a message to the chat about the GitHub analysis request
             const analysisMessage = `Please analyze the code from this GitHub repository: ${gitHubRepoUrl}`;
-            setInput(analysisMessage);
 
             // Close the modal
             setIsGitHubModalOpen(false);
             setGitHubRepoUrl("");
 
-            toast.success("GitHub repository URL loaded. Ready to analyze!");
+            await handleSend(analysisMessage);
+            toast.success("GitHub repository analysis request sent.");
         } catch (err) {
             console.error("Error handling GitHub analysis:", err);
             toast.error("Failed to process GitHub repository");
         } finally {
-            setIsAnalyzingGitHub(false);
+            setIsGitHubActionLoading(false);
+        }
+    };
+
+    // Handle GitHub PR creation
+    const handleCreateGitHubPR = async () => {
+        if (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) {
+            toast.error("Please fill in all required fields (Repo URL, Title, and Head Branch)");
+            return;
+        }
+
+        setIsGitHubActionLoading(true);
+        try {
+            const prompt = `Please create a Pull Request for the following repository:\n\n` +
+                `Repository: ${gitHubRepoUrl.trim()}\n` +
+                `Title: ${gitHubPrTitle.trim()}\n` +
+                `Base Branch: ${gitHubPrBase.trim()}\n` +
+                `Head Branch: ${gitHubPrHead.trim()}\n\n` +
+                `Body:\n${gitHubPrBody.trim() || "No description provided."}\n\n` +
+                `Confirm and create the PR.`;
+
+            // Close the modal
+            setIsGitHubModalOpen(false);
+            setGitHubRepoUrl("");
+            setGitHubPrTitle("");
+            setGitHubPrHead("");
+            setGitHubPrBase("main");
+            setGitHubPrBody("");
+
+            await handleSend(prompt);
+            toast.success("Pull Request creation request sent to agent.");
+        } catch (err) {
+            console.error("Error creating PR request:", err);
+            toast.error("Failed to process PR request");
+        } finally {
+            setIsGitHubActionLoading(false);
         }
     };
 
@@ -2345,11 +2425,11 @@ export default function ChatInterface({
             const targetId = activeConversationId || conversationId;
 
             if (!targetId || !userId) {
-                // Only clear if we really want to reset (e.g. explicitly new chat)
-                // But avoid clearing if we have partial inputs or if just initializing.
-                // For now, let's avoiding wiping if we are in the middle of sending (handled below)
-                // or if we simply don't have an ID yet.
-                // If the parent passes null, we might be in a "new chat" state.
+                setMessages([]);
+                setEnableWorkspaceFiles(initialWorkspaceFiles);
+                setEnableGithubMcp(initialGithubMcp);
+                setEnableOutlookMcp(initialOutlookMcp);
+                setGitHubRepoUrl(initialGithubRepoUrl || "");
                 setAgentLocked(false);
                 setSelectedAgent(null);
                 setIsLoadingMessages(false);
@@ -2380,6 +2460,13 @@ export default function ChatInterface({
                 });
 
                 setMessages(mapped);
+
+                // Restore conversation settings
+                if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
+                if (data.enable_github_mcp !== undefined) setEnableGithubMcp(data.enable_github_mcp);
+                if (data.enable_outlook_mcp !== undefined) setEnableOutlookMcp(data.enable_outlook_mcp);
+                // Also handle empty strings/nulls for repo URL
+                setGitHubRepoUrl(data.github_repo_url || "");
 
                 if (data.agent_id) {
                     const agId = String(data.agent_id);
@@ -2959,6 +3046,9 @@ export default function ChatInterface({
                 webSearchEnabled,
                 codeIntegratorEnabled,
                 enableWorkspaceFiles,
+                enableGithubMcp,
+                enableOutlookMcp,
+                gitHubRepoUrl,
                 null,  // No file info needed
                 true,  // streaming enabled
                 (chunk) => {
@@ -3098,6 +3188,47 @@ export default function ChatInterface({
             lastPromptRef.current = "";
         }
     }, [initialPrompt, userId, selectedLLM]);
+
+    /* ------------------------ Send Outlook Email ------------------------ */
+    const handleSendOutlookEmail = async () => {
+        if (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()) return;
+        setIsSendingOutlook(true);
+        const ccPart = outlookCc.trim() ? `\nCC: ${outlookCc.trim()}` : '';
+        const prompt = `Please send the following email via Microsoft Outlook:\n\nTo: ${outlookTo.trim()}${ccPart}\nSubject: ${outlookSubject.trim()}\n\nBody:\n${outlookBody.trim()}\n\nConfirm and send it.`;
+        setIsOutlookModalOpen(false);
+        setOutlookTo("");
+        setOutlookCc("");
+        setOutlookSubject("");
+        setOutlookBody("");
+        setIsSendingOutlook(false);
+        await handleSend(prompt);
+    };
+
+    /* ------------------------ Send to Teams ------------------------ */
+    const handleSendToTeams = async () => {
+        if (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) return;
+        setIsSendingToTeams(true);
+        const prompt = `Please post the following message to the Microsoft Teams channel:\n\nTeam ID: ${teamsTeamId.trim()}\nChannel ID: ${teamsChannelId.trim()}${teamsSubject.trim() ? `\nSubject: ${teamsSubject.trim()}` : ''}\n\nMessage:\n${teamsMessage.trim()}\n\nConfirm and send it.`;
+        setIsTeamsModalOpen(false);
+        setTeamsTeamId("");
+        setTeamsChannelId("");
+        setTeamsMessage("");
+        setTeamsSubject("");
+        setIsSendingToTeams(false);
+        await handleSend(prompt);
+    };
+
+    /* ------------------------ Send to Slack ------------------------ */
+    const handleSendToSlack = async () => {
+        if (!slackChannel.trim() || !slackMessage.trim()) return;
+        setIsSendingToSlack(true);
+        const prompt = `Please post the following message to the Slack channel:\n\nChannel: ${slackChannel.trim()}\n\nMessage:\n${slackMessage.trim()}\n\nConfirm and send it.`;
+        setIsSlackModalOpen(false);
+        setSlackChannel("");
+        setSlackMessage("");
+        setIsSendingToSlack(false);
+        await handleSend(prompt);
+    };
 
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Enter (without Shift)
@@ -3636,6 +3767,12 @@ export default function ChatInterface({
                                                                 setIsGitHubModalOpen(true);
                                                             } else if (key === 'sharepoint') {
                                                                 setIsSharePointModalOpen(true);
+                                                            } else if (key === 'teams') {
+                                                                setIsTeamsModalOpen(true);
+                                                            } else if (key === 'outlook') {
+                                                                setIsOutlookModalOpen(true);
+                                                            } else if (key === 'slack') {
+                                                                setIsSlackModalOpen(true);
                                                             } else {
                                                                 window.open(conf.url, "_blank", "noopener,noreferrer");
                                                             }
@@ -3886,7 +4023,7 @@ export default function ChatInterface({
                 }}
             />
 
-            {/* GitHub Code Analysis Modal */}
+            {/* GitHub Integration Modal */}
             {isGitHubModalOpen && createPortal(
                 <div style={{
                     position: 'fixed',
@@ -3898,136 +4035,379 @@ export default function ChatInterface({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    zIndex: 1000,
-                }}>
+                    zIndex: 10000,
+                }}
+                    onClick={() => setIsGitHubModalOpen(false)}
+                >
                     <div style={{
                         backgroundColor: 'white',
-                        borderRadius: '12px',
-                        padding: '32px',
-                        maxWidth: '500px',
+                        borderRadius: '16px',
+                        padding: '0',
+                        maxWidth: '560px',
                         width: '90%',
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-                    }}>
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                        overflow: 'hidden',
+                    }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Header */}
                         <div style={{
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            marginBottom: '24px',
+                            padding: '24px 24px 16px',
+                            borderBottom: '1px solid #F3F4F6',
                         }}>
-                            <h2 style={{
-                                margin: 0,
-                                fontSize: '20px',
-                                fontWeight: '600',
-                                color: '#1F2937',
-                            }}>
-                                Analyze GitHub Repository
-                            </h2>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <img src={githubIcon} alt="GitHub" width={28} height={28} />
+                                <h2 style={{
+                                    margin: 0,
+                                    fontSize: '20px',
+                                    fontWeight: '600',
+                                    color: '#111827',
+                                }}>
+                                    GitHub Actions
+                                </h2>
+                            </div>
                             <button
-                                onClick={() => {
-                                    setIsGitHubModalOpen(false);
-                                    setGitHubRepoUrl("");
-                                }}
+                                onClick={() => setIsGitHubModalOpen(false)}
                                 style={{
                                     background: 'none',
                                     border: 'none',
                                     fontSize: '24px',
                                     cursor: 'pointer',
-                                    color: '#6B7280',
+                                    color: '#9CA3AF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
                                 }}
                             >
-                                ✕
+                                <IconX size={24} />
                             </button>
                         </div>
 
-                        <div style={{ marginBottom: '24px' }}>
-                            <label style={{
-                                display: 'block',
-                                marginBottom: '8px',
-                                fontSize: '14px',
-                                fontWeight: '500',
-                                color: '#374151',
-                            }}>
-                                GitHub Repository URL
-                            </label>
-                            <input
-                                type="text"
-                                placeholder="https://github.com/username/repository"
-                                value={gitHubRepoUrl}
-                                onChange={(e) => setGitHubRepoUrl(e.target.value)}
-                                onKeyPress={(e) => {
-                                    if (e.key === 'Enter' && !isAnalyzingGitHub) {
-                                        handleAnalyzeGitHub();
-                                    }
-                                }}
+                        {/* Tabs */}
+                        <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 16px' }}>
+                            <button
+                                onClick={() => setGitHubActiveTab('analyze')}
                                 style={{
-                                    width: '100%',
                                     padding: '12px 16px',
-                                    border: '1px solid #D1D5DB',
-                                    borderRadius: '8px',
                                     fontSize: '14px',
-                                    fontFamily: 'inherit',
-                                    boxSizing: 'border-box',
-                                    transition: 'border-color 0.2s',
+                                    fontWeight: '500',
+                                    color: gitHubActiveTab === 'analyze' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                    borderRight: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
                                 }}
-                                onFocus={(e) => {
-                                    e.currentTarget.style.borderColor = '#7C3AED';
-                                    e.currentTarget.style.outline = 'none';
+                            >
+                                Analyze Repository
+                            </button>
+                            <button
+                                onClick={() => setGitHubActiveTab('pr')}
+                                style={{
+                                    padding: '12px 16px',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: gitHubActiveTab === 'pr' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'pr' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                    borderRight: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
                                 }}
-                                onBlur={(e) => {
-                                    e.currentTarget.style.borderColor = '#D1D5DB';
+                            >
+                                Create Pull Request
+                            </button>
+                            <button
+                                onClick={() => setGitHubActiveTab('mcp')}
+                                style={{
+                                    padding: '12px 16px',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: (gitHubActiveTab as any) === 'mcp' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: (gitHubActiveTab as any) === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                    borderRight: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
                                 }}
-                            />
-                            <p style={{
-                                marginTop: '8px',
-                                fontSize: '12px',
-                                color: '#6B7280',
-                            }}>
-                                Enter a GitHub repository URL to analyze the code structure, dependencies, and codebase.
-                            </p>
+                            >
+                                {(t as any).githubMCPMenu || "Advanced Tools (MCP)"}
+                            </button>
                         </div>
 
-                        <div style={{
-                            display: 'flex',
-                            gap: '12px',
-                            justifyContent: 'flex-end',
-                        }}>
-                            <button
-                                onClick={() => {
-                                    setIsGitHubModalOpen(false);
-                                    setGitHubRepoUrl("");
-                                }}
-                                disabled={isAnalyzingGitHub}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: '1px solid #D1D5DB',
-                                    borderRadius: '8px',
-                                    backgroundColor: '#F9FAFB',
+                        <div style={{ padding: '24px', maxHeight: '70vh', overflowY: 'auto' }}>
+                            <div style={{ marginBottom: '20px' }}>
+                                <label style={{
+                                    display: 'block',
+                                    marginBottom: '8px',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
                                     color: '#374151',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: isAnalyzingGitHub ? 'not-allowed' : 'pointer',
-                                    opacity: isAnalyzingGitHub ? 0.5 : 1,
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleAnalyzeGitHub}
-                                disabled={isAnalyzingGitHub || !gitHubRepoUrl.trim()}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: !gitHubRepoUrl.trim() || isAnalyzingGitHub ? 'not-allowed' : 'pointer',
-                                    opacity: isAnalyzingGitHub ? 0.7 : 1,
-                                }}
-                            >
-                                {isAnalyzingGitHub ? 'Analyzing...' : 'Analyze Code'}
-                            </button>
+                                }}>
+                                    Repository URL <span style={{ color: '#EF4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="https://github.com/username/repository"
+                                    value={gitHubRepoUrl}
+                                    onChange={(e) => setGitHubRepoUrl(e.target.value)}
+                                    style={{
+                                        width: '100%',
+                                        padding: '12px 16px',
+                                        border: '1px solid #D1D5DB',
+                                        borderRadius: '8px',
+                                        fontSize: '14px',
+                                        fontFamily: 'inherit',
+                                        boxSizing: 'border-box',
+                                    }}
+                                />
+                            </div>
+
+                            {gitHubActiveTab === 'analyze' ? (
+                                <div>
+                                    <div style={{
+                                        padding: '16px',
+                                        backgroundColor: '#F9FAFB',
+                                        borderRadius: '12px',
+                                        marginBottom: '24px',
+                                        border: '1px solid #E5E7EB',
+                                    }}>
+                                        <p style={{
+                                            margin: 0,
+                                            fontSize: '13px',
+                                            color: '#6B7280',
+                                            lineHeight: '1.6',
+                                        }}>
+                                            The agent will explore the repository structure, read key files, and provide a comprehensive analysis of the codebase.
+                                        </p>
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => setIsGitHubModalOpen(false)}
+                                            disabled={isGitHubActionLoading}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleAnalyzeGitHub}
+                                            disabled={isGitHubActionLoading || !gitHubRepoUrl.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: !gitHubRepoUrl.trim() || isGitHubActionLoading ? 'not-allowed' : 'pointer',
+                                                transition: 'background-color 0.2s',
+                                            }}
+                                        >
+                                            {isGitHubActionLoading ? 'Processing...' : 'Analyze Code'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (gitHubActiveTab as any) === 'mcp' ? (
+                                <div>
+                                    <div style={{
+                                        padding: '16px',
+                                        backgroundColor: '#F3E8FF',
+                                        borderRadius: '12px',
+                                        marginBottom: '24px',
+                                        border: '1px solid #E9D5FF',
+                                    }}>
+                                        <p style={{
+                                            margin: 0,
+                                            fontSize: '13px',
+                                            color: '#7E22CE',
+                                            lineHeight: '1.6',
+                                            fontWeight: '500',
+                                        }}>
+                                            {enableGithubMcp
+                                                ? "Advanced GitHub tools are currently ENABLED for this conversation."
+                                                : "Enable advanced tools to let the agent directly interact with your GitHub repositories using the Model Context Protocol (MCP)."}
+                                        </p>
+                                    </div>
+
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '16px',
+                                        backgroundColor: '#F9FAFB',
+                                        borderRadius: '12px',
+                                        border: '1px solid #E5E7EB',
+                                        marginBottom: '24px',
+                                        cursor: 'pointer'
+                                    }}
+                                        onClick={() => setEnableGithubMcp(!enableGithubMcp)}
+                                    >
+                                        <div style={{
+                                            width: '40px',
+                                            height: '20px',
+                                            backgroundColor: enableGithubMcp ? '#7C3AED' : '#D1D5DB',
+                                            borderRadius: '20px',
+                                            position: 'relative',
+                                            transition: 'background-color 0.2s',
+                                        }}>
+                                            <div style={{
+                                                width: '16px',
+                                                height: '16px',
+                                                backgroundColor: 'white',
+                                                borderRadius: '50%',
+                                                position: 'absolute',
+                                                top: '2px',
+                                                left: enableGithubMcp ? '22px' : '2px',
+                                                transition: 'left 0.2s',
+                                                boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                            }} />
+                                        </div>
+                                        <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            Enable GitHub MCP Server
+                                        </span>
+                                    </div>
+
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => setIsGitHubModalOpen(false)}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            Close
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                    <div>
+                                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            PR Title <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Introduce new feature X"
+                                            value={gitHubPrTitle}
+                                            onChange={(e) => setGitHubPrTitle(e.target.value)}
+                                            style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                        />
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '16px' }}>
+                                        <div style={{ flex: 1 }}>
+                                            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                                Base Branch <span style={{ color: '#EF4444' }}>*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="main"
+                                                value={gitHubPrBase}
+                                                onChange={(e) => setGitHubPrBase(e.target.value)}
+                                                style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                            />
+                                        </div>
+                                        <div style={{ flex: 1 }}>
+                                            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                                Head Branch (Source) <span style={{ color: '#EF4444' }}>*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="feature-branch"
+                                                value={gitHubPrHead}
+                                                onChange={(e) => setGitHubPrHead(e.target.value)}
+                                                style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            Description
+                                        </label>
+                                        <textarea
+                                            placeholder="What does this PR change?"
+                                            value={gitHubPrBody}
+                                            onChange={(e) => setGitHubPrBody(e.target.value)}
+                                            rows={4}
+                                            style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'vertical' }}
+                                        />
+                                    </div>
+
+                                    <div style={{
+                                        padding: '12px 16px',
+                                        backgroundColor: '#EFF6FF',
+                                        borderRadius: '10px',
+                                        border: '1px solid #DBEAFE',
+                                        fontSize: '12px',
+                                        color: '#3B82F6',
+                                    }}>
+                                        ℹ️ The agent will check branch existence and draft the PR. Final confirmation will happen in the chat.
+                                    </div>
+
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                                        <button
+                                            onClick={() => setIsGitHubModalOpen(false)}
+                                            disabled={isGitHubActionLoading}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleCreateGitHubPR}
+                                            disabled={isGitHubActionLoading || !gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) ? '#D1D5DB' : '#7C3AED',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim() || isGitHubActionLoading) ? 'not-allowed' : 'pointer',
+                                                transition: 'background-color 0.2s',
+                                            }}
+                                        >
+                                            {isGitHubActionLoading ? 'Preparing...' : 'Create PR'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>,
@@ -4187,6 +4567,541 @@ export default function ChatInterface({
                 </div>,
                 document.body
             )}
-        </div >
-    );
+
+            {/* Outlook Email Compose Modal */}
+            {isOutlookModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '28px',
+                        width: '100%',
+                        maxWidth: '560px',
+                        boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                        margin: '0 16px',
+                    }}>
+                        {/* Header */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <img src={outlookIcon} alt="Outlook" width={28} height={28} />
+                                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                                    Outlook Integration
+                                </h2>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    setIsOutlookModalOpen(false);
+                                    setOutlookTo('');
+                                    setOutlookCc('');
+                                    setOutlookSubject('');
+                                    setOutlookBody('');
+                                }}
+                                style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        {/* Tabs */}
+                        <div style={{ display: 'flex', borderBottom: '1px solid #E5E7EB', marginBottom: '20px' }}>
+                            <button
+                                onClick={() => setOutlookActiveTab('email')}
+                                style={{
+                                    padding: '10px 16px',
+                                    backgroundColor: 'transparent',
+                                    border: 'none',
+                                    borderBottom: outlookActiveTab === 'email' ? '2px solid #0078D4' : 'none',
+                                    color: outlookActiveTab === 'email' ? '#0078D4' : '#6B7280',
+                                    fontWeight: outlookActiveTab === 'email' ? '600' : '500',
+                                    fontSize: '14px',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                Compose Email
+                            </button>
+                            <button
+                                onClick={() => setOutlookActiveTab('mcp')}
+                                style={{
+                                    padding: '10px 16px',
+                                    backgroundColor: 'transparent',
+                                    border: 'none',
+                                    borderBottom: outlookActiveTab === 'mcp' ? '2px solid #0078D4' : 'none',
+                                    color: outlookActiveTab === 'mcp' ? '#0078D4' : '#6B7280',
+                                    fontWeight: outlookActiveTab === 'mcp' ? '600' : '500',
+                                    fontSize: '14px',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {(t as any).outlookMCPMenu || "Advanced Tools (MCP)"}
+                            </button>
+                        </div>
+
+                        {outlookActiveTab === 'email' ? (
+                            <>
+
+                                {/* To */}
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        To <span style={{ color: '#EF4444' }}>*</span>
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={outlookTo}
+                                        onChange={(e) => setOutlookTo(e.target.value)}
+                                        placeholder="recipient@example.com"
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+
+                                {/* CC */}
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        CC <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={outlookCc}
+                                        onChange={(e) => setOutlookCc(e.target.value)}
+                                        placeholder="cc@example.com, another@example.com"
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+
+                                {/* Subject */}
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        Subject <span style={{ color: '#EF4444' }}>*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={outlookSubject}
+                                        onChange={(e) => setOutlookSubject(e.target.value)}
+                                        placeholder="Email subject..."
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+
+                                {/* Body */}
+                                <div style={{ marginBottom: '20px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        Body <span style={{ color: '#EF4444' }}>*</span>
+                                    </label>
+                                    <textarea
+                                        value={outlookBody}
+                                        onChange={(e) => setOutlookBody(e.target.value)}
+                                        placeholder="Write your email body here... Markdown is supported."
+                                        rows={6}
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                                    />
+                                </div>
+
+                                {/* Info box */}
+                                <div style={{ padding: '10px 14px', backgroundColor: '#FFF7ED', borderRadius: '8px', marginBottom: '20px', border: '1px solid #FED7AA' }}>
+                                    <p style={{ margin: 0, fontSize: '12px', color: '#C2410C', lineHeight: '1.5' }}>
+                                        📧 The AI will draft and confirm the email before sending. You can review it in the chat before it is dispatched.
+                                    </p>
+                                </div>
+
+                                {/* Actions */}
+                                <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => {
+                                            setIsOutlookModalOpen(false);
+                                            setOutlookTo('');
+                                            setOutlookCc('');
+                                            setOutlookSubject('');
+                                            setOutlookBody('');
+                                        }}
+                                        disabled={isSendingOutlook}
+                                        style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingOutlook ? 'not-allowed' : 'pointer', opacity: isSendingOutlook ? 0.5 : 1 }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleSendOutlookEmail}
+                                        disabled={isSendingOutlook || !outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()}
+                                        style={{
+                                            padding: '10px 20px',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            backgroundColor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()) ? '#D1D5DB' : '#0078D4',
+                                            color: 'white',
+                                            fontSize: '14px',
+                                            fontWeight: '500',
+                                            cursor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim() || isSendingOutlook) ? 'not-allowed' : 'pointer',
+                                            opacity: isSendingOutlook ? 0.7 : 1,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                        }}
+                                    >
+                                        {isSendingOutlook ? 'Preparing...' : '✉️ Send Email'}
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <div>
+                                <div style={{
+                                    padding: '16px',
+                                    backgroundColor: '#E0F2FE',
+                                    borderRadius: '12px',
+                                    marginBottom: '24px',
+                                    border: '1px solid #BAE6FD',
+                                }}>
+                                    <p style={{
+                                        margin: 0,
+                                        fontSize: '13px',
+                                        color: '#0369A1',
+                                        lineHeight: '1.6',
+                                        fontWeight: '500',
+                                    }}>
+                                        {enableOutlookMcp
+                                            ? "Advanced Outlook tools are currently ENABLED for this conversation."
+                                            : "Enable advanced tools to let the agent directly interact with your Outlook account (mail, calendar, contacts) using the Model Context Protocol (MCP)."}
+                                    </p>
+                                </div>
+
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '12px',
+                                    padding: '16px',
+                                    backgroundColor: '#F9FAFB',
+                                    borderRadius: '12px',
+                                    border: '1px solid #E5E7EB',
+                                    marginBottom: '24px',
+                                    cursor: 'pointer'
+                                }}
+                                    onClick={() => setEnableOutlookMcp(!enableOutlookMcp)}
+                                >
+                                    <div style={{
+                                        width: '40px',
+                                        height: '20px',
+                                        backgroundColor: enableOutlookMcp ? '#0078D4' : '#D1D5DB',
+                                        borderRadius: '20px',
+                                        position: 'relative',
+                                        transition: 'background-color 0.2s',
+                                    }}>
+                                        <div style={{
+                                            width: '16px',
+                                            height: '16px',
+                                            backgroundColor: 'white',
+                                            borderRadius: '50%',
+                                            position: 'absolute',
+                                            top: '2px',
+                                            left: enableOutlookMcp ? '22px' : '2px',
+                                            transition: 'left 0.2s',
+                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                        }} />
+                                    </div>
+                                    <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                        Enable Outlook MCP Server
+                                    </span>
+                                </div>
+
+                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => setIsOutlookModalOpen(false)}
+                                        style={{
+                                            padding: '10px 20px',
+                                            border: '1px solid #D1D5DB',
+                                            borderRadius: '8px',
+                                            backgroundColor: 'white',
+                                            color: '#374151',
+                                            fontSize: '14px',
+                                            fontWeight: '500',
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>,
+                document.body
+            )}
+
+                    {/* Teams Message Modal */}
+                    {
+                        isTeamsModalOpen && createPortal(
+                            <div style={{
+                                position: 'fixed',
+                                inset: 0,
+                                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                zIndex: 9999,
+                            }}>
+                                <div style={{
+                                    backgroundColor: 'white',
+                                    borderRadius: '12px',
+                                    padding: '28px',
+                                    width: '100%',
+                                    maxWidth: '520px',
+                                    boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                                    margin: '0 16px',
+                                }}>
+                                    {/* Header */}
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <img src={teamsIcon} alt="Teams" width={28} height={28} />
+                                            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                                                Post to Microsoft Teams
+                                            </h2>
+                                        </div>
+                                        <button
+                                            onClick={() => {
+                                                setIsTeamsModalOpen(false);
+                                                setTeamsTeamId('');
+                                                setTeamsChannelId('');
+                                                setTeamsMessage('');
+                                                setTeamsSubject('');
+                                            }}
+                                            style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+
+                                    {/* Team ID */}
+                                    <div style={{ marginBottom: '14px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Team ID <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={teamsTeamId}
+                                            onChange={(e) => setTeamsTeamId(e.target.value)}
+                                            placeholder="e.g. 19:abc123..."
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
+
+                                    {/* Channel ID */}
+                                    <div style={{ marginBottom: '14px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Channel ID <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={teamsChannelId}
+                                            onChange={(e) => setTeamsChannelId(e.target.value)}
+                                            placeholder="e.g. 19:xyz789..."
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
+
+                                    {/* Subject (optional) */}
+                                    <div style={{ marginBottom: '14px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Subject <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={teamsSubject}
+                                            onChange={(e) => setTeamsSubject(e.target.value)}
+                                            placeholder="Message subject..."
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
+
+                                    {/* Message */}
+                                    <div style={{ marginBottom: '20px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Message <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <textarea
+                                            value={teamsMessage}
+                                            onChange={(e) => setTeamsMessage(e.target.value)}
+                                            placeholder="Type your message here... Markdown is supported."
+                                            rows={5}
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                                        />
+                                    </div>
+
+                                    {/* Info box */}
+                                    <div style={{ padding: '10px 14px', backgroundColor: '#EFF6FF', borderRadius: '8px', marginBottom: '20px', border: '1px solid #BFDBFE' }}>
+                                        <p style={{ margin: 0, fontSize: '12px', color: '#1D4ED8', lineHeight: '1.5' }}>
+                                            💡 Find your Team ID and Channel ID in Teams → right-click a channel → <strong>Get link to channel</strong>.
+                                        </p>
+                                    </div>
+
+                                    {/* Actions */}
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => {
+                                                setIsTeamsModalOpen(false);
+                                                setTeamsTeamId('');
+                                                setTeamsChannelId('');
+                                                setTeamsMessage('');
+                                                setTeamsSubject('');
+                                            }}
+                                            disabled={isSendingToTeams}
+                                            style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToTeams ? 'not-allowed' : 'pointer', opacity: isSendingToTeams ? 0.5 : 1 }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleSendToTeams}
+                                            disabled={isSendingToTeams || !teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) ? '#D1D5DB' : '#5558C8',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim() || isSendingToTeams) ? 'not-allowed' : 'pointer',
+                                                opacity: isSendingToTeams ? 0.7 : 1,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                            }}
+                                        >
+                                            {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>,
+                            document.body
+                        )
+                    }
+
+                    {/* Slack Message Modal */}
+                    {
+                        isSlackModalOpen && createPortal(
+                            <div style={{
+                                position: 'fixed',
+                                inset: 0,
+                                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                zIndex: 9999,
+                            }}>
+                                <div style={{
+                                    backgroundColor: 'white',
+                                    borderRadius: '12px',
+                                    width: '100%',
+                                    maxWidth: '500px',
+                                    padding: '24px',
+                                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                                }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                                        <h2 style={{
+                                            fontSize: '20px',
+                                            fontWeight: '600',
+                                            color: '#1F2937',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '10px'
+                                        }}>
+                                            <img src={slackIcon} width={24} height={24} alt="Slack" />
+                                            Post to Slack
+                                        </h2>
+                                        <button
+                                            onClick={() => {
+                                                setIsSlackModalOpen(false);
+                                                setSlackChannel("");
+                                                setSlackMessage("");
+                                            }}
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                                        >
+                                            <IconX size={24} />
+                                        </button>
+                                    </div>
+
+                                    <div style={{ marginBottom: '16px' }}>
+                                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                            Channel ID or Name <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={slackChannel}
+                                            onChange={(e) => setSlackChannel(e.target.value)}
+                                            placeholder="#general or C01234ABCDE"
+                                            style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                        />
+                                        <p style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px' }}>
+                                            Tip: Right-click a channel in Slack → Copy link to find the ID.
+                                        </p>
+                                    </div>
+
+                                    <div style={{ marginBottom: '20px' }}>
+                                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                            Message <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <textarea
+                                            value={slackMessage}
+                                            onChange={(e) => setSlackMessage(e.target.value)}
+                                            placeholder="What would you like to post?"
+                                            rows={5}
+                                            style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'none' }}
+                                        />
+                                    </div>
+
+                                    <div style={{
+                                        backgroundColor: '#FEF3C7',
+                                        border: '1px solid #FCD34D',
+                                        borderRadius: '8px',
+                                        padding: '12px',
+                                        marginBottom: '20px',
+                                        fontSize: '13px',
+                                        color: '#92400E'
+                                    }}>
+                                        <strong>Note:</strong> The agent will draft the message and ask for your final confirmation before actually posting it.
+                                    </div>
+
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                                        <button
+                                            onClick={() => {
+                                                setIsSlackModalOpen(false);
+                                                setSlackChannel("");
+                                                setSlackMessage("");
+                                            }}
+                                            disabled={isSendingToSlack}
+                                            style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToSlack ? 'not-allowed' : 'pointer', opacity: isSendingToSlack ? 0.5 : 1 }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleSendToSlack}
+                                            disabled={isSendingToSlack || !slackChannel.trim() || !slackMessage.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: (!slackChannel.trim() || !slackMessage.trim()) ? '#D1D5DB' : '#4A154B',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: (!slackChannel.trim() || !slackMessage.trim() || isSendingToSlack) ? 'not-allowed' : 'pointer',
+                                                opacity: isSendingToSlack ? 0.7 : 1,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                            }}
+                                        >
+                                            {isSendingToSlack ? 'Sending...' : '📨 Post to Slack'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>,
+                            document.body
+                        )
+                    }
+                </div >
+            );
 }
