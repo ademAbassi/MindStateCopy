@@ -1942,6 +1942,13 @@ export default function ChatInterface({
     const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
     const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
 
+    // Teams message modal state
+    const [isTeamsModalOpen, setIsTeamsModalOpen] = useState(false);
+    const [teamsTeamId, setTeamsTeamId] = useState("");
+    const [teamsChannelId, setTeamsChannelId] = useState("");
+    const [teamsMessage, setTeamsMessage] = useState("");
+    const [teamsSubject, setTeamsSubject] = useState("");
+    const [isSendingToTeams, setIsSendingToTeams] = useState(false);
 
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
@@ -3099,6 +3106,20 @@ export default function ChatInterface({
         }
     }, [initialPrompt, userId, selectedLLM]);
 
+    /* ------------------------ Send to Teams ------------------------ */
+    const handleSendToTeams = async () => {
+        if (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) return;
+        setIsSendingToTeams(true);
+        const prompt = `Please post the following message to the Microsoft Teams channel:\n\nTeam ID: ${teamsTeamId.trim()}\nChannel ID: ${teamsChannelId.trim()}${teamsSubject.trim() ? `\nSubject: ${teamsSubject.trim()}` : ''}\n\nMessage:\n${teamsMessage.trim()}\n\nConfirm and send it.`;
+        setIsTeamsModalOpen(false);
+        setTeamsTeamId("");
+        setTeamsChannelId("");
+        setTeamsMessage("");
+        setTeamsSubject("");
+        setIsSendingToTeams(false);
+        await handleSend(prompt);
+    };
+
     const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Enter (without Shift)
         if (e.key === "Enter" && !e.shiftKey && !isSending && !showAgentDropdown) {
@@ -3636,6 +3657,8 @@ export default function ChatInterface({
                                                                 setIsGitHubModalOpen(true);
                                                             } else if (key === 'sharepoint') {
                                                                 setIsSharePointModalOpen(true);
+                                                            } else if (key === 'teams') {
+                                                                setIsTeamsModalOpen(true);
                                                             } else {
                                                                 window.open(conf.url, "_blank", "noopener,noreferrer");
                                                             }
@@ -4187,6 +4210,152 @@ export default function ChatInterface({
                 </div>,
                 document.body
             )}
-        </div >
+
+            {/* Teams Message Modal */}
+            {isTeamsModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '28px',
+                        width: '100%',
+                        maxWidth: '520px',
+                        boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                        margin: '0 16px',
+                    }}>
+                        {/* Header */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <img src={teamsIcon} alt="Teams" width={28} height={28} />
+                                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                                    Post to Microsoft Teams
+                                </h2>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    setIsTeamsModalOpen(false);
+                                    setTeamsTeamId('');
+                                    setTeamsChannelId('');
+                                    setTeamsMessage('');
+                                    setTeamsSubject('');
+                                }}
+                                style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        {/* Team ID */}
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                Team ID <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={teamsTeamId}
+                                onChange={(e) => setTeamsTeamId(e.target.value)}
+                                placeholder="e.g. 19:abc123..."
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        {/* Channel ID */}
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                Channel ID <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={teamsChannelId}
+                                onChange={(e) => setTeamsChannelId(e.target.value)}
+                                placeholder="e.g. 19:xyz789..."
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        {/* Subject (optional) */}
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                Subject <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={teamsSubject}
+                                onChange={(e) => setTeamsSubject(e.target.value)}
+                                placeholder="Message subject..."
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        {/* Message */}
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                Message <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <textarea
+                                value={teamsMessage}
+                                onChange={(e) => setTeamsMessage(e.target.value)}
+                                placeholder="Type your message here... Markdown is supported."
+                                rows={5}
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                            />
+                        </div>
+
+                        {/* Info box */}
+                        <div style={{ padding: '10px 14px', backgroundColor: '#EFF6FF', borderRadius: '8px', marginBottom: '20px', border: '1px solid #BFDBFE' }}>
+                            <p style={{ margin: 0, fontSize: '12px', color: '#1D4ED8', lineHeight: '1.5' }}>
+                                💡 Find your Team ID and Channel ID in Teams → right-click a channel → <strong>Get link to channel</strong>.
+                            </p>
+                        </div>
+
+                        {/* Actions */}
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => {
+                                    setIsTeamsModalOpen(false);
+                                    setTeamsTeamId('');
+                                    setTeamsChannelId('');
+                                    setTeamsMessage('');
+                                    setTeamsSubject('');
+                                }}
+                                disabled={isSendingToTeams}
+                                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToTeams ? 'not-allowed' : 'pointer', opacity: isSendingToTeams ? 0.5 : 1 }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSendToTeams}
+                                disabled={isSendingToTeams || !teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) ? '#D1D5DB' : '#5558C8',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim() || isSendingToTeams) ? 'not-allowed' : 'pointer',
+                                    opacity: isSendingToTeams ? 0.7 : 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                }}
+                            >
+                                {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+        </div>
     );
 }

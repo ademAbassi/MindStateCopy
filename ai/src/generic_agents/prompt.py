@@ -201,6 +201,32 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "- Do NOT modify the email after confirmation.\n"
         )
 
+    @staticmethod
+    def tool_teams() -> str:
+        """Microsoft Teams tool instructions."""
+        return (
+            "\n\n## Microsoft Teams Tool\n"
+            "You have access to the `send_teams_message` tool to post messages to a Microsoft Teams channel.\n\n"
+            "**WHEN THE USER ASKS TO SEND OR POST A MESSAGE TO TEAMS, follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the message content. "
+            "If the user has not provided a `team_id` and `channel_id`, ask them to provide these IDs "
+            "(they can find them in Teams \u2192 right-click on a channel \u2192 Get link to channel).\n"
+            "2. **Draft the message**: Write the message content clearly.\n"
+            "3. **Confirm with the user**: Present the draft in this format:\n\n"
+            "   I will post the following message to Teams:\n"
+            "   Team ID: <team_id>\n"
+            "   Channel ID: <channel_id>\n"
+            "   Message:\n"
+            "   <full message content>\n\n"
+            "   Do you want me to send it? (yes/no)\n\n"
+            "4. **Send**: If the user says \"yes\", call the `send_teams_message` tool.\n"
+            "5. **Cancel**: If the user says \"no\", respond: Teams message canceled.\n\n"
+            "**RULES:**\n"
+            "- Never post to Teams without user confirmation.\n"
+            "- Never call the `send_teams_message` tool for normal conversation.\n"
+            "- Do NOT modify the message after confirmation.\n"
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
@@ -233,8 +259,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
         
-        # Email tool is always enabled
+        # Email and Teams tools are always enabled
         parts.append(BasePrompts.tool_email())
+        parts.append(BasePrompts.tool_teams())
         
         # Add custom agent prompt last
         if custom_prompt:
