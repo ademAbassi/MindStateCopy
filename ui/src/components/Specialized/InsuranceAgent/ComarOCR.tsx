@@ -129,6 +129,7 @@ interface ComarOCRProps {
     arabic?: Partial<BankBhFormData>;
   };
   vehicleTranslations?: { french?: any; arabic?: any };
+  permisTranslations?: { french?: any; arabic?: any };
   autoFilledFields?: string[];
 }
 
@@ -333,6 +334,7 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
   initialData,
   translations,
   vehicleTranslations,
+  permisTranslations,
   autoFilledFields = [],
 }) => {
   const [formData, setFormData] = useState<ComarFormData>(
@@ -345,9 +347,13 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
         ? "arabic"
         : "french",
   );
-  console.log("Received vehicle translations:", vehicleTranslations);
+  console.log("permisTranslations:", permisTranslations);
+  console.log( "Received vehicle translations:", vehicleTranslations);
   const vehicleTranslationsRef = useRef(vehicleTranslations);
   vehicleTranslationsRef.current = vehicleTranslations;
+
+  const permisTranslationsRef = useRef(permisTranslations);
+ permisTranslationsRef.current = permisTranslations;
 
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
@@ -378,56 +384,38 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       primary,
     );
 
-    setFormData((prev) => ({
-      ...prev,
-      // Merge: primary || fallback || prev
-      nom_prenom_raison_sociale:
-        primary.nom && primary.prenom
-          ? `${primary.nom} ${primary.prenom}`
-          : fallback?.nom && fallback?.prenom
-            ? `${fallback.nom} ${fallback.prenom}`
-            : prev.nom_prenom_raison_sociale,
-      nom_prenom_assure:
-        primary.nom && primary.prenom
-          ? `${primary.nom} ${primary.prenom}`
-          : fallback?.nom && fallback?.prenom
-            ? `${fallback.nom} ${fallback.prenom}`
-            : prev.nom_prenom_assure,
-      date_naissance_assure:
-        primary.dateNaissance ||
-        fallback?.dateNaissance ||
-        prev.date_naissance_assure,
-      lieu_naissance_assure:
-        primary.lieuNaissance ||
-        fallback?.lieuNaissance ||
-        prev.lieu_naissance_assure,
-      cin_passeport_num_souscripteur:
-        primary.numeroCarte ||
-        fallback?.numeroCarte ||
-        prev.cin_passeport_num_souscripteur,
-      cin_passeport_num_assure:
-        primary.numeroCarte ||
-        fallback?.numeroCarte ||
-        prev.cin_passeport_num_assure,
-      cin_passeport_date_souscripteur:
-        primary.dateEtablissement ||
-        fallback?.dateEtablissement ||
-        prev.cin_passeport_date_souscripteur,
-      cin_passeport_date_assure:
-        primary.dateEtablissement ||
-        fallback?.dateEtablissement ||
-        prev.cin_passeport_date_assure,
-      adresse_souscripteur:
-        primary.adresse || fallback?.adresse || prev.adresse_souscripteur,
-      residence_assure:
-        primary.adresse || fallback?.adresse || prev.residence_assure,
-      profession_souscripteur:
-        primary.profession ||
-        fallback?.profession ||
-        prev.profession_souscripteur,
-      profession_assure:
-        primary.profession || fallback?.profession || prev.profession_assure,
-    }));
+  setFormData(prev => ({
+    ...prev,
+    // Merge: primary || fallback || prev
+    nom_prenom_raison_sociale: (primary.nom && primary.prenom ? `${primary.nom} ${primary.prenom}` : fallback?.nom && fallback?.prenom ? `${fallback.nom} ${fallback.prenom}` : prev.nom_prenom_raison_sociale),
+    nom_prenom_assure: (primary.nom && primary.prenom ? `${primary.nom} ${primary.prenom}` : fallback?.nom && fallback?.prenom ? `${fallback.nom} ${fallback.prenom}` : prev.nom_prenom_assure),
+    date_naissance_assure: primary.dateNaissance || fallback?.dateNaissance || prev.date_naissance_assure,
+    lieu_naissance_assure: primary.lieuNaissance || fallback?.lieuNaissance || prev.lieu_naissance_assure,
+    cin_passeport_num_souscripteur: primary.numeroCarte || fallback?.numeroCarte || prev.cin_passeport_num_souscripteur,
+    cin_passeport_num_assure: primary.numeroCarte || fallback?.numeroCarte || prev.cin_passeport_num_assure,
+    cin_passeport_date_souscripteur: primary.dateEtablissement || fallback?.dateEtablissement || prev.cin_passeport_date_souscripteur,
+    cin_passeport_date_assure: primary.dateEtablissement || fallback?.dateEtablissement || prev.cin_passeport_date_assure,
+    adresse_souscripteur: primary.adresse || fallback?.adresse || prev.adresse_souscripteur,
+    residence_assure: primary.adresse || fallback?.adresse || prev.residence_assure,
+    profession_souscripteur: primary.profession || fallback?.profession || prev.profession_souscripteur,
+    profession_assure: primary.profession || fallback?.profession || prev.profession_assure,
+  }));
+  
+  const pt = permisTranslationsRef.current;
+   if (pt) {
+     const primary = dataLanguage === "arabic" ? pt.arabic : pt.french;
+     const fallback = dataLanguage === "arabic" ? pt.french : pt.arabic;
+     if (primary || fallback) {
+       setFormData((prev) => ({
+         ...prev,
+         numero_permis_conduire: primary?.["Numéro Permis"] || fallback?.["Numéro Permis"] || prev.numero_permis_conduire,
+         permis_delivre_le: normalizeDate(primary?.["Date Naissance"] || fallback?.["Date Naissance"] || '') || prev.permis_delivre_le,
+         permis_delivre_a: primary?.["Lieu Naissance"] || fallback?.["Lieu Naissance"] || prev.permis_delivre_a,
+         // Optional: If you want to override date_naissance_assure from permis "Date Naissance"
+         // date_naissance_assure: normalizeDate(primary?.["Date Naissance"] || fallback?.["Date Naissance"] || '') || prev.date_naissance_assure,
+       }));
+     }
+    }
 
     const vt = vehicleTranslationsRef.current;
     if (vt) {
@@ -578,111 +566,21 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       });
 
       // Identité de l'assuré
-      page1.drawText(formData.nom_prenom_assure, {
-        x: 737,
-        y: 469,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.residence_assure, {
-        x: 725,
-        y: 452,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.ville_assure, {
-        x: 1049,
-        y: 437,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.code_postal_assure, {
-        x: 813,
-        y: 436,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.date_naissance_assure, {
-        x: 800,
-        y: 421,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.lieu_naissance_assure, {
-        x: 1071,
-        y: 420,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.profession_assure, {
-        x: 1135,
-        y: 383,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.cin_passeport_num_assure, {
-        x: 997,
-        y: 383,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.cin_passeport_date_assure, {
-        x: 985,
-        y: 367,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.numero_permis_conduire, {
-        x: 843,
-        y: 384,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.permis_delivre_le, {
-        x: 848,
-        y: 367,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.permis_delivre_a, {
-        x: 839,
-        y: 353,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.telephone_assure, {
-        x: 699,
-        y: 381,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.fax_assure, {
-        x: 700,
-        y: 368,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
-      page1.drawText(formData.email_assure, {
-        x: 687,
-        y: 353,
-        size: fontSize,
-        font,
-        color: textColor,
-      });
+      page1.drawText(formData.nom_prenom_assure, { x: 737, y: 469, size: fontSize, font, color: textColor });
+      page1.drawText(formData.residence_assure, { x: 725, y: 452, size: fontSize, font, color: textColor });
+      page1.drawText(formData.ville_assure, { x: 1049, y: 437, size: fontSize, font, color: textColor });
+      page1.drawText(formData.code_postal_assure, { x: 813, y: 436, size: fontSize, font, color: textColor });
+      page1.drawText(formData.date_naissance_assure, { x: 800, y: 421, size: fontSize, font, color: textColor });
+      page1.drawText(formData.lieu_naissance_assure, { x: 1071, y: 420, size: fontSize, font, color: textColor });
+      page1.drawText(formData.profession_assure, { x: 1135, y: 383, size: fontSize, font, color: textColor });
+      page1.drawText(formData.cin_passeport_num_assure, { x: 997, y: 383, size: fontSize, font, color: textColor });
+      page1.drawText(formData.cin_passeport_date_assure, { x: 985, y: 367, size: fontSize, font, color: textColor });
+      page1.drawText(formData.numero_permis_conduire, { x: 843, y: 384, size: fontSize, font, color: textColor });
+      page1.drawText(formData.permis_delivre_le, { x: 830, y: 367, size: fontSize, font, color: textColor });
+      page1.drawText(formData.permis_delivre_a, { x: 820, y: 353, size: fontSize, font, color: textColor });
+      page1.drawText(formData.telephone_assure, { x: 699, y: 381, size: fontSize, font, color: textColor });
+      page1.drawText(formData.fax_assure, { x: 700, y: 368, size: fontSize, font, color: textColor });
+      page1.drawText(formData.email_assure, { x: 687, y: 353, size: fontSize, font, color: textColor });
 
       // Situation familiale (checkboxes)
       if (formData.situation_familiale === "celibataire")

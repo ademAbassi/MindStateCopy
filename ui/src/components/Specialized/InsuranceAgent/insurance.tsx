@@ -955,20 +955,13 @@ const Insurance: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // État pour la langue des données OCR (français/arabe)
-  const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
-    "french",
-  );
-
-  const [cinFrontData, setCinFrontData] = useState<OCRResponseData | null>(
-    null,
-  );
-  const [cinBackData, setCinBackData] = useState<OCRResponseData | null>(null);
-  const [carteGriseRawData, setCarteGriseRawData] =
-    useState<OCRResponseData | null>(null);
-  const [permisRawData, setPermisRawData] = useState<OCRResponseData | null>(
-    null,
-  );
+    // État pour la langue des données OCR (français/arabe)
+    const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">("french");
+    const [permisTranslations, setPermisTranslations] = useState<{ french?: any; arabic?: any; } | undefined>(undefined);
+    const [cinFrontData, setCinFrontData] = useState<OCRResponseData | null>(null);
+    const [cinBackData, setCinBackData] = useState<OCRResponseData | null>(null);
+    const [carteGriseRawData, setCarteGriseRawData] = useState<OCRResponseData | null>(null);
+    const [permisRawData, setPermisRawData] = useState<OCRResponseData | null>(null);
 
   const [cinFrontFile, setCinFrontFile] = useState<File | null>(null);
   const [cinFrontPreview, setCinFrontPreview] = useState<string | null>(null);
@@ -1155,45 +1148,118 @@ const Insurance: React.FC = () => {
 
       const data = result.data;
 
-      if (currentUploadStep === "cinFront") {
-        setCinFrontData(data);
-        setTimeout(() => {
-          setCurrentUploadStep("cinBack");
-          setIsUploading(false);
-          setUploadProgress(0);
-        }, 1000);
-      } else if (currentUploadStep === "cinBack") {
-        setCinBackData(data);
-        setTimeout(() => {
-          setCurrentUploadStep("carteGrise");
-          setIsUploading(false);
-          setUploadProgress(0);
-        }, 1000);
-      } else if (currentUploadStep === "carteGrise") {
-        setCarteGriseRawData(data);
-        const transformed = transformOCRToCarteGrise(data);
-        setCarteGriseData(transformed);
-        setTimeout(() => {
-          setCurrentUploadStep("permis");
-          setIsUploading(false);
-          setUploadProgress(0);
-        }, 1000);
-      } else if (currentUploadStep === "permis") {
-        setPermisRawData(data);
-        const transformed = transformOCRToPermis(data, dataLanguage);
-        setPermisData(transformed);
-        setTimeout(() => {
-          setShowForm(true);
-          setIsUploading(false);
-          setUploadProgress(0);
-        }, 1000);
-      }
-    } catch (error: any) {
-      clearInterval(interval);
-      setUploadError(error.message || t.uploadError);
-      setIsUploading(false);
+            if (currentUploadStep === "cinFront") {
+                setCinFrontData(data);
+                setTimeout(() => {
+                    setCurrentUploadStep("cinBack");
+                    setIsUploading(false);
+                    setUploadProgress(0);
+                }, 1000);
+            } else if (currentUploadStep === "cinBack") {
+                setCinBackData(data);
+                setTimeout(() => {
+                    setCurrentUploadStep("carteGrise");
+                    setIsUploading(false);
+                    setUploadProgress(0);
+                }, 1000);
+            } else if (currentUploadStep === "carteGrise") {
+                setCarteGriseRawData(data);
+                const transformed = transformOCRToCarteGrise(data, dataLanguage);
+                setCarteGriseData(transformed);
+                setTimeout(() => {
+                    setCurrentUploadStep("permis");
+                    setIsUploading(false);
+                    setUploadProgress(0);
+                }, 1000);
+            } else if (currentUploadStep === "permis") {
+                setPermisRawData(data);
+                const transformed = transformOCRToPermis(data, dataLanguage);
+                setPermisData(transformed);
+                setTimeout(() => {
+                    setShowForm(true);
+                    setIsUploading(false);
+                    setUploadProgress(0);
+                }, 1000);
+            }
+        } catch (error: any) {
+            clearInterval(interval);
+            setUploadError(error.message || t.uploadError);
+            setIsUploading(false);
 
-      if (currentUploadStep === "cinFront") {
+            if (currentUploadStep === "cinFront") {
+                if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
+                setCinFrontFile(null);
+                setCinFrontPreview(null);
+            } else if (currentUploadStep === "cinBack") {
+                if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
+                setCinBackFile(null);
+                setCinBackPreview(null);
+            } else if (currentUploadStep === "carteGrise") {
+                if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
+                setCarteGriseFile(null);
+                setCarteGrisePreview(null);
+            } else if (currentUploadStep === "permis") {
+                if (permisPreview) URL.revokeObjectURL(permisPreview);
+                setPermisFile(null);
+                setPermisPreview(null);
+            }
+        }
+    };
+
+    const handleRemoveFile = (step: "cinFront" | "cinBack" | "carteGrise" | "permis") => {
+        if (step === "cinFront") {
+            if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
+            setCinFrontFile(null);
+            setCinFrontPreview(null);
+            setCinFrontData(null);
+        } else if (step === "cinBack") {
+            if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
+            setCinBackFile(null);
+            setCinBackPreview(null);
+            setCinBackData(null);
+        } else if (step === "carteGrise") {
+            if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
+            setCarteGriseFile(null);
+            setCarteGrisePreview(null);
+            setCarteGriseRawData(null);
+            setCarteGriseData(null);
+        } else if (step === "permis") {
+            if (permisPreview) URL.revokeObjectURL(permisPreview);
+            setPermisFile(null);
+            setPermisPreview(null);
+            setPermisRawData(null);
+            setPermisData(null);
+        }
+    };
+
+    const handleFormSubmit = (formData: CarteGriseData | PermisData) => {
+        navigate(-1);
+    };
+
+   const handleContinueToComar = (formData: CarteGriseData) => {
+  const transformedData = transformCombinedToComar(combinedCinData, formData);
+  setComarFormData(transformedData);
+  if (carteGriseRawData) {
+    const french = transformOCRToCarteGrise(carteGriseRawData, 'french');
+    const arabic = transformOCRToCarteGrise(carteGriseRawData, 'arabic');
+    // Use edited formData for the current language, transformed for the other
+    setComarVehicleTranslations({
+      french: dataLanguage === 'french' ? formData : french,
+      arabic: dataLanguage === 'arabic' ? formData : arabic,
+    });
+  }
+  if (permisRawData) {
+     const french = transformOCRToPermis(permisRawData, 'french');
+     const arabic = transformOCRToPermis(permisRawData, 'arabic');
+     setPermisTranslations({
+       french: dataLanguage === 'french' ? permisData : french,
+       arabic: dataLanguage === 'arabic' ? permisData : arabic,
+     });
+   }
+  setShowComarForm(true);
+};
+
+    const resetScan = () => {
         if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
         setCinFrontFile(null);
         setCinFrontPreview(null);
@@ -1329,17 +1395,49 @@ const Insurance: React.FC = () => {
     return 4;
   };
 
-  const getCurrentFileAndPreview = () => {
-    if (currentUploadStep === "cinFront") {
-      return { file: cinFrontFile, preview: cinFrontPreview };
-    } else if (currentUploadStep === "cinBack") {
-      return { file: cinBackFile, preview: cinBackPreview };
-    } else if (currentUploadStep === "carteGrise") {
-      return { file: carteGriseFile, preview: carteGrisePreview };
-    } else {
-      return { file: permisFile, preview: permisPreview };
-    }
-  };
+                            <ComarOCR
+                                initialData={comarFormData}
+                                translations={
+                                    combinedCinData
+                                        ? {
+                                            french: getDataInLanguage(combinedCinData, 'french') as any,
+                                            arabic: getDataInLanguage(combinedCinData, 'arabic') as any,
+                                        }
+                                        : undefined
+                                }
+                                vehicleTranslations={comarVehicleTranslations || undefined}
+                                permisTranslations={permisTranslations}
+                                autoFilledFields={[
+                                    'nameOrCompanyName',
+                                    'firstName',
+                                    'address',
+                                    'idNumber',
+                                    'dateOfBirth',
+                                    'placeOfBirth',
+                                    'nom',
+                                    'prenom',
+                                    'cin',
+                                    'marque_type_vehicule',
+                                    'numero_immatriculation_vehicule',
+                                    'date_mise_circulation_vehicule',
+                                ]}
+                            />
+                        </div>
+                    </div>
+                ) : !showForm ? (
+                    <div className="space-y-4 sm:space-y-8 animate-fadeIn">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
+                            <div className="flex items-center justify-between mb-8">
+                                <div>
+                                    <h2 className="text-2xl font-bold text-gray-900">
+                                        {t.scanDocumentTitle}
+                                    </h2>
+                                    <p className="text-gray-600">{t.step1Subtitle}</p>
+                                </div>
+                                <div className="px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 rounded-full text-sm font-medium">
+                                    {t.stepProgressLabel(getCurrentStep(), 4)}
+                                </div>
+                            </div>
 
   const { file: currentFile, preview: currentPreview } =
     getCurrentFileAndPreview();
