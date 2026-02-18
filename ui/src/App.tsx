@@ -216,7 +216,7 @@ const AnimatedRoutes: React.FC = () => {
               path="/insurance-agent"
               element={
                 <PageTransition>
-                  <Insurance />
+                  <InsuranceAgentLayout />
                 </PageTransition>
               }
             >

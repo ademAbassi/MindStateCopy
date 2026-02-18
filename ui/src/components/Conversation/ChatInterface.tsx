@@ -2,6 +2,11 @@ import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
+import teamsIcon from "/icons/teams.png";
+import githubIcon from "/icons/github.png";
+import slackIcon from "/icons/slack.png";
+import outlookIcon from "/icons/outlook.png";
+import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -158,6 +163,11 @@ const chatTranslations = {
         inputPlaceholderWithAgent: "Décrivez la mission de votre agent...",
         inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou mentionnez-le avec @agent...",
         conversationSubjectDefault: "Sujet de la conversation",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
     English: {
         agentModalTitle: "Create an agent",
@@ -219,6 +229,11 @@ const chatTranslations = {
         inputPlaceholderWithAgent: "Describe your agent's mission...",
         inputPlaceholderNoAgent: "Describe your agent's mission or mention @agent...",
         conversationSubjectDefault: "Conversation subject",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
     Espagnol: {
         agentModalTitle: "Crear un agente",
@@ -279,7 +294,12 @@ const chatTranslations = {
         removeAgentAria: "Eliminar el agente seleccionado",
         inputPlaceholderWithAgent: "Describa la misión de su agente...",
         inputPlaceholderNoAgent: "Describa la misión de su agente o mencione @agent...",
-        conversationSubjectDefault: "Asunto de la conversación",
+        conversationSubjectDefault: "Asunto de la conversation",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
     Deutsch: {
         agentModalTitle: "Agent erstellen",
@@ -339,8 +359,13 @@ const chatTranslations = {
         emptyStateSubtitle: "Wählen Sie einen Agenten und ein Modell, und geben Sie dann Ihre Nachricht ein, um zu beginnen.",
         removeAgentAria: "Ausgewählten Agenten entfernen",
         inputPlaceholderWithAgent: "Beschreiben Sie die Aufgabe Ihres Agenten...",
-        inputPlaceholderNoAgent: "Beschreiben Sie die Aufgabe Ihres Agenten oder erwähnen Sie @agent...",
+        inputPlaceholderNoAgent: "Beschreiben Sie die Mission Ihres Agenten oder erwähnen Sie @agent...",
         conversationSubjectDefault: "Gesprächsthema",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
     },
 };
 
@@ -1753,73 +1778,6 @@ const MicrophoneIcon: React.FC = () => (
 
 type Integration = 'teams' | 'github' | 'slack' | 'outlook' | 'sharepoint';
 
-const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
-    teams: {
-        label: "Microsoft Teams",
-        url: "https://teams.microsoft.com",
-        content: (
-            <img
-                src="/icons/teams.png"
-                alt="Microsoft Teams"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-            />
-        )
-    },
-    github: {
-        label: "GitHub",
-        url: "https://github.com",
-        content: (
-            <img
-                src="/icons/github.png"
-                alt="GitHub"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-            />
-        )
-    },
-    slack: {
-        label: "Slack",
-        url: "https://slack.com",
-        content: (
-            <img
-                src="/icons/slack.png"
-                alt="Slack"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-            />
-        )
-    },
-    outlook: {
-        label: "Outlook",
-        url: "https://outlook.live.com",
-        content: (
-            <img
-                src="/icons/outlook.png"
-                alt="Microsoft Outlook"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-            />
-        )
-    },
-    sharepoint: {
-        label: "SharePoint",
-        url: "https://sharepoint.com",
-        content: (
-            <img
-                src="/icons/sharepoint.png"
-                alt="Microsoft SharePoint"
-                width={32}
-                height={32}
-                style={{ display: 'block' }}
-            />
-        )
-    },
-};
 
 
 
@@ -1856,6 +1814,74 @@ export default function ChatInterface({
     const { userId, isAuthenticated } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
     const t = getChatTranslations(currentLanguage);
+
+    const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
+        teams: {
+            label: (t as any).teamsLabel,
+            url: "https://teams.microsoft.com",
+            content: (
+                <img
+                    src={teamsIcon}
+                    alt="Microsoft Teams"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        github: {
+            label: (t as any).githubLabel,
+            url: "https://github.com",
+            content: (
+                <img
+                    src={githubIcon}
+                    alt="GitHub"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        slack: {
+            label: (t as any).slackLabel,
+            url: "https://slack.com",
+            content: (
+                <img
+                    src={slackIcon}
+                    alt="Slack"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        outlook: {
+            label: (t as any).outlookLabel,
+            url: "https://outlook.live.com",
+            content: (
+                <img
+                    src={outlookIcon}
+                    alt="Microsoft Outlook"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        sharepoint: {
+            label: (t as any).sharepointLabel,
+            url: "https://sharepoint.com",
+            content: (
+                <img
+                    src={sharepointIcon}
+                    alt="Microsoft SharePoint"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+    };
 
     useEffect(() => {
         const handleStorageChange = () => {
@@ -3617,7 +3643,7 @@ export default function ChatInterface({
                                                         }}
                                                     >
                                                         <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                            {React.cloneElement(conf.content as React.ReactElement, { width: 20, height: 20 })}
+                                                            {React.cloneElement(conf.content as React.ReactElement<any>, { width: 20, height: 20 })}
                                                         </div>
                                                         <span>{conf.label}</span>
                                                     </div>
