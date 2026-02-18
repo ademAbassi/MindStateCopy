@@ -317,12 +317,20 @@
 
 .atb-bankSignatures {
   margin-top: 8px;
-  display: grid;
   width: 72%;
-  grid-template-columns: 1fr 150px;
-  row-gap: 20px;
-  column-gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
+
+.atb-bankSignRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+}
+.atb-bankSignLabel{ min-width:220px; }
+.atb-bankSignInput{ flex:1; max-width:260px; }
 
 .atb-bankSignLabel,
 .atb-bankSignValue {
@@ -480,4 +488,33 @@
 .atb-bankSignInput{
   flex:1;
   max-width:260px;
+}
+
+.atb-signFields{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.atb-signLieu{
+  width:180px;
+  border:none;
+  border-bottom:1px dotted #111827;
+  outline:none;
+  font-size:11px;
+  padding:2px 4px;
+}
+
+.atb-signText{
+  font-size:11px;
+}
+
+.atb-signDate{
+  width:150px;
+  border:none;
+  border-bottom:1px dotted #111827;
+  outline:none;
+  font-size:11px;
+  padding:2px 4px;
+  background:transparent;
 }

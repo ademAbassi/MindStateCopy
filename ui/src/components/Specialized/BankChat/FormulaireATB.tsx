@@ -149,6 +149,11 @@ type FormState = {
         chargeClientele: string;
         directeurAgence: string;
     };
+
+    signatureLieu: string;
+    signatureDate: string; // ISO yyyy-mm-dd (input type="date")
+
+
 };
 
 const SEXE_OPTIONS = ["Choisissez un élément", "Masculin", "Féminin"] as const;
@@ -294,6 +299,11 @@ const initialState: FormState = {
         chargeClientele: "",
         directeurAgence: "",
     },
+
+    signatureLieu: "",
+    signatureDate: "",
+
+
 };
 
 function cx(...classes: Array<string | false | undefined | null>) {
@@ -416,6 +426,30 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
     const formRef = useRef<HTMLDivElement | null>(null);
     const ocrInputRef = useRef<HTMLInputElement | null>(null);
 
+    const gridRefs = useRef<Array<Array<Array<HTMLInputElement | null>>>>(
+        BANK_ACCOUNT_BLOCKS.map((cellsCount) => Array.from({ length: 3 }, () => Array.from({ length: cellsCount }, () => null)))
+    );
+
+    const focusCell = (b: number, r: number, c: number) => {
+        gridRefs.current?.[b]?.[r]?.[c]?.focus();
+    };
+
+    const nextCell = (b: number, r: number, c: number) => {
+        const cols = BANK_ACCOUNT_BLOCKS[b];
+        if (c + 1 < cols) return { b, r, c: c + 1 };
+        if (r + 1 < 3) return { b, r: r + 1, c: 0 };
+        if (b + 1 < BANK_ACCOUNT_BLOCKS.length) return { b: b + 1, r: 0, c: 0 };
+        return null;
+    };
+
+    const prevCell = (b: number, r: number, c: number) => {
+        if (c - 1 >= 0) return { b, r, c: c - 1 };
+        if (r - 1 >= 0) return { b, r: r - 1, c: BANK_ACCOUNT_BLOCKS[b] - 1 };
+        if (b - 1 >= 0) return { b: b - 1, r: 2, c: BANK_ACCOUNT_BLOCKS[b - 1] - 1 };
+        return null;
+    };
+
+
     const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((p) => ({ ...p, [key]: value }));
 
     // =========================
@@ -433,6 +467,16 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
     type Coord = { page: number; x: number; y: number; width: number; height: number };
 
     const COORDS = {
+
+        // En-tête
+        agence: { page: 1, x: 121, y: 795, width: 89, height: 15 },
+        dateHeader: { page: 1, x: 240, y: 795, width: 84, height: 12 },
+        bnClient: { page: 1, x: 378, y: 794, width: 71, height: 14 },
+
+        segment_particulier: { page: 1, x: 171, y: 784, width: 14, height: 12 },
+        segment_professionnel: { page: 1, x: 342, y: 783, width: 12, height: 13 },
+
+
         // Page 1 - Identité
         prenom: { page: 1, x: 57, y: 726, width: 94, height: 10 },
         nom: { page: 1, x: 225, y: 710, width: 65, height: 12 },
@@ -634,6 +678,16 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
         // PAGE 2 - Contrôlé et approuvé par ✅
         chargeClientele: { page: 2, x: 109, y: 442, width: 128, height: 17 },
         directeurAgence: { page: 2, x: 115, y: 421, width: 124, height: 17 },
+
+        signatureLieu: { page: 2, x: 31, y: 560, width: 68, height: 14 },
+
+        signatureJour: { page: 2, x: 96, y: 559, width: 21, height: 18 },
+        signatureMois: { page: 2, x: 117, y: 560, width: 22, height: 15 },
+
+        // ✅ à ajuster si tu me donnes la vraie coord année
+        signatureAnnee: { page: 2, x: 144, y: 560, width: 44, height: 14 },
+
+
     } satisfies Record<string, Coord>;
 
     const GRID_COORDS: Coord[][][] = [
@@ -726,37 +780,43 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
         value: string,
         coord: Coord,
         baseSize = 8,
-        opts?: { paddingX?: number; paddingY?: number; centerX?: boolean }
+        opts?: {
+            align?: "left" | "center";   // X
+            valign?: "middle" | "bottom"; // Y
+            paddingX?: number;
+            paddingY?: number;
+        }
     ) => {
         if (!value || isPlaceholder(value)) return;
 
         const paddingX = opts?.paddingX ?? 1.5;
-        const paddingY = opts?.paddingY ?? 1.0;
+        const paddingY = opts?.paddingY ?? 0;
 
-        // On réduit la largeur utile avec le padding
+        const clean = (value ?? "").trim();
         const maxW = Math.max(0, coord.width - paddingX * 2);
 
-        const { text, size } = fitText(font, value, maxW, baseSize);
+        // fit text
+        let size = baseSize;
+        while (size > 5 && font.widthOfTextAtSize(clean, size) > maxW) size -= 0.5;
 
-        // Hauteur réelle approximative du texte à cette taille
+        const textW = font.widthOfTextAtSize(clean, size);
         const textH = font.heightAtSize(size);
 
-        // ✅ Y centré dans la box (coord.y = bas de la box)
-        const yCentered = coord.y + (coord.height - textH) / 2 + paddingY;
+        // X
+        const x =
+            (opts?.align ?? "left") === "center"
+                ? coord.x + (coord.width - textW) / 2
+                : coord.x + paddingX;
 
-        // ✅ X soit “padding left”, soit centré
-        const xLeft = coord.x + paddingX;
-        const textW = font.widthOfTextAtSize(text, size);
-        const xCentered = coord.x + (coord.width - textW) / 2;
+        // Y (coord.y = bottom)
+        const y =
+            (opts?.valign ?? "middle") === "middle"
+                ? coord.y + (coord.height - textH) / 2
+                : coord.y + paddingY;
 
-        page.drawText(text, {
-            x: opts?.centerX ? xCentered : xLeft,
-            y: yCentered,
-            size,
-            font,
-            color: rgb(0, 0, 0),
-        });
+        page.drawText(clean, { x, y, size, font, color: rgb(0, 0, 0) });
     };
+
 
     const drawGridCell = (page: any, font: PDFFont, value: string, coord: Coord, baseSize = 10) => {
         if (!value) return;
@@ -809,6 +869,14 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
         page.drawText(text, { x, y, size, font, color: rgb(0, 0, 0) });
     };
 
+    const splitISODate = (iso: string) => {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { d: "", m: "", y: "" };
+        const [y, m, d] = iso.split("-");
+        return { d, m, y };
+    };
+
+
+
 
     const downloadATBTemplatePDF = async () => {
         try {
@@ -832,10 +900,27 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
             const page1 = pdfDoc.getPage(0);
             const page2 = pdfDoc.getPage(1);
 
+            drawTextBox(page2, font, form.signatureLieu, COORDS.signatureLieu, 9);
+
+            const { d, m, y } = splitISODate(form.signatureDate);
+            drawTextBox(page2, font, d, COORDS.signatureJour, 9, { centerX: true });
+            drawTextBox(page2, font, m, COORDS.signatureMois, 9, { centerX: true });
+            drawTextBox(page2, font, y, COORDS.signatureAnnee, 9, { centerX: true });
+
+
+
 
 
             const fontSize = 8;
             const textColor = rgb(0, 0, 0);
+
+            drawTextBox(page1, font, form.agence, COORDS.agence, 8, { align: "center", valign: "middle" });
+            drawTextBox(page1, font, formatISOToFR(form.date), COORDS.dateHeader, 8, { align: "center", valign: "middle" });
+            drawTextBox(page1, font, form.bnDuClient, COORDS.bnClient, 8, { align: "center", valign: "middle" });
+
+            if (form.segment === "Compte particulier") drawDot(page1, COORDS.segment_particulier);
+            if (form.segment === "Professionnel") drawDot(page1, COORDS.segment_professionnel);
+
 
             drawTextBox(page1, font, form.prenom, COORDS.prenom, fontSize);
             drawTextBox(page1, font, form.nomFamille, COORDS.nom, fontSize);
@@ -1009,8 +1094,8 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
             drawGrid(2, 3, 4, "g3");
 
             // ===== PAGE 2 : Contrôlé et approuvé par =====
-            drawTextBox(page2, font, form.bankApproval.chargeClientele, COORDS.chargeClientele, 8);
-            drawTextBox(page2, font, form.bankApproval.directeurAgence, COORDS.directeurAgence, 8);
+            drawTextBox(page2, font, form.bankApproval.chargeClientele, COORDS.chargeClientele, 8, { valign: "middle" });
+            drawTextBox(page2, font, form.bankApproval.directeurAgence, COORDS.directeurAgence, 8, { valign: "middle" });
 
             // ✅ Save + download
             const pdfBytes = await pdfDoc.save();
@@ -2477,7 +2562,24 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                     </p>
 
                     <div className="atb-signRow">
-                        <div>. . . . . . . . . . . . . . . . . . . . le . . . . . / . . . . . / . . . . . . . . . .</div>
+                        <div className="atb-signFields">
+                            <input
+                                className="atb-signLieu"
+                                placeholder="Lieu"
+                                value={form.signatureLieu}
+                                onChange={(e) => set("signatureLieu", e.target.value)}
+                            />
+
+                            <span className="atb-signText">le</span>
+
+                            <input
+                                className="atb-signDate"
+                                type="date"
+                                value={form.signatureDate}
+                                onChange={(e) => set("signatureDate", e.target.value)}
+                            />
+                        </div>
+
                         <div className="atb-bold">Signature du client</div>
                     </div>
                 </div>
@@ -2499,22 +2601,64 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                                             {Array.from({ length: cellsCount }).map((_, cellIdx) => (
                                                 <input
                                                     key={cellIdx}
+                                                    ref={(el) => {
+                                                        if (!gridRefs.current[blockIdx]) return;
+                                                        if (!gridRefs.current[blockIdx][rowIdx]) return;
+                                                        gridRefs.current[blockIdx][rowIdx][cellIdx] = el;
+                                                    }}
                                                     type="text"
+                                                    inputMode="numeric"
                                                     className="atb-bankAccountCell"
                                                     maxLength={1}
                                                     value={form.bankAccountNumbers[blockIdx]?.[rowIdx]?.[cellIdx] ?? ""}
                                                     onChange={(e) => {
-                                                        const nextChar = e.target.value.slice(0, 1);
+                                                        const nextChar = (e.target.value ?? "").slice(0, 1);
+
                                                         set(
                                                             "bankAccountNumbers",
                                                             form.bankAccountNumbers.map((block, bIdx) =>
                                                                 block.map((row, rIdx) =>
-                                                                    row.map((cell, cIdx) => (bIdx === blockIdx && rIdx === rowIdx && cIdx === cellIdx ? nextChar : cell))
+                                                                    row.map((cell, cIdx) =>
+                                                                        bIdx === blockIdx && rIdx === rowIdx && cIdx === cellIdx ? nextChar : cell
+                                                                    )
                                                                 )
                                                             )
                                                         );
+
+                                                        // ✅ Auto-next si on a saisi un char
+                                                        if (nextChar) {
+                                                            const n = nextCell(blockIdx, rowIdx, cellIdx);
+                                                            if (n) focusCell(n.b, n.r, n.c);
+                                                        }
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        const currentValue = form.bankAccountNumbers[blockIdx]?.[rowIdx]?.[cellIdx] ?? "";
+
+                                                        if (e.key === "Backspace" && !currentValue) {
+                                                            const p = prevCell(blockIdx, rowIdx, cellIdx);
+                                                            if (p) {
+                                                                e.preventDefault();
+                                                                focusCell(p.b, p.r, p.c);
+                                                            }
+                                                        }
+
+                                                        if (e.key === "ArrowRight") {
+                                                            const n = nextCell(blockIdx, rowIdx, cellIdx);
+                                                            if (n) {
+                                                                e.preventDefault();
+                                                                focusCell(n.b, n.r, n.c);
+                                                            }
+                                                        }
+                                                        if (e.key === "ArrowLeft") {
+                                                            const p = prevCell(blockIdx, rowIdx, cellIdx);
+                                                            if (p) {
+                                                                e.preventDefault();
+                                                                focusCell(p.b, p.r, p.c);
+                                                            }
+                                                        }
                                                     }}
                                                 />
+
                                             ))}
                                         </div>
                                     ))}
@@ -2581,35 +2725,18 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
 
             {/* Actions */}
             <div className={cx("atb-actions", isExporting && "atb-hidden")}>
-                <button type="button" className="atb-btn" onClick={() => setForm(initialState)}>
-                    Réinitialiser
-                </button>
+                
 
-                <button type="button" className="atb-btn atb-btnPrimary" onClick={() => void exportPDF()}>
-                    Exporter en PDF (Canvas)
-                </button>
+                
 
                 <button type="button" className="atb-btn atb-btnPrimary" onClick={() => void downloadATBTemplatePDF()}>
                     Télécharger Template rempli
                 </button>
 
-                <input
-                    ref={ocrInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/heic,application/pdf"
-                    onChange={handleOCRUpload}
-                    style={{ display: "none" }}
-                />
-                <button type="button" className="atb-btn atb-btnOcr" disabled={isOcrLoading} onClick={() => ocrInputRef.current?.click()}>
-                    {isOcrLoading ? "Analyse en cours..." : "Scanner CIN (OCR)"}
-                </button>
+                
             </div>
 
-            {ocrMessage && (
-                <div className={cx("atb-ocrMsg", ocrMessage.type === "success" ? "atb-ocrSuccess" : "atb-ocrError", isExporting && "atb-hidden")}>
-                    {ocrMessage.text}
-                </div>
-            )}
+        
         </div>
     );
 }
