@@ -32,6 +32,8 @@ interface CarteGriseData {
     "Adresse": string;
     "CIN": string;
     "DPMC": string;
+    "Immatriculation": string;
+    "Marque": string;
 }
 
 type OCRTranslations = {
@@ -120,6 +122,8 @@ type OCRTranslations = {
     adresseLabel: string;
     cinLabel: string;
     dpmcLabel: string;
+    immatriculationLabel: string;
+    marqueLabel: string;
 
     pdfLabels: Record<string, string>;
 
@@ -228,12 +232,16 @@ const ocrTranslations: Record<string, OCRTranslations> = {
         adresseLabel: "Adresse",
         cinLabel: "N° CIN",
         dpmcLabel: "DPMC",
+        immatriculationLabel: "Immatriculation",
+        marqueLabel: "Marque",
 
         pdfLabels: {
             "Nom et Prénom": "Nom et Prénom",
             "Adresse": "Adresse",
             "CIN": "N° Carte",
             "DPMC": "DPMC",
+            "Immatriculation": "Immatriculation",
+            "Marque": "Marque",
         },
 
         // Nouveaux libellés
@@ -339,12 +347,16 @@ const ocrTranslations: Record<string, OCRTranslations> = {
         adresseLabel: "Address",
         cinLabel: "ID No.",
         dpmcLabel: "DPMC",
+        immatriculationLabel: "Registration No.",
+        marqueLabel: "Make/Brand",
 
         pdfLabels: {
             "Nom et Prénom": "Name and Surname",
             "Adresse": "Address",
             "CIN": "ID No.",
             "DPMC": "DPMC",
+            "Immatriculation": "Registration No.",
+            "Marque": "Make/Brand",
         },
 
         // New labels
@@ -415,6 +427,8 @@ const CarteGriseForm: React.FC<{
         "Adresse": "",
         "CIN": "",
         "DPMC": "",
+        "Immatriculation": "",
+        "Marque": "",
     });
 
     useEffect(() => {
@@ -560,18 +574,99 @@ const CarteGriseForm: React.FC<{
         doc.save(t.pdfFileName);
     };
 
+    const fillMockData = () => {
+        setFormData({
+            "Nom et Prénom": "Mohamed AL OBEIDI",
+            "Adresse": "Avenue Habib Bourguiba, Tunis",
+            "CIN": "12345678",
+            "DPMC": "20/01/2020",
+            "Immatriculation": "123 TUN 4567",
+            "Marque": "VOLKSWAGEN GOLF 7",
+        });
+    };
+
     return (
         <form onSubmit={handleSubmit} className="space-y-8">
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                    <label className="text-sm font-semibold text-gray-700">{t.nomPrenomLabel}</label>
+                    <input
+                        type="text"
+                        name="Nom et Prénom"
+                        value={formData["Nom et Prénom"]}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-sm font-semibold text-gray-700">{t.cinLabel}</label>
+                    <input
+                        type="text"
+                        name="CIN"
+                        value={formData["CIN"]}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-sm font-semibold text-gray-700">{t.adresseLabel}</label>
+                    <input
+                        type="text"
+                        name="Adresse"
+                        value={formData["Adresse"]}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-sm font-semibold text-gray-700">{t.dpmcLabel}</label>
+                    <input
+                        type="text"
+                        name="DPMC"
+                        value={formData["DPMC"]}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-sm font-semibold text-gray-700">{t.immatriculationLabel}</label>
+                    <input
+                        type="text"
+                        name="Immatriculation"
+                        value={formData["Immatriculation"]}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <label className="text-sm font-semibold text-gray-700">{t.marqueLabel}</label>
+                    <input
+                        type="text"
+                        name="Marque"
+                        value={formData["Marque"]}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
+                    />
+                </div>
+            </div>
 
             <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="px-8 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
-                >
-                    {t.cancel}
-                </button>
+                <div className="flex gap-2">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
+                    >
+                        {t.cancel}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={fillMockData}
+                        className="px-6 py-3 border border-blue-200 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 font-medium transition-colors"
+                    >
+                        Mock Data
+                    </button>
+                </div>
                 <div className="flex gap-3">
                     <button
                         type="button"
@@ -723,11 +818,16 @@ const Insurance: React.FC = () => {
 
     const transformOCRToCarteGrise = (ocrData: OCRResponseData): Partial<CarteGriseData> => {
         const dataInLang = getDataInLanguage(ocrData, dataLanguage);
+        const fr = ocrData.frenchData as any;
+        const ar = ocrData.arabicData as any;
+
         return {
-            "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || "",
-            "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || "",
-            "CIN": dataInLang.numeroCarte || "",
-            "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : "",
+            "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || (fr?.nom_prenom) || "",
+            "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || (fr?.adresse) || "",
+            "CIN": dataInLang.numeroCarte || (fr?.numero_cin) || "",
+            "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : (fr?.dpmc) || "",
+            "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
+            "Marque": (fr?.marque) || "",
         };
     };
 
@@ -1094,8 +1194,8 @@ const Insurance: React.FC = () => {
                                                 />
                                             </div>
                                             <div className="flex-1">
-                                                <div className="font-medium text-gray-800 truncate">{currentFile.name}</div>
-                                                <div className="text-sm text-gray-500">{(currentFile.size / 1024).toFixed(2)} Ko</div>
+                                                <div className="font-medium text-gray-800 truncate">{currentFile?.name}</div>
+                                                <div className="text-sm text-gray-500">{(currentFile?.size || 0 / 1024).toFixed(2)} Ko</div>
                                             </div>
                                             <button
                                                 onClick={() => handleRemoveFile(currentUploadStep)}
@@ -1258,6 +1358,18 @@ const Insurance: React.FC = () => {
                                             <div className="bg-white/70 p-2 rounded">
                                                 <span className="text-gray-600 font-medium">{t.dpmcLabel}:</span>{" "}
                                                 {carteGriseData["DPMC"]}
+                                            </div>
+                                        )}
+                                        {carteGriseData["Immatriculation"] && (
+                                            <div className="bg-white/70 p-2 rounded">
+                                                <span className="text-gray-600 font-medium">{t.immatriculationLabel}:</span>{" "}
+                                                {carteGriseData["Immatriculation"]}
+                                            </div>
+                                        )}
+                                        {carteGriseData["Marque"] && (
+                                            <div className="bg-white/70 p-2 rounded">
+                                                <span className="text-gray-600 font-medium">{t.marqueLabel}:</span>{" "}
+                                                {carteGriseData["Marque"]}
                                             </div>
                                         )}
                                     </div>
