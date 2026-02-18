@@ -28,12 +28,12 @@ import { ComarOCR } from "./ComarOCR";
 
 // ============= TYPES POUR CARTE GRISE =============
 interface CarteGriseData {
+    "Immatriculation": string;
+    "Marque": string;
     "Nom et Prénom": string;
     "Adresse": string;
     "CIN": string;
     "DPMC": string;
-    "Immatriculation": string;
-    "Marque": string;
 }
 
 type OCRTranslations = {
@@ -415,274 +415,6 @@ const transformCombinedToComar = (
     return result;
 };
 
-// ─── Formulaire Carte Grise ─────────────────────────────────────
-const CarteGriseForm: React.FC<{
-    initialData?: Partial<CarteGriseData>;
-    onSubmit: (data: CarteGriseData) => void;
-    onBack?: () => void;
-    t: OCRTranslations;
-}> = ({ initialData, onSubmit, onBack, t }) => {
-    const [formData, setFormData] = useState<CarteGriseData>({
-        "Nom et Prénom": "",
-        "Adresse": "",
-        "CIN": "",
-        "DPMC": "",
-        "Immatriculation": "",
-        "Marque": "",
-    });
-
-    useEffect(() => {
-        if (initialData) {
-            console.log("Initial data reçu:", initialData);
-            setFormData((prev) => ({ ...prev, ...initialData }));
-        }
-    }, [initialData]);
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        onSubmit(formData);
-    };
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-    };
-
-    const downloadPDF = async () => {
-        if (!formData) return;
-
-        const doc = new jsPDF({
-            orientation: "portrait",
-            unit: "mm",
-            format: "a4",
-        });
-
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const margin = 20;
-        const contentWidth = pageWidth - margin * 2;
-
-        try {
-            const logoImg = new Image();
-            logoImg.crossOrigin = "anonymous";
-            logoImg.src = "/MSAI.png";
-
-            await new Promise<void>((resolve) => {
-                logoImg.onload = () => {
-                    try {
-                        const logoHeightMM = 6;
-                        const aspect =
-                            (logoImg.naturalWidth || logoImg.width) /
-                            (logoImg.naturalHeight || logoImg.height || 1);
-                        const logoWidthMM = logoHeightMM * aspect;
-                        const scale = 3;
-
-                        const canvas = document.createElement("canvas");
-                        canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
-                        canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
-                        const ctx = canvas.getContext("2d");
-                        if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
-
-                        const pngDataUrl = canvas.toDataURL("image/png");
-
-                        doc.setFontSize(9);
-                        doc.setTextColor(107, 114, 128);
-
-                        const copyrightText = t.generatedBy;
-                        const textWidth = doc.getTextWidth(copyrightText);
-                        const spacing = 2;
-                        const totalWidth = logoWidthMM + spacing + textWidth;
-
-                        const groupX = (pageWidth - totalWidth) / 2;
-                        const groupYTop = 18;
-
-                        doc.addImage(
-                            pngDataUrl,
-                            "PNG",
-                            groupX,
-                            groupYTop,
-                            logoWidthMM,
-                            logoHeightMM,
-                        );
-                        doc.text(
-                            copyrightText,
-                            groupX + logoWidthMM + spacing,
-                            groupYTop + logoHeightMM * 0.7,
-                        );
-                    } catch (e) {
-                        console.error("Logo error", e);
-                    }
-                    resolve();
-                };
-                logoImg.onerror = () => resolve();
-            });
-        } catch (e) {
-            /* fallback */
-        }
-
-        doc.setDrawColor(229, 231, 235);
-        doc.line(margin, 35, pageWidth - margin, 35);
-
-        const fieldLabels = t.pdfLabels;
-
-        const htmlContent = Object.entries(formData)
-            .map(([key, value]) => {
-                if (!value) return "";
-                const label = fieldLabels[key] || key;
-                return `
-          <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
-            <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
-            <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
-          </div>
-        `;
-            })
-            .join("");
-
-        const tempDiv = document.createElement("div");
-        tempDiv.style.cssText = `
-      position: absolute;
-      left: -9999px;
-      width: ${contentWidth * 3.78}px;
-      font-family: 'Arial', sans-serif;
-      padding: 40px;
-      background: white;
-      direction: ltr;
-    `;
-        tempDiv.innerHTML = `
-      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
-      <div style="font-size: 14px; line-height: 1.6;">
-        ${htmlContent}
-      </div>
-    `;
-
-        document.body.appendChild(tempDiv);
-
-        const html2canvas = (await import("html2canvas")).default;
-        const canvas = await html2canvas(tempDiv, {
-            scale: 2,
-            useCORS: true,
-            logging: false,
-            backgroundColor: "#ffffff",
-        });
-
-        document.body.removeChild(tempDiv);
-
-        const imgData = canvas.toDataURL("image/png");
-        const imgWidth = contentWidth;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-        doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
-        doc.save(t.pdfFileName);
-    };
-
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">{t.nomPrenomLabel}</label>
-                    <input
-                        type="text"
-                        name="Nom et Prénom"
-                        value={formData["Nom et Prénom"]}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">{t.cinLabel}</label>
-                    <input
-                        type="text"
-                        name="CIN"
-                        value={formData["CIN"]}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">{t.adresseLabel}</label>
-                    <input
-                        type="text"
-                        name="Adresse"
-                        value={formData["Adresse"]}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">{t.dpmcLabel}</label>
-                    <input
-                        type="text"
-                        name="DPMC"
-                        value={formData["DPMC"]}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">{t.immatriculationLabel}</label>
-                    <input
-                        type="text"
-                        name="Immatriculation"
-                        value={formData["Immatriculation"]}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">{t.marqueLabel}</label>
-                    <input
-                        type="text"
-                        name="Marque"
-                        value={formData["Marque"]}
-                        onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none"
-                    />
-                </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row justify-between gap-4 pt-8 border-t border-gray-200">
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium transition-colors hover:border-gray-400"
-                    >
-                        {t.cancel}
-                    </button>
-                </div>
-                <div className="flex gap-3">
-                    <button
-                        type="button"
-                        onClick={downloadPDF}
-                        className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-600 shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-3 font-medium group"
-                        title={t.downloadPdfTitle}
-                    >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="20"
-                            height="20"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="group-hover:scale-110 transition-transform"
-                        >
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="7 10 12 15 17 10" />
-                            <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                        <span>{t.downloadPdf}</span>
-                    </button>
-
-                </div>
-            </div>
-        </form>
-    );
-};
-
-// ─── Main Page Component ───────────────────────────────────────────────────
 const Insurance: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -805,12 +537,12 @@ const Insurance: React.FC = () => {
         const ar = ocrData.arabicData as any;
 
         return {
+            "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
+            "Marque": (fr?.marque) || "",
             "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || (fr?.nom_prenom) || "",
             "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || (fr?.adresse) || "",
             "CIN": dataInLang.numeroCarte || (fr?.numero_cin) || "",
             "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : (fr?.dpmc) || "",
-            "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
-            "Marque": (fr?.marque) || "",
         };
     };
 
@@ -893,6 +625,137 @@ const Insurance: React.FC = () => {
         }
     };
 
+    const handleCarteGriseChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setCarteGriseData((prev) => prev ? ({ ...prev, [name]: value }) : null);
+    };
+
+    const downloadPDF = async () => {
+        if (!carteGriseData) return;
+
+        const doc = new jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4",
+        });
+
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 20;
+        const contentWidth = pageWidth - margin * 2;
+
+        try {
+            const logoImg = new Image();
+            logoImg.crossOrigin = "anonymous";
+            logoImg.src = "/MSAI.png";
+
+            await new Promise<void>((resolve) => {
+                logoImg.onload = () => {
+                    try {
+                        const logoHeightMM = 6;
+                        const aspect =
+                            (logoImg.naturalWidth || logoImg.width) /
+                            (logoImg.naturalHeight || logoImg.height || 1);
+                        const logoWidthMM = logoHeightMM * aspect;
+                        const scale = 3;
+
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.round((logoImg.naturalWidth || 300) * scale);
+                        canvas.height = Math.round((logoImg.naturalHeight || 150) * scale);
+                        const ctx = canvas.getContext("2d");
+                        if (ctx) ctx.drawImage(logoImg, 0, 0, canvas.width, canvas.height);
+
+                        const pngDataUrl = canvas.toDataURL("image/png");
+
+                        doc.setFontSize(9);
+                        doc.setTextColor(107, 114, 128);
+
+                        const copyrightText = t.generatedBy;
+                        const textWidth = doc.getTextWidth(copyrightText);
+                        const spacing = 2;
+                        const totalWidth = logoWidthMM + spacing + textWidth;
+
+                        const groupX = (pageWidth - totalWidth) / 2;
+                        const groupYTop = 18;
+
+                        doc.addImage(
+                            pngDataUrl,
+                            "PNG",
+                            groupX,
+                            groupYTop,
+                            logoWidthMM,
+                            logoHeightMM,
+                        );
+                        doc.text(
+                            copyrightText,
+                            groupX + logoWidthMM + spacing,
+                            groupYTop + logoHeightMM * 0.7,
+                        );
+                    } catch (e) {
+                        console.error("Logo error", e);
+                    }
+                    resolve();
+                };
+                logoImg.onerror = () => resolve();
+            });
+        } catch (e) {
+            /* fallback */
+        }
+
+        doc.setDrawColor(229, 231, 235);
+        doc.line(margin, 35, pageWidth - margin, 35);
+
+        const fieldLabels = t.pdfLabels;
+
+        const htmlContent = Object.entries(carteGriseData)
+            .map(([key, value]) => {
+                if (!value) return "";
+                const label = fieldLabels[key] || key;
+                return `
+          <div style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <span style="font-weight: bold; color: #333; font-size: 14px;">${label} :</span>
+            <span style="font-size: 16px; margin-left: 10px; color: #000;">${value}</span>
+          </div>
+        `;
+            })
+            .join("");
+
+        const tempDiv = document.createElement("div");
+        tempDiv.style.cssText = `
+      position: absolute;
+      left: -9999px;
+      width: ${contentWidth * 3.78}px;
+      font-family: 'Arial', sans-serif;
+      padding: 40px;
+      background: white;
+      direction: ltr;
+    `;
+        tempDiv.innerHTML = `
+      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
+      <div style="font-size: 14px; line-height: 1.6;">
+        ${htmlContent}
+      </div>
+    `;
+
+        document.body.appendChild(tempDiv);
+
+        const html2canvas = (await import("html2canvas")).default;
+        const canvas = await html2canvas(tempDiv, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: "#ffffff",
+        });
+
+        document.body.removeChild(tempDiv);
+
+        const imgData = canvas.toDataURL("image/png");
+        const imgWidth = contentWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        doc.addImage(imgData, "PNG", margin, 45, imgWidth, imgHeight);
+        doc.save(t.pdfFileName);
+    };
+
     const handleRemoveFile = (step: "cinFront" | "cinBack" | "carteGrise") => {
         if (step === "cinFront") {
             if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
@@ -913,9 +776,6 @@ const Insurance: React.FC = () => {
         }
     };
 
-    const handleFormSubmit = (formData: CarteGriseData) => {
-        navigate(-1);
-    };
 
     const handleContinueToComar = (formData: CarteGriseData) => {
         const transformedData = transformCombinedToComar(combinedCinData, formData);
@@ -1318,64 +1178,81 @@ const Insurance: React.FC = () => {
                                             <p className="text-sm text-green-700">{t.ocrDataSubtitle} ({dataLanguage === "french" ? "Français" : "العربية"})</p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-1 gap-3 text-sm">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                        <div className="bg-white/70 p-3 rounded-lg border border-green-200">
+                                            <label className="text-gray-600 font-semibold block mb-1">{t.immatriculationLabel}</label>
+                                            <input
+                                                type="text"
+                                                name="Immatriculation"
+                                                value={carteGriseData["Immatriculation"] || ""}
+                                                onChange={handleCarteGriseChange}
+                                                className="w-full bg-transparent border-b border-green-300 focus:border-green-600 outline-none py-1 transition-colors"
+                                            />
+                                        </div>
+                                        <div className="bg-white/70 p-3 rounded-lg border border-green-200">
+                                            <label className="text-gray-600 font-semibold block mb-1">{t.marqueLabel}</label>
+                                            <input
+                                                type="text"
+                                                name="Marque"
+                                                value={carteGriseData["Marque"] || ""}
+                                                onChange={handleCarteGriseChange}
+                                                className="w-full bg-transparent border-b border-green-300 focus:border-green-600 outline-none py-1 transition-colors"
+                                            />
+                                        </div>
                                         {carteGriseData["Nom et Prénom"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.nomPrenomLabel}:</span>{" "}
-                                                {carteGriseData["Nom et Prénom"]}
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.nomPrenomLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["Nom et Prénom"]}</span>
                                             </div>
                                         )}
                                         {carteGriseData["Adresse"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.adresseLabel}:</span>{" "}
-                                                {carteGriseData["Adresse"]}
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.adresseLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["Adresse"]}</span>
                                             </div>
                                         )}
                                         {carteGriseData["CIN"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.cinLabel}:</span>{" "}
-                                                {carteGriseData["CIN"]}
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.cinLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["CIN"]}</span>
                                             </div>
                                         )}
                                         {carteGriseData["DPMC"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.dpmcLabel}:</span>{" "}
-                                                {carteGriseData["DPMC"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["Immatriculation"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.immatriculationLabel}:</span>{" "}
-                                                {carteGriseData["Immatriculation"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["Marque"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.marqueLabel}:</span>{" "}
-                                                {carteGriseData["Marque"]}
+                                            <div className="bg-white/50 p-2 rounded">
+                                                <span className="text-gray-500">{t.dpmcLabel}:</span>{" "}
+                                                <span className="font-medium">{carteGriseData["DPMC"]}</span>
                                             </div>
                                         )}
                                     </div>
+
+                                    <div className="mt-8 flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-green-200">
+                                        <div className="flex gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={resetScan}
+                                                className="px-6 py-2.5 border border-green-300 rounded-lg hover:bg-green-100 text-green-700 font-medium transition-colors"
+                                            >
+                                                {t.cancel}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={downloadPDF}
+                                                className="px-6 py-2.5 bg-white border border-green-300 text-green-700 rounded-lg hover:bg-green-100 transition-all flex items-center gap-2 font-medium"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+                                                {t.downloadPdf}
+                                            </button>
+                                        </div>
+                                        <button
+                                            onClick={() => handleContinueToComar(carteGriseData as CarteGriseData)}
+                                            className="px-8 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 shadow-md hover:shadow-lg transition-all font-bold flex items-center justify-center gap-2"
+                                        >
+                                            <Car className="w-5 h-5" />
+                                            <span>{t.continueToComar}</span>
+                                        </button>
+                                    </div>
                                 </div>
                             )}
-
-                            <CarteGriseForm
-                                initialData={carteGriseData || undefined}
-                                onSubmit={handleFormSubmit}
-                                onBack={resetScan}
-                                t={t}
-                            />
-
-                            <div className="mt-4 flex justify-end">
-                                <button
-                                    onClick={() => carteGriseData && handleContinueToComar(carteGriseData as CarteGriseData)}
-                                    className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-md hover:shadow-lg transition-all font-medium flex items-center gap-2"
-                                    disabled={!carteGriseData}
-                                >
-                                    <Car className="w-5 h-5" />
-                                    <span>{t.continueToComar}</span>
-                                </button>
-                            </div>
                         </div>
                     </div>
                 )}
