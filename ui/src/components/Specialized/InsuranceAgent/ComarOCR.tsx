@@ -115,9 +115,11 @@ interface ComarFormData {
   gardien: "oui" | "non" | "";
   nom_assureur_domicile: string;
 
-  // Signature
+  // Signature & Declaration
   dateSignature: string;
   signature?: string;
+  declarationSanctionsConfirmee: boolean;
+  signatureCanvas?: string;
 }
 
 interface ComarOCRProps {
@@ -129,6 +131,29 @@ interface ComarOCRProps {
   autoFilledFields?: string[];
 }
 
+// Helper function to parse dates from OCR (handles DD/MM/YYYY and YYYY/MM/DD formats)
+const parseDateString = (dateStr: string | Date | undefined): string => {
+  if (!dateStr) return "";
+  if (dateStr instanceof Date) {
+    return dateStr.toLocaleDateString('fr-FR');
+  }
+  
+  const str = String(dateStr);
+  // Handle DD/MM/YYYY format
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+    return str;
+  }
+  // Handle YYYY/MM/DD format (convert to DD/MM/YYYY)
+  if (/^\d{4}\/\d{2}\/\d{2,4}$/.test(str)) {
+    const parts = str.split('/');
+    const year = parts[0];
+    const month = parts[1];
+    const day = parts[2].padStart(2, '0');
+    return `${day}/${month}/${year}`;
+  }
+  return str;
+};
+
 const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData => ({
   // From OCR - Identité
   nom_prenom_raison_sociale: ocrData?.nameOrCompanyName && ocrData?.firstName 
@@ -136,9 +161,7 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
     : "",
   profession_souscripteur: ocrData?.profession || "",
   cin_passeport_num_souscripteur: ocrData?.idNumber || "",
-  cin_passeport_date_souscripteur: ocrData?.idIssueDate instanceof Date
-    ? ocrData.idIssueDate.toLocaleDateString('fr-FR')
-    : "",
+  cin_passeport_date_souscripteur: parseDateString(ocrData?.idIssueDate),
   identifiant_unique: "",
   telephone_souscripteur: "",
   fax_souscripteur: "",
@@ -154,15 +177,11 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
   residence_assure: ocrData?.address || "",
   ville_assure: "",
   code_postal_assure: "",
-  date_naissance_assure: ocrData?.dateOfBirth instanceof Date 
-    ? ocrData.dateOfBirth.toLocaleDateString('fr-FR')
-    : "",
+  date_naissance_assure: parseDateString(ocrData?.dateOfBirth),
   lieu_naissance_assure: ocrData?.placeOfBirth || "",
   profession_assure: ocrData?.profession || "",
   cin_passeport_num_assure: ocrData?.idNumber || "",
-  cin_passeport_date_assure: ocrData?.idIssueDate instanceof Date
-    ? ocrData.idIssueDate.toLocaleDateString('fr-FR')
-    : "",
+  cin_passeport_date_assure: parseDateString(ocrData?.idIssueDate),
   numero_permis_conduire: "",
   permis_delivre_le: "",
   permis_delivre_a: "",
@@ -256,6 +275,8 @@ const getInitialFormData = (ocrData?: Partial<BankBhFormData>): ComarFormData =>
 
   dateSignature: new Date().toLocaleDateString('fr-FR'),
   signature: undefined,
+  declarationSanctionsConfirmee: false,
+  signatureCanvas: undefined,
 });
 
 export const ComarOCR: React.FC<ComarOCRProps> = ({
@@ -275,37 +296,40 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
 
   useEffect(() => {
     const t = translationsRef.current;
-    const d = initialDataRef.current;
-    const next = dataLanguage === "arabic" ? t?.arabic || t?.french || d : t?.french || d;
-
-    if (next) {
-      console.log("📥 Receiving OCR data (", dataLanguage, "):", next);
-      setFormData(prev => ({
-        ...prev,
-        nom_prenom_raison_sociale: next.nameOrCompanyName && next.firstName 
-          ? `${next.nameOrCompanyName} ${next.firstName}` 
-          : prev.nom_prenom_raison_sociale,
-        nom_prenom_assure: next.nameOrCompanyName && next.firstName 
-          ? `${next.nameOrCompanyName} ${next.firstName}` 
-          : prev.nom_prenom_assure,
-        date_naissance_assure: next.dateOfBirth instanceof Date 
-          ? next.dateOfBirth.toLocaleDateString('fr-FR')
-          : prev.date_naissance_assure,
-        lieu_naissance_assure: next.placeOfBirth || prev.lieu_naissance_assure,
-        cin_passeport_num_souscripteur: next.idNumber || prev.cin_passeport_num_souscripteur,
-        cin_passeport_num_assure: next.idNumber || prev.cin_passeport_num_assure,
-        cin_passeport_date_souscripteur: next.idIssueDate instanceof Date
-          ? next.idIssueDate.toLocaleDateString('fr-FR')
-          : prev.cin_passeport_date_souscripteur,
-        cin_passeport_date_assure: next.idIssueDate instanceof Date
-          ? next.idIssueDate.toLocaleDateString('fr-FR')
-          : prev.cin_passeport_date_assure,
-        adresse_souscripteur: next.address || prev.adresse_souscripteur,
-        residence_assure: next.address || prev.residence_assure,
-        profession_souscripteur: next.profession || prev.profession_souscripteur,
-        profession_assure: next.profession || prev.profession_assure,
-      }));
+    if (!t) {
+      console.log("⚠️ No translations available");
+      return;
     }
+
+    // Get the correct translation based on selected language
+    const translation = dataLanguage === "arabic" ? t.arabic : t.french;
+    if (!translation) {
+      console.log("⚠️ No translation for language:", dataLanguage);
+      return;
+    }
+
+    console.log("📥 Receiving OCR translation data (", dataLanguage, "):", translation);
+    
+    setFormData(prev => ({
+      ...prev,
+      // Update all identity fields from translation
+      nom_prenom_raison_sociale: translation.nom && translation.prenom 
+        ? `${translation.nom} ${translation.prenom}` 
+        : prev.nom_prenom_raison_sociale,
+      nom_prenom_assure: translation.nom && translation.prenom 
+        ? `${translation.nom} ${translation.prenom}` 
+        : prev.nom_prenom_assure,
+      date_naissance_assure: translation.dateNaissance || prev.date_naissance_assure,
+      lieu_naissance_assure: translation.lieuNaissance || prev.lieu_naissance_assure,
+      cin_passeport_num_souscripteur: translation.numeroCarte || prev.cin_passeport_num_souscripteur,
+      cin_passeport_num_assure: translation.numeroCarte || prev.cin_passeport_num_assure,
+      cin_passeport_date_souscripteur: translation.dateEtablissement || prev.cin_passeport_date_souscripteur,
+      cin_passeport_date_assure: translation.dateEtablissement || prev.cin_passeport_date_assure,
+      adresse_souscripteur: translation.adresse || prev.adresse_souscripteur,
+      residence_assure: translation.adresse || prev.residence_assure,
+      profession_souscripteur: translation.profession || prev.profession_souscripteur,
+      profession_assure: translation.profession || prev.profession_assure,
+    }));
   }, [dataLanguage]);
 
   const handleInputChange = (field: keyof ComarFormData, value: any) => {
@@ -379,16 +403,16 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       page1.drawText(formData.email_assure, { x: 687, y: 353, size: fontSize, font, color: textColor });
 
       // Situation familiale (checkboxes)
-      if (formData.situation_familiale === "celibataire") page1.drawText("X", { x: 730, y: 313, size: 12, font, color: textColor });
-      if (formData.situation_familiale === "marie") page1.drawText("X", { x: 858, y: 313, size: 12, font, color: textColor });
-      if (formData.situation_familiale === "divorce") page1.drawText("X", { x: 1116, y: 313, size: 12, font, color: textColor });
-      if (formData.situation_familiale === "veuf") page1.drawText("X", { x: 1000, y: 313, size: 12, font, color: textColor });
-      page1.drawText(formData.nb_personnes_meme_toit, { x: 915, y: 291, size: fontSize, font, color: textColor });
+      if (formData.situation_familiale === "celibataire") page1.drawText("X", { x: 730, y: 308, size: 12, font, color: textColor });
+      if (formData.situation_familiale === "marie") page1.drawText("X", { x: 858, y: 308, size: 12, font, color: textColor });
+      if (formData.situation_familiale === "divorce") page1.drawText("X", { x: 1116, y: 308, size: 12, font, color: textColor });
+      if (formData.situation_familiale === "veuf") page1.drawText("X", { x: 1000, y: 308, size: 12, font, color: textColor });
+      page1.drawText(formData.nb_personnes_meme_toit, { x: 915, y: 285, size: fontSize, font, color: textColor });
 
       // Usage véhicule
       page1.drawText(formData.usage_vehicule, { x: 951, y: 242, size: fontSize, font, color: textColor });
-      if (formData.transport_matieres_dangereuses === "oui") page1.drawText("X", { x: 948, y: 201, size: 12, font, color: textColor });
-      if (formData.transport_matieres_dangereuses === "non") page1.drawText("X", { x: 1000, y: 201, size: 12, font, color: textColor });
+      if (formData.transport_matieres_dangereuses === "oui") page1.drawText("X", { x: 948, y: 195, size: 12, font, color: textColor });
+      if (formData.transport_matieres_dangereuses === "non") page1.drawText("X", { x: 1000, y: 195, size: 12, font, color: textColor });
       page1.drawText(formData.nature_marchandises, { x: 917, y: 163, size: fontSize, font, color: textColor });
       page1.drawText(formData.type_emballage, { x: 917, y: 149, size: fontSize, font, color: textColor });
       page1.drawText(formData.frequence_voyages, { x: 928, y: 133, size: fontSize, font, color: textColor });
@@ -426,10 +450,10 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       page2.drawText(formData.valeur_venale_remorque, { x: 394, y: 596, size: fontSize, font, color: textColor });
 
       // Exonérations
-      if (formData.exoneration_fiscale) page2.drawText("X", { x: 416, y: 567, size: 12, font, color: textColor });
-      else page2.drawText("X", { x: 288, y: 569, size: 12, font, color: textColor });
-      if (formData.exoneration_douaniere) page2.drawText("X", { x: 414, y: 556, size: 12, font, color: textColor });
-      else page2.drawText("X", { x: 288, y: 554, size: 12, font, color: textColor });
+      if (formData.exoneration_fiscale) page2.drawText("X", { x: 416, y: 560, size: 12, font, color: textColor });
+      else page2.drawText("X", { x: 288, y: 560, size: 12, font, color: textColor });
+      if (formData.exoneration_douaniere) page2.drawText("X", { x: 414, y: 549, size: 12, font, color: textColor });
+      else page2.drawText("X", { x: 288, y: 549, size: 12, font, color: textColor });
 
       // Partie B: Antécédents
       page2.drawText(formData.ancienne_compagnie, { x: 370, y: 458, size: fontSize, font, color: textColor });
@@ -442,12 +466,12 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       page2.drawText(formData.autres_contrats_details, { x: 315, y: 302, size: fontSize, font, color: textColor });
 
       // Partie D: Assistances
-      if (formData.assistance_tunisie_assure === "oui") page2.drawText("X", { x: 840, y: 768, size: 12, font, color: textColor });
-      if (formData.assistance_tunisie_assure === "non") page2.drawText("X", { x: 840, y: 740, size: 12, font, color: textColor });
-      if (formData.assistance_etranger_assure === "oui") page2.drawText("X", { x: 924, y: 767, size: 12, font, color: textColor });
-      if (formData.assistance_etranger_assure === "non") page2.drawText("X", { x: 924, y: 740, size: 12, font, color: textColor });
-      if (formData.assistance_domicile_assure === "oui") page2.drawText("X", { x: 1010, y: 767, size: 12, font, color: textColor });
-      if (formData.assistance_domicile_assure === "non") page2.drawText("X", { x: 1010, y: 739, size: 12, font, color: textColor });
+      if (formData.assistance_tunisie_assure === "oui") page2.drawText("X", { x: 840, y: 760, size: 12, font, color: textColor });
+      if (formData.assistance_tunisie_assure === "non") page2.drawText("X", { x: 840, y: 733, size: 12, font, color: textColor });
+      if (formData.assistance_etranger_assure === "oui") page2.drawText("X", { x: 924, y: 760, size: 12, font, color: textColor });
+      if (formData.assistance_etranger_assure === "non") page2.drawText("X", { x: 924, y: 733, size: 12, font, color: textColor });
+      if (formData.assistance_domicile_assure === "oui") page2.drawText("X", { x: 1010, y: 760, size: 12, font, color: textColor });
+      if (formData.assistance_domicile_assure === "non") page2.drawText("X", { x: 1010, y: 733, size: 12, font, color: textColor });
 
       page2.drawText(formData.assistance_tunisie_assureur, { x: 836, y: 705, size: fontSize, font, color: textColor });
       page2.drawText(formData.assistance_etranger_assureur, { x: 917, y: 706, size: fontSize, font, color: textColor });
@@ -468,15 +492,33 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       });
 
       // Habitation
-      if (formData.type_habitation === "maison") page2.drawText("X", { x: 923, y: 412, size: 12, font, color: textColor });
-      if (formData.type_habitation === "appartement") page2.drawText("X", { x: 922, y: 393, size: 12, font, color: textColor });
-      page2.drawText(formData.nombre_pieces, { x: 920, y: 378, size: fontSize, font, color: textColor });
-      if (formData.etat_installations === "bonne") page2.drawText("X", { x: 920, y: 356, size: 12, font, color: textColor });
-      if (formData.etat_installations === "moyenne") page2.drawText("X", { x: 920, y: 340, size: 12, font, color: textColor });
-      if (formData.etat_installations === "mauvaise") page2.drawText("X", { x: 922, y: 321, size: 12, font, color: textColor });
-      if (formData.gardien === "oui") page2.drawText("X", { x: 922, y: 303, size: 12, font, color: textColor });
-      if (formData.gardien === "non") page2.drawText("X", { x: 922, y: 286, size: 12, font, color: textColor });
+      if (formData.type_habitation === "maison") page2.drawText("X", { x: 923, y: 405, size: 12, font, color: textColor });
+      if (formData.type_habitation === "appartement") page2.drawText("X", { x: 922, y: 387, size: 12, font, color: textColor });
+      page2.drawText(formData.nombre_pieces, { x: 920, y: 370, size: fontSize, font, color: textColor });
+      if (formData.etat_installations === "bonne") page2.drawText("X", { x: 920, y: 350, size: 12, font, color: textColor });
+      if (formData.etat_installations === "moyenne") page2.drawText("X", { x: 920, y: 335, size: 12, font, color: textColor });
+      if (formData.etat_installations === "mauvaise") page2.drawText("X", { x: 922, y: 315, size: 12, font, color: textColor });
+      if (formData.gardien === "oui") page2.drawText("X", { x: 922, y: 297, size: 12, font, color: textColor });
+      if (formData.gardien === "non") page2.drawText("X", { x: 922, y: 280, size: 12, font, color: textColor });
       page2.drawText(formData.nom_assureur_domicile, { x: 869, y: 247, size: fontSize, font, color: textColor });
+
+      // Signature & Declaration
+      if (formData.signatureCanvas) {
+        try {
+          const signatureImage = await pdfDoc.embedPng(formData.signatureCanvas);
+          page2.drawImage(signatureImage, {
+            x: 1045,
+            y: 11,
+            width: 80,
+            height: 40,
+          });
+        } catch (err) {
+          console.warn("Could not embed signature image:", err);
+        }
+      }
+
+      // Signature date
+      page2.drawText(formData.dateSignature, { x: 697, y: 56, size: fontSize, font, color: textColor });
 
       // Save PDF
       const pdfBytes = await pdfDoc.save();
@@ -1069,6 +1111,117 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
               <Field lbl="Nom de l'Assureur domicile" lblAr="اسم المؤمن للمنزل">
                 <input type="text" value={formData.nom_assureur_domicile}
                   onChange={(e) => handleInputChange("nom_assureur_domicile", e.target.value)} className={inp} />
+              </Field>
+            </div>
+          </Section>
+
+          {/* Signature & Declaration */}
+          <Section title="SIGNATURE & DÉCLARATION SUR L'HONNEUR" titleAr="التوقيع والإقرار">
+            <div className="space-y-6">
+              {/* Legal Declaration Text */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <p className="text-xs leading-relaxed text-gray-700 whitespace-pre-wrap">
+                  Je soussigné(e) déclare sur l'honneur que je ne suis actuellement pas inscrit(e) sur les listes de sanctions des Nations Unies (UN), de l'Union européenne (EU), de la Commission Nationale de Lutte contre le Terrorisme (CNLCT) ni sur la liste des sanctions de l'OFAC (Office of Foreign Assets Control). Je déclare également n'avoir jamais exercé de fonction importante : fonction publique, au sein d'un parti politique ou pour le compte d'une organisation internationale.
+                </p>
+              </div>
+
+              {/* Confirmation Checkbox */}
+              <div>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input type="checkbox" checked={formData.declarationSanctionsConfirmee}
+                    onChange={(e) => handleInputChange("declarationSanctionsConfirmee", e.target.checked)} 
+                    className="mt-1" />
+                  <span className="text-xs text-gray-700">
+                    Je certifie que les informations ci-dessus sont exactes et complètes
+                  </span>
+                </label>
+              </div>
+
+              {/* Signature Canvas */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-2">
+                  Signature du souscripteur / توقيع المشترك
+                </label>
+                <div className="flex gap-4">
+                  <div className="flex-1">
+                    <canvas
+                      id="signatureCanvas"
+                      width={300}
+                      height={120}
+                      className="border-2 border-dotted border-gray-400 bg-white rounded cursor-crosshair"
+                      ref={(canvas) => {
+                        if (canvas) {
+                          // Setup canvas drawing
+                          let isDrawing = false;
+                          const ctx = canvas.getContext('2d');
+
+                          canvas.addEventListener('mousedown', (e) => {
+                            isDrawing = true;
+                            if (ctx) {
+                              const rect = canvas.getBoundingClientRect();
+                              const x = e.clientX - rect.left;
+                              const y = e.clientY - rect.top;
+                              ctx.beginPath();
+                              ctx.moveTo(x, y);
+                            }
+                          });
+
+                          canvas.addEventListener('mousemove', (e) => {
+                            if (!isDrawing) return;
+                            const rect = canvas.getBoundingClientRect();
+                            const x = e.clientX - rect.left;
+                            const y = e.clientY - rect.top;
+                            if (ctx) {
+                              ctx.lineTo(x, y);
+                              ctx.strokeStyle = '#000000';
+                              ctx.lineWidth = 2;
+                              ctx.lineCap = 'round';
+                              ctx.lineJoin = 'round';
+                              ctx.stroke();
+                            }
+                          });
+
+                          canvas.addEventListener('mouseup', () => {
+                            isDrawing = false;
+                            // Save signature
+                            if (canvas) {
+                              const signatureData = canvas.toDataURL('image/png');
+                              handleInputChange("signatureCanvas", signatureData);
+                            }
+                          });
+
+                          canvas.addEventListener('mouseleave', () => {
+                            isDrawing = false;
+                          });
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const canvas = document.getElementById('signatureCanvas') as HTMLCanvasElement;
+                        if (canvas) {
+                          const ctx = canvas.getContext('2d');
+                          if (ctx) {
+                            ctx.clearRect(0, 0, canvas.width, canvas.height);
+                            handleInputChange("signatureCanvas", undefined);
+                          }
+                        }
+                      }}
+                      className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 transition"
+                    >
+                      Effacer
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Date of Signature */}
+              <Field lbl="Date de signature" lblAr="تاريخ التوقيع">
+                <input type="text" value={formData.dateSignature}
+                  onChange={(e) => handleInputChange("dateSignature", e.target.value)} className={inp} />
               </Field>
             </div>
           </Section>
