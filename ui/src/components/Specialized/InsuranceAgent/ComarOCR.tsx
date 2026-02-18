@@ -129,6 +129,7 @@ interface ComarOCRProps {
     arabic?: Partial<BankBhFormData>;
   };
   vehicleTranslations?: { french?: any; arabic?: any };
+  permisTranslations?: { french?: any; arabic?: any };
   autoFilledFields?: string[];
 }
 
@@ -300,15 +301,20 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
   initialData,
   translations,
   vehicleTranslations,
+  permisTranslations,
   autoFilledFields = [],
 }) => {
   const [formData, setFormData] = useState<ComarFormData>(getInitialFormData(initialData));
   const [dataLanguage, setDataLanguage] = useState<"french" | "arabic">(
     translations?.french ? "french" : translations?.arabic ? "arabic" : "french"
   );
+  console.log("permisTranslations:", permisTranslations);
   console.log( "Received vehicle translations:", vehicleTranslations);
   const vehicleTranslationsRef = useRef(vehicleTranslations);
   vehicleTranslationsRef.current = vehicleTranslations;
+
+  const permisTranslationsRef = useRef(permisTranslations);
+ permisTranslationsRef.current = permisTranslations;
 
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
@@ -350,6 +356,22 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
     profession_souscripteur: primary.profession || fallback?.profession || prev.profession_souscripteur,
     profession_assure: primary.profession || fallback?.profession || prev.profession_assure,
   }));
+  
+  const pt = permisTranslationsRef.current;
+   if (pt) {
+     const primary = dataLanguage === "arabic" ? pt.arabic : pt.french;
+     const fallback = dataLanguage === "arabic" ? pt.french : pt.arabic;
+     if (primary || fallback) {
+       setFormData((prev) => ({
+         ...prev,
+         numero_permis_conduire: primary?.["Numéro Permis"] || fallback?.["Numéro Permis"] || prev.numero_permis_conduire,
+         permis_delivre_le: normalizeDate(primary?.["Date Naissance"] || fallback?.["Date Naissance"] || '') || prev.permis_delivre_le,
+         permis_delivre_a: primary?.["Lieu Naissance"] || fallback?.["Lieu Naissance"] || prev.permis_delivre_a,
+         // Optional: If you want to override date_naissance_assure from permis "Date Naissance"
+         // date_naissance_assure: normalizeDate(primary?.["Date Naissance"] || fallback?.["Date Naissance"] || '') || prev.date_naissance_assure,
+       }));
+     }
+    }
 
   const vt = vehicleTranslationsRef.current;
   if (vt) {
@@ -430,8 +452,8 @@ export const ComarOCR: React.FC<ComarOCRProps> = ({
       page1.drawText(formData.cin_passeport_num_assure, { x: 997, y: 383, size: fontSize, font, color: textColor });
       page1.drawText(formData.cin_passeport_date_assure, { x: 985, y: 367, size: fontSize, font, color: textColor });
       page1.drawText(formData.numero_permis_conduire, { x: 843, y: 384, size: fontSize, font, color: textColor });
-      page1.drawText(formData.permis_delivre_le, { x: 848, y: 367, size: fontSize, font, color: textColor });
-      page1.drawText(formData.permis_delivre_a, { x: 839, y: 353, size: fontSize, font, color: textColor });
+      page1.drawText(formData.permis_delivre_le, { x: 830, y: 367, size: fontSize, font, color: textColor });
+      page1.drawText(formData.permis_delivre_a, { x: 820, y: 353, size: fontSize, font, color: textColor });
       page1.drawText(formData.telephone_assure, { x: 699, y: 381, size: fontSize, font, color: textColor });
       page1.drawText(formData.fax_assure, { x: 700, y: 368, size: fontSize, font, color: textColor });
       page1.drawText(formData.email_assure, { x: 687, y: 353, size: fontSize, font, color: textColor });
