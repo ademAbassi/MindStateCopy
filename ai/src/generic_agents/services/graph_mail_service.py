@@ -46,7 +46,6 @@ def _build_html_body(body: str) -> str:
         <div style="font-family:Arial,sans-serif;">
         {body_html}
         <br>
-        <hr style="border:none;border-top:1px solid #e0e0e0;margin:20px 0;">
         {signature_html}
         </div>
         """.strip()
