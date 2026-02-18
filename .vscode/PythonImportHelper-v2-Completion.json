@@ -304,6 +304,22 @@
         "documentation": {}
     },
     {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Union",
         "importPath": "typing",
         "description": "typing",
@@ -313,6 +329,54 @@
     },
     {
         "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
         "importPath": "typing",
         "description": "typing",
         "isExtraImport": true,
@@ -2488,6 +2552,22 @@
         "documentation": {}
     },
     {
+        "label": "Tuple",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Dict",
         "importPath": "typing",
         "description": "typing",
@@ -2560,6 +2640,70 @@
         "documentation": {}
     },
     {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Optional",
         "importPath": "typing",
         "description": "typing",
@@ -2613,6 +2757,38 @@
         "description": "typing",
         "isExtraImport": true,
         "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
         "documentation": {}
     },
     {
@@ -4025,6 +4201,38 @@
         "documentation": {}
     },
     {
+        "label": "create_engine",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "postgresql",
+        "importPath": "sqlalchemy.dialects",
+        "description": "sqlalchemy.dialects",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects",
+        "documentation": {}
+    },
+    {
+        "label": "postgresql",
+        "importPath": "sqlalchemy.dialects",
+        "description": "sqlalchemy.dialects",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects",
+        "documentation": {}
+    },
+    {
         "label": "postgresql",
         "importPath": "sqlalchemy.dialects",
         "description": "sqlalchemy.dialects",
@@ -4216,6 +4424,38 @@
         "importPath": "os",
         "description": "os",
         "detail": "os",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
         "documentation": {}
     },
     {
@@ -6773,6 +7013,54 @@
     },
     {
         "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
         "importPath": "pydantic",
         "description": "pydantic",
         "isExtraImport": true,
@@ -10610,6 +10898,46 @@
         "documentation": {}
     },
     {
+        "label": "BaseTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "BaseTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
         "label": "StructuredTool",
         "importPath": "langchain_core.tools",
         "description": "langchain_core.tools",
@@ -12617,6 +12945,22 @@
         "documentation": {}
     },
     {
+        "label": "load_mcp_tools",
+        "importPath": "langchain_mcp_adapters.tools",
+        "description": "langchain_mcp_adapters.tools",
+        "isExtraImport": true,
+        "detail": "langchain_mcp_adapters.tools",
+        "documentation": {}
+    },
+    {
+        "label": "load_mcp_tools",
+        "importPath": "langchain_mcp_adapters.tools",
+        "description": "langchain_mcp_adapters.tools",
+        "isExtraImport": true,
+        "detail": "langchain_mcp_adapters.tools",
+        "documentation": {}
+    },
+    {
         "label": "ClientSession",
         "importPath": "mcp",
         "description": "mcp",
@@ -12630,6 +12974,54 @@
         "description": "mcp",
         "isExtraImport": true,
         "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "ClientSession",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "StdioServerParameters",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "ClientSession",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "StdioServerParameters",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "stdio_client",
+        "importPath": "mcp.client.stdio",
+        "description": "mcp.client.stdio",
+        "isExtraImport": true,
+        "detail": "mcp.client.stdio",
+        "documentation": {}
+    },
+    {
+        "label": "stdio_client",
+        "importPath": "mcp.client.stdio",
+        "description": "mcp.client.stdio",
+        "isExtraImport": true,
+        "detail": "mcp.client.stdio",
         "documentation": {}
     },
     {
@@ -14100,6 +14492,24 @@
     {
         "label": "upgrade",
         "kind": 2,
+        "importPath": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "description": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    op.add_column('conversations', sa.Column('enable_outlook_mcp', sa.Boolean(), nullable=True, server_default='false'))\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'enable_outlook_mcp')",
+        "detail": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "description": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'enable_outlook_mcp')",
+        "detail": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
         "importPath": "ai.migrations.versions.6189030ecf8a_add_file_size_bytes_to_workspace_files",
         "description": "ai.migrations.versions.6189030ecf8a_add_file_size_bytes_to_workspace_files",
         "peekOfCode": "def upgrade():\n    bind = op.get_bind()\n    inspector = inspect(bind)\n    # Ensure table exists\n    tables = inspector.get_table_names()\n    if TABLE_NAME not in tables:\n        return\n    # Check existing columns\n    columns = [col[\"name\"] for col in inspector.get_columns(TABLE_NAME)]\n    if COLUMN_NAME not in columns:",
@@ -14334,6 +14744,24 @@
     {
         "label": "upgrade",
         "kind": 2,
+        "importPath": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "description": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    op.add_column('conversations', sa.Column('github_repo_url', sa.String(), nullable=True))\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'github_repo_url')",
+        "detail": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "description": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'github_repo_url')",
+        "detail": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
         "importPath": "ai.migrations.versions.aab202f8f7aa_llm_usage_table",
         "description": "ai.migrations.versions.aab202f8f7aa_llm_usage_table",
         "peekOfCode": "def upgrade() -> None:\n    op.rename_table(\"openai_usage\", \"llm_usage\")\ndef downgrade() -> None:\n    op.rename_table(\"llm_usage\", \"openai_usage\")",
@@ -14563,6 +14991,24 @@
         "description": "ai.migrations.versions.e8d0716a57b8_add_insight_agent_conversations_table",
         "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # Drop index if it exists\n    idx_user_id = op.f('ix_insight_conversations_user_id')\n    if _has_table(\"insight_conversations\") and _has_index(\"insight_conversations\", idx_user_id):\n        op.drop_index(idx_user_id, table_name='insight_conversations')\n    # Drop table if it exists\n    if _has_table(\"insight_conversations\"):\n        op.drop_table('insight_conversations')",
         "detail": "ai.migrations.versions.e8d0716a57b8_add_insight_agent_conversations_table",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "description": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.add_column('conversations', sa.Column('enable_github_mcp', sa.Boolean(), nullable=True))\n    # ### end Alembic commands ###\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    pass",
+        "detail": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "description": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    pass",
+        "detail": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
         "documentation": {}
     },
     {
@@ -23098,15 +23544,6 @@
         "documentation": {}
     },
     {
-        "label": "create_generic_agent",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.agent",
-        "description": "ai.src.generic_agents.services.agent",
-        "peekOfCode": "def create_generic_agent(\n    model: str,\n    temperature: float = 0.7,\n    base_prompt: Optional[str] = None,\n    enable_web_search: bool = False,\n    enable_code_interpreter: bool = False,\n    enable_file_search: bool = False,\n    vector_store_id: Optional[str] = None,\n    streaming: bool = True,\n):",
-        "detail": "ai.src.generic_agents.services.agent",
-        "documentation": {}
-    },
-    {
         "label": "run_agent",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.agent",
@@ -23148,15 +23585,6 @@
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
         "peekOfCode": "def handle_workspace_toggle_sync(\n    conversation: Conversation,\n    enable_workspace_files: bool,\n    db: Session\n) -> None:\n    \"\"\"\n    Handle workspace files toggle state change and sync if needed.\n    Args:\n        conversation: Conversation object\n        enable_workspace_files: New toggle state",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "create_agent_instance",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def create_agent_instance(\n    agent: Agent,\n    model: str,\n    conversation_id: str,\n    enable_web_search: bool,\n    enable_code_interpreter: bool,\n    db: Session,\n    streaming: bool = True,\n):\n    \"\"\"",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -23314,6 +23742,42 @@
         "documentation": {}
     },
     {
+        "label": "parse_github_repo",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "def parse_github_repo(repo_input: str) -> Tuple[Optional[str], Optional[str]]:\n    \"\"\"\n    Extract owner and repo name from various formats:\n    - https://github.com/owner/repo\n    - owner/repo\n    \"\"\"\n    clean_input = repo_input.strip().rstrip(\"/\")\n    # Try owner/repo format first\n    if re.match(r\"^[\\w.-]+/[\\w.-]+$\", clean_input):\n        parts = clean_input.split(\"/\")",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "create_pull_request",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "def create_pull_request(\n    repo: str,\n    title: str,\n    head: str,\n    base: str = \"main\",\n    body: str = \"\",\n) -> dict:\n    \"\"\"\n    Create a Pull Request on GitHub.\n    Args:",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_repository_info",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "def get_repository_info(repo: str) -> dict:\n    \"\"\"\n    Fetch metadata and the root file structure of a GitHub repository.\n    \"\"\"\n    owner, repo_name = parse_github_repo(repo)\n    if not owner or not repo_name:\n        return {\"status\": \"error\", \"message\": f\"Invalid repository: {repo}\"}\n    log.info(f\"[GITHUB] Fetching info for {owner}/{repo_name}\")\n    if not GITHUB_TOKEN:\n        # Fallback to public API if token missing, but rate limits are low",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "GITHUB_TOKEN",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "GITHUB_TOKEN = os.getenv(\"GITHUB_TOKEN\")\ndef parse_github_repo(repo_input: str) -> Tuple[Optional[str], Optional[str]]:\n    \"\"\"\n    Extract owner and repo name from various formats:\n    - https://github.com/owner/repo\n    - owner/repo\n    \"\"\"\n    clean_input = repo_input.strip().rstrip(\"/\")\n    # Try owner/repo format first\n    if re.match(r\"^[\\w.-]+/[\\w.-]+$\", clean_input):",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
         "label": "get_graph_token",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.graph_mail_service",
@@ -23401,6 +23865,51 @@
         "description": "ai.src.generic_agents.services.graph_mail_service",
         "peekOfCode": "_TD_CSS = 'style=\"border:1px solid #ddd;padding:8px 12px;color:#444;\"'\ndef _inject_table_styles(html: str) -> str:\n    \"\"\"Add inline styles to table elements for email compatibility.\"\"\"\n    html = html.replace(\"<table>\", f\"<table {_TABLE_CSS}>\")\n    html = html.replace(\"<th>\", f\"<th {_TH_CSS}>\")\n    html = html.replace(\"<td>\", f\"<td {_TD_CSS}>\")\n    return html\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Convert markdown body to HTML and append the email signature.",
         "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_graph_token",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "def get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,\n        \"scope\": \"https://graph.microsoft.com/.default\",",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "send_teams_message_graph",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "def send_teams_message_graph(\n    team_id: str,\n    channel_id: str,\n    message: str,\n    subject: str = None,\n) -> dict:\n    \"\"\"\n    Send a message to a Microsoft Teams channel via Graph API.\n    https://learn.microsoft.com/en-us/graph/api/channel-post-messages\n    \"\"\"",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_TENANT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\nMICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\ndef get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\ndef get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_SECRET",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\ndef get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
         "documentation": {}
     },
     {
@@ -23536,6 +24045,24 @@
         "description": "ai.src.generic_agents.services.llm_gateway",
         "peekOfCode": "gateway = LLMGateway()",
         "detail": "ai.src.generic_agents.services.llm_gateway",
+        "documentation": {}
+    },
+    {
+        "label": "send_slack_message",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.slack_service",
+        "description": "ai.src.generic_agents.services.slack_service",
+        "peekOfCode": "def send_slack_message(\n    channel: str,\n    message: str,\n    thread_ts: str = None,\n) -> dict:\n    \"\"\"\n    Post a message to a Slack channel using the Slack Web API.\n    Args:\n        channel:   Channel ID (e.g. C01234ABCDE) or name (e.g. #general).\n        message:   Message text. Supports Slack mrkdwn formatting.",
+        "detail": "ai.src.generic_agents.services.slack_service",
+        "documentation": {}
+    },
+    {
+        "label": "SLACK_BOT_TOKEN",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.slack_service",
+        "description": "ai.src.generic_agents.services.slack_service",
+        "peekOfCode": "SLACK_BOT_TOKEN = os.getenv(\"SLACK_BOT_TOKEN\")\ndef send_slack_message(\n    channel: str,\n    message: str,\n    thread_ts: str = None,\n) -> dict:\n    \"\"\"\n    Post a message to a Slack channel using the Slack Web API.\n    Args:\n        channel:   Channel ID (e.g. C01234ABCDE) or name (e.g. #general).",
+        "detail": "ai.src.generic_agents.services.slack_service",
         "documentation": {}
     },
     {
@@ -23728,6 +24255,195 @@
         "documentation": {}
     },
     {
+        "label": "get_github_mcp_tools",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.github_mcp",
+        "description": "ai.src.generic_agents.tools.github_mcp",
+        "peekOfCode": "def get_github_mcp_tools(conversation_id: str) -> List[Any]:\n    \"\"\"Synchronous entry point to get GitHub MCP tools.\"\"\"\n    try:\n        # Use existing loop if available (FastAPI runs in a loop)\n        try:\n            loop = asyncio.get_event_loop()\n        except RuntimeError:\n            loop = None\n        if loop and loop.is_running():\n            # If we are in the loop's thread, we can't block with .result().",
+        "detail": "ai.src.generic_agents.tools.github_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "GITHUB_TOKEN",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_mcp",
+        "description": "ai.src.generic_agents.tools.github_mcp",
+        "peekOfCode": "GITHUB_TOKEN = os.getenv(\"GITHUB_TOKEN\")\n# Global storage for MCP sessions to keep them alive\n_mcp_sessions = {}\nasync def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get GitHub MCP tools.\"\"\"\n    if conversation_id in _mcp_sessions:\n        return _mcp_sessions[conversation_id]['tools']\n    if not GITHUB_TOKEN:\n        log.warning(\"[GITHUB_MCP] No GITHUB_TOKEN found, cannot load MCP tools.\")\n        return []",
+        "detail": "ai.src.generic_agents.tools.github_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "_mcp_sessions",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_mcp",
+        "description": "ai.src.generic_agents.tools.github_mcp",
+        "peekOfCode": "_mcp_sessions = {}\nasync def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get GitHub MCP tools.\"\"\"\n    if conversation_id in _mcp_sessions:\n        return _mcp_sessions[conversation_id]['tools']\n    if not GITHUB_TOKEN:\n        log.warning(\"[GITHUB_MCP] No GITHUB_TOKEN found, cannot load MCP tools.\")\n        return []\n    server_params = StdioServerParameters(\n        command=\"npx\",",
+        "detail": "ai.src.generic_agents.tools.github_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "GitHubAnalyzeInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "class GitHubAnalyzeInput(BaseModel):\n    repository: str = Field(\n        ...,\n        description=\"The GitHub repository URL or 'owner/repo' string to analyze.\"\n    )\nclass GitHubPRInput(BaseModel):\n    repository: str = Field(\n        ...,\n        description=\"The GitHub repository (e.g. 'owner/repo' or full URL).\"\n    )",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "GitHubPRInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "class GitHubPRInput(BaseModel):\n    repository: str = Field(\n        ...,\n        description=\"The GitHub repository (e.g. 'owner/repo' or full URL).\"\n    )\n    title: str = Field(\n        ...,\n        description=\"The title of the Pull Request.\"\n    )\n    head: str = Field(",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "github_pr_creator",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "def github_pr_creator(\n    repository: str,\n    title: str,\n    head: str,\n    base: str = \"main\",\n    body: str = \"\",\n) -> dict:\n    log.info(f\"[GITHUB_TOOL] Creating PR for repo={repository}, head={head}\")\n    result = create_pull_request(\n        repo=repository,",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "github_repo_analyzer",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "def github_repo_analyzer(\n    repository: str,\n) -> dict:\n    log.info(f\"[GITHUB_TOOL] Analyzing repo={repository}\")\n    result = get_repository_info(repo=repository)\n    return result\ncreate_github_pr_tool = StructuredTool(\n    name=\"create_github_pull_request\",\n    description=(\n        \"Create a Pull Request on GitHub. \"",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "create_github_pr_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "create_github_pr_tool = StructuredTool(\n    name=\"create_github_pull_request\",\n    description=(\n        \"Create a Pull Request on GitHub. \"\n        \"Use this when the user specifically asks to create a PR. \"\n        \"Requires repository, title, and head branch.\"\n    ),\n    func=github_pr_creator,\n    args_schema=GitHubPRInput,\n)",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "analyze_github_repo_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "analyze_github_repo_tool = StructuredTool(\n    name=\"analyze_github_repository\",\n    description=(\n        \"Analyze a GitHub repository to see its description, language, and root file structure. \"\n        \"Use this when a user provides a GitHub URL and asks you to analyze, explore, or tell them about the repository.\"\n    ),\n    func=github_repo_analyzer,\n    args_schema=GitHubAnalyzeInput,\n)\n# Export for agent",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "github_tools",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "github_tools = [create_github_pr_tool, analyze_github_repo_tool]",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "get_outlook_mcp_tools",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "def get_outlook_mcp_tools(conversation_id: str) -> List[Any]:\n    \"\"\"Synchronous entry point to get Outlook MCP tools.\"\"\"\n    try:\n        try:\n            loop = asyncio.get_event_loop()\n        except RuntimeError:\n            loop = None\n        if loop and loop.is_running():\n            return asyncio.run_coroutine_threadsafe(get_outlook_mcp_tools_async(conversation_id), loop).result()\n        else:",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nMICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\n# Global storage for MCP sessions to keep them alive\n_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_SECRET",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nMICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\n# Global storage for MCP sessions to keep them alive\n_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):\n        log.warning(\"[OUTLOOK_MCP] Incomplete Microsoft Graph credentials, cannot load MCP tools.\")",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_TENANT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\n# Global storage for MCP sessions to keep them alive\n_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):\n        log.warning(\"[OUTLOOK_MCP] Incomplete Microsoft Graph credentials, cannot load MCP tools.\")\n        return []",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "_outlook_mcp_sessions",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):\n        log.warning(\"[OUTLOOK_MCP] Incomplete Microsoft Graph credentials, cannot load MCP tools.\")\n        return []\n    server_params = StdioServerParameters(\n        command=\"npx\",",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "SlackMessageInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.slack_tool",
+        "description": "ai.src.generic_agents.tools.slack_tool",
+        "peekOfCode": "class SlackMessageInput(BaseModel):\n    channel: str = Field(\n        ...,\n        description=(\n            \"The Slack channel ID (e.g. C01234ABCDE) or channel name (e.g. #general). \"\n            \"Ask the user for this if not provided. \"\n            \"Channel IDs are preferred and can be found by right-clicking a channel in Slack → Copy link.\"\n        )\n    )\n    message: str = Field(",
+        "detail": "ai.src.generic_agents.tools.slack_tool",
+        "documentation": {}
+    },
+    {
+        "label": "slack_message_sender",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.slack_tool",
+        "description": "ai.src.generic_agents.tools.slack_tool",
+        "peekOfCode": "def slack_message_sender(\n    channel: str,\n    message: str,\n    thread_ts: Optional[str] = None,\n) -> dict:\n    log.info(f\"[SLACK_TOOL] Sending message to channel={channel}\")\n    result = send_slack_message(\n        channel=channel,\n        message=message,\n        thread_ts=thread_ts,",
+        "detail": "ai.src.generic_agents.tools.slack_tool",
+        "documentation": {}
+    },
+    {
+        "label": "slack_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.slack_tool",
+        "description": "ai.src.generic_agents.tools.slack_tool",
+        "peekOfCode": "slack_tool = StructuredTool(\n    name=\"send_slack_message\",\n    description=(\n        \"Post a message to a Slack channel. \"\n        \"Requires the channel ID or name. \"\n        \"Use this when the user asks to send or post something to Slack.\"\n    ),\n    func=slack_message_sender,\n    args_schema=SlackMessageInput,\n)",
+        "detail": "ai.src.generic_agents.tools.slack_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TeamsMessageInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.teams_tool",
+        "description": "ai.src.generic_agents.tools.teams_tool",
+        "peekOfCode": "class TeamsMessageInput(BaseModel):\n    team_id: str = Field(\n        ...,\n        description=(\n            \"The Microsoft Teams team ID (GUID). \"\n            \"Ask the user for this if not provided.\"\n        )\n    )\n    channel_id: str = Field(\n        ...,",
+        "detail": "ai.src.generic_agents.tools.teams_tool",
+        "documentation": {}
+    },
+    {
+        "label": "teams_message_sender",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.teams_tool",
+        "description": "ai.src.generic_agents.tools.teams_tool",
+        "peekOfCode": "def teams_message_sender(\n    team_id: str,\n    channel_id: str,\n    message: str,\n    subject: Optional[str] = None,\n) -> dict:\n    log.info(f\"[TEAMS_TOOL] Sending message to team={team_id}, channel={channel_id}\")\n    result = send_teams_message_graph(\n        team_id=team_id,\n        channel_id=channel_id,",
+        "detail": "ai.src.generic_agents.tools.teams_tool",
+        "documentation": {}
+    },
+    {
+        "label": "teams_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.teams_tool",
+        "description": "ai.src.generic_agents.tools.teams_tool",
+        "peekOfCode": "teams_tool = StructuredTool(\n    name=\"send_teams_message\",\n    description=(\n        \"Send a message to a Microsoft Teams channel. \"\n        \"Requires the team ID and channel ID (GUIDs). \"\n        \"Use this when the user asks to post or send something to Teams.\"\n    ),\n    func=teams_message_sender,\n    args_schema=TeamsMessageInput,\n)",
+        "detail": "ai.src.generic_agents.tools.teams_tool",
+        "documentation": {}
+    },
+    {
         "label": "WebSearchInput",
         "kind": 6,
         "importPath": "ai.src.generic_agents.tools.web_search",
@@ -23822,7 +24538,7 @@
         "kind": 6,
         "importPath": "ai.src.generic_agents.prompt",
         "description": "ai.src.generic_agents.prompt",
-        "peekOfCode": "class BasePrompts:\n    \"\"\"Generic Agent prompt templates for MindState AI.\"\"\"\n    # ========================================================================\n    # STATIC CORE PROMPT (CACHED - Never changes)\n    # ========================================================================\n    @staticmethod\n    def static_core(model_name: str = None) -> str:\n        \"\"\"\n        Static system instructions that NEVER change.\n        This is the most cacheable part of the prompt.",
+        "peekOfCode": "class BasePrompts:\n    \"\"\"Generic Agent prompt templates for MindState AI.\"\"\"\n    # ========================================================================\n    # STATIC CORE PROMPT (CACHED - Never changes)\n    # ========================================================================\n    @staticmethod\n    def static_core(model_name: Optional[str] = None) -> str:\n        \"\"\"\n        Static system instructions that NEVER change.\n        This is the most cacheable part of the prompt.",
         "detail": "ai.src.generic_agents.prompt",
         "documentation": {}
     },
@@ -25282,6 +25998,24 @@
         "description": "ai.test.generic_agents.test_llm_gateway_integration",
         "peekOfCode": "def main():\n    \"\"\"Run all tests\"\"\"\n    print(\"=\" * 60)\n    print(\"LLM Gateway Integration Test Suite\")\n    print(\"=\" * 60)\n    tests = [\n        test_cost_calculation,\n        test_llm_gateway_validation,\n        test_usage_tracking,\n        test_request_limits,",
         "detail": "ai.test.generic_agents.test_llm_gateway_integration",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "kind": 5,
+        "importPath": "ai.dump_chat",
+        "description": "ai.dump_chat",
+        "peekOfCode": "engine = create_engine(os.getenv('DATABASE_URL'))\nconv_id = 'e7e7c774-0a05-4eb6-b5dd-e6a06f0d26f8'\nwith engine.connect() as conn:\n    result = conn.execute(text(\"SELECT message FROM generic_agent_history WHERE session_id=:id\"), {\"id\": conv_id})\n    for row in result:\n        msg = json.loads(row[0])\n        role = msg.get('type')\n        content = msg.get('data', {}).get('content', '')\n        print(f\"[{role}]: {content}\")\n        if 'additional_kwargs' in msg.get('data', {}):",
+        "detail": "ai.dump_chat",
+        "documentation": {}
+    },
+    {
+        "label": "conv_id",
+        "kind": 5,
+        "importPath": "ai.dump_chat",
+        "description": "ai.dump_chat",
+        "peekOfCode": "conv_id = 'e7e7c774-0a05-4eb6-b5dd-e6a06f0d26f8'\nwith engine.connect() as conn:\n    result = conn.execute(text(\"SELECT message FROM generic_agent_history WHERE session_id=:id\"), {\"id\": conv_id})\n    for row in result:\n        msg = json.loads(row[0])\n        role = msg.get('type')\n        content = msg.get('data', {}).get('content', '')\n        print(f\"[{role}]: {content}\")\n        if 'additional_kwargs' in msg.get('data', {}):\n            tool_calls = msg['data']['additional_kwargs'].get('tool_calls')",
+        "detail": "ai.dump_chat",
         "documentation": {}
     },
     {
