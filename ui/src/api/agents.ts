@@ -46,6 +46,7 @@ export async function sendMessage(
     enableCodeInterpreter?: boolean,
     enableWorkspaceFiles?: boolean,
     enableGithubMcp?: boolean,
+    githubRepoUrl?: string | null,
     fileInfo?: { id: string; filename: string; content_type: string } | null,
     streaming?: boolean,
     onStreamChunk?: (chunk: string) => void,
@@ -60,6 +61,9 @@ export async function sendMessage(
     form.append("enable_code_interpreter", String(enableCodeInterpreter ?? false));
     form.append("enable_workspace_files", String(enableWorkspaceFiles ?? false));
     form.append("enable_github_mcp", String(enableGithubMcp ?? false));
+    if (githubRepoUrl) {
+        form.append("github_repo_url", githubRepoUrl);
+    }
     form.append("streaming", String(streaming ?? false));
 
     if (workspaceId) {

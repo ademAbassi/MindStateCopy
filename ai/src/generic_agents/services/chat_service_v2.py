@@ -152,6 +152,7 @@ async def create_agent_instance(
     # Get conversation to check settings
     conversation = db.get(Conversation, conversation_id)
     enable_github_mcp = conversation.enable_github_mcp if conversation else False
+    github_repo_url = conversation.github_repo_url if conversation else None
     
     log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Streaming:{streaming}")
     
@@ -164,6 +165,7 @@ async def create_agent_instance(
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
         enable_github_mcp=enable_github_mcp,
+        github_repo_url=github_repo_url,
         conversation_id=conversation_id,
         streaming=streaming,
     )

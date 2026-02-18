@@ -30,6 +30,7 @@ async def create_generic_agent(
     enable_file_search: bool = False,
     vector_store_id: Optional[str] = None,
     enable_github_mcp: bool = False,
+    github_repo_url: Optional[str] = None,
     conversation_id: Optional[str] = None,
     streaming: bool = True,
 ):
@@ -80,6 +81,7 @@ async def create_generic_agent(
         enable_code_interpreter=enable_code_interpreter and not using_non_openai,
         enable_file_search=enable_file_search and not using_non_openai,
         enable_github_mcp=enable_github_mcp,
+        github_repo_url=github_repo_url,
         model_name=model,
     )
     

@@ -305,6 +305,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
         enable_github_mcp: bool = False,
+        github_repo_url: Optional[str] = None,
         model_name: Optional[str] = None,
     ) -> str:
         """
@@ -335,6 +336,13 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         
         if enable_github_mcp:
             parts.append(BasePrompts.tool_github_mcp())
+        
+        # Add repository context if available
+        if github_repo_url:
+            parts.append(f"\n\n## Active Context: GitHub Repository\n"
+                         f"The user is focused on this repository: `{github_repo_url}`\n"
+                         f"Use this repository as the default for any GitHub-related operations "
+                         f"(searching, pushing files, creating PRs) unless the user specifies a different one.")
         
         # Add custom agent prompt last
         if custom_prompt:

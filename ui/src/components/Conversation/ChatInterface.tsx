@@ -3024,6 +3024,7 @@ export default function ChatInterface({
                 codeIntegratorEnabled,
                 enableWorkspaceFiles,
                 enableGithubMcp,
+                gitHubRepoUrl,
                 null,  // No file info needed
                 true,  // streaming enabled
                 (chunk) => {

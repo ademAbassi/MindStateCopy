@@ -35,6 +35,9 @@ class Conversation(Base, TimestampMixin):
     # Toggle: Enable GitHub MCP server (advanced GitHub tools)
     enable_github_mcp = Column(Boolean, default=False)
 
+    # Target repository for GitHub actions
+    github_repo_url = Column(String, nullable=True)
+
     # ========== Memory Management (Summarization) ==========
     # Compressed conversation summary (updated every N messages)
     summary = Column(Text, nullable=True)

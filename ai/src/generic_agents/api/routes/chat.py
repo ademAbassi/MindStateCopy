@@ -30,6 +30,7 @@ async def start_chat(
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
     enable_github_mcp: Optional[bool] = Form(False),
+    github_repo_url: Optional[str] = Form(None),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -65,6 +66,7 @@ async def start_chat(
             title=generate_conversation_title(message),
             enable_workspace_files=enable_workspace_files,
             enable_github_mcp=enable_github_mcp,
+            github_repo_url=github_repo_url,
         )
         db.add(conversation)
         db.commit()
@@ -153,6 +155,7 @@ async def continue_chat(
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
     enable_github_mcp: Optional[bool] = Form(False),
+    github_repo_url: Optional[str] = Form(None),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -180,6 +183,8 @@ async def continue_chat(
         
         # Update flags if changed
         conversation.enable_github_mcp = enable_github_mcp
+        if github_repo_url:
+            conversation.github_repo_url = github_repo_url
         
         # 3. Get agent from conversation (ignore path agent_id - backend handles it)
         agent = db.get(Agent, int(conversation.agent_id))
