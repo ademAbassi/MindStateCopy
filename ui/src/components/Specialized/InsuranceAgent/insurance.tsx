@@ -388,13 +388,10 @@ const transformCombinedToComar = (
         result.nameOrCompanyName = cinData.nom || "";
         result.firstName = cinData.prenom || "";
         result.address = cinData.adresse || "";
-        result.idNumber = cinData.cin || cinData.numeroCarte || "";
+        result.idNumber = cinData.numeroCarte || "";
         result.dateOfBirth = cinData.dateNaissance ? new Date(cinData.dateNaissance) : undefined;
         result.placeOfBirth = cinData.lieuNaissance || "";
         result.nationality = cinData.nationalite || "";
-        result.nom = cinData.nom || "";
-        result.prenom = cinData.prenom || "";
-        result.cin = cinData.cin || cinData.numeroCarte || "";
     }
 
     if (carteGrise && !cinData) {
@@ -600,7 +597,7 @@ const CarteGriseForm: React.FC<{
                         </svg>
                         <span>{t.downloadPdf}</span>
                     </button>
-                 
+
                 </div>
             </div>
         </form>
@@ -729,7 +726,7 @@ const Insurance: React.FC = () => {
         return {
             "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || "",
             "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || "",
-            "CIN": dataInLang.cin || dataInLang.numeroCarte || "",
+            "CIN": dataInLang.numeroCarte || "",
             "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : "",
         };
     };
@@ -834,7 +831,7 @@ const Insurance: React.FC = () => {
     };
 
     const handleFormSubmit = (formData: CarteGriseData) => {
-        navigate(-1, { state: { carteGriseData: formData } });
+        navigate(-1);
     };
 
     const handleContinueToComar = (formData: CarteGriseData) => {
@@ -872,22 +869,20 @@ const Insurance: React.FC = () => {
     const ApiStatusIndicator = () => {
         return (
             <div
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-                    apiStatus === "connected"
-                        ? "bg-green-100 text-green-700"
-                        : apiStatus === "error"
-                            ? "bg-yellow-100 text-yellow-700"
-                            : "bg-blue-100 text-blue-700"
-                }`}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === "connected"
+                    ? "bg-green-100 text-green-700"
+                    : apiStatus === "error"
+                        ? "bg-yellow-100 text-yellow-700"
+                        : "bg-blue-100 text-blue-700"
+                    }`}
             >
                 <div
-                    className={`w-2 h-2 rounded-full ${
-                        apiStatus === "connected"
-                            ? "bg-green-500"
-                            : apiStatus === "error"
-                                ? "bg-yellow-500"
-                                : "bg-blue-500 animate-pulse"
-                    }`}
+                    className={`w-2 h-2 rounded-full ${apiStatus === "connected"
+                        ? "bg-green-500"
+                        : apiStatus === "error"
+                            ? "bg-yellow-500"
+                            : "bg-blue-500 animate-pulse"
+                        }`}
                 ></div>
                 <span className="font-medium">
                     {apiStatus === "connected"
@@ -960,7 +955,7 @@ const Insurance: React.FC = () => {
             <main className="w-full px-4 py-8 max-w-7xl mx-auto">
                 {showComarForm && comarFormData ? (
                     <div className="animate-fadeIn">
-                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
                             <div className="flex items-center justify-between mb-8">
                                 <div>
                                     <h2 className="text-2xl font-bold text-gray-900">
@@ -998,8 +993,8 @@ const Insurance: React.FC = () => {
                         </div>
                     </div>
                 ) : !showForm ? (
-                    <div className="space-y-8 animate-fadeIn">
-                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+                    <div className="space-y-4 sm:space-y-8 animate-fadeIn">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
                             <div className="flex items-center justify-between mb-8">
                                 <div>
                                     <h2 className="text-2xl font-bold text-gray-900">
@@ -1041,15 +1036,15 @@ const Insurance: React.FC = () => {
                                         className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
                                         style={{
                                             width: `${(cinFrontData ? 33.33 : 0) +
-                                            (cinBackData ? 33.33 : 0) +
-                                            (carteGriseData ? 33.33 : 0)}%`
+                                                (cinBackData ? 33.33 : 0) +
+                                                (carteGriseData ? 33.33 : 0)}%`
                                         }}
                                     ></div>
                                 </div>
                             </div>
 
                             {/* Zone d'upload */}
-                            <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-8">
+                            <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-4 sm:p-8">
                                 <div className="flex flex-col items-center justify-center gap-6">
                                     <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center">
                                         {isUploading ? (
@@ -1150,37 +1145,35 @@ const Insurance: React.FC = () => {
                     </div>
                 ) : (
                     <div className="animate-fadeIn">
-                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
                             <div className="flex items-center justify-between mb-8">
                                 <div>
-                                    <h2 className="text-2xl font-bold text-gray-900">
+                                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
                                         {t.verifyInfoTitle}
                                     </h2>
-                                    <p className="text-gray-600">{t.step2Subtitle}</p>
+                                    <p className="text-sm sm:text-base text-gray-600">{t.step2Subtitle}</p>
                                 </div>
-                                <div className="flex items-center gap-4">
+                                <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 sm:gap-4">
                                     {/* Language Toggle - Switch français/arabe */}
                                     {combinedCinData && combinedCinData.arabicData && combinedCinData.frenchData && (
                                         <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
                                             <button
                                                 type="button"
                                                 onClick={() => setDataLanguage("french")}
-                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                                                    dataLanguage === "french"
-                                                        ? "bg-blue-600 text-white shadow-sm"
-                                                        : "text-gray-600 hover:bg-gray-100"
-                                                }`}
+                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "french"
+                                                    ? "bg-blue-600 text-white shadow-sm"
+                                                    : "text-gray-600 hover:bg-gray-100"
+                                                    }`}
                                             >
                                                 {t.showInFrench}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setDataLanguage("arabic")}
-                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                                                    dataLanguage === "arabic"
-                                                        ? "bg-blue-600 text-white shadow-sm"
-                                                        : "text-gray-600 hover:bg-gray-100"
-                                                }`}
+                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "arabic"
+                                                    ? "bg-blue-600 text-white shadow-sm"
+                                                    : "text-gray-600 hover:bg-gray-100"
+                                                    }`}
                                             >
                                                 {t.showInArabic}
                                             </button>
@@ -1202,7 +1195,7 @@ const Insurance: React.FC = () => {
                                             <p className="text-sm text-blue-700">Informations extraites ({dataLanguage === "french" ? "Français" : "العربية"})</p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-3 text-sm">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                                         {getDataInCurrentLanguage(combinedCinData)?.nom && (
                                             <div className="bg-white/70 p-2 rounded">
                                                 <span className="text-gray-600">Nom:</span> {getDataInCurrentLanguage(combinedCinData)?.nom}
