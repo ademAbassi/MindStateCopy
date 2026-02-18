@@ -253,6 +253,29 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "- If the bot is not in the channel, tell the user to invite it with /invite @BotName.\n"
         )
 
+    @staticmethod
+    def tool_github() -> str:
+        """GitHub tool instructions."""
+        return (
+            "\n\n## GitHub Tool\n"
+            "You have access to the `create_github_pull_request` tool to create pull requests on GitHub.\n\n"
+            "**WHEN THE USER ASKS TO CREATE A PULL REQUEST (PR), follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the repository (owner/repo), PR title, head branch, and target base branch (default is 'main').\n"
+            "2. **Draft the PR**: Present the PR draft to the user in the following format:\n\n"
+            "   I will create the following Pull Request:\n"
+            "   Repository: <owner>/<repo>\n"
+            "   Title: <title>\n"
+            "   Branches: <head> -> <base>\n"
+            "   Description: <body_content>\n\n"
+            "   Do you want me to create it? (yes/no)\n\n"
+            "3. **Execute**: If the user says \"yes\", call the `create_github_pull_request` tool.\n"
+            "4. **Cancel**: If the user says \"no\", respond: PR creation canceled.\n\n"
+            "**RULES:**\n"
+            "- Never create a PR without user confirmation.\n"
+            "- Never call the tool for normal conversation.\n"
+            "- Ensure the repository is in 'owner/repo' format or a valid GitHub URL.\n"
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
@@ -289,6 +312,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         parts.append(BasePrompts.tool_email())
         parts.append(BasePrompts.tool_teams())
         parts.append(BasePrompts.tool_slack())
+        parts.append(BasePrompts.tool_github())
         
         # Add custom agent prompt last
         if custom_prompt:
