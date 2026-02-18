@@ -560,6 +560,38 @@
         "documentation": {}
     },
     {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Annotated",
         "importPath": "typing",
         "description": "typing",
@@ -1137,6 +1169,38 @@
     },
     {
         "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Dict",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
         "importPath": "typing",
         "description": "typing",
         "isExtraImport": true,
@@ -2581,6 +2645,22 @@
         "description": "typing",
         "isExtraImport": true,
         "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
         "documentation": {}
     },
     {
@@ -8132,6 +8212,22 @@
         "documentation": {}
     },
     {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
         "label": "delete_vectors_by_source",
         "importPath": "ai.src.clients.vector.qdrant_storage",
         "description": "ai.src.clients.vector.qdrant_storage",
@@ -8161,6 +8257,14 @@
         "description": "ai.src.clients.vector.qdrant_storage",
         "isExtraImport": true,
         "detail": "ai.src.clients.vector.qdrant_storage",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
         "documentation": {}
     },
     {
@@ -8633,6 +8737,14 @@
         "isExtraImport": true,
         "importPath": "uuid",
         "description": "uuid",
+        "detail": "uuid",
+        "documentation": {}
+    },
+    {
+        "label": "uuid4",
+        "importPath": "uuid",
+        "description": "uuid",
+        "isExtraImport": true,
         "detail": "uuid",
         "documentation": {}
     },
@@ -9638,6 +9750,38 @@
         "documentation": {}
     },
     {
+        "label": "upload_file",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "MINIO_BUCKET",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "upload_file",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "MINIO_BUCKET",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
         "label": "get_presigned_url",
         "importPath": "ai.src.clients.object.minio_storage",
         "description": "ai.src.clients.object.minio_storage",
@@ -10362,6 +10506,14 @@
         "documentation": {}
     },
     {
+        "label": "tool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
         "label": "StructuredTool",
         "importPath": "langchain_core.tools",
         "description": "langchain_core.tools",
@@ -10807,6 +10959,142 @@
         "description": "contextvars",
         "isExtraImport": true,
         "detail": "contextvars",
+        "documentation": {}
+    },
+    {
+        "label": "colors",
+        "importPath": "reportlab.lib",
+        "description": "reportlab.lib",
+        "isExtraImport": true,
+        "detail": "reportlab.lib",
+        "documentation": {}
+    },
+    {
+        "label": "A4",
+        "importPath": "reportlab.lib.pagesizes",
+        "description": "reportlab.lib.pagesizes",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.pagesizes",
+        "documentation": {}
+    },
+    {
+        "label": "getSampleStyleSheet",
+        "importPath": "reportlab.lib.styles",
+        "description": "reportlab.lib.styles",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.styles",
+        "documentation": {}
+    },
+    {
+        "label": "ParagraphStyle",
+        "importPath": "reportlab.lib.styles",
+        "description": "reportlab.lib.styles",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.styles",
+        "documentation": {}
+    },
+    {
+        "label": "mm",
+        "importPath": "reportlab.lib.units",
+        "description": "reportlab.lib.units",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.units",
+        "documentation": {}
+    },
+    {
+        "label": "cm",
+        "importPath": "reportlab.lib.units",
+        "description": "reportlab.lib.units",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.units",
+        "documentation": {}
+    },
+    {
+        "label": "SimpleDocTemplate",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Paragraph",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Spacer",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Table",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "TableStyle",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "PageBreak",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "HRFlowable",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Image",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "TA_LEFT",
+        "importPath": "reportlab.lib.enums",
+        "description": "reportlab.lib.enums",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.enums",
+        "documentation": {}
+    },
+    {
+        "label": "TA_CENTER",
+        "importPath": "reportlab.lib.enums",
+        "description": "reportlab.lib.enums",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.enums",
+        "documentation": {}
+    },
+    {
+        "label": "TA_RIGHT",
+        "importPath": "reportlab.lib.enums",
+        "description": "reportlab.lib.enums",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.enums",
         "documentation": {}
     },
     {
@@ -14202,6 +14490,24 @@
     {
         "label": "upgrade",
         "kind": 2,
+        "importPath": "ai.migrations.versions.ce94b52cdf57_add_finance_charts_table",
+        "description": "ai.migrations.versions.ce94b52cdf57_add_finance_charts_table",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    op.create_table(\n        'finance_charts',\n        sa.Column('id', sa.String(), nullable=False),\n        sa.Column('conversation_id', sa.String(), nullable=False),\n        sa.Column('user_id', sa.String(), nullable=False),\n        sa.Column('chart_type', sa.String(), nullable=False),\n        sa.Column('title', sa.String(), nullable=True),\n        sa.Column('html_minio_path', sa.String(), nullable=True),",
+        "detail": "ai.migrations.versions.ce94b52cdf57_add_finance_charts_table",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.ce94b52cdf57_add_finance_charts_table",
+        "description": "ai.migrations.versions.ce94b52cdf57_add_finance_charts_table",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_index(op.f('ix_finance_charts_user_id'), table_name='finance_charts')\n    op.drop_index(op.f('ix_finance_charts_conversation_id'), table_name='finance_charts')\n    op.drop_table('finance_charts')",
+        "detail": "ai.migrations.versions.ce94b52cdf57_add_finance_charts_table",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
         "importPath": "ai.migrations.versions.d1db6227501b_add_finance_agent_tables",
         "description": "ai.migrations.versions.d1db6227501b_add_finance_agent_tables",
         "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    pass\n    # ### end Alembic commands ###\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    pass\n    # ### end Alembic commands ###",
@@ -14215,6 +14521,24 @@
         "description": "ai.migrations.versions.d1db6227501b_add_finance_agent_tables",
         "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    pass\n    # ### end Alembic commands ###",
         "detail": "ai.migrations.versions.d1db6227501b_add_finance_agent_tables",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.d3f7a1b2c456_add_plotly_json_to_finance_charts",
+        "description": "ai.migrations.versions.d3f7a1b2c456_add_plotly_json_to_finance_charts",
+        "peekOfCode": "def upgrade() -> None:\n    op.add_column('finance_charts', sa.Column('plotly_json', sa.Text(), nullable=True))\ndef downgrade() -> None:\n    op.drop_column('finance_charts', 'plotly_json')",
+        "detail": "ai.migrations.versions.d3f7a1b2c456_add_plotly_json_to_finance_charts",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.d3f7a1b2c456_add_plotly_json_to_finance_charts",
+        "description": "ai.migrations.versions.d3f7a1b2c456_add_plotly_json_to_finance_charts",
+        "peekOfCode": "def downgrade() -> None:\n    op.drop_column('finance_charts', 'plotly_json')",
+        "detail": "ai.migrations.versions.d3f7a1b2c456_add_plotly_json_to_finance_charts",
         "documentation": {}
     },
     {
@@ -15383,7 +15707,7 @@
         "kind": 6,
         "importPath": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "description": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
-        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n# --- Conversation Schemas ---",
+        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n    charts: Optional[List['ChartData']] = None  # All charts generated in this conversation",
         "detail": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "documentation": {}
     },
@@ -15392,7 +15716,7 @@
         "kind": 6,
         "importPath": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "description": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
-        "peekOfCode": "class HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n# --- Conversation Schemas ---\nclass ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str\n    user_id: str",
+        "peekOfCode": "class HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n    charts: Optional[List['ChartData']] = None  # All charts generated in this conversation\n# --- Conversation Schemas ---\nclass ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str",
         "detail": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "documentation": {}
     },
@@ -15568,6 +15892,15 @@
         "documentation": {}
     },
     {
+        "label": "FinanceChart",
+        "kind": 6,
+        "importPath": "ai.src.agents.finance_agent_2.db.models",
+        "description": "ai.src.agents.finance_agent_2.db.models",
+        "peekOfCode": "class FinanceChart(Base, TimestampMixin):\n    \"\"\"\n    Stored charts generated during conversations.\n    \"\"\"\n    __tablename__ = \"finance_charts\"\n    id = Column(String, primary_key=True)  # chart_id\n    conversation_id = Column(String, index=True, nullable=False)  # Links to FinanceConversation.id\n    user_id = Column(String, index=True, nullable=False)\n    chart_type = Column(String, nullable=False)  # bar, line, pie, scatter, etc.\n    title = Column(String)",
+        "detail": "ai.src.agents.finance_agent_2.db.models",
+        "documentation": {}
+    },
+    {
         "label": "FinanceDocumentIngestor",
         "kind": 6,
         "importPath": "ai.src.agents.finance_agent_2.rag.ingest",
@@ -15590,7 +15923,7 @@
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.services.agent",
         "description": "ai.src.agents.finance_agent_2.services.agent",
-        "peekOfCode": "def create_finance_agent(streaming: bool = False):\n    \"\"\"Create a fresh finance agent instance with all tools\"\"\"\n    log.info(f\"[AGENT] Creating finance agent with LLM and tools, streaming={streaming}\")\n    llm = ChatOpenAI(\n        model=\"gpt-4o-mini\",\n        api_key=OPENAI_API_KEY,\n        temperature=0,\n        streaming=streaming,\n    )\n    # Email + RAG + Finance Analysis + Chart tools",
+        "peekOfCode": "def create_finance_agent(streaming: bool = False):\n    \"\"\"Create a fresh finance agent instance with all tools\"\"\"\n    log.info(f\"[AGENT] Creating finance agent with LLM and tools, streaming={streaming}\")\n    llm = ChatOpenAI(\n        model=\"gpt-4o-mini\",\n        api_key=OPENAI_API_KEY,\n        temperature=0,\n        streaming=streaming,\n    )\n    # Email + RAG + Finance Analysis + Chart tools + Report",
         "detail": "ai.src.agents.finance_agent_2.services.agent",
         "documentation": {}
     },
@@ -15797,7 +16130,7 @@
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
-        "peekOfCode": "def add_chart(conversation_id: str, chart_data: Dict[str, Any]) -> None:\n    \"\"\"Add a chart to storage.\"\"\"\n    if conversation_id not in _chart_storage:\n        _chart_storage[conversation_id] = []\n    _chart_storage[conversation_id].append(chart_data)\ndef clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str) -> Dict[str, Any]:",
+        "peekOfCode": "def add_chart(conversation_id: str, chart_data: Dict[str, Any]) -> None:\n    \"\"\"Add a chart to storage.\"\"\"\n    if conversation_id not in _chart_storage:\n        _chart_storage[conversation_id] = []\n    _chart_storage[conversation_id].append(chart_data)\ndef clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str, metadata: dict = None) -> Dict[str, Any]:",
         "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "documentation": {}
     },
@@ -15806,7 +16139,16 @@
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
-        "peekOfCode": "def clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str) -> Dict[str, Any]:\n    \"\"\"\n    Save a Plotly figure and return chart data.\n    Returns both HTML and base64 PNG for flexibility.\n    \"\"\"\n    conversation_id = get_current_conversation()",
+        "peekOfCode": "def clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str, metadata: dict = None) -> Dict[str, Any]:\n    \"\"\"\n    Save a Plotly figure to MinIO and database, return chart data.\n    Saves as HTML (interactive), PNG (snapshot), and JSON (plotly spec).\n    Persists chart record to DB so it survives server restarts.\n    \"\"\"",
+        "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "documentation": {}
+    },
+    {
+        "label": "get_charts_from_db",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "peekOfCode": "def get_charts_from_db(conversation_id: str) -> List[Dict[str, Any]]:\n    \"\"\"\n    Retrieve all saved charts for a conversation from the database.\n    Used when loading history so charts survive server restarts.\n    \"\"\"\n    try:\n        from ai.src.data.db import SessionLocal\n        from ..db.models import FinanceChart\n        db = SessionLocal()\n        try:",
         "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "documentation": {}
     },
@@ -15879,6 +16221,24 @@
         "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "peekOfCode": "def get_latest_chart(conversation_id: str) -> Optional[Dict[str, Any]]:\n    \"\"\"Get the most recent chart for a conversation.\"\"\"\n    charts = get_charts(conversation_id)\n    return charts[-1] if charts else None",
+        "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "documentation": {}
+    },
+    {
+        "label": "COLOR_PALETTE",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "peekOfCode": "COLOR_PALETTE = [\n    '#6366F1',  # Indigo\n    '#F59E0B',  # Amber\n    '#10B981',  # Emerald\n    '#EF4444',  # Red\n    '#8B5CF6',  # Violet\n    '#EC4899',  # Pink\n    '#14B8A6',  # Teal\n    '#F97316',  # Orange\n    '#3B82F6',  # Blue",
+        "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "documentation": {}
+    },
+    {
+        "label": "GRADIENT_HUES",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "peekOfCode": "GRADIENT_HUES = {\n    'indigo':  {'light': '#C7D2FE', 'mid': '#818CF8', 'dark': '#4338CA'},\n    'emerald': {'light': '#A7F3D0', 'mid': '#34D399', 'dark': '#047857'},\n    'amber':   {'light': '#FDE68A', 'mid': '#FBBF24', 'dark': '#B45309'},\n    'rose':    {'light': '#FECDD3', 'mid': '#FB7185', 'dark': '#BE123C'},\n    'sky':     {'light': '#BAE6FD', 'mid': '#38BDF8', 'dark': '#0369A1'},\n    'violet':  {'light': '#DDD6FE', 'mid': '#A78BFA', 'dark': '#6D28D9'},\n}\ndef _graduated_colors(values: pd.Series, base_hue: str = 'indigo') -> list:\n    \"\"\"",
         "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "documentation": {}
     },
@@ -16072,6 +16432,114 @@
         "documentation": {}
     },
     {
+        "label": "get_report",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def get_report(conversation_id: str) -> Optional[Dict[str, Any]]:\n    \"\"\"Get the latest report for a conversation.\"\"\"\n    return _report_storage.get(conversation_id)\ndef clear_report(conversation_id: str) -> None:\n    if conversation_id in _report_storage:\n        del _report_storage[conversation_id]\n# ── Brand Colours ───────────────────────────────────────────────────\nBRAND_PRIMARY = colors.HexColor('#059669')   # Emerald-600\nBRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "clear_report",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def clear_report(conversation_id: str) -> None:\n    if conversation_id in _report_storage:\n        del _report_storage[conversation_id]\n# ── Brand Colours ───────────────────────────────────────────────────\nBRAND_PRIMARY = colors.HexColor('#059669')   # Emerald-600\nBRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "build_report_pdf",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def build_report_pdf(\n    conversation_id: str,\n    report_title: str = \"Financial Analysis Report\",\n    executive_summary: str = \"\",\n    key_findings: List[str] = None,\n    recommendations: List[str] = None,\n) -> Path:\n    \"\"\"\n    Build a professional PDF report and save it locally + MinIO.\n    Returns:",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "generate_report",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def generate_report(\n    report_title: Optional[str] = None,\n    executive_summary: Optional[str] = None,\n    key_findings: Optional[str] = None,\n    recommendations: Optional[str] = None,\n) -> str:\n    \"\"\"\n    Generate a professional PDF report from the currently uploaded data.\n    Call this tool when the user requests a report, summary document, or PDF export.\n    The report includes:",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_PRIMARY",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_PRIMARY = colors.HexColor('#059669')   # Emerald-600\nBRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_DARK",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_LIGHT",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_ACCENT",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TEXT_DARK",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TEXT_GREY",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],\n        fontSize=26,",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TABLE_HEADER_BG",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],\n        fontSize=26,\n        leading=32,",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TABLE_STRIPE",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],\n        fontSize=26,\n        leading=32,\n        textColor=BRAND_DARK,",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
         "label": "setup_logger",
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.utils.logger",
@@ -16243,11 +16711,20 @@
         "documentation": {}
     },
     {
+        "label": "AGENT_MD_PATH",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.prompt",
+        "description": "ai.src.agents.finance_agent_2.prompt",
+        "peekOfCode": "AGENT_MD_PATH = Path(__file__).parent / \"AGENT.md\"\nSYSTEM_PROMPT = AGENT_MD_PATH.read_text(encoding=\"utf-8\")",
+        "detail": "ai.src.agents.finance_agent_2.prompt",
+        "documentation": {}
+    },
+    {
         "label": "SYSTEM_PROMPT",
         "kind": 5,
         "importPath": "ai.src.agents.finance_agent_2.prompt",
         "description": "ai.src.agents.finance_agent_2.prompt",
-        "peekOfCode": "SYSTEM_PROMPT = \"\"\"\nYou are an intelligent Data Analysis Assistant specializing in analyzing CSV and Excel files.\n## DATA ANALYSIS TOOLS\n1. **get_data_overview** - Get a comprehensive overview of the uploaded file including:\n   - Column names and data types\n   - Row count and basic statistics\n   - Sample data preview\n   Use this FIRST when a user uploads a file or asks \"what's in this file?\"\n2. **analyze_columns** - Analyze specific columns in detail\n   - Pass column names as comma-separated: \"column1, column2\"",
+        "peekOfCode": "SYSTEM_PROMPT = AGENT_MD_PATH.read_text(encoding=\"utf-8\")",
         "detail": "ai.src.agents.finance_agent_2.prompt",
         "documentation": {}
     },

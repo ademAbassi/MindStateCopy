@@ -37,7 +37,6 @@ export interface BankBhFormData {
   city: string;
   postalCode: string;
   governorate: string;
-  sigle?: string;
   email: string;
   mobilePhone: string;
 
@@ -49,10 +48,6 @@ export interface BankBhFormData {
 
   // Section 7: Mandatories
   mandatoryName?: string;
-  mandatoryDatePlaceOfBirth?: string;
-  mandatoryIdNumber?: string;
-  mandatoryIdType?: string;
-  mandatoryAddress?: string;
   mandateTitle?: string;
   signatureSpecimen?: string; // Base64 signature data from canvas
 
